@@ -1,0 +1,20 @@
+# Build output
+build/
+build-*/
+*.o
+*.a
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Emulator files (never commit ROMs or system disks)
+*.rom
+ROM
+*.dsk
+*.img
+*.hfv
+
+# macOS
+.DS_Store
