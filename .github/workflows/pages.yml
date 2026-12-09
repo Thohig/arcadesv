@@ -20,6 +20,36 @@ jobs:
           cmake --build build
       - name: Run tests
         run: ctest --test-dir build --output-on-failure
+      - name: Self-test hashes
+        run: ./build/core_selftest | tee native.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-selftest
+          path: native.txt
+
+  powerpc:
+    # The Mac version runs on big-endian PowerPC. Build the core for 32-bit PowerPC Linux and
+    # run the tests and the self-test under QEMU: the hashes must match the native ones.
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install PowerPC cross compiler and QEMU
+        run: sudo apt-get update && sudo apt-get install -y gcc-powerpc-linux-gnu qemu-user-static
+      - name: Build for PowerPC
+        run: |
+          cmake -S . -B build-ppc -DMSNT_SDL=OFF -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_SYSTEM_NAME=Linux -DCMAKE_SYSTEM_PROCESSOR=ppc \
+            -DCMAKE_C_COMPILER=powerpc-linux-gnu-gcc -DCMAKE_EXE_LINKER_FLAGS=-static
+          cmake --build build-ppc
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-selftest
+      - name: Tests and self-test on PowerPC
+        run: |
+          qemu-ppc-static ./build-ppc/core_tests > ppc-tests.txt || { cat ppc-tests.txt; exit 1; }; tail -1 ppc-tests.txt
+          qemu-ppc-static ./build-ppc/core_selftest | tee ppc.txt
+          diff native.txt ppc.txt
 
   web:
     runs-on: ubuntu-latest
@@ -46,7 +76,7 @@ jobs:
   deploy:
     # Only from main, and only when the tests pass.
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: [test, web]
+    needs: [test, web, powerpc]
     runs-on: ubuntu-latest
     permissions:
       pages: write

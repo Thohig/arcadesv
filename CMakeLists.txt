@@ -56,7 +56,12 @@ endif()
 if(EMSCRIPTEN)
     # The web version: the core as WebAssembly, drawn in the prototype's style.
     add_subdirectory(platform/web)
+elseif(CMAKE_SYSTEM_NAME MATCHES "Retro")
+    # Mac OS 7.5 and later on PowerPC, built with Retro68.
+    add_subdirectory(platform/common)
+    add_subdirectory(platform/mac)
 elseif(MSNT_SDL)
     # Desktop development build: draws the 8-bit frame the Mac version will show.
+    add_subdirectory(platform/common)
     add_subdirectory(platform/sdl)
 endif()

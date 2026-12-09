@@ -1,0 +1,4 @@
+# Shared by the shells that draw the 8-bit frame (SDL desktop and Mac OS).
+add_library(msnt_common STATIC render8.c scene.c font_data.c sfx.c)
+target_include_directories(msnt_common PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(msnt_common PUBLIC msnt_core)

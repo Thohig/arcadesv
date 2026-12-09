@@ -1,0 +1,477 @@
+/*
+ * Mac OS shell (System 7.5 and later, PowerPC, built with Retro68). Like the SDL shell it only
+ * handles the screen, timing, keys and sound; every rule is in core/ and every pixel is drawn
+ * by platform/common into an 8-bit buffer.
+ *
+ * Screen: the main screen is switched to 256 colours while the game runs (and restored on
+ * quit), the menu bar is hidden, and a black window covers the screen with the 640x480 game
+ * in the middle. The frame is drawn into an offscreen GWorld that uses the game palette.
+ * When the screen's colour table matches that palette exactly, a custom blitter copies the
+ * GWorld straight into screen memory; otherwise CopyBits does it, which also maps colours.
+ *
+ * Keys: GetKeys reads the whole keyboard every frame, so both players' held keys always work.
+ * Events are only used for suspend/resume, Esc, Space, R, F1 and Command-Q.
+ */
+#include <stdio.h>
+#include <string.h>
+
+#include <Quickdraw.h>
+#include <QDOffscreen.h>
+#include <Palettes.h>
+#include <Windows.h>
+#include <Menus.h>
+#include <Fonts.h>
+#include <Dialogs.h>
+#include <TextEdit.h>
+#include <Events.h>
+#include <Sound.h>
+#include <Timer.h>
+#include <LowMem.h>
+#include <MacMemory.h>
+#include <ToolUtils.h>
+
+#include "game.h"
+#include "render8.h"
+#include "scene.h"
+#include "sfx.h"
+
+extern const uint8_t level_tjarnen_3_1[];
+extern const size_t level_tjarnen_3_1_size;
+
+/* ---------------------------------------------------------------- key codes (Apple keyboard) */
+
+enum {
+    K_A = 0x00, K_S = 0x01, K_D = 0x02, K_W = 0x0D, K_E = 0x0E, K_R = 0x0F, K_Q = 0x0C,
+    K_RETURN = 0x24, K_SPACE = 0x31, K_ESCAPE = 0x35, K_KP_ENTER = 0x4C, K_F1 = 0x7A,
+    K_LEFT = 0x7B, K_RIGHT = 0x7C, K_DOWN = 0x7D, K_UP = 0x7E, K_NONE = 0xFF
+};
+
+typedef struct {
+    uint8_t left, right, jump, down, attack, attack2;
+} key_binding;
+
+/* Shift and Command are never game keys (see the design document). */
+static const key_binding BINDINGS[NUM_PLAYERS] = {
+    { K_A, K_D, K_W, K_S, K_E, K_NONE },
+    { K_LEFT, K_RIGHT, K_UP, K_DOWN, K_RETURN, K_KP_ENTER },
+};
+
+static int key_down(const unsigned char *km, int code)
+{
+    if (code == K_NONE) return 0;
+    return (km[code >> 3] >> (code & 7)) & 1;
+}
+
+static input_t read_player(const unsigned char *km, const key_binding *b)
+{
+    input_t in = 0;
+    if (key_down(km, b->left)) in |= IN_LEFT;
+    if (key_down(km, b->right)) in |= IN_RIGHT;
+    if (key_down(km, b->jump)) in |= IN_JUMP;
+    if (key_down(km, b->down)) in |= IN_DOWN;
+    if (key_down(km, b->attack) || key_down(km, b->attack2)) in |= IN_ATTACK;
+    return in;
+}
+
+/* ---------------------------------------------------------------- state */
+
+static struct {
+    WindowPtr window;
+    GWorldPtr gworld;
+    PixMapHandle gpix;
+    CTabHandle ctab;
+    PaletteHandle palette;
+    GDHandle device;
+    short old_depth;
+    short old_mbar;
+    RgnHandle mbar_rgn;
+    Rect game_rect; /* global coordinates of the 640x480 game area */
+    long device_seed; /* screen colour table seed when `direct` was last decided */
+    int direct; /* 1: custom blitter into screen memory */
+    surface8 surface;
+    level_t level;
+    game_state game;
+    scene_t scene;
+    scene_overlay overlay;
+    int running, in_front;
+    int dawn_ms;
+    uint32_t seed;
+    /* timing, written to "MSNT timing" on quit */
+    unsigned long frames, steps, draw_us, blit_us, total_us;
+} G;
+
+static unsigned long now_us(void)
+{
+    UnsignedWide t;
+    Microseconds(&t);
+    return t.lo;
+}
+
+/* ---------------------------------------------------------------- sound */
+
+#define SOUND_CHANNELS 2
+
+static SndChannelPtr channels[SOUND_CHANNELS];
+static SoundHeaderPtr sounds[SFX_COUNT];
+static int next_channel;
+
+static void sound_init(void)
+{
+    int i;
+    for (i = 0; i < SOUND_CHANNELS; i++)
+        if (SndNewChannel(&channels[i], sampledSynth, initMono, NULL) != noErr) channels[i] = NULL;
+    for (i = 0; i < SFX_COUNT; i++) {
+        int n = sfx_length(i);
+        SoundHeaderPtr h = (SoundHeaderPtr)NewPtrClear(sizeof(SoundHeader) + n);
+        if (!h) continue;
+        h->samplePtr = NULL; /* samples follow the header */
+        h->length = n;
+        h->sampleRate = rate11khz;
+        h->encode = stdSH;
+        h->baseFrequency = 60;
+        sfx_render(i, (uint8_t *)h->sampleArea);
+        sounds[i] = h;
+    }
+}
+
+static void sound_play(int id)
+{
+    SndCommand c;
+    SndChannelPtr ch;
+    if (id < 0 || id >= SFX_COUNT || !sounds[id]) return;
+    ch = channels[next_channel];
+    next_channel = (next_channel + 1) % SOUND_CHANNELS;
+    if (!ch) return;
+    c.cmd = quietCmd; c.param1 = 0; c.param2 = 0;
+    SndDoImmediate(ch, &c);
+    c.cmd = flushCmd;
+    SndDoImmediate(ch, &c);
+    c.cmd = bufferCmd; c.param1 = 0; c.param2 = (long)sounds[id];
+    SndDoImmediate(ch, &c);
+}
+
+static void sound_quit(void)
+{
+    int i;
+    for (i = 0; i < SOUND_CHANNELS; i++)
+        if (channels[i]) SndDisposeChannel(channels[i], true);
+}
+
+/* ---------------------------------------------------------------- screen */
+
+static void menu_bar_hide(void)
+{
+    Rect r;
+    if (G.mbar_rgn) return;
+    G.old_mbar = LMGetMBarHeight();
+    r = qd.screenBits.bounds;
+    r.bottom = r.top + G.old_mbar;
+    G.mbar_rgn = NewRgn();
+    RectRgn(G.mbar_rgn, &r);
+    UnionRgn(GetGrayRgn(), G.mbar_rgn, GetGrayRgn());
+    LMSetMBarHeight(0);
+}
+
+static void menu_bar_show(void)
+{
+    if (!G.mbar_rgn) return;
+    LMSetMBarHeight(G.old_mbar);
+    DiffRgn(GetGrayRgn(), G.mbar_rgn, GetGrayRgn());
+    DisposeRgn(G.mbar_rgn);
+    G.mbar_rgn = NULL;
+    DrawMenuBar();
+}
+
+static short device_depth(void) { return (**(**G.device).gdPMap).pixelSize; }
+
+static void depth_set_8(void)
+{
+    G.old_depth = device_depth();
+    if (G.old_depth != 8 && HasDepth(G.device, 8, 1 << gdDevType, 1 << gdDevType))
+        SetDepth(G.device, 8, 1 << gdDevType, 1 << gdDevType);
+}
+
+static void depth_restore(void)
+{
+    if (G.old_depth && device_depth() != G.old_depth)
+        SetDepth(G.device, G.old_depth, 1 << gdDevType, 1 << gdDevType);
+}
+
+/* Decide whether the screen's colours are exactly the game palette, so raw bytes can be copied. */
+static void check_direct(void)
+{
+    PixMapHandle pm = (**G.device).gdPMap;
+    CTabHandle dev = (**pm).pmTable;
+    const rgb8 *pal = scene_palette();
+    int i, ok = (**pm).pixelSize == 8 && (**dev).ctSize == 255;
+    for (i = 0; ok && i < 256; i++) {
+        const RGBColor *c = &(**dev).ctTable[i].rgb;
+        if ((c->red >> 8) != pal[i].r || (c->green >> 8) != pal[i].g || (c->blue >> 8) != pal[i].b) ok = 0;
+    }
+    G.direct = ok;
+    G.device_seed = (**dev).ctSeed;
+}
+
+static int screen_init(void)
+{
+    const rgb8 *pal = scene_palette();
+    Rect screen, bounds;
+    int i;
+    static unsigned char no_title[1] = { 0 };
+
+    G.device = GetMainDevice();
+    depth_set_8();
+    menu_bar_hide();
+
+    /* the game palette, as a colour table for the GWorld and a palette for the window */
+    G.ctab = (CTabHandle)NewHandleClear(sizeof(ColorTable) + 255 * sizeof(ColorSpec));
+    if (!G.ctab) return -1;
+    (**G.ctab).ctSeed = GetCTSeed();
+    (**G.ctab).ctFlags = 0;
+    (**G.ctab).ctSize = 255;
+    for (i = 0; i < 256; i++) {
+        (**G.ctab).ctTable[i].value = i;
+        (**G.ctab).ctTable[i].rgb.red = pal[i].r * 257;
+        (**G.ctab).ctTable[i].rgb.green = pal[i].g * 257;
+        (**G.ctab).ctTable[i].rgb.blue = pal[i].b * 257;
+    }
+
+    screen = (**G.device).gdRect;
+    G.window = NewCWindow(NULL, &screen, no_title, true, plainDBox, (WindowPtr)-1L, false, 0);
+    if (!G.window) return -1;
+    SetPort(G.window);
+    G.palette = NewPalette(256, G.ctab, pmTolerant | pmExplicit, 0);
+    SetPalette(G.window, G.palette, true);
+    ActivatePalette(G.window);
+    PaintRect(&G.window->portRect);
+
+    G.game_rect.left = screen.left + ((screen.right - screen.left) - SCREEN_W) / 2;
+    G.game_rect.top = screen.top + ((screen.bottom - screen.top) - SCREEN_H) / 2;
+    G.game_rect.left &= ~7; /* 8-byte aligned rows for the blitter */
+    G.game_rect.right = G.game_rect.left + SCREEN_W;
+    G.game_rect.bottom = G.game_rect.top + SCREEN_H;
+
+    SetRect(&bounds, 0, 0, SCREEN_W, SCREEN_H);
+    if (NewGWorld(&G.gworld, 8, &bounds, G.ctab, NULL, 0) != noErr) return -1;
+    G.gpix = GetGWorldPixMap(G.gworld);
+    if (!LockPixels(G.gpix)) return -1;
+    s8_init(&G.surface, (uint8_t *)GetPixBaseAddr(G.gpix), (**G.gpix).rowBytes & 0x3FFF, SCREEN_W, SCREEN_H);
+    check_direct();
+    return 0;
+}
+
+static void screen_quit(void)
+{
+    if (G.gworld) DisposeGWorld(G.gworld);
+    if (G.window) DisposeWindow(G.window);
+    menu_bar_show();
+    depth_restore();
+}
+
+static void blit(void)
+{
+    PixMapHandle pm = (**G.device).gdPMap;
+    if ((**(**pm).pmTable).ctSeed != G.device_seed) check_direct();
+
+    if (G.direct && G.in_front) {
+        /* custom blitter: 8 bytes at a time straight into screen memory */
+        long dst_row = (**pm).rowBytes & 0x3FFF;
+        Rect b = (**pm).bounds;
+        uint8_t *dst = (uint8_t *)(**pm).baseAddr + (long)(G.game_rect.top - b.top) * dst_row + (G.game_rect.left - b.left);
+        const uint8_t *src = G.surface.pixels;
+        int y;
+        for (y = 0; y < SCREEN_H; y++) {
+            const double *s = (const double *)src;
+            double *d = (double *)dst;
+            int x;
+            for (x = 0; x < SCREEN_W / 8; x += 4) {
+                double a = s[x], b2 = s[x + 1], c = s[x + 2], e = s[x + 3];
+                d[x] = a; d[x + 1] = b2; d[x + 2] = c; d[x + 3] = e;
+            }
+            src += G.surface.pitch;
+            dst += dst_row;
+        }
+    } else {
+        Rect src, dst = G.game_rect;
+        SetPort(G.window);
+        GlobalToLocal((Point *)&dst.top);
+        GlobalToLocal((Point *)&dst.bottom);
+        SetRect(&src, 0, 0, SCREEN_W, SCREEN_H);
+        ForeColor(blackColor);
+        BackColor(whiteColor);
+        CopyBits((BitMap *)*G.gpix, &G.window->portBits, &src, &dst, srcCopy, NULL);
+    }
+}
+
+/* ---------------------------------------------------------------- game */
+
+static void restart(void)
+{
+    G.seed = (uint32_t)TickCount() * 2654435761u + now_us() + 1u;
+    game_init(&G.game, &G.level, G.seed);
+    G.dawn_ms = 0;
+}
+
+static void play_sounds(void)
+{
+    int i;
+    for (i = 0; i < G.game.event_count; i++)
+        if (G.game.events[i].type == EV_SOUND) sound_play(G.game.events[i].id);
+}
+
+static void handle_key(int code, int command)
+{
+    if (command && code == K_Q) {
+        G.running = 0;
+        return;
+    }
+    if (G.overlay == OVERLAY_TITLE) {
+        if (code == K_SPACE) {
+            G.overlay = OVERLAY_NONE;
+            restart();
+        }
+    } else if (code == K_ESCAPE) {
+        G.overlay = G.overlay == OVERLAY_PAUSE ? OVERLAY_NONE : OVERLAY_PAUSE;
+    } else if (code == K_R) {
+        restart();
+    }
+    if (code == K_F1) G.scene.debug = !G.scene.debug;
+}
+
+static void handle_events(void)
+{
+    EventRecord ev;
+    while (WaitNextEvent(everyEvent, &ev, 0, NULL)) {
+        switch (ev.what) {
+        case keyDown:
+            handle_key((int)((ev.message & keyCodeMask) >> 8), (ev.modifiers & cmdKey) != 0);
+            break;
+        case updateEvt:
+            BeginUpdate((WindowPtr)ev.message);
+            PaintRect(&((WindowPtr)ev.message)->portRect);
+            EndUpdate((WindowPtr)ev.message);
+            break;
+        case osEvt:
+            if (((ev.message >> 24) & 0xFF) == suspendResumeMessage) {
+                if (ev.message & resumeFlag) {
+                    G.in_front = 1;
+                    menu_bar_hide();
+                    HideCursor();
+                    SetPort(G.window);
+                    InvalRect(&G.window->portRect);
+                } else {
+                    G.in_front = 0;
+                    if (G.overlay == OVERLAY_NONE) G.overlay = OVERLAY_PAUSE;
+                    ShowCursor();
+                    menu_bar_show();
+                }
+            }
+            break;
+        default:
+            break;
+        }
+    }
+}
+
+static void write_timing(void)
+{
+    FILE *f;
+    if (!G.frames) return;
+    f = fopen("MSNT timing", "w");
+    if (!f) return;
+    fprintf(f, "frames %lu, steps %lu, seconds %lu\n", G.frames, G.steps, G.total_us / 1000000UL);
+    fprintf(f, "fps %lu.%lu\n", G.frames * 1000000UL / (G.total_us ? G.total_us : 1),
+            G.frames * 10000000UL / (G.total_us ? G.total_us : 1) % 10);
+    fprintf(f, "draw %lu us/frame, blit %lu us/frame (%s)\n", G.draw_us / G.frames, G.blit_us / G.frames,
+            G.direct ? "custom blitter" : "CopyBits");
+    fclose(f);
+}
+
+int main(void)
+{
+    unsigned long last, acc = 0, fps_us = 0;
+    int fps_frames = 0;
+
+    InitGraf(&qd.thePort);
+    InitFonts();
+    InitWindows();
+    InitMenus();
+    TEInit();
+    InitDialogs(NULL);
+    InitCursor();
+    MaxApplZone();
+    FlushEvents(everyEvent, 0);
+
+    if (level_load(&G.level, level_tjarnen_3_1, level_tjarnen_3_1_size) != 0) return 1;
+    if (screen_init() != 0) {
+        screen_quit();
+        SysBeep(10);
+        return 1;
+    }
+    sound_init();
+    scene_init(&G.scene);
+    HideCursor();
+
+    restart();
+    G.overlay = OVERLAY_TITLE;
+    G.running = 1;
+    G.in_front = 1;
+    last = now_us();
+
+    while (G.running) {
+        unsigned long t0 = now_us(), t1, t2, elapsed = t0 - last;
+        int ms, steps = 0;
+        last = t0;
+        if (elapsed > 250000UL) elapsed = 250000UL;
+        ms = (int)(elapsed / 1000);
+
+        handle_events();
+
+        if (G.overlay == OVERLAY_NONE) {
+            KeyMap km;
+            input_t in[NUM_PLAYERS];
+            GetKeys(km);
+            in[0] = read_player((const unsigned char *)km, &BINDINGS[0]);
+            in[1] = read_player((const unsigned char *)km, &BINDINGS[1]);
+            acc += elapsed;
+            /* fixed steps: 50 per second, at most 5 per frame so a slow frame does not snowball */
+            while (acc >= 1000000UL / STEPS_PER_SECOND && steps < 5) {
+                game_step(&G.game, in);
+                scene_take_events(&G.scene, &G.game);
+                play_sounds();
+                acc -= 1000000UL / STEPS_PER_SECOND;
+                steps++;
+            }
+            if (acc > 5 * 1000000UL / STEPS_PER_SECOND) acc = 0;
+            if (G.game.dawn && (G.dawn_ms += ms) > 3000) restart();
+            scene_update(&G.scene, ms);
+        } else {
+            acc = 0;
+        }
+
+        fps_frames++;
+        fps_us += elapsed;
+        if (fps_us >= 1000000UL) {
+            G.scene.fps = fps_frames;
+            fps_frames = 0;
+            fps_us -= 1000000UL;
+        }
+
+        t1 = now_us();
+        scene_draw(&G.scene, &G.game, &G.surface, G.overlay);
+        t2 = now_us();
+        if (G.in_front) blit();
+
+        G.frames++;
+        G.steps += steps;
+        G.draw_us += t2 - t1;
+        G.blit_us += now_us() - t2;
+        G.total_us += elapsed;
+    }
+
+    write_timing();
+    sound_quit();
+    ShowCursor();
+    screen_quit();
+    return 0;
+}
