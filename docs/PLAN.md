@@ -1,6 +1,6 @@
 # Plan: Midsommarnattens tjuv – teknisk grund och Tjärnen 3-1
 
-Status: **utkast, väntar på godkännande**. Ingen kod skrivs innan planen och de öppna frågorna (avsnitt 8) är besvarade.
+Status: **godkänd 2026-12-09** med rekommendationerna i fråga 1–6. Steg 0–5 är klara: kärnan, testerna och ett spelbart skal med platshållargrafik som publiceras på https://thohig.github.io/arcadesv/.
 
 Källor: `docs/Arcade Sverige - spelideer for Mac OS 7 PPC.pdf` (designdokumentet) och `docs/Midsommarnattens tjuv - prototyp.html` (facit för känslan). När de säger olika saker gäller uppdraget först, sedan prototypen och sist PDF:en, om inget annat beslutas i avsnitt 8.
 
@@ -76,7 +76,7 @@ build/                   genererat, inte versionshanterat
 **Gränssnittet mellan kärna och skal:**
 - `game_init(state, level_blob, seed)`
 - `game_step(state, const input_t in[2])`: ett steg på 20 ms
-- `game_render_list(state, out)`: kärnan lämnar en lista med vad som ska ritas (sprite-id, ruta, position, spegling). Skalet ritar listan men vet inget om spelregler.
+- Ritningen ligger i `platform/common/scene.c`. Den läser tillståndet men ändrar det aldrig, och ritar till en 8-bitars bildbuffert med palett. SDL och webben visar bufferten genom paletten, och Mac-skalet ska lämna den till ett GWorld. Alla plattformar visar därför samma pixlar.
 - `game_events(state)`: ljud och textbubblor som skalet tar hand om
 
 Kärnan rör aldrig `malloc` under spel. Allt ligger i fasta arrayer i `game_state`. Då går tillståndet att kopiera, jämföra och hasha, vilket behövs för determinismtester, nätverksspel och återspelning.
@@ -198,3 +198,17 @@ Jag frågar innan jag installerar något.
 - Glidtacklingen skrämmer bort väsen, och magplasket i luften gör det också vid direkt träff.
 - Natten tar 10 minuter från 0 till 100 %. Vad som händer vid 100 % finns inte i prototypen. Förslag: "Gryningen kom …" och banan börjar om.
 - Spelare utanför bild svävar tillbaka i en bubbla (PDF:en). Det finns inte i prototypen. Förslag: vänta till nästa omgång.
+
+---
+
+## 9. Nya frågor efter steg 0–5
+
+**10. Mosslurvens gummiband går inte att komma nära.** Prototypen gör så här: när spelarna är inom 160 px springer Mosslurven i 240 px/s, medan Majken bara kommer upp i 215. Därför kommer ingen närmare än cirka 145 px. Det är uppmätt både i kärnan och i en kopia av prototypens kod. "Nästan!" händer bara vid banans slut, eller när fickuret har fryst honom. Kärnan gör likadant som prototypen. Om jakten ska kännas som designdokumentets "alltid nästan" behöver han till exempel springa i högst spelarnas fart nära dem, eller tröttna en stund efter varje skutt. Vilket vill du ha?
+
+**11. Nyckeln och kottarna missar väsen på marken på nära håll.** Nyckeln flyger 70 px ovanför fötterna, så den går över vittror och grodor och träffar bara kråkor och väsen högre upp. Kottarna sjunker ner till väsenhöjd först efter cirka 330 px. Kärnan gör likadant som prototypen. Ska det vara så?
+
+**12. Designdokumentet säger emot sig självt:**
+- Under "Attacker" står det att ett väsen *inte* tar ett liv, men uppdraget, prototypen och avsnittet om gränssnittet säger att det tar en dalahäst. Kärnan följer uppdraget.
+- "Tre kast per region" med stålnyckeln finns inte i prototypen eller uppdraget. Kärnan har ingen sådan gräns.
+- Fickurets sista etikett heter "Gryning" i prototypen och "Snart gryning" i dokumentet. Kärnan använder prototypens.
+- Mosslurven har en ny utformning (Bauer-trollet) och stilen är nu "vuxen, målerisk" med små mörka ögon, medan prototypen har den runda figuren med stora vita ögon. Bildflödet i steg 6 utgår från prototypens SVG. Ska det i stället vänta på nya teckningar i den nya stilen?

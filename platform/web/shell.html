@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Midsommarnattens tjuv</title>
+<style>
+  html, body { margin: 0; background: #f4eedf; color: #2a2420; font-family: Georgia, serif; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 12px 16px 24px; }
+  h1 { font-weight: normal; font-style: italic; font-size: 22px; margin: 4px 0 10px; }
+  #stage { position: relative; width: 100%; aspect-ratio: 4 / 3; max-width: 960px; background: #0e1a36;
+           border: 1.5px solid #2a2420; border-radius: 6px; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; outline: none; }
+  #status { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+            color: #f4eedf; font-style: italic; }
+  .keys { display: flex; gap: 24px; flex-wrap: wrap; margin-top: 10px; font-size: 14px; line-height: 1.7; }
+  kbd { border: 1px solid #2a2420; border-radius: 4px; padding: 1px 6px; font-family: Georgia, serif;
+        font-size: 13px; background: #fbf7ec; }
+  .note { font-size: 13px; color: #6a5a4a; margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Midsommarnattens tjuv – Tjärnen 3-1</h1>
+  <div id="stage">
+    <canvas id="canvas" tabindex="0" oncontextmenu="event.preventDefault()"></canvas>
+    <div id="status">Laddar …</div>
+  </div>
+  <div class="keys">
+    <div><b>Pappa Lasse</b>: <kbd>A</kbd> <kbd>D</kbd> gå (håll in för att springa), <kbd>W</kbd> hoppa,
+      <kbd>E</kbd> stålnyckeln, <kbd>S</kbd> i luften magplask, <kbd>S</kbd>+<kbd>E</kbd> fickuret</div>
+    <div><b>Majken</b>: <kbd>←</kbd> <kbd>→</kbd> gå, <kbd>↑</kbd> hoppa, <kbd>Enter</kbd> slangbella,
+      <kbd>↓</kbd> i spring glidtackling, <kbd>↓</kbd>+<kbd>Enter</kbd> maskrosblås</div>
+    <div><kbd>Mellanslag</kbd> starta, <kbd>Esc</kbd> paus, <kbd>R</kbd> börja om, <kbd>F1</kbd> felsökning</div>
+  </div>
+  <p class="note">Tidig testversion med platshållargrafik. Samma spelkärna som Mac OS 7-versionen.</p>
+</div>
+<script>
+  var canvas = document.getElementById('canvas');
+  var Module = {
+    canvas: canvas,
+    print: function (t) { console.log(t); },
+    printErr: function (t) { console.error(t); },
+    setStatus: function (t) {
+      var s = document.getElementById('status');
+      s.textContent = t ? 'Laddar …' : '';
+      s.style.display = t ? 'flex' : 'none';
+    },
+    onRuntimeInitialized: function () { canvas.focus(); }
+  };
+  canvas.addEventListener('click', function () { canvas.focus(); });
+  /* Keep the arrow keys and space from scrolling the page while playing. */
+  window.addEventListener('keydown', function (e) {
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'Enter'].indexOf(e.key) >= 0) e.preventDefault();
+  }, { passive: false });
+</script>
+{{{ SCRIPT }}}
+</body>
+</html>

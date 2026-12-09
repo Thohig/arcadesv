@@ -1,0 +1,455 @@
+/* Attacks, creatures, lives, pickups and Mosslurven. */
+#include <string.h>
+#include "test.h"
+
+static game_state S;
+static level_t LV;
+
+static void fresh(void)
+{
+    flat_level(&LV);
+    game_init(&S, &LV, 1);
+}
+
+static projectile_t *find_proj(int type)
+{
+    int i;
+    for (i = 0; i < MAX_PROJECTILES; i++)
+        if (S.projectiles[i].active && S.projectiles[i].type == type) return &S.projectiles[i];
+    return 0;
+}
+
+static int had_event(int type, int id)
+{
+    int i;
+    for (i = 0; i < S.event_count; i++)
+        if (S.events[i].type == type && S.events[i].id == id) return 1;
+    return 0;
+}
+
+/* ---------------------------------------------------------------- Lasse */
+
+static void test_key_boomerang(void)
+{
+    projectile_t *k;
+    double start_x, far_x = 0;
+    int i, turned_at = -1, back_at = -1, second_blocked = 0;
+    fresh();
+    start_x = px(S.players[0].b.x);
+    step_n(&S, IN_ATTACK, 0, 1);
+    k = find_proj(PROJ_KEY);
+    CHECK(k != 0);
+    if (!k) return;
+    CHECK(S.players[0].attack > 0);
+
+    for (i = 1; i < 200 && k->active; i++) {
+        fx vx = k->vx;
+        /* Try a second throw while the key is out: nothing happens. */
+        step_n(&S, (i == 30) ? IN_ATTACK : 0, 0, 1);
+        if (i == 30) second_blocked = count_projectiles(&S, PROJ_KEY) == 1;
+        if (px(k->x) > far_x) far_x = px(k->x);
+        if (turned_at < 0 && vx > 0 && k->vx < 0) turned_at = i;
+    }
+    back_at = i;
+    /* Turns after 0.42 s (21 steps), flies about 20 + 430 * 0.42 = 200 px out, and comes home. */
+    CHECK(turned_at >= 21 && turned_at <= 23);
+    CHECK_NEAR(far_x - start_x, 20 + 430 * 0.42, 10);
+    CHECK(second_blocked);
+    CHECK(!k->active);
+    CHECK(back_at < 2 * STEPS_PER_SECOND);
+
+    /* Once it is back, another throw works. */
+    step_n(&S, 0, 0, 20);
+    step_n(&S, IN_ATTACK, 0, 1);
+    CHECK(count_projectiles(&S, PROJ_KEY) == 1);
+}
+
+static void test_key_returns_to_moving_owner(void)
+{
+    int i;
+    fresh();
+    step_n(&S, IN_ATTACK, 0, 1);
+    step_n(&S, IN_LEFT, 0, 30); /* walk away while it flies */
+    for (i = 0; i < 150 && count_projectiles(&S, PROJ_KEY); i++) step_n(&S, IN_LEFT, 0, 1);
+    CHECK(count_projectiles(&S, PROJ_KEY) == 0);
+}
+
+static void test_key_scares_creatures(void)
+{
+    creature_t *e;
+    fresh();
+    /* The key flies 70 px above the feet, as in the prototype: it passes over vittror on the
+       ground but hits crows and anything at that height. */
+    e = add_creature(&S, CREATURE_CROW, 330, 324, -1);
+    e->t = 0;
+    step_n(&S, IN_ATTACK, 0, 1);
+    step_n(&S, 0, 0, 30);
+    CHECK(e->gone);
+}
+
+static void test_belly_flop(void)
+{
+    creature_t *near, *far;
+    int i, landed = 0;
+    fresh();
+    near = add_creature(&S, CREATURE_VITTRA, 330, 380, -1);
+    far = add_creature(&S, CREATURE_VITTRA, 400, 380, -1);
+    step_n(&S, IN_JUMP, 0, 1);
+    step_n(&S, 0, 0, 8);
+    step_n(&S, IN_DOWN, 0, 1);
+    CHECK(S.players[0].pound);
+    CHECK_NEAR(px_per_s(S.players[0].b.vy), 760, 0.5);
+    for (i = 0; i < 40 && !landed; i++) {
+        step_n(&S, 0, 0, 1);
+        if (had_event(EV_SHOCKWAVE, 0)) landed = 1;
+    }
+    CHECK(landed);
+    CHECK(!S.players[0].pound);
+    /* Within 150 px the creature falls over; further away nothing happens. */
+    CHECK(near->stun_kind == STUN_FALL && near->stun > 0);
+    CHECK(far->stun == 0);
+}
+
+static void test_pocket_watch(void)
+{
+    creature_t *e;
+    fx ex, mx;
+    int night;
+    fresh();
+    S.moss.b.x = FX(500); /* close enough that he would move */
+    e = add_creature(&S, CREATURE_VITTRA, 1000, 380, -1);
+    night = S.night;
+    step_n(&S, IN_DOWN, 0, 1);
+    step_n(&S, IN_DOWN | IN_ATTACK, 0, 1);
+    CHECK(S.freeze > 0);
+    CHECK(S.night - night >= NIGHT_PERCENT(8));
+    ex = e->x;
+    mx = S.moss.b.x;
+    step_n(&S, 0, IN_RIGHT, 100);
+    CHECK(e->x == ex);
+    CHECK(S.moss.b.x == mx);
+    CHECK(S.players[1].b.x > FX(150)); /* the players keep moving */
+    step_n(&S, 0, 0, 60);
+    CHECK(S.freeze == 0);
+    CHECK(e->x != ex);
+}
+
+/* ---------------------------------------------------------------- Majken */
+
+static void test_slingshot_max_three(void)
+{
+    int i, most = 0;
+    fresh();
+    for (i = 0; i < 100; i++) {
+        step_n(&S, 0, (i & 1) ? IN_ATTACK : 0, 1);
+        if (count_projectiles(&S, PROJ_CONE) > most) most = count_projectiles(&S, PROJ_CONE);
+    }
+    CHECK(most >= 2);
+    CHECK(most <= CONE_MAX);
+}
+
+static void test_slingshot_knocks_over(void)
+{
+    creature_t *e;
+    fresh();
+    /* Cones leave the hand 48 px up and drop to vittra height about 330 px away. */
+    e = add_creature(&S, CREATURE_VITTRA, 465, 380, -1);
+    e->stun = 1000; /* keep it from walking away during the test */
+    S.players[1].b.x = FX(130);
+    step_n(&S, 0, IN_ATTACK, 1);
+    e->stun = 0;
+    step_n(&S, 0, 0, 40);
+    CHECK(e->stun_kind == STUN_FALL);
+    CHECK(!e->gone);
+}
+
+static void test_dandelion_sleep(void)
+{
+    creature_t *e;
+    fresh();
+    e = add_creature(&S, CREATURE_VITTRA, 160, 380, -1);
+    step_n(&S, 0, IN_DOWN, 1);
+    step_n(&S, 0, IN_DOWN | IN_ATTACK, 1);
+    CHECK(count_projectiles(&S, PROJ_SEED) == SEED_COUNT);
+    step_n(&S, 0, 0, 30);
+    CHECK(e->stun_kind == STUN_SLEEP);
+    CHECK(e->stun > STUN_FALL_TICKS); /* 3.5 s, longer than falling over */
+}
+
+static void test_slide_tackle(void)
+{
+    creature_t *e;
+    fresh();
+    S.players[0].b.x = FX(50);
+    step_n(&S, 0, IN_RIGHT, 40); /* run */
+    e = add_creature(&S, CREATURE_VITTRA, FX_INT(S.players[1].b.x) + 60, 380, -1);
+    step_n(&S, 0, IN_RIGHT | IN_DOWN, 1);
+    CHECK(S.players[1].slide > 0);
+    step_n(&S, 0, IN_RIGHT, 20);
+    CHECK(e->gone);
+    CHECK(S.players[1].horses == MAX_HORSES);
+
+    /* Standing still, down does not slide. */
+    fresh();
+    step_n(&S, 0, IN_DOWN, 1);
+    CHECK(S.players[1].slide == 0);
+}
+
+/* ---------------------------------------------------------------- creatures and lives */
+
+static void test_touch_costs_a_horse(void)
+{
+    fx x0;
+    fresh();
+    S.players[0].b.x = FX(1000);
+    x0 = S.players[1].b.x;
+    add_creature(&S, CREATURE_VITTRA, FX_INT(x0) + 5, 380, -1);
+    step_n(&S, 0, 0, 1);
+    CHECK(S.players[1].horses == MAX_HORSES - 1);
+    CHECK(S.players[1].hurt > 0);
+    CHECK(S.players[1].b.vx < 0); /* pushed back, away from the creature */
+    step_n(&S, 0, 0, 10);
+    CHECK(S.players[1].horses == MAX_HORSES - 1); /* no double hit while blinking */
+}
+
+static void test_out_of_horses(void)
+{
+    fresh();
+    S.players[0].b.x = FX(1000);
+    S.players[1].horses = 1;
+    S.flowers = (1 << FLOWER_BLAKLOCKA) | (1 << FLOWER_RODKLOVER);
+    add_creature(&S, CREATURE_VITTRA, 105, 380, -1);
+    step_n(&S, 0, 0, 1);
+    CHECK(S.players[1].horses == MAX_HORSES);
+    CHECK(fx_abs(S.players[1].b.x - S.players[0].b.x) <= FX(RESPAWN_OFFSET)); /* next to Lasse */
+    CHECK(S.flowers == (1 << FLOWER_BLAKLOCKA) || S.flowers == (1 << FLOWER_RODKLOVER));
+}
+
+static void test_frozen_or_stunned_creatures_are_harmless(void)
+{
+    creature_t *e;
+    fresh();
+    e = add_creature(&S, CREATURE_VITTRA, 105, 380, -1);
+    creature_stun(&S, e, STUN_SLEEP);
+    step_n(&S, 0, 0, 5);
+    CHECK(S.players[1].horses == MAX_HORSES);
+}
+
+static void test_creature_movement(void)
+{
+    creature_t *v, *f, *c;
+    fx cy = 0, lo = FX(1000), hi = 0;
+    int i, hopped = 0;
+    fresh();
+    S.players[0].b.x = S.players[1].b.x = FX(50);
+    v = add_creature(&S, CREATURE_VITTRA, 2000, 380, -1);
+    f = add_creature(&S, CREATURE_FROG, 2500, 380, -1);
+    c = add_creature(&S, CREATURE_CROW, 1500, 250, -1);
+    for (i = 0; i < 1000; i++) {
+        step_n(&S, 0, 0, 1);
+        if (f->y < FX(370)) hopped = 1;
+        if (c->y < lo) lo = c->y;
+        if (c->y > hi) hi = c->y;
+        cy = c->y;
+    }
+    (void)cy;
+    CHECK(fx_abs(v->x - FX(2000)) <= FX(VITTRA_GROUND_RANGE + 2));
+    CHECK(hopped);
+    CHECK(fx_abs(f->x - FX(2500)) < FX(FROG_RANGE + 60));
+    CHECK_NEAR(px(hi - lo), 2 * CROW_AMPLITUDE, 1.0);
+}
+
+static void test_vittra_stays_on_its_log(void)
+{
+    creature_t *e;
+    int i, ok = 1;
+    flat_level(&LV);
+    LV.platform_count = 1;
+    LV.platforms[0].x = 1000;
+    LV.platforms[0].y = 300;
+    LV.platforms[0].w = 160;
+    game_init(&S, &LV, 1);
+    e = add_creature(&S, CREATURE_VITTRA, 1080, 300, 0);
+    for (i = 0; i < 1000; i++) {
+        step_n(&S, 0, 0, 1);
+        if (e->x < FX(1000) || e->x > FX(1160)) ok = 0;
+    }
+    CHECK(ok);
+}
+
+/* ---------------------------------------------------------------- pickups */
+
+static void test_berry(void)
+{
+    pickup_t *b;
+    fresh();
+    S.players[1].horses = 2;
+    b = add_pickup(&S, PICKUP_BERRY, 0, 110, 380);
+    step_n(&S, 0, 0, 1);
+    CHECK(S.players[1].horses == 3);
+    CHECK(!b->active);
+    /* A full player leaves the berry for later. */
+    b = add_pickup(&S, PICKUP_BERRY, 0, 110, 380);
+    step_n(&S, 0, 0, 1);
+    CHECK(b->active);
+}
+
+static void test_seven_flowers(void)
+{
+    int f;
+    fresh();
+    S.players[0].horses = 1;
+    S.players[1].horses = 2;
+    for (f = 0; f < FLOWER_KINDS - 1; f++) {
+        add_pickup(&S, PICKUP_FLOWER, f, 100, 380);
+        step_n(&S, 0, 0, 1);
+    }
+    CHECK(S.flowers == (1 << (FLOWER_KINDS - 1)) - 1);
+    CHECK(S.players[0].horses == 1);
+    add_pickup(&S, PICKUP_FLOWER, FLOWER_KINDS - 1, 100, 380);
+    step_n(&S, 0, 0, 1);
+    CHECK(S.players[0].horses == MAX_HORSES);
+    CHECK(S.players[1].horses == MAX_HORSES);
+    CHECK(S.flowers == 0);
+}
+
+/* ---------------------------------------------------------------- Mosslurven */
+
+static void test_moss_waits(void)
+{
+    load_tjarnen(&LV);
+    game_init(&S, &LV, 5);
+    step_n(&S, 0, 0, 10 * STEPS_PER_SECOND);
+    /* The players stand at 80 and 140: he walks to about 300 px ahead and waits. */
+    CHECK(px(S.moss.b.x) - 140 > MOSS_FAR);
+    CHECK(px(S.moss.b.x) - 140 < MOSS_FAR + 20);
+    CHECK(S.moss.wait > 0);
+}
+
+static void test_moss_almost(void)
+{
+    int i, almost = 0;
+    fresh();
+    S.players[0].b.x = FX(1000);
+    S.moss.b.x = FX(1060); /* a player has come within 70 px */
+    step_n(&S, 0, 0, 1);
+    CHECK(had_event(EV_TEXT, STR_ALMOST));
+    CHECK(S.moss.slip > 0);
+    CHECK(px_per_s(S.moss.b.vx) > MOSS_RUN);
+    step_n(&S, 0, 0, 30);
+    CHECK(S.sound_items[0].active || S.sounds_found == 1); /* he dropped a stolen sound */
+
+    /* In a chase at full speed it happens at the end of the level, where he stops. */
+    fresh();
+    S.moss.b.x = FX(400);
+    for (i = 0; i < 150 * STEPS_PER_SECOND && !almost; i++) {
+        step_n(&S, IN_RIGHT, IN_RIGHT, 1);
+        if (had_event(EV_TEXT, STR_ALMOST)) almost = 1;
+    }
+    CHECK(almost);
+}
+
+static void test_moss_scared_by_steel(void)
+{
+    fresh();
+    S.moss.b.x = FX(330);
+    step_n(&S, IN_ATTACK, 0, 1);
+    step_n(&S, 0, 0, 15);
+    CHECK(S.moss.scare_cool > 0);
+    CHECK(S.sound_items[0].active);
+}
+
+/*
+ * Mosslurven can never be caught. Players chase him with random and with greedy input over many
+ * seeds. Outside the pocket watch's freeze nobody gets within 30 px of him, and a player in
+ * his near zone always sends him leaping away at once.
+ */
+static void test_moss_cannot_be_caught(void)
+{
+    uint32_t seed;
+    int closest_ok = 1, react_ok = 1, escaped_first = 1, runs = 0;
+    double closest = 1e9;
+    for (seed = 1; seed <= 120; seed++) {
+        rng_t r;
+        input_t in[2] = { IN_RIGHT, IN_RIGHT };
+        int i, greedy = seed % 2, prev_window = 0;
+        load_tjarnen(&LV);
+        game_init(&S, &LV, seed);
+        rng_seed(&r, seed * 7919);
+        for (i = 0; i < 150 * STEPS_PER_SECOND && !S.moss.escaped; i++) {
+            int k, in_window = 0;
+            fx lead, dist;
+            for (k = 0; k < 2; k++) {
+                if (greedy) {
+                    in[k] = IN_RIGHT;
+                    if (rng_chance(&r, 1, 20)) in[k] |= IN_JUMP;
+                    if (rng_chance(&r, 1, 30)) in[k] |= IN_ATTACK;
+                } else if (rng_chance(&r, 1, 10)) {
+                    in[k] = (input_t)(rng_next(&r) & (IN_RIGHT | IN_JUMP | IN_ATTACK | IN_LEFT));
+                    if (rng_chance(&r, 2, 3)) in[k] = (in[k] & ~IN_LEFT) | IN_RIGHT;
+                }
+                in[k] &= ~IN_DOWN; /* no pocket watch: it is allowed to freeze him */
+            }
+            game_step(&S, in);
+            if (S.freeze > 0) continue;
+            for (k = 0; k < 2; k++) {
+                fx dx = fx_abs(S.players[k].b.x - S.moss.b.x);
+                fx dy = fx_abs(S.players[k].b.y - S.moss.b.y);
+                if (dy < FX(60) && px(dx) < closest) closest = px(dx);
+                if (dy < FX(60) && dx < FX(30)) closest_ok = 0;
+            }
+            lead = fx_max(S.players[0].b.x, S.players[1].b.x);
+            dist = S.moss.b.x - lead;
+            in_window = dist < FX(MOSS_NEAR) && dist > FX(-MOSS_BEHIND) && S.moss.slip == 0;
+            if (in_window && prev_window) react_ok = 0;
+            prev_window = in_window;
+        }
+        if (S.moss.escaped) {
+            runs++;
+            if (fx_max(S.players[0].b.x, S.players[1].b.x) >= S.moss.b.x) escaped_first = 0;
+        }
+    }
+    printf("       closest approach %.1f px, %d of 120 chases reached the end\n", closest, runs);
+    CHECK(closest_ok);
+    CHECK(react_ok);
+    CHECK(escaped_first);
+    CHECK(runs > 30); /* the greedy chases do reach the end */
+}
+
+static void test_night_and_dawn(void)
+{
+    fresh();
+    step_n(&S, 0, 0, 150 * STEPS_PER_SECOND);
+    CHECK(game_night_percent(&S) == 25);
+    CHECK(game_night_label(&S) == STR_NIGHT_MIDNIGHT);
+    step_n(&S, 0, 0, 450 * STEPS_PER_SECOND - 1);
+    CHECK(!S.dawn);
+    step_n(&S, 0, 0, 1);
+    CHECK(S.dawn);
+    CHECK(had_event(EV_DAWN, 0));
+}
+
+const test_case RULE_TESTS[] = {
+    { "steel key flies like a boomerang", test_key_boomerang },
+    { "steel key finds a moving owner", test_key_returns_to_moving_owner },
+    { "steel key scares creatures away", test_key_scares_creatures },
+    { "belly flop knocks over creatures within 150 px", test_belly_flop },
+    { "pocket watch freezes all but the players", test_pocket_watch },
+    { "slingshot: at most three cones", test_slingshot_max_three },
+    { "slingshot knocks creatures over", test_slingshot_knocks_over },
+    { "dandelion puts creatures to sleep", test_dandelion_sleep },
+    { "slide tackle while running", test_slide_tackle },
+    { "touching a creature costs a dala horse", test_touch_costs_a_horse },
+    { "out of horses: back next to the other player", test_out_of_horses },
+    { "stunned creatures are harmless", test_frozen_or_stunned_creatures_are_harmless },
+    { "creatures patrol, hop and fly in waves", test_creature_movement },
+    { "vittra stays on its log", test_vittra_stays_on_its_log },
+    { "wild strawberry gives back a horse", test_berry },
+    { "seven kinds of flowers give back all horses", test_seven_flowers },
+    { "Mosslurven waits when the players fall behind", test_moss_waits },
+    { "Mosslurven: Nastan!", test_moss_almost },
+    { "Mosslurven is scared by steel", test_moss_scared_by_steel },
+    { "Mosslurven can never be caught", test_moss_cannot_be_caught },
+    { "the night runs out after ten minutes", test_night_and_dawn },
+    { 0, 0 }
+};

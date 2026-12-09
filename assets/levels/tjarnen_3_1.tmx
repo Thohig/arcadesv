@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="210" height="23" tilewidth="20" tileheight="20" infinite="0" nextlayerid="5" nextobjectid="999">
+ <properties>
+  <property name="length" type="int" value="4200"/>
+  <property name="ground_y" type="int" value="380"/>
+  <property name="region" type="int" value="3"/>
+  <property name="background" type="int" value="4"/>
+ </properties>
+ <objectgroup id="1" name="platforms">
+  <object id="1" x="520" y="300" width="160" height="20"/>
+  <object id="2" x="760" y="240" width="140" height="20"/>
+  <object id="3" x="1120" y="300" width="200" height="20"/>
+  <object id="4" x="1420" y="250" width="120" height="20"/>
+  <object id="5" x="1620" y="200" width="160" height="20"/>
+  <object id="6" x="2000" y="290" width="180" height="20"/>
+  <object id="7" x="2300" y="230" width="140" height="20"/>
+  <object id="8" x="2700" y="300" width="220" height="20"/>
+  <object id="9" x="3050" y="250" width="160" height="20"/>
+  <object id="10" x="3400" y="290" width="200" height="20"/>
+ </objectgroup>
+ <objectgroup id="2" name="spawns">
+  <object id="11" name="lasse" x="140" y="380"><point/></object>
+  <object id="12" name="majken" x="80" y="380"><point/></object>
+  <object id="13" name="mosslurven" x="420" y="380"><point/></object>
+ </objectgroup>
+ <objectgroup id="3" name="creatures">
+  <object id="14" type="vittra" x="700" y="380"><point/></object>
+  <object id="15" type="groda" x="1035" y="380"><point/></object>
+  <object id="16" type="vittra" x="1318" y="380"><point/></object>
+  <object id="17" type="vittra" x="1600" y="380"><point/></object>
+  <object id="18" type="kraka" x="1945" y="217"><point/></object>
+  <object id="19" type="kraka" x="2229" y="204"><point/></object>
+  <object id="20" type="vittra" x="2595" y="380"><point/></object>
+  <object id="21" type="kraka" x="2892" y="257"><point/></object>
+  <object id="22" type="vittra" x="3236" y="380"><point/></object>
+  <object id="23" type="vittra" x="3656" y="380"><point/></object>
+  <object id="24" type="groda" x="3935" y="380"><point/></object>
+  <object id="25" type="vittra" x="600" y="300"><point/></object>
+  <object id="26" type="vittra" x="830" y="240"><point/></object>
+  <object id="27" type="vittra" x="1480" y="250"><point/></object>
+  <object id="28" type="vittra" x="2810" y="300"><point/></object>
+  <object id="29" type="vittra" x="3130" y="250"><point/></object>
+  <object id="30" type="vittra" x="3500" y="290"><point/></object>
+ </objectgroup>
+ <objectgroup id="4" name="pickups">
+  <object id="31" type="flower" x="620" y="380"><properties><property name="flower" type="int" value="0"/></properties><point/></object>
+  <object id="32" type="flower" x="800" y="240"><properties><property name="flower" type="int" value="1"/></properties><point/></object>
+  <object id="33" type="flower" x="1500" y="380"><properties><property name="flower" type="int" value="2"/></properties><point/></object>
+  <object id="34" type="flower" x="1680" y="200"><properties><property name="flower" type="int" value="3"/></properties><point/></object>
+  <object id="35" type="flower" x="2550" y="380"><properties><property name="flower" type="int" value="4"/></properties><point/></object>
+  <object id="36" type="flower" x="2800" y="300"><properties><property name="flower" type="int" value="5"/></properties><point/></object>
+  <object id="37" type="flower" x="3600" y="380"><properties><property name="flower" type="int" value="6"/></properties><point/></object>
+  <object id="38" type="berry" x="576" y="300"><point/></object>
+  <object id="39" type="berry" x="1190" y="300"><point/></object>
+  <object id="40" type="berry" x="1676" y="200"><point/></object>
+  <object id="41" type="berry" x="2349" y="230"><point/></object>
+  <object id="42" type="berry" x="3106" y="250"><point/></object>
+  <object id="43" type="berry" x="900" y="380"><point/></object>
+  <object id="44" type="berry" x="1600" y="380"><point/></object>
+  <object id="45" type="berry" x="2300" y="380"><point/></object>
+  <object id="46" type="berry" x="3000" y="380"><point/></object>
+  <object id="47" type="berry" x="3700" y="380"><point/></object>
+ </objectgroup>
+</map>

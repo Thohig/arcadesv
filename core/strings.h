@@ -1,0 +1,51 @@
+/* All player-visible text goes through these ids. Tables per language live in strings_<lang>.c (UTF-8). */
+#ifndef MSNT_STRINGS_H
+#define MSNT_STRINGS_H
+
+typedef enum {
+    STR_NONE = 0,
+    STR_ALMOST,          /* Mosslurven leaps away */
+    STR_ESCAPED,         /* Mosslurven reaches the end of the level */
+    STR_MOSS_SCARED,     /* hit by steel or a cone */
+    STR_WATCH,           /* pocket watch used */
+    STR_DANDELION,       /* dandelion blown */
+    STR_LASSE_RESPAWN,
+    STR_MAJKEN_RESPAWN,
+    STR_BERRY,
+    STR_ALREADY_HAVE,    /* suffix after a flower name */
+    STR_ALL_FLOWERS,
+    STR_SOUND_FOUND,
+    STR_HUD_VERY_NEAR,
+    STR_HUD_BELLS,
+    STR_NIGHT_DUSK,
+    STR_NIGHT_MIDNIGHT,
+    STR_NIGHT_LATE,
+    STR_NIGHT_DAWN,
+    STR_DAWN_CAME,       /* the night ran out */
+    STR_CREATURE_SLEEP,
+    STR_CREATURE_FALL,
+    STR_CREATURE_SCARED,
+    STR_FLOWER_0,        /* the seven flowers, in FLOWER_* order */
+    STR_FLOWER_1,
+    STR_FLOWER_2,
+    STR_FLOWER_3,
+    STR_FLOWER_4,
+    STR_FLOWER_5,
+    STR_FLOWER_6,
+    STR_NAME_LASSE,
+    STR_NAME_MAJKEN,
+    STR_NAME_MOSS,
+    STR_TITLE,
+    STR_PRESS_START,
+    STR_KEYS_LASSE,
+    STR_KEYS_MAJKEN,
+    STR_PAUSED,
+    STR_COUNT
+} string_id;
+
+typedef enum { LANG_SV = 0, LANG_COUNT } language;
+
+const char *str_get(string_id id);
+void str_set_language(language lang);
+
+#endif

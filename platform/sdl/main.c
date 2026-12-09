@@ -1,0 +1,219 @@
+/*
+ * SDL2 shell: a window on a modern computer, and the web version through Emscripten's SDL2 port.
+ * It only handles the window, drawing, timing and keys. All game rules are in core/.
+ *
+ * Keys are read as a snapshot every frame (SDL_GetKeyboardState), the same way the Mac shell
+ * reads GetKeys, so several held keys at once always work for two players.
+ */
+#include <stdio.h>
+#include <string.h>
+#include <SDL.h>
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
+
+#include "game.h"
+#include "render8.h"
+#include "scene.h"
+
+extern const uint8_t level_tjarnen_3_1[];
+extern const size_t level_tjarnen_3_1_size;
+
+/* ---------------------------------------------------------------- key bindings */
+
+#define MAX_KEYS_PER_ACTION 2
+
+typedef struct {
+    SDL_Scancode left[MAX_KEYS_PER_ACTION], right[MAX_KEYS_PER_ACTION], jump[MAX_KEYS_PER_ACTION],
+        down[MAX_KEYS_PER_ACTION], attack[MAX_KEYS_PER_ACTION];
+} key_binding;
+
+/* Shift and Command are never game keys (see the design document). */
+static key_binding BINDINGS[NUM_PLAYERS] = {
+    { { SDL_SCANCODE_A }, { SDL_SCANCODE_D }, { SDL_SCANCODE_W }, { SDL_SCANCODE_S }, { SDL_SCANCODE_E } },
+    { { SDL_SCANCODE_LEFT }, { SDL_SCANCODE_RIGHT }, { SDL_SCANCODE_UP }, { SDL_SCANCODE_DOWN },
+      { SDL_SCANCODE_RETURN, SDL_SCANCODE_KP_ENTER } },
+};
+
+static int any_down(const Uint8 *ks, const SDL_Scancode *codes)
+{
+    int i;
+    for (i = 0; i < MAX_KEYS_PER_ACTION; i++)
+        if (codes[i] != SDL_SCANCODE_UNKNOWN && ks[codes[i]]) return 1;
+    return 0;
+}
+
+static input_t read_player(const Uint8 *ks, const key_binding *b)
+{
+    input_t in = 0;
+    if (any_down(ks, b->left)) in |= IN_LEFT;
+    if (any_down(ks, b->right)) in |= IN_RIGHT;
+    if (any_down(ks, b->jump)) in |= IN_JUMP;
+    if (any_down(ks, b->down)) in |= IN_DOWN;
+    if (any_down(ks, b->attack)) in |= IN_ATTACK;
+    return in;
+}
+
+/* ---------------------------------------------------------------- state */
+
+static struct {
+    SDL_Window *window;
+    SDL_Renderer *renderer;
+    SDL_Texture *texture;
+    uint8_t pixels[SCREEN_W * SCREEN_H];
+    uint32_t rgba[SCREEN_W * SCREEN_H];
+    uint32_t lut[256];
+    surface8 surface;
+    level_t level;
+    game_state game;
+    scene_t scene;
+    scene_overlay overlay;
+    Uint64 last;
+    Uint64 accumulator; /* in performance counter ticks */
+    Uint64 step_ticks;
+    int dawn_ms;
+    int running;
+    int frames, fps_ms;
+    uint32_t seed;
+} G;
+
+static void restart(void)
+{
+    G.seed = (uint32_t)SDL_GetTicks() * 2654435761u + 1u;
+    game_init(&G.game, &G.level, G.seed);
+    G.dawn_ms = 0;
+}
+
+static void present(void)
+{
+    int i;
+    for (i = 0; i < SCREEN_W * SCREEN_H; i++) G.rgba[i] = G.lut[G.pixels[i]];
+    SDL_UpdateTexture(G.texture, NULL, G.rgba, SCREEN_W * 4);
+    SDL_RenderClear(G.renderer);
+    SDL_RenderCopy(G.renderer, G.texture, NULL, NULL);
+    SDL_RenderPresent(G.renderer);
+}
+
+static void handle_events(void)
+{
+    SDL_Event e;
+    while (SDL_PollEvent(&e)) {
+        if (e.type == SDL_QUIT) G.running = 0;
+        if (e.type == SDL_KEYDOWN && !e.key.repeat) {
+            SDL_Scancode k = e.key.keysym.scancode;
+            if (G.overlay == OVERLAY_TITLE) {
+                if (k == SDL_SCANCODE_SPACE) {
+                    G.overlay = OVERLAY_NONE;
+                    restart();
+                }
+            } else if (k == SDL_SCANCODE_ESCAPE) {
+                G.overlay = G.overlay == OVERLAY_PAUSE ? OVERLAY_NONE : OVERLAY_PAUSE;
+            } else if (k == SDL_SCANCODE_R) {
+                restart();
+            }
+            if (k == SDL_SCANCODE_F1) G.scene.debug = !G.scene.debug;
+        }
+        if (e.type == SDL_WINDOWEVENT && e.window.event == SDL_WINDOWEVENT_FOCUS_LOST && G.overlay == OVERLAY_NONE)
+            G.overlay = OVERLAY_PAUSE;
+    }
+}
+
+static void frame(void)
+{
+    Uint64 now = SDL_GetPerformanceCounter();
+    Uint64 elapsed = now - G.last;
+    int ms = (int)(elapsed * 1000 / SDL_GetPerformanceFrequency());
+    int steps = 0;
+    G.last = now;
+    if (ms > 250) ms = 250;
+
+    handle_events();
+
+    if (G.overlay == OVERLAY_NONE) {
+        const Uint8 *ks = SDL_GetKeyboardState(NULL);
+        input_t in[NUM_PLAYERS];
+        in[0] = read_player(ks, &BINDINGS[0]);
+        in[1] = read_player(ks, &BINDINGS[1]);
+        G.accumulator += elapsed;
+        /* Fixed steps: 50 per second, at most 5 per frame so a slow frame does not snowball. */
+        while (G.accumulator >= G.step_ticks && steps < 5) {
+            game_step(&G.game, in);
+            scene_take_events(&G.scene, &G.game);
+            G.accumulator -= G.step_ticks;
+            steps++;
+        }
+        if (G.accumulator > G.step_ticks * 5) G.accumulator = 0;
+        if (G.game.dawn) {
+            G.dawn_ms += ms;
+            if (G.dawn_ms > 3000) restart();
+        }
+        scene_update(&G.scene, ms);
+    } else {
+        G.accumulator = 0;
+    }
+
+    G.frames++;
+    G.fps_ms += ms;
+    if (G.fps_ms >= 1000) {
+        G.scene.fps = G.frames;
+        G.frames = 0;
+        G.fps_ms -= 1000;
+    }
+
+    scene_draw(&G.scene, &G.game, &G.surface, G.overlay);
+    present();
+}
+
+#ifdef __EMSCRIPTEN__
+static void web_frame(void) { frame(); }
+#endif
+
+int main(int argc, char **argv)
+{
+    int i, scale = 2;
+    const rgb8 *pal;
+    (void)argc;
+    (void)argv;
+
+    if (level_load(&G.level, level_tjarnen_3_1, level_tjarnen_3_1_size) != 0) {
+        fprintf(stderr, "could not load level\n");
+        return 1;
+    }
+    if (SDL_Init(SDL_INIT_VIDEO) != 0) {
+        fprintf(stderr, "SDL_Init: %s\n", SDL_GetError());
+        return 1;
+    }
+#ifdef __EMSCRIPTEN__
+    scale = 1;
+#endif
+    G.window = SDL_CreateWindow("Midsommarnattens tjuv", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
+                                SCREEN_W * scale, SCREEN_H * scale, SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI);
+    G.renderer = SDL_CreateRenderer(G.window, -1, SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC);
+    if (!G.window || !G.renderer) {
+        fprintf(stderr, "SDL: %s\n", SDL_GetError());
+        return 1;
+    }
+    SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "0");
+    SDL_RenderSetLogicalSize(G.renderer, SCREEN_W, SCREEN_H);
+    G.texture = SDL_CreateTexture(G.renderer, SDL_PIXELFORMAT_ABGR8888, SDL_TEXTUREACCESS_STREAMING, SCREEN_W, SCREEN_H);
+
+    s8_init(&G.surface, G.pixels, SCREEN_W, SCREEN_W, SCREEN_H);
+    scene_init(&G.scene);
+    pal = scene_palette();
+    for (i = 0; i < 256; i++)
+        G.lut[i] = 0xFF000000u | ((uint32_t)pal[i].b << 16) | ((uint32_t)pal[i].g << 8) | pal[i].r;
+
+    restart();
+    G.overlay = OVERLAY_TITLE;
+    G.step_ticks = SDL_GetPerformanceFrequency() / STEPS_PER_SECOND;
+    G.last = SDL_GetPerformanceCounter();
+    G.running = 1;
+
+#ifdef __EMSCRIPTEN__
+    emscripten_set_main_loop(web_frame, 0, 1);
+#else
+    while (G.running) frame();
+    SDL_Quit();
+#endif
+    return 0;
+}

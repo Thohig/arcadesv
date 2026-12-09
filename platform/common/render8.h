@@ -1,0 +1,48 @@
+/*
+ * Drawing into an 8-bit indexed framebuffer: the same pixels on every platform.
+ * The SDL and web shells convert the buffer through the palette; the Mac shell will hand it
+ * to a GWorld and CopyBits. Plain C99, no floating point, so it also runs well on a 601.
+ */
+#ifndef MSNT_RENDER8_H
+#define MSNT_RENDER8_H
+
+#include <stdint.h>
+#include "font.h"
+
+#define SCREEN_W 640
+#define SCREEN_H 480
+
+typedef struct {
+    uint8_t *pixels;
+    int pitch; /* bytes per row */
+    int w, h;
+    int clip_x0, clip_y0, clip_x1, clip_y1; /* clip rectangle, x1/y1 exclusive */
+} surface8;
+
+typedef struct {
+    uint8_t r, g, b;
+} rgb8;
+
+void s8_init(surface8 *s, uint8_t *pixels, int pitch, int w, int h);
+void s8_clip(surface8 *s, int x0, int y0, int x1, int y1);
+void s8_clear(surface8 *s, uint8_t c);
+void s8_rect(surface8 *s, int x, int y, int w, int h, uint8_t c);
+void s8_frame(surface8 *s, int x, int y, int w, int h, uint8_t c);
+void s8_hline(surface8 *s, int x0, int x1, int y, uint8_t c);
+void s8_line(surface8 *s, int x0, int y0, int x1, int y1, uint8_t c);
+void s8_disc(surface8 *s, int cx, int cy, int r, uint8_t c);
+void s8_ring(surface8 *s, int cx, int cy, int r, uint8_t c);
+void s8_ellipse(surface8 *s, int cx, int cy, int rx, int ry, uint8_t c);
+void s8_round_rect(surface8 *s, int x, int y, int w, int h, int r, uint8_t c);
+void s8_triangle(surface8 *s, int x0, int y0, int x1, int y1, int x2, int y2, uint8_t c);
+/* Checkerboard: every other pixel, for cheap transparency in 256 colours. */
+void s8_dither_rect(surface8 *s, int x, int y, int w, int h, uint8_t c);
+
+/* UTF-8 text. Returns the width in pixels. */
+int s8_text_width(const font_t *f, const char *utf8);
+int s8_text(surface8 *s, const font_t *f, int x, int y, const char *utf8, uint8_t c);
+/* Text with a one-pixel outline, readable on any background. */
+void s8_text_outlined(surface8 *s, const font_t *f, int x, int y, const char *utf8, uint8_t c, uint8_t outline);
+void s8_text_centered(surface8 *s, const font_t *f, int cx, int y, const char *utf8, uint8_t c, uint8_t outline);
+
+#endif

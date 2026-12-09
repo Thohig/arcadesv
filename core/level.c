@@ -1,0 +1,99 @@
+/* Binary level loader. Format: docs/LEVEL_FORMAT.md. Big-endian, read byte by byte so it works on any CPU. */
+#include <string.h>
+#include "game.h"
+
+#define TAG(a, b, c, d) (((uint32_t)(a) << 24) | ((uint32_t)(b) << 16) | ((uint32_t)(c) << 8) | (uint32_t)(d))
+#define LEVEL_VERSION 1
+
+typedef struct {
+    const uint8_t *p, *end;
+    int bad;
+} reader;
+
+static uint32_t rd_u32(reader *r)
+{
+    uint32_t v;
+    if (r->end - r->p < 4) { r->bad = 1; return 0; }
+    v = ((uint32_t)r->p[0] << 24) | ((uint32_t)r->p[1] << 16) | ((uint32_t)r->p[2] << 8) | r->p[3];
+    r->p += 4;
+    return v;
+}
+
+static uint16_t rd_u16(reader *r)
+{
+    uint16_t v;
+    if (r->end - r->p < 2) { r->bad = 1; return 0; }
+    v = (uint16_t)((r->p[0] << 8) | r->p[1]);
+    r->p += 2;
+    return v;
+}
+
+static int32_t rd_i16(reader *r) { return (int16_t)rd_u16(r); }
+
+int level_load(level_t *out, const uint8_t *data, size_t size)
+{
+    reader r;
+    uint32_t sections, i;
+    memset(out, 0, sizeof *out);
+    r.p = data;
+    r.end = data + size;
+    r.bad = 0;
+
+    if (rd_u32(&r) != TAG('M', 'S', 'N', 'T')) return -1;
+    if (rd_u16(&r) != LEVEL_VERSION) return -2;
+    sections = rd_u16(&r);
+
+    for (i = 0; i < sections && !r.bad; i++) {
+        uint32_t tag = rd_u32(&r), len = rd_u32(&r);
+        reader sec;
+        int32_t n, k;
+        if (r.bad || (size_t)(r.end - r.p) < len) return -3;
+        sec.p = r.p;
+        sec.end = r.p + len;
+        sec.bad = 0;
+        r.p += len;
+
+        if (tag == TAG('M', 'E', 'T', 'A')) {
+            out->length = rd_i16(&sec);
+            out->ground_y = rd_i16(&sec);
+            out->region = rd_i16(&sec);
+            out->background = rd_i16(&sec);
+        } else if (tag == TAG('S', 'P', 'W', 'N')) {
+            for (k = 0; k < 3; k++) out->spawn_x[k] = rd_i16(&sec);
+        } else if (tag == TAG('P', 'L', 'A', 'T')) {
+            n = rd_u16(&sec);
+            if (n > MAX_PLATFORMS) return -4;
+            out->platform_count = n;
+            for (k = 0; k < n; k++) {
+                out->platforms[k].x = rd_i16(&sec);
+                out->platforms[k].y = rd_i16(&sec);
+                out->platforms[k].w = rd_i16(&sec);
+            }
+        } else if (tag == TAG('C', 'R', 'T', 'R')) {
+            n = rd_u16(&sec);
+            if (n > MAX_CREATURES) return -4;
+            out->creature_count = n;
+            for (k = 0; k < n; k++) {
+                out->creatures[k].type = rd_i16(&sec);
+                out->creatures[k].x = rd_i16(&sec);
+                out->creatures[k].y = rd_i16(&sec);
+                out->creatures[k].platform = rd_i16(&sec);
+            }
+        } else if (tag == TAG('P', 'I', 'C', 'K')) {
+            n = rd_u16(&sec);
+            if (n > MAX_PICKUPS) return -4;
+            out->pickup_count = n;
+            for (k = 0; k < n; k++) {
+                out->pickups[k].kind = rd_i16(&sec);
+                out->pickups[k].flower = rd_i16(&sec);
+                out->pickups[k].x = rd_i16(&sec);
+                out->pickups[k].y = rd_i16(&sec);
+            }
+        }
+        /* Unknown sections are skipped, so newer tools can add data older games ignore. */
+        if (sec.bad) return -5;
+    }
+    if (r.bad) return -5;
+    if (out->length <= 0 || out->ground_y <= 0) return -6;
+    return 0;
+}

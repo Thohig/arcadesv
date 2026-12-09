@@ -1,0 +1,218 @@
+#include <string.h>
+#include "render8.h"
+
+void s8_init(surface8 *s, uint8_t *pixels, int pitch, int w, int h)
+{
+    s->pixels = pixels;
+    s->pitch = pitch;
+    s->w = w;
+    s->h = h;
+    s8_clip(s, 0, 0, w, h);
+}
+
+void s8_clip(surface8 *s, int x0, int y0, int x1, int y1)
+{
+    s->clip_x0 = x0 < 0 ? 0 : x0;
+    s->clip_y0 = y0 < 0 ? 0 : y0;
+    s->clip_x1 = x1 > s->w ? s->w : x1;
+    s->clip_y1 = y1 > s->h ? s->h : y1;
+}
+
+void s8_clear(surface8 *s, uint8_t c)
+{
+    int y;
+    for (y = 0; y < s->h; y++) memset(s->pixels + y * s->pitch, c, (size_t)s->w);
+}
+
+void s8_hline(surface8 *s, int x0, int x1, int y, uint8_t c)
+{
+    if (y < s->clip_y0 || y >= s->clip_y1) return;
+    if (x0 > x1) { int t = x0; x0 = x1; x1 = t; }
+    if (x0 < s->clip_x0) x0 = s->clip_x0;
+    if (x1 >= s->clip_x1) x1 = s->clip_x1 - 1;
+    if (x1 < x0) return;
+    memset(s->pixels + y * s->pitch + x0, c, (size_t)(x1 - x0 + 1));
+}
+
+void s8_rect(surface8 *s, int x, int y, int w, int h, uint8_t c)
+{
+    int yy;
+    if (w <= 0) return;
+    for (yy = y; yy < y + h; yy++) s8_hline(s, x, x + w - 1, yy, c);
+}
+
+static void plot(surface8 *s, int x, int y, uint8_t c)
+{
+    if (x >= s->clip_x0 && x < s->clip_x1 && y >= s->clip_y0 && y < s->clip_y1) s->pixels[y * s->pitch + x] = c;
+}
+
+void s8_frame(surface8 *s, int x, int y, int w, int h, uint8_t c)
+{
+    s8_hline(s, x, x + w - 1, y, c);
+    s8_hline(s, x, x + w - 1, y + h - 1, c);
+    s8_rect(s, x, y, 1, h, c);
+    s8_rect(s, x + w - 1, y, 1, h, c);
+}
+
+void s8_line(surface8 *s, int x0, int y0, int x1, int y1, uint8_t c)
+{
+    int dx = x1 > x0 ? x1 - x0 : x0 - x1, sx = x0 < x1 ? 1 : -1;
+    int dy = y1 > y0 ? y0 - y1 : y1 - y0, sy = y0 < y1 ? 1 : -1;
+    int err = dx + dy;
+    for (;;) {
+        int e2;
+        plot(s, x0, y0, c);
+        if (x0 == x1 && y0 == y1) break;
+        e2 = 2 * err;
+        if (e2 >= dy) { err += dy; x0 += sx; }
+        if (e2 <= dx) { err += dx; y0 += sy; }
+    }
+}
+
+void s8_ellipse(surface8 *s, int cx, int cy, int rx, int ry, uint8_t c)
+{
+    int y;
+    if (rx <= 0 || ry <= 0) return;
+    for (y = -ry; y <= ry; y++) {
+        /* x extent from x^2/rx^2 + y^2/ry^2 <= 1, in integers */
+        long num = (long)rx * rx * ((long)ry * ry - (long)y * y);
+        long den = (long)ry * ry;
+        long q = num / den, x = 0;
+        while ((x + 1) * (x + 1) <= q) x++;
+        s8_hline(s, cx - (int)x, cx + (int)x, cy + y, c);
+    }
+}
+
+void s8_disc(surface8 *s, int cx, int cy, int r, uint8_t c) { s8_ellipse(s, cx, cy, r, r, c); }
+
+void s8_ring(surface8 *s, int cx, int cy, int r, uint8_t c)
+{
+    int x = r, y = 0, err = 1 - r;
+    while (x >= y) {
+        plot(s, cx + x, cy + y, c); plot(s, cx - x, cy + y, c);
+        plot(s, cx + x, cy - y, c); plot(s, cx - x, cy - y, c);
+        plot(s, cx + y, cy + x, c); plot(s, cx - y, cy + x, c);
+        plot(s, cx + y, cy - x, c); plot(s, cx - y, cy - x, c);
+        y++;
+        if (err < 0) err += 2 * y + 1;
+        else { x--; err += 2 * (y - x) + 1; }
+    }
+}
+
+void s8_round_rect(surface8 *s, int x, int y, int w, int h, int r, uint8_t c)
+{
+    int yy;
+    if (r * 2 > h) r = h / 2;
+    if (r * 2 > w) r = w / 2;
+    for (yy = 0; yy < h; yy++) {
+        int inset = 0;
+        int d = yy < r ? r - yy : (yy >= h - r ? yy - (h - r - 1) : 0);
+        if (d > 0) {
+            long q = (long)r * r - (long)(d) * (d), k = 0;
+            while ((k + 1) * (k + 1) <= q) k++;
+            inset = r - (int)k;
+        }
+        s8_hline(s, x + inset, x + w - 1 - inset, y + yy, c);
+    }
+}
+
+void s8_triangle(surface8 *s, int x0, int y0, int x1, int y1, int x2, int y2, uint8_t c)
+{
+    int y, t;
+    /* sort by y */
+    if (y1 < y0) { t = y0; y0 = y1; y1 = t; t = x0; x0 = x1; x1 = t; }
+    if (y2 < y0) { t = y0; y0 = y2; y2 = t; t = x0; x0 = x2; x2 = t; }
+    if (y2 < y1) { t = y1; y1 = y2; y2 = t; t = x1; x1 = x2; x2 = t; }
+    if (y2 == y0) return;
+    for (y = y0; y <= y2; y++) {
+        int xa = x0 + (x2 - x0) * (y - y0) / (y2 - y0);
+        int xb;
+        if (y < y1) xb = (y1 == y0) ? x1 : x0 + (x1 - x0) * (y - y0) / (y1 - y0);
+        else xb = (y2 == y1) ? x1 : x1 + (x2 - x1) * (y - y1) / (y2 - y1);
+        s8_hline(s, xa, xb, y, c);
+    }
+}
+
+void s8_dither_rect(surface8 *s, int x, int y, int w, int h, uint8_t c)
+{
+    int xx, yy;
+    for (yy = y; yy < y + h; yy++)
+        for (xx = x + ((yy ^ x) & 1); xx < x + w; xx += 2) plot(s, xx, yy, c);
+}
+
+/* ---------------------------------------------------------------- text */
+
+static const char *utf8_next(const char *p, uint32_t *cp)
+{
+    const unsigned char *u = (const unsigned char *)p;
+    if (u[0] < 0x80) { *cp = u[0]; return p + 1; }
+    if ((u[0] & 0xE0) == 0xC0 && u[1]) { *cp = ((uint32_t)(u[0] & 0x1F) << 6) | (u[1] & 0x3F); return p + 2; }
+    if ((u[0] & 0xF0) == 0xE0 && u[1] && u[2]) {
+        *cp = ((uint32_t)(u[0] & 0x0F) << 12) | ((uint32_t)(u[1] & 0x3F) << 6) | (u[2] & 0x3F);
+        return p + 3;
+    }
+    *cp = '?';
+    return p + 1;
+}
+
+static const font_glyph *find_glyph(const font_t *f, uint32_t cp)
+{
+    int lo = 0, hi = f->count - 1;
+    while (lo <= hi) {
+        int mid = (lo + hi) / 2;
+        if (f->glyphs[mid].code == cp) return &f->glyphs[mid];
+        if (f->glyphs[mid].code < cp) lo = mid + 1;
+        else hi = mid - 1;
+    }
+    return cp == '?' ? 0 : find_glyph(f, '?');
+}
+
+int s8_text_width(const font_t *f, const char *p)
+{
+    int w = 0;
+    while (*p) {
+        uint32_t cp;
+        const font_glyph *g;
+        p = utf8_next(p, &cp);
+        g = find_glyph(f, cp);
+        if (g) w += g->advance;
+    }
+    return w;
+}
+
+int s8_text(surface8 *s, const font_t *f, int x, int y, const char *p, uint8_t c)
+{
+    int x0 = x;
+    while (*p) {
+        uint32_t cp;
+        const font_glyph *g;
+        p = utf8_next(p, &cp);
+        g = find_glyph(f, cp);
+        if (!g) continue;
+        {
+            int row_bytes = (g->w + 7) / 8, gy, gx;
+            const uint8_t *bits = f->bits + g->offset;
+            for (gy = 0; gy < g->h; gy++)
+                for (gx = 0; gx < g->w; gx++)
+                    if (bits[gy * row_bytes + (gx >> 3)] & (0x80 >> (gx & 7))) plot(s, x + g->x + gx, y + g->y + gy, c);
+        }
+        x += g->advance;
+    }
+    return x - x0;
+}
+
+void s8_text_outlined(surface8 *s, const font_t *f, int x, int y, const char *p, uint8_t c, uint8_t outline)
+{
+    s8_text(s, f, x - 1, y, p, outline);
+    s8_text(s, f, x + 1, y, p, outline);
+    s8_text(s, f, x, y - 1, p, outline);
+    s8_text(s, f, x, y + 1, p, outline);
+    s8_text(s, f, x, y, p, c);
+}
+
+void s8_text_centered(surface8 *s, const font_t *f, int cx, int y, const char *p, uint8_t c, uint8_t outline)
+{
+    int x = cx - s8_text_width(f, p) / 2;
+    if (outline != c) s8_text_outlined(s, f, x, y, p, c, outline);
+    else s8_text(s, f, x, y, p, c);
+}

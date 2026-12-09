@@ -1,0 +1,37 @@
+# Banformat
+
+Banor ritas i [Tiled](https://www.mapeditor.org/) och sparas som `.tmx` i `assets/levels/`. `tools/build_level.py` gör om dem till ett kompakt binärt format (`.lvl`) och till en C-källfil med samma bytes, som byggs in i spelet.
+
+## Tiled
+
+Banan är en karta utan rutor. Allt ligger i objektlager, och koordinaterna är prototypens pixlar (världsenheter). y växer nedåt och marken ligger på `ground_y`.
+
+**Kartans egenskaper:** `length` (banlängd), `ground_y`, `region` (1–6) och `background` (id).
+
+| Objektlager | Objekt | Betydelse |
+| --- | --- | --- |
+| `platforms` | rektangel | En stock. Bara ovansidan (`y`) bär, från `x` till `x + width`. |
+| `spawns` | punkt med namn `lasse`, `majken` eller `mosslurven` | Startläge. Bara `x` används, och alla startar på marken. |
+| `creatures` | punkt med typ `vittra`, `groda` eller `kraka` | Ett väsen. En vittra som står på en stock patrullerar den stocken. |
+| `pickups` | punkt med typ `flower` (egenskap `flower` 0–6) eller `berry` | Blommor och smultron. |
+
+## Binärt format (version 1)
+
+Allt är big-endian. Heltal är `i16` om inget annat sägs.
+
+```
+u32  magic 'MSNT'
+u16  version (1)
+u16  antal sektioner
+sektion: u32 tagg, u32 längd i byte, sedan innehållet
+```
+
+| Tagg | Innehåll |
+| --- | --- |
+| `META` | length, ground_y, region, background |
+| `SPWN` | x för lasse, majken, mosslurven |
+| `PLAT` | u16 antal, sedan x, y, w per stock |
+| `CRTR` | u16 antal, sedan typ (0 vittra, 1 groda, 2 kråka), x, y, stock (index eller -1) |
+| `PICK` | u16 antal, sedan sort (0 blomma, 1 smultron), blomma (0–6), x, y |
+
+Okända sektioner hoppas över. Då kan nya verktyg lägga till data utan att äldre spel slutar fungera.

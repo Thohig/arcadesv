@@ -1,0 +1,189 @@
+/*
+ * Every gameplay value, taken from the prototype (docs/Midsommarnattens tjuv - prototyp.html).
+ *
+ * World units are prototype pixels (the prototype view is 900x460, y grows downward).
+ * The core runs at a fixed 50 steps per second, so speeds are stored per step and
+ * accelerations per step squared. The macros convert the prototype's per-second values
+ * at compile time using integers only.
+ */
+#ifndef MSNT_TUNING_H
+#define MSNT_TUNING_H
+
+#include "fixed.h"
+
+#define STEPS_PER_SECOND 50
+#define STEP_MS (1000 / STEPS_PER_SECOND)
+
+#define VEL(px_per_s) FX_FRAC((px_per_s), STEPS_PER_SECOND)
+#define ACC(px_per_s2) FX_FRAC((px_per_s2), STEPS_PER_SECOND * STEPS_PER_SECOND)
+#define TICKS(ms) (((ms) + STEP_MS / 2) / STEP_MS)
+
+/* ---- world ---- */
+#define VIEW_W 900 /* prototype view width in world units */
+#define VIEW_H 460
+#define LEFT_LIMIT 20
+#define PLAYER_RIGHT_SLACK 200 /* players may go this far past the level length */
+#define MOSS_END_SLACK 60 /* Mosslurven escapes at level length + this */
+
+/* ---- physics ---- */
+#define GRAVITY ACC(980)
+#define ACCEL_GROUND ACC(520)
+#define ACCEL_AIR ACC(300)
+#define DECEL_GROUND ACC(700)
+#define DECEL_AIR ACC(200)
+#define RUN_HOLD_MS 550 /* holding a direction longer than this turns walking into running */
+#define PLATFORM_EDGE 4 /* logs carry a little past their drawn ends */
+#define LAND_SQUASH_SPEED VEL(250)
+#define LEAVE_GROUND_SPEED VEL(60)
+
+/* ---- characters ---- */
+typedef enum { CHAR_LASSE = 0, CHAR_MAJKEN = 1, CHAR_MOSS = 2, CHAR_COUNT } char_type;
+
+typedef struct {
+    fx walk_max, run_max, jump;
+} char_tuning;
+
+extern const char_tuning CHAR_TUNING[CHAR_COUNT];
+
+#define LASSE_WALK 95
+#define LASSE_RUN 185
+#define LASSE_JUMP 330
+#define MAJKEN_WALK 110
+#define MAJKEN_RUN 215
+#define MAJKEN_JUMP 370
+#define MOSS_WALK 100
+#define MOSS_RUN 240
+#define MOSS_JUMP 330
+
+/* ---- lives ---- */
+#define MAX_HORSES 3
+#define HURT_TICKS TICKS(900)
+#define HURT_PUSH VEL(220)
+#define HURT_HOP VEL(220)
+#define RESPAWN_HOP VEL(200)
+#define RESPAWN_OFFSET 30
+
+/* ---- Lasse: steel key (boomerang) ---- */
+#define KEY_SPEED VEL(430)
+#define KEY_LIFT VEL(60)
+#define KEY_RETURN_TICKS TICKS(420)
+#define KEY_RETURN_SPEED VEL(520)
+#define KEY_GRAVITY ACC(200)
+#define KEY_CATCH_RADIUS 26
+#define KEY_HIT_RADIUS 26
+#define KEY_MAX_TICKS TICKS(2500)
+#define KEY_HAND_Y 70 /* thrown from, and returns to, this height above the feet */
+#define KEY_ATTACK_TICKS TICKS(280)
+#define KEY_COOLDOWN TICKS(300)
+
+/* ---- Lasse: belly flop ---- */
+#define POUND_SPEED VEL(760)
+#define POUND_VX_KEEP FX_FRAC(3, 10)
+#define POUND_RADIUS 150
+#define POUND_HEIGHT 60
+#define POUND_MOSS_RADIUS 160
+
+/* ---- Lasse: grandfather's pocket watch ---- */
+#define WATCH_FREEZE_TICKS TICKS(3000)
+#define WATCH_NIGHT_COST 8 /* percent */
+#define WATCH_COOLDOWN TICKS(1000)
+
+/* ---- Majken: slingshot ---- */
+#define CONE_SPEED VEL(560)
+#define CONE_LIFT VEL(90)
+#define CONE_GRAVITY ACC(500)
+#define CONE_MAX 3
+#define CONE_HIT_RADIUS 22
+#define CONE_MOSS_RADIUS 45
+#define CONE_MAX_TICKS TICKS(1000)
+#define CONE_ATTACK_TICKS TICKS(200)
+#define CONE_COOLDOWN TICKS(220)
+#define CONE_HAND_Y 48
+
+/* ---- Majken: slide tackle ---- */
+#define SLIDE_TICKS TICKS(500)
+#define SLIDE_COOLDOWN TICKS(600)
+#define SLIDE_SPEED_MUL FX_FRAC(115, 100)
+#define SLIDE_MIN_SPEED_MUL FX_FRAC(9, 10) /* of walk speed */
+
+/* ---- Majken: dandelion ---- */
+#define SEED_COUNT 14
+#define SEED_GRAVITY ACC(40)
+#define SEED_DRAG FX_FRAC(98204, 100000) /* prototype 0.985 per 60 Hz frame, per 50 Hz step */
+#define SEED_HIT_RADIUS 30
+#define SEED_MIN_LIFE TICKS(900)
+#define SEED_MAX_LIFE TICKS(1400)
+#define BLOW_TICKS TICKS(500)
+#define BLOW_COOLDOWN TICKS(1200)
+#define SEED_HAND_Y 52
+
+/* ---- small creatures ---- */
+#define STUN_FALL_TICKS TICKS(1800)
+#define STUN_SLEEP_TICKS TICKS(3500)
+#define SCARE_HOP VEL(260)
+#define SCARE_PUSH VEL(160)
+#define SCARE_FLOWER_CHANCE 60 /* percent */
+#define CREATURE_REMOVE_Y 560
+#define TOUCH_DX 22
+#define TOUCH_DY 34
+#define VITTRA_SPEED VEL(40)
+#define VITTRA_GROUND_RANGE 90
+#define FROG_HOP_TICKS TICKS(1400)
+#define FROG_HOP_VX VEL(90)
+#define FROG_HOP_VY VEL(300)
+#define FROG_RANGE 120
+#define CROW_SPEED VEL(70)
+#define CROW_RANGE 200
+#define CROW_AMPLITUDE 22
+/* 2.5 rad/s in 1/256 turns per step: 2.5 * 256 / (2 * pi * 50) = 2.03718 */
+#define CROW_ANGLE_STEP FX_FRAC(203718, 100000)
+
+/* ---- Mosslurven ---- */
+#define MOSS_NEAR 70 /* closer than this: he leaps away ("Nästan!") */
+#define MOSS_BEHIND 40 /* the near zone reaches this far behind him */
+#define MOSS_FAR 300 /* further than this: he waits */
+#define MOSS_RUN_DIST 160
+#define MOSS_HURRY_DIST 240
+#define MOSS_HURRY_MUL FX_FRAC(12, 10)
+#define MOSS_SLIP_TICKS TICKS(1200)
+#define MOSS_SLIP_MUL FX_FRAC(125, 100)
+#define MOSS_SLIP_HOP VEL(360)
+#define MOSS_WAIT_LOOK_TICKS TICKS(600)
+#define MOSS_LOOK_BACK_CHANCE_NUM 3 /* 0.01 per 60 Hz frame = 0.012 per step */
+#define MOSS_LOOK_BACK_CHANCE_DEN 250
+#define MOSS_JUMP_CHANCE_NUM 6 /* 0.004 per 60 Hz frame = 0.0048 per step */
+#define MOSS_JUMP_CHANCE_DEN 1250
+#define MOSS_SCARE_COOLDOWN TICKS(2000)
+#define MOSS_SCARE_TICKS TICKS(600)
+#define MOSS_SCARE_HOP VEL(300)
+#define MOSS_HIT_Y 60 /* his body centre above the feet */
+#define MOSS_KEY_RADIUS 50
+
+/* ---- stolen sounds (dropped by Mosslurven) ---- */
+#define SOUND_DROP_VX VEL(-60)
+#define SOUND_DROP_VY VEL(-160)
+#define SOUND_DRAG FX_FRAC(97605, 100000) /* prototype 0.98 per 60 Hz frame */
+#define SOUND_REST_ABOVE_GROUND 8
+#define SOUND_PICKUP_DELAY TICKS(400)
+#define SOUND_PICKUP_DX 26
+#define SOUND_PICKUP_DY 50
+#define SOUND_PICKUP_Y 20
+
+/* ---- pickups ---- */
+#define BERRY_DX 22
+#define BERRY_DY 40
+#define FLOWER_DX 24
+#define FLOWER_DY 50
+#define FLOWER_KINDS 7
+
+/* ---- night ---- */
+/* The prototype adds dt/6 percent per second of play: 100 % after 600 s. Stored in steps. */
+#define NIGHT_FULL (600 * STEPS_PER_SECOND)
+#define NIGHT_PERCENT(p) ((p) * NIGHT_FULL / 100)
+
+/* ---- camera ---- */
+#define CAMERA_LEAD 120
+#define CAMERA_RIGHT_MARGIN 400 /* camera x stops at level length minus this */
+#define CAMERA_FOLLOW FX_FRAC(8, 100) /* prototype min(1, dt * 4) at 50 Hz */
+
+#endif

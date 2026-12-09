@@ -1,0 +1,128 @@
+/* Level setup, the fixed step, the night, the camera and the event queue. */
+#include <string.h>
+#include "game.h"
+
+void game_emit(game_state *s, int32_t type, int32_t id, int32_t arg, fx x, fx y)
+{
+    game_event *e;
+    if (s->event_count >= MAX_EVENTS) return;
+    e = &s->events[s->event_count++];
+    e->type = type;
+    e->id = id;
+    e->arg = arg;
+    e->x = x;
+    e->y = y;
+}
+
+void game_init(game_state *s, const level_t *lv, uint32_t seed)
+{
+    int i, n;
+    memset(s, 0, sizeof *s);
+    rng_seed(&s->rng, seed);
+    s->level_length = lv->length;
+    s->ground_y = lv->ground_y;
+    s->platform_count = lv->platform_count > MAX_PLATFORMS ? MAX_PLATFORMS : lv->platform_count;
+    for (i = 0; i < s->platform_count; i++) s->platforms[i] = lv->platforms[i];
+
+    for (i = 0; i < NUM_PLAYERS; i++) {
+        player_t *p = &s->players[i];
+        body_init(&p->b, i == PLAYER_LASSE ? CHAR_LASSE : CHAR_MAJKEN, FX(lv->spawn_x[i]), FX(lv->ground_y));
+        p->horses = MAX_HORSES;
+    }
+    body_init(&s->moss.b, CHAR_MOSS, FX(lv->spawn_x[2]), FX(lv->ground_y));
+
+    n = lv->creature_count > MAX_CREATURES ? MAX_CREATURES : lv->creature_count;
+    for (i = 0; i < n; i++) {
+        const level_creature *c = &lv->creatures[i];
+        creature_t *e = &s->creatures[i];
+        e->active = 1;
+        e->type = c->type;
+        e->x = e->home_x = FX(c->x);
+        e->y = e->base_y = FX(c->y);
+        e->platform = (c->platform >= 0 && c->platform < s->platform_count) ? c->platform : -1;
+        e->dir = -1;
+        e->t = rng_range(&s->rng, 0, 6 * STEPS_PER_SECOND);
+    }
+
+    n = lv->pickup_count > MAX_PICKUPS ? MAX_PICKUPS : lv->pickup_count;
+    for (i = 0; i < n; i++) {
+        pickup_t *p = &s->pickups[i];
+        p->active = 1;
+        p->kind = lv->pickups[i].kind;
+        p->flower = lv->pickups[i].flower;
+        p->x = FX(lv->pickups[i].x);
+        p->y = FX(lv->pickups[i].y);
+    }
+}
+
+static void camera_step(game_state *s)
+{
+    fx mid = (s->players[0].b.x + s->players[1].b.x) / 2 + FX(CAMERA_LEAD);
+    fx target = fx_clamp(mid - FX(VIEW_W / 2), 0, FX(s->level_length - CAMERA_RIGHT_MARGIN));
+    s->camera_x += fx_mul(target - s->camera_x, CAMERA_FOLLOW);
+}
+
+void game_step(game_state *s, const input_t in[NUM_PLAYERS])
+{
+    s->event_count = 0;
+    s->tick++;
+
+    players_step(s, in);
+    if (s->freeze <= 0) {
+        moss_step(s);
+    } else {
+        s->freeze--;
+        s->moss.b.vx = 0;
+    }
+
+    if (!s->dawn) {
+        if (s->night < NIGHT_FULL) s->night++;
+        if (s->night >= NIGHT_FULL) {
+            s->dawn = 1;
+            game_emit(s, EV_TEXT, STR_DAWN_CAME, 0, s->camera_x + FX(VIEW_W / 2), FX(160));
+            game_emit(s, EV_DAWN, 0, 0, 0, 0);
+        }
+    }
+    if (s->moss.scare_cool > 0) s->moss.scare_cool--;
+    if (s->moss.scare > 0) s->moss.scare--;
+
+    creatures_step(s);
+    projectiles_step(s);
+    pickups_step(s);
+    sound_items_step(s);
+    camera_step(s);
+}
+
+uint32_t game_hash(const game_state *s)
+{
+    /* FNV-1a over the whole state. The struct has no padding (all int32_t). */
+    const uint8_t *p = (const uint8_t *)s;
+    uint32_t h = 2166136261u;
+    size_t i;
+    for (i = 0; i < sizeof *s; i++) {
+        h ^= p[i];
+        h *= 16777619u;
+    }
+    return h;
+}
+
+int game_night_percent(const game_state *s) { return (int)((int64_t)s->night * 100 / NIGHT_FULL); }
+
+string_id game_night_label(const game_state *s)
+{
+    int n = game_night_percent(s);
+    if (n < 25) return STR_NIGHT_DUSK;
+    if (n < 50) return STR_NIGHT_MIDNIGHT;
+    if (n < 75) return STR_NIGHT_LATE;
+    return STR_NIGHT_DAWN;
+}
+
+/* "Han är alldeles nära …" / "Klockorna hörs", from how close the leading player is. */
+string_id game_hud_message(const game_state *s)
+{
+    fx lead = fx_max(s->players[0].b.x, s->players[1].b.x);
+    fx near = FX_ONE - fx_div(s->moss.b.x - lead, FX(MOSS_FAR));
+    if (near > FX_FRAC(6, 10)) return STR_HUD_VERY_NEAR;
+    if (near > FX_FRAC(2, 10)) return STR_HUD_BELLS;
+    return STR_NONE;
+}

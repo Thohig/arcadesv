@@ -1,0 +1,94 @@
+#include <string.h>
+#include "test.h"
+
+int test_failures = 0;
+const char *test_current = "";
+
+extern const uint8_t level_tjarnen_3_1[];
+extern const size_t level_tjarnen_3_1_size;
+
+extern const test_case CORE_TESTS[];
+extern const test_case RULE_TESTS[];
+
+double px(fx v) { return v / 65536.0; }
+double px_per_s(fx v) { return v / 65536.0 * STEPS_PER_SECOND; }
+
+void flat_level(level_t *lv)
+{
+    memset(lv, 0, sizeof *lv);
+    lv->length = 4000;
+    lv->ground_y = 380;
+    lv->spawn_x[0] = 200;
+    lv->spawn_x[1] = 100;
+    lv->spawn_x[2] = 3000;
+}
+
+void load_tjarnen(level_t *lv)
+{
+    int r = level_load(lv, level_tjarnen_3_1, level_tjarnen_3_1_size);
+    if (r != 0) printf("  could not load tjarnen_3_1: %d\n", r);
+}
+
+void step_n(game_state *s, input_t lasse, input_t majken, int n)
+{
+    input_t in[NUM_PLAYERS];
+    in[0] = lasse;
+    in[1] = majken;
+    while (n-- > 0) game_step(s, in);
+}
+
+creature_t *add_creature(game_state *s, int type, int x, int y, int platform)
+{
+    int i;
+    for (i = 0; i < MAX_CREATURES; i++) {
+        creature_t *e = &s->creatures[i];
+        if (!e->active) {
+            memset(e, 0, sizeof *e);
+            e->active = 1;
+            e->type = type;
+            e->x = e->home_x = FX(x);
+            e->y = e->base_y = FX(y);
+            e->platform = platform;
+            e->dir = -1;
+            return e;
+        }
+    }
+    return 0;
+}
+
+pickup_t *add_pickup(game_state *s, int kind, int flower, int x, int y)
+{
+    int i;
+    for (i = 0; i < MAX_PICKUPS; i++) {
+        pickup_t *p = &s->pickups[i];
+        if (!p->active) {
+            p->active = 1;
+            p->kind = kind;
+            p->flower = flower;
+            p->x = FX(x);
+            p->y = FX(y);
+            return p;
+        }
+    }
+    return 0;
+}
+
+static int run(const test_case *tests)
+{
+    int n = 0;
+    for (; tests->fn; tests++, n++) {
+        int before = test_failures;
+        test_current = tests->name;
+        tests->fn();
+        printf("%s %s\n", test_failures == before ? "ok  " : "FAIL", tests->name);
+    }
+    return n;
+}
+
+int main(void)
+{
+    int n = run(CORE_TESTS);
+    n += run(RULE_TESTS);
+    printf("\n%d tests, %d failed checks\n", n, test_failures);
+    return test_failures ? 1 : 0;
+}

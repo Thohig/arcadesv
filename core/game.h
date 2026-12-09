@@ -1,0 +1,216 @@
+/*
+ * Game state and the interface between the core and the platform shells.
+ *
+ * Everything in game_state is int32_t (or arrays of structs made only of int32_t), so the
+ * struct has no padding, can be copied with memcpy, and hashed byte by byte. Nothing in
+ * here points anywhere: references are indices. That keeps network play and replays simple.
+ */
+#ifndef MSNT_GAME_H
+#define MSNT_GAME_H
+
+#include <stddef.h>
+#include <stdint.h>
+#include "fixed.h"
+#include "input.h"
+#include "rng.h"
+#include "strings.h"
+#include "tuning.h"
+
+#define MAX_PLATFORMS 64
+#define MAX_CREATURES 64
+#define MAX_PROJECTILES 32
+#define MAX_SOUND_ITEMS 32
+#define MAX_PICKUPS 64
+#define MAX_EVENTS 48
+
+typedef struct {
+    int32_t x, y, w;
+} platform_t;
+
+/* Shared by players and Mosslurven: position is the feet, y grows downward. */
+typedef struct {
+    fx x, y, vx, vy;
+    int32_t dir; /* -1 left, 1 right */
+    int32_t ground;
+    int32_t hold; /* steps a direction has been held */
+    int32_t type; /* char_type */
+    int32_t landed; /* set on the step the body lands, with the landing speed (fx) */
+} body_t;
+
+typedef struct {
+    body_t b;
+    int32_t horses; /* dalahästar left */
+    int32_t hurt; /* steps of knockback and blinking */
+    int32_t cool; /* steps until the next attack */
+    int32_t attack; /* steps of throw or shoot pose */
+    int32_t blow; /* steps of dandelion pose */
+    int32_t slide; /* steps of slide tackle */
+    int32_t pound; /* falling in a belly flop */
+    int32_t prev_input;
+} player_t;
+
+typedef struct {
+    body_t b;
+    int32_t slip; /* steps of leaping away */
+    int32_t wait; /* steps spent waiting for the players */
+    int32_t scare_cool;
+    int32_t scare; /* steps of scared pose */
+    int32_t escaped; /* reached the end of the level */
+} moss_t;
+
+typedef enum { CREATURE_VITTRA = 0, CREATURE_FROG = 1, CREATURE_CROW = 2, CREATURE_KINDS } creature_type;
+typedef enum { STUN_NONE = 0, STUN_FALL = 1, STUN_SLEEP = 2 } stun_kind;
+
+typedef struct {
+    int32_t active;
+    int32_t type;
+    fx x, y, vx, vy;
+    fx base_y, home_x;
+    int32_t platform; /* index or -1 */
+    int32_t dir;
+    int32_t t; /* steps alive, drives the crow's wave */
+    int32_t hop; /* frog: steps on the ground since the last hop */
+    int32_t stun;
+    int32_t stun_kind;
+    int32_t gone; /* scared away, falling off screen */
+} creature_t;
+
+typedef enum { PROJ_KEY = 0, PROJ_CONE = 1, PROJ_SEED = 2 } proj_type;
+
+typedef struct {
+    int32_t active;
+    int32_t type;
+    int32_t owner; /* player index */
+    fx x, y, vx, vy;
+    int32_t t;
+    int32_t life; /* seeds only */
+} projectile_t;
+
+typedef enum { SOUND_BELL = 0, SOUND_WHISTLE = 1, SOUND_COWBELL = 2, SOUND_KINDS } sound_kind;
+
+typedef struct {
+    int32_t active;
+    int32_t kind;
+    fx x, y, vx, vy;
+    int32_t t;
+} sound_item_t;
+
+typedef enum { PICKUP_FLOWER = 0, PICKUP_BERRY = 1 } pickup_kind;
+enum {
+    FLOWER_PRASTKRAGE = 0, FLOWER_RODKLOVER, FLOWER_BLAKLOCKA, FLOWER_MIDSOMMARBLOMSTER,
+    FLOWER_HUMLEBLOMSTER, FLOWER_KRAKVICKER, FLOWER_KARINGTAND
+};
+
+typedef struct {
+    int32_t active;
+    int32_t kind;
+    int32_t flower;
+    fx x, y;
+} pickup_t;
+
+typedef enum {
+    EV_TEXT = 0, /* id: string_id shown at x, y; arg 1 adds STR_ALREADY_HAVE */
+    EV_SOUND, /* id: sound_effect */
+    EV_SHAKE, /* arg: strength */
+    EV_SHOCKWAVE, /* at x, y */
+    EV_WATCH, /* at x, y */
+    EV_DAWN /* the night ran out */
+} event_type;
+
+typedef enum {
+    SFX_JUMP = 0, SFX_THROW, SFX_SHOOT, SFX_POUND, SFX_WATCH, SFX_BLOW, SFX_SLIDE,
+    SFX_STUN, SFX_SCARE, SFX_HURT, SFX_ALMOST, SFX_FLOWER, SFX_BERRY, SFX_SOUND_FOUND,
+    SFX_ALL_FLOWERS, SFX_COUNT
+} sound_effect;
+
+typedef struct {
+    int32_t type, id, arg;
+    fx x, y;
+} game_event;
+
+typedef struct {
+    /* level, copied in at init so the state stands alone */
+    int32_t level_length;
+    int32_t ground_y;
+    int32_t platform_count;
+    platform_t platforms[MAX_PLATFORMS];
+
+    int32_t tick;
+    rng_t rng;
+
+    player_t players[NUM_PLAYERS];
+    moss_t moss;
+    creature_t creatures[MAX_CREATURES];
+    projectile_t projectiles[MAX_PROJECTILES];
+    sound_item_t sound_items[MAX_SOUND_ITEMS];
+    pickup_t pickups[MAX_PICKUPS];
+
+    int32_t flowers; /* bitmask of FLOWER_* picked */
+    int32_t sounds_found;
+    int32_t night; /* steps, NIGHT_FULL is dawn */
+    int32_t freeze; /* steps left of the pocket watch */
+    int32_t dawn; /* the night ran out */
+    fx camera_x;
+
+    /* events produced by the last step, read by the shell */
+    int32_t event_count;
+    game_event events[MAX_EVENTS];
+} game_state;
+
+/* Level data as loaded by level.c (see docs/LEVEL_FORMAT.md). */
+typedef struct {
+    int32_t type;
+    int32_t x, y;
+    int32_t platform;
+} level_creature;
+
+typedef struct {
+    int32_t kind, flower, x, y;
+} level_pickup;
+
+typedef struct {
+    int32_t length, ground_y;
+    int32_t region, background;
+    int32_t spawn_x[3]; /* lasse, majken, mosslurven */
+    int32_t platform_count;
+    platform_t platforms[MAX_PLATFORMS];
+    int32_t creature_count;
+    level_creature creatures[MAX_CREATURES];
+    int32_t pickup_count;
+    level_pickup pickups[MAX_PICKUPS];
+} level_t;
+
+/* level.c: parse a binary level. Returns 0 on success. */
+int level_load(level_t *out, const uint8_t *data, size_t size);
+
+/* game.c */
+void game_init(game_state *s, const level_t *level, uint32_t seed);
+void game_step(game_state *s, const input_t in[NUM_PLAYERS]);
+uint32_t game_hash(const game_state *s);
+int game_night_percent(const game_state *s);
+string_id game_night_label(const game_state *s);
+string_id game_hud_message(const game_state *s);
+void game_emit(game_state *s, int32_t type, int32_t id, int32_t arg, fx x, fx y);
+
+/* physics.c */
+const char_tuning *body_tuning(const body_t *b);
+void body_init(body_t *b, int32_t type, fx x, fx y);
+void body_step(game_state *s, body_t *b, int move, int want_jump);
+int body_on_platform(const game_state *s, const body_t *b);
+
+/* actors.c */
+void players_step(game_state *s, const input_t in[NUM_PLAYERS]);
+void moss_step(game_state *s);
+void creatures_step(game_state *s);
+void projectiles_step(game_state *s);
+void sound_items_step(game_state *s);
+void pickups_step(game_state *s);
+void creature_stun(game_state *s, creature_t *e, int kind);
+void creature_scare(game_state *s, creature_t *e);
+void moss_scare(game_state *s);
+void player_hurt(game_state *s, int idx, fx from_x);
+void player_landed(game_state *s, player_t *p);
+int count_projectiles(const game_state *s, int type);
+void drop_sound_item(game_state *s, fx x, fx y);
+
+#endif
