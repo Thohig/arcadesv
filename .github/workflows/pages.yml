@@ -68,10 +68,10 @@ jobs:
           cp build-mac/platform/mac/MSNT.dsk mac/midsommarnattens-tjuv.dsk
           cp build-mac/platform/mac/MSNT.bin mac/midsommarnattens-tjuv.bin
           cp build-mac/platform/mac/MSNTSelftest.dsk mac/msnt-selftest.dsk
-          # Zipped copies: Pages serves .zip uncompressed with a length, so emulators such as
-          # Infinite Mac can mount them straight from a URL.
-          command -v zip >/dev/null || (apt-get update && apt-get install -y zip)
-          (cd mac && zip -q midsommarnattens-tjuv.zip midsommarnattens-tjuv.dsk && zip -q msnt-selftest.zip msnt-selftest.dsk)
+          # The applications zipped the way the macOS Finder does (both forks kept), to drop
+          # into emulators such as Infinite Mac.
+          python3 tools/finder_zip.py build-mac/platform/mac MSNT "Midsommarnattens tjuv" mac/midsommarnattens-tjuv.zip
+          python3 tools/finder_zip.py build-mac/platform/mac MSNTSelftest "MSNT Selftest" mac/msnt-selftest.zip
       - uses: actions/upload-artifact@v4
         with:
           name: mac
