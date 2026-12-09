@@ -130,7 +130,7 @@ Varje steg avslutas med något som går att köra. Jag visar resultatet innan n�
 | 7 | ~~Bakgrund och gränssnitt~~ (klart 2026-12-09, alla fem lagren) | Tjärnen 3-1 ser ut och känns som prototypen på Pages. **Avstämning med dig.** |
 | 8 | ~~Webbens finputs: ljud via Web Audio, skalning av canvas, fokus och tangentbord i webbläsaren, laddtid~~ (klart 2026-12-09) | Webbversionen är lika bra som Mac-versionen |
 | 9 | ~~Retro68-installation och Mac-skal: GWorld, blitter, GetKeys, palett och `snd `~~ (klart 2026-12-09, startar i Infinite Mac med prototypens grafik) | Startar i SheepShaver, Lasse går, springer och hoppar. Bildfrekvensen mäts |
-| 10 | Prestandaarbete på Mac och README | 25 fps, eller ett dokument över vad som saknas |
+| 10 | ~~Prestandaarbete på Mac och README~~ (byggt 2026-12-09, ännu inte uppmätt på en riktig 601: se [PRESTANDA.md](PRESTANDA.md)) | 25 fps, eller ett dokument över vad som saknas |
 
 Steg 9 (Retro68) kan installeras i bakgrunden redan under steg 1–4, eftersom bygget tar ungefär en timme.
 

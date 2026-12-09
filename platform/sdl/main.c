@@ -114,6 +114,7 @@ static void handle_events(void)
                 restart();
             }
             if (k == SDL_SCANCODE_F1) G.scene.debug = !G.scene.debug;
+            if (k == SDL_SCANCODE_F2) G.scene.low_detail = !G.scene.low_detail;
         }
         if (e.type == SDL_WINDOWEVENT && e.window.event == SDL_WINDOWEVENT_FOCUS_LOST && G.overlay == OVERLAY_NONE)
             G.overlay = OVERLAY_PAUSE;
@@ -146,6 +147,7 @@ static void scripted_frames(void)
     int n = shot_frames(), i;
     G.overlay = OVERLAY_NONE;
     G.seed = 7;
+    G.scene.low_detail = getenv("MSNT_LOW") != NULL;
     game_init(&G.game, &G.level, G.seed);
     for (i = 0; i < n; i++) {
         input_t in[NUM_PLAYERS];

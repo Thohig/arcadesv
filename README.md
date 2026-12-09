@@ -61,6 +61,8 @@ Resultatet hamnar i `build-mac/platform/mac/`: `MSNT.dsk` är en diskavbild med 
 
 Mac-versionen ställer om skärmen till 256 färger och döljer menyraden medan den körs. Med Kommando-Q avslutar du. Då skrivs bildfrekvensen och tiden för ritning och blittning till filen `MSNT timing` bredvid programmet. F1 visar bildfrekvensen i spelet.
 
+Om spelet går långsammare än 24 bilder per sekund under de första 3 sekunderna byter det till låg detalj. Då används tre sammanslagna bakgrundslager i stället för sex. F2 växlar detaljnivå för hand. `MSNTBench` mäter hur lång tid det tar att rita en bildruta på den egna Macen, och lokalt gör `build/platform/sdl/msnt_bench` samma sak. Mätningar, uppskattningar för en 601 och vad som återstår finns i [docs/PRESTANDA.md](docs/PRESTANDA.md).
+
 Varje push till `main` kör testerna och publicerar webbversionen på GitHub Pages, men bara om testerna går igenom.
 
 ## Korsspel och determinism
@@ -77,4 +79,4 @@ Webben och Mac OS 7 kör samma C-kärna, så samma frö och samma knapptryckning
 | Ner | S i luften: magplask | ↓ i spring: glidtackling |
 | Special | S + E: fickuret | ↓ + Enter: maskrosblås |
 
-Mellanslag startar, Esc pausar, R börjar om och F1 visar felsökningsinformation. På webben slår M av och på ljudet, och F (eller dubbelklick) ger helskärm. Spelet pausar av sig självt när fönstret tappar fokus. Ljudeffekterna är desamma som på Mac. De räknas fram av `platform/common/sfx.c` i WebAssembly och spelas med Web Audio.
+Mellanslag startar, Esc pausar, R börjar om och F1 visar felsökningsinformation. F2 växlar detaljnivå på Mac och i SDL-versionen. På webben slår M av och på ljudet, och F (eller dubbelklick) ger helskärm. Spelet pausar av sig självt när fönstret tappar fokus. Ljudeffekterna är desamma som på Mac. De räknas fram av `platform/common/sfx.c` i WebAssembly och spelas med Web Audio.

@@ -1,13 +1,38 @@
 #include <string.h>
 #include "render8.h"
 
+/* widen the touched row range */
+#define TOUCH(s, a, b)                                          \
+    do {                                                        \
+        if ((a) < (s)->touch_y0) (s)->touch_y0 = (a);           \
+        if ((b) > (s)->touch_y1) (s)->touch_y1 = (b);           \
+        if ((s)->touched) memset((s)->touched + (a), 1, (size_t)((b) - (a))); \
+    } while (0)
+
+void s8_touch_reset(surface8 *s)
+{
+    s->touch_y0 = s->h;
+    s->touch_y1 = 0;
+}
+
+#ifdef MSNT_STATS
+s8_stats_t s8_stats;
+#define STAT_RUN(n) (s8_stats.bytes[s8_stats.kind] += (unsigned long)(n), s8_stats.runs[s8_stats.kind]++)
+#define STAT_ROW() (s8_stats.rows[s8_stats.kind]++)
+#else
+#define STAT_RUN(n) ((void)0)
+#define STAT_ROW() ((void)0)
+#endif
+
 void s8_init(surface8 *s, uint8_t *pixels, int pitch, int w, int h)
 {
     s->pixels = pixels;
     s->pitch = pitch;
     s->w = w;
     s->h = h;
+    s->touched = 0;
     s8_clip(s, 0, 0, w, h);
+    s8_touch_reset(s);
 }
 
 void s8_clip(surface8 *s, int x0, int y0, int x1, int y1)
@@ -31,6 +56,8 @@ void s8_hline(surface8 *s, int x0, int x1, int y, uint8_t c)
     if (x0 < s->clip_x0) x0 = s->clip_x0;
     if (x1 >= s->clip_x1) x1 = s->clip_x1 - 1;
     if (x1 < x0) return;
+    STAT_RUN(x1 - x0 + 1);
+    TOUCH(s, y, y + 1);
     memset(s->pixels + y * s->pitch + x0, c, (size_t)(x1 - x0 + 1));
 }
 
@@ -43,7 +70,10 @@ void s8_rect(surface8 *s, int x, int y, int w, int h, uint8_t c)
 
 static void plot(surface8 *s, int x, int y, uint8_t c)
 {
-    if (x >= s->clip_x0 && x < s->clip_x1 && y >= s->clip_y0 && y < s->clip_y1) s->pixels[y * s->pitch + x] = c;
+    if (x >= s->clip_x0 && x < s->clip_x1 && y >= s->clip_y0 && y < s->clip_y1) {
+        s->pixels[y * s->pitch + x] = c;
+        TOUCH(s, y, y + 1);
+    }
 }
 
 void s8_frame(surface8 *s, int x, int y, int w, int h, uint8_t c)
@@ -219,6 +249,45 @@ void s8_text_centered(surface8 *s, const font_t *f, int cx, int y, const char *p
 
 /* ---------------------------------------------------------------- sprites */
 
+/*
+ * Copies one run of sprite pixels. The source (packed sprite data) and the destination are
+ * almost never aligned the same way, and a plain C memcpy then falls back to one byte at a
+ * time. This aligns the destination and moves 4 bytes per load and store; PowerPC loads
+ * unaligned 32-bit words in hardware, and the compiler turns the 4-byte memcpy into one load.
+ */
+static void copy_run(uint8_t *d, const uint8_t *s, int n)
+{
+    if (n >= 12) {
+        while ((uintptr_t)d & 3) {
+            *d++ = *s++;
+            n--;
+        }
+        while (n >= 16) {
+            uint32_t a, b, c, e;
+            memcpy(&a, s, 4);
+            memcpy(&b, s + 4, 4);
+            memcpy(&c, s + 8, 4);
+            memcpy(&e, s + 12, 4);
+            ((uint32_t *)d)[0] = a;
+            ((uint32_t *)d)[1] = b;
+            ((uint32_t *)d)[2] = c;
+            ((uint32_t *)d)[3] = e;
+            s += 16;
+            d += 16;
+            n -= 16;
+        }
+        while (n >= 4) {
+            uint32_t a;
+            memcpy(&a, s, 4);
+            *(uint32_t *)d = a;
+            s += 4;
+            d += 4;
+            n -= 4;
+        }
+    }
+    while (n-- > 0) *d++ = *s++;
+}
+
 static void sprite_rows(surface8 *s, const s8_sprite_t *sp, int x, int y, int flip, int mono, uint8_t mc)
 {
     int left = flip ? x - (sp->w - 1 - sp->ox) : x - sp->ox;
@@ -228,10 +297,12 @@ static void sprite_rows(surface8 *s, const s8_sprite_t *sp, int x, int y, int fl
     if (left >= cx1 || left + sp->w <= cx0) return;
     if (top < s->clip_y0) r0 = s->clip_y0 - top;
     if (top + r1 > s->clip_y1) r1 = s->clip_y1 - top;
+    if (r0 < r1) TOUCH(s, top + r0, top + r1);
     for (r = r0; r < r1; r++) {
         const uint8_t *p = sp->data + sp->rows[r];
         uint8_t *row = s->pixels + (top + r) * s->pitch;
         int px = 0; /* position inside the sprite */
+        STAT_ROW();
         for (;;) {
             int op = *p++, n, i, dx;
             if (op == 0) break;
@@ -240,6 +311,11 @@ static void sprite_rows(surface8 *s, const s8_sprite_t *sp, int x, int y, int fl
                 continue;
             }
             n = op & 0x3F;
+            if (n == 0) { /* long run: 16-bit length */
+                n = p[0] | p[1] << 8;
+                p += 2;
+            }
+            STAT_RUN(n);
             if (!flip) {
                 dx = left + px;
                 if (dx >= cx1) break;
@@ -247,7 +323,7 @@ static void sprite_rows(surface8 *s, const s8_sprite_t *sp, int x, int y, int fl
                     uint8_t *d = row + dx;
                     if (op >= 0xC0) memset(d, mono ? mc : p[0], (size_t)n);
                     else if (mono) memset(d, mc, (size_t)n);
-                    else memcpy(d, p, (size_t)n);
+                    else copy_run(d, p, n);
                 } else {
                     for (i = 0; i < n; i++) {
                         int xx = dx + i;

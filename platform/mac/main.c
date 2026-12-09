@@ -49,7 +49,7 @@ extern const size_t level_tjarnen_3_1_size;
 
 enum {
     K_A = 0x00, K_S = 0x01, K_D = 0x02, K_W = 0x0D, K_E = 0x0E, K_R = 0x0F, K_Q = 0x0C,
-    K_RETURN = 0x24, K_SPACE = 0x31, K_ESCAPE = 0x35, K_KP_ENTER = 0x4C, K_F1 = 0x7A,
+    K_RETURN = 0x24, K_SPACE = 0x31, K_ESCAPE = 0x35, K_KP_ENTER = 0x4C, K_F1 = 0x7A, K_F2 = 0x78,
     K_LEFT = 0x7B, K_RIGHT = 0x7C, K_DOWN = 0x7D, K_UP = 0x7E, K_NONE = 0xFF
 };
 
@@ -101,6 +101,11 @@ static struct {
     scene_t scene;
     scene_overlay overlay;
     int running, in_front;
+    int full_blit; /* copy every row next frame, not just the changed ones */
+    /* detail: the first 3 seconds of play are measured; below 24 fps the merged background
+       layers are used from then on */
+    int detail_decided;
+    unsigned long trial_frames, trial_us, trial_fps10;
     int dawn_ms;
     uint32_t seed;
     /* timing, written to "MSNT timing" on quit */
@@ -275,10 +280,20 @@ static void screen_quit(void)
     depth_restore();
 }
 
+/*
+ * Copies the frame to the screen: only the rows scene_draw marked as changed (most of the flat
+ * sky and the plaques stay as they are), or every row after the screen was painted over.
+ */
 static void blit(void)
 {
     PixMapHandle pm = (**G.device).gdPMap;
-    if ((**(**pm).pmTable).ctSeed != G.device_seed) check_direct();
+    const uint8_t *changed = G.scene.changed;
+    int all = G.full_blit;
+    if ((**(**pm).pmTable).ctSeed != G.device_seed) {
+        check_direct();
+        all = 1;
+    }
+    G.full_blit = 0;
 
     if (G.direct && G.in_front) {
         /* custom blitter: 8 bytes at a time straight into screen memory */
@@ -291,6 +306,11 @@ static void blit(void)
             const double *s = (const double *)src;
             double *d = (double *)dst;
             int x;
+            if (!all && !changed[y]) {
+                src += G.surface.pitch;
+                dst += dst_row;
+                continue;
+            }
             for (x = 0; x < SCREEN_W / 8; x += 4) {
                 double a = s[x], b2 = s[x + 1], c = s[x + 2], e = s[x + 3];
                 d[x] = a; d[x + 1] = b2; d[x + 2] = c; d[x + 3] = e;
@@ -299,14 +319,24 @@ static void blit(void)
             dst += dst_row;
         }
     } else {
-        Rect src, dst = G.game_rect;
+        Rect src, dst, game = G.game_rect;
+        int y0, y1;
         SetPort(G.window);
-        GlobalToLocal((Point *)&dst.top);
-        GlobalToLocal((Point *)&dst.bottom);
-        SetRect(&src, 0, 0, SCREEN_W, SCREEN_H);
+        GlobalToLocal((Point *)&game.top);
+        GlobalToLocal((Point *)&game.bottom);
         ForeColor(blackColor);
         BackColor(whiteColor);
-        CopyBits((BitMap *)*G.gpix, &G.window->portBits, &src, &dst, srcCopy, NULL);
+        /* one CopyBits per band of changed rows */
+        for (y0 = 0; y0 < SCREEN_H; y0 = y1) {
+            if (!all && !changed[y0]) {
+                y1 = y0 + 1;
+                continue;
+            }
+            for (y1 = y0 + 1; y1 < SCREEN_H && (all || changed[y1]); y1++) {}
+            SetRect(&src, 0, y0, SCREEN_W, y1);
+            SetRect(&dst, game.left, game.top + y0, game.right, game.top + y1);
+            CopyBits((BitMap *)*G.gpix, &G.window->portBits, &src, &dst, srcCopy, NULL);
+        }
     }
 }
 
@@ -343,6 +373,11 @@ static void handle_key(int code, int command)
         restart();
     }
     if (code == K_F1) G.scene.debug = !G.scene.debug;
+    if (code == K_F2) {
+        /* by hand: the automatic choice no longer applies */
+        G.scene.low_detail = !G.scene.low_detail;
+        G.detail_decided = 1;
+    }
 }
 
 static void handle_events(void)
@@ -357,11 +392,13 @@ static void handle_events(void)
             BeginUpdate((WindowPtr)ev.message);
             PaintRect(&((WindowPtr)ev.message)->portRect);
             EndUpdate((WindowPtr)ev.message);
+            G.full_blit = 1;
             break;
         case osEvt:
             if (((ev.message >> 24) & 0xFF) == suspendResumeMessage) {
                 if (ev.message & resumeFlag) {
                     G.in_front = 1;
+                    G.full_blit = 1;
                     menu_bar_hide();
                     HideCursor();
                     SetPort(G.window);
@@ -391,6 +428,9 @@ static void write_timing(void)
             G.frames * 10000000UL / (G.total_us ? G.total_us : 1) % 10);
     fprintf(f, "draw %lu us/frame, blit %lu us/frame (%s)\n", G.draw_us / G.frames, G.blit_us / G.frames,
             G.direct ? "custom blitter" : "CopyBits");
+    fprintf(f, "detail %s", G.scene.low_detail ? "low" : "full");
+    if (G.trial_fps10) fprintf(f, " (first 3 s of play at full detail: %lu.%lu fps)", G.trial_fps10 / 10, G.trial_fps10 % 10);
+    fprintf(f, "\n");
     fclose(f);
 }
 
@@ -423,6 +463,7 @@ int main(void)
     G.overlay = OVERLAY_TITLE;
     G.running = 1;
     G.in_front = 1;
+    G.full_blit = 1;
     last = now_us();
 
     while (G.running) {
@@ -458,6 +499,15 @@ int main(void)
 
         fps_frames++;
         fps_us += elapsed;
+        if (G.overlay == OVERLAY_NONE && !G.detail_decided) {
+            G.trial_frames++;
+            G.trial_us += elapsed;
+            if (G.trial_us >= 3000000UL) {
+                G.trial_fps10 = G.trial_frames * 10000000UL / G.trial_us;
+                if (G.trial_fps10 < 240) G.scene.low_detail = 1;
+                G.detail_decided = 1;
+            }
+        }
         if (fps_us >= 1000000UL) {
             G.scene.fps = fps_frames;
             fps_frames = 0;

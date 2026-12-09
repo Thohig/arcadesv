@@ -17,14 +17,33 @@ typedef struct {
     int pitch; /* bytes per row */
     int w, h;
     int clip_x0, clip_y0, clip_x1, clip_y1; /* clip rectangle, x1/y1 exclusive */
+    int touch_y0, touch_y1; /* rows written since s8_touch_reset (y1 exclusive; empty if y0 >= y1) */
+    uint8_t *touched; /* if set: one byte per row, set to 1 when the row is written */
 } surface8;
 
 typedef struct {
     uint8_t r, g, b;
 } rgb8;
 
+/*
+ * Counters for tools that measure what a frame costs (platform/common/bench.c). Only built
+ * with MSNT_STATS; the game itself counts nothing.
+ */
+#define S8_STAT_KINDS 8
+typedef struct {
+    int kind; /* what is being drawn now, set by the caller */
+    unsigned long bytes[S8_STAT_KINDS], runs[S8_STAT_KINDS], rows[S8_STAT_KINDS];
+} s8_stats_t;
+#ifdef MSNT_STATS
+extern s8_stats_t s8_stats;
+#define S8_STAT_KIND(k) (s8_stats.kind = (k))
+#else
+#define S8_STAT_KIND(k) ((void)0)
+#endif
+
 void s8_init(surface8 *s, uint8_t *pixels, int pitch, int w, int h);
 void s8_clip(surface8 *s, int x0, int y0, int x1, int y1);
+void s8_touch_reset(surface8 *s);
 void s8_clear(surface8 *s, uint8_t c);
 void s8_rect(surface8 *s, int x, int y, int w, int h, uint8_t c);
 void s8_frame(surface8 *s, int x, int y, int w, int h, uint8_t c);

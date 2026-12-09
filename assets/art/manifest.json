@@ -1451,6 +1451,24 @@
    "oy": 0
   },
   {
+   "name": "far",
+   "w": 1280,
+   "h": 328,
+   "kind": "bgmerge",
+   "parallax": 0.12,
+   "ox": 0,
+   "oy": 0
+  },
+  {
+   "name": "mid",
+   "w": 1280,
+   "h": 285,
+   "kind": "bgmerge",
+   "parallax": 0.35,
+   "ox": 0,
+   "oy": -43
+  },
+  {
    "name": "gui",
    "w": 640,
    "h": 46,

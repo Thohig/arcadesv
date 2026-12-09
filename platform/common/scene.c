@@ -44,7 +44,8 @@ static void build_palette(void)
     const uint8_t *p = ART_DATA + ART_ROWS[ART_SPRITES[ART_SKY].row];
     for (i = 0; i < K_COUNT; i++) COL[i] = nearest_colour(WANT[i]);
     /* the colour of the sky's top row fills the screen above the pictures */
-    sky_top = p[0] >= 0x80 ? p[1] : COL[K_SKY];
+    /* first code of the row: literal or fill, short (1 byte) or long (3 bytes) */
+    sky_top = p[0] < 0x80 ? COL[K_SKY] : (p[0] & 0x3F) ? p[1] : p[3];
     palette_ready = 1;
 }
 
@@ -59,8 +60,11 @@ const rgb8 *scene_palette(void)
 void scene_init(scene_t *sc)
 {
     memset(sc, 0, sizeof *sc);
+    sc->full = 1;
     scene_palette();
 }
+
+void scene_invalidate(scene_t *sc) { sc->full = 1; }
 
 static void add_text(scene_t *sc, const char *a, const char *b, fx x, fx y)
 {
@@ -155,16 +159,57 @@ static void sprite(surface8 *d, int id, int x, int y, int flip)
 
 /* ---------------------------------------------------------------- background and level */
 
-static void draw_background(surface8 *d)
+/* The first screen row from which sprite `id`, drawn at (x, y), hides everything behind it
+   across the whole screen width; SCREEN_H if it does not. */
+static int cover_row(int id, int x, int y)
 {
-    int top = sy(0) - shake_dy, i;
-    if (top > 0) s8_rect(d, 0, 0, SCREEN_W, top, sky_top);
-    sprite(d, ART_SKY, 0, top, 0);
-    for (i = 0; i < ART_BG_LAYERS; i++) {
-        int scroll = wscale((int)(((int64_t)cam_x * ART_BG_PARALLAX[i] / 100) >> FX_SHIFT)) % ART_BG_PERIOD;
-        sprite(d, ART_BG0 + i, -scroll, top, 0);
-        sprite(d, ART_BG0 + i, ART_BG_PERIOD - scroll, top, 0);
+    const art_sprite *a = &ART_SPRITES[id];
+    int left = x - a->ox;
+    if (a->solid >= a->h || left > 0 || left + a->w < SCREEN_W) return SCREEN_H;
+    return y - a->oy + a->solid;
+}
+
+static const int FULL_DETAIL[] = { ART_SKY, ART_BG0, ART_BG1, ART_BG2, ART_BG3, ART_BG4 };
+static const int LOW_DETAIL[] = { ART_FAR, ART_MID, ART_BG4 };
+
+/* in 1/100 of the camera's movement; -1: fixed to the screen */
+static int parallax(int id)
+{
+    if (id == ART_SKY) return -1;
+    if (id == ART_FAR) return ART_FAR_PARALLAX;
+    if (id == ART_MID) return ART_MID_PARALLAX;
+    return ART_BG_PARALLAX[id - ART_BG0];
+}
+
+/*
+ * The sky and the parallax layers (all six, or three merged ones at low detail). Each is drawn
+ * only down to the row where the layers in front of it, and the ground, cover the screen
+ * completely: that saves about a fifth of the pixels of a frame.
+ */
+static void draw_background(surface8 *d, int low)
+{
+    const int *L = low ? LOW_DETAIL : FULL_DETAIL;
+    int n = low ? 3 : 6, top = sy(0) - shake_dy, i, cover[6];
+    int c = cover_row(ART_GROUND, sx(0), sy(0));
+    for (i = n - 1; i >= 0; i--) {
+        const art_sprite *a = &ART_SPRITES[L[i]];
+        cover[i] = c;
+        /* parallax layers are drawn twice, side by side, so they always span the screen */
+        if (a->solid < a->h && top - a->oy + a->solid < c) c = top - a->oy + a->solid;
     }
+    for (i = 0; i < n; i++) {
+        int par = parallax(L[i]);
+        s8_clip(d, 0, 0, SCREEN_W, cover[i]);
+        if (par < 0) {
+            sprite(d, L[i], 0, top, 0);
+        } else {
+            int scroll = wscale((int)(((int64_t)cam_x * par / 100) >> FX_SHIFT)) % ART_BG_PERIOD;
+            sprite(d, L[i], -scroll, top, 0);
+            sprite(d, L[i], ART_BG_PERIOD - scroll, top, 0);
+        }
+        S8_STAT_KIND(1);
+    }
+    s8_clip(d, 0, 0, d->w, d->h);
 }
 
 static void draw_level(surface8 *d, const game_state *s)
@@ -303,7 +348,26 @@ static void draw_texts(scene_t *sc, surface8 *d)
 
 /* ---------------------------------------------------------------- the allmoge HUD */
 
-static void draw_hud(scene_t *sc, const game_state *s, surface8 *d)
+/* Everything the plaques show, to tell whether they need drawing again. */
+static uint32_t hud_signature(scene_t *sc, const game_state *s)
+{
+    uint32_t h = 2166136261u;
+    uint32_t v[9];
+    int i;
+    v[0] = (uint32_t)s->players[0].horses;
+    v[1] = (uint32_t)s->players[1].horses;
+    v[2] = (uint32_t)s->flowers;
+    v[3] = (uint32_t)(count_projectiles(s, PROJ_KEY) > 0);
+    v[4] = (uint32_t)(s->players[1].cool > STEPS_PER_SECOND * 3 / 10);
+    v[5] = (uint32_t)(128 * game_night_percent(s) / 100);
+    v[6] = (uint32_t)s->sounds_found;
+    v[7] = (uint32_t)game_night_label(s);
+    v[8] = (uint32_t)(s->freeze > 0 && (sc->clock_ms / 250) % 2);
+    for (i = 0; i < 9; i++) h = (h ^ v[i]) * 16777619u;
+    return h;
+}
+
+static void draw_plaques(scene_t *sc, const game_state *s, surface8 *d)
 {
     int i, p;
     char buf[32];
@@ -327,12 +391,13 @@ static void draw_hud(scene_t *sc, const game_state *s, surface8 *d)
     s8_text(d, &FONT_MAIN, ART_GUI_SOUNDS_X - 4, ART_GUI_SOUNDS_Y - FONT_MAIN.ascent, buf, C_DARK);
     s8_text_centered(d, &FONT_SMALL, ART_GUI_NIGHT_X + 3, ART_GUI_NIGHT_Y - FONT_SMALL.ascent + 1, str_get(game_night_label(s)),
                      C_DARK, C_DARK);
+}
 
-    /* how close Mosslurven is */
-    {
-        string_id m = game_hud_message(s);
-        if (m != STR_NONE) s8_text_centered(d, &FONT_MAIN, SCREEN_W / 2, 50, str_get(m), C_CREAM, C_INK);
-    }
+/* how close Mosslurven is */
+static void draw_hud_message(const game_state *s, surface8 *d)
+{
+    string_id m = game_hud_message(s);
+    if (m != STR_NONE) s8_text_centered(d, &FONT_MAIN, SCREEN_W / 2, 50, str_get(m), C_CREAM, C_INK);
 }
 
 static void draw_overlay(surface8 *d, scene_overlay o)
@@ -357,8 +422,9 @@ static void draw_debug(scene_t *sc, const game_state *s, surface8 *d)
     char buf[128];
     fx lead = fx_max(s->players[0].b.x, s->players[1].b.x);
     int i;
-    snprintf(buf, sizeof buf, "%d fps  steg %d  natt %d%%  Mosslurven %+d px  frys %d  hash %08x", sc->fps, (int)s->tick,
-             (int)game_night_percent(s), (int)FX_INT(s->moss.b.x - lead), (int)s->freeze, (unsigned)game_hash(s));
+    snprintf(buf, sizeof buf, "%d fps%s  steg %d  natt %d%%  Mosslurven %+d px  frys %d  hash %08x", sc->fps,
+             sc->low_detail ? " (låg detalj)" : "", (int)s->tick, (int)game_night_percent(s), (int)FX_INT(s->moss.b.x - lead),
+             (int)s->freeze, (unsigned)game_hash(s));
     s8_rect(d, 0, SCREEN_H - 18, SCREEN_W, 18, C_INK);
     s8_text(d, &FONT_MAIN, 4, SCREEN_H - 17, buf, C_CREAM);
     /* Mosslurven's zones: near (70) and far (300) */
@@ -377,6 +443,8 @@ static void draw_debug(scene_t *sc, const game_state *s, surface8 *d)
 void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay overlay)
 {
     int i, frozen = s->freeze > 0, ms = sc->clock_ms - sc->drawn_ms;
+    int top, band, f0, f1, hud, y, full;
+    uint32_t sig;
     pose_flags f;
     sc->drawn_ms = sc->clock_ms;
     if (!palette_ready) build_palette();
@@ -391,8 +459,33 @@ void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay ove
         }
     }
     s8_clip(d, 0, 0, d->w, d->h);
-    draw_background(d);
+    S8_STAT_KIND(0);
+    /* the flat sky above the pictures: only the rows something covered last frame */
+    top = sy(0) - shake_dy;
+    band = top < 0 ? 0 : top > SCREEN_H ? SCREEN_H : top;
+    full = sc->full || band != sc->band;
+    memset(sc->changed, full, (size_t)band);
+    memset(sc->changed + band, 1, (size_t)(SCREEN_H - band));
+    f0 = SCREEN_H;
+    if (full) {
+        f0 = 0;
+        s8_rect(d, 0, 0, SCREEN_W, band, sky_top);
+    } else {
+        for (y = 0; y < band; y++) {
+            if (!sc->touched[y]) continue;
+            for (f1 = y; f1 < band && sc->touched[f1]; f1++) sc->changed[f1] = 1;
+            s8_rect(d, 0, y, SCREEN_W, f1 - y, sky_top);
+            if (y < f0) f0 = y;
+            y = f1;
+        }
+    }
+    memset(sc->touched, 0, sizeof sc->touched);
+    s8_touch_reset(d);
+    d->touched = sc->touched;
+    draw_background(d, sc->low_detail);
+    S8_STAT_KIND(2);
     draw_level(d, s);
+    S8_STAT_KIND(3);
     draw_items(d, s);
     for (i = 0; i < MAX_CREATURES; i++)
         if (s->creatures[i].active) draw_creature(d, &s->creatures[i], frozen);
@@ -410,10 +503,28 @@ void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay ove
         f.scared = 0;
         draw_character(sc, d, &p->b, f, ms);
     }
+    S8_STAT_KIND(4);
     draw_foreground(d);
+    S8_STAT_KIND(5);
     draw_effects(sc, d);
     draw_texts(sc, d);
-    draw_hud(sc, s, d);
+    S8_STAT_KIND(6);
+    sig = hud_signature(sc, s);
+    hud = full || sig != sc->hud_sig || f0 < ART_SPRITES[ART_GUI].h;
+    if (hud) {
+        /* the plaques cover their own rows the same way every frame: not counted as drawn over */
+        d->touched = 0;
+        draw_plaques(sc, s, d);
+        d->touched = sc->touched;
+    }
+    draw_hud_message(s, d);
     if (sc->debug) draw_debug(sc, s, d);
     draw_overlay(d, overlay);
+
+    d->touched = 0;
+    if (hud) memset(sc->changed, 1, (size_t)ART_SPRITES[ART_GUI].h);
+    for (y = 0; y < band; y++) sc->changed[y] |= sc->touched[y];
+    sc->band = band;
+    sc->hud_sig = sig;
+    sc->full = 0;
 }

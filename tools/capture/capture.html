@@ -197,6 +197,16 @@ for (let i = 0; i < 5; i++) {
   const k = crop(c, true);
   await save(`bg${i}`, k.c, { kind: 'bg', layer: i, parallax: PARALLAX[i], ox: 0, oy: -k.y0 });
 }
+// For slow Macs (scene.c's low detail): the sky and layers 0-1 as one opaque far layer, and
+// layers 2-3 as one middle layer. Fewer, larger layers mean fewer pixels drawn per frame.
+for (const [name, files, parallax] of [['far', ['sky.png', 'l0.png', 'l1.png'], 0.12], ['mid', ['l2.png', 'l3.png'], 0.35]]) {
+  const c = document.createElement('canvas'); c.width = Math.round(1800 * K); c.height = Math.ceil(460 * K);
+  const ctx = c.getContext('2d');
+  for (const f of files) ctx.drawImage(await bgImage(f), 0, 0, c.width, c.height);
+  applyTint(ctx, c.width, c.height);
+  const k = crop(c, true);
+  await save(name, k.c, { kind: 'bgmerge', parallax, ox: 0, oy: -k.y0 });
+}
 log('captured backgrounds');
 
 // ---------------------------------------------------------------- allmoge GUI

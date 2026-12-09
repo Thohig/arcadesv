@@ -8,6 +8,7 @@
 typedef struct {
     int16_t w, h;
     int16_t ox, oy; /* pixel of the anchor (the thing's position) */
+    int16_t solid; /* rows from here down are opaque across the whole width (h: none) */
     uint32_t row; /* first entry in ART_ROWS */
 } art_sprite;
 
@@ -164,6 +165,8 @@ enum {
     ART_BG2,
     ART_BG3,
     ART_BG4,
+    ART_FAR,
+    ART_MID,
     ART_GUI,
     ART_HORSE0_0,
     ART_HORSE0_1,
@@ -240,6 +243,9 @@ enum {
 
 /* Parallax of the background layers, in 1/100. */
 extern const uint8_t ART_BG_PARALLAX[ART_BG_LAYERS];
+/* Low detail: ART_FAR (sky and layers 0-1) and ART_MID (layers 2-3) instead of them. */
+#define ART_FAR_PARALLAX 12
+#define ART_MID_PARALLAX 35
 extern const art_sprite ART_SPRITES[ART_COUNT];
 extern const uint32_t ART_ROWS[];
 extern const uint8_t ART_DATA[];

@@ -34,7 +34,20 @@ typedef struct {
     fx shock_x, shock_y;
     int clock_ms; /* running time, for blinking and small animations */
     int debug;
+    int low_detail; /* three merged background layers instead of six, for slow Macs */
     int drawn_ms; /* clock_ms at the last draw */
+    /*
+     * Above the pictures the screen is one flat sky colour with the plaques on it, and almost
+     * nothing there changes. scene_draw redraws only the rows that something was drawn over in
+     * the previous frame, and marks in `changed` the rows that may differ from the previous
+     * frame, so a shell can copy less to the screen. This needs the same pixel buffer
+     * every frame; call scene_invalidate when its contents are unknown.
+     */
+    int full; /* redraw everything next frame */
+    int band; /* rows above this are the flat sky */
+    uint8_t touched[SCREEN_H]; /* rows drawn over in the last frame */
+    uint32_t hud_sig; /* what the plaques showed last frame */
+    uint8_t changed[SCREEN_H]; /* 1: the row may differ from the previous frame */
     int32_t phase[3]; /* walk cycle of each character, 1/65536 strides */
     int fps;
 } scene_t;
@@ -47,6 +60,7 @@ void scene_take_events(scene_t *sc, const game_state *s);
 /* Advance presentation timers by real time. */
 void scene_update(scene_t *sc, int ms);
 void scene_draw(scene_t *sc, const game_state *s, surface8 *dst, scene_overlay overlay);
+void scene_invalidate(scene_t *sc); /* the next scene_draw draws every row */
 const rgb8 *scene_palette(void); /* 256 entries */
 
 #endif
