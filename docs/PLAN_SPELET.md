@@ -1,0 +1,189 @@
+# Plan: resten av Midsommarnattens tjuv
+
+Den här planen tar vid där [PLAN.md](PLAN.md) slutar. Den bygger på designdokumentet ([Arcade Sverige - designdokument.md](Arcade%20Sverige%20-%20designdokument.md)) och på det som redan är byggt.
+
+## 1. Var vi står
+
+Det som finns, och som fungerar på webben, i SDL och på Mac OS 7.5–9:
+
+- **Spelkärnan:** en deterministisk C-kärna med fysik, de sex attackerna, vittror, grodor och kråkor, Mosslurvens gummibandsjakt, dalahästar, de sju blommorna, smultron, stulna ljud och fickuret.
+- **Banan:** Tjärnen 3-1, ritad i Tiled.
+- **Grafiken:** prototypens figurer, väsen, föremål, skyltar och månskensbakgrund. På Mac och i SDL är de kvantiserade till 256 färger.
+- **Korsspel:** webben, datorn och PowerPC räknar bit för bit lika, och det kontrolleras i CI.
+- **Ljud:** tillfälliga ljudeffekter. Det finns ingen musik.
+
+Det som saknas för att det ska bli ett helt spel:
+
+- spelets ram: titel, sagoboksidor, banföljd, slut på banan, game over och sparade framsteg;
+- 17 av 18 banor, 6 bonusbanor och Marans drömbana;
+- tre slags banor: färdbanor, möten med regionernas väsen och finalen;
+- musiken, där de stulna ljuden lägger till instrument;
+- Mosslurvens berättande animationer: fly, kika fram, försvinna, sorgsen, räcka fram speldosan och dansa;
+- samarbetsrörelserna: stå på axlarna, kasta upp Majken, krypa genom springor, lyfta stenar och bära över vatten;
+- nätverksspel mellan två Macar och mellan Mac och webb;
+- inställningsdialog för tangenter, engelsk text, manual och släpp.
+
+## 2. Beslut som behövs innan arbetet börjar
+
+Beslut 1–3 påverkar allt annat och är svåra att ändra senare.
+
+**1. Grafisk stil.** Designdokumentet har valt en "vuxen, målerisk" stil i John Bauers anda, med ett nytt Mosslurven-troll. Allt som är byggt använder prototypens runda, tecknade stil med stora vita ögon.
+- **A (rekommenderas):** behåll prototypens stil för hela spelet. Jag kan rita nya figurer, väsen och föremål i samma SVG-stil, och de går rakt genom bildflödet till alla tre versionerna. Den målade Bauer-stilen kan då leva kvar i sagoboksidorna, som stillbilder.
+- **B:** byt till Bauer-stilen. Då behövs en tecknare som ritar alla figurer och animationsrutor. Bildflödet tar emot PNG-rutor lika gärna som SVG, men arbetet med att rita blir många gånger större, och den befintliga grafiken byts ut.
+
+**2. Vem gör bilder och musik?** Med A ritar jag figurerna och väsen i kod, som i prototypen. Bakgrunder kan jag inte måla i den kvalitet prototypens sex förrenderade bakgrunder har. Förslag:
+- återanvänd de sex bakgrunderna en per region, i den ordning designdokumentet föreslår;
+- bygg varje banas egenart med förgrund, plattformar och föremål.
+
+För musiken kan jag skriva en enkel, egen midsommarvisa och regionteman som noter i kod. En riktig musiker skulle göra det bättre.
+
+**3. Palett.** Designdokumentet säger en gemensam palett för hela spelet, medan PLAN.md föreslog en per region.
+- **Förslag:** en fast del på cirka 100 färger för figurer, föremål och skyltar, och resten per region. Paletten byts bakom sagoboksidan, som ändå är en helbild, så inget blinkar. Den som inte vill ha byten alls kan få en gemensam palett, men bakgrunderna förlorar då färger.
+
+**4. Omfång för första hela versionen.** 18 banor plus 6 bonusbanor och Maran är mycket.
+- **Förslag:** gör alla 6 regioner med plattformsbana och möte, men färdbanor bara i 3 regioner till en början: Tjärnen, Berget och Kullen. Bonusbanorna och Maran kommer efter att spelet går att spela igenom.
+
+**5. Nätverk.** Designdokumentet tänker sig att värden räknar och skickar positioner till gästen. Eftersom kärnan räknar bit för bit lika överallt går det billigare och enklare med låst takt: båda sidorna kör hela spelet och skickar bara knapptryckningar till varandra.
+- **Förslag:** låst takt med två bildrutors fördröjning, över ett relä (WebSocket för webben, TCP för Mac) och över AppleTalk (ADSP) mellan två Macar.
+
+**6. Öppna frågor sedan tidigare** (PLAN.md, frågorna 10–12):
+- Mosslurvens fart nära spelarna.
+- Nyckeln och kottarna som missar väsen på marken.
+- Om ett väsen tar en dalahäst.
+- Tre kast per region med stålnyckeln.
+
+De bör avgöras i fas A, eftersom de styr hur jakten känns i alla banor.
+
+## 3. Faser
+
+Varje fas slutar med något som går att spela på GitHub Pages och i Infinite Mac. Precis som förut stämmer jag av med dig efter varje fas.
+
+### Fas A: spelets ram
+
+Målet är att Tjärnen 3-1 blir en riktig bana i ett riktigt spel.
+
+- **Spelflöde i kärnan:** titel, sagoboksida, bana och slut på banan. Därefter nästa bana, eller game over och försök igen. Flödet ligger i kärnan, så det fungerar likadant överallt och i korsspel.
+- **Slut på banan:** en nära-fångst i slutet. Mosslurven syns precis framför spelarna, slinker undan och tappar ett stulet ljud.
+- **Liv:** när hästarna är slut dyker figuren upp bredvid den andra och tappar en blomma, som designdokumentet säger. Game over kommer först när båda figurerna saknar hästar.
+- **Bubblan:** en figur som hamnar utanför bild svävar tillbaka efter några sekunder.
+- **Sparade framsteg:** bana, blommor och stulna ljud sparas i en preferensfil på Mac och i `localStorage` på webben.
+- **Sagoboksidan:** en bild med text, i första versionen utan berättarröst.
+- **Banformat version 2:** nya sektioner för:
+  - banans sort: plattformsbana, färdbana eller möte;
+  - var nära-fångsten sker;
+  - vatten och rörliga plattformar;
+  - springor som bara Majken ryms i;
+  - stenar som Lasse kan lyfta;
+  - utlösare för händelser.
+
+  Äldre banfiler fungerar fortfarande, eftersom okända sektioner hoppas över.
+- **Frågorna 10–12:** jakten justeras efter dina svar.
+
+**Klart när:** man kan starta från titeln, läsa en sagoboksida, spela Tjärnen 3-1 till nära-fångsten, förlora alla liv och börja om, och fortsätta efter att ha avslutat spelet.
+
+### Fas B: Tjärnen färdig (den vertikala skivan)
+
+Det här är designdokumentets milstolpe 3: en hel region som visar hur hela spelet ska kännas.
+
+- **Musiksystemet:** en liten tracker i C med samples, mönster och 4–6 kanaler, mixad i 11 kHz i 8 bitar.
+  - Samma kod spelar på Mac via Sound Manager med dubbelbuffring, och på webben via Web Audio.
+  - Varje återfunnet ljud slår på en kanal: klockan, visselpipan eller koskällan.
+  - Midsommarvisan i speldosan blir grundmelodin.
+- **Tjärnen 3-1:** finputs, och sedan näckrosbladen som rör sig i takt med Näckens fiol. Det kräver att musiken och kärnan delar takt. Takten räknas i kärnan, i steg, så den är deterministisk, och musiken följer kärnan.
+- **Tjärnen 3-2, färdbana:** näckrosbladsflotten nerför bäcken. Banan rullar av sig själv, och spelarna kan bara hoppa, ducka och byta fil. Näckens virvlar suger in den som styr fel. En krasch kostar tid och visar en gag, men aldrig hela banan.
+- **Tjärnen 3-3, möte med Näcken:** kasta stål i vattnet när fiolen tystnar. Näcken släpper då en stulen klocka.
+- **Bäckahästen:** går att rida men vill ner i vattnet, så man måste hoppa av i tid. Den används här och i Myrens färdbana.
+- **Mosslurvens berättande animationer** (fly, kika fram, försvinna) och talgoxen som pipande ledtråd.
+- **Samarbete:** Majken på Lasses axlar, och Lasse som bär Majken över vatten.
+
+**Klart när:** fem personer har spelat hela Tjärnen och tycker att jakten och attackerna är roliga.
+
+### Fas C: de andra regionerna, en i taget
+
+Varje region får en plattformsbana, ett möte och en sagoboksida, och några av dem en färdbana. Regionerna görs i spelordning, men efter Tjärnen.
+
+| Region | Bakgrund | Nytt i banan | Möte | Färdbana |
+| --- | --- | --- | --- | --- |
+| 1. Trädgården och ängen | Grön skymning | Introduktion runt midsommarstången. Tomten visar spåret och ger tips och lär ut kontrollerna en i taget | Jakt: Mosslurven flyr in i skogen | (senare) Skottkärra nerför backen |
+| 2. Skogen | Midsommarnattens ljus | Stigar som leder fel, och skogsrået som lockar bort en spelare i taget | Vänd skogsrået om så att den ihåliga ryggen syns | (senare) Glidflykt under ett maskrosfrö |
+| 4. Myren | Bauers dimskog, mörkare | Mörker där den ena spelaren bär lyktan, och gungfly | Lyktgubbarnas ringdans: följ rätt ljus | (senare) Ritt på bäckahästen över tuvorna |
+| 5. Berget | Bauers dimskog | Vittrornas grottor där gångarna rasar om man stör, och stenar som Lasse lyfter | Ring kyrkklockan så att bergtrollet flyr | Gruvvagn där spelare 2 lägger om växlarna |
+| 6. Mosslurvens kulle | Gryning vid kullen | Kullen full av stulna saker. Banan förändras när ljuden återförs | Jakt mot soluppgången | Jakt i gryningsljuset |
+
+- **Mörkret i Myren** ritas med en fast mask runt lyktan, inte med ljus som räknas fram, så att det går i 25 bildrutor per sekund på en 601.
+- **Nya väsen** ritas i prototypens stil (beslut 1) och går genom samma bildflöde: skogsrået, irrbloss, bergtrollet, tomten, Näcken och bäckahästen.
+
+**Klart när:** spelet går att spela igenom från trädgården till kullen.
+
+### Fas D: finalen och extramaterialet
+
+- **Finalen:** spelarna väljer en av tre gåvor (designdokumentet lånar Hugos repval). Fel gåva ger en rolig scen och ett nytt försök. Rätt gåva är speldosans melodi, spelad på de återfunna ljuden. Den leder till försoningen och midsommarfesten där Mosslurven dansar.
+- **Bonusbanor:** en per region, som öppnas med en hel bukett av de sju blommorna.
+- **Maran:** står spelarna stilla för länge rider hon in dem i en baklängesvärld.
+- **Färdbanorna som väntat:** trädgården, skogen och myren.
+- **Tävlingsläge:** den som plockar flest blommor på en bana vinner sagoboksidan.
+- **Lasse kastar upp Majken** (axelkastet).
+
+**Klart när:** spelet har ett slut, alla banor finns och de sex bonusbanorna går att nå.
+
+### Fas E: nätverksspel (kan göras parallellt med fas C och D)
+
+- **Låst takt** (beslut 5): varje steg skickar 1 byte knapptryckningar per spelare. Båda sidor kontrollerar `game_hash` var 50:e steg och avbryter med en sagoboksida om de skiljer sig, vilket inte ska kunna hända.
+- **Relä:** ett litet program i Node som tar emot WebSocket med https från webben och vanlig TCP från Macen (MacTCP eller Open Transport). Det skickar bara vidare och räknar ingenting.
+- **AppleTalk mellan två Macar:** medspelare hittas med NBP i en lista i stil med Väljaren, och data går över ADSP.
+- **Egen kamera per spelare** i nätverksläget, med ett mjukt gummiband mellan spelarna.
+- **Tappad förbindelse:** båda skärmarna pausar och visar en sagoboksida.
+
+**Klart när:** en Mac och en webbläsare spelar en hel region tillsammans.
+
+### Fas F: polering och släpp
+
+- **Inställningsdialog** för tangenter, med preferensfil och ett alternativ utan numeriskt tangentbord för PowerBook.
+- **Ghostingtest** av vanliga tangentkombinationer på ADB-tangentbord.
+- **Engelsk text:** strängtabellerna finns redan förberedda för fler språk.
+- **Svårighetsbalans:** fler liv för bossarna i tvåspelarläget, och farten i jakten.
+- **Prestanda på riktig 601 och 603** ([PRESTANDA.md](PRESTANDA.md)): `dcbz`, och kopiering i assembler om det behövs.
+- **Manual, hemsida och släpp:** diskavbild och StuffIt-arkiv, och utgivning på arkiv för retro-Mac.
+- **Test på tre olika Mac-modeller.** Det kräver någon med riktiga maskiner.
+
+**Klart när:** inga kända allvarliga buggar finns, och spelet går stabilt på tre Mac-modeller.
+
+## 4. Teknik som behöver byggas, och var
+
+| Del | Var | Kommentar |
+| --- | --- | --- |
+| Spelflöde, banföljd, liv, bubbla | `core/game.c`, ny `core/flow.c` | Deterministiskt, så att korsspel och repriser fungerar |
+| Banor version 2 | `tools/build_level.py`, `core/level.c`, [LEVEL_FORMAT.md](LEVEL_FORMAT.md) | Nya sektioner. Version 1 läses fortfarande |
+| Färdbanor | ny `core/ride.c` | Rullande kamera, filer, hinder i fast mönster |
+| Möten | ny `core/encounter.c` | Ett litet tillståndsschema per väsen, styrt av banfilens utlösare |
+| Musik | ny `platform/common/music.c` | Tracker i heltal, samma bytes överallt. Takten kommer från kärnan |
+| Sagoboksidor | `platform/common/scene.c`, webbsidan | Helbild med text. Byte av palett sker här |
+| Nya figurer och väsen | webbsidans SVG, `tools/capture` | Samma bildflöde som nu |
+| Spara framsteg | skalen | Preferensfil eller `localStorage`. Kärnan ger bara ut ett litet block med data |
+| Nätverk | ny `platform/net/` och `tools/relay/` | Låst takt. Kärnan behöver bara en logg över knapptryckningar |
+| Tangentdialog | `platform/mac/` | Dialog- och resursfil |
+
+**Minne på Mac:** en region i taget laddas från resursfilen, i stället för att all grafik byggs in i programmet som nu. Bilddatan för Tjärnen är cirka 0,7 MB. Med sex regioner blir det för mycket att ha allt inne samtidigt i en partition på 8 MB.
+
+## 5. Ungefärlig storlek
+
+Storleken räknas i arbetsomgångar av den sort som byggde steg 6–10, alltså några timmars gemensamt arbete var.
+
+| Fas | Omgångar |
+| --- | ---: |
+| A. Spelets ram | 2–3 |
+| B. Tjärnen färdig | 5–7 |
+| C. Fem regioner | 3–4 per region |
+| D. Finalen och extramaterialet | 4–6 |
+| E. Nätverk | 4–6 |
+| F. Polering och släpp | 3–5 |
+
+Grafiken styr mest. Med beslut 1B (Bauer-stilen) beror tiden i stället på tecknaren.
+
+## 6. Risker
+
+- **Stilen:** byts stilen efter fas B måste en stor del av grafiken göras om. Beslut 1 bör därför tas nu.
+- **Färdbanor och möten är nya sorters spel.** De första tar längst tid. Tjärnens färdbana och möte i fas B är provet.
+- **Musik i takt med banan:** kräver att musiken följer kärnans steg och inte tvärtom. Annars glider korsspelet isär.
+- **Prestanda på 601:** färdbanor rullar hela tiden, så låg detalj kan behöva vara standard där.
+- **Nätverk på riktiga Macar** kan bara testas med riktig hårdvara eller med två Infinite Mac-fönster mot ett relä.

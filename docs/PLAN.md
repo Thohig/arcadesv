@@ -214,3 +214,7 @@ Jag frågar innan jag installerar något.
 - "Tre kast per region" med stålnyckeln finns inte i prototypen eller uppdraget. Kärnan har ingen sådan gräns.
 - Fickurets sista etikett heter "Gryning" i prototypen och "Snart gryning" i dokumentet. Kärnan använder prototypens.
 - Mosslurven har en ny utformning (Bauer-trollet) och stilen är nu "vuxen, målerisk" med små mörka ögon, medan prototypen har den runda figuren med stora vita ögon. Bildflödet i steg 6 utgår från prototypens SVG. Ska det i stället vänta på nya teckningar i den nya stilen?
+
+---
+
+Fortsättningen, resten av spelet efter steg 0–10, finns i [PLAN_SPELET.md](PLAN_SPELET.md).
