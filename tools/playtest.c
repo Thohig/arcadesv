@@ -59,7 +59,7 @@ static void trace_hurt(const bot_persona *ps, uint32_t seed, int step, int k, in
     printf("\n");
 }
 
-static void run(const level_t *lv, const bot_persona *ps, uint32_t seed, stats_t *st)
+static void run(const level_t *lv, const bot_persona *ps, const bot_persona *partner, uint32_t seed, stats_t *st)
 {
     bot_t bot[NUM_PLAYERS];
     int kinds = 0, bouquet = 0;
@@ -67,7 +67,7 @@ static void run(const level_t *lv, const bot_persona *ps, uint32_t seed, stats_t
     fx best = 0;
     game_init(&S, lv, seed);
     for (k = 0; k < NUM_PLAYERS; k++) {
-        bot_init(&bot[k], ps, k, seed);
+        bot_init(&bot[k], k == PLAYER_MAJKEN && partner ? partner : ps, k, seed);
         prev_horses[k] = S.players[k].horses;
     }
     for (step = 0; step < NIGHT_FULL + STEPS_PER_SECOND; step++) {
@@ -131,10 +131,12 @@ static void run(const level_t *lv, const bot_persona *ps, uint32_t seed, stats_t
 
 static int pct(int a, int b) { return b ? (a * 100 + b / 2) / b : 0; }
 
-static void report(FILE *f, const char *level_name, const level_t *lv, const bot_persona *ps, const stats_t *st)
+static void report(FILE *f, const char *level_name, const level_t *lv, const bot_persona *ps, const bot_persona *partner,
+                   const stats_t *st)
 {
     int i, buckets = lv->length / BUCKET + 1, top = 0;
-    fprintf(f, "### %s, %s\n\n", level_name, ps->name);
+    if (partner) fprintf(f, "### %s, %s som Lasse, %s som Majken\n\n", level_name, ps->name, partner->name);
+    else fprintf(f, "### %s, %s\n\n", level_name, ps->name);
     fprintf(f, "| | |\n| --- | --- |\n");
     fprintf(f, "| Körningar | %d |\n", st->runs);
     for (i = 0; i < OUT_COUNT; i++)
@@ -171,7 +173,11 @@ static void report(FILE *f, const char *level_name, const level_t *lv, const bot
 
 int main(int argc, char **argv)
 {
-    static const bot_persona *const PERSONAS[] = { &BOT_EXPERIENCED, &BOT_GREEDY, &BOT_BEGINNER, &BOT_CHILD };
+    /* one persona for both, or Lasse's persona and the companion (one person and the computer) */
+    static const bot_persona *const PERSONAS[][2] = {
+        { &BOT_EXPERIENCED, 0 }, { &BOT_GREEDY, 0 }, { &BOT_BEGINNER, 0 }, { &BOT_CHILD, 0 },
+        { &BOT_BEGINNER, &BOT_COMPANION }, { &BOT_CHILD, &BOT_COMPANION },
+    };
     int seeds = argc > 1 ? atoi(argv[1]) : 100, l, p, failed = 0;
     FILE *f = argc > 2 ? fopen(argv[2], "w") : stdout;
     trace = getenv("PLAYTEST_TRACE") != NULL;
@@ -183,7 +189,8 @@ int main(int argc, char **argv)
     fprintf(f, "Två datorspelare (core/bot.c) spelar varje bana med %d frön. Spelartyperna är \"van\" (reagerar på 80 ms, "
                "missar sällan ett väsen, anfaller), \"girig\" (plockar allt) och \"nybörjare\" (reagerar på 240 ms, missar "
                "vart femte väsen och stannar ibland) och \"barn\" (som nybörjaren, men missar vart fjärde väsen och anfaller "
-               "aldrig, utan hoppar bara). Varje körning slutar med nära-fångsten, game over "
+               "aldrig, utan hoppar bara). \"medspelare\" är datorn som spelar med en person: den spelar som den vana men "
+               "väntar när den är 90 px före. Varje körning slutar med nära-fångsten, game over "
                "eller gryningen.\n\n", seeds);
     for (l = 0; l < LEVEL_COUNT; l++) {
         level_t lv;
@@ -198,10 +205,11 @@ int main(int argc, char **argv)
             uint32_t seed;
             memset(&st, 0, sizeof st);
             st.closest = 1e9;
-            for (seed = 1; seed <= (uint32_t)seeds; seed++) run(&lv, PERSONAS[p], seed, &st);
-            report(f, name, &lv, PERSONAS[p], &st);
-            fprintf(stderr, "%s, %s: %d %% klarade\n", name, PERSONAS[p]->name, pct(st.outcome[OUT_CLEAR], st.runs));
-            if (PERSONAS[p] == &BOT_EXPERIENCED && pct(st.outcome[OUT_CLEAR], st.runs) < MIN_CLEAR_PCT) {
+            for (seed = 1; seed <= (uint32_t)seeds; seed++) run(&lv, PERSONAS[p][0], PERSONAS[p][1], seed, &st);
+            report(f, name, &lv, PERSONAS[p][0], PERSONAS[p][1], &st);
+            fprintf(stderr, "%s, %s%s%s: %d %% klarade\n", name, PERSONAS[p][0]->name, PERSONAS[p][1] ? " + " : "",
+                    PERSONAS[p][1] ? PERSONAS[p][1]->name : "", pct(st.outcome[OUT_CLEAR], st.runs));
+            if (PERSONAS[p][0] == &BOT_EXPERIENCED && pct(st.outcome[OUT_CLEAR], st.runs) < MIN_CLEAR_PCT) {
                 fprintf(stderr, "  under %d %%: banan är för svår eller går inte att klara\n", MIN_CLEAR_PCT);
                 failed = 1;
             }

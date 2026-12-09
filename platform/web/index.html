@@ -20,14 +20,19 @@
   #stage:fullscreen svg { height: 100%; }
   #stage:-webkit-full-screen { width: 100%; border: 0; border-radius: 0; background: #000; display: flex; align-items: center; }
   #stage:-webkit-full-screen svg { height: 100%; }
-  #start { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(244,238,223,0.82); cursor: pointer; font-size: 20px; font-style: italic; text-align: center; line-height: 1.5; }
+  #start { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(42,36,32,0.55); font-size: 20px; font-style: italic; text-align: center; line-height: 1.5; }
   #page { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(42,36,32,0.55); }
   #page .paper { width: 72%; max-height: 82%; overflow: auto; background: #f4eedf; border-radius: 14px; padding: 2.2% 5% 1.6%; box-shadow: 0 4px 24px rgba(0,0,0,0.35); border-top: 3px solid #d8a840; border-bottom: 3px solid #d8a840; }
   #page h2 { margin: 0 0 0.6em; font-weight: normal; font-style: italic; text-align: center; color: #b8323a; font-size: clamp(18px, 2.6vw, 30px); }
   #page p { margin: 0 0 0.8em; font-size: clamp(14px, 1.6vw, 20px); line-height: 1.5; }
   #page .next { text-align: center; color: #2f6a72; font-style: italic; font-size: clamp(12px, 1.2vw, 15px); margin: 0.6em 0 0; }
-  #start .choice { display: flex; gap: 12px; margin: 6px 0 4px; }
-  #start .choice button { font-size: 17px; font-style: italic; }
+  #start .menu { background: #f4eedf; border-radius: 14px; padding: 14px 36px 12px; min-width: min(420px, 80%); max-width: 86%; max-height: 90%; overflow: auto; box-shadow: 0 4px 24px rgba(0,0,0,0.35); border-top: 3px solid #d8a840; border-bottom: 3px solid #d8a840; cursor: default; font-style: normal; }
+  #start .menu h2 { margin: 0 0 0.5em; font-weight: normal; font-style: italic; color: #b8323a; font-size: clamp(18px, 2.4vw, 28px); }
+  #start .menu p { margin: 0 0 0.5em; text-align: left; font-size: clamp(13px, 1.4vw, 17px); }
+  #start .menu p.ask { text-align: center; }
+  #start .menu .item { display: block; width: 100%; margin: 2px 0; padding: 3px 16px; border: 0; border-radius: 8px; background: none; color: #2a2420; font: inherit; font-size: clamp(15px, 1.7vw, 20px); cursor: pointer; }
+  #start .menu .item.sel { background: #d8a840; }
+  #start .menu .help { margin: 0.7em 0 0; color: #2f6a72; font-style: italic; font-size: clamp(11px, 1.1vw, 14px); }
   .keys { display: flex; gap: 24px; flex-wrap: wrap; margin-top: 10px; font-size: 14px; }
   kbd { border: 1px solid #2a2420; border-radius: 4px; padding: 1px 6px; font-family: Georgia, serif; font-size: 13px; background: #fbf7ec; }
   .modes { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 14px; }
@@ -67,7 +72,7 @@
     </g>
   </svg>
   <div id="page"><div class="paper"><h2></h2><div class="text"></div><div class="next"></div></div></div>
-  <div id="start" data-pause="Paus<br><span style=&quot;font-size:15px&quot;>Klicka eller tryck Esc för att fortsätta</span>" data-ready="<span data-title>Klicka här eller tryck mellanslag för att spela</span><br><span style=&quot;font-size:15px&quot;>Pappa Lasse: A D gå, W hoppa, E kasta nyckeln, S magplask, S+E fickuret<br>Majken: ← → gå, ↑ hoppa, Enter slangbella, ↓ glid, ↓+Enter maskrosblås</span>">Laddar …</div>
+  <div id="start"><div class="menu">Laddar …</div></div>
 </div>
 <div class="wrap">
   <h1>Midsommarnattens tjuv – Tjärnen 3-1</h1>
@@ -405,6 +410,7 @@ const GAME_KEYS = ['a', 'd', 'w', 'e', 's', 'arrowup', 'arrowdown', 'arrowleft',
 const overlayShown = () => $('start').style.display !== 'none';
 function resume() {
   if (!core) return;
+  menu.screen = null;
   $('start').style.display = 'none';
   for (const k in keys) delete keys[k];
   for (const k in tapped) delete tapped[k];
@@ -412,23 +418,105 @@ function resume() {
   stage.focus({ preventScroll: true });
 }
 function pause() {
-  if (demo !== 'play' || overlayShown()) return;
-  $('start').innerHTML = $('start').dataset.pause;
+  if (demo !== 'play' || overlayShown() || !core) return;
+  openMenu('pause');
+}
+
+// ---------- the title and pause menus: the same choices as platform/common/menu.c ----------
+const menu = { screen: null, from: 'title', sel: 0, items: [] };
+let players = +localStorage.getItem('msnt-players') || 0; // 0 two, 1 one as Lasse, 2 one as Majken
+const PLAYER_LABELS = ['PLAYERS_TWO', 'PLAYERS_LASSE', 'PLAYERS_MAJKEN'];
+function menuItems(screen) {
+  const settings = ['players', 'sound', 'fullscreen', 'keys'];
+  if (screen === 'title') return [...(savedProgress() ? ['continue'] : []), 'new', ...settings];
+  if (screen === 'pause') return ['resume', ...(mode === MODE.PLAY ? ['restart', 'reread'] : []), ...settings, 'title'];
+  if (screen === 'keys') return ['back'];
+  if (screen === 'ask') return ['no', 'yes'];
+  return [];
+}
+function itemLabel(it) {
+  if (it === 'players') return mstr(PLAYER_LABELS[players]);
+  if (it === 'sound') return mstr(muted ? 'SOUND_OFF' : 'SOUND_ON');
+  return mstr({ continue: 'CONTINUE', new: 'NEW', resume: 'RESUME', restart: 'RESTART', reread: 'REREAD', fullscreen: 'FULLSCREEN',
+    keys: 'KEYS', title: 'TITLE', yes: 'YES', no: 'NO', back: 'BACK' }[it]);
+}
+function openMenu(screen, selItem) {
+  if (screen === 'keys' || screen === 'ask') { if (menu.screen === 'title' || menu.screen === 'pause') menu.from = menu.screen; }
+  menu.screen = screen;
+  menu.items = menuItems(screen);
+  menu.sel = Math.max(0, menu.items.indexOf(selItem));
+  drawMenu();
   $('start').style.display = '';
 }
+function drawMenu() {
+  const el = $('start').querySelector('.menu');
+  el.innerHTML = '';
+  const add = (tag, text, cls) => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; el.appendChild(e); return e; };
+  add('h2', menu.screen === 'pause' ? mstr('PAUSE') : menu.screen === 'keys' ? mstr('KEYS') : str(STR.TITLE));
+  if (menu.screen === 'keys') {
+    for (const id of [STR.KEYS_LASSE, STR.KEYS_MAJKEN]) add('p', str(id));
+    add('p', mstr('SOLO_NOTE'));
+    add('p', 'Esc meny · R börja om banan · M ljud · F helskärm · F1 felsökning', 'help');
+  }
+  if (menu.screen === 'ask') add('p', mstr('NEW_ASK'), 'ask');
+  menu.items.forEach((it, i) => {
+    const b = add('button', itemLabel(it), 'item' + (i === menu.sel ? ' sel' : ''));
+    b.onmouseenter = () => { if (menu.sel !== i) { menu.sel = i; drawMenu(); } };
+    b.onclick = e => { e.stopPropagation(); menu.sel = i; menuKey('ok'); };
+  });
+  add('p', mstr('HELP'), 'help');
+}
+function setPlayers(p) {
+  players = (p + 3) % 3;
+  localStorage.setItem('msnt-players', String(players));
+  core._msnt_players(players, seed ^ 0x5eed);
+}
+function menuKey(k) {
+  const it = menu.items[menu.sel];
+  if (k === 'up') menu.sel = (menu.sel + menu.items.length - 1) % menu.items.length;
+  else if (k === 'down') menu.sel = (menu.sel + 1) % menu.items.length;
+  else if (k === 'left' || k === 'right') {
+    if (it === 'players') setPlayers(players + (k === 'left' ? -1 : 1));
+    else if (it === 'sound') setMuted(!muted);
+    else return;
+  } else if (k === 'back') {
+    if (menu.screen === 'keys') return openMenu(menu.from, 'keys');
+    if (menu.screen === 'ask') return openMenu(menu.from, 'new');
+    if (menu.screen === 'pause') return resume();
+    return;
+  } else if (k === 'ok') {
+    switch (it) {
+      case 'continue': return startGame(true);
+      case 'new': if (savedProgress()) return openMenu('ask'); return startGame(false);
+      case 'yes': return startGame(false);
+      case 'no': return openMenu(menu.from, 'new');
+      case 'resume': return resume();
+      case 'restart': core._msnt_restart_level(); savesSeen = core._msnt_saves(); afterSteps(snapshot()); return resume();
+      case 'reread': core._msnt_reread_page(); savesSeen = core._msnt_saves(); afterSteps(snapshot()); return resume();
+      case 'players': setPlayers(players + 1); break;
+      case 'sound': setMuted(!muted); break;
+      case 'fullscreen': toggleFullscreen(); break;
+      case 'keys': return openMenu('keys');
+      case 'back': return openMenu(menu.from, 'keys');
+      case 'title': return showTitle();
+    }
+  }
+  drawMenu();
+}
+const MENU_KEYS = { arrowup: 'up', w: 'up', arrowdown: 'down', s: 'down', arrowleft: 'left', a: 'left', arrowright: 'right',
+  d: 'right', ' ': 'ok', enter: 'ok', e: 'ok', escape: 'back' };
 window.addEventListener('keydown', e => {
   if (e.target.closest && e.target.closest('input, textarea, select')) return;
   const kk = e.key.toLowerCase();
   if (GAME_KEYS.includes(kk) && demo === 'play') e.preventDefault();
   if (overlayShown() && demo === 'play') {
-    if (e.repeat || !core) return;
-    if (atTitle) {
-      if (kk === ' ') { e.preventDefault(); startGame(false); }
-      else if (kk === 'enter' && savedProgress()) { e.preventDefault(); startGame(true); }
-    } else if (kk === ' ' || kk === 'enter' || kk === 'escape') { e.preventDefault(); resume(); }
+    if (!core || !menu.screen || e.key === 'F1') return;
+    if (e.repeat && MENU_KEYS[kk] !== 'up' && MENU_KEYS[kk] !== 'down') return;
+    if (MENU_KEYS[kk]) { e.preventDefault(); menuKey(MENU_KEYS[kk]); }
     return;
   }
   if (kk === 'escape') { pause(); return; }
+  if (e.repeat && !keys[kk]) return; // still held from the menu: not a new press
   if (!keys[kk]) tapped[kk] = true;
   keys[kk] = true;
 });
@@ -438,10 +526,7 @@ window.addEventListener('blur', () => { for (const k in keys) delete keys[k]; pa
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 $('start').addEventListener('click', e => {
   if (!core) return;
-  const b = e.target.closest('[data-start]');
-  if (b) startGame(b.dataset.start === 'continue');
-  else if (!atTitle) resume();
-  else if (!savedProgress()) startGame(false);
+  if (e.target === $('start') && menu.screen === 'pause') resume(); // a click beside the menu
 });
 
 // ---------- prototype physics: used only by the 'Visa rörelse' demo modes ----------
@@ -667,7 +752,14 @@ const inLevel = m => m === MODE.PLAY || m === MODE.DAWN || m === MODE.LOST;
 const PROJ = { KEY: 0, CONE: 1, SEED: 2 };
 const STUN = { NONE: 0, FALL: 1, SLEEP: 2 };
 const NIGHT_FULL = 600 * SPS;
-const STR = { ALREADY_HAVE: 9, CREATURE_SLEEP: 19, CREATURE_FALL: 20, CREATURE_SCARED: 21, PAGE_NEXT: 40 };
+// string ids, taken from the core at start (msnt_string_ids in web_api.c, same order)
+const STR_NAMES = ['ALREADY_HAVE', 'CREATURE_SLEEP', 'CREATURE_FALL', 'CREATURE_SCARED', 'PAGE_NEXT', 'TITLE', 'KEYS_LASSE',
+  'KEYS_MAJKEN', 'MENU'];
+const STR = {};
+// the menu strings, in the order of core/strings.h from STR_MENU_CONTINUE
+const MENU_STR = ['CONTINUE', 'NEW', 'RESUME', 'RESTART', 'REREAD', 'PLAYERS_TWO', 'PLAYERS_LASSE', 'PLAYERS_MAJKEN',
+  'SOUND_ON', 'SOUND_OFF', 'DETAIL_FULL', 'DETAIL_LOW', 'FULLSCREEN', 'KEYS', 'TITLE', 'QUIT', 'NEW_ASK', 'YES', 'NO',
+  'BACK', 'PAUSE', 'HELP', 'SOLO_NOTE', 'SHELL_KEYS'];
 const CREATURE_TYPES = ['vittra', 'groda', 'kraka'];
 
 // Must match platform/web/web_api.c; checked against msnt_layout() at start.
@@ -694,6 +786,7 @@ function snapshot() {
   return core.HEAP32.subarray(ptr >> 2, (ptr >> 2) + SNAP.SIZE);
 }
 const str = id => core.UTF8ToString(core._msnt_string(id));
+const mstr = name => str(STR.MENU + MENU_STR.indexOf(name));
 const fx = v => v / FX1;
 
 function checkLayout() {
@@ -722,10 +815,7 @@ function saveProgress() {
 function showTitle() {
   atTitle = true;
   $('page').style.display = 'none';
-  $('start').innerHTML = $('start').dataset.ready;
-  const t = $('start').querySelector('[data-title]');
-  if (savedProgress() && t) t.outerHTML = '<span class="choice"><button data-start="continue">Fortsätt jakten (Enter)</button><button data-start="new">Ny jakt (mellanslag)</button></span>';
-  $('start').style.display = '';
+  openMenu('title');
 }
 function startGame(cont) {
   seed = (crypto.getRandomValues(new Uint32Array(1))[0] >>> 0) || 1;
@@ -739,6 +829,7 @@ function startGame(cont) {
   }
   savesSeen = core._msnt_saves();
   if (!h) saveProgress();
+  core._msnt_players(players, seed ^ 0x5eed);
   atTitle = false; mode = -1; shownPage = -1;
   resume();
   afterSteps(snapshot());
@@ -823,7 +914,8 @@ window.addEventListener('keydown', e => {
   const kk = e.key.toLowerCase();
   if (e.key === 'F1') { debug = !debug; $('dbg').setAttribute('display', debug ? '' : 'none'); e.preventDefault(); }
   if (e.repeat || e.target.closest && e.target.closest('input, textarea, select')) return;
-  if (kk === 'r' && demo === 'play' && !overlayShown() && mode === MODE.PLAY) { core._msnt_restart_level(); savesSeen = core._msnt_saves(); afterSteps(snapshot()); }
+  if (overlayShown()) return;
+  if (kk === 'r' && demo === 'play' && mode === MODE.PLAY) { core._msnt_restart_level(); savesSeen = core._msnt_saves(); afterSteps(snapshot()); }
   if (kk === 'm') setMuted(!muted);
   if (kk === 'f') toggleFullscreen();
 });
@@ -1121,10 +1213,10 @@ document.querySelectorAll('[data-bg]').forEach(b => b.onclick = () => { setBg(b.
 createMsnt().then(m => {
   core = m;
   checkLayout();
+  { const p = core._msnt_string_ids() >> 2; STR_NAMES.forEach((n, i) => { STR[n] = core.HEAP32[p + i]; }); }
   core._msnt_init(1);
   setBg('manskensnatt');
   buildGui(); loadLevelGeometry(snapshot()); reset();
-  $('start').innerHTML = 'Laddar …';
   // For tools/capture_art.py: the art builders, so the Mac and desktop versions can be drawn
   // from exactly the same pictures.
   window.MSNT_ART = { CHARS, makeChar, pose, chars, ENEMY_SVG, PROJ_SVG, BERRY_SVG, soundItemSvg, flowerArt, FLOWERS,

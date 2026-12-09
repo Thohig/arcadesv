@@ -154,6 +154,13 @@ void campaign_restart_level(campaign_t *c)
     start_level(c);
 }
 
+void campaign_reread_page(campaign_t *c)
+{
+    if (c->mode != CAMP_PLAY) return;
+    c->saves++; /* a new seed for the new try */
+    show_page(c, LEVELS[c->progress.level].page);
+}
+
 /* "MSNT" "SAVE" version, then the seven fields as big-endian 32-bit words. */
 void progress_pack(const progress_t *p, uint8_t out[PROGRESS_BYTES])
 {

@@ -63,6 +63,8 @@ int campaign_continue(campaign_t *c, const progress_t *saved, uint32_t seed);
 void campaign_step(campaign_t *c, const input_t in[NUM_PLAYERS]);
 /* Plays the current level again from its start (R in the shells). */
 void campaign_restart_level(campaign_t *c);
+/* Shows the current level's page again; the level starts over when it is turned. */
+void campaign_reread_page(campaign_t *c);
 
 /* The saved progress as a small block of bytes, the same on every machine. */
 #define PROGRESS_BYTES 32

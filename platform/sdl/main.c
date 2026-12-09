@@ -18,6 +18,8 @@
 #include "campaign.h"
 #include "render8.h"
 #include "scene.h"
+#include "menu.h"
+#include "bot.h"
 
 extern const uint8_t level_tjarnen_3_1[];
 extern const size_t level_tjarnen_3_1_size;
@@ -71,6 +73,10 @@ static struct {
     campaign_t camp;
     scene_t scene;
     scene_overlay overlay;
+    menu_t menu;
+    bot_t bot; /* the other player when one person plays */
+    input_t held[NUM_PLAYERS]; /* keys still down from the menu: ignored until let go */
+    int fullscreen;
     int saves; /* campaign saves already written */
     char save_path[1024];
     Uint64 last;
@@ -106,11 +112,35 @@ static void save_progress(void)
     fclose(f);
 }
 
-static void to_title(void)
+static int in_level(void) { return G.camp.mode == CAMP_PLAY || G.camp.mode == CAMP_DAWN || G.camp.mode == CAMP_LOST; }
+
+static void open_menu(int screen)
 {
     progress_t p;
-    G.overlay = OVERLAY_TITLE;
-    G.scene.can_continue = load_progress(&p) == 0;
+    G.menu.can_continue = load_progress(&p) == 0;
+    G.menu.in_level = G.camp.mode == CAMP_PLAY;
+    G.menu.low_detail = G.scene.low_detail;
+    menu_open(&G.menu, screen);
+    G.overlay = screen == MENU_TITLE ? OVERLAY_TITLE : OVERLAY_PAUSE;
+}
+
+static void close_menu(void)
+{
+    const Uint8 *ks = SDL_GetKeyboardState(NULL);
+    G.menu.screen = MENU_CLOSED;
+    G.overlay = OVERLAY_NONE;
+    /* the key that chose the item must not also jump or turn the page */
+    G.held[0] = read_player(ks, &BINDINGS[0]);
+    G.held[1] = read_player(ks, &BINDINGS[1]);
+}
+
+static void to_title(void) { open_menu(MENU_TITLE); }
+
+/* the computer plays the other figure when one person plays */
+static void start_bot(void)
+{
+    if (G.menu.players != PLAYERS_TWO)
+        bot_init(&G.bot, &BOT_COMPANION, G.menu.players == PLAYERS_LASSE ? PLAYER_MAJKEN : PLAYER_LASSE, G.seed ^ 0x5eedu);
 }
 
 static void start(int cont)
@@ -120,10 +150,68 @@ static void start(int cont)
     if (!cont || load_progress(&p) != 0 || campaign_continue(&G.camp, &p, G.seed) != 0) campaign_new(&G.camp, G.seed);
     G.saves = G.camp.saves;
     if (!cont) save_progress();
-    G.overlay = OVERLAY_NONE;
+    start_bot();
+    close_menu();
 }
 
-static int in_level(void) { return G.camp.mode == CAMP_PLAY || G.camp.mode == CAMP_DAWN || G.camp.mode == CAMP_LOST; }
+static void choose(int item)
+{
+    switch (item) {
+    case MI_CONTINUE: start(1); break;
+    case MI_NEW: start(0); break;
+    case MI_RESUME: close_menu(); break;
+    case MI_RESTART:
+        campaign_restart_level(&G.camp);
+        G.saves = G.camp.saves;
+        close_menu();
+        break;
+    case MI_REREAD:
+        campaign_reread_page(&G.camp);
+        G.saves = G.camp.saves;
+        close_menu();
+        break;
+    case MI_PLAYERS: start_bot(); break;
+    case MI_DETAIL: G.scene.low_detail = G.menu.low_detail; break;
+    case MI_FULLSCREEN:
+        G.fullscreen = !G.fullscreen;
+        SDL_SetWindowFullscreen(G.window, G.fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
+        break;
+    case MI_TITLE: to_title(); break;
+    case MI_QUIT: G.running = 0; break;
+    default: break;
+    }
+}
+
+static int menu_key_of(SDL_Scancode k)
+{
+    switch (k) {
+    case SDL_SCANCODE_UP: case SDL_SCANCODE_W: return MK_UP;
+    case SDL_SCANCODE_DOWN: case SDL_SCANCODE_S: return MK_DOWN;
+    case SDL_SCANCODE_LEFT: case SDL_SCANCODE_A: return MK_LEFT;
+    case SDL_SCANCODE_RIGHT: case SDL_SCANCODE_D: return MK_RIGHT;
+    case SDL_SCANCODE_SPACE: case SDL_SCANCODE_RETURN: case SDL_SCANCODE_KP_ENTER: case SDL_SCANCODE_E: return MK_OK;
+    case SDL_SCANCODE_ESCAPE: return MK_BACK;
+    default: return 0;
+    }
+}
+
+/* This frame's input for both figures: with one person, both key sets steer theirs. */
+static void read_input(input_t in[NUM_PLAYERS])
+{
+    const Uint8 *ks = SDL_GetKeyboardState(NULL);
+    int k;
+    in[0] = read_player(ks, &BINDINGS[0]);
+    in[1] = read_player(ks, &BINDINGS[1]);
+    for (k = 0; k < NUM_PLAYERS; k++) {
+        G.held[k] &= in[k];
+        in[k] &= (input_t)~G.held[k];
+    }
+    if (G.menu.players != PLAYERS_TWO) {
+        int me = G.menu.players == PLAYERS_LASSE ? PLAYER_LASSE : PLAYER_MAJKEN;
+        in[me] |= in[1 - me];
+        in[1 - me] = in_level() ? bot_input(&G.bot, &G.camp.game) : 0;
+    }
+}
 
 static void present(void)
 {
@@ -142,20 +230,20 @@ static void handle_events(void)
         if (e.type == SDL_QUIT) G.running = 0;
         if (e.type == SDL_KEYDOWN && !e.key.repeat) {
             SDL_Scancode k = e.key.keysym.scancode;
-            if (G.overlay == OVERLAY_TITLE) {
-                if (k == SDL_SCANCODE_SPACE) start(0);
-                if ((k == SDL_SCANCODE_RETURN || k == SDL_SCANCODE_KP_ENTER) && G.scene.can_continue) start(1);
+            if (G.overlay != OVERLAY_NONE) {
+                int mk = menu_key_of(k);
+                if (mk) choose(menu_key(&G.menu, mk));
             } else if (k == SDL_SCANCODE_ESCAPE) {
-                G.overlay = G.overlay == OVERLAY_PAUSE ? OVERLAY_NONE : OVERLAY_PAUSE;
+                open_menu(MENU_PAUSE);
             } else if (k == SDL_SCANCODE_R) {
                 campaign_restart_level(&G.camp);
                 G.saves = G.camp.saves;
             }
             if (k == SDL_SCANCODE_F1) G.scene.debug = !G.scene.debug;
-            if (k == SDL_SCANCODE_F2) G.scene.low_detail = !G.scene.low_detail;
+            if (k == SDL_SCANCODE_F2) G.scene.low_detail = G.menu.low_detail = !G.scene.low_detail;
         }
         if (e.type == SDL_WINDOWEVENT && e.window.event == SDL_WINDOWEVENT_FOCUS_LOST && G.overlay == OVERLAY_NONE)
-            G.overlay = OVERLAY_PAUSE;
+            open_menu(MENU_PAUSE);
     }
 }
 
@@ -190,6 +278,7 @@ static void scripted_frames(void)
     if (getenv("MSNT_SHOT_PAGE")) {
         int page = atoi(getenv("MSNT_SHOT_PAGE"));
         if (page < 0) to_title();
+        if (getenv("MSNT_SHOT_MENU")) open_menu(atoi(getenv("MSNT_SHOT_MENU")));
         scene_draw_page(&G.scene, &G.surface, page, G.overlay);
         take_shot();
         return;
@@ -221,14 +310,13 @@ static void frame(void)
     handle_events();
 
     if (G.overlay == OVERLAY_NONE) {
-        const Uint8 *ks = SDL_GetKeyboardState(NULL);
         input_t in[NUM_PLAYERS];
-        in[0] = read_player(ks, &BINDINGS[0]);
-        in[1] = read_player(ks, &BINDINGS[1]);
+        read_input(in);
         G.accumulator += elapsed;
         /* Fixed steps: 50 per second, at most 5 per frame so a slow frame does not snowball. */
         while (G.accumulator >= G.step_ticks && steps < 5 && G.camp.mode != CAMP_OVER) {
             int was_playing = in_level();
+            if (steps > 0 && G.menu.players != PLAYERS_TWO) read_input(in); /* the bot decides every step */
             campaign_step(&G.camp, in);
             if (in_level()) {
                 if (!was_playing) scene_init_level(&G.scene);
@@ -300,6 +388,14 @@ int main(int argc, char **argv)
 
     s8_init(&G.surface, G.pixels, SCREEN_W, SCREEN_W, SCREEN_H);
     scene_init(&G.scene);
+    G.scene.menu = &G.menu;
+    G.menu.sound = -1; /* the SDL shell has no sound yet */
+#ifdef __EMSCRIPTEN__
+    G.menu.can_quit = 0;
+#else
+    G.menu.can_quit = 1;
+    G.menu.can_fullscreen = 1;
+#endif
     pal = scene_palette();
     for (i = 0; i < 256; i++)
         G.lut[i] = 0xFF000000u | ((uint32_t)pal[i].b << 16) | ((uint32_t)pal[i].g << 8) | pal[i].r;

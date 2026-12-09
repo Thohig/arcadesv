@@ -90,6 +90,11 @@ Målet är att Tjärnen 3-1 blir en riktig bana i ett riktigt spel.
 - Sparat: en checkpoint vid varje sagoboksida före en bana (32 byte från `progress_pack`). Den ligger i Preferences-mappen på Mac, i `localStorage` på webben och i SDL:s preferensmapp. Titeln erbjuder "Fortsätt jakten" (Enter).
 - Banformatet har en ny sektion `GOAL` med banans sort och `catch_x`. Vatten, rörliga plattformar, springor, stenar och utlösare kommer med fas B, när banorna som behöver dem byggs.
 - Provspelning: två datorspelare (`core/bot.c`) spelar varje bana i CI. Se [PROVSPELNING.md](PROVSPELNING.md), som också tar upp de designfrågor provspelningen har väckt.
+- Menyer (2026-12-10): titeln och pausen (Esc) är menyer med samma val på Mac, i SDL och på webben. Mac och SDL delar koden i `platform/common/menu.c`, och webben har samma val i HTML.
+  - Titeln: Fortsätt jakten, Ny jakt (frågar först om en jakt är sparad), Spelare, Ljud, Detaljnivå, Helskärm, Tangenter och Avsluta.
+  - Pausen: Fortsätt, Börja om banan, Läs sidan igen (banan börjar om), samma inställningar och Till titeln.
+  - Ett val som skalet inte kan erbjuda visas inte: Mac saknar helskärm (spelet tar redan hela skärmen), SDL saknar ljud och webben detaljnivå och Avsluta.
+  - "Spelare" väljer två personer, eller en person som Lasse eller Majken med datorn (`BOT_COMPANION` i `core/bot.c`) som den andra. Den som spelar ensam styr sin figur med båda tangentuppsättningarna. Datorn är bara en källa till knapptryck, så reglerna är desamma. Valet sparas på webben, men inte än på Mac och i SDL.
 - Frågorna 10–12 är besvarade 2026-12-10, se PLAN.md: Mosslurven tröttnar efter varje skutt, nyckeln och kottarna träffar väsen på marken, ett väsen tar en dalahäst och nyckeln har ingen gräns för antal kast.
 
 ### Fas B: Tjärnen färdig (den vertikala skivan)

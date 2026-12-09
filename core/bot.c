@@ -2,10 +2,11 @@
 #include <string.h>
 #include "bot.h"
 
-const bot_persona BOT_EXPERIENCED = { "van", 4, 3, 1, 1, 0 };
-const bot_persona BOT_BEGINNER = { "nybörjare", 12, 20, 0, 1, 8 };
-const bot_persona BOT_GREEDY = { "girig", 6, 8, 2, 1, 0 };
-const bot_persona BOT_CHILD = { "barn", 12, 25, 0, 0, 8 };
+const bot_persona BOT_EXPERIENCED = { "van", 4, 3, 1, 1, 0, 0 };
+const bot_persona BOT_BEGINNER = { "nybörjare", 12, 20, 0, 1, 8, 0 };
+const bot_persona BOT_GREEDY = { "girig", 6, 8, 2, 1, 0, 0 };
+const bot_persona BOT_CHILD = { "barn", 12, 25, 0, 0, 8, 0 };
+const bot_persona BOT_COMPANION = { "medspelare", 4, 3, 1, 1, 0, 90 };
 
 #define SEE_AHEAD 160 /* creatures closer than this in front count as a danger */
 #define ATTACK_RANGE 260
@@ -77,7 +78,7 @@ static input_t decide(bot_t *b, const game_state *s)
     if (p->resting || p->bubble || s->cleared) return 0;
 
     /* stay with the other player, and stop now and then if the persona dawdles */
-    if (!o->resting && me->x - o->b.x > FX(PARTNER_LEAD)) move = 0;
+    if (!o->resting && me->x - o->b.x > FX(ps->lead ? ps->lead : PARTNER_LEAD)) move = 0;
     if (b->dawdle > 0) {
         b->dawdle--;
         move = 0;

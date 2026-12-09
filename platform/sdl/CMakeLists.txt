@@ -6,7 +6,7 @@ target_link_libraries(msnt msnt_common msnt_levels SDL2::SDL2)
 # Measures what a frame costs to draw (see platform/common/bench.c). Built from the common
 # sources again, with the draw counters on.
 set(COMMON ${CMAKE_SOURCE_DIR}/platform/common)
-add_executable(msnt_bench ${COMMON}/bench.c ${COMMON}/render8.c ${COMMON}/scene.c ${COMMON}/font_data.c
+add_executable(msnt_bench ${COMMON}/bench.c ${COMMON}/render8.c ${COMMON}/scene.c ${COMMON}/menu.c ${COMMON}/font_data.c
     ${COMMON}/font_small.c ${COMMON}/art_data.c)
 target_include_directories(msnt_bench PRIVATE ${COMMON})
 target_compile_definitions(msnt_bench PRIVATE MSNT_STATS)

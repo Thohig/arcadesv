@@ -11,6 +11,7 @@
 
 #include "game.h"
 #include "render8.h"
+#include "menu.h"
 
 #define SCENE_MAX_TEXTS 16
 
@@ -52,8 +53,8 @@ typedef struct {
     uint8_t changed[SCREEN_H]; /* 1: the row may differ from the previous frame */
     int32_t phase[3]; /* walk cycle of each character, 1/65536 strides */
     int fps;
-    int can_continue; /* the title offers to continue a saved chase */
-    int page_shown; /* what scene_draw_page last drew, 0 if something else */
+    const menu_t *menu; /* drawn when the overlay is not OVERLAY_NONE */
+    uint32_t page_shown; /* what scene_draw_page last drew, 0 if something else */
 } scene_t;
 
 typedef enum { OVERLAY_NONE = 0, OVERLAY_TITLE, OVERLAY_PAUSE } scene_overlay;

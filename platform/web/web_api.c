@@ -12,6 +12,7 @@
 #include <string.h>
 #include "game.h"
 #include "campaign.h"
+#include "bot.h"
 
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
@@ -81,6 +82,22 @@ API int msnt_continue(uint32_t seed)
     return campaign_continue(&camp, &p, seed);
 }
 API void msnt_restart_level(void) { campaign_restart_level(&camp); }
+API void msnt_reread_page(void) { campaign_reread_page(&camp); }
+
+/* One person: 1 plays Lasse, 2 plays Majken, and the computer (core/bot.c) the other. 0: two. */
+static int solo;
+static bot_t companion;
+API void msnt_players(int players, uint32_t seed)
+{
+    solo = players == 1 || players == 2 ? players : 0;
+    if (solo) bot_init(&companion, &BOT_COMPANION, solo == 1 ? PLAYER_MAJKEN : PLAYER_LASSE, seed);
+}
+/* The ids of the strings the page shows itself, in the order of STR_NAMES in index.html, so
+   the page never has to know the numbers. The menu strings follow STR_MENU_CONTINUE in the
+   order of core/strings.h. */
+static const int32_t string_ids[] = { STR_ALREADY_HAVE, STR_CREATURE_SLEEP, STR_CREATURE_FALL, STR_CREATURE_SCARED,
+                                      STR_PAGE_NEXT, STR_TITLE, STR_KEYS_LASSE, STR_KEYS_MAJKEN, STR_MENU_CONTINUE };
+API const int32_t *msnt_string_ids(void) { return string_ids; }
 API int msnt_mode(void) { return camp.mode; }
 API int msnt_page(void) { return camp.page; }
 API int msnt_page_title(int page) { return campaign_page_title(page); }
@@ -101,6 +118,12 @@ API void msnt_step(int lasse, int majken)
     input_t in[NUM_PLAYERS];
     in[0] = (input_t)lasse;
     in[1] = (input_t)majken;
+    if (solo) {
+        /* both key sets steer the person's figure */
+        int me = solo == 1 ? PLAYER_LASSE : PLAYER_MAJKEN;
+        in[me] |= in[1 - me];
+        in[1 - me] = camp.mode == CAMP_PLAY || camp.mode == CAMP_DAWN || camp.mode == CAMP_LOST ? bot_input(&companion, &state) : 0;
+    }
     campaign_step(&camp, in);
 }
 

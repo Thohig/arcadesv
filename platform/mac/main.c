@@ -10,7 +10,7 @@
  * GWorld straight into screen memory; otherwise CopyBits does it, which also maps colours.
  *
  * Keys: GetKeys reads the whole keyboard every frame, so both players' held keys always work.
- * Events are only used for suspend/resume, Esc, Space, R, F1 and Command-Q.
+ * Events are used for suspend/resume, the menus (platform/common/menu.c), R, F1, F2 and Command-Q.
  */
 #include <stdio.h>
 #include <string.h>
@@ -33,6 +33,8 @@
 #include "campaign.h"
 #include "render8.h"
 #include "scene.h"
+#include "menu.h"
+#include "bot.h"
 #include "sfx.h"
 
 /* Not in Retro68's Multiversal headers, but exported by InterfaceLib or defined by Apple. */
@@ -100,6 +102,9 @@ static struct {
     int saves; /* campaign saves already written */
     scene_t scene;
     scene_overlay overlay;
+    menu_t menu;
+    bot_t bot; /* the other player when one person plays */
+    input_t held[NUM_PLAYERS]; /* keys still down from the menu: ignored until let go */
     int running, in_front;
     int full_blit; /* copy every row next frame, not just the changed ones */
     /* detail: the first 3 seconds of play are measured; below 24 fps the merged background
@@ -388,11 +393,36 @@ static void forget_progress(void)
     if (save_spec(&spec) == 0) FSpDelete(&spec);
 }
 
-static void to_title(void)
+static int in_level(void) { return G.camp.mode == CAMP_PLAY || G.camp.mode == CAMP_DAWN || G.camp.mode == CAMP_LOST; }
+
+static void open_menu(int screen)
 {
     progress_t p;
-    G.overlay = OVERLAY_TITLE;
-    G.scene.can_continue = load_progress(&p) == 0;
+    G.menu.can_continue = load_progress(&p) == 0;
+    G.menu.in_level = G.camp.mode == CAMP_PLAY;
+    G.menu.low_detail = G.scene.low_detail;
+    menu_open(&G.menu, screen);
+    G.overlay = screen == MENU_TITLE ? OVERLAY_TITLE : OVERLAY_PAUSE;
+}
+
+static void close_menu(void)
+{
+    uint8_t km[16];
+    GetKeys((void *)km);
+    G.menu.screen = MENU_CLOSED;
+    G.overlay = OVERLAY_NONE;
+    /* the key that chose the item must not also jump or turn the page */
+    G.held[0] = read_player(km, &BINDINGS[0]);
+    G.held[1] = read_player(km, &BINDINGS[1]);
+}
+
+static void to_title(void) { open_menu(MENU_TITLE); }
+
+/* the computer plays the other figure when one person plays */
+static void start_bot(void)
+{
+    if (G.menu.players != PLAYERS_TWO)
+        bot_init(&G.bot, &BOT_COMPANION, G.menu.players == PLAYERS_LASSE ? PLAYER_MAJKEN : PLAYER_LASSE, G.seed ^ 0x5eedu);
 }
 
 static void start(int cont)
@@ -402,16 +432,75 @@ static void start(int cont)
     if (!cont || load_progress(&p) != 0 || campaign_continue(&G.camp, &p, G.seed) != 0) campaign_new(&G.camp, G.seed);
     G.saves = G.camp.saves;
     if (!cont) save_progress();
-    G.overlay = OVERLAY_NONE;
+    start_bot();
+    close_menu();
 }
 
-static int in_level(void) { return G.camp.mode == CAMP_PLAY || G.camp.mode == CAMP_DAWN || G.camp.mode == CAMP_LOST; }
+static void choose(int item)
+{
+    switch (item) {
+    case MI_CONTINUE: start(1); break;
+    case MI_NEW: start(0); break;
+    case MI_RESUME: close_menu(); break;
+    case MI_RESTART:
+        campaign_restart_level(&G.camp);
+        G.saves = G.camp.saves;
+        close_menu();
+        break;
+    case MI_REREAD:
+        campaign_reread_page(&G.camp);
+        G.saves = G.camp.saves;
+        close_menu();
+        break;
+    case MI_PLAYERS: start_bot(); break;
+    case MI_DETAIL:
+        /* by hand: the automatic choice no longer applies */
+        G.scene.low_detail = G.menu.low_detail;
+        G.detail_decided = 1;
+        break;
+    case MI_TITLE: to_title(); break;
+    case MI_QUIT: G.running = 0; break;
+    default: break;
+    }
+}
+
+static int menu_key_of(int code)
+{
+    switch (code) {
+    case K_UP: case K_W: return MK_UP;
+    case K_DOWN: case K_S: return MK_DOWN;
+    case K_LEFT: case K_A: return MK_LEFT;
+    case K_RIGHT: case K_D: return MK_RIGHT;
+    case K_SPACE: case K_RETURN: case K_KP_ENTER: case K_E: return MK_OK;
+    case K_ESCAPE: return MK_BACK;
+    default: return 0;
+    }
+}
+
+/* This step's input for both figures: with one person, both key sets steer theirs. */
+static void read_input(input_t in[NUM_PLAYERS])
+{
+    uint8_t km[16];
+    int k;
+    GetKeys((void *)km);
+    in[0] = read_player(km, &BINDINGS[0]);
+    in[1] = read_player(km, &BINDINGS[1]);
+    for (k = 0; k < NUM_PLAYERS; k++) {
+        G.held[k] &= in[k];
+        in[k] &= (input_t)~G.held[k];
+    }
+    if (G.menu.players != PLAYERS_TWO) {
+        int me = G.menu.players == PLAYERS_LASSE ? PLAYER_LASSE : PLAYER_MAJKEN;
+        in[me] |= in[1 - me];
+        in[1 - me] = in_level() ? bot_input(&G.bot, &G.camp.game) : 0;
+    }
+}
 
 static void play_sounds(void)
 {
     int i;
     for (i = 0; i < G.camp.game.event_count; i++)
-        if (G.camp.game.events[i].type == EV_SOUND) sound_play(G.camp.game.events[i].id);
+        if (G.camp.game.events[i].type == EV_SOUND && G.menu.sound) sound_play(G.camp.game.events[i].id);
 }
 
 static void handle_key(int code, int command)
@@ -420,11 +509,11 @@ static void handle_key(int code, int command)
         G.running = 0;
         return;
     }
-    if (G.overlay == OVERLAY_TITLE) {
-        if (code == K_SPACE) start(0);
-        if ((code == K_RETURN || code == K_KP_ENTER) && G.scene.can_continue) start(1);
+    if (G.overlay != OVERLAY_NONE) {
+        int mk = menu_key_of(code);
+        if (mk) choose(menu_key(&G.menu, mk));
     } else if (code == K_ESCAPE) {
-        G.overlay = G.overlay == OVERLAY_PAUSE ? OVERLAY_NONE : OVERLAY_PAUSE;
+        open_menu(MENU_PAUSE);
     } else if (code == K_R) {
         campaign_restart_level(&G.camp);
         G.saves = G.camp.saves;
@@ -432,7 +521,7 @@ static void handle_key(int code, int command)
     if (code == K_F1) G.scene.debug = !G.scene.debug;
     if (code == K_F2) {
         /* by hand: the automatic choice no longer applies */
-        G.scene.low_detail = !G.scene.low_detail;
+        G.scene.low_detail = G.menu.low_detail = !G.scene.low_detail;
         G.detail_decided = 1;
     }
 }
@@ -462,7 +551,7 @@ static void handle_events(void)
                     InvalRect(&G.window->portRect);
                 } else {
                     G.in_front = 0;
-                    if (G.overlay == OVERLAY_NONE) G.overlay = OVERLAY_PAUSE;
+                    if (G.overlay == OVERLAY_NONE) open_menu(MENU_PAUSE);
                     ShowCursor();
                     menu_bar_show();
                 }
@@ -513,6 +602,9 @@ int main(void)
     }
     sound_init();
     scene_init(&G.scene);
+    G.scene.menu = &G.menu;
+    G.menu.sound = 1;
+    G.menu.can_quit = 1;
     HideCursor();
 
     to_title();
@@ -531,15 +623,13 @@ int main(void)
         handle_events();
 
         if (G.overlay == OVERLAY_NONE) {
-            uint8_t km[16];
             input_t in[NUM_PLAYERS];
-            GetKeys(km);
-            in[0] = read_player(km, &BINDINGS[0]);
-            in[1] = read_player(km, &BINDINGS[1]);
+            read_input(in);
             acc += elapsed;
             /* fixed steps: 50 per second, at most 5 per frame so a slow frame does not snowball */
             while (acc >= 1000000UL / STEPS_PER_SECOND && steps < 5 && G.camp.mode != CAMP_OVER) {
                 int was_playing = in_level();
+                if (steps > 0 && G.menu.players != PLAYERS_TWO) read_input(in); /* the bot decides every step */
                 campaign_step(&G.camp, in);
                 if (in_level()) {
                     if (!was_playing) scene_init_level(&G.scene);

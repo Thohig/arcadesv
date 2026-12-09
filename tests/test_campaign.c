@@ -2,6 +2,7 @@
 #include <string.h>
 #include "test.h"
 #include "campaign.h"
+#include "bot.h"
 
 static game_state S;
 static level_t LV;
@@ -121,6 +122,45 @@ static void test_campaign_flow(void)
     CHECK(C.mode == CAMP_OVER);
 }
 
+static void test_campaign_reread(void)
+{
+    input_t none[2] = { 0, 0 };
+    int saves, i;
+    campaign_new(&C, 5);
+    turn_page();
+    campaign_reread_page(&C); /* only during a level */
+    CHECK(C.mode == CAMP_PAGE && C.page == LEVELS[0].page);
+    turn_page();
+    CHECK(C.mode == CAMP_PLAY);
+    for (i = 0; i < 3 * STEPS_PER_SECOND; i++) campaign_step(&C, none);
+    saves = C.saves;
+    campaign_reread_page(&C);
+    CHECK(C.mode == CAMP_PAGE && C.page == LEVELS[0].page);
+    CHECK(C.saves == saves + 1);
+    turn_page();
+    CHECK(C.mode == CAMP_PLAY && C.game.tick < 5); /* the level from its start */
+}
+
+/* The computer as the other player waits for the person instead of running ahead. */
+static void test_companion_waits(void)
+{
+    static game_state g;
+    bot_t bot;
+    int i, most = 0;
+    load_tjarnen(&LV);
+    game_init(&g, &LV, 3);
+    bot_init(&bot, &BOT_COMPANION, PLAYER_MAJKEN, 3);
+    for (i = 0; i < 20 * STEPS_PER_SECOND; i++) {
+        input_t in[2];
+        in[0] = i < 5 * STEPS_PER_SECOND ? IN_RIGHT : 0; /* the person walks a little, then stands */
+        in[1] = bot_input(&bot, &g);
+        game_step(&g, in);
+        if (FX_INT(g.players[1].b.x - g.players[0].b.x) > most) most = FX_INT(g.players[1].b.x - g.players[0].b.x);
+    }
+    CHECK(most < 250); /* jumps and knocks carry it a bit past its 90 px, but it stays in the picture */
+    CHECK(most > 20); /* it does go ahead a little */
+}
+
 static void test_campaign_dawn(void)
 {
     input_t none[2] = { 0, 0 };
@@ -214,6 +254,8 @@ const test_case CAMPAIGN_TESTS[] = {
     { "the near-capture also comes after a leap past the catch point", test_near_capture_after_a_leap },
     { "a player left outside floats back in a bubble", test_bubble },
     { "pages, level and the end page", test_campaign_flow },
+    { "the level's page again, then the level from its start", test_campaign_reread },
+    { "the computer companion waits for the person", test_companion_waits },
     { "dawn sends the players back to the region's start", test_campaign_dawn },
     { "both out of horses: the level starts over", test_campaign_lost },
     { "continue from a saved checkpoint", test_campaign_continue },

@@ -1,6 +1,6 @@
 # Provspelning med datorspelare
 
-`core/bot.c` är en datorspelare som läser spelets läge och trycker på knappar, precis som en människa vid tangentbordet. Den ändrar inga regler. Samma läge, spelartyp och frö ger alltid samma knapptryckningar, så varje körning går att upprepa exakt. Samma styrning ska senare bli medspelare åt den som spelar ensam.
+`core/bot.c` är en datorspelare som läser spelets läge och trycker på knappar, precis som en människa vid tangentbordet. Den ändrar inga regler. Samma läge, spelartyp och frö ger alltid samma knapptryckningar, så varje körning går att upprepa exakt. Samma styrning är också medspelare åt den som spelar ensam (typen "medspelare", se nedan).
 
 `tools/playtest.c` låter två datorspelare spela varje bana i `assets/levels/levels.c` med många frön och skriver en rapport i Markdown:
 
@@ -17,6 +17,9 @@ PLAYTEST_TRACE=1 ./build/msnt_playtest 20 /dev/null   # varje förlorad dalahäs
 | girig | 120 ms | 8 % | ja | alla blommor och smultron den når | nej |
 | nybörjare | 240 ms | 20 % | ja | nej | ja |
 | barn | 240 ms | 25 % | nej, hoppar bara | nej | ja |
+| medspelare | 80 ms | 3 % | ja | smultron när den saknar hästar | väntar när den är 90 px före den andra |
+
+Medspelaren spelar som den vana, men väntar på personen den spelar med. Rapporten kör den som Majken tillsammans med en nybörjare och med ett barn som Lasse, så att den som spelar ensam syns i siffrorna.
 
 ## Rapporten
 
@@ -52,6 +55,16 @@ Den giriga datorspelaren plockar nu alla sju blommor i varje körning. Innan kom
 | "Nästan!" | 4,1 | 3,5 | 2,2 | 0,1 |
 | Sorters blommor (av 7) | 5,8 | 7,0 | 6,1 | 4,6 |
 | Hel bukett | 18 % | 100 % | 30 % | 1 % |
+
+Med datorn som Majken (200 frön):
+
+| | nybörjare + medspelare | barn + medspelare |
+| --- | --- | --- |
+| Klarad | 100 % | 100 % |
+| Förlorade dalahästar | 0,2 | 0,8 |
+| Sorters blommor (av 7) | 6,1 | 5,0 |
+
+Ett barn klarar alltså banan med datorn som medspelare, men bara två av tre gånger med en annan som bara hoppar. Medspelaren tar många av väsena. Om den gör för mycket av jobbet är en designfråga: den kan få vänta längre bakom, eller anfalla mer sällan.
 
 **Frågor till designen:**
 - **Lasse kommer knappt över ett väsen.** Ett väsen träffar den som är mindre än cirka 52 px ovanför dess fötter, och Lasse hoppar 55 px. Den som bara hoppar och aldrig anfaller (typen "barn") förlorar många hästar på marken. När stockarna sänktes blev det svårare för den typen: game over gick från 17 % till 35 %, eftersom den nu också hoppar in i vittrorna på stockarna.

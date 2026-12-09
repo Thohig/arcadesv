@@ -410,24 +410,50 @@ static void draw_hud_message(const game_state *s, surface8 *d)
     if (m != STR_NONE) s8_text_centered(d, &FONT_MAIN, SCREEN_W / 2, 50, str_get(m), C_CREAM, C_INK);
 }
 
-static int title_continue;
+static int wrapped_text(surface8 *d, const font_t *f, int x, int y, int w, const char *p, uint8_t c);
 
-static void draw_overlay(surface8 *d, scene_overlay o)
+/* The title and pause menus (menu.h), on a page over the dimmed picture. */
+static void draw_menu(surface8 *d, const menu_t *m)
 {
-    if (o == OVERLAY_NONE) return;
+    const font_t *f = &FONT_MAIN;
+    const int lh = 24;
+    int w = m->screen == MENU_KEYS ? 600 : 440, x = (SCREEN_W - w) / 2, h, y, i, body = 0;
+    string_id head = m->screen == MENU_PAUSE ? STR_MENU_PAUSE : m->screen == MENU_KEYS ? STR_MENU_KEYS : STR_TITLE;
     s8_dither_rect(d, 0, 0, SCREEN_W, SCREEN_H, C_INK);
-    if (o == OVERLAY_TITLE) {
-        s8_round_rect(d, 60, 150, 520, 170, 20, C_CREAM);
-        s8_text_centered(d, &FONT_MAIN, SCREEN_W / 2, 170, str_get(STR_TITLE), C_DARK, C_DARK);
-        s8_text_centered(d, &FONT_MAIN, SCREEN_W / 2, 200, str_get(STR_PRESS_START), C_RED, C_RED);
-        if (title_continue) s8_text_centered(d, &FONT_MAIN, SCREEN_W / 2, 218, str_get(STR_CONTINUE), C_RED, C_RED);
-        s8_text_centered(d, &FONT_MAIN, SCREEN_W / 2, 240, str_get(STR_KEYS_LASSE), C_DARK, C_DARK);
-        s8_text_centered(d, &FONT_MAIN, SCREEN_W / 2, 262, str_get(STR_KEYS_MAJKEN), C_DARK, C_DARK);
-        s8_text_centered(d, &FONT_MAIN, SCREEN_W / 2, 290, "Esc paus · R börja om · F1 felsökning", C_TEAL, C_TEAL);
-    } else {
-        s8_round_rect(d, 200, 210, 240, 50, 20, C_CREAM);
-        s8_text_centered(d, &FONT_MAIN, SCREEN_W / 2, 227, str_get(STR_PAUSED), C_DARK, C_DARK);
+    if (m->screen == MENU_KEYS) body = 4 * f->line_height + 20;
+    if (m->screen == MENU_ASK_NEW) body = 2 * f->line_height + 10;
+    h = 24 + 30 + body + m->count * lh + 40;
+    y = (SCREEN_H - h) / 2;
+    s8_round_rect(d, x, y, w, h, 18, C_CREAM);
+    s8_round_rect(d, x + 8, y + 8, w - 16, 3, 1, C_GOLD);
+    s8_round_rect(d, x + 8, y + h - 11, w - 16, 3, 1, C_GOLD);
+    y += 24;
+    s8_text_centered(d, f, SCREEN_W / 2, y, str_get(head), C_RED, C_RED);
+    y += 34;
+    if (m->screen == MENU_KEYS) {
+        y = wrapped_text(d, f, x + 24, y, w - 48, str_get(STR_KEYS_LASSE), C_DARK) + 4;
+        y = wrapped_text(d, f, x + 24, y, w - 48, str_get(STR_KEYS_MAJKEN), C_DARK) + 4;
+        y = wrapped_text(d, f, x + 24, y, w - 48, str_get(STR_MENU_SOLO_NOTE), C_DARK) + 4;
+        y = wrapped_text(d, f, x + 24, y, w - 48, str_get(STR_MENU_SHELL_KEYS), C_TEAL) + 8;
+    } else if (m->screen == MENU_ASK_NEW) {
+        y = wrapped_text(d, f, x + 30, y, w - 60, str_get(STR_MENU_NEW_ASK), C_DARK) + 10;
     }
+    for (i = 0; i < m->count; i++, y += lh) {
+        const char *label = menu_label(m, m->items[i]);
+        if (i == m->sel) {
+            s8_round_rect(d, x + 40, y - 3, w - 80, lh - 2, 8, C_GOLD);
+            s8_text_centered(d, f, SCREEN_W / 2, y, label, C_DARK, C_DARK);
+        } else {
+            s8_text_centered(d, f, SCREEN_W / 2, y, label, C_DARK, C_DARK);
+        }
+    }
+    s8_text_centered(d, &FONT_SMALL, SCREEN_W / 2, y + 12, str_get(STR_MENU_HELP), C_TEAL, C_TEAL);
+}
+
+static void draw_overlay(const scene_t *sc, surface8 *d, scene_overlay o)
+{
+    if (o == OVERLAY_NONE || !sc->menu || sc->menu->screen == MENU_CLOSED) return;
+    draw_menu(d, sc->menu);
 }
 
 static void draw_debug(scene_t *sc, const game_state *s, surface8 *d)
@@ -539,8 +565,7 @@ void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay ove
     }
     draw_hud_message(s, d);
     if (sc->debug) draw_debug(sc, s, d);
-    title_continue = sc->can_continue;
-    draw_overlay(d, overlay);
+    draw_overlay(sc, d, overlay);
 
     d->touched = 0;
     if (hud) memset(sc->changed, 1, (size_t)ART_SPRITES[ART_GUI].h);
@@ -592,7 +617,8 @@ static int wrapped_text(surface8 *d, const font_t *f, int x, int y, int w, const
 void scene_draw_page(scene_t *sc, surface8 *d, int page, scene_overlay overlay)
 {
     const int px0 = 80, py0 = 70, pw = SCREEN_W - 160, ph = SCREEN_H - 140;
-    if (sc->page_shown == page + 2 + (int)overlay * 100) {
+    uint32_t shown = (uint32_t)(page + 2) | (uint32_t)overlay << 8 | (sc->menu && overlay ? menu_sig(sc->menu) << 10 : 0);
+    if (sc->page_shown == shown) {
         memset(sc->changed, 0, sizeof sc->changed);
         return;
     }
@@ -612,9 +638,8 @@ void scene_draw_page(scene_t *sc, surface8 *d, int page, scene_overlay overlay)
     wrapped_text(d, &FONT_MAIN, px0 + 36, py0 + 70, pw - 72, str_get(campaign_page_text(page)), C_DARK);
     s8_text_centered(d, &FONT_SMALL, SCREEN_W / 2, py0 + ph - 34, str_get(STR_PAGE_NEXT), C_TEAL, C_TEAL);
 done:
-    title_continue = sc->can_continue;
-    draw_overlay(d, overlay);
+    draw_overlay(sc, d, overlay);
     memset(sc->changed, 1, sizeof sc->changed);
-    sc->page_shown = page + 2 + (int)overlay * 100;
+    sc->page_shown = shown;
     sc->full = 1; /* the next level frame starts from scratch */
 }

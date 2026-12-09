@@ -19,11 +19,13 @@ typedef struct {
     int32_t greed; /* 0: ignore pickups, 1: take berries when hurt, 2: take every flower and berry */
     int32_t attack; /* 1: attacks creatures in front, 0: only jumps over them */
     int32_t dawdle_pct; /* chance in percent per second to stop and look around for a moment */
+    int32_t lead; /* waits when this far ahead of the other player; 0: PARTNER_LEAD in bot.c */
 } bot_persona;
 
 extern const bot_persona BOT_EXPERIENCED; /* "van" */
 extern const bot_persona BOT_BEGINNER; /* "nybörjare" */
 extern const bot_persona BOT_GREEDY; /* "girig" */
+extern const bot_persona BOT_COMPANION; /* "medspelare": plays with one person and stays close */
 extern const bot_persona BOT_CHILD; /* "barn": slow, often surprised, never attacks, only jumps */
 
 #define BOT_MAX_DELAY 16

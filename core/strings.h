@@ -53,6 +53,31 @@ typedef enum {
     STR_STORY_DAWN,
     STR_STORY_END_TITLE,   /* the end of what is made so far */
     STR_STORY_END,
+    /* menus (platform/common/menu.c and the web page, which relies on this order) */
+    STR_MENU_CONTINUE,
+    STR_MENU_NEW,
+    STR_MENU_RESUME,
+    STR_MENU_RESTART,
+    STR_MENU_REREAD,
+    STR_MENU_PLAYERS_TWO,
+    STR_MENU_PLAYERS_LASSE,
+    STR_MENU_PLAYERS_MAJKEN,
+    STR_MENU_SOUND_ON,
+    STR_MENU_SOUND_OFF,
+    STR_MENU_DETAIL_FULL,
+    STR_MENU_DETAIL_LOW,
+    STR_MENU_FULLSCREEN,
+    STR_MENU_KEYS,
+    STR_MENU_TITLE,
+    STR_MENU_QUIT,
+    STR_MENU_NEW_ASK,
+    STR_MENU_YES,
+    STR_MENU_NO,
+    STR_MENU_BACK,
+    STR_MENU_PAUSE,
+    STR_MENU_HELP,
+    STR_MENU_SOLO_NOTE,
+    STR_MENU_SHELL_KEYS,
     STR_COUNT
 } string_id;
 
