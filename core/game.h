@@ -56,6 +56,8 @@ typedef struct {
     body_t b;
     int32_t slip; /* steps of leaping away */
     int32_t wait; /* steps spent waiting for the players */
+    int32_t tired; /* steps left out of breath after a leap away */
+    int32_t drop_cool; /* steps until "Nästan!" may drop a stolen sound again */
     int32_t scare_cool;
     int32_t scare; /* steps of scared pose */
     int32_t escaped; /* gone in the mist at the end of the level */

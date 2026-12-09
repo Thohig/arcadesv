@@ -387,7 +387,7 @@ static void test_moss_scared_by_steel(void)
 static void test_moss_cannot_be_caught(void)
 {
     uint32_t seed;
-    int closest_ok = 1, react_ok = 1, escaped_first = 1, runs = 0;
+    int closest_ok = 1, react_ok = 1, escaped_first = 1, runs = 0, almost = 0;
     double closest = 1e9;
     for (seed = 1; seed <= 120; seed++) {
         rng_t r;
@@ -411,6 +411,8 @@ static void test_moss_cannot_be_caught(void)
                 in[k] &= ~IN_DOWN; /* no pocket watch: it is allowed to freeze him */
             }
             game_step(&S, in);
+            for (k = 0; k < S.event_count; k++)
+                if (S.events[k].type == EV_TEXT && S.events[k].id == STR_ALMOST) almost++;
             if (S.freeze > 0 || S.moss.ending) continue; /* the near-capture at the end is allowed */
             for (k = 0; k < 2; k++) {
                 fx dx = fx_abs(S.players[k].b.x - S.moss.b.x);
@@ -429,11 +431,13 @@ static void test_moss_cannot_be_caught(void)
             if (fx_max(S.players[0].b.x, S.players[1].b.x) >= S.moss.b.x) escaped_first = 0;
         }
     }
-    printf("       closest approach %.1f px, %d of 120 chases reached the end\n", closest, runs);
+    printf("       closest approach %.1f px, %d of 120 chases reached the end, %d times \"Nastan!\"\n", closest, runs,
+           almost);
     CHECK(closest_ok);
     CHECK(react_ok);
     CHECK(escaped_first);
     CHECK(runs > 30); /* the greedy chases do reach the end */
+    CHECK(almost > 60); /* he tires after his leaps, so the players do come close in the middle too */
 }
 
 static void test_night_and_dawn(void)

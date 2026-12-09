@@ -206,12 +206,14 @@ Jag frågar innan jag installerar något.
 ## 9. Nya frågor efter steg 0–5
 
 **10. Mosslurvens gummiband går inte att komma nära.** Prototypen gör så här: när spelarna är inom 160 px springer Mosslurven i 240 px/s, medan Majken bara kommer upp i 215. Därför kommer ingen närmare än cirka 145 px. Det är uppmätt både i kärnan och i en kopia av prototypens kod. "Nästan!" händer bara vid banans slut, eller när fickuret har fryst honom. Kärnan gör likadant som prototypen. Om jakten ska kännas som designdokumentets "alltid nästan" behöver han till exempel springa i högst spelarnas fart nära dem, eller tröttna en stund efter varje skutt. Vilket vill du ha?
+*Besvarad 2026-12-10: han tröttnar efter varje skutt.* Efter ett hopp eller ett "Nästan!" springer han i högst 165 px/s i 2,6 sekunder medan spelarna är nära, så de hinner ikapp. Han tappar ett stulet ljud vid "Nästan!" högst var 20:e sekund. Ingen kommer ändå närmare än 70 px.
 
 **11. Nyckeln och kottarna missar väsen på marken på nära håll.** Nyckeln flyger 70 px ovanför fötterna, så den går över vittror och grodor och träffar bara kråkor och väsen högre upp. Kottarna sjunker ner till väsenhöjd först efter cirka 330 px. Kärnan gör likadant som prototypen. Ska det vara så?
+*Besvarad 2026-12-10: nej, de ska träffa.* Nyckeln kastas nu 32 px över fötterna och kottarna 28 px, så båda träffar vittror och grodor även på nära håll. Kråkor träffar man som förut genom att hoppa.
 
 **12. Designdokumentet säger emot sig självt:**
-- Under "Attacker" står det att ett väsen *inte* tar ett liv, men uppdraget, prototypen och avsnittet om gränssnittet säger att det tar en dalahäst. Kärnan följer uppdraget.
-- "Tre kast per region" med stålnyckeln finns inte i prototypen eller uppdraget. Kärnan har ingen sådan gräns.
+- Under "Attacker" står det att ett väsen *inte* tar ett liv, men uppdraget, prototypen och avsnittet om gränssnittet säger att det tar en dalahäst. Kärnan följer uppdraget. *Besvarad 2026-12-10: ett väsen tar en dalahäst.*
+- "Tre kast per region" med stålnyckeln finns inte i prototypen eller uppdraget. Kärnan har ingen sådan gräns. *Besvarad 2026-12-10: ingen gräns.*
 - Fickurets sista etikett heter "Gryning" i prototypen och "Snart gryning" i dokumentet. Kärnan använder prototypens.
 - *Besvarad 2026-12-09: spelet behåller prototypens stil och figurer, se [PLAN_SPELET.md](PLAN_SPELET.md).* Mosslurven har en ny utformning (Bauer-trollet) och stilen är nu "vuxen, målerisk" med små mörka ögon, medan prototypen har den runda figuren med stora vita ögon. Bildflödet i steg 6 utgår från prototypens SVG. Ska det i stället vänta på nya teckningar i den nya stilen?
 

@@ -40,7 +40,7 @@ static projectile_t *new_projectile(game_state *s, int type, int owner, fx x, fx
 static void throw_key(game_state *s, int idx)
 {
     body_t *b = &s->players[idx].b;
-    new_projectile(s, PROJ_KEY, idx, b->x + FX(20) * b->dir, b->y - FX(KEY_HAND_Y), KEY_SPEED * b->dir, -KEY_LIFT);
+    new_projectile(s, PROJ_KEY, idx, b->x + FX(20) * b->dir, b->y - FX(KEY_THROW_Y), KEY_SPEED * b->dir, -KEY_LIFT);
     game_emit(s, EV_SOUND, SFX_THROW, 0, b->x, b->y);
 }
 
@@ -497,13 +497,18 @@ void moss_step(game_state *s)
             m->b.vy = -MOSS_SLIP_HOP;
             m->b.ground = 0;
         }
-        drop_sound_item(s, m->b.x - FX(30), m->b.y - FX(20));
+        m->tired = 0;
+        if (!m->drop_cool) {
+            m->drop_cool = MOSS_DROP_COOLDOWN;
+            drop_sound_item(s, m->b.x - FX(30), m->b.y - FX(20));
+        }
         game_emit(s, EV_TEXT, STR_ALMOST, 0, m->b.x, m->b.y - FX(140));
         game_emit(s, EV_SOUND, SFX_ALMOST, 0, m->b.x, m->b.y);
     }
 
     if (m->slip) {
-        m->slip--;
+        /* a leap away tires him: then the players can come close again (question 10) */
+        if (--m->slip == 0) m->tired = MOSS_TIRED_TICKS;
         move = 1;
     } else if (dist > FX(MOSS_FAR)) {
         move = 0;
@@ -521,9 +526,15 @@ void moss_step(game_state *s)
     if (dist < FX(MOSS_RUN_DIST)) target = t->run_max;
     else if (dist < FX(MOSS_HURRY_DIST)) target = fx_mul(t->walk_max, MOSS_HURRY_MUL);
     else target = t->walk_max;
+    if (m->tired && dist < FX(MOSS_RUN_DIST)) {
+        m->tired--;
+        target = fx_min(target, MOSS_TIRED_SPEED);
+    }
+    if (m->drop_cool) m->drop_cool--;
     m->b.hold = target > t->walk_max ? (RUN_HOLD_MS / STEP_MS) + 1 : 0;
 
     body_step(s, &m->b, move, jump);
+    if (m->b.landed && !m->slip && !m->tired) m->tired = MOSS_TIRED_TICKS; /* every jump tires him too */
     if (move == 1 && !m->slip) m->b.vx = fx_min(m->b.vx, target);
 
     if (m->b.x > FX(s->level_length + MOSS_END_SLACK)) {

@@ -66,14 +66,15 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 
 /* ---- Lasse: steel key (boomerang) ---- */
 #define KEY_SPEED VEL(430)
-#define KEY_LIFT VEL(60)
+#define KEY_LIFT VEL(30)
 #define KEY_RETURN_TICKS TICKS(420)
 #define KEY_RETURN_SPEED VEL(520)
 #define KEY_GRAVITY ACC(200)
 #define KEY_CATCH_RADIUS 26
 #define KEY_HIT_RADIUS 26
 #define KEY_MAX_TICKS TICKS(2500)
-#define KEY_HAND_Y 70 /* thrown from, and returns to, this height above the feet */
+#define KEY_HAND_Y 70 /* returns to this height above the feet */
+#define KEY_THROW_Y 32 /* thrown low enough to hit creatures on the ground (question 11) */
 #define KEY_ATTACK_TICKS TICKS(280)
 #define KEY_COOLDOWN TICKS(300)
 
@@ -99,7 +100,7 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define CONE_MAX_TICKS TICKS(1000)
 #define CONE_ATTACK_TICKS TICKS(200)
 #define CONE_COOLDOWN TICKS(220)
-#define CONE_HAND_Y 48
+#define CONE_HAND_Y 28 /* low enough to hit creatures on the ground up close (question 11) */
 
 /* ---- Majken: slide tackle ---- */
 #define SLIDE_TICKS TICKS(500)
@@ -149,6 +150,9 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define MOSS_SLIP_TICKS TICKS(1200)
 #define MOSS_SLIP_MUL FX_FRAC(125, 100)
 #define MOSS_SLIP_HOP VEL(360)
+#define MOSS_TIRED_TICKS TICKS(2600) /* after a leap away he is out of breath this long with the players close (question 10) */
+#define MOSS_TIRED_SPEED VEL(165) /* slower than both players running */
+#define MOSS_DROP_COOLDOWN TICKS(20000) /* "Nästan!" drops a stolen sound at most this often */
 #define MOSS_WAIT_LOOK_TICKS TICKS(600)
 #define MOSS_LOOK_BACK_CHANCE_NUM 3 /* 0.01 per 60 Hz frame = 0.012 per step */
 #define MOSS_LOOK_BACK_CHANCE_DEN 250
