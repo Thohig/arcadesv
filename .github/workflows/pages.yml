@@ -68,10 +68,13 @@ jobs:
           cp build-mac/platform/mac/MSNT.dsk mac/midsommarnattens-tjuv.dsk
           cp build-mac/platform/mac/MSNT.bin mac/midsommarnattens-tjuv.bin
           cp build-mac/platform/mac/MSNTSelftest.dsk mac/msnt-selftest.dsk
-          # The same raw HFS images as .dmg: Pages serves that type uncompressed, so Infinite
-          # Mac's server sees the length and can mount them straight from the URL.
-          cp mac/midsommarnattens-tjuv.dsk mac/midsommarnattens-tjuv.dmg
-          cp mac/msnt-selftest.dsk mac/msnt-selftest.dmg
+          # The raw HFS images again for Infinite Mac's disk_url. Its server reads the size from
+          # a HEAD request that always asks for compression, and Pages then drops the length
+          # for most types. .zip is never compressed, so the images get that name; the content
+          # is still the raw disk image, not a zip archive.
+          mkdir -p mac/emu
+          cp mac/midsommarnattens-tjuv.dsk mac/emu/midsommarnattens-tjuv.zip
+          cp mac/msnt-selftest.dsk mac/emu/msnt-selftest.zip
           # The applications zipped the way the macOS Finder does (both forks kept), to drop
           # into emulators such as Infinite Mac.
           python3 tools/finder_zip.py build-mac/platform/mac MSNT "Midsommarnattens tjuv" mac/midsommarnattens-tjuv.zip
