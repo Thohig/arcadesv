@@ -72,6 +72,17 @@ static void camera_step(game_state *s)
     s->camera_x += fx_mul(target - s->camera_x, CAMERA_FOLLOW);
 }
 
+/*
+ * The left edge of the narrowest picture (VIEW_SEEN_W wide). It is centred in the camera's
+ * view, except near the start of the level, where it stays at the level's left edge like the
+ * camera does.
+ */
+fx game_seen_left(const game_state *s)
+{
+    const fx inset = FX((VIEW_W - VIEW_SEEN_W) / 2);
+    return s->camera_x + (s->camera_x < inset ? s->camera_x : inset);
+}
+
 void game_step(game_state *s, const input_t in[NUM_PLAYERS])
 {
     s->event_count = 0;

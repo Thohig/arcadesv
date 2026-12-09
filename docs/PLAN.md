@@ -175,6 +175,7 @@ Jag frågar innan jag installerar något.
 
 **1. Skala: prototypens värld är 900×460, Mac-skärmen 640×480.** Det här beslutet är svårast att ändra senare, eftersom alla hastigheter, sprite-storlekar och banor hänger på det.
 - **A (rekommenderas):** kärnan räknar i prototypens enheter (1 enhet = 1 prototyp-pixel). Skalen ritar i skala 640/900 ≈ 0,71. Lasse blir ungefär 60 px hög. Alla värden i uppdraget gäller oförändrade, och känslan blir densamma eftersom man ser lika mycket bana framåt. Vyn blir 900×675 enheter, så himlen måste förlängas uppåt med cirka 215 enheter (bakgrundslagren är 460 höga) eller kameran sänkas.
+  - *Ändrat 2026-12-10:* Mac och SDL ritar nu i skala 480/460 ≈ 1,04, så att bilden fyller skärmens höjd. Skyltarna ligger ovanpå bilden. Man ser 613 enheter av banan i bredd, mitt i kärnans vy på 900 enheter, och bubblan räknar med den smalare bilden.
 - **B:** 1 enhet = 1 skärmpixel. Vyn blir 640×480, och man ser 30 % mindre bana framåt. Mosslurven på 300 px avstånd hamnar nära kanten. Figurerna blir stora (Lasse cirka 85 px), vilket ger tyngre sprites att blitta.
 
 **2. Palett: en per region (uppdraget) eller en för hela spelet (PDF:en, för att slippa palettblink mellan banor).** Jag föreslår *en per region*, med en gemensam del för figurer och gränssnitt (avsnitt 3). Bytet görs bakom en svart sagoboksida, så det inte blinkar.

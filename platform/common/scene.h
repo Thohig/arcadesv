@@ -14,10 +14,12 @@
 
 #define SCENE_MAX_TEXTS 16
 
-/* World to screen: the prototype view (900 world units wide) fills 640 pixels. */
-#define VIEW_SCALE_NUM 32
-#define VIEW_SCALE_DEN 45
-#define VIEW_TOP (-215) /* world y at the top of the screen; world y 460 is the bottom */
+/* World to screen: the picture (world y 0..460) fills the 480 rows, so 613 of the
+   prototype's 900 world units fit across; the view is centred on the core's camera. The
+   plaques lie over the top of the picture. */
+#define VIEW_SCALE_NUM 24
+#define VIEW_SCALE_DEN 23
+#define VIEW_TOP 0 /* world y at the top of the screen */
 
 typedef struct {
     char text[96];

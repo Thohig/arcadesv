@@ -207,6 +207,7 @@ typedef struct {
 
 /* game.c */
 void game_init(game_state *s, const level_t *level, uint32_t seed);
+fx game_seen_left(const game_state *s); /* the Mac's picture: see game.c */
 void game_init_carry(game_state *s, const level_t *level, uint32_t seed, const carry_t *carry);
 void game_step(game_state *s, const input_t in[NUM_PLAYERS]);
 uint32_t game_hash(const game_state *s);

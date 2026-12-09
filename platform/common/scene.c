@@ -180,7 +180,7 @@ static int cover_row(int id, int x, int y)
 }
 
 static const int FULL_DETAIL[] = { ART_SKY, ART_BG0, ART_BG1, ART_BG2, ART_BG3, ART_BG4 };
-static const int LOW_DETAIL[] = { ART_FAR, ART_MID, ART_BG4 };
+static const int LOW_DETAIL[] = { ART_FAR, ART_BG4 }; /* sky and layers 0-3 merged into one */
 
 /* in 1/100 of the camera's movement; -1: fixed to the screen */
 static int parallax(int id)
@@ -199,7 +199,7 @@ static int parallax(int id)
 static void draw_background(surface8 *d, int low)
 {
     const int *L = low ? LOW_DETAIL : FULL_DETAIL;
-    int n = low ? 3 : 6, top = sy(0) - shake_dy, i, cover[6];
+    int n = low ? 2 : 6, top = sy(0) - shake_dy, i, cover[6];
     int c = cover_row(ART_GROUND, sx(0), sy(0));
     for (i = n - 1; i >= 0; i--) {
         const art_sprite *a = &ART_SPRITES[L[i]];
@@ -461,7 +461,7 @@ void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay ove
     pose_flags f;
     sc->drawn_ms = sc->clock_ms;
     if (!palette_ready) build_palette();
-    cam_x = s->camera_x;
+    cam_x = game_seen_left(s);
     shake_dx = shake_dy = 0;
     if (sc->shake_ms > 0) {
         uint32_t h = hash32((uint32_t)sc->clock_ms);
@@ -530,7 +530,7 @@ void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay ove
     draw_texts(sc, d);
     S8_STAT_KIND(6);
     sig = hud_signature(sc, s);
-    hud = full || sig != sc->hud_sig || f0 < ART_SPRITES[ART_GUI].h;
+    hud = full || sig != sc->hud_sig || f0 < ART_SPRITES[ART_GUI].h || band < ART_SPRITES[ART_GUI].h;
     if (hud) {
         /* the plaques cover their own rows the same way every frame: not counted as drawn over */
         d->touched = 0;

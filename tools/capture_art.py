@@ -5,7 +5,7 @@ The web version (platform/web/index.html) draws everything with the prototype's 
 This tool serves the built web site together with tools/capture/capture.html. Open the
 printed address in any modern browser: the page loads the game page in a frame, renders
 every figure, pose, creature, item, GUI piece and background layer at the Mac's scale
-(640/900) and sends the pixels back here. They are written as PNG files plus a manifest to
+(480/460, so the picture fills the screen's height; the GUI at 640/900) and sends the pixels back here. They are written as PNG files plus a manifest to
 assets/art/, which tools/build_assets.py turns into the 8-bit data the Mac version draws.
 
 Standard library only. Usage:

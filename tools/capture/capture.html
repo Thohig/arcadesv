@@ -19,7 +19,8 @@
 // at the Mac's scale and posts each image to tools/capture_art.py. Every image gets an anchor:
 // (ox, oy) is the pixel inside the image where the thing's world position lands.
 (async () => {
-const K = 640 / 900;            // world units (prototype pixels) to Mac pixels
+const K = 480 / 460;            // world units (prototype pixels) to Mac pixels: the picture fills the height
+const KG = 640 / 900;           // the GUI plaques keep their size on screen (they lie over the picture)
 const BG = 'manskensnatt';      // "Månsken vid tjärnen": the background of region 3
 const log = t => { document.getElementById('log').textContent += t + '\n'; };
 const frame = document.getElementById('game');
@@ -42,8 +43,8 @@ A.buildLevel();
 
 const tint = A.BG_INFO[BG];
 
-async function raster(inner, vb, { tinted = true } = {}) {
-  const w = Math.ceil(vb.w * K), h = Math.ceil(vb.h * K);
+async function raster(inner, vb, { tinted = true, scale = K } = {}) {
+  const w = Math.ceil(vb.w * scale), h = Math.ceil(vb.h * scale);
   const svg = `<svg xmlns="${NS}" width="${w}" height="${h}" viewBox="${vb.x} ${vb.y} ${vb.w} ${vb.h}">${inner}</svg>`;
   const img = new Image();
   img.src = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
@@ -199,7 +200,7 @@ for (let i = 0; i < 5; i++) {
 }
 // For slow Macs (scene.c's low detail): the sky and layers 0-1 as one opaque far layer, and
 // layers 2-3 as one middle layer. Fewer, larger layers mean fewer pixels drawn per frame.
-for (const [name, files, parallax] of [['far', ['sky.png', 'l0.png', 'l1.png'], 0.12], ['mid', ['l2.png', 'l3.png'], 0.35]]) {
+for (const [name, files, parallax] of [['far', ['sky.png', 'l0.png', 'l1.png', 'l2.png', 'l3.png'], 0.2], ['mid', ['l2.png', 'l3.png'], 0.35]]) {
   const c = document.createElement('canvas'); c.width = Math.round(1800 * K); c.height = Math.ceil(460 * K);
   const ctx = c.getContext('2d');
   for (const f of files) ctx.drawImage(await bgImage(f), 0, 0, c.width, c.height);
@@ -223,13 +224,13 @@ log('captured backgrounds');
     g.querySelector('#gSling').setAttribute('opacity', 1);
   };
   setBase();
-  const base = await raster(g.innerHTML, vb, { tinted: false });
+  const base = await raster(g.innerHTML, vb, { tinted: false, scale: KG });
   await save('gui', base, { kind: 'gui', ox: 0, oy: 0 });
   const bd = base.getContext('2d').getImageData(0, 0, base.width, base.height).data;
   // a patch is the part of the GUI that changes in one state, drawn over the base image
   const patch = async (name, change) => {
     setBase(); change();
-    const c = await raster(g.innerHTML, vb, { tinted: false });
+    const c = await raster(g.innerHTML, vb, { tinted: false, scale: KG });
     const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
     let x0 = c.width, y0 = c.height, x1 = -1, y1 = -1;
     for (let y = 0; y < c.height; y++)
@@ -249,9 +250,9 @@ log('captured backgrounds');
   await patch('guikey_out', () => g.querySelector('#gKey').setAttribute('opacity', 0.3));
   await patch('guisling_wait', () => g.querySelector('#gSling').setAttribute('opacity', 0.4));
   manifest.gui = {
-    hand: [Math.round(482 * K), Math.round(29 * K), Math.round(11 * K)],
-    sounds: [Math.round(543 * K), Math.round(36 * K)],
-    night: [Math.round(596 * K), Math.round(34 * K)]
+    hand: [Math.round(482 * KG), Math.round(29 * KG), Math.round(11 * KG)],
+    sounds: [Math.round(543 * KG), Math.round(36 * KG)],
+    night: [Math.round(596 * KG), Math.round(34 * KG)]
   };
 }
 log('captured GUI');

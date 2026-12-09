@@ -301,7 +301,9 @@ static int bubble_step(game_state *s, int i)
 {
     player_t *p = &s->players[i];
     const body_t *o = &s->players[1 - i].b;
-    fx left = s->camera_x - FX(BUBBLE_MARGIN), right = s->camera_x + FX(VIEW_W + BUBBLE_MARGIN);
+    /* outside the narrowest picture (the Mac's) */
+    fx left = game_seen_left(s) - FX(BUBBLE_MARGIN);
+    fx right = game_seen_left(s) + FX(VIEW_SEEN_W + BUBBLE_MARGIN);
     if (!p->bubble) {
         p->outside = (p->b.x < left || p->b.x > right) ? p->outside + 1 : 0;
         if (p->outside < BUBBLE_DELAY || s->players[1 - i].bubble) return 0;

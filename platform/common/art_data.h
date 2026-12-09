@@ -223,7 +223,7 @@ enum {
 #define ART_LOG_COUNT 10
 #define ART_FG_COUNT 8
 #define ART_BG_LAYERS 5
-#define ART_BG_PERIOD 1280
+#define ART_BG_PERIOD 1878
 #define ART_LASSE_STRIDE 34
 #define ART_LASSE_WALK 95
 #define ART_LASSE_RUN 185
@@ -244,7 +244,7 @@ enum {
 /* Parallax of the background layers, in 1/100. */
 extern const uint8_t ART_BG_PARALLAX[ART_BG_LAYERS];
 /* Low detail: ART_FAR (sky and layers 0-1) and ART_MID (layers 2-3) instead of them. */
-#define ART_FAR_PARALLAX 12
+#define ART_FAR_PARALLAX 20
 #define ART_MID_PARALLAX 35
 extern const art_sprite ART_SPRITES[ART_COUNT];
 extern const uint32_t ART_ROWS[];

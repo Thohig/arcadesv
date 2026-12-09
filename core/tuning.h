@@ -19,7 +19,8 @@
 #define TICKS(ms) (((ms) + STEP_MS / 2) / STEP_MS)
 
 /* ---- world ---- */
-#define VIEW_W 900 /* prototype view width in world units */
+#define VIEW_W 900 /* prototype view width in world units: the camera centres this */
+#define VIEW_SEEN_W 613 /* the narrowest picture of any version: the Mac's 640x480, filled in height */
 #define VIEW_H 460
 #define LEFT_LIMIT 20
 #define PLAYER_RIGHT_SLACK 200 /* players may go this far past the level length */

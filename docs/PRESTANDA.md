@@ -11,14 +11,14 @@ Dokumentet beskriver vad en bildruta kostar, vad som har gjorts för att minska 
 - **körningar:** hur många kopieringar eller fyllningar det görs. Varje körning har en fast kostnad på 601:an.
 - **rader att kopiera:** hur många rader som måste kopieras till skärmen.
 
-| | Före | Full detalj | Låg detalj |
-| --- | ---: | ---: | ---: |
-| Byte skrivna per bildruta | 1 394 000 | 916 000 | 816 000 |
-| Överritning (gånger skärmen) | 4,5 | 3,0 | 2,7 |
-| Körningar per bildruta | 44 700 | 19 000 | 14 400 |
-| Rader till skärmen per bildruta | 480 | 341 | 341 |
+| | Full detalj | Låg detalj |
+| --- | ---: | ---: |
+| Byte skrivna per bildruta | 757 000 | 505 000 |
+| Överritning (gånger skärmen) | 2,5 | 1,6 |
+| Körningar per bildruta | 11 900 | 7 800 |
+| Rader till skärmen per bildruta | 480 | 480 |
 
-Siffrorna gäller **Före** steg 10 och efter.
+Sedan 2026-12-10 fyller bilden skärmens höjd, med skyltarna ovanpå (se nedan). Hela skärmen kopieras därför varje bildruta, men det skrivs mindre.
 
 ```bash
 ./build/platform/sdl/msnt_bench
@@ -28,25 +28,25 @@ Siffrorna gäller **Före** steg 10 och efter.
 ./build/platform/sdl/msnt_bench 3000 low
 ```
 
-Programmet jämför också varje bildruta med en fullständig omritning och slutar med en kontrollsumma över alla bildrutor. Kontrollsummorna är `b71b62f0` för full detalj och `2d239a0f` för låg (sedan fas A, då jakten och kasten ändrades). Ändras de, så har bilden ändrats.
+Programmet jämför också varje bildruta med en fullständig omritning och slutar med en kontrollsumma över alla bildrutor. Kontrollsummorna är `cf30b26f` för full detalj och `1167c95f` för låg (sedan bilden fyller skärmens höjd). Ändras de, så har bilden ändrats.
 
 ## Vad som har gjorts
 
 1. **Långa körningar.** Bildformatet (`tools/build_assets.py`) tillåter nu körningar på upp till 65 535 bildpunkter, mot 63 tidigare. Enfärgade partier kortare än 32 bildpunkter ingår i vanliga kopieringar i stället för att bli egna fyllningar. En rad ogenomskinlig bakgrund blir då några få långa kopieringar i stället för tiotals korta.
 2. **Dolda rader hoppas över.** Varje bild har uppgiften `solid`: den första raden från vilken bilden täcker hela bredden. Scenen ritar varje bakgrundslager bara ned till den rad där lagren framför, eller marken, täcker hela skärmen.
-3. **Himlen högst upp ritas inte om i onödan.** Ovanför bakgrundsbilderna finns 153 rader enfärgad himmel med skyltarna ovanpå.
+3. **Himlen högst upp ritas inte om i onödan.** Så var det när bilden täckte 330 av 480 rader och en enfärgad himmel med skyltarna låg ovanför. Sedan bilden fyller hela höjden finns ingen sådan himmel, och skyltarna ritas varje bildruta.
    - Där fylls bara de rader på nytt som något ritades över i förra bildrutan.
    - Skyltarna ritas bara om när något på dem har ändrats, till exempel en dalahäst, en blomma eller fickurets visare.
    - `scene_t.changed` talar om vilka rader som kan ha ändrats. Mac-versionen kopierar bara de raderna till skärmen. Efter en uppdatering från systemet, till exempel när man kommer tillbaka från ett annat program, kopieras allt.
 4. **Snabbare kopiering.** Retro68:s `memcpy` kopierar en byte i taget när källa och mål ligger olika i minnet, och det gör de nästan alltid. `copy_run` i `render8.c` flyttar i stället fyra byte per läsning och skrivning. Den bygger på att PowerPC läser ojusterade 32-bitarsord i hårdvaran.
-5. **Låg detalj.** Två sammanslagna bakgrundslager fångas från prototypen och används i stället för fem på långsamma datorer:
-   - `far`: himlen och lager 0–1, som rör sig med 0,12 av kamerans fart.
-   - `mid`: lager 2–3, som rör sig med 0,35.
+5. **Låg detalj.** På långsamma datorer ritas ett sammanslaget bakgrundslager i stället för himlen och fyra lager: `far`, himlen och lager 0–3, som rör sig med 0,2 av kamerans fart. Lager 4 ritas som vanligt.
 
    Bilden ser nästan likadan ut, men djupkänslan blir lite grövre.
    - Mac-versionen mäter de första 3 sekunderna av spelet och byter till låg detalj om farten är under 24 bilder per sekund.
    - F2 växlar för hand, både på Mac och i SDL-versionen. Därefter väljer spelet inte längre automatiskt.
    - Med F1 syns "(låg detalj)" i felsökningsraden.
+
+6. **Klippta körningar.** Marken är en bild som är 5 636 bildpunkter bred. Avkodaren gick förut igenom varje bildpunkt i en körning som bara delvis syntes, och marken har körningar över hela bredden. Nu kopieras bara den synliga delen. Bilden blir likadan, men ritningen i SDL-versionen gick från 2 160 till 415 µs per bildruta. Statistiken räknade också de klippta byten, så siffrorna före den 10 december är för höga.
 
 ## Uppskattning för en 601 på 60 MHz
 
@@ -57,13 +57,12 @@ Det här är en grov modell, inte en mätning. Den antar:
 
 | | Rita | Körningar | Till skärmen | Summa | Bildrutor per sekund |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Före | 35 ms | 45 ms | 8 ms | 88 ms | cirka 11 |
-| Full detalj | 23 ms | 19 ms | 5 ms | 47 ms | cirka 21 |
-| Låg detalj | 20 ms | 14 ms | 5 ms | 39 ms | cirka 25 |
+| Full detalj | 19 ms | 12 ms | 8 ms | 39 ms | cirka 26 |
+| Låg detalj | 13 ms | 8 ms | 8 ms | 29 ms | cirka 34 |
 
 Rita, Körningar och Till skärmen är tid per bildruta.
 
-Enligt modellen klarar en 601 alltså ungefär 25 bilder per sekund med låg detalj, utan marginal. En 603e, 604 eller G3 klarar full detalj med god marginal. Modellen kan lätt vara fel med en faktor två åt något håll, så de riktiga siffrorna måste komma från en mätning.
+Enligt modellen klarar en 601 alltså ungefär 25 bilder per sekund med full detalj och har marginal med låg detalj. En 603e, 604 eller G3 klarar full detalj med god marginal. Modellen kan lätt vara fel med en faktor två åt något håll, så de riktiga siffrorna måste komma från en mätning.
 
 ## Så mäts det på en riktig Mac
 

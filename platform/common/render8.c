@@ -315,22 +315,22 @@ static void sprite_rows(surface8 *s, const s8_sprite_t *sp, int x, int y, int fl
                 n = p[0] | p[1] << 8;
                 p += 2;
             }
-            STAT_RUN(n);
             if (!flip) {
+                /* only the part of the run inside the clip: wide images (the ground) are mostly outside */
+                int a0, a1;
                 dx = left + px;
                 if (dx >= cx1) break;
-                if (dx >= cx0 && dx + n <= cx1) {
-                    uint8_t *d = row + dx;
-                    if (op >= 0xC0) memset(d, mono ? mc : p[0], (size_t)n);
-                    else if (mono) memset(d, mc, (size_t)n);
-                    else copy_run(d, p, n);
-                } else {
-                    for (i = 0; i < n; i++) {
-                        int xx = dx + i;
-                        if (xx >= cx0 && xx < cx1) row[xx] = mono ? mc : (op >= 0xC0 ? p[0] : p[i]);
-                    }
+                a0 = dx < cx0 ? cx0 - dx : 0;
+                a1 = dx + n > cx1 ? cx1 - dx : n;
+                if (a0 < a1) {
+                    uint8_t *d = row + dx + a0;
+                    STAT_RUN(a1 - a0);
+                    if (op >= 0xC0) memset(d, mono ? mc : p[0], (size_t)(a1 - a0));
+                    else if (mono) memset(d, mc, (size_t)(a1 - a0));
+                    else copy_run(d, p + a0, a1 - a0);
                 }
             } else {
+                STAT_RUN(n);
                 /* mirrored: sprite pixel px lands at left + w-1-px */
                 dx = left + sp->w - 1 - px;
                 for (i = 0; i < n; i++) {
