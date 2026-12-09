@@ -11,10 +11,11 @@ Planen finns i [docs/PLAN.md](docs/PLAN.md) och designen i [docs/Arcade Sverige 
 | Mapp | Innehåll |
 | --- | --- |
 | `core/` | Spelkärnan i C99 med 16.16 fixpunkt och fast tidssteg (50 steg/s). Ingen plattformskod och inga flyttal. |
-| `platform/common/` | Ritning till en 8-bitars bildbuffert med palett, gemensam för alla plattformar. |
-| `platform/sdl/` | Skal för datorn (SDL2) och för webben (Emscripten med SDL2). |
-| `platform/web/` | HTML-sidan runt webbversionen. |
-| `tools/` | Banverktyg (`build_level.py`) och typsnittsverktyg (`build_font.py`). |
+| `platform/common/` | Ritning till en 8-bitars bildbuffert med palett, som Mac-versionen ska visa. |
+| `platform/sdl/` | Utvecklingsskal för datorn (SDL2). Visar samma 8-bitarsbild som Mac-versionen. |
+| `platform/web/` | Webbversionen: kärnan som WebAssembly (`web_api.c`) och en sida som ritar i prototypens stil. |
+| `assets/backgrounds/` | Prototypens sex förrenderade bakgrunder, sex lager var. |
+| `tools/` | Banverktyg (`build_level.py`), typsnittsverktyg (`build_font.py`) och självtest för WebAssembly (`web_selftest.mjs`). |
 | `assets/levels/` | Banor i Tiled-format. Se [docs/LEVEL_FORMAT.md](docs/LEVEL_FORMAT.md). |
 | `tests/` | Tester av kärnan som körs utan grafik. |
 
@@ -45,7 +46,7 @@ emcmake cmake -S . -B build-web -DMSNT_TESTS=OFF -DCMAKE_BUILD_TYPE=Release && c
 ```
 
 ```bash
-python3 -m http.server 8642 --directory build-web/platform/sdl
+python3 -m http.server 8642 --directory build-web/site
 ```
 
 Öppna sedan http://localhost:8642.
@@ -53,6 +54,10 @@ python3 -m http.server 8642 --directory build-web/platform/sdl
 **Mac OS 7:** kommer i steg 9 i planen (Retro68).
 
 Varje push till `main` kör testerna och publicerar webbversionen på GitHub Pages, men bara om testerna går igenom.
+
+## Korsspel och determinism
+
+Webben och Mac OS 7 kör samma C-kärna, så samma frö och samma knapptryckningar ger exakt samma spel. `core_selftest` spelar banan i tre minuter med slumpade knapptryckningar för fem frön och skriver ut en kontrollsumma av tillståndet. CI kör samma test i WebAssembly (`node tools/web_selftest.mjs`) och kräver att utskrifterna är identiska. Mac-bygget ska få samma kontroll.
 
 ## Kontroller
 

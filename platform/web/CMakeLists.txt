@@ -1,0 +1,18 @@
+# The web version: the core as WebAssembly (core.js + core.wasm) and the page drawn in the
+# prototype's style. Everything the page needs is gathered in ${CMAKE_BINARY_DIR}/site.
+add_executable(msnt_web web_api.c)
+target_link_libraries(msnt_web msnt_core msnt_levels)
+set_target_properties(msnt_web PROPERTIES OUTPUT_NAME core RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/site)
+target_link_options(msnt_web PRIVATE
+    -sMODULARIZE=1
+    -sEXPORT_NAME=createMsnt
+    -sENVIRONMENT=web,node
+    -sINITIAL_MEMORY=4MB
+    -sALLOW_MEMORY_GROWTH=0
+    -sEXPORTED_RUNTIME_METHODS=HEAP32,UTF8ToString
+    -sEXPORTED_FUNCTIONS=_msnt_init,_msnt_step,_msnt_snapshot,_msnt_hash,_msnt_selftest,_msnt_string,_msnt_layout)
+
+add_custom_command(TARGET msnt_web POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/index.html ${CMAKE_BINARY_DIR}/site/index.html
+    COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/assets/backgrounds ${CMAKE_BINARY_DIR}/site/bg
+    COMMENT "Gathering the web site in site/")

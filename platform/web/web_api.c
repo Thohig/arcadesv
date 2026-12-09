@@ -1,0 +1,172 @@
+/*
+ * The game core as WebAssembly for the browser version. The page (platform/web/index.html)
+ * draws everything in the prototype's style, but every rule is computed here by the same C
+ * code as on the Mac. That is what makes cross-play possible: given the same seed and the
+ * same input each step, both sides compute exactly the same game.
+ *
+ * Each frame the page calls msnt_step() for every 20 ms step and then reads a snapshot: one
+ * array of int32 values whose layout is described by the SNAP_* constants below. The page
+ * keeps the same constants in its SNAP object; msnt_layout() lets it check that they match.
+ * Positions and speeds are 16.16 fixed point in world units (prototype pixels).
+ */
+#include <string.h>
+#include "game.h"
+
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#define API EMSCRIPTEN_KEEPALIVE
+#else
+#define API
+#endif
+
+extern const uint8_t level_tjarnen_3_1[];
+extern const size_t level_tjarnen_3_1_size;
+
+enum {
+    SNAP_VERSION = 1,
+    /* header */
+    SNAP_H_TICK = 0, SNAP_H_CAMERA, SNAP_H_NIGHT, SNAP_H_FREEZE, SNAP_H_FLOWERS, SNAP_H_SOUNDS, SNAP_H_DAWN,
+    SNAP_H_EVENTS, SNAP_H_LENGTH, SNAP_H_GROUND, SNAP_H_PLATFORMS, SNAP_H_NIGHT_LABEL, SNAP_H_HUD_MESSAGE,
+    SNAP_H_NIGHT_PERCENT, SNAP_H_HASH, SNAP_HEADER = 16,
+    /* players: x y vx vy dir ground horses hurt cool attack blow slide pound landed hold */
+    SNAP_PLAYER = 16,
+    /* moss: x y vx vy dir ground slip scare escaped landed wait */
+    SNAP_MOSS = 12,
+    /* creatures: active type x y dir t stun stun_kind gone base_y */
+    SNAP_CREATURE = 10,
+    /* projectiles: active type owner x y vx vy t life */
+    SNAP_PROJ = 10,
+    /* sound items: active kind x y t */
+    SNAP_SOUND = 6,
+    /* pickups: active kind flower x y */
+    SNAP_PICKUP = 6,
+    /* events: type id arg x y */
+    SNAP_EVENT = 6,
+    /* platforms: x y w */
+    SNAP_PLATFORM = 4,
+
+    OFF_PLAYERS = SNAP_HEADER,
+    OFF_MOSS = OFF_PLAYERS + NUM_PLAYERS * SNAP_PLAYER,
+    OFF_CREATURES = OFF_MOSS + SNAP_MOSS,
+    OFF_PROJ = OFF_CREATURES + MAX_CREATURES * SNAP_CREATURE,
+    OFF_SOUNDS = OFF_PROJ + MAX_PROJECTILES * SNAP_PROJ,
+    OFF_PICKUPS = OFF_SOUNDS + MAX_SOUND_ITEMS * SNAP_SOUND,
+    OFF_EVENTS = OFF_PICKUPS + MAX_PICKUPS * SNAP_PICKUP,
+    OFF_PLATFORMS = OFF_EVENTS + MAX_EVENTS * SNAP_EVENT,
+    SNAP_SIZE = OFF_PLATFORMS + MAX_PLATFORMS * SNAP_PLATFORM
+};
+
+static level_t level;
+static game_state state;
+static int32_t snap[SNAP_SIZE];
+static int32_t layout[16];
+
+API int msnt_init(uint32_t seed)
+{
+    if (level_load(&level, level_tjarnen_3_1, level_tjarnen_3_1_size) != 0) return -1;
+    game_init(&state, &level, seed);
+    return 0;
+}
+
+/* One fixed step. Inputs are IN_* bitmasks for Lasse and Majken. */
+API void msnt_step(int lasse, int majken)
+{
+    input_t in[NUM_PLAYERS];
+    in[0] = (input_t)lasse;
+    in[1] = (input_t)majken;
+    game_step(&state, in);
+}
+
+API uint32_t msnt_hash(void) { return game_hash(&state); }
+
+API uint32_t msnt_selftest(uint32_t seed, int32_t steps)
+{
+    static level_t lv;
+    if (level_load(&lv, level_tjarnen_3_1, level_tjarnen_3_1_size) != 0) return 0;
+    return game_selftest(&lv, seed, steps);
+}
+
+API const char *msnt_string(int id) { return str_get((string_id)id); }
+
+/* Offsets and strides, so the page can check that its SNAP constants match this build. */
+API const int32_t *msnt_layout(void)
+{
+    int32_t v[] = { SNAP_VERSION, SNAP_SIZE, OFF_PLAYERS, SNAP_PLAYER, OFF_MOSS, SNAP_MOSS, OFF_CREATURES,
+                    SNAP_CREATURE, OFF_PROJ, SNAP_PROJ, OFF_SOUNDS, SNAP_SOUND, OFF_PICKUPS, SNAP_PICKUP,
+                    OFF_EVENTS, OFF_PLATFORMS };
+    memcpy(layout, v, sizeof v);
+    return layout;
+}
+
+static void body(int32_t *o, const body_t *b)
+{
+    o[0] = b->x; o[1] = b->y; o[2] = b->vx; o[3] = b->vy; o[4] = b->dir; o[5] = b->ground;
+}
+
+/* Fills the snapshot and returns a pointer to it. Events are those of the last step. */
+API const int32_t *msnt_snapshot(void)
+{
+    const game_state *s = &state;
+    int i;
+    int32_t *o;
+    memset(snap, 0, sizeof snap);
+    snap[SNAP_H_TICK] = s->tick;
+    snap[SNAP_H_CAMERA] = s->camera_x;
+    snap[SNAP_H_NIGHT] = s->night;
+    snap[SNAP_H_FREEZE] = s->freeze;
+    snap[SNAP_H_FLOWERS] = s->flowers;
+    snap[SNAP_H_SOUNDS] = s->sounds_found;
+    snap[SNAP_H_DAWN] = s->dawn;
+    snap[SNAP_H_EVENTS] = s->event_count;
+    snap[SNAP_H_LENGTH] = s->level_length;
+    snap[SNAP_H_GROUND] = s->ground_y;
+    snap[SNAP_H_PLATFORMS] = s->platform_count;
+    snap[SNAP_H_NIGHT_LABEL] = game_night_label(s);
+    snap[SNAP_H_HUD_MESSAGE] = game_hud_message(s);
+    snap[SNAP_H_NIGHT_PERCENT] = game_night_percent(s);
+    snap[SNAP_H_HASH] = (int32_t)game_hash(s);
+
+    for (i = 0; i < NUM_PLAYERS; i++) {
+        const player_t *p = &s->players[i];
+        o = snap + OFF_PLAYERS + i * SNAP_PLAYER;
+        body(o, &p->b);
+        o[6] = p->horses; o[7] = p->hurt; o[8] = p->cool; o[9] = p->attack; o[10] = p->blow;
+        o[11] = p->slide; o[12] = p->pound; o[13] = p->b.landed; o[14] = p->b.hold;
+    }
+    o = snap + OFF_MOSS;
+    body(o, &s->moss.b);
+    o[6] = s->moss.slip; o[7] = s->moss.scare; o[8] = s->moss.escaped; o[9] = s->moss.b.landed; o[10] = s->moss.wait;
+
+    for (i = 0; i < MAX_CREATURES; i++) {
+        const creature_t *e = &s->creatures[i];
+        o = snap + OFF_CREATURES + i * SNAP_CREATURE;
+        o[0] = e->active; o[1] = e->type; o[2] = e->x; o[3] = e->y; o[4] = e->dir; o[5] = e->t;
+        o[6] = e->stun; o[7] = e->stun_kind; o[8] = e->gone; o[9] = e->base_y;
+    }
+    for (i = 0; i < MAX_PROJECTILES; i++) {
+        const projectile_t *p = &s->projectiles[i];
+        o = snap + OFF_PROJ + i * SNAP_PROJ;
+        o[0] = p->active; o[1] = p->type; o[2] = p->owner; o[3] = p->x; o[4] = p->y; o[5] = p->vx; o[6] = p->vy;
+        o[7] = p->t; o[8] = p->life;
+    }
+    for (i = 0; i < MAX_SOUND_ITEMS; i++) {
+        const sound_item_t *it = &s->sound_items[i];
+        o = snap + OFF_SOUNDS + i * SNAP_SOUND;
+        o[0] = it->active; o[1] = it->kind; o[2] = it->x; o[3] = it->y; o[4] = it->t;
+    }
+    for (i = 0; i < MAX_PICKUPS; i++) {
+        const pickup_t *p = &s->pickups[i];
+        o = snap + OFF_PICKUPS + i * SNAP_PICKUP;
+        o[0] = p->active; o[1] = p->kind; o[2] = p->flower; o[3] = p->x; o[4] = p->y;
+    }
+    for (i = 0; i < s->event_count; i++) {
+        const game_event *e = &s->events[i];
+        o = snap + OFF_EVENTS + i * SNAP_EVENT;
+        o[0] = e->type; o[1] = e->id; o[2] = e->arg; o[3] = e->x; o[4] = e->y;
+    }
+    for (i = 0; i < s->platform_count; i++) {
+        o = snap + OFF_PLATFORMS + i * SNAP_PLATFORM;
+        o[0] = s->platforms[i].x; o[1] = s->platforms[i].y; o[2] = s->platforms[i].w;
+    }
+    return snap;
+}

@@ -181,6 +181,8 @@ Jag frågar innan jag installerar något.
 
 **3. Tangenter: uppdraget och prototypen säger W hoppa, E attack, Enter för Majkens attack. PDF:en säger Control/Tab och Return/numeriska tangentbordet.** Jag följer uppdraget som standard. Problemet med PDF:ens anmärkning är att Enter på en PowerBook bara finns på numeriska tangentbordet, medan Return är en annan tangent. Förslag: Majkens attack är Return *och* Enter. Tangenterna kan ändras i en preferensfil, och en dialog för det kommer senare.
 
+**4. Webbskalet (ändrat 2026-12-09):** webbversionen på Pages ritar nu som prototypen, med dess SVG-figurer, bakgrunder och gränssnitt. Reglerna räknas fortfarande av C-kärnan, kompilerad till WebAssembly, så korsspel med Mac OS 7 fungerar. CI kontrollerar att WebAssembly och den vanliga versionen räknar bit för bit lika. SDL-skalet finns kvar för datorn och visar Mac-versionens 8-bitarsbild. Det ursprungliga förslaget löd:
+
 **4. Webbskalet: eget Emscripten-skal mot canvas och Web Audio, eller samma SDL2-skal kompilerat med Emscriptens SDL2-port.** Jag rekommenderar *SDL2-porten*. Då delar webb och utveckling all kod, och det blir ett skal mindre att underhålla. Nackdelen är en något större wasm-fil (cirka 300 KB).
 
 **5. Vad är "Tjärnen 3-1" i den här omgången?** Designdokumentet beskriver tjärnen som en vattenbana med näckrosblad i takt med Näckens fiol. Uppdraget lägger Näcken utanför. Mitt förslag är prototypens bana med månskensbakgrunden: marken, stockarna, väsen, blommor och smultron. Näckrosblad och vatten tas inte med nu. Stämmer det?

@@ -2,6 +2,9 @@
 #include <string.h>
 #include "game.h"
 
+/* The state must be whole 32-bit words for game_hash and memcpy to work across machines. */
+typedef char game_state_is_32bit_words[(sizeof(game_state) % sizeof(uint32_t) == 0) ? 1 : -1];
+
 void game_emit(game_state *s, int32_t type, int32_t id, int32_t arg, fx x, fx y)
 {
     game_event *e;
@@ -95,15 +98,46 @@ void game_step(game_state *s, const input_t in[NUM_PLAYERS])
 
 uint32_t game_hash(const game_state *s)
 {
-    /* FNV-1a over the whole state. The struct has no padding (all int32_t). */
-    const uint8_t *p = (const uint8_t *)s;
+    /*
+     * FNV-1a over the state, one 32-bit word at a time, fed low byte first. Every field is
+     * 32 bits wide, so the hash is the same on little-endian (x86, ARM, WebAssembly) and
+     * big-endian (PowerPC) machines. Cross-play compares these hashes.
+     */
+    const uint32_t *w = (const uint32_t *)(const void *)s;
+    size_t i, n = sizeof *s / sizeof(uint32_t);
     uint32_t h = 2166136261u;
-    size_t i;
-    for (i = 0; i < sizeof *s; i++) {
-        h ^= p[i];
-        h *= 16777619u;
+    for (i = 0; i < n; i++) {
+        uint32_t v = w[i];
+        int k;
+        for (k = 0; k < 4; k++) {
+            h ^= (v >> (8 * k)) & 0xFFu;
+            h *= 16777619u;
+        }
     }
     return h;
+}
+
+uint32_t game_selftest(const level_t *level, uint32_t seed, int32_t steps)
+{
+    /* Plays the level with pseudo-random input. Used to check that two builds of the core
+       (for example native and WebAssembly, or PowerPC) compute exactly the same game. */
+    static game_state st;
+    rng_t r;
+    input_t in[NUM_PLAYERS] = { 0, 0 };
+    int32_t i;
+    int k;
+    game_init(&st, level, seed);
+    rng_seed(&r, seed ^ 0x9e3779b9u);
+    for (i = 0; i < steps; i++) {
+        for (k = 0; k < NUM_PLAYERS; k++)
+            if (rng_chance(&r, 1, 12)) {
+                input_t v = (input_t)(rng_next(&r) & 31u);
+                if ((v & IN_LEFT) && (v & IN_RIGHT) && rng_chance(&r, 3, 4)) v = (input_t)(v & ~IN_LEFT);
+                in[k] = v;
+            }
+        game_step(&st, in);
+    }
+    return game_hash(&st);
 }
 
 int game_night_percent(const game_state *s) { return (int)((int64_t)s->night * 100 / NIGHT_FULL); }

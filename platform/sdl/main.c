@@ -1,5 +1,6 @@
 /*
- * SDL2 shell: a window on a modern computer, and the web version through Emscripten's SDL2 port.
+ * SDL2 shell for development on a modern computer. It draws the same 8-bit frame as the Mac
+ * version (platform/common), so the Mac look can be checked without an emulator.
  * It only handles the window, drawing, timing and keys. All game rules are in core/.
  *
  * Keys are read as a snapshot every frame (SDL_GetKeyboardState), the same way the Mac shell

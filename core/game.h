@@ -187,6 +187,7 @@ int level_load(level_t *out, const uint8_t *data, size_t size);
 void game_init(game_state *s, const level_t *level, uint32_t seed);
 void game_step(game_state *s, const input_t in[NUM_PLAYERS]);
 uint32_t game_hash(const game_state *s);
+uint32_t game_selftest(const level_t *level, uint32_t seed, int32_t steps);
 int game_night_percent(const game_state *s);
 string_id game_night_label(const game_state *s);
 string_id game_hud_message(const game_state *s);

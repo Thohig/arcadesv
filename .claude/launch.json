@@ -4,7 +4,7 @@
     {
       "name": "web",
       "runtimeExecutable": "python3",
-      "runtimeArgs": ["-m", "http.server", "8642", "--directory", "build-web/platform/sdl"],
+      "runtimeArgs": ["-m", "http.server", "8642", "--directory", "build-web/site"],
       "port": 8642
     }
   ]

@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<title>Midsommarnattens tjuv</title>
+<style>
+  body { margin: 0; background: #f4eedf; font-family: Georgia, serif; color: #2a2420; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 12px 16px 20px; }
+  h1 { font-weight: normal; font-style: italic; font-size: 22px; margin: 4px 0 8px; }
+  #stage { position: relative; border: 1.5px solid #2a2420; border-radius: 6px; overflow: hidden; background: #ece4cc; outline: none; }
+  #stage svg { display: block; width: 100%; height: auto; }
+  #start { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(244,238,223,0.82); cursor: pointer; font-size: 20px; font-style: italic; text-align: center; line-height: 1.5; }
+  .keys { display: flex; gap: 24px; flex-wrap: wrap; margin-top: 10px; font-size: 14px; }
+  kbd { border: 1px solid #2a2420; border-radius: 4px; padding: 1px 6px; font-family: Georgia, serif; font-size: 13px; background: #fbf7ec; }
+  .modes { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 14px; }
+  button { font: inherit; font-size: 14px; padding: 4px 12px; border: 1px solid #2a2420; background: transparent; border-radius: 6px; cursor: pointer; }
+  button.on { background: #2a2420; color: #f4eedf; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Midsommarnattens tjuv – Tjärnen 3-1</h1>
+  <div id="stage" tabindex="0">
+    <svg id="svg" viewBox="0 0 900 460" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <pattern id="paper" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#ece4cc"/><circle cx="1" cy="1" r="0.5" fill="#d8cfb4"/></pattern>
+      </defs>
+      <image id="skyimg" href="" x="0" y="0" width="1800" height="460"/><g id="bg0"><image class="bgl0" href="" x="0" y="0" width="1800" height="460"/><image class="bgl0" href="" x="1800" y="0" width="1800" height="460"/></g><g id="bg1"><image class="bgl1" href="" x="0" y="0" width="1800" height="460"/><image class="bgl1" href="" x="1800" y="0" width="1800" height="460"/></g><g id="bg2"><image class="bgl2" href="" x="0" y="0" width="1800" height="460"/><image class="bgl2" href="" x="1800" y="0" width="1800" height="460"/></g><g id="bg3"><image class="bgl3" href="" x="0" y="0" width="1800" height="460"/><image class="bgl3" href="" x="1800" y="0" width="1800" height="460"/></g><g id="bg4"><image class="bgl4" href="" x="0" y="0" width="1800" height="460"/><image class="bgl4" href="" x="1800" y="0" width="1800" height="460"/></g><g id="far"></g><g id="near"></g>
+      <g id="mist"><ellipse cx="300" cy="350" rx="500" ry="14" fill="#f4eedf" opacity="0.4"/><ellipse cx="900" cy="362" rx="600" ry="10" fill="#f4eedf" opacity="0.35"/></g>
+      <g id="world">
+        <g id="ground"></g>
+        <g id="platforms"></g>
+        <g id="items"></g>
+        <g id="enemies"></g>
+        <g id="chars"></g>
+        <g id="proj"></g>
+        <g id="berries"></g>
+        <g id="fx"></g>
+      </g>
+      <g id="fg"></g>
+      
+      <rect id="tint" x="0" y="0" width="900" height="460" fill="none" style="pointer-events:none"/>
+      <g id="gui"></g>
+      <g id="hud" font-family="Georgia, serif" font-style="italic" font-size="16" fill="#2a2420">
+        <text id="hudL" x="16" y="28" display="none">Stulna ljud: 0</text>
+        <text id="hudM" x="450" y="78" text-anchor="middle"></text>
+        <text id="hudN" x="450" y="28" text-anchor="middle" display="none">Natten: 0 %</text>
+        <text id="hudB" x="16" y="50" display="none">Blommor: 0</text>
+        <text id="dbg" x="12" y="452" font-size="12" font-style="normal" display="none"></text>
+      </g>
+    </svg>
+    <div id="start" data-ready="Klicka här för att spela<br><span style=&quot;font-size:15px&quot;>Pappa Lasse: A D gå, W hoppa, E kasta nyckeln, S magplask, S+E fickuret<br>Majken: ← → gå, ↑ hoppa, Enter slangbella, ↓ glid, ↓+Enter maskrosblås</span>">Laddar …</div>
+  </div>
+  <div class="keys">
+    <div><b>Pappa Lasse</b>: <kbd>A</kbd> <kbd>D</kbd> gå (håll in för att springa), <kbd>W</kbd> hoppa, <kbd>E</kbd> kasta stålnyckeln, <kbd>S</kbd> i luften magplask, <kbd>S</kbd>+<kbd>E</kbd> farfars fickur</div>
+    <div><b>Majken</b>: <kbd>←</kbd> <kbd>→</kbd> gå (håll in för att springa), <kbd>↑</kbd> hoppa, <kbd>Enter</kbd> slangbella, <kbd>↓</kbd> i spring glidtackling, <kbd>↓</kbd>+<kbd>Enter</kbd> maskrosblås</div>
+  </div>
+  <p style="font-size:13px;color:#6a5a4a;margin:8px 0 0">Spelreglerna räknas av samma C-kod som Mac OS 7-versionen (WebAssembly). <kbd>R</kbd> börjar om, <kbd>F1</kbd> visar steg och kontrollsumma.</p>
+  <div class="modes">Bakgrund: <button data-bg="skymning">1. Grön skymning</button><button data-bg="midnattsljus">2. Midsommarnattens ljus</button><button data-bg="gryning">3. Gryning vid kullen</button><button data-bg="manskensnatt" class="on">4. Månsken vid tjärnen</button><button data-bg="bauerdimma">5. Bauers dimskog</button><button data-bg="bjorkhage">6. Björkhage i sommardag</button></div>
+  <div class="modes">Visa rörelse:
+    <button data-demo="play" class="on">Spela själv</button>
+    <button data-demo="walk">Gå</button>
+    <button data-demo="run">Spring</button>
+    <button data-demo="jump">Hoppa</button>
+  </div>
+</div>
+
+
+<script src="core.js"></script>
+<script>
+(() => {
+const NS = 'http://www.w3.org/2000/svg';
+const INK = '#2a2420';
+const GROUND = 380;
+let LEVEL = 4200; // replaced by the level length from the core
+const $ = id => document.getElementById(id);
+
+// ---------- character art (profile, facing right, feet at 0,0) ----------
+function leg(o) {
+  return `<g data-p="${o.id}" transform="translate(${o.hx},${o.hy})">
+    <rect x="${-o.w/2}" y="-2" width="${o.w}" height="${o.t+4}" rx="${o.w/2}" fill="${o.c}" stroke="${INK}" stroke-width="1.6"/>
+    <g data-p="${o.id}k" transform="translate(0,${o.t})">
+      <rect x="${-o.w/2+1}" y="-2" width="${o.w-2}" height="${o.s+4}" rx="${(o.w-2)/2}" fill="${o.c2||o.c}" stroke="${INK}" stroke-width="1.6"/>
+      <path d="M${-o.w/2} ${o.s-2} Q${-o.w/2-1} ${o.s+o.fh} ${-o.w/2+3} ${o.s+o.fh} H${o.fl} Q${o.fl+4} ${o.s+o.fh-2} ${o.fl-2} ${o.s} Q${o.w/2} ${o.s-4} ${-o.w/2} ${o.s-2} Z" fill="${o.fc}" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/>
+      ${o.toes||''}
+    </g></g>`;
+}
+function arm(o) {
+  return `<g data-p="${o.id}" transform="translate(${o.sx},${o.sy})">
+    <rect x="${-o.w/2}" y="-3" width="${o.w}" height="${o.u+5}" rx="${o.w/2}" fill="${o.c}" stroke="${INK}" stroke-width="1.5"/>
+    <g data-p="${o.id}k" transform="translate(0,${o.u})">
+      <rect x="${-o.w/2+1}" y="-2" width="${o.w-2}" height="${o.f+3}" rx="${(o.w-2)/2}" fill="${o.c2||o.c}" stroke="${INK}" stroke-width="1.5"/>
+      <circle cx="0" cy="${o.f+2}" r="${o.h}" fill="${o.skin}" stroke="${INK}" stroke-width="1.4"/>
+      ${o.held||''}
+    </g></g>`;
+}
+
+const CHARS = {
+  lasse: {
+    name: 'Pappa Lasse', scale: 0.82, hip: -54, thigh: 24, shin: 22, stride: 34,
+    walkMax: 95, runMax: 185, jump: 330,
+    svg() {
+      const skin = '#efc09a';
+      const L = (id, c) => leg({ id, hx: 0, hy: -54, w: 14, t: 24, s: 22, c, c2: c, fc: '#6a4426', fh: 8, fl: 15 });
+      const A = (id, c, held) => arm({ id, sx: 2, sy: -46, w: 11, u: 22, f: 20, h: 6, c, c2: c, skin, held });
+      const key = `<g transform="translate(2,24) rotate(-10)"><rect x="-2.5" y="0" width="5" height="30" rx="2" fill="#9aa4b0" stroke="${INK}" stroke-width="1.2"/><circle cx="0" cy="-3" r="6" fill="none" stroke="${INK}" stroke-width="3.2"/><circle cx="0" cy="-3" r="6" fill="none" stroke="#9aa4b0" stroke-width="1.6"/><path d="M2 24 h6 v3 h-3 v3 h-3" fill="#9aa4b0" stroke="${INK}" stroke-width="1.1"/></g>`;
+      return `
+      <g data-p="legB">${L('legB', '#47566b')}</g>
+      <g data-p="torso" transform="translate(0,-54)">
+        ${A('armB', '#8e382e', '')}
+        <path d="M-17 4 Q-24 -26 -15 -50 Q0 -58 15 -50 Q33 -30 28 -2 Q12 8 -17 4 Z" fill="#b0473a" stroke="${INK}" stroke-width="1.9" stroke-linejoin="round"/>
+        <path d="M-12 -44 Q-2 -20 -4 2 M-14 -20 h34 M-16 -6 h40 M2 -48 v50 M14 -46 q2 20 0 46" stroke="#7a2a22" stroke-width="0.8" fill="none" opacity="0.7"/>
+        <path d="M-8 -50 Q-2 -24 4 2" stroke="${INK}" stroke-width="3" fill="none"/>
+        <path d="M-18 -4 Q4 4 28 -4 L29 6 Q4 12 -18 6 Z" fill="#47566b" stroke="${INK}" stroke-width="1.5"/>
+        <path d="M10 -12 q8 10 16 2" stroke="#c9a24a" stroke-width="1.6" fill="none"/>
+        <circle cx="26" cy="-9" r="3.2" fill="#e0c060" stroke="${INK}" stroke-width="1"/>
+        <g data-p="head" transform="translate(4,-74)">
+          <circle cx="-8" cy="2" r="5.5" fill="${skin}" stroke="${INK}" stroke-width="1.3"/>
+          <circle cx="0" cy="0" r="23" fill="${skin}" stroke="${INK}" stroke-width="1.9"/>
+          <path d="M-6 8 Q-4 30 12 32 Q26 30 26 10 Q16 18 4 14 Q-2 12 -6 8 Z" fill="#8a4a2a" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/>
+          <path d="M2 18 q2 6 6 8 M10 20 q2 6 4 8 M18 18 q2 4 4 6" stroke="${INK}" stroke-width="0.8" fill="none"/>
+          <ellipse cx="22" cy="4" rx="7" ry="6" fill="#e09a80" stroke="${INK}" stroke-width="1.4"/>
+          <g data-p="eye"><ellipse cx="11" cy="-5" rx="5" ry="6" fill="#fff" stroke="${INK}" stroke-width="1.2"/><circle cx="13" cy="-4" r="2.6" fill="${INK}"/></g>
+          <path d="M4 -14 q7 -5 14 0" stroke="${INK}" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+          <circle cx="12" cy="6" r="3" fill="#e88a8a" opacity="0.5"/>
+          <path d="M-24 -6 Q-22 -26 2 -26 Q20 -26 24 -12 L38 -10 Q34 -5 22 -7 Q0 -12 -24 -6 Z" fill="#3f6f9e" stroke="${INK}" stroke-width="1.7" stroke-linejoin="round"/>
+          <path d="M-18 -12 Q0 -16 20 -13" stroke="#2a4a6a" stroke-width="0.8" fill="none"/>
+        </g>
+        ${A('armF', '#b0473a', key)}
+      </g>
+      <g data-p="legF">${L('legF', '#5a6a80')}</g>`;
+    }
+  },
+  majken: {
+    name: 'Majken', scale: 0.82, hip: -35, thigh: 15, shin: 15, stride: 24,
+    walkMax: 110, runMax: 215, jump: 370,
+    svg() {
+      const skin = '#efc09a';
+      const L = (id, c) => leg({ id, hx: 0, hy: -35, w: 8, t: 15, s: 15, c: skin, c2: c, fc: '#c8483a', fh: 6, fl: 10 });
+      const A = (id, held) => arm({ id, sx: 1, sy: -29, w: 7, u: 13, f: 12, h: 4.2, c: '#e8c060', c2: skin, skin, held });
+      const basket = `<g transform="translate(0,16)"><path d="M-10 0 h20 l-3 12 h-14 z" fill="#b08a50" stroke="${INK}" stroke-width="1.2"/><path d="M-8 0 q8 -14 16 0" fill="none" stroke="${INK}" stroke-width="1.2"/><path d="M-8 4 h16 M-7 8 h14" stroke="${INK}" stroke-width="0.6"/><circle cx="-4" cy="-2" r="2.4" fill="#e88aa8"/><circle cx="2" cy="-3" r="2.4" fill="#9cc4e8"/><circle cx="6" cy="-1" r="2.2" fill="#f4eedf" stroke="${INK}" stroke-width="0.5"/></g>`;
+      return `
+      <g data-p="legB">${L('legB', '#a83a2e')}</g>
+      <g data-p="torso" transform="translate(0,-35)">
+        ${A('armB', basket)}
+        <path d="M-8 -32 L-20 4 H22 L10 -32 Z" fill="#e8c060" stroke="${INK}" stroke-width="1.7" stroke-linejoin="round"/>
+        <path d="M-16 -6 q6 -4 12 0 q6 -4 12 0 q6 -4 12 0" stroke="${INK}" stroke-width="0.8" fill="none"/>
+        <path d="M-4 -30 L0 -24 L4 -30" stroke="${INK}" stroke-width="1" fill="#f4eedf"/>
+        <g data-p="head" transform="translate(2,-50)">
+          <g data-p="braid" transform="translate(-14,-2)">
+            <path d="M0 0 q-4 8 0 14 q-4 8 0 14 q-4 6 0 10" fill="none" stroke="#9a6a3a" stroke-width="6" stroke-linecap="round"/>
+            <path d="M0 0 q-4 8 0 14 q-4 8 0 14 q-4 6 0 10" fill="none" stroke="${INK}" stroke-width="0.9" stroke-dasharray="3 3"/>
+            <path d="M-4 38 l4 3 l4 -3 l-4 -2 z" fill="#c8483a" stroke="${INK}" stroke-width="0.8"/>
+          </g>
+          <circle cx="0" cy="0" r="17" fill="${skin}" stroke="${INK}" stroke-width="1.7"/>
+          <path d="M-17 2 Q-18 -18 0 -18 Q14 -18 16 -8 Q4 -12 -2 -4 Q-8 4 -17 2 Z" fill="#9a6a3a" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/>
+          <circle cx="-10" cy="-16" r="3.4" fill="#e88aa8" stroke="${INK}" stroke-width="0.7"/>
+          <circle cx="-3" cy="-19" r="3.4" fill="#f2c46a" stroke="${INK}" stroke-width="0.7"/>
+          <circle cx="4" cy="-19" r="3.4" fill="#9cc4e8" stroke="${INK}" stroke-width="0.7"/>
+          <circle cx="11" cy="-15" r="3.2" fill="#f4eedf" stroke="${INK}" stroke-width="0.7"/>
+          <g data-p="eye"><ellipse cx="8" cy="-2" rx="3.6" ry="4.4" fill="#fff" stroke="${INK}" stroke-width="1"/><circle cx="9.4" cy="-1.4" r="1.9" fill="${INK}"/></g>
+          <path d="M16 2 q3 2 0 4" stroke="${INK}" stroke-width="1.1" fill="none"/>
+          <path d="M8 9 q4 3 8 -1" stroke="${INK}" stroke-width="1.1" fill="none"/>
+          <circle cx="4" cy="5" r="0.8" fill="#a06040"/><circle cx="7" cy="6" r="0.8" fill="#a06040"/><circle cx="10" cy="5" r="0.8" fill="#a06040"/>
+          <circle cx="6" cy="4" r="3" fill="#e88aa8" opacity="0.5"/>
+        </g>
+        ${A('armF', '')}
+      </g>
+      <g data-p="legF">${L('legF', '#c8483a')}</g>`;
+    }
+  },
+  moss: {
+    name: 'Mosslurven', scale: 0.82, hip: -36, thigh: 14, shin: 14, stride: 30,
+    walkMax: 100, runMax: 240, jump: 330,
+    svg() {
+      const skin = '#c8b89a';
+      const L = (id) => leg({ id, hx: 0, hy: -36, w: 14, t: 14, s: 14, c: '#8a8070', c2: '#a89a7a', fc: '#a89a7a', fh: 8, fl: 18,
+        toes: `<path d="M12 ${14+8} l3 3 M6 ${14+8} l1 4" stroke="${INK}" stroke-width="1.1"/>` });
+      const box = `<g transform="translate(6,8)"><path d="M-2 -10 L2 -24 L22 -22 L18 -8 Z" fill="#6a4426" stroke="${INK}" stroke-width="1.1"/><path d="M1 -12 L4 -21 L19 -20 L17 -10 Z" fill="#e2d3ae"/><rect x="-4" y="-8" width="24" height="15" rx="1.5" fill="#7a5030" stroke="${INK}" stroke-width="1.3"/><rect x="-4" y="-8" width="4" height="4" fill="#a88a3a"/><rect x="16" y="3" width="4" height="4" fill="#a88a3a"/><ellipse cx="8" cy="0" rx="4" ry="3" fill="none" stroke="${INK}" stroke-width="0.7"/></g>`;
+      const A = (id, held, c) => arm({ id, sx: 18, sy: -62, w: 11, u: 20, f: 18, h: 6.5, c, c2: c, skin, held });
+      return `
+      <g data-p="legB">${L('legB')}</g>
+      <g data-p="torso" transform="translate(0,-36)">
+        <g data-p="tail" transform="translate(-30,-12)">
+          <path d="M0 0 Q-24 10 -36 -4 Q-42 -12 -38 -22" fill="none" stroke="#6f8a4a" stroke-width="7" stroke-linecap="round"/>
+          <path d="M0 0 Q-24 10 -36 -4 Q-42 -12 -38 -22" fill="none" stroke="${INK}" stroke-width="1.4" stroke-linecap="round"/>
+          <path d="M-38 -22 q-8 -6 -2 -14 q2 6 8 4 q-2 6 -6 10" fill="#6f8a4a" stroke="${INK}" stroke-width="1"/>
+          <circle cx="-41" cy="-30" r="1.8" fill="#e88aa8"/>
+        </g>
+        ${A('armB', '', '#5f7a3e')}
+        <path d="M-32 4 Q-44 -44 -14 -78 Q14 -100 40 -74 Q54 -36 34 4 Q0 12 -32 4 Z" fill="#8ea26a" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M-24 -40 q4 -4 8 0 M-10 -66 q4 -4 8 0 M16 -50 q4 -4 8 0 M-30 -12 q4 -4 8 0 M20 -16 q4 -4 8 0 M-6 -24 q4 -4 8 0" stroke="${INK}" stroke-width="0.9" fill="none"/>
+        <ellipse cx="-18" cy="-56" rx="4" ry="2.4" fill="#b8c49a" stroke="${INK}" stroke-width="0.6"/>
+        <path d="M-30 -2 Q2 8 36 -2" stroke="#7a5a3a" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <path d="M-30 -5 Q2 5 36 -5 M-30 1 Q2 11 36 1" stroke="${INK}" stroke-width="1" fill="none"/>
+        <g data-p="bells" transform="translate(4,4)">
+          <path d="M-10 0 v6 M6 0 v6" stroke="${INK}" stroke-width="1"/>
+          <path d="M-16 6 h12 l-2 12 h-8 z" fill="#c9a24a" stroke="${INK}" stroke-width="1.1"/>
+          <path d="M0 6 h12 l-2 12 h-8 z" fill="#b07a44" stroke="${INK}" stroke-width="1.1"/>
+          <circle cx="-10" cy="20" r="1.6" fill="${INK}"/><circle cx="6" cy="20" r="1.6" fill="${INK}"/>
+        </g>
+        <g data-p="head" transform="translate(22,-84)">
+          <path d="M-16 -8 Q-34 -28 -40 -48 Q-26 -32 -10 -16 Z" fill="${skin}" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/>
+          <circle cx="0" cy="0" r="24" fill="${skin}" stroke="${INK}" stroke-width="1.9"/>
+          <path d="M-20 -12 Q-14 -30 6 -28 Q22 -26 24 -10 Q14 -18 4 -14 Q-6 -20 -20 -12 Z" fill="#6f8a4a" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/>
+          <path d="M-4 -28 Q-6 -44 6 -46 Q18 -46 16 -30 Z" fill="#c8483a" stroke="${INK}" stroke-width="1.3"/>
+          <rect x="2" y="-30" width="6" height="7" fill="#e8dcc0" stroke="${INK}" stroke-width="0.8"/>
+          <circle cx="2" cy="-38" r="1.6" fill="none" stroke="${INK}" stroke-width="0.6"/><circle cx="10" cy="-37" r="1.8" fill="none" stroke="${INK}" stroke-width="0.6"/>
+          <path d="M14 -4 Q36 0 40 18 Q40 30 30 28 Q20 26 18 12 Q14 4 10 2 Z" fill="#c89a8a" stroke="${INK}" stroke-width="1.7" stroke-linejoin="round"/>
+          <circle cx="30" cy="12" r="2" fill="none" stroke="${INK}" stroke-width="0.7"/>
+          <g data-p="eye"><ellipse cx="10" cy="-8" rx="6" ry="7" fill="#fff" stroke="${INK}" stroke-width="1.2"/><circle cx="12.5" cy="-7" r="3" fill="${INK}"/><circle cx="13.5" cy="-8" r="1" fill="#fff"/></g>
+          <path d="M2 -18 q8 -6 18 2" stroke="${INK}" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+          <path d="M4 18 q8 6 14 4" stroke="${INK}" stroke-width="1.3" fill="none"/>
+          <path d="M-14 10 l-4 3 M-16 4 l-5 1" stroke="${INK}" stroke-width="0.9"/>
+        </g>
+        ${A('armF', box, '#6f8a4a')}
+      </g>
+      <g data-p="legF">${L('legF')}</g>`;
+    }
+  }
+};
+
+// ---------- build characters ----------
+const chars = [];
+function makeChar(type, x, ctrl) {
+  const def = CHARS[type];
+  const g = document.createElementNS(NS, 'g');
+  g.innerHTML = `<ellipse data-p="shadow" cx="0" cy="2" rx="30" ry="5" fill="${INK}" opacity="0.15"/><g data-p="flip"><g data-p="root">${def.svg()}</g></g>`;
+  $('chars').appendChild(g);
+  const parts = {};
+  g.querySelectorAll('[data-p]').forEach(el => { if (!parts[el.dataset.p]) parts[el.dataset.p] = el; });
+  const c = { type, def, g, parts, x, y: GROUND, vx: 0, vy: 0, dir: 1, ground: true, phase: Math.random() * 6, hold: 0, squash: 0, ctrl, blink: 2 + Math.random() * 3, t: 0 };
+  // store base transforms
+  c.base = {};
+  for (const k in parts) c.base[k] = parts[k].getAttribute('transform') || '';
+  chars.push(c);
+  return c;
+}
+
+// ---------- level: the platforms come from the core (assets/levels/tjarnen_3_1.tmx) ----------
+const platforms = [];
+function rnd(a, b) { return a + Math.random() * (b - a); }
+function cartoonPine(x, base, h, pal, inkW) {
+  const tiers = Math.max(4, Math.round(h / 34)), w = h * 0.34;
+  let out = `<rect x="${(x - h * 0.025).toFixed(1)}" y="${(base - h * 0.16).toFixed(1)}" width="${(h * 0.05).toFixed(1)}" height="${(h * 0.16).toFixed(1)}" fill="${pal.trunk}" stroke="${INK}" stroke-width="${inkW}"/>`;
+  for (let i = 0; i < tiers; i++) {
+    const t0 = i / tiers, t1 = (i + 1) / tiers;
+    const top = base - h + h * 0.86 * t0 * 0.92, bot = base - h * 0.14 - h * 0.86 * (1 - t1) * 0.98;
+    const ww = w * (0.32 + 0.68 * t1), sc = 4 + Math.round(ww / 9);
+    let d = `M${x.toFixed(1)} ${top.toFixed(1)} Q${(x - ww * 0.3).toFixed(1)} ${((top + bot) / 2).toFixed(1)} ${(x - ww).toFixed(1)} ${bot.toFixed(1)}`;
+    for (let k = 1; k <= sc; k++) {
+      const px = x - ww + (2 * ww) * k / sc, mx = px - ww / sc;
+      d += ` Q${mx.toFixed(1)} ${(bot + rnd(3, 7)).toFixed(1)} ${px.toFixed(1)} ${(bot - (k === sc ? 0 : rnd(0, 2))).toFixed(1)}`;
+    }
+    d += ` Q${(x + ww * 0.3).toFixed(1)} ${((top + bot) / 2).toFixed(1)} ${x.toFixed(1)} ${top.toFixed(1)} Z`;
+    out += `<path d="${d}" fill="${pal.dark}" stroke="${INK}" stroke-width="${inkW}" stroke-linejoin="round"/>`;
+    const hl = `M${(x + 1).toFixed(1)} ${(top + 4).toFixed(1)} Q${(x + ww * 0.28).toFixed(1)} ${((top + bot) / 2).toFixed(1)} ${(x + ww * 0.86).toFixed(1)} ${(bot - 2).toFixed(1)} Q${(x + ww * 0.4).toFixed(1)} ${(bot + 2).toFixed(1)} ${(x + 2).toFixed(1)} ${(bot - 1).toFixed(1)} Z`;
+    out += `<path d="${hl}" fill="${pal.light}" opacity="0.55"/>`;
+    if (inkW > 1) for (let k = 0; k < 3; k++) {
+      const yy = top + (bot - top) * rnd(0.4, 0.85), xx = x + rnd(-ww * 0.6, ww * 0.6);
+      out += `<path d="M${xx.toFixed(1)} ${yy.toFixed(1)} q3 4 7 3" stroke="${INK}" stroke-width="0.7" fill="none" opacity="0.6"/>`;
+    }
+  }
+  return `<g>${out}</g>`;
+}
+function birch(x, base, h) {
+  let o = `<path d="M${x - 4} ${base} Q${x - 5} ${base - h * 0.6} ${x - 2} ${base - h} L${x + 3} ${base - h} Q${x + 5} ${base - h * 0.6} ${x + 5} ${base} Z" fill="#f2ede0" stroke="${INK}" stroke-width="1.4"/>`;
+  for (let y = base - 10; y > base - h + 10; y -= rnd(10, 18)) o += `<path d="M${x - 4} ${y.toFixed(1)} h${rnd(3, 6).toFixed(1)}" stroke="${INK}" stroke-width="2"/>`;
+  const cy = base - h - 6;
+  for (let i = 0; i < 9; i++) o += `<circle cx="${(x + rnd(-22, 22)).toFixed(1)}" cy="${(cy + rnd(-18, 18)).toFixed(1)}" r="${rnd(9, 15).toFixed(1)}" fill="${['#8fae5a', '#a7c06a', '#7a9a4a'][i % 3]}" stroke="${INK}" stroke-width="1.1"/>`;
+  return `<g>${o}</g>`;
+}
+function rock(x, base, w) {
+  const h = w * rnd(0.45, 0.7);
+  return `<g><path d="M${x} ${base} Q${x + w * 0.05} ${base - h} ${x + w * 0.45} ${base - h} Q${x + w * 0.95} ${base - h * 0.95} ${x + w} ${base} Z" fill="#8f918a" stroke="${INK}" stroke-width="1.5"/>
+    <path d="M${x + w * 0.55} ${base - h * 0.85} q${w * 0.2} ${h * 0.2} ${w * 0.3} ${h * 0.6}" stroke="#6e706a" stroke-width="2" fill="none"/>
+    <path d="M${x + w * 0.12} ${base - h * 0.7} Q${x + w * 0.4} ${base - h * 1.12} ${x + w * 0.78} ${base - h * 0.86} Q${x + w * 0.5} ${base - h * 0.72} ${x + w * 0.12} ${base - h * 0.7} Z" fill="#7f9a4a" stroke="${INK}" stroke-width="1"/>
+    <path d="M${x + w * 0.2} ${base - h * 0.4} l4 -3 M${x + w * 0.3} ${base - h * 0.25} l5 -2" stroke="${INK}" stroke-width="0.7"/></g>`;
+}
+function stump(x, base) {
+  return `<g><path d="M${x} ${base} L${x + 3} ${base - 22} H${x + 31} L${x + 34} ${base} Z" fill="#8a5a32" stroke="${INK}" stroke-width="1.5"/>
+  <ellipse cx="${x + 17}" cy="${base - 22}" rx="14" ry="5" fill="#d6aa7c" stroke="${INK}" stroke-width="1.3"/>
+  <ellipse cx="${x + 17}" cy="${base - 22}" rx="8" ry="2.6" fill="none" stroke="${INK}" stroke-width="0.7"/><ellipse cx="${x + 17}" cy="${base - 22}" rx="3" ry="1" fill="none" stroke="${INK}" stroke-width="0.6"/>
+  <path d="M${x + 8} ${base - 18} v14 M${x + 24} ${base - 16} v12" stroke="${INK}" stroke-width="0.7"/>
+  <path d="M${x - 2} ${base} q-6 -2 -10 1 M${x + 36} ${base} q6 -3 10 0" stroke="${INK}" stroke-width="1.3" fill="none"/></g>`;
+}
+function fern(x, base, s) {
+  let o = '';
+  for (const a of [-55, -30, -8, 14, 38, 60]) {
+    const L = s * rnd(0.8, 1.1), r = a * Math.PI / 180;
+    const ex = x + Math.sin(r) * L, ey = base - Math.cos(r) * L;
+    o += `<path d="M${x} ${base} Q${(x + Math.sin(r) * L * 0.5 - 4).toFixed(1)} ${(base - Math.cos(r) * L * 0.6).toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}" stroke="#3f6a48" stroke-width="1.6" fill="none"/>`;
+    for (let k = 1; k < 6; k++) {
+      const px = x + (ex - x) * k / 6, py = base + (ey - base) * k / 6;
+      o += `<path d="M${px.toFixed(1)} ${py.toFixed(1)} l${(-Math.cos(r) * 5).toFixed(1)} ${(-Math.sin(r) * 5 - 2).toFixed(1)} M${px.toFixed(1)} ${py.toFixed(1)} l${(Math.cos(r) * 5).toFixed(1)} ${(Math.sin(r) * 5 - 2).toFixed(1)}" stroke="#4f7d55" stroke-width="1.4"/>`;
+    }
+  }
+  return `<g>${o}</g>`;
+}
+function shroom(x, base) {
+  return `<g><rect x="${x - 2}" y="${base - 9}" width="4" height="9" fill="#efe6d0" stroke="${INK}" stroke-width="0.9"/><path d="M${x - 8} ${base - 8} Q${x - 8} ${base - 18} ${x} ${base - 18} Q${x + 8} ${base - 18} ${x + 8} ${base - 8} Z" fill="#c8402a" stroke="${INK}" stroke-width="1.1"/><circle cx="${x - 3}" cy="${base - 13}" r="1.3" fill="#fff"/><circle cx="${x + 3}" cy="${base - 14}" r="1.1" fill="#fff"/><circle cx="${x + 1}" cy="${base - 10}" r="1" fill="#fff"/></g>`;
+}
+function bush(x, base) {
+  let o = '';
+  for (let i = 0; i < 6; i++) o += `<circle cx="${(x + rnd(-16, 16)).toFixed(1)}" cy="${(base - rnd(4, 14)).toFixed(1)}" r="${rnd(7, 11).toFixed(1)}" fill="${i % 2 ? '#5f7f48' : '#6f8f50'}" stroke="${INK}" stroke-width="1"/>`;
+  for (let i = 0; i < 5; i++) o += `<circle cx="${(x + rnd(-14, 14)).toFixed(1)}" cy="${(base - rnd(4, 16)).toFixed(1)}" r="2" fill="#3a4a8a" stroke="${INK}" stroke-width="0.5"/>`;
+  return `<g>${o}</g>`;
+}
+function mountains(y, col, op, seed) {
+  let d = `M-200 ${y}`, x = -200;
+  while (x < 2400) { const w = rnd(120, 260); d += ` L${(x + w / 2).toFixed(0)} ${(y - rnd(60, 150)).toFixed(0)} L${(x + w).toFixed(0)} ${y}`; x += w * 0.8; }
+  return `<path d="${d} V460 H-200 Z" fill="${col}" opacity="${op}" stroke="${INK}" stroke-width="0.8" stroke-opacity="0.35"/>`;
+}
+function buildLevel() {
+  const farPal = { dark: '#7f9088', light: '#a6b4aa', trunk: '#6a5a4a' };
+  const midPal = { dark: '#4f6e55', light: '#7f9e72', trunk: '#6a4a2e' };
+  const nearPal = { dark: '#3f5e45', light: '#6f9a62', trunk: '#5a3a22' };
+  let s = mountains(250, '#a9b6bd', 0.7) + mountains(290, '#93a59c', 0.75);
+  s += `<ellipse cx="450" cy="300" rx="900" ry="28" fill="#f4eedf" opacity="0.55"/>`;
+  for (let i = 0; i < 60; i++) s += cartoonPine(i * 48 + rnd(0, 30), 335, rnd(80, 140), farPal, 0.6);
+  s += `<ellipse cx="450" cy="330" rx="900" ry="22" fill="#f4eedf" opacity="0.5"/>`;
+  $('far').innerHTML = '';
+  s = '';
+  for (let i = 0; i < 40; i++) {
+    const x = i * 110 + rnd(0, 50);
+    s += Math.random() < 0.18 ? birch(x, 380, rnd(120, 170)) : cartoonPine(x, 382, rnd(170, 270), midPal, 1.3);
+  }
+  $('near').innerHTML = '';
+  let g = `<rect x="-400" y="${GROUND}" width="${LEVEL + 1200}" height="120" fill="#6f9a62"/>
+    <rect x="-400" y="${GROUND + 18}" width="${LEVEL + 1200}" height="120" fill="#5a8452" opacity="0.6"/>
+    <path d="M-400 ${GROUND} H${LEVEL + 800}" stroke="${INK}" stroke-width="1.6"/>`;
+  for (let x = -400; x < LEVEL + 800; x += 14) {
+    const h = rnd(4, 11);
+    g += `<path d="M${x} ${GROUND + 2} l${rnd(-2, 2).toFixed(1)} ${(-h).toFixed(1)} M${x + 4} ${GROUND + 2} l${rnd(-3, 3).toFixed(1)} ${(-h * 0.7).toFixed(1)}" stroke="${INK}" stroke-width="1" opacity="0.65"/>`;
+    if (Math.random() < 0.06) g += `<circle cx="${x}" cy="${GROUND - h - 2}" r="2.6" fill="${['#e88aa8', '#f2c46a', '#9cc4e8', '#fff', '#c8a0e0'][Math.floor(Math.random() * 5)]}" stroke="${INK}" stroke-width="0.5"/>`;
+  }
+  for (let x = 0; x < LEVEL + 600; x += rnd(120, 220)) {
+    const r = Math.random();
+    if (r < 0.25) g += rock(x, GROUND + 1, rnd(30, 60));
+    else if (r < 0.42) g += stump(x, GROUND + 1);
+    else if (r < 0.65) g += fern(x, GROUND + 1, rnd(22, 34));
+    else if (r < 0.82) g += bush(x, GROUND + 1);
+    else g += shroom(x, GROUND + 1) + shroom(x + 12, GROUND + 1);
+  }
+  for (let x = 30; x < LEVEL + 600; x += rnd(60, 110)) g += `<ellipse cx="${x}" cy="${GROUND + rnd(26, 70)}" rx="${rnd(14, 30)}" ry="${rnd(3, 6)}" fill="#6a7f45" opacity="0.7"/>`;
+  g += `<g transform="translate(${LEVEL - 60},${GROUND})"><path d="M0 0 Q30 -120 160 -130 Q290 -120 320 0 Z" fill="#7a8f50" stroke="${INK}" stroke-width="2"/><path d="M60 -60 q6 -6 12 0 M110 -100 q6 -6 12 0 M220 -96 q6 -6 12 0 M260 -50 q6 -6 12 0" stroke="${INK}" stroke-width="1" fill="none"/><path d="M130 0 Q130 -50 160 -54 Q190 -50 190 0 Z" fill="#4a3220" stroke="${INK}" stroke-width="1.8"/>${shroom(110, -118)}${fern(40, 0, 30)}${fern(290, 0, 28)}</g>`;
+  $('ground').innerHTML = g;
+  let p = '';
+  for (const pl of platforms) {
+    const x = pl.x, y = pl.y, w = pl.w;
+    let bark = '';
+    for (let k = 0; k < 3; k++) {
+      const yy = y + 5 + k * 4;
+      bark += `<path d="M${x + 14 + rnd(0, 10)} ${yy} q${w * 0.15} ${rnd(-2, 2).toFixed(1)} ${w * 0.3} 0 M${x + w * 0.45 + rnd(0, 10)} ${yy + 1} q${w * 0.12} ${rnd(-2, 2).toFixed(1)} ${w * 0.35} 0" stroke="${INK}" stroke-width="0.8" fill="none" opacity="0.75"/>`;
+    }
+    const kx = x + w * rnd(0.3, 0.7);
+    p += `<g>
+      <path d="M${x + 8} ${y} H${x + w - 6} l4 3 l-3 3 l4 3 l-3 3 l3 4 H${x + 8} Z" fill="#8a5a32" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/>
+      <path d="M${x + 10} ${y + 16} H${x + w - 8}" stroke="#5e3c22" stroke-width="3" opacity="0.6"/>
+      ${bark}
+      <ellipse cx="${kx}" cy="${y + 9}" rx="4" ry="2.6" fill="#5e3c22" stroke="${INK}" stroke-width="0.9"/><ellipse cx="${kx}" cy="${y + 9}" rx="1.6" ry="1" fill="#d6aa7c"/>
+      <ellipse cx="${x + 9}" cy="${y + 10}" rx="7" ry="10" fill="#e0b47c" stroke="${INK}" stroke-width="1.6"/>
+      <ellipse cx="${x + 9}" cy="${y + 10}" rx="4.4" ry="6.6" fill="none" stroke="#a87a4a" stroke-width="0.9"/>
+      <ellipse cx="${x + 9}" cy="${y + 10}" rx="2" ry="3.2" fill="none" stroke="#a87a4a" stroke-width="0.8"/>
+      <path d="M${x + 9} ${y + 2} v16" stroke="#a87a4a" stroke-width="0.5"/>
+      <path d="M${x + w * 0.55} ${y + 1} l6 -12 l4 1 l-5 11" fill="#8a5a32" stroke="${INK}" stroke-width="1.2" stroke-linejoin="round"/>
+      <ellipse cx="${x + w * 0.55 + 9}" cy="${y - 13}" rx="5" ry="3" fill="#7f9a4a" stroke="${INK}" stroke-width="0.8" transform="rotate(-30 ${x + w * 0.55 + 9} ${y - 13})"/>
+      <path d="M${x + w * 0.12} ${y + 1} q${w * 0.15} -8 ${w * 0.32} -1 q-${w * 0.15} 3 -${w * 0.32} 1 Z" fill="#6f8f45" stroke="${INK}" stroke-width="1"/>
+      <path d="M${x + w * 0.16} ${y - 2} l-1 -3 M${x + w * 0.22} ${y - 4} l0 -4 M${x + w * 0.3} ${y - 3} l1 -3" stroke="${INK}" stroke-width="0.8"/>
+      ${shroom(x + w * 0.78, y + 1)}${Math.random() < 0.5 ? shroom(x + w * 0.78 + 10, y + 1) : ''}
+      <path d="M${x + 14} ${y + 20} q2 9 -2 15 M${x + w - 18} ${y + 20} q3 8 0 13 M${x + w * 0.4} ${y + 20} q-2 6 1 10" stroke="#4f6a3a" stroke-width="1.4" fill="none"/>
+    </g>`;
+  }
+  $('platforms').innerHTML = p;
+  let f = '';
+  for (let x = 200; x < LEVEL + 800; x += rnd(500, 900)) f += Math.random() < 0.5 ? fern(x, 470, rnd(50, 70)) : `<g opacity="0.95">${bush(x, 478)}${bush(x + 26, 480)}</g>`;
+  $('fg').innerHTML = f;
+}
+// ---------- input ----------
+const keys = {}, tapped = {};
+const stage = $('stage');
+stage.addEventListener('keydown', e => { const kk = e.key.toLowerCase(); if (!keys[kk]) tapped[kk] = true; keys[kk] = true; if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' ', 'enter'].includes(e.key.toLowerCase())) e.preventDefault(); });
+stage.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+$('start').addEventListener('click', () => { $('start').style.display = 'none'; stage.focus(); });
+
+// ---------- prototype physics: used only by the 'Visa rörelse' demo modes ----------
+// ---------- physics ----------
+const G = 980;
+function physics(c, dt, move, wantJump) {
+  const d = c.def;
+  if (move !== 0) {
+    c.hold += dt; c.dir = move;
+    const target = (c.hold > 0.55 ? d.runMax : d.walkMax) * move;
+    c.vx += Math.sign(target - c.vx) * Math.min(Math.abs(target - c.vx), (c.ground ? 520 : 300) * dt);
+  } else {
+    c.hold = 0;
+    c.vx -= Math.sign(c.vx) * Math.min(Math.abs(c.vx), (c.ground ? 700 : 200) * dt);
+  }
+  if (wantJump && c.ground) { c.vy = -d.jump; c.ground = false; c.squash = -0.12; }
+  c.vy += G * dt;
+  const oldY = c.y;
+  c.x += c.vx * dt; c.y += c.vy * dt;
+  c.x = Math.max(20, Math.min(LEVEL + 200, c.x));
+  let landed = false;
+  if (c.vy >= 0) {
+    if (c.y >= GROUND) { c.y = GROUND; landed = true; }
+    for (const p of platforms) {
+      if (c.x > p.x - 4 && c.x < p.x + p.w + 4 && oldY <= p.y + 1 && c.y >= p.y) { c.y = p.y; landed = true; }
+    }
+  }
+  if (landed) { if (!c.ground && c.vy > 250) c.squash = 0.14; if (c.pound) { c.pound = false; c.squash = 0.25; shockwave(c); } c.vy = 0; c.ground = true; }
+  else if (c.ground && c.vy > 60) c.ground = false;
+  if (c.ground && c.y < GROUND) {
+    const on = platforms.some(p => c.x > p.x - 4 && c.x < p.x + p.w + 4 && Math.abs(c.y - p.y) < 1);
+    if (!on) c.ground = false;
+  }
+}
+
+// ---------- posing ----------
+function setT(c, k, t) { const el = c.parts[k]; if (el) el.setAttribute('transform', (c.base[k] || '') + ' ' + t); }
+function pose(c, dt) {
+  const d = c.def, sp = Math.abs(c.vx);
+  const s = Math.max(0, Math.min(1, (sp - d.walkMax * 0.6) / (d.runMax - d.walkMax * 0.6)));
+  c.t += dt;
+  let thF = 0, knF = 0, thB = 0, knB = 0, arF = 0, faF = -10, arB = 0, faB = -10, lean = 0, bob = 0, sx = 1, sy = 1, head = 0;
+  if (!c.ground) {
+    const up = c.vy < 0;
+    thF = -55; knF = 70; thB = 25; knB = 50;
+    arF = up ? -150 : -110; faF = -20; arB = up ? -120 : 60; faB = -30;
+    lean = up ? -4 : 6; sy = up ? 1.07 : 1; sx = up ? 0.95 : 1; head = up ? -6 : 4;
+  } else if (sp < 6) {
+    const br = Math.sin(c.t * 2.4);
+    bob = br * 0.8; arF = 4 + br * 2; arB = -4 - br * 2; faF = -14; faB = -10;
+  } else {
+    c.phase += sp * dt / (d.stride * (1 + s * 0.4));
+    const p = c.phase;
+    const A = 24 + 22 * s, K = 22 + 48 * s;
+    thF = -A * Math.sin(p); thB = -A * Math.sin(p + Math.PI);
+    knF = K * Math.max(0, -Math.cos(p)); knB = K * Math.max(0, -Math.cos(p + Math.PI));
+    arF = A * 0.9 * Math.sin(p); arB = A * 0.9 * Math.sin(p + Math.PI);
+    faF = -(14 + 50 * s); faB = -(14 + 50 * s);
+    lean = 3 + 11 * s; bob = -Math.abs(Math.sin(p)) * (2 + 5 * s); head = -s * 6;
+  }
+  if (c.attackT > 0) { const q = c.attackT / 0.28; arF = -160 * q + 50 * (1 - q); faF = -10; c.attackT -= dt; }
+  if (c.blowT > 0) { arF = -80; faF = -40; arB = -70; faB = -30; head = -8; c.blowT -= dt; }
+  if (c.slideT > 0) { thF = -85; knF = 10; thB = -60; knB = 30; lean = -40; bob = 6; arF = -120; arB = -150; c.slideT -= dt; }
+  if (c.pound) { thF = -20; knF = 90; thB = -10; knB = 90; arF = -170; arB = -170; sy *= 0.92; }
+  if (c.hurtT > 0) { lean = -15; head = 10; c.hurtT -= dt; c.g.style.opacity = (Math.floor(c.hurtT * 12) % 2) ? 0.5 : 1; } else c.g.style.opacity = 1;
+  if (c.scareT > 0) { arF = -170; arB = -170; head = -12; c.scareT -= dt; }
+  if (c.squash > 0) { sy *= 1 - c.squash * 0.9; sx *= 1 + c.squash * 0.6; c.squash = Math.max(0, c.squash - dt); }
+  else if (c.squash < 0) { c.squash = Math.min(0, c.squash + dt); }
+  setT(c, 'legF', `rotate(${thF.toFixed(1)} 0 ${d.hip})`); setT(c, 'legFk', `rotate(${knF.toFixed(1)})`);
+  setT(c, 'legB', `rotate(${thB.toFixed(1)} 0 ${d.hip})`); setT(c, 'legBk', `rotate(${knB.toFixed(1)})`);
+  setT(c, 'armF', `rotate(${arF.toFixed(1)})`); setT(c, 'armFk', `rotate(${faF.toFixed(1)})`);
+  setT(c, 'armB', `rotate(${arB.toFixed(1)})`); setT(c, 'armBk', `rotate(${faB.toFixed(1)})`);
+  setT(c, 'torso', `rotate(${lean.toFixed(1)})`);
+  setT(c, 'head', `rotate(${head.toFixed(1)})`);
+  setT(c, 'root', `translate(0 ${bob.toFixed(1)}) scale(${sx.toFixed(3)} ${sy.toFixed(3)})`);
+  const sw = c.ground ? Math.sin(c.phase * 2) : (c.vy < 0 ? -1 : 1);
+  setT(c, 'braid', `rotate(${(20 + 25 * s + sw * 10 + (c.ground ? 0 : 25)).toFixed(1)})`);
+  setT(c, 'tail', `rotate(${(sw * 10 - 12 * s).toFixed(1)})`);
+  setT(c, 'bells', `rotate(${(sw * (8 + 16 * s)).toFixed(1)} 0 0)`);
+  c.blink -= dt; const closing = c.blink < 0.12;
+  if (c.blink < 0) c.blink = 2.5 + Math.random() * 3;
+  if (c.parts.eye) c.parts.eye.style.opacity = closing ? 0.15 : 1;
+  const scale = d.scale;
+  c.g.setAttribute('transform', `translate(${c.x.toFixed(1)},${c.y.toFixed(1)}) scale(${scale})`);
+  c.parts.flip.setAttribute('transform', `scale(${c.dir},1)`);
+  c.parts.shadow.setAttribute('rx', (30 * (c.ground ? 1 : 0.6)).toFixed(1));
+}
+
+function msg(x, y, text) {
+  const t = document.createElementNS(NS, 'text');
+  t.setAttribute('font-family', 'Georgia, serif'); t.setAttribute('font-style', 'italic'); t.setAttribute('font-size', '22'); t.setAttribute('fill', INK); t.setAttribute('text-anchor', 'middle');
+  t.textContent = text; $('fx').appendChild(t); msgs.push({ t, x, y, life: 1.6 });
+}
+
+// ---------- demo poses ----------
+function demoMove(c, dt) {
+  const want = demo === 'walk' ? c.def.walkMax : demo === 'run' ? c.def.runMax : 0;
+  if (demo === 'jump') {
+    physics(c, dt, 0, c.ground && (c.jt = (c.jt || 0) + dt) > 0.5 && !(c.jt = 0));
+    if (c.ground) c.vx = 0;
+  } else {
+    c.vx = want; c.hold = demo === 'run' ? 1 : 0; c.dir = 1;
+    c.phase += 0;
+  }
+}
+
+// ---------- small väsen ----------
+const ENEMY_SVG = {
+  vittra: `<g><path d="M-12 0 Q-14 -22 0 -30 Q14 -22 12 0 Z" fill="#7a8aa0" stroke="${INK}" stroke-width="1.5"/><path d="M-10 -20 Q0 -46 6 -50 Q8 -34 10 -20 Z" fill="#5a6a80" stroke="${INK}" stroke-width="1.4"/><ellipse cx="4" cy="-17" rx="4" ry="5" fill="#fff" stroke="${INK}" stroke-width="1"/><circle cx="5.5" cy="-16.5" r="2" fill="${INK}"/><path d="M10 -12 q4 1 3 4" stroke="${INK}" stroke-width="1" fill="none"/><path d="M-6 0 v4 M4 0 v4" stroke="${INK}" stroke-width="2"/></g>`,
+  groda: `<g><ellipse cx="0" cy="-9" rx="15" ry="10" fill="#6f9a4a" stroke="${INK}" stroke-width="1.5"/><circle cx="6" cy="-18" r="5" fill="#6f9a4a" stroke="${INK}" stroke-width="1.3"/><circle cx="7" cy="-19" r="3" fill="#fff" stroke="${INK}" stroke-width="0.8"/><circle cx="8" cy="-19" r="1.5" fill="${INK}"/><path d="M4 -8 q8 3 12 -1" stroke="${INK}" stroke-width="1" fill="none"/><path d="M-14 -2 q-6 2 -4 2 h10 M8 0 h8" stroke="${INK}" stroke-width="1.6" fill="none"/><circle cx="-4" cy="-10" r="1.6" fill="#4f7a3a"/></g>`,
+  kraka: `<g><ellipse cx="0" cy="0" rx="14" ry="8" fill="#2e2e34" stroke="${INK}" stroke-width="1.3"/><circle cx="12" cy="-5" r="6" fill="#2e2e34" stroke="${INK}" stroke-width="1.2"/><path d="M17 -6 l8 2 l-8 2 z" fill="#c9a24a" stroke="${INK}" stroke-width="0.8"/><circle cx="13" cy="-7" r="1.6" fill="#fff"/><path data-w="1" d="M-4 -4 Q-12 -22 -22 -16 Q-14 -10 -4 -4 Z" fill="#3e3e46" stroke="${INK}" stroke-width="1.2"/><path d="M-14 0 l-8 4 l2 -6 z" fill="#2e2e34" stroke="${INK}" stroke-width="1"/></g>`
+};
+
+// ---------- allmoge GUI ----------
+const F = { red: '#c4374a', pink: '#e0788a', green: '#4f7d5a', lgreen: '#7fa66a', blue: '#2f5f7a', teal: '#4f8f9a', gold: '#e0b040', cream: '#f4ead0', dark: '#3a2a22' };
+function tulip(x, y, s, col) {
+  return `<g transform="translate(${x},${y}) scale(${s})"><path d="M0 0 C-10 -4 -12 -18 -6 -24 C-4 -16 -2 -14 0 -10 C2 -14 4 -16 6 -24 C12 -18 10 -4 0 0 Z" fill="${col}"/><path d="M0 -6 C-3 -12 -2 -20 0 -26 C2 -20 3 -12 0 -6 Z" fill="${F.gold}"/><path d="M0 0 V12" stroke="${F.green}" stroke-width="2.4"/></g>`;
+}
+function scroll(x, y, s, flip, col) {
+  return `<g transform="translate(${x},${y}) scale(${flip * s},${s})"><path d="M0 0 C10 -2 22 -10 24 -20 C25 -26 20 -30 16 -27 C13 -25 14 -20 18 -20" fill="none" stroke="${col}" stroke-width="3.2" stroke-linecap="round"/><path d="M4 2 C14 4 26 2 32 -6 C27 -2 18 -1 8 -2 Z" fill="${F.green}"/><circle cx="34" cy="-8" r="2" fill="${F.gold}"/></g>`;
+}
+function rosette(x, y, r, petal, center, op = 1) {
+  let o = '';
+  for (let i = 0; i < 5; i++) { const a = i * 72; o += `<ellipse cx="0" cy="${-r * 0.55}" rx="${r * 0.38}" ry="${r * 0.55}" fill="${petal}" transform="rotate(${a})"/>`; }
+  return `<g transform="translate(${x},${y})" opacity="${op}">${o}<circle r="${r * 0.32}" fill="${center}"/><circle r="${r * 0.14}" fill="${F.cream}"/></g>`;
+}
+function heartPath(x, y, s) { return `M${x} ${y + 9 * s} C${x - 14 * s} ${y - 1 * s} ${x - 10 * s} ${y - 13 * s} ${x - 4 * s} ${y - 11 * s} C${x - 1 * s} ${y - 10 * s} ${x} ${y - 7 * s} ${x} ${y - 5 * s} C${x} ${y - 7 * s} ${x + 1 * s} ${y - 10 * s} ${x + 4 * s} ${y - 11 * s} C${x + 10 * s} ${y - 13 * s} ${x + 14 * s} ${y - 1 * s} ${x} ${y + 9 * s} Z`; }
+const DALA = 'M6 30 Q4 30 4 34 L4 58 L16 58 L16 47 Q26 40 36 47 L36 58 L48 58 L48 34 L50 25 L56 23 L59 17 L59 12 L53 6 L51 3 L48 0 L46 5 L42 8 Q38 20 34 28 L10 28 Q6 28 6 30 Z';
+function dalaHorse(sc, flip) {
+  return `<g transform="scale(${flip ? -sc : sc},${sc}) translate(-31,-58)">
+    <path d="${DALA}" fill="#d2492a" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M12 28 Q12 44 26 44 Q38 44 38 30" fill="#1f5fa8"/>
+    <path d="M12 28 Q12 44 26 44 Q38 44 38 30" fill="none" stroke="#fff" stroke-width="2"/>
+    <path d="M15 31 q3 4 6 0 q3 4 6 0 q3 4 6 0" fill="none" stroke="#fff" stroke-width="1.5"/>
+    <circle cx="25" cy="37" r="4.4" fill="#f2c230"/><circle cx="25" cy="37" r="1.7" fill="#d2492a"/>
+    <path d="M43 9 Q40 18 36 26" stroke="#1f5fa8" stroke-width="3.4" fill="none"/>
+    <path d="M45.5 11 Q42.5 19 39.5 25" stroke="#f2c230" stroke-width="2.4" fill="none"/>
+    <path d="M58 12 L52 13 L49 20 L56 23 M51 7 L52 14" stroke="#fff" stroke-width="1.8" fill="none"/>
+    <circle cx="53" cy="10" r="1.6" fill="${INK}"/>
+    <path d="M44 31 q2 6 4 7" stroke="#fff" stroke-width="1.6" fill="none"/></g>`;
+}
+function heart(id, x, y, flip) {
+  return `<g id="${id}" transform="translate(${x},${y})"><g transform="scale(${flip ? -0.36 : 0.36},0.36) translate(-31,-58)"><path d="${DALA}" fill="none" stroke="${F.dark}" stroke-width="3" stroke-dasharray="4 4" opacity="0.5"/></g><g class="full">${dalaHorse(0.36, flip)}</g></g>`;
+}
+// seven midsummer flowers
+const FLOWERS = [
+  ['prastkrage', 'Prästkrage'], ['rodklover', 'Rödklöver'], ['blaklocka', 'Blåklocka'], ['midsommarblomster', 'Midsommarblomster'],
+  ['humleblomster', 'Humleblomster'], ['krakvicker', 'Kråkvicker'], ['karingtand', 'Käringtand']];
+function flowerArt(t) {
+  const st = `<path d="M0 0 Q1 -8 0 -16" stroke="#3f6a48" stroke-width="1.6" fill="none"/>`;
+  if (t === 'prastkrage') {
+    let o = st; for (let i = 0; i < 14; i++) o += `<ellipse cx="0" cy="-5.5" rx="1.9" ry="5" fill="#fff" stroke="${INK}" stroke-width="0.5" transform="translate(0,-18) rotate(${i * 360 / 14})"/>`;
+    return o + `<circle cx="0" cy="-18" r="3.6" fill="#f2c230" stroke="${INK}" stroke-width="0.7"/>`;
+  }
+  if (t === 'rodklover') {
+    let o = st + `<g transform="translate(-6,-6)"><ellipse cx="0" cy="-3" rx="2.4" ry="3.2" fill="#5f8f4a" stroke="${INK}" stroke-width="0.5"/><ellipse cx="-3" cy="0" rx="3.2" ry="2.4" fill="#5f8f4a" stroke="${INK}" stroke-width="0.5"/><ellipse cx="3" cy="0" rx="3.2" ry="2.4" fill="#5f8f4a" stroke="${INK}" stroke-width="0.5"/></g>`;
+    o += `<ellipse cx="0" cy="-21" rx="6.5" ry="7" fill="#c8406a" stroke="${INK}" stroke-width="0.8"/>`;
+    for (let i = 0; i < 9; i++) o += `<path d="M${(-4 + (i % 3) * 4)} ${(-25 + Math.floor(i / 3) * 4)} l-1 -3 l2 0 z" fill="#e88aa8"/>`;
+    return o;
+  }
+  if (t === 'blaklocka') return `<path d="M0 0 Q1 -12 -2 -20 Q-5 -24 -9 -22" stroke="#3f6a48" stroke-width="1.6" fill="none"/><path d="M-9 -22 Q-15 -20 -16 -12 L-13.5 -13.5 L-12 -10.5 L-9 -13 L-6 -10.5 L-4.5 -13.5 L-2 -12 Q-3 -20 -9 -22 Z" fill="#5a6ad8" stroke="${INK}" stroke-width="0.8" stroke-linejoin="round"/><path d="M-9 -20 v6" stroke="#3a46a0" stroke-width="0.6"/>`;
+  if (t === 'midsommarblomster') {
+    let o = st; for (let i = 0; i < 5; i++) o += `<ellipse cx="0" cy="-5" rx="4.2" ry="5.4" fill="#8a4ab0" stroke="${INK}" stroke-width="0.6" transform="translate(0,-18) rotate(${i * 72})"/>`;
+    for (let i = 0; i < 5; i++) o += `<path d="M0 0 L0 -6" stroke="#5a2a7a" stroke-width="0.5" transform="translate(0,-18) rotate(${i * 72})"/>`;
+    return o + `<circle cx="0" cy="-18" r="3" fill="#f4eedf" stroke="${INK}" stroke-width="0.5"/><circle cx="0" cy="-18" r="1" fill="#8a4ab0"/>`;
+  }
+  if (t === 'humleblomster') return `<path d="M0 0 Q2 -14 -1 -20 Q-4 -24 -7 -22" stroke="#6a3a3a" stroke-width="1.6" fill="none"/><path d="M-11 -22 Q-7 -26 -3 -22 L-4 -19 L-10 -19 Z" fill="#7a3a3a" stroke="${INK}" stroke-width="0.6"/><path d="M-11 -20 Q-13 -12 -10 -9 Q-7 -7 -4 -9 Q-1 -12 -3 -20 Z" fill="#d68a7a" stroke="${INK}" stroke-width="0.8"/><path d="M-9 -8 v-3 M-7 -8 v-3 M-5 -8 v-3" stroke="#f2c230" stroke-width="0.8"/>`;
+  if (t === 'krakvicker') {
+    let o = `<path d="M0 0 Q2 -12 1 -28" stroke="#3f6a48" stroke-width="1.4" fill="none"/><path d="M1 -26 q6 -4 5 2 q-1 3 -3 1" stroke="#3f6a48" stroke-width="0.8" fill="none"/>`;
+    for (let i = 0; i < 8; i++) o += `<path d="M${1 - i * 0.1} ${-8 - i * 2.6} q-4 0 -6 3 q3 1 6 -1 z" fill="${i % 2 ? '#6a5ad0' : '#7a68e0'}" stroke="${INK}" stroke-width="0.5"/>`;
+    return o;
+  }
+  if (t === 'karingtand') {
+    let o = `<path d="M0 0 Q1 -8 0 -14" stroke="#3f6a48" stroke-width="1.6" fill="none"/><ellipse cx="-4" cy="-6" rx="3" ry="1.4" fill="#5f8f4a" transform="rotate(-30 -4 -6)"/><ellipse cx="4" cy="-7" rx="3" ry="1.4" fill="#5f8f4a" transform="rotate(30 4 -7)"/>`;
+    for (let i = 0; i < 5; i++) { const a = -150 + i * 30; o += `<g transform="translate(0,-15) rotate(${a + 90})"><path d="M0 0 q-3 -5 0 -9 q3 4 0 9 z" fill="#f2c230" stroke="${INK}" stroke-width="0.5"/><path d="M0 -9 q-1.5 -1 0 -2.5 q1.5 1 0 2.5" fill="#d0602a"/></g>`; }
+    return o;
+  }
+  return '';
+}
+function medallion(x, y, inner) {
+  let sc = '';
+  for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; sc += `<circle cx="${(x + Math.cos(a) * 30).toFixed(1)}" cy="${(y + Math.sin(a) * 33).toFixed(1)}" r="4.5" fill="${i % 2 ? F.red : F.gold}"/>`; }
+  return `${sc}<ellipse cx="${x}" cy="${y}" rx="27" ry="30" fill="${F.blue}"/><ellipse cx="${x}" cy="${y}" rx="23" ry="26" fill="${F.cream}"/>${inner}`;
+}
+const lasseFace = (x, y) => `<g transform="translate(${x},${y})"><circle r="13" fill="#efc09a" stroke="${INK}" stroke-width="1.2"/><path d="M-9 4 Q-6 18 2 18 Q11 17 11 4 Q4 9 -2 7 Z" fill="#8a4a2a" stroke="${INK}" stroke-width="1"/><ellipse cx="8" cy="2" rx="4" ry="3.4" fill="#e09a80" stroke="${INK}" stroke-width="0.9"/><circle cx="2" cy="-3" r="1.6" fill="${INK}"/><path d="M-15 -4 Q-13 -15 0 -15 Q11 -15 14 -7 L22 -6 Q19 -3 13 -4 Q0 -7 -15 -4 Z" fill="#3f6f9e" stroke="${INK}" stroke-width="1.1"/></g>`;
+const majkenFace = (x, y) => `<g transform="translate(${x},${y})"><path d="M-12 0 q-6 10 -2 18 M12 0 q6 10 2 18" stroke="#9a6a3a" stroke-width="4" fill="none" stroke-linecap="round"/><circle r="12" fill="#efc09a" stroke="${INK}" stroke-width="1.2"/><path d="M-12 1 Q-13 -13 0 -13 Q13 -13 12 1 Q4 -6 0 -4 Q-4 -6 -12 1 Z" fill="#9a6a3a" stroke="${INK}" stroke-width="1"/><circle cx="-8" cy="-12" r="2.6" fill="${F.pink}"/><circle cx="-2" cy="-14" r="2.6" fill="${F.gold}"/><circle cx="4" cy="-14" r="2.6" fill="#9cc4e8"/><circle cx="9" cy="-11" r="2.4" fill="#fff"/><circle cx="-4" cy="1" r="1.4" fill="${INK}"/><circle cx="4" cy="1" r="1.4" fill="${INK}"/><path d="M-3 6 q3 3 6 0" stroke="${INK}" stroke-width="0.9" fill="none"/><circle cx="-7" cy="5" r="2" fill="${F.pink}" opacity="0.6"/><circle cx="7" cy="5" r="2" fill="${F.pink}" opacity="0.6"/></g>`;
+function plaque(x, y, w, h) {
+  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h / 2}" fill="${F.cream}" opacity="0.93" stroke="${F.red}" stroke-width="2.4"/>
+    <rect x="${x + 4}" y="${y + 4}" width="${w - 8}" height="${h - 8}" rx="${(h - 8) / 2}" fill="none" stroke="${F.teal}" stroke-width="0.9"/>`;
+}
+function buildGui() {
+  let g = plaque(8, 8, 222, 42) + plaque(670, 8, 222, 42) + plaque(272, 6, 356, 46);
+  g += `<g transform="translate(33,29) scale(0.85)">${lasseFace(0, 0)}</g>`;
+  g += heart('h0_0', 74, 43) + heart('h0_1', 104, 43) + heart('h0_2', 134, 43);
+  g += `<g id="gKey" transform="translate(172,26) rotate(-30) scale(0.62)"><rect x="-3" y="-4" width="6" height="26" rx="2" fill="#9aa4b0" stroke="${INK}" stroke-width="1.4"/><circle cx="0" cy="-9" r="7" fill="none" stroke="${INK}" stroke-width="3.8"/><circle cx="0" cy="-9" r="7" fill="none" stroke="#c4ccd6" stroke-width="1.8"/></g>`;
+  g += tulip(208, 36, 0.55, F.red);
+  g += `<g transform="translate(867,29) scale(0.85)">${majkenFace(0, 0)}</g>`;
+  g += heart('h1_0', 826, 43, true) + heart('h1_1', 796, 43, true) + heart('h1_2', 766, 43, true);
+  g += `<g id="gSling" transform="translate(730,30) scale(0.7)"><path d="M0 18 V2 M0 2 L-8 -12 M0 2 L8 -12" stroke="#8a5a32" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M-8 -12 Q0 -2 8 -12" stroke="${F.dark}" stroke-width="1.2" fill="none"/></g>`;
+  g += tulip(692, 36, 0.55, F.red);
+  FLOWERS.forEach(([id], i) => { g += `<g id="fl${i}" transform="translate(${292 + i * 25},46)">${flowerArt(id)}</g>`; });
+  g += `<g transform="translate(482,29)"><circle r="19" fill="${F.gold}"/><circle r="16.5" fill="#c99a30"/><circle r="14.5" fill="#fbf3dc"/>
+    <circle cx="-7" cy="-5" r="2.6" fill="#2f4a7a" opacity="0.6"/><circle cx="-6.4" cy="-5.6" r="2.3" fill="#fbf3dc"/><circle cx="7" cy="-5" r="2.8" fill="${F.gold}"/>
+    <g id="gHand"><path d="M0 0 L0 -11" stroke="${F.dark}" stroke-width="2" stroke-linecap="round"/></g><circle r="2" fill="${F.red}"/><rect x="-3" y="-25" width="6" height="5" rx="1.5" fill="${F.gold}"/></g>`;
+  g += `<g transform="translate(530,30) scale(0.8)"><path d="M-8 -12 h16 l-2 20 h-12 z" fill="${F.gold}" stroke="${F.dark}" stroke-width="1.2"/><path d="M-6 -4 h12" stroke="${F.red}" stroke-width="2"/><circle cy="11" r="2.6" fill="${F.dark}"/></g>
+    <text id="gSounds" x="543" y="36" font-family="Georgia, serif" font-size="16" fill="${F.dark}">× 0</text>
+    <text id="gNight" x="596" y="34" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="11" fill="${F.dark}">Skymning</text>`;
+  $('gui').innerHTML = g;
+}
+
+// =====================================================================================
+// Everything below replaces the prototype's own rules. The game is computed by the C core
+// (core/*.c compiled to WebAssembly, see platform/web/web_api.c), the same code as on
+// Mac OS 7. The page only reads keys, steps the core 50 times a second and draws its state
+// with the prototype's art. Same seed + same input = the same game on every machine.
+// =====================================================================================
+
+const FX1 = 65536, SPS = 50, STEP_MS = 1000 / SPS;
+const IN = { LEFT: 1, RIGHT: 2, JUMP: 4, DOWN: 8, ATTACK: 16 };
+const EV = { TEXT: 0, SOUND: 1, SHAKE: 2, SHOCKWAVE: 3, WATCH: 4, DAWN: 5 };
+const PROJ = { KEY: 0, CONE: 1, SEED: 2 };
+const STUN = { NONE: 0, FALL: 1, SLEEP: 2 };
+const NIGHT_FULL = 600 * SPS;
+const STR = { ALREADY_HAVE: 9, CREATURE_SLEEP: 19, CREATURE_FALL: 20, CREATURE_SCARED: 21 };
+const CREATURE_TYPES = ['vittra', 'groda', 'kraka'];
+
+// Must match platform/web/web_api.c; checked against msnt_layout() at start.
+const SNAP = {
+  VERSION: 1,
+  H: { TICK: 0, CAMERA: 1, NIGHT: 2, FREEZE: 3, FLOWERS: 4, SOUNDS: 5, DAWN: 6, EVENTS: 7, LENGTH: 8, GROUND: 9,
+       PLATFORMS: 10, NIGHT_LABEL: 11, HUD_MESSAGE: 12, NIGHT_PERCENT: 13, HASH: 14 },
+  HEADER: 16, PLAYER: 16, MOSS: 12, CREATURE: 10, PROJ: 10, SOUND: 6, PICKUP: 6, EVENT: 6, PLATFORM: 4,
+  MAX_CREATURES: 64, MAX_PROJ: 32, MAX_SOUNDS: 32, MAX_PICKUPS: 64, MAX_EVENTS: 48, MAX_PLATFORMS: 64
+};
+SNAP.OFF_PLAYERS = SNAP.HEADER;
+SNAP.OFF_MOSS = SNAP.OFF_PLAYERS + 2 * SNAP.PLAYER;
+SNAP.OFF_CREATURES = SNAP.OFF_MOSS + SNAP.MOSS;
+SNAP.OFF_PROJ = SNAP.OFF_CREATURES + SNAP.MAX_CREATURES * SNAP.CREATURE;
+SNAP.OFF_SOUNDS = SNAP.OFF_PROJ + SNAP.MAX_PROJ * SNAP.PROJ;
+SNAP.OFF_PICKUPS = SNAP.OFF_SOUNDS + SNAP.MAX_SOUNDS * SNAP.SOUND;
+SNAP.OFF_EVENTS = SNAP.OFF_PICKUPS + SNAP.MAX_PICKUPS * SNAP.PICKUP;
+SNAP.OFF_PLATFORMS = SNAP.OFF_EVENTS + SNAP.MAX_EVENTS * SNAP.EVENT;
+SNAP.SIZE = SNAP.OFF_PLATFORMS + SNAP.MAX_PLATFORMS * SNAP.PLATFORM;
+
+let core = null; // the WebAssembly module
+function snapshot() {
+  const ptr = core._msnt_snapshot();
+  return core.HEAP32.subarray(ptr >> 2, (ptr >> 2) + SNAP.SIZE);
+}
+const str = id => core.UTF8ToString(core._msnt_string(id));
+const fx = v => v / FX1;
+
+function checkLayout() {
+  const p = core._msnt_layout() >> 2, L = core.HEAP32;
+  const want = [SNAP.VERSION, SNAP.SIZE, SNAP.OFF_PLAYERS, SNAP.PLAYER, SNAP.OFF_MOSS, SNAP.MOSS, SNAP.OFF_CREATURES,
+    SNAP.CREATURE, SNAP.OFF_PROJ, SNAP.PROJ, SNAP.OFF_SOUNDS, SNAP.SOUND, SNAP.OFF_PICKUPS, SNAP.PICKUP,
+    SNAP.OFF_EVENTS, SNAP.OFF_PLATFORMS];
+  want.forEach((v, i) => { if (L[p + i] !== v) throw new Error('snapshot layout mismatch at ' + i); });
+}
+
+// ---------- state shown on the page ----------
+let demo = 'play';
+let msgs = [], camX = 0, shake = 0, freeze = 0, dawnT = 0, debug = false;
+let lasse, majken, moss;
+let views = { creatures: [], proj: [], sounds: [], pickups: [] };
+let accumulator = 0, seed = 1;
+
+function clearViews() {
+  for (const k of ['enemies', 'proj', 'items', 'berries']) $(k).innerHTML = '';
+  views = { creatures: [], proj: [], sounds: [], pickups: [] };
+}
+
+function reset() {
+  $('chars').innerHTML = ''; chars.length = 0; clearViews();
+  msgs.forEach(m => m.t.remove()); msgs = []; dawnT = 0; accumulator = 0;
+  if (demo === 'play') {
+    seed = (crypto.getRandomValues(new Uint32Array(1))[0] >>> 0) || 1;
+    core._msnt_init(seed);
+    const s = snapshot();
+    moss = makeChar('moss', fx(s[SNAP.OFF_MOSS]), 'core');
+    lasse = makeChar('lasse', fx(s[SNAP.OFF_PLAYERS]), { l: 'a', r: 'd', j: 'w', a: 'e', d: 's' });
+    majken = makeChar('majken', fx(s[SNAP.OFF_PLAYERS + SNAP.PLAYER]), { l: 'arrowleft', r: 'arrowright', j: 'arrowup', a: 'enter', d: 'arrowdown' });
+    lasse.idx = 0; majken.idx = 1;
+    syncFromCore(s);
+  } else {
+    lasse = makeChar('lasse', 160, 'demo');
+    majken = makeChar('majken', 430, 'demo');
+    moss = makeChar('moss', 700, 'demo');
+  }
+}
+document.querySelectorAll('[data-demo]').forEach(b => b.onclick = () => {
+  document.querySelectorAll('[data-demo]').forEach(x => x.classList.remove('on')); b.classList.add('on');
+  demo = b.dataset.demo; camX = 0; reset(); stage.focus(); $('start').style.display = demo === 'play' ? '' : 'none';
+});
+
+// ---------- input: held keys, plus taps shorter than one step ----------
+function playerInput(k) {
+  const on = key => !!keys[key] || !!tapped[key];
+  return (on(k.l) ? IN.LEFT : 0) | (on(k.r) ? IN.RIGHT : 0) | (on(k.j) ? IN.JUMP : 0) |
+    (on(k.d) ? IN.DOWN : 0) | (on(k.a) ? IN.ATTACK : 0);
+}
+stage.addEventListener('keydown', e => {
+  if (e.key === 'F1') { debug = !debug; $('dbg').setAttribute('display', debug ? '' : 'none'); e.preventDefault(); }
+  if (e.key.toLowerCase() === 'r' && demo === 'play' && $('start').style.display === 'none') reset();
+});
+
+// ---------- small views created on demand ----------
+function svgGroup(parent, inner) {
+  const g = document.createElementNS(NS, 'g'); g.innerHTML = inner; $(parent).appendChild(g); return g;
+}
+function soundItemSvg(kind) {
+  return kind === 0 ? `<path d="M-6 -6 h12 l-2 12 h-8 z" fill="#c9a24a" stroke="${INK}" stroke-width="1.2"/><circle cx="0" cy="8" r="1.6" fill="${INK}"/>`
+    : kind === 1 ? `<rect x="-7" y="-3" width="14" height="6" rx="3" fill="#9aa4b0" stroke="${INK}" stroke-width="1.2"/>`
+      : `<path d="M-5 -6 q5 -4 10 0 l2 10 h-14 z" fill="#b07a44" stroke="${INK}" stroke-width="1.2"/><circle cx="0" cy="6" r="1.6" fill="${INK}"/>`;
+}
+const PROJ_SVG = [
+  `<g><rect x="-2.5" y="-14" width="5" height="26" rx="2" fill="#9aa4b0" stroke="${INK}" stroke-width="1.2"/><circle cx="0" cy="-18" r="6" fill="none" stroke="${INK}" stroke-width="3.2"/><circle cx="0" cy="-18" r="6" fill="none" stroke="#c4ccd6" stroke-width="1.6"/><path d="M2 8 h6 v3 h-3 v3 h-3" fill="#9aa4b0" stroke="${INK}" stroke-width="1"/></g>`,
+  `<g><ellipse rx="5" ry="7" fill="#8a5a32" stroke="${INK}" stroke-width="1.1"/><path d="M-4 -3 h8 M-4 1 h8 M-3 5 h6" stroke="${INK}" stroke-width="0.6"/></g>`,
+  `<g><path d="M0 0 v6" stroke="${INK}" stroke-width="0.6"/><circle r="3" fill="#fff" stroke="${INK}" stroke-width="0.5" stroke-dasharray="1 1"/></g>`
+];
+const BERRY_SVG = `<path d="M0 -14 Q-8 -14 -7 -6 Q-5 2 0 3 Q5 2 7 -6 Q8 -14 0 -14 Z" fill="${F.red}" stroke="${INK}" stroke-width="1.1"/><path d="M-5 -15 l5 -4 l5 4 l-5 -1 z" fill="${F.green}" stroke="${INK}" stroke-width="0.7"/><circle cx="-3" cy="-8" r="0.8" fill="${F.gold}"/><circle cx="2" cy="-5" r="0.8" fill="${F.gold}"/><circle cx="3" cy="-10" r="0.8" fill="${F.gold}"/>`;
+
+// ---------- effects (from the prototype) ----------
+function shockwaveFx(x, y) {
+  const g = document.createElementNS(NS, 'g');
+  g.innerHTML = `<ellipse cx="0" cy="0" rx="20" ry="5" fill="none" stroke="${INK}" stroke-width="2"/><path d="M-30 -4 l-10 -10 M30 -4 l10 -10 M-18 -8 l-4 -14 M18 -8 l4 -14" stroke="${INK}" stroke-width="1.6"/>`;
+  g.setAttribute('transform', `translate(${x},${y})`); $('fx').appendChild(g);
+  let t = 0; const iv = setInterval(() => { t += 0.05; g.firstChild.setAttribute('rx', 20 + t * 260); g.setAttribute('opacity', 1 - t * 2.5); if (t > 0.4) { clearInterval(iv); g.remove(); } }, 50);
+}
+function shockwave(c) { shockwaveFx(c.x, c.y); } // used by the demo physics
+function clockFx(x, y) {
+  const g = document.createElementNS(NS, 'g');
+  g.innerHTML = `<circle r="26" fill="#e0c060" stroke="${INK}" stroke-width="2"/><circle r="20" fill="#fbf3d8" stroke="${INK}" stroke-width="1"/><path d="M0 0 V-14 M0 0 L9 5" stroke="${INK}" stroke-width="2" stroke-linecap="round"/><circle r="2" fill="${INK}"/><rect x="-4" y="-34" width="8" height="8" rx="2" fill="#e0c060" stroke="${INK}" stroke-width="1.2"/>`;
+  g.setAttribute('transform', `translate(${x},${y})`); $('fx').appendChild(g);
+  setTimeout(() => g.remove(), 3000);
+}
+
+// ---------- events from one core step ----------
+function takeEvents(s) {
+  const n = s[SNAP.H.EVENTS];
+  for (let i = 0; i < n; i++) {
+    const o = SNAP.OFF_EVENTS + i * SNAP.EVENT, type = s[o], id = s[o + 1], arg = s[o + 2], x = fx(s[o + 3]), y = fx(s[o + 4]);
+    if (type === EV.TEXT) msg(x, y, str(id) + (arg ? str(STR.ALREADY_HAVE) : ''));
+    else if (type === EV.SHAKE) shake = arg;
+    else if (type === EV.SHOCKWAVE) shockwaveFx(x, y);
+    else if (type === EV.WATCH) clockFx(x, y);
+    else if (type === EV.DAWN) dawnT = 3;
+    // EV.SOUND: sound effects come with the sound step of the plan
+  }
+}
+
+// ---------- copy the core state onto the prototype's figures ----------
+function syncBody(c, s, o, extra) {
+  const ground = !!s[o + 5], vy = fx(s[o + 3]) * SPS;
+  if (c.prevGround !== undefined) {
+    if (!c.prevGround && ground) c.squash = c.prevPound ? 0.25 : (c.prevVy > 250 ? 0.14 : c.squash);
+    else if (c.prevGround && !ground && vy < 0) c.squash = -0.12;
+  }
+  c.x = fx(s[o]); c.y = fx(s[o + 1]); c.vx = fx(s[o + 2]) * SPS; c.vy = vy;
+  c.dir = s[o + 4]; c.ground = ground;
+  c.prevGround = ground; c.prevVy = vy; c.prevPound = !!extra;
+}
+
+function syncFromCore(s) {
+  // players and Mosslurven
+  [lasse, majken].forEach((c, i) => {
+    const o = SNAP.OFF_PLAYERS + i * SNAP.PLAYER;
+    syncBody(c, s, o, s[o + 12]);
+    c.hp = s[o + 6]; c.hurtT = s[o + 7] / SPS; c.cool = s[o + 8] / SPS;
+    c.attackT = s[o + 9] / SPS; c.blowT = s[o + 10] / SPS; c.slideT = s[o + 11] / SPS; c.pound = !!s[o + 12];
+  });
+  syncBody(moss, s, SNAP.OFF_MOSS, 0);
+  moss.scareT = s[SNAP.OFF_MOSS + 7] / SPS;
+  freeze = s[SNAP.H.FREEZE] / SPS;
+  camX = fx(s[SNAP.H.CAMERA]);
+
+  // small creatures
+  for (let i = 0; i < SNAP.MAX_CREATURES; i++) {
+    const o = SNAP.OFF_CREATURES + i * SNAP.CREATURE;
+    let v = views.creatures[i];
+    if (!s[o]) { if (v) { v.g.remove(); views.creatures[i] = null; } continue; }
+    const type = CREATURE_TYPES[s[o + 1]];
+    if (!v || v.type !== type) {
+      if (v) v.g.remove();
+      const g = svgGroup('enemies', `<g data-b>${ENEMY_SVG[type]}</g><text data-s font-family="Georgia, serif" font-style="italic" font-size="14" fill="${INK}" x="0" y="-40" text-anchor="middle"></text>`);
+      v = views.creatures[i] = { g, type, body: g.querySelector('[data-b]'), label: g.querySelector('[data-s]') };
+    }
+    const x = fx(s[o + 2]), y = fx(s[o + 3]), dir = s[o + 4], t = s[o + 5] / SPS, stun = s[o + 6], kind = s[o + 7], gone = s[o + 8], base = fx(s[o + 9]);
+    v.g.setAttribute('transform', `translate(${x.toFixed(1)},${y.toFixed(1)})`);
+    v.g.setAttribute('opacity', gone ? Math.max(0, 1 - (y - base + 260) / 400) : 1);
+    v.body.setAttribute('transform', `scale(${dir < 0 ? -1 : 1},1)` + (stun > 0 && kind === STUN.FALL ? ' rotate(90 0 -10)' : ''));
+    v.label.textContent = gone ? str(STR.CREATURE_SCARED) : freeze > 0 ? '⏸' : stun > 0 ? str(kind === STUN.SLEEP ? STR.CREATURE_SLEEP : STR.CREATURE_FALL) : '';
+    if (type === 'kraka') { const w = v.body.querySelector('[data-w]'); if (w) w.setAttribute('transform', `rotate(${(stun > 0 || freeze > 0 ? 0 : Math.sin(t * 14) * 30).toFixed(0)} -4 -4)`); }
+  }
+
+  // steel key, cones and dandelion seeds
+  for (let i = 0; i < SNAP.MAX_PROJ; i++) {
+    const o = SNAP.OFF_PROJ + i * SNAP.PROJ;
+    let v = views.proj[i];
+    if (!s[o]) { if (v) { v.g.remove(); views.proj[i] = null; } continue; }
+    const type = s[o + 1];
+    if (!v || v.type !== type) { if (v) v.g.remove(); v = views.proj[i] = { g: svgGroup('proj', PROJ_SVG[type]), type }; }
+    const x = fx(s[o + 3]), y = fx(s[o + 4]), t = s[o + 7] / SPS, life = s[o + 8] / SPS;
+    const spin = type === PROJ.KEY ? ` rotate(${(t * 900 % 360).toFixed(0)})` : type === PROJ.CONE ? ` rotate(${(t * 720 % 360).toFixed(0)})` : '';
+    v.g.setAttribute('transform', `translate(${x.toFixed(1)},${y.toFixed(1)})${spin}`);
+    if (type === PROJ.SEED) v.g.setAttribute('opacity', Math.max(0, 1 - t / life));
+  }
+
+  // stolen sounds Mosslurven dropped
+  for (let i = 0; i < SNAP.MAX_SOUNDS; i++) {
+    const o = SNAP.OFF_SOUNDS + i * SNAP.SOUND;
+    let v = views.sounds[i];
+    if (!s[o]) { if (v) { v.g.remove(); views.sounds[i] = null; } continue; }
+    const kind = s[o + 1];
+    if (!v || v.kind !== kind) { if (v) v.g.remove(); v = views.sounds[i] = { g: svgGroup('items', soundItemSvg(kind)), kind }; }
+    v.g.setAttribute('transform', `translate(${fx(s[o + 2]).toFixed(1)},${fx(s[o + 3]).toFixed(1)}) rotate(${(s[o + 4] / SPS * 200 % 360).toFixed(0)})`);
+  }
+
+  // flowers and wild strawberries
+  for (let i = 0; i < SNAP.MAX_PICKUPS; i++) {
+    const o = SNAP.OFF_PICKUPS + i * SNAP.PICKUP;
+    let v = views.pickups[i];
+    if (!s[o]) { if (v) { v.g.remove(); views.pickups[i] = null; } continue; }
+    const kind = s[o + 1], flower = s[o + 2], key = kind * 10 + flower;
+    if (!v || v.key !== key) {
+      if (v) v.g.remove();
+      v = views.pickups[i] = { g: svgGroup('berries', kind === 1 ? BERRY_SVG : `<g transform="scale(1.5)">${flowerArt(FLOWERS[flower][0])}</g>`), key, kind, t: Math.random() * 6 };
+    }
+    const x = fx(s[o + 3]), y = fx(s[o + 4]);
+    v.g.setAttribute('transform', kind === 1 ? `translate(${x},${y - 2})` : `translate(${x},${y}) rotate(${(Math.sin(v.t * 2) * 6).toFixed(1)})`);
+  }
+}
+
+// ---------- allmoge GUI from the core state ----------
+function setHearts(i, hp) {
+  for (let k = 0; k < 3; k++) { const el = $(`h${i}_${k}`); if (el) el.querySelector('.full').setAttribute('opacity', k < hp ? 1 : 0); }
+}
+function updateGui(s) {
+  $('gui').style.display = demo === 'play' ? '' : 'none';
+  if (demo !== 'play' || !s) return;
+  setHearts(0, lasse.hp); setHearts(1, majken.hp);
+  const got = s[SNAP.H.FLOWERS];
+  FLOWERS.forEach((_, i) => $('fl' + i).setAttribute('opacity', (got >> i) & 1 ? 1 : 0.22));
+  $('gSounds').textContent = '× ' + s[SNAP.H.SOUNDS];
+  const night = s[SNAP.H.NIGHT] / NIGHT_FULL * 100;
+  $('gHand').setAttribute('transform', `rotate(${(-90 + night / 100 * 180).toFixed(1)})`);
+  $('gNight').textContent = str(s[SNAP.H.NIGHT_LABEL]);
+  let keyOut = false;
+  for (let i = 0; i < SNAP.MAX_PROJ; i++) { const o = SNAP.OFF_PROJ + i * SNAP.PROJ; if (s[o] && s[o + 1] === PROJ.KEY) keyOut = true; }
+  $('gKey').setAttribute('opacity', keyOut ? 0.3 : 1);
+  $('gSling').setAttribute('opacity', (majken.cool || 0) > 0.3 ? 0.4 : 1);
+  $('hudM').textContent = str(s[SNAP.H.HUD_MESSAGE]);
+  $('dbg').textContent = `steg ${s[SNAP.H.TICK]}  frö ${seed}  hash ${(s[SNAP.H.HASH] >>> 0).toString(16).padStart(8, '0')}`;
+}
+
+// ---------- loop: fixed 20 ms steps in the core, drawing at the screen's rate ----------
+let last = performance.now();
+function frame(now) {
+  const real = Math.min(250, now - last); last = now;
+  const dt = Math.min(0.033, real / 1000);
+  const playing = demo === 'play' && $('start').style.display === 'none';
+  let s = null;
+  if (demo === 'play') {
+    if (playing) {
+      accumulator += real;
+      let steps = 0;
+      while (accumulator >= STEP_MS && steps < 5) {
+        core._msnt_step(playerInput(lasse.ctrl), playerInput(majken.ctrl));
+        for (const k in tapped) delete tapped[k];
+        s = snapshot();
+        takeEvents(s);
+        accumulator -= STEP_MS; steps++;
+      }
+      if (steps === 5) accumulator = 0;
+    }
+    if (!s) s = snapshot();
+    syncFromCore(s);
+    if (dawnT > 0 && (dawnT -= dt) <= 0) reset();
+    for (const v of views.pickups) if (v) v.t += dt;
+  } else {
+    for (const c of chars) demoMove(c, dt);
+    camX = 0;
+  }
+  updateGui(s);
+  for (const c of chars) pose(c, dt);
+  for (const m of msgs) { m.life -= dt; m.t.setAttribute('x', m.x); m.t.setAttribute('y', (m.y - (1.6 - m.life) * 30).toFixed(1)); m.t.setAttribute('opacity', Math.max(0, m.life / 1.6).toFixed(2)); if (m.life <= 0) m.t.remove(); }
+  msgs = msgs.filter(m => m.life > 0);
+  shake = Math.max(0, shake - dt * 30);
+  const sh = shake > 0 ? (Math.random() - 0.5) * shake : 0;
+  $('world').setAttribute('transform', `translate(${(-camX + sh).toFixed(1)},${(sh * 0.6).toFixed(1)})`);
+  $('far').setAttribute('transform', `translate(${(-camX * 0.3).toFixed(1)},0)`);
+  $('near').setAttribute('transform', `translate(${(-camX * 0.6).toFixed(1)},0)`);
+  $('fg').setAttribute('transform', `translate(${(-camX * 1.25).toFixed(1)},0)`);
+  const scroll = demo === 'play' || demo === 'jump' ? camX : (now / 1000) * (demo === 'run' ? 200 : 95);
+  [0.08, 0.16, 0.28, 0.42, 0.6].forEach((f, i) => $('bg' + i).setAttribute('transform', `translate(${(-((scroll * f) % 1800)).toFixed(1)},0)`));
+  $('mist').setAttribute('transform', `translate(${(-(now / 60) % 600).toFixed(1)},0)`);
+  if (demo !== 'play' && demo !== 'jump') {
+    const off = (now / 1000) * (demo === 'run' ? 200 : 95);
+    $('ground').setAttribute('transform', `translate(${(-(off % 400)).toFixed(1)},0)`);
+    $('platforms').setAttribute('transform', `translate(${(-(off % 400)).toFixed(1)},0)`);
+    $('far').setAttribute('transform', `translate(${(-(off * 0.3 % 300)).toFixed(1)},0)`);
+    $('near').setAttribute('transform', `translate(${(-(off * 0.6 % 480)).toFixed(1)},0)`);
+    $('fg').setAttribute('transform', `translate(${(-(off * 1.25 % 1400)).toFixed(1)},0)`);
+  } else {
+    $('ground').removeAttribute('transform'); $('platforms').removeAttribute('transform');
+  }
+  requestAnimationFrame(frame);
+}
+
+// ---------- backgrounds: the prototype's six pre-rendered sets, as files ----------
+const BG_INFO = {
+  skymning: { tint: null, op: 0 }, midnattsljus: { tint: '#5a3e8a', op: 0.22 }, gryning: { tint: '#c86a3a', op: 0.14 },
+  manskensnatt: { tint: '#0e1e44', op: 0.4 }, bauerdimma: { tint: '#7a7a70', op: 0.16 }, bjorkhage: { tint: null, op: 0 }
+};
+function setBg(k) {
+  const b = BG_INFO[k];
+  $('skyimg').setAttribute('href', `bg/${k}/sky.png`);
+  for (let i = 0; i < 5; i++) document.querySelectorAll('.bgl' + i).forEach(im => im.setAttribute('href', `bg/${k}/l${i}.png`));
+  const t = $('tint'); if (b.tint) { t.setAttribute('fill', b.tint); t.setAttribute('opacity', b.op); } else t.setAttribute('fill', 'none');
+  document.querySelectorAll('[data-bg]').forEach(x => x.classList.toggle('on', x.dataset.bg === k));
+  $('hud').setAttribute('fill', k === 'manskensnatt' ? '#f4eedf' : '#2a2420');
+}
+document.querySelectorAll('[data-bg]').forEach(b => b.onclick = () => { setBg(b.dataset.bg); stage.focus(); });
+
+// ---------- start: load the core, take the level from it, then run ----------
+createMsnt().then(m => {
+  core = m;
+  checkLayout();
+  core._msnt_init(1);
+  const s = snapshot();
+  LEVEL = s[SNAP.H.LENGTH];
+  platforms.length = 0;
+  for (let i = 0; i < s[SNAP.H.PLATFORMS]; i++) {
+    const o = SNAP.OFF_PLATFORMS + i * SNAP.PLATFORM;
+    platforms.push({ x: s[o], y: s[o + 1], w: s[o + 2] });
+  }
+  setBg('manskensnatt');
+  buildGui(); buildLevel(); reset();
+  $('start').innerHTML = $('start').dataset.ready;
+  requestAnimationFrame(frame);
+}).catch(err => { $('start').textContent = 'Kunde inte starta spelet: ' + err.message; console.error(err); });
+})();
+</script>
+</body>
+</html>

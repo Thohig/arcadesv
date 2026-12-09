@@ -32,11 +32,16 @@ jobs:
         run: |
           emcmake cmake -S . -B build-web -DMSNT_TESTS=OFF -DCMAKE_BUILD_TYPE=Release
           cmake --build build-web
-          mkdir -p public
-          cp build-web/platform/sdl/index.html build-web/platform/sdl/index.js build-web/platform/sdl/index.wasm public/
+      - name: The WebAssembly core computes exactly what the native core computes
+        run: |
+          cmake -S . -B build -DMSNT_SDL=OFF -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --target core_selftest
+          ./build/core_selftest | tee native.txt
+          node tools/web_selftest.mjs build-web/site/core.js | tee wasm.txt
+          diff native.txt wasm.txt
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: public
+          path: build-web/site
 
   deploy:
     # Only from main, and only when the tests pass.

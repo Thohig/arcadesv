@@ -48,9 +48,15 @@ if(MSNT_TESTS AND NOT EMSCRIPTEN)
     add_executable(core_tests tests/test_main.c tests/test_core.c tests/test_rules.c)
     target_link_libraries(core_tests msnt_core msnt_levels)
     add_test(NAME core_tests COMMAND core_tests)
+    add_executable(core_selftest tests/selftest.c)
+    target_link_libraries(core_selftest msnt_core msnt_levels)
 endif()
 
-# ---- SDL2 shell: desktop development build, and the web build through Emscripten ----
-if(MSNT_SDL)
+# ---- shells ----
+if(EMSCRIPTEN)
+    # The web version: the core as WebAssembly, drawn in the prototype's style.
+    add_subdirectory(platform/web)
+elseif(MSNT_SDL)
+    # Desktop development build: draws the 8-bit frame the Mac version will show.
     add_subdirectory(platform/sdl)
 endif()
