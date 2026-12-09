@@ -126,10 +126,10 @@ Varje steg avslutas med något som går att köra. Jag visar resultatet innan n�
 | 3 | `actors.c` och `game.c`: attacker, väsen, Mosslurven, liv, blommor, natt och ljud | Test: bumerangen vänder och kommer tillbaka, högst en nyckel och tre kottar, fickuret fryser och natten +8. Mosslurven kan inte fångas med skriptad indata (10 000 slumpade körningar och spelaren som springer rakt fram) |
 | 4 | `level.c` och `build_level.py` med Tjärnen 3-1 i Tiled | Test: banan laddas och ger samma stockar som prototypen. Determinism: två körningar med 5 minuter inspelad indata ger samma hash |
 | 5 | SDL-skal med platshållargrafik (rektanglar), byggt både lokalt och med Emscripten. Actions kör testerna och publicerar webbversionen på Pages vid varje push till `main` | Två spelare kan spela hela banan på Mac-datorn **och på thohig.github.io/arcadesv**. Härifrån testas mekaniken på Pages. |
-| 6 | Bildflöde: extract, pose, rasterisering, palett och maskar | Figurer, väsen och gränssnitt syns med 256-färgspaletten, lokalt och på Pages |
-| 7 | Bakgrund och gränssnitt | Tjärnen 3-1 ser ut och känns som prototypen på Pages. **Avstämning med dig.** |
+| 6 | ~~Bildflöde: extract, pose, rasterisering, palett och maskar~~ (klart 2026-12-09: prototypen ritas i en webbläsare av `tools/capture_art.py`, `tools/build_assets.py` gör palett och RLE) | Figurer, väsen och gränssnitt syns med 256-färgspaletten, lokalt och på Pages |
+| 7 | ~~Bakgrund och gränssnitt~~ (klart 2026-12-09, alla fem lagren) | Tjärnen 3-1 ser ut och känns som prototypen på Pages. **Avstämning med dig.** |
 | 8 | Webbens finputs: ljud via Web Audio, skalning av canvas, fokus och tangentbord i webbläsaren, laddtid | Webbversionen är lika bra som Mac-versionen |
-| 9 | ~~Retro68-installation och Mac-skal: GWorld, blitter, GetKeys, palett och `snd `~~ (byggt 2026-12-09, ännu inte provkört) | Startar i SheepShaver, Lasse går, springer och hoppar. Bildfrekvensen mäts |
+| 9 | ~~Retro68-installation och Mac-skal: GWorld, blitter, GetKeys, palett och `snd `~~ (klart 2026-12-09, startar i Infinite Mac med prototypens grafik) | Startar i SheepShaver, Lasse går, springer och hoppar. Bildfrekvensen mäts |
 | 10 | Prestandaarbete på Mac och README | 25 fps, eller ett dokument över vad som saknas |
 
 Steg 9 (Retro68) kan installeras i bakgrunden redan under steg 1–4, eftersom bygget tar ungefär en timme.
