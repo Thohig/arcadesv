@@ -23,6 +23,7 @@ add_library(msnt_core STATIC
     core/physics.c
     core/actors.c
     core/game.c
+    core/bot.c
     core/level.c
     core/strings.c
     core/strings_sv.c)
@@ -53,6 +54,8 @@ if(MSNT_TESTS AND NOT EMSCRIPTEN)
     add_executable(core_tests tests/test_main.c tests/test_core.c tests/test_rules.c tests/test_campaign.c)
     target_link_libraries(core_tests msnt_core msnt_levels)
     add_test(NAME core_tests COMMAND core_tests)
+    add_executable(msnt_playtest tools/playtest.c)
+    target_link_libraries(msnt_playtest msnt_core msnt_levels)
     add_executable(core_selftest tests/selftest.c)
     target_link_libraries(core_selftest msnt_core msnt_levels)
 endif()

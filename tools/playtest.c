@@ -1,0 +1,204 @@
+/*
+ * Playtest: two computer players (core/bot.c) play every level with many seeds and with
+ * several kinds of player, and the program writes a report in Markdown.
+ *
+ *   msnt_playtest [seeds] [report.md]     (default 100 seeds, report on stdout)
+ *
+ * It ends with exit status 1 if a level cannot be cleared often enough by the experienced
+ * players, so CI notices when a change makes a level impossible or much harder.
+ * Every run is deterministic: level, persona and seed give the same game every time, and the
+ * report names the seeds of the runs that went wrong so they can be looked at.
+ */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "game.h"
+#include "campaign.h"
+#include "bot.h"
+
+#define BUCKET 250 /* px per column in the map of lost horses */
+#define MAX_BUCKETS 64
+#define MIN_CLEAR_PCT 80 /* experienced players must clear a level this often */
+#define STUCK_STEPS (5 * STEPS_PER_SECOND)
+#define MAX_BAD 8
+
+enum { OUT_CLEAR, OUT_LOST, OUT_DAWN, OUT_COUNT };
+static const char *const OUTCOME[OUT_COUNT] = { "klarad", "game over", "gryning" };
+
+typedef struct {
+    int runs, outcome[OUT_COUNT];
+    long clear_steps, night_steps;
+    int horses_lost, rests, almost, sounds, flowers, berries, stuck;
+    int hurt_at[MAX_BUCKETS];
+    double closest;
+    uint32_t bad_seeds[MAX_BAD];
+    int bad_count;
+} stats_t;
+
+static game_state S;
+static int trace; /* PLAYTEST_TRACE=1: print every lost horse with what was around */
+
+static void trace_hurt(const bot_persona *ps, uint32_t seed, int step, int k, input_t in)
+{
+    const player_t *p = &S.players[k];
+    int i, best = -1;
+    fx bd = FX(30000);
+    for (i = 0; i < MAX_CREATURES; i++) {
+        const creature_t *e = &S.creatures[i];
+        fx d = e->x - p->b.x;
+        if (d < 0) d = -d;
+        if (e->active && d < bd) { bd = d; best = i; }
+    }
+    printf("%s seed %u step %d %s x %d y %d vy %d ground %d cool %d in %02x", ps->name, (unsigned)seed, step,
+           k ? "Majken" : "Lasse", FX_INT(p->b.x), FX_INT(p->b.y), FX_INT(p->b.vy * STEPS_PER_SECOND), p->b.ground,
+           p->cool, in);
+    if (best >= 0) {
+        const creature_t *e = &S.creatures[best];
+        printf("  creature %d type %d x %d y %d stun %d", best, e->type, FX_INT(e->x), FX_INT(e->y), e->stun);
+    }
+    printf("\n");
+}
+
+static void run(const level_t *lv, const bot_persona *ps, uint32_t seed, stats_t *st)
+{
+    bot_t bot[NUM_PLAYERS];
+    int k, step, outcome = OUT_DAWN, prev_horses[NUM_PLAYERS], since_progress = 0, stuck_counted = 0;
+    fx best = 0;
+    game_init(&S, lv, seed);
+    for (k = 0; k < NUM_PLAYERS; k++) {
+        bot_init(&bot[k], ps, k, seed);
+        prev_horses[k] = S.players[k].horses;
+    }
+    for (step = 0; step < NIGHT_FULL + STEPS_PER_SECOND; step++) {
+        input_t in[NUM_PLAYERS];
+        int i, prev_berries = 0, berries = 0;
+        for (i = 0; i < MAX_PICKUPS; i++)
+            if (S.pickups[i].active && S.pickups[i].kind == PICKUP_BERRY) prev_berries++;
+        for (k = 0; k < NUM_PLAYERS; k++) in[k] = bot_input(&bot[k], &S);
+        game_step(&S, in);
+        for (i = 0; i < MAX_PICKUPS; i++)
+            if (S.pickups[i].active && S.pickups[i].kind == PICKUP_BERRY) berries++;
+        st->berries += prev_berries - berries;
+
+        for (i = 0; i < S.event_count; i++)
+            if (S.events[i].type == EV_TEXT && S.events[i].id == STR_ALMOST) st->almost++;
+        for (k = 0; k < NUM_PLAYERS; k++) {
+            const player_t *p = &S.players[k];
+            if (p->horses < prev_horses[k]) {
+                int b = FX_INT(p->b.x) / BUCKET;
+                if (trace) trace_hurt(ps, seed, step, k, in[k]);
+                st->horses_lost += prev_horses[k] - p->horses;
+                if (b >= 0 && b < MAX_BUCKETS) st->hurt_at[b] += prev_horses[k] - p->horses;
+                if (p->resting) st->rests++;
+            }
+            prev_horses[k] = p->horses;
+            if (!S.moss.ending && S.freeze <= 0) {
+                double d = (S.moss.b.x - p->b.x) / 65536.0;
+                if (d < 0) d = -d;
+                if (d < st->closest) st->closest = d;
+            }
+        }
+        {
+            fx lead = fx_max(S.players[0].b.x, S.players[1].b.x);
+            if (lead > best + FX(20)) {
+                best = lead;
+                since_progress = 0;
+            } else if (++since_progress > STUCK_STEPS && !S.moss.ending && !stuck_counted) {
+                st->stuck++;
+                stuck_counted = 1;
+            }
+        }
+        if (S.cleared) { outcome = OUT_CLEAR; break; }
+        if (S.lost) { outcome = OUT_LOST; break; }
+        if (S.dawn) { outcome = OUT_DAWN; break; }
+    }
+    st->runs++;
+    st->outcome[outcome]++;
+    st->night_steps += S.night;
+    if (outcome == OUT_CLEAR) st->clear_steps += step;
+    else if (st->bad_count < MAX_BAD) st->bad_seeds[st->bad_count++] = seed;
+    st->sounds += S.sounds_found;
+    for (k = 0; k < FLOWER_KINDS; k++)
+        if (S.flowers & (1 << k)) st->flowers++;
+}
+
+static int pct(int a, int b) { return b ? (a * 100 + b / 2) / b : 0; }
+
+static void report(FILE *f, const char *level_name, const level_t *lv, const bot_persona *ps, const stats_t *st)
+{
+    int i, buckets = lv->length / BUCKET + 1, top = 0;
+    fprintf(f, "### %s, %s\n\n", level_name, ps->name);
+    fprintf(f, "| | |\n| --- | --- |\n");
+    fprintf(f, "| Körningar | %d |\n", st->runs);
+    for (i = 0; i < OUT_COUNT; i++)
+        fprintf(f, "| %s | %d (%d %%) |\n", OUTCOME[i], st->outcome[i], pct(st->outcome[i], st->runs));
+    if (st->outcome[OUT_CLEAR])
+        fprintf(f, "| Tid till nära-fångsten | %.1f s |\n",
+                st->clear_steps / (double)st->outcome[OUT_CLEAR] / STEPS_PER_SECOND);
+    fprintf(f, "| Natten som gick åt | %.1f %% |\n", st->night_steps * 100.0 / st->runs / NIGHT_FULL);
+    fprintf(f, "| Förlorade dalahästar per körning | %.2f |\n", st->horses_lost / (double)st->runs);
+    fprintf(f, "| Hämtade andan per körning | %.2f |\n", st->rests / (double)st->runs);
+    fprintf(f, "| \"Nästan!\" per körning | %.2f |\n", st->almost / (double)st->runs);
+    fprintf(f, "| Stulna ljud per körning | %.2f |\n", st->sounds / (double)st->runs);
+    fprintf(f, "| Blommor per körning | %.2f av 7 |\n", st->flowers / (double)st->runs);
+    fprintf(f, "| Smultron per körning | %.2f |\n", st->berries / (double)st->runs);
+    fprintf(f, "| Fastnade (5 s utan framsteg) | %d körningar |\n", st->stuck);
+    fprintf(f, "| Närmast Mosslurven | %.0f px |\n", st->closest);
+    if (st->bad_count) {
+        fprintf(f, "| Frön som inte klarade banan | ");
+        for (i = 0; i < st->bad_count; i++) fprintf(f, "%s%u", i ? ", " : "", (unsigned)st->bad_seeds[i]);
+        fprintf(f, " |\n");
+    }
+    fprintf(f, "\nFörlorade dalahästar längs banan (%d px per stapel):\n\n```\n", BUCKET);
+    for (i = 0; i < buckets && i < MAX_BUCKETS; i++)
+        if (st->hurt_at[i] > top) top = st->hurt_at[i];
+    for (i = 0; i < buckets && i < MAX_BUCKETS; i++) {
+        int n = top ? (st->hurt_at[i] * 40 + top - 1) / top : 0, j;
+        fprintf(f, "%5d ", i * BUCKET);
+        for (j = 0; j < n; j++) fputc('#', f);
+        fprintf(f, " %d\n", st->hurt_at[i]);
+    }
+    fprintf(f, "```\n\n");
+}
+
+int main(int argc, char **argv)
+{
+    static const bot_persona *const PERSONAS[] = { &BOT_EXPERIENCED, &BOT_GREEDY, &BOT_BEGINNER, &BOT_CHILD };
+    int seeds = argc > 1 ? atoi(argv[1]) : 100, l, p, failed = 0;
+    FILE *f = argc > 2 ? fopen(argv[2], "w") : stdout;
+    trace = getenv("PLAYTEST_TRACE") != NULL;
+    if (!f || seeds <= 0) {
+        fprintf(stderr, "usage: msnt_playtest [seeds] [report.md]\n");
+        return 2;
+    }
+    fprintf(f, "# Provspelning\n\n");
+    fprintf(f, "Två datorspelare (core/bot.c) spelar varje bana med %d frön. Spelartyperna är \"van\" (reagerar på 80 ms, "
+               "missar sällan ett väsen, anfaller), \"girig\" (plockar allt) och \"nybörjare\" (reagerar på 240 ms, missar "
+               "vart femte väsen och stannar ibland) och \"barn\" (som nybörjaren, men missar vart fjärde väsen och anfaller "
+               "aldrig, utan hoppar bara). Varje körning slutar med nära-fångsten, game over "
+               "eller gryningen.\n\n", seeds);
+    for (l = 0; l < LEVEL_COUNT; l++) {
+        level_t lv;
+        char name[32];
+        if (level_load(&lv, LEVELS[l].data, *LEVELS[l].size) != 0) {
+            fprintf(stderr, "level %d does not load\n", l);
+            return 2;
+        }
+        snprintf(name, sizeof name, "Bana %d (region %d)", l + 1, (int)LEVELS[l].region);
+        for (p = 0; p < (int)(sizeof PERSONAS / sizeof PERSONAS[0]); p++) {
+            stats_t st;
+            uint32_t seed;
+            memset(&st, 0, sizeof st);
+            st.closest = 1e9;
+            for (seed = 1; seed <= (uint32_t)seeds; seed++) run(&lv, PERSONAS[p], seed, &st);
+            report(f, name, &lv, PERSONAS[p], &st);
+            fprintf(stderr, "%s, %s: %d %% klarade\n", name, PERSONAS[p]->name, pct(st.outcome[OUT_CLEAR], st.runs));
+            if (PERSONAS[p] == &BOT_EXPERIENCED && pct(st.outcome[OUT_CLEAR], st.runs) < MIN_CLEAR_PCT) {
+                fprintf(stderr, "  under %d %%: banan är för svår eller går inte att klara\n", MIN_CLEAR_PCT);
+                failed = 1;
+            }
+        }
+    }
+    if (f != stdout) fclose(f);
+    return failed;
+}

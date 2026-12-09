@@ -1,0 +1,50 @@
+/*
+ * A computer player: reads the game state and presses keys, exactly like a person at the
+ * keyboard. It is used by the playtest program (tools/playtest.c) and later as a companion
+ * for one player.
+ *
+ * It only produces input, so it changes nothing in the rules, and in a network game only its
+ * key presses travel, like a person's. It is deterministic: the same state, persona and
+ * seed give the same keys, so a playtest run can be replayed exactly.
+ */
+#ifndef MSNT_BOT_H
+#define MSNT_BOT_H
+
+#include "game.h"
+
+typedef struct {
+    const char *name;
+    int32_t reaction; /* steps between seeing something and pressing a key (1..BOT_MAX_DELAY) */
+    int32_t miss_pct; /* chance in percent to overlook a danger when it first appears */
+    int32_t greed; /* 0: ignore pickups, 1: take berries when hurt, 2: take every flower and berry */
+    int32_t attack; /* 1: attacks creatures in front, 0: only jumps over them */
+    int32_t dawdle_pct; /* chance in percent per second to stop and look around for a moment */
+} bot_persona;
+
+extern const bot_persona BOT_EXPERIENCED; /* "van" */
+extern const bot_persona BOT_BEGINNER; /* "nybörjare" */
+extern const bot_persona BOT_GREEDY; /* "girig" */
+extern const bot_persona BOT_CHILD; /* "barn": slow, often surprised, never attacks, only jumps */
+
+#define BOT_MAX_DELAY 16
+
+typedef struct {
+    const bot_persona *persona;
+    int32_t idx; /* which player it controls */
+    rng_t rng;
+    input_t queue[BOT_MAX_DELAY]; /* decisions waiting out the reaction time */
+    int32_t head;
+    int32_t ignore_x; /* a creature at this x was overlooked */
+    int32_t last_danger; /* creature index seen last step, or -1 */
+    int32_t stuck; /* steps without moving forward */
+    fx best_x;
+    int32_t dawdle; /* steps left standing still */
+    int32_t jump_hold; /* steps left holding jump */
+    int32_t target, target_t; /* the pickup it is going for, and for how long */
+    uint32_t skip[(MAX_PICKUPS + 31) / 32]; /* pickups it gave up on */
+} bot_t;
+
+void bot_init(bot_t *b, const bot_persona *persona, int idx, uint32_t seed);
+input_t bot_input(bot_t *b, const game_state *s);
+
+#endif

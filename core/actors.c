@@ -483,9 +483,11 @@ void moss_step(game_state *s)
         moss_ending(s);
         return;
     }
-    if (m->b.x >= FX(s->catch_x) && !m->slip && m->b.ground) {
+    /* also in the middle of a leap: past the catch point he must not get away for good
+       (found by the playtest bot, tools/playtest.c) */
+    if (m->b.x >= FX(s->catch_x)) {
         m->ending = 1;
-        m->b.x = fx_min(m->b.x, FX(s->catch_x + 40));
+        m->slip = 0;
         moss_ending(s);
         return;
     }

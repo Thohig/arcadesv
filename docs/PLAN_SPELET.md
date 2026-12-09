@@ -89,6 +89,7 @@ Målet är att Tjärnen 3-1 blir en riktig bana i ett riktigt spel.
 - Bubblan: en figur som varit utanför bild i två sekunder svävar tillbaka till den andra.
 - Sparat: en checkpoint vid varje sagoboksida före en bana (32 byte från `progress_pack`). Den ligger i Preferences-mappen på Mac, i `localStorage` på webben och i SDL:s preferensmapp. Titeln erbjuder "Fortsätt jakten" (Enter).
 - Banformatet har en ny sektion `GOAL` med banans sort och `catch_x`. Vatten, rörliga plattformar, springor, stenar och utlösare kommer med fas B, när banorna som behöver dem byggs.
+- Provspelning: två datorspelare (`core/bot.c`) spelar varje bana i CI. Se [PROVSPELNING.md](PROVSPELNING.md), som också tar upp de designfrågor provspelningen har väckt.
 - Frågorna 10–12 är besvarade 2026-12-10, se PLAN.md: Mosslurven tröttnar efter varje skutt, nyckeln och kottarna träffar väsen på marken, ett väsen tar en dalahäst och nyckeln har ingen gräns för antal kast.
 
 ### Fas B: Tjärnen färdig (den vertikala skivan)

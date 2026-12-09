@@ -79,4 +79,6 @@ Webben och Mac OS 7 kör samma C-kärna, så samma frö och samma knapptryckning
 | Ner | S i luften: magplask | ↓ i spring: glidtackling |
 | Special | S + E: fickuret | ↓ + Enter: maskrosblås |
 
+Två datorspelare kan provspela banorna: `./build/msnt_playtest 200 rapport.md`. Se [docs/PROVSPELNING.md](docs/PROVSPELNING.md).
+
 Mellanslag startar en ny jakt och Enter fortsätter en sparad. På sagoboksidorna vänder hopp eller attack bladet. Esc pausar, R börjar om banan och F1 visar felsökningsinformation. F2 växlar detaljnivå på Mac och i SDL-versionen. På webben slår M av och på ljudet, och F (eller dubbelklick) ger helskärm. Spelet pausar av sig självt när fönstret tappar fokus. Ljudeffekterna är desamma som på Mac. De räknas fram av `platform/common/sfx.c` i WebAssembly och spelas med Web Audio.

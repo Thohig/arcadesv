@@ -47,6 +47,22 @@ static void test_near_capture(void)
     for (i = 0; i < MAX_SOUND_ITEMS; i++) CHECK(!S.sound_items[i].active);
 }
 
+/* "Nästan!" right before the catch point: the leap must not carry him past it for good. */
+static void test_near_capture_after_a_leap(void)
+{
+    int i;
+    flat_level(&LV);
+    game_init(&S, &LV, 3);
+    S.moss.b.x = FX(S.catch_x - 40);
+    S.players[1].b.x = FX(S.catch_x - 90); /* inside his near zone: he leaps away */
+    S.players[0].b.x = FX(S.catch_x - 300);
+    step_n(&S, 0, 0, 2 * STEPS_PER_SECOND);
+    CHECK(S.moss.ending == 1); /* waiting at the catch point, in sight */
+    CHECK(!S.moss.escaped);
+    for (i = 0; i < 20 * STEPS_PER_SECOND && !S.cleared; i++) step_n(&S, IN_RIGHT, IN_RIGHT, 1);
+    CHECK(S.cleared);
+}
+
 static void test_bubble(void)
 {
     int i, bubbled = 0;
@@ -195,6 +211,7 @@ static void test_campaign_deterministic(void)
 const test_case CAMPAIGN_TESTS[] = {
     { "a level's goal section and catch point", test_level_goal },
     { "the near-capture ends the level", test_near_capture },
+    { "the near-capture also comes after a leap past the catch point", test_near_capture_after_a_leap },
     { "a player left outside floats back in a bubble", test_bubble },
     { "pages, level and the end page", test_campaign_flow },
     { "dawn sends the players back to the region's start", test_campaign_dawn },

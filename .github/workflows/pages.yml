@@ -22,10 +22,23 @@ jobs:
         run: ctest --test-dir build --output-on-failure
       - name: Self-test hashes
         run: ./build/core_selftest | tee native.txt
+      # Two computer players play every level (tools/playtest.c). Fails if the experienced
+      # players clear a level less than 80 % of the time. The report is on the run's summary page.
+      - name: Playtest
+        run: |
+          ./build/msnt_playtest 200 playtest.md
+          cat playtest.md >> "$GITHUB_STEP_SUMMARY"
+          ./build/msnt_playtest 20 playtest-20.md
       - uses: actions/upload-artifact@v4
         with:
           name: native-selftest
-          path: native.txt
+          path: |
+            native.txt
+            playtest-20.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: playtest-report
+          path: playtest.md
 
   powerpc:
     # The Mac version runs on big-endian PowerPC. Build the core for 32-bit PowerPC Linux and
@@ -50,6 +63,9 @@ jobs:
           qemu-ppc ./build-ppc/core_tests > ppc-tests.txt || { cat ppc-tests.txt; exit 1; }; tail -1 ppc-tests.txt
           qemu-ppc ./build-ppc/core_selftest | tee ppc.txt
           diff native.txt ppc.txt
+          # the bots must play exactly the same games on PowerPC
+          qemu-ppc ./build-ppc/msnt_playtest 20 ppc-playtest.md
+          diff playtest-20.md ppc-playtest.md
 
   mac:
     # Mac OS 7.5+ on PowerPC, built with Retro68's container image.

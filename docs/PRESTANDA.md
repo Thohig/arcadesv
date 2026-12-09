@@ -28,7 +28,7 @@ Siffrorna gäller **Före** steg 10 och efter.
 ./build/platform/sdl/msnt_bench 3000 low
 ```
 
-Programmet jämför också varje bildruta med en fullständig omritning och slutar med en kontrollsumma över alla bildrutor. Kontrollsummorna är `7abfc4f9` för full detalj och `512f3678` för låg (sedan fas A, då jakten och kasten ändrades). Ändras de, så har bilden ändrats.
+Programmet jämför också varje bildruta med en fullständig omritning och slutar med en kontrollsumma över alla bildrutor. Kontrollsummorna är `42230d8e` för full detalj och `52a50b98` för låg (sedan fas A, då jakten och kasten ändrades). Ändras de, så har bilden ändrats.
 
 ## Vad som har gjorts
 
