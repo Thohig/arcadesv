@@ -159,9 +159,10 @@ static void test_logs_carry_only_from_above(void)
 
 static void test_level_load(void)
 {
+    /* the prototype's logs, lowered so a jump reaches them (docs/PROVSPELNING.md) */
     static const int proto[10][3] = {
-        { 520, 300, 160 }, { 760, 240, 140 }, { 1120, 300, 200 }, { 1420, 250, 120 }, { 1620, 200, 160 },
-        { 2000, 290, 180 }, { 2300, 230, 140 }, { 2700, 300, 220 }, { 3050, 250, 160 }, { 3400, 290, 200 }
+        { 520, 320, 160 }, { 760, 318, 140 }, { 1120, 336, 200 }, { 1420, 320, 120 }, { 1620, 334, 160 },
+        { 2000, 338, 180 }, { 2300, 336, 140 }, { 2700, 322, 220 }, { 3050, 320, 160 }, { 3400, 322, 200 }
     };
     static const uint8_t bad[] = { 'N', 'O', 'P', 'E', 0, 1, 0, 0 };
     int i, flowers = 0, berries = 0, on_logs = 0;
@@ -170,8 +171,10 @@ static void test_level_load(void)
     CHECK(LV.ground_y == 380);
     CHECK(LV.spawn_x[0] == 140 && LV.spawn_x[1] == 80 && LV.spawn_x[2] == 420);
     CHECK(LV.platform_count == 10);
-    for (i = 0; i < 10 && i < LV.platform_count; i++)
+    for (i = 0; i < 10 && i < LV.platform_count; i++) {
         CHECK(LV.platforms[i].x == proto[i][0] && LV.platforms[i].y == proto[i][1] && LV.platforms[i].w == proto[i][2]);
+        CHECK(LV.ground_y - LV.platforms[i].y <= 62); /* Majken reaches every log, Lasse those 45 px up */
+    }
     for (i = 0; i < LV.pickup_count; i++) {
         if (LV.pickups[i].kind == PICKUP_FLOWER) flowers++;
         else berries++;
@@ -240,7 +243,7 @@ const test_case CORE_TESTS[] = {
     { "walking becomes running after 0.55 s", test_walk_becomes_run },
     { "walk and run speeds", test_walk_speeds },
     { "logs carry only from above", test_logs_carry_only_from_above },
-    { "Tjarnen 3-1 loads like the prototype", test_level_load },
+    { "Tjarnen 3-1 loads, with logs a jump reaches", test_level_load },
     { "same input gives the same state", test_determinism },
     { 0, 0 }
 };

@@ -28,7 +28,7 @@ static const char *const OUTCOME[OUT_COUNT] = { "klarad", "game over", "gryning"
 typedef struct {
     int runs, outcome[OUT_COUNT];
     long clear_steps, night_steps;
-    int horses_lost, rests, almost, sounds, flowers, berries, stuck;
+    int horses_lost, rests, almost, sounds, flowers, bouquets, berries, stuck;
     int hurt_at[MAX_BUCKETS];
     double closest;
     uint32_t bad_seeds[MAX_BAD];
@@ -62,6 +62,7 @@ static void trace_hurt(const bot_persona *ps, uint32_t seed, int step, int k, in
 static void run(const level_t *lv, const bot_persona *ps, uint32_t seed, stats_t *st)
 {
     bot_t bot[NUM_PLAYERS];
+    int kinds = 0, bouquet = 0;
     int k, step, outcome = OUT_DAWN, prev_horses[NUM_PLAYERS], since_progress = 0, stuck_counted = 0;
     fx best = 0;
     game_init(&S, lv, seed);
@@ -80,8 +81,13 @@ static void run(const level_t *lv, const bot_persona *ps, uint32_t seed, stats_t
             if (S.pickups[i].active && S.pickups[i].kind == PICKUP_BERRY) berries++;
         st->berries += prev_berries - berries;
 
-        for (i = 0; i < S.event_count; i++)
-            if (S.events[i].type == EV_TEXT && S.events[i].id == STR_ALMOST) st->almost++;
+        for (i = 0; i < S.event_count; i++) {
+            const game_event *e = &S.events[i];
+            if (e->type != EV_TEXT) continue;
+            if (e->id == STR_ALMOST) st->almost++;
+            if (e->id >= STR_FLOWER_0 && e->id <= STR_FLOWER_6) kinds |= 1 << (e->id - STR_FLOWER_0);
+            if (e->id == STR_ALL_FLOWERS) bouquet = 1;
+        }
         for (k = 0; k < NUM_PLAYERS; k++) {
             const player_t *p = &S.players[k];
             if (p->horses < prev_horses[k]) {
@@ -118,8 +124,9 @@ static void run(const level_t *lv, const bot_persona *ps, uint32_t seed, stats_t
     if (outcome == OUT_CLEAR) st->clear_steps += step;
     else if (st->bad_count < MAX_BAD) st->bad_seeds[st->bad_count++] = seed;
     st->sounds += S.sounds_found;
+    st->bouquets += bouquet;
     for (k = 0; k < FLOWER_KINDS; k++)
-        if (S.flowers & (1 << k)) st->flowers++;
+        if (kinds & (1 << k)) st->flowers++;
 }
 
 static int pct(int a, int b) { return b ? (a * 100 + b / 2) / b : 0; }
@@ -140,7 +147,8 @@ static void report(FILE *f, const char *level_name, const level_t *lv, const bot
     fprintf(f, "| Hämtade andan per körning | %.2f |\n", st->rests / (double)st->runs);
     fprintf(f, "| \"Nästan!\" per körning | %.2f |\n", st->almost / (double)st->runs);
     fprintf(f, "| Stulna ljud per körning | %.2f |\n", st->sounds / (double)st->runs);
-    fprintf(f, "| Blommor per körning | %.2f av 7 |\n", st->flowers / (double)st->runs);
+    fprintf(f, "| Sorters blommor per körning | %.2f av 7 |\n", st->flowers / (double)st->runs);
+    fprintf(f, "| Hel bukett (sju sorter) | %d %% av körningarna |\n", pct(st->bouquets, st->runs));
     fprintf(f, "| Smultron per körning | %.2f |\n", st->berries / (double)st->runs);
     fprintf(f, "| Fastnade (5 s utan framsteg) | %d körningar |\n", st->stuck);
     fprintf(f, "| Närmast Mosslurven | %.0f px |\n", st->closest);

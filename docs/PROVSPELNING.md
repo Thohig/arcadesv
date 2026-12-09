@@ -35,18 +35,24 @@ Testjobbet kör 200 frön per spelartyp och lägger rapporten på körningens sa
 
 **Fel som är rättat (2026-12-10):** om Mosslurven skuttade förbi fångstpunkten i ett "Nästan!" försvann han i dimman innan nära-fångsten. Han kunde då aldrig nås, och banan låste sig till gryningen. Det hände i ungefär en körning av 200. Nu börjar nära-fångsten även mitt i ett skutt, och ett test håller koll på det.
 
+**Stockarna är sänkta (2026-12-10).** Ett hopp når 55 px för Lasse och 70 px för Majken, men i prototypen låg stockarna 80–180 px över marken. Ingen kunde alltså nå smultronen, blommorna eller vittrorna på dem. Nu ligger de i två höjder:
+- stockar med en vittra ligger cirka 60 px upp. Vittran är då ovanför huvudet på den som går under, och Majken når upp;
+- stockar utan vittra ligger cirka 45 px upp, så att båda når dem.
+
+Den giriga datorspelaren plockar nu alla sju blommor i varje körning. Innan kom ingen åt mer än fyra. Den skjuter först ner vittran från stocken med ett hopp och ett kast.
+
 **Läget i Tjärnen 3-1 (200 frön per typ):**
 
 | | van | girig | nybörjare | barn |
 | --- | --- | --- | --- | --- |
-| Klarad | 100 % | 100 % | 100 % | 83 % |
-| Game over | 0 % | 0 % | 0 % | 17 % |
-| Tid till nära-fångsten | 23 s | 23 s | 27 s | 40 s |
-| Förlorade dalahästar | 0,06 | 0,17 | 0,75 | 14,1 |
-| "Nästan!" | 5,0 | 4,9 | 2,3 | 0,1 |
-| Blommor (av 7) | 4,9 | 4,8 | 4,8 | 1,7 |
+| Klarad | 100 % | 100 % | 100 % | 66 % |
+| Game over | 0 % | 0 % | 0 % | 35 % |
+| Tid till nära-fångsten | 23 s | 24 s | 27 s | 40 s |
+| Förlorade dalahästar | 0,4 | 0,4 | 1,1 | 13,8 |
+| "Nästan!" | 4,1 | 3,5 | 2,2 | 0,1 |
+| Sorters blommor (av 7) | 5,8 | 7,0 | 6,1 | 4,6 |
+| Hel bukett | 18 % | 100 % | 30 % | 1 % |
 
 **Frågor till designen:**
-- **Stockarna går inte att nå.** Ett hopp når 55 px för Lasse och 70 px för Majken. Den lägsta stocken ligger 80 px över marken, och de högsta 180 px. Smultronen, de tre blommorna och vittrorna på stockarna går alltså inte att komma åt. Prototypen har samma mått. Därför kan ingen plocka alla sju blommor i banan.
-- **Lasse kommer knappt över ett väsen.** Ett väsen träffar den som är mindre än cirka 52 px ovanför dess fötter, och Lasse hoppar 55 px. Den som bara hoppar (typen "barn") förlorar många hästar vid den första vittran, kring 600–700 px.
+- **Lasse kommer knappt över ett väsen.** Ett väsen träffar den som är mindre än cirka 52 px ovanför dess fötter, och Lasse hoppar 55 px. Den som bara hoppar och aldrig anfaller (typen "barn") förlorar många hästar på marken. När stockarna sänktes blev det svårare för den typen: game over gick från 17 % till 35 %, eftersom den nu också hoppar in i vittrorna på stockarna.
 - **Banan är kort för en natt.** De vana spelarna når nära-fångsten på 23 sekunder och använder 4 % av natten. Det är rimligt för en första bana, men natten blir ett hot först när banorna är många fler, eller längre.

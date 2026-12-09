@@ -32,6 +32,30 @@ static int in_the_way(const creature_t *e, fx y)
     return absx((y - FX(30)) - (e->y - FX(12))) < FX(34 + 10);
 }
 
+static int guarded(const game_state *s, const pickup_t *f)
+{
+    int i;
+    for (i = 0; i < MAX_CREATURES; i++) {
+        const creature_t *e = &s->creatures[i];
+        if (e->active && !e->gone && e->stun <= 0 && e->type != CREATURE_CROW && absx(e->x - f->x) < FX(90) &&
+            absx(e->y - f->y) < FX(20))
+            return 1;
+    }
+    return 0;
+}
+
+/* Is there a pickup next to this creature that a greedy player wants? */
+static int wanted_near(const game_state *s, const player_t *p, const creature_t *e)
+{
+    int i;
+    for (i = 0; i < MAX_PICKUPS; i++) {
+        const pickup_t *f = &s->pickups[i];
+        int want = f->kind == PICKUP_BERRY ? p->horses < MAX_HORSES : !(s->flowers & (1 << f->flower));
+        if (f->active && want && absx(e->x - f->x) < FX(90) && absx(e->y - f->y) < FX(20)) return 1;
+    }
+    return 0;
+}
+
 static int cones_out(const game_state *s, int idx)
 {
     int i, n = 0;
@@ -47,7 +71,7 @@ static input_t decide(bot_t *b, const game_state *s)
     const player_t *o = &s->players[1 - b->idx];
     const body_t *me = &p->b;
     input_t in = 0;
-    int i, danger = -1, move = 1;
+    int i, danger = -1, move = 1, no_jump = 0, guard = -1;
     fx near = FX(30000);
 
     if (p->resting || p->bubble || s->cleared) return 0;
@@ -69,6 +93,12 @@ static input_t decide(bot_t *b, const game_state *s)
         if (dx < FX(-20) || dx > FX(ATTACK_RANGE)) continue;
         /* stunned is harmless only if it lasts until we are past it (about 4 px per step) */
         if (e->stun > FX_INT(dx) / 4 + 15) continue;
+        /* one up on a log: safe to walk under, but do not jump into it */
+        if (e->type != CREATURE_CROW && e->y < me->y - FX(40)) {
+            if (dx > FX(-70) && dx < FX(110)) no_jump = 1;
+            if (guard < 0 && dx > FX(30) && e->stun <= 0 && wanted_near(s, p, e)) guard = i;
+            continue;
+        }
         if (!in_the_way(e, me->y) && e->type != CREATURE_CROW) continue;
         if (e->type == CREATURE_CROW && absx(e->y - me->y) > FX(110)) continue;
         if (dx < near) {
@@ -115,6 +145,7 @@ static input_t decide(bot_t *b, const game_state *s)
             int want = f->kind == PICKUP_BERRY ? p->horses < MAX_HORSES : ps->greed >= 2 && !(s->flowers & (1 << f->flower));
             if (!f->active || !want || dx < FX(-60) || dx > FX(PICKUP_RANGE)) continue;
             if (f->y < me->y - FX(reach) || (b->skip[i / 32] & (1u << (i % 32)))) continue;
+            if (guarded(s, f)) continue; /* an awake creature next to it */
             target = i;
             if (b->target != i) {
                 b->target = i;
@@ -143,6 +174,17 @@ static input_t decide(bot_t *b, const game_state *s)
     }
 
     if (move && !(in & IN_LEFT)) in |= IN_RIGHT;
+    if (no_jump && me->ground) b->jump_hold = 0;
+    /* greedy: clear a creature off its log by jumping and throwing up at it */
+    if (guard >= 0 && ps->greed >= 2 && ps->attack) {
+        fx dx = s->creatures[guard].x - me->x, h = FX(s->ground_y) - me->y;
+        int ready = p->cool == 0 && !p->attack && cones_out(s, b->idx) < (b->idx == PLAYER_MAJKEN ? CONE_MAX : 1);
+        /* stand still about 120 px away and jump straight up, so nothing on the ground is skipped */
+        if (dx < FX(150)) in &= (input_t)~IN_RIGHT;
+        if (dx < FX(80)) in |= IN_LEFT;
+        if (me->ground && ready && dx >= FX(80) && dx < FX(150)) b->jump_hold = 14;
+        if (!me->ground && ready && h > FX(30) && h < FX(62)) in |= IN_ATTACK;
+    }
     if (b->jump_hold > 0) {
         b->jump_hold--;
         if (b->jump_hold > 0) in |= IN_JUMP;
