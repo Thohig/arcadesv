@@ -77,4 +77,4 @@ Webben och Mac OS 7 kör samma C-kärna, så samma frö och samma knapptryckning
 | Ner | S i luften: magplask | ↓ i spring: glidtackling |
 | Special | S + E: fickuret | ↓ + Enter: maskrosblås |
 
-Mellanslag startar, Esc pausar, R börjar om och F1 visar felsökningsinformation.
+Mellanslag startar, Esc pausar, R börjar om och F1 visar felsökningsinformation. På webben slår M av och på ljudet, och F (eller dubbelklick) ger helskärm. Spelet pausar av sig självt när fönstret tappar fokus. Ljudeffekterna är desamma som på Mac. De räknas fram av `platform/common/sfx.c` i WebAssembly och spelas med Web Audio.

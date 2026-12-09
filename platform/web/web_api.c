@@ -170,3 +170,29 @@ API const int32_t *msnt_snapshot(void)
     }
     return snap;
 }
+
+/* ---------------------------------------------------------------- sound effects */
+
+/* The same bytes the Mac plays: 8-bit offset binary at SFX_RATE. The page turns them into
+   Web Audio buffers once at start. */
+#include "sfx.h"
+
+static uint8_t sfx_buffer[16384];
+
+API int msnt_sfx_count(void) { return SFX_COUNT; }
+API int msnt_sfx_rate(void) { return SFX_RATE; }
+
+API int msnt_sfx_length(int id)
+{
+    int n = sfx_length(id);
+    return n > (int)sizeof sfx_buffer ? (int)sizeof sfx_buffer : n;
+}
+
+/* Renders sound `id` and returns a pointer to msnt_sfx_length(id) samples. */
+API const uint8_t *msnt_sfx(int id)
+{
+    int n = sfx_length(id);
+    if (n <= 0 || n > (int)sizeof sfx_buffer) return sfx_buffer;
+    sfx_render(id, sfx_buffer);
+    return sfx_buffer;
+}

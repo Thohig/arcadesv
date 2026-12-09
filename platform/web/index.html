@@ -3,12 +3,24 @@
 <head>
 <meta charset="utf-8">
 <title>Midsommarnattens tjuv</title>
+<link rel="preload" href="core.wasm" as="fetch" crossorigin>
+<link rel="preload" href="bg/manskensnatt/sky.png" as="image">
+<link rel="preload" href="bg/manskensnatt/l0.png" as="image">
+<link rel="preload" href="bg/manskensnatt/l1.png" as="image">
+<link rel="preload" href="bg/manskensnatt/l2.png" as="image">
+<link rel="preload" href="bg/manskensnatt/l3.png" as="image">
+<link rel="preload" href="bg/manskensnatt/l4.png" as="image">
 <style>
   body { margin: 0; background: #f4eedf; font-family: Georgia, serif; color: #2a2420; }
-  .wrap { max-width: 980px; margin: 0 auto; padding: 12px 16px 20px; }
+  .wrap { max-width: 1500px; margin: 0 auto; padding: 12px 16px 20px; }
+  .wrap > :not(#stage) { max-width: 980px; margin-left: auto; margin-right: auto; }
   h1 { font-weight: normal; font-style: italic; font-size: 22px; margin: 4px 0 8px; }
-  #stage { position: relative; border: 1.5px solid #2a2420; border-radius: 6px; overflow: hidden; background: #ece4cc; outline: none; }
+  #stage { width: min(100%, calc((100vh - 64px) * 900 / 460)); min-width: min(100%, 640px); margin: 0 auto; position: relative; border: 1.5px solid #2a2420; border-radius: 6px; overflow: hidden; background: #ece4cc; outline: none; }
   #stage svg { display: block; width: 100%; height: auto; }
+  #stage:fullscreen { width: 100%; border: 0; border-radius: 0; background: #000; display: flex; align-items: center; }
+  #stage:fullscreen svg { height: 100%; }
+  #stage:-webkit-full-screen { width: 100%; border: 0; border-radius: 0; background: #000; display: flex; align-items: center; }
+  #stage:-webkit-full-screen svg { height: 100%; }
   #start { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(244,238,223,0.82); cursor: pointer; font-size: 20px; font-style: italic; text-align: center; line-height: 1.5; }
   .keys { display: flex; gap: 24px; flex-wrap: wrap; margin-top: 10px; font-size: 14px; }
   kbd { border: 1px solid #2a2420; border-radius: 4px; padding: 1px 6px; font-family: Georgia, serif; font-size: 13px; background: #fbf7ec; }
@@ -49,13 +61,13 @@
         <text id="dbg" x="12" y="452" font-size="12" font-style="normal" display="none"></text>
       </g>
     </svg>
-    <div id="start" data-ready="Klicka här för att spela<br><span style=&quot;font-size:15px&quot;>Pappa Lasse: A D gå, W hoppa, E kasta nyckeln, S magplask, S+E fickuret<br>Majken: ← → gå, ↑ hoppa, Enter slangbella, ↓ glid, ↓+Enter maskrosblås</span>">Laddar …</div>
+    <div id="start" data-pause="Paus<br><span style=&quot;font-size:15px&quot;>Klicka eller tryck Esc för att fortsätta</span>" data-ready="Klicka här eller tryck mellanslag för att spela<br><span style=&quot;font-size:15px&quot;>Pappa Lasse: A D gå, W hoppa, E kasta nyckeln, S magplask, S+E fickuret<br>Majken: ← → gå, ↑ hoppa, Enter slangbella, ↓ glid, ↓+Enter maskrosblås</span>">Laddar …</div>
   </div>
   <div class="keys">
     <div><b>Pappa Lasse</b>: <kbd>A</kbd> <kbd>D</kbd> gå (håll in för att springa), <kbd>W</kbd> hoppa, <kbd>E</kbd> kasta stålnyckeln, <kbd>S</kbd> i luften magplask, <kbd>S</kbd>+<kbd>E</kbd> farfars fickur</div>
     <div><b>Majken</b>: <kbd>←</kbd> <kbd>→</kbd> gå (håll in för att springa), <kbd>↑</kbd> hoppa, <kbd>Enter</kbd> slangbella, <kbd>↓</kbd> i spring glidtackling, <kbd>↓</kbd>+<kbd>Enter</kbd> maskrosblås</div>
   </div>
-  <p style="font-size:13px;color:#6a5a4a;margin:8px 0 0">Spelreglerna räknas av samma C-kod som Mac OS 7-versionen (WebAssembly). <kbd>R</kbd> börjar om, <kbd>F1</kbd> visar steg och kontrollsumma. Mac OS 7.5–9 (PowerPC): <a href="https://infinitemac.org/1996/System%207.5.3%20-%20PowerPC?infinite_hd=false&amp;saved_hd=false&amp;disk_url=https%3A%2F%2Fthohig.github.io%2Farcadesv%2Fmac%2Femu%2Fmidsommarnattens-tjuv.zip" target="_blank">spela i Infinite Mac</a> (<a href="https://infinitemac.org/1996/System%207.5.3%20-%20PowerPC?infinite_hd=false&amp;saved_hd=false&amp;disk_url=https%3A%2F%2Fthohig.github.io%2Farcadesv%2Fmac%2Femu%2Fmsnt-selftest.zip" target="_blank">självtest</a>), <a href="mac/midsommarnattens-tjuv.zip">program (zip)</a>, <a href="mac/midsommarnattens-tjuv.dsk">diskavbild</a>, <a href="mac/midsommarnattens-tjuv.bin">MacBinary</a>.</p>
+  <p style="font-size:13px;color:#6a5a4a;margin:8px 0 0">Spelreglerna räknas av samma C-kod som Mac OS 7-versionen (WebAssembly). <kbd>Esc</kbd> paus, <kbd>R</kbd> börjar om, <kbd>M</kbd> ljud av och på, <kbd>F</kbd> helskärm, <kbd>F1</kbd> visar steg och kontrollsumma. Mac OS 7.5–9 (PowerPC): <a href="https://infinitemac.org/1996/System%207.5.3%20-%20PowerPC?infinite_hd=false&amp;saved_hd=false&amp;disk_url=https%3A%2F%2Fthohig.github.io%2Farcadesv%2Fmac%2Femu%2Fmidsommarnattens-tjuv.zip" target="_blank">spela i Infinite Mac</a> (<a href="https://infinitemac.org/1996/System%207.5.3%20-%20PowerPC?infinite_hd=false&amp;saved_hd=false&amp;disk_url=https%3A%2F%2Fthohig.github.io%2Farcadesv%2Fmac%2Femu%2Fmsnt-selftest.zip" target="_blank">självtest</a>), <a href="mac/midsommarnattens-tjuv.zip">program (zip)</a>, <a href="mac/midsommarnattens-tjuv.dsk">diskavbild</a>, <a href="mac/midsommarnattens-tjuv.bin">MacBinary</a>.</p>
   <div class="modes">Bakgrund: <button data-bg="skymning">1. Grön skymning</button><button data-bg="midnattsljus">2. Midsommarnattens ljus</button><button data-bg="gryning">3. Gryning vid kullen</button><button data-bg="manskensnatt" class="on">4. Månsken vid tjärnen</button><button data-bg="bauerdimma">5. Bauers dimskog</button><button data-bg="bjorkhage">6. Björkhage i sommardag</button></div>
   <div class="modes">Visa rörelse:
     <button data-demo="play" class="on">Spela själv</button>
@@ -63,6 +75,7 @@
     <button data-demo="run">Spring</button>
     <button data-demo="jump">Hoppa</button>
   </div>
+  <div class="modes"><button id="soundBtn">Ljud: på</button><button id="fullBtn">Helskärm</button></div>
 </div>
 
 
@@ -379,9 +392,39 @@ function buildLevel() {
 // ---------- input ----------
 const keys = {}, tapped = {};
 const stage = $('stage');
-stage.addEventListener('keydown', e => { const kk = e.key.toLowerCase(); if (!keys[kk]) tapped[kk] = true; keys[kk] = true; if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' ', 'enter'].includes(e.key.toLowerCase())) e.preventDefault(); });
-stage.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
-$('start').addEventListener('click', () => { $('start').style.display = 'none'; stage.focus(); });
+// Keys are read from the whole window, so the game keeps working after a click on a button.
+const GAME_KEYS = ['a', 'd', 'w', 'e', 's', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' ', 'enter'];
+const overlayShown = () => $('start').style.display !== 'none';
+function resume() {
+  if (!core) return;
+  $('start').style.display = 'none';
+  for (const k in keys) delete keys[k];
+  for (const k in tapped) delete tapped[k];
+  audioStart();
+  stage.focus({ preventScroll: true });
+}
+function pause() {
+  if (demo !== 'play' || overlayShown()) return;
+  $('start').innerHTML = $('start').dataset.pause;
+  $('start').style.display = '';
+}
+window.addEventListener('keydown', e => {
+  if (e.target.closest && e.target.closest('input, textarea, select')) return;
+  const kk = e.key.toLowerCase();
+  if (GAME_KEYS.includes(kk) && demo === 'play') e.preventDefault();
+  if (overlayShown() && demo === 'play') {
+    if (kk === ' ' || kk === 'enter' || kk === 'escape') { e.preventDefault(); if (!e.repeat) resume(); }
+    return;
+  }
+  if (kk === 'escape') { pause(); return; }
+  if (!keys[kk]) tapped[kk] = true;
+  keys[kk] = true;
+});
+window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+// A key let go while the window is in the background would otherwise stay held.
+window.addEventListener('blur', () => { for (const k in keys) delete keys[k]; pause(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+$('start').addEventListener('click', resume);
 
 // ---------- prototype physics: used only by the 'Visa rörelse' demo modes ----------
 // ---------- physics ----------
@@ -673,7 +716,7 @@ function reset() {
 }
 document.querySelectorAll('[data-demo]').forEach(b => b.onclick = () => {
   document.querySelectorAll('[data-demo]').forEach(x => x.classList.remove('on')); b.classList.add('on');
-  demo = b.dataset.demo; camX = 0; reset(); stage.focus(); $('start').style.display = demo === 'play' ? '' : 'none';
+  demo = b.dataset.demo; camX = 0; reset(); stage.focus(); $('start').innerHTML = $('start').dataset.ready; $('start').style.display = demo === 'play' ? '' : 'none';
 });
 
 // ---------- input: held keys, plus taps shorter than one step ----------
@@ -682,10 +725,72 @@ function playerInput(k) {
   return (on(k.l) ? IN.LEFT : 0) | (on(k.r) ? IN.RIGHT : 0) | (on(k.j) ? IN.JUMP : 0) |
     (on(k.d) ? IN.DOWN : 0) | (on(k.a) ? IN.ATTACK : 0);
 }
-stage.addEventListener('keydown', e => {
+window.addEventListener('keydown', e => {
+  const kk = e.key.toLowerCase();
   if (e.key === 'F1') { debug = !debug; $('dbg').setAttribute('display', debug ? '' : 'none'); e.preventDefault(); }
-  if (e.key.toLowerCase() === 'r' && demo === 'play' && $('start').style.display === 'none') reset();
+  if (e.repeat || e.target.closest && e.target.closest('input, textarea, select')) return;
+  if (kk === 'r' && demo === 'play' && !overlayShown()) reset();
+  if (kk === 'm') setMuted(!muted);
+  if (kk === 'f') toggleFullscreen();
 });
+
+// ---------- sound: the Mac's effects, synthesized by the same C code ----------
+let audio = null, master = null, muted = localStorage.getItem('msnt-mute') === '1', playingSfx = 0;
+const sfxBuffers = [];
+function audioStart() {
+  if (audio) { if (audio.state === 'suspended') audio.resume(); return; }
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC || !core) return;
+  audio = new AC();
+  master = audio.createGain();
+  master.gain.value = muted ? 0 : 0.6;
+  master.connect(audio.destination);
+  // 8-bit offset binary at about 11 kHz; doubled with linear interpolation, because some
+  // browsers do not take buffers below 22 kHz.
+  const rate = core._msnt_sfx_rate();
+  for (let id = 0; id < core._msnt_sfx_count(); id++) {
+    const n = core._msnt_sfx_length(id), p = core._msnt_sfx(id);
+    const src = core.HEAPU8.subarray(p, p + n), buf = audio.createBuffer(1, Math.max(1, n * 2), rate * 2), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) {
+      const a = (src[i] - 128) / 128, b = i + 1 < n ? (src[i + 1] - 128) / 128 : 0;
+      d[2 * i] = a; d[2 * i + 1] = (a + b) / 2;
+    }
+    sfxBuffers[id] = buf;
+  }
+}
+function playSfx(id, x) {
+  if (!audio || muted || !sfxBuffers[id] || playingSfx >= 6) return;
+  const src = audio.createBufferSource();
+  src.buffer = sfxBuffers[id];
+  let out = master;
+  if (audio.createStereoPanner) {
+    // a little to the left or right, after where it happens on screen
+    const pan = audio.createStereoPanner();
+    pan.pan.value = Math.max(-0.6, Math.min(0.6, (x - camX - 450) / 600));
+    pan.connect(master);
+    out = pan;
+  }
+  src.connect(out);
+  playingSfx++;
+  src.onended = () => { playingSfx--; };
+  src.start();
+}
+function setMuted(m) {
+  muted = m;
+  localStorage.setItem('msnt-mute', m ? '1' : '0');
+  if (master) master.gain.value = m ? 0 : 0.6;
+  $('soundBtn').textContent = m ? 'Ljud: av' : 'Ljud: på';
+}
+$('soundBtn').onclick = () => { setMuted(!muted); stage.focus({ preventScroll: true }); };
+
+// ---------- fullscreen ----------
+function toggleFullscreen() {
+  const fs = document.fullscreenElement || document.webkitFullscreenElement;
+  if (fs) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+  else (stage.requestFullscreen || stage.webkitRequestFullscreen).call(stage);
+}
+$('fullBtn').onclick = () => { toggleFullscreen(); stage.focus({ preventScroll: true }); };
+stage.addEventListener('dblclick', toggleFullscreen);
 
 // ---------- small views created on demand ----------
 function svgGroup(parent, inner) {
@@ -728,7 +833,7 @@ function takeEvents(s) {
     else if (type === EV.SHOCKWAVE) shockwaveFx(x, y);
     else if (type === EV.WATCH) clockFx(x, y);
     else if (type === EV.DAWN) dawnT = 3;
-    // EV.SOUND: sound effects come with the sound step of the plan
+    else if (type === EV.SOUND) playSfx(id, x);
   }
 }
 
@@ -841,7 +946,7 @@ let last = performance.now();
 function frame(now) {
   const real = Math.min(250, now - last); last = now;
   const dt = Math.min(0.033, real / 1000);
-  const playing = demo === 'play' && $('start').style.display === 'none';
+  const playing = demo === 'play' && !overlayShown();
   let s = null;
   if (demo === 'play') {
     if (playing) {
@@ -923,8 +1028,13 @@ createMsnt().then(m => {
   // from exactly the same pictures.
   window.MSNT_ART = { CHARS, makeChar, pose, chars, ENEMY_SVG, PROJ_SVG, BERRY_SVG, soundItemSvg, flowerArt, FLOWERS,
     BG_INFO, setBg, clockFx, buildLevel, platforms, level: () => LEVEL, freeze: () => { demo = 'capture'; } };
-  $('start').innerHTML = $('start').dataset.ready;
+  setMuted(muted);
   requestAnimationFrame(frame);
+  // "Click to play" once the moonlit background is in, so the first picture is complete
+  const imgs = ['sky', 'l0', 'l1', 'l2', 'l3', 'l4'].map(n => { const i = new Image(); i.src = `bg/manskensnatt/${n}.png`; return i.decode().catch(() => {}); });
+  Promise.race([Promise.all(imgs), new Promise(r => setTimeout(r, 4000))]).then(() => {
+    if (overlayShown()) $('start').innerHTML = $('start').dataset.ready;
+  });
 }).catch(err => { $('start').textContent = 'Kunde inte starta spelet: ' + err.message; console.error(err); });
 })();
 </script>

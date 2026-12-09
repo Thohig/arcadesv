@@ -128,7 +128,7 @@ Varje steg avslutas med något som går att köra. Jag visar resultatet innan n�
 | 5 | SDL-skal med platshållargrafik (rektanglar), byggt både lokalt och med Emscripten. Actions kör testerna och publicerar webbversionen på Pages vid varje push till `main` | Två spelare kan spela hela banan på Mac-datorn **och på thohig.github.io/arcadesv**. Härifrån testas mekaniken på Pages. |
 | 6 | ~~Bildflöde: extract, pose, rasterisering, palett och maskar~~ (klart 2026-12-09: prototypen ritas i en webbläsare av `tools/capture_art.py`, `tools/build_assets.py` gör palett och RLE) | Figurer, väsen och gränssnitt syns med 256-färgspaletten, lokalt och på Pages |
 | 7 | ~~Bakgrund och gränssnitt~~ (klart 2026-12-09, alla fem lagren) | Tjärnen 3-1 ser ut och känns som prototypen på Pages. **Avstämning med dig.** |
-| 8 | Webbens finputs: ljud via Web Audio, skalning av canvas, fokus och tangentbord i webbläsaren, laddtid | Webbversionen är lika bra som Mac-versionen |
+| 8 | ~~Webbens finputs: ljud via Web Audio, skalning av canvas, fokus och tangentbord i webbläsaren, laddtid~~ (klart 2026-12-09) | Webbversionen är lika bra som Mac-versionen |
 | 9 | ~~Retro68-installation och Mac-skal: GWorld, blitter, GetKeys, palett och `snd `~~ (klart 2026-12-09, startar i Infinite Mac med prototypens grafik) | Startar i SheepShaver, Lasse går, springer och hoppar. Bildfrekvensen mäts |
 | 10 | Prestandaarbete på Mac och README | 25 fps, eller ett dokument över vad som saknas |
 
