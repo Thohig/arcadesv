@@ -9,6 +9,7 @@ extern const size_t level_tjarnen_3_1_size;
 
 extern const test_case CORE_TESTS[];
 extern const test_case RULE_TESTS[];
+extern const test_case CAMPAIGN_TESTS[];
 
 double px(fx v) { return v / 65536.0; }
 double px_per_s(fx v) { return v / 65536.0 * STEPS_PER_SECOND; }
@@ -89,6 +90,7 @@ int main(void)
 {
     int n = run(CORE_TESTS);
     n += run(RULE_TESTS);
+    n += run(CAMPAIGN_TESTS);
     printf("\n%d tests, %d failed checks\n", n, test_failures);
     return test_failures ? 1 : 0;
 }

@@ -1,0 +1,205 @@
+/* The end of a level, the bubble, and the game around the levels (campaign.c). */
+#include <string.h>
+#include "test.h"
+#include "campaign.h"
+
+static game_state S;
+static level_t LV;
+static campaign_t C;
+
+static int had_event(int type, int id)
+{
+    int i;
+    for (i = 0; i < S.event_count; i++)
+        if (S.events[i].type == type && S.events[i].id == id) return 1;
+    return 0;
+}
+
+static void test_level_goal(void)
+{
+    load_tjarnen(&LV);
+    game_init(&S, &LV, 1);
+    CHECK(LV.kind == LEVEL_PLATFORM);
+    CHECK(S.catch_x == LV.length - CATCH_BEFORE_END); /* no catch_x in the map: the default */
+}
+
+/* He waits at the catch point; the first player to come close almost has him. */
+static void test_near_capture(void)
+{
+    int i, caught = -1, cleared_at = -1;
+    flat_level(&LV);
+    game_init(&S, &LV, 3);
+    S.moss.b.x = FX(S.catch_x - 20);
+    S.players[1].b.x = FX(S.catch_x - 400);
+    S.players[0].b.x = FX(S.catch_x - 600);
+    for (i = 0; i < 20 * STEPS_PER_SECOND && cleared_at < 0; i++) {
+        step_n(&S, IN_RIGHT, IN_RIGHT, 1);
+        if (caught < 0 && had_event(EV_TEXT, STR_CATCH_MAJKEN)) caught = i;
+        if (had_event(EV_CLEAR, 0)) cleared_at = i;
+        if (S.moss.ending == 1) CHECK(S.moss.b.dir == -1); /* looks back at them */
+    }
+    CHECK(caught >= 0); /* Majken was in front */
+    CHECK(S.moss.catcher == PLAYER_MAJKEN);
+    CHECK(S.moss.escaped);
+    CHECK(S.cleared);
+    CHECK(cleared_at - caught == CLEAR_TICKS);
+    CHECK(S.sounds_found >= 1); /* the stolen sound he dropped */
+    for (i = 0; i < MAX_SOUND_ITEMS; i++) CHECK(!S.sound_items[i].active);
+}
+
+static void test_bubble(void)
+{
+    int i, bubbled = 0;
+    flat_level(&LV);
+    game_init(&S, &LV, 1);
+    /* Majken runs ahead; Lasse stays behind until he is outside the picture. */
+    for (i = 0; i < 20 * STEPS_PER_SECOND && !bubbled; i++) {
+        step_n(&S, 0, IN_RIGHT, 1);
+        if (S.players[0].bubble) bubbled = i;
+    }
+    CHECK(bubbled > 0);
+    CHECK(S.players[0].b.x < S.camera_x - FX(BUBBLE_MARGIN));
+    step_n(&S, IN_LEFT | IN_ATTACK, 0, 1); /* no input while floating */
+    CHECK(S.players[0].bubble);
+    for (i = 0; i < 10 * STEPS_PER_SECOND && S.players[0].bubble; i++) step_n(&S, 0, 0, 1);
+    CHECK(!S.players[0].bubble);
+    CHECK(fx_abs(S.players[0].b.x - S.players[1].b.x) <= FX(RESPAWN_OFFSET + 1));
+    step_n(&S, 0, 0, STEPS_PER_SECOND);
+    CHECK(S.players[0].b.ground); /* drops down next to her */
+}
+
+static void turn_page(void)
+{
+    input_t none[2] = { 0, 0 }, jump[2] = { IN_JUMP, 0 };
+    int i;
+    for (i = 0; i < STEPS_PER_SECOND; i++) campaign_step(&C, none);
+    campaign_step(&C, jump);
+    campaign_step(&C, none);
+}
+
+static void test_campaign_flow(void)
+{
+    input_t none[2] = { 0, 0 }, jump[2] = { 0, IN_JUMP };
+    int saves;
+    campaign_new(&C, 42);
+    CHECK(C.mode == CAMP_PAGE && C.page == PAGE_INTRO);
+    campaign_step(&C, jump); /* too soon: a page stays a moment */
+    CHECK(C.mode == CAMP_PAGE && C.page == PAGE_INTRO);
+    turn_page();
+    CHECK(C.mode == CAMP_PAGE && C.page == LEVELS[0].page);
+    turn_page();
+    CHECK(C.mode == CAMP_PLAY);
+    CHECK(C.game.level_length == C.level.length);
+    campaign_step(&C, none);
+
+    /* the level is done: the last level leads to the end page, then back to the title */
+    C.game.night = NIGHT_PERCENT(30);
+    C.game.sounds_found = 4;
+    C.game.cleared = 1;
+    saves = C.saves;
+    campaign_step(&C, none);
+    CHECK(C.mode == CAMP_PAGE && C.page == PAGE_END);
+    CHECK(C.progress.night == NIGHT_PERCENT(30) + 1 && C.progress.sounds == 4); /* + the step itself */
+    CHECK(C.saves == saves); /* nothing new to continue from */
+    turn_page();
+    CHECK(C.mode == CAMP_OVER);
+}
+
+static void test_campaign_dawn(void)
+{
+    input_t none[2] = { 0, 0 };
+    int i;
+    campaign_new(&C, 7);
+    turn_page();
+    turn_page();
+    CHECK(C.mode == CAMP_PLAY);
+    C.game.night = NIGHT_FULL - 1;
+    C.game.sounds_found = 2;
+    campaign_step(&C, none);
+    CHECK(C.mode == CAMP_DAWN);
+    for (i = 0; i < 3 * STEPS_PER_SECOND; i++) campaign_step(&C, none);
+    CHECK(C.mode == CAMP_PAGE && C.page == PAGE_DAWN);
+    /* back to where the region began, with the night as young as then */
+    CHECK(C.progress.level == C.progress.region_level);
+    CHECK(C.progress.night == 0 && C.progress.sounds == 0);
+    turn_page();
+    turn_page();
+    CHECK(C.mode == CAMP_PLAY && C.game.night == 1); /* turn_page takes one more step */
+}
+
+static void test_campaign_lost(void)
+{
+    input_t none[2] = { 0, 0 };
+    int i;
+    campaign_new(&C, 11);
+    turn_page();
+    turn_page();
+    C.game.night = NIGHT_PERCENT(20);
+    C.game.lost = 1;
+    campaign_step(&C, none);
+    CHECK(C.mode == CAMP_LOST);
+    for (i = 0; i < 3 * STEPS_PER_SECOND; i++) campaign_step(&C, none);
+    CHECK(C.mode == CAMP_PAGE && C.page == LEVELS[C.progress.level].page);
+    turn_page();
+    CHECK(C.mode == CAMP_PLAY && C.game.night == 1 && !C.game.lost); /* the night as it was */
+}
+
+static void test_campaign_continue(void)
+{
+    progress_t p, bad;
+    memset(&p, 0, sizeof p);
+    p.night = NIGHT_PERCENT(40);
+    p.sounds = 3;
+    p.region_night = NIGHT_PERCENT(10);
+    p.region_sounds = 1;
+    CHECK(campaign_continue(&C, &p, 9) == 0);
+    CHECK(C.mode == CAMP_PAGE && C.page == LEVELS[0].page);
+    turn_page();
+    CHECK(C.mode == CAMP_PLAY && C.game.night == NIGHT_PERCENT(40) + 1 && C.game.sounds_found == 3);
+
+    {
+        uint8_t b[PROGRESS_BYTES];
+        progress_t q;
+        progress_pack(&p, b);
+        CHECK(progress_unpack(&q, b) == 0);
+        CHECK(memcmp(&p, &q, sizeof p) == 0);
+        b[0] = 'X';
+        CHECK(progress_unpack(&q, b) == -1);
+    }
+    bad = p;
+    bad.level = LEVEL_COUNT; /* from a newer version, or broken */
+    CHECK(campaign_continue(&C, &bad, 9) == -1);
+    CHECK(C.mode == CAMP_PAGE && C.page == PAGE_INTRO);
+}
+
+/* Two campaigns with the same seed and input stay identical: what cross-play relies on. */
+static void test_campaign_deterministic(void)
+{
+    static campaign_t a, b;
+    rng_t r;
+    int i;
+    campaign_new(&a, 1234);
+    campaign_new(&b, 1234);
+    rng_seed(&r, 99);
+    for (i = 0; i < 120 * STEPS_PER_SECOND; i++) {
+        input_t in[2];
+        in[0] = (input_t)((rng_next(&r) & 31u) | IN_RIGHT);
+        in[1] = (input_t)((rng_next(&r) & 31u) | IN_RIGHT);
+        campaign_step(&a, in);
+        campaign_step(&b, in);
+    }
+    CHECK(a.mode == b.mode && a.t == b.t);
+    CHECK(game_hash(&a.game) == game_hash(&b.game));
+}
+
+const test_case CAMPAIGN_TESTS[] = {
+    { "a level's goal section and catch point", test_level_goal },
+    { "the near-capture ends the level", test_near_capture },
+    { "a player left outside floats back in a bubble", test_bubble },
+    { "pages, level and the end page", test_campaign_flow },
+    { "dawn sends the players back to the region's start", test_campaign_dawn },
+    { "both out of horses: the level starts over", test_campaign_lost },
+    { "continue from a saved checkpoint", test_campaign_continue },
+    { "two campaigns with the same input stay identical", test_campaign_deterministic },
+    { 0, 0 }
+};

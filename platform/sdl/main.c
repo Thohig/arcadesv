@@ -15,6 +15,7 @@
 #endif
 
 #include "game.h"
+#include "campaign.h"
 #include "render8.h"
 #include "scene.h"
 
@@ -66,25 +67,63 @@ static struct {
     uint32_t rgba[SCREEN_W * SCREEN_H];
     uint32_t lut[256];
     surface8 surface;
-    level_t level;
-    game_state game;
+    level_t level; /* for the screenshot mode */
+    campaign_t camp;
     scene_t scene;
     scene_overlay overlay;
+    int saves; /* campaign saves already written */
+    char save_path[1024];
     Uint64 last;
     Uint64 accumulator; /* in performance counter ticks */
     Uint64 step_ticks;
-    int dawn_ms;
     int running;
     int frames, fps_ms;
     uint32_t seed;
 } G;
 
-static void restart(void)
+/* ---------------------------------------------------------------- saved progress */
+
+static int load_progress(progress_t *p)
 {
-    G.seed = (uint32_t)SDL_GetTicks() * 2654435761u + 1u;
-    game_init(&G.game, &G.level, G.seed);
-    G.dawn_ms = 0;
+    uint8_t b[PROGRESS_BYTES];
+    FILE *f = G.save_path[0] ? fopen(G.save_path, "rb") : 0;
+    int ok;
+    if (!f) return -1;
+    ok = fread(b, 1, sizeof b, f) == sizeof b;
+    fclose(f);
+    return ok ? progress_unpack(p, b) : -1;
 }
+
+static void save_progress(void)
+{
+    uint8_t b[PROGRESS_BYTES];
+    FILE *f;
+    if (!G.save_path[0]) return;
+    progress_pack(&G.camp.progress, b);
+    f = fopen(G.save_path, "wb");
+    if (!f) return;
+    fwrite(b, 1, sizeof b, f);
+    fclose(f);
+}
+
+static void to_title(void)
+{
+    progress_t p;
+    G.overlay = OVERLAY_TITLE;
+    G.scene.can_continue = load_progress(&p) == 0;
+}
+
+static void start(int cont)
+{
+    progress_t p;
+    G.seed = (uint32_t)SDL_GetTicks() * 2654435761u + 1u;
+    if (!cont || load_progress(&p) != 0 || campaign_continue(&G.camp, &p, G.seed) != 0) campaign_new(&G.camp, G.seed);
+    G.saves = G.camp.saves;
+    if (!cont) save_progress();
+    G.overlay = OVERLAY_NONE;
+}
+
+static int in_level(void) { return G.camp.mode == CAMP_PLAY || G.camp.mode == CAMP_DAWN || G.camp.mode == CAMP_LOST; }
 
 static void present(void)
 {
@@ -104,14 +143,13 @@ static void handle_events(void)
         if (e.type == SDL_KEYDOWN && !e.key.repeat) {
             SDL_Scancode k = e.key.keysym.scancode;
             if (G.overlay == OVERLAY_TITLE) {
-                if (k == SDL_SCANCODE_SPACE) {
-                    G.overlay = OVERLAY_NONE;
-                    restart();
-                }
+                if (k == SDL_SCANCODE_SPACE) start(0);
+                if ((k == SDL_SCANCODE_RETURN || k == SDL_SCANCODE_KP_ENTER) && G.scene.can_continue) start(1);
             } else if (k == SDL_SCANCODE_ESCAPE) {
                 G.overlay = G.overlay == OVERLAY_PAUSE ? OVERLAY_NONE : OVERLAY_PAUSE;
             } else if (k == SDL_SCANCODE_R) {
-                restart();
+                campaign_restart_level(&G.camp);
+                G.saves = G.camp.saves;
             }
             if (k == SDL_SCANCODE_F1) G.scene.debug = !G.scene.debug;
             if (k == SDL_SCANCODE_F2) G.scene.low_detail = !G.scene.low_detail;
@@ -145,21 +183,29 @@ static void take_shot(void)
 static void scripted_frames(void)
 {
     int n = shot_frames(), i;
+    game_state *g = &G.camp.game;
     G.overlay = OVERLAY_NONE;
     G.seed = 7;
     G.scene.low_detail = getenv("MSNT_LOW") != NULL;
-    game_init(&G.game, &G.level, G.seed);
+    if (getenv("MSNT_SHOT_PAGE")) {
+        int page = atoi(getenv("MSNT_SHOT_PAGE"));
+        if (page < 0) to_title();
+        scene_draw_page(&G.scene, &G.surface, page, G.overlay);
+        take_shot();
+        return;
+    }
+    game_init(g, &G.level, G.seed);
     for (i = 0; i < n; i++) {
         input_t in[NUM_PLAYERS];
         in[0] = IN_RIGHT | ((i % 60) == 30 ? IN_JUMP : 0) | ((i % 90) == 10 ? IN_ATTACK : 0);
         in[1] = IN_RIGHT | ((i % 70) == 20 ? IN_JUMP : 0);
-        game_step(&G.game, in);
-        scene_take_events(&G.scene, &G.game);
+        game_step(g, in);
+        scene_take_events(&G.scene, g);
         scene_update(&G.scene, 20);
-        scene_draw(&G.scene, &G.game, &G.surface, G.overlay);
+        scene_draw(&G.scene, g, &G.surface, G.overlay);
     }
     G.scene.debug = getenv("MSNT_SHOT_DEBUG") != NULL;
-    scene_draw(&G.scene, &G.game, &G.surface, G.overlay);
+    scene_draw(&G.scene, g, &G.surface, G.overlay);
     take_shot();
 }
 
@@ -181,16 +227,24 @@ static void frame(void)
         in[1] = read_player(ks, &BINDINGS[1]);
         G.accumulator += elapsed;
         /* Fixed steps: 50 per second, at most 5 per frame so a slow frame does not snowball. */
-        while (G.accumulator >= G.step_ticks && steps < 5) {
-            game_step(&G.game, in);
-            scene_take_events(&G.scene, &G.game);
+        while (G.accumulator >= G.step_ticks && steps < 5 && G.camp.mode != CAMP_OVER) {
+            int was_playing = in_level();
+            campaign_step(&G.camp, in);
+            if (in_level()) {
+                if (!was_playing) scene_init_level(&G.scene);
+                scene_take_events(&G.scene, &G.camp.game);
+            }
             G.accumulator -= G.step_ticks;
             steps++;
         }
         if (G.accumulator > G.step_ticks * 5) G.accumulator = 0;
-        if (G.game.dawn) {
-            G.dawn_ms += ms;
-            if (G.dawn_ms > 3000) restart();
+        if (G.camp.saves != G.saves) {
+            G.saves = G.camp.saves;
+            save_progress();
+        }
+        if (G.camp.mode == CAMP_OVER) {
+            remove(G.save_path); /* the whole story is told: nothing to continue */
+            to_title();
         }
         scene_update(&G.scene, ms);
     } else {
@@ -205,7 +259,9 @@ static void frame(void)
         G.fps_ms -= 1000;
     }
 
-    scene_draw(&G.scene, &G.game, &G.surface, G.overlay);
+    if (G.overlay == OVERLAY_TITLE) scene_draw_page(&G.scene, &G.surface, -1, G.overlay);
+    else if (G.camp.mode == CAMP_PAGE) scene_draw_page(&G.scene, &G.surface, G.camp.page, G.overlay);
+    else scene_draw(&G.scene, &G.camp.game, &G.surface, G.overlay);
     present();
 }
 
@@ -248,13 +304,19 @@ int main(int argc, char **argv)
     for (i = 0; i < 256; i++)
         G.lut[i] = 0xFF000000u | ((uint32_t)pal[i].b << 16) | ((uint32_t)pal[i].g << 8) | pal[i].r;
 
+    {
+        char *dir = SDL_GetPrefPath("arcadesv", "Midsommarnattens tjuv");
+        if (dir) {
+            snprintf(G.save_path, sizeof G.save_path, "%sframsteg.bin", dir);
+            SDL_free(dir);
+        }
+    }
     if (getenv("MSNT_SHOT")) {
         scripted_frames();
         SDL_Quit();
         return 0;
     }
-    restart();
-    G.overlay = OVERLAY_TITLE;
+    to_title();
     G.step_ticks = SDL_GetPerformanceFrequency() / STEPS_PER_SECOND;
     G.last = SDL_GetPerformanceCounter();
     G.running = 1;

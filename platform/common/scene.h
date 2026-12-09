@@ -50,17 +50,23 @@ typedef struct {
     uint8_t changed[SCREEN_H]; /* 1: the row may differ from the previous frame */
     int32_t phase[3]; /* walk cycle of each character, 1/65536 strides */
     int fps;
+    int can_continue; /* the title offers to continue a saved chase */
+    int page_shown; /* what scene_draw_page last drew, 0 if something else */
 } scene_t;
 
 typedef enum { OVERLAY_NONE = 0, OVERLAY_TITLE, OVERLAY_PAUSE } scene_overlay;
 
 void scene_init(scene_t *sc);
+void scene_init_level(scene_t *sc); /* forget the last level's texts and effects */
 /* Call after every game_step to pick up its events. */
 void scene_take_events(scene_t *sc, const game_state *s);
 /* Advance presentation timers by real time. */
 void scene_update(scene_t *sc, int ms);
 void scene_draw(scene_t *sc, const game_state *s, surface8 *dst, scene_overlay overlay);
 void scene_invalidate(scene_t *sc); /* the next scene_draw draws every row */
+/* A story page (campaign.h), or with page -1 only its picture (behind the title). Draws only
+   when the page or overlay changes; `changed` says what to copy. */
+void scene_draw_page(scene_t *sc, surface8 *dst, int page, scene_overlay overlay);
 const rgb8 *scene_palette(void); /* 256 entries */
 
 #endif

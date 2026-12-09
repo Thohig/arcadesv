@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "scene.h"
+#include "campaign.h"
 #include "art_data.h"
 
 /* ---------------------------------------------------------------- palette */
@@ -64,7 +65,16 @@ void scene_init(scene_t *sc)
     scene_palette();
 }
 
-void scene_invalidate(scene_t *sc) { sc->full = 1; }
+void scene_init_level(scene_t *sc)
+{
+    memset(sc->texts, 0, sizeof sc->texts);
+    sc->shake_ms = sc->watch_ms = sc->shock_ms = 0;
+    memset(sc->phase, 0, sizeof sc->phase);
+    sc->full = 1;
+    sc->page_shown = 0;
+}
+
+void scene_invalidate(scene_t *sc) { sc->full = 1; sc->page_shown = 0; }
 
 static void add_text(scene_t *sc, const char *a, const char *b, fx x, fx y)
 {
@@ -400,6 +410,8 @@ static void draw_hud_message(const game_state *s, surface8 *d)
     if (m != STR_NONE) s8_text_centered(d, &FONT_MAIN, SCREEN_W / 2, 50, str_get(m), C_CREAM, C_INK);
 }
 
+static int title_continue;
+
 static void draw_overlay(surface8 *d, scene_overlay o)
 {
     if (o == OVERLAY_NONE) return;
@@ -408,6 +420,7 @@ static void draw_overlay(surface8 *d, scene_overlay o)
         s8_round_rect(d, 60, 150, 520, 170, 20, C_CREAM);
         s8_text_centered(d, &FONT_MAIN, SCREEN_W / 2, 170, str_get(STR_TITLE), C_DARK, C_DARK);
         s8_text_centered(d, &FONT_MAIN, SCREEN_W / 2, 200, str_get(STR_PRESS_START), C_RED, C_RED);
+        if (title_continue) s8_text_centered(d, &FONT_MAIN, SCREEN_W / 2, 218, str_get(STR_CONTINUE), C_RED, C_RED);
         s8_text_centered(d, &FONT_MAIN, SCREEN_W / 2, 240, str_get(STR_KEYS_LASSE), C_DARK, C_DARK);
         s8_text_centered(d, &FONT_MAIN, SCREEN_W / 2, 262, str_get(STR_KEYS_MAJKEN), C_DARK, C_DARK);
         s8_text_centered(d, &FONT_MAIN, SCREEN_W / 2, 290, "Esc paus · R börja om · F1 felsökning", C_TEAL, C_TEAL);
@@ -492,7 +505,7 @@ void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay ove
 
     memset(&f, 0, sizeof f);
     f.scared = s->moss.scare > 0;
-    draw_character(sc, d, &s->moss.b, f, ms);
+    if (!s->moss.escaped) draw_character(sc, d, &s->moss.b, f, ms);
     for (i = NUM_PLAYERS - 1; i >= 0; i--) {
         const player_t *p = &s->players[i];
         f.pound = p->pound;
@@ -501,7 +514,14 @@ void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay ove
         f.blow = p->blow > 0;
         f.hurt = p->hurt;
         f.scared = 0;
+        if (p->resting) continue; /* catching its breath, out of the picture */
         draw_character(sc, d, &p->b, f, ms);
+        if (p->bubble) { /* floating back from outside the picture */
+            int bx = sx(p->b.x), by = sy(p->b.y - FX(38)), r = wscale(46);
+            s8_ring(d, bx, by, r, C_CREAM);
+            s8_ring(d, bx, by, r - 1, C_CREAM);
+            s8_disc(d, bx - r / 3, by - r / 2, 3, C_CREAM);
+        }
     }
     S8_STAT_KIND(4);
     draw_foreground(d);
@@ -519,6 +539,7 @@ void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay ove
     }
     draw_hud_message(s, d);
     if (sc->debug) draw_debug(sc, s, d);
+    title_continue = sc->can_continue;
     draw_overlay(d, overlay);
 
     d->touched = 0;
@@ -527,4 +548,73 @@ void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay ove
     sc->band = band;
     sc->hud_sig = sig;
     sc->full = 0;
+    sc->page_shown = 0;
+}
+
+/* Draws utf8 text wrapped to width w; "\n" starts a new line. Returns the y below it. */
+static int wrapped_text(surface8 *d, const font_t *f, int x, int y, int w, const char *p, uint8_t c)
+{
+    char line[256] = "", word[128];
+    size_t ln = 0;
+    while (*p) {
+        size_t wn = 0;
+        while (*p == ' ') p++;
+        while (*p && *p != ' ' && *p != '\n' && wn + 1 < sizeof word) word[wn++] = *p++;
+        word[wn] = 0;
+        if (wn) {
+            char test[256];
+            snprintf(test, sizeof test, "%s%s%s", line, ln ? " " : "", word);
+            if (ln && s8_text_width(f, test) > w) {
+                s8_text(d, f, x, y, line, c);
+                y += f->line_height;
+                snprintf(line, sizeof line, "%s", word);
+            } else {
+                snprintf(line, sizeof line, "%s", test);
+            }
+            ln = strlen(line);
+        }
+        if (*p == '\n') {
+            if (ln) s8_text(d, f, x, y, line, c);
+            y += f->line_height;
+            line[0] = 0;
+            ln = 0;
+            p++;
+        }
+        if (ln == 0) line[0] = 0;
+    }
+    if (ln) {
+        s8_text(d, f, x, y, line, c);
+        y += f->line_height;
+    }
+    return y;
+}
+
+void scene_draw_page(scene_t *sc, surface8 *d, int page, scene_overlay overlay)
+{
+    const int px0 = 80, py0 = 70, pw = SCREEN_W - 160, ph = SCREEN_H - 140;
+    if (sc->page_shown == page + 2 + (int)overlay * 100) {
+        memset(sc->changed, 0, sizeof sc->changed);
+        return;
+    }
+    if (!palette_ready) build_palette();
+    s8_clip(d, 0, 0, d->w, d->h);
+    d->touched = 0;
+    /* the picture: the forest of the region, still, as on a page in a book */
+    cam_x = FX(300 + (page < 0 ? 4 : page) * 900);
+    shake_dx = shake_dy = 0;
+    s8_rect(d, 0, 0, SCREEN_W, SCREEN_H, sky_top);
+    draw_background(d, sc->low_detail);
+    if (page < 0) goto done; /* just the picture, behind the title */
+    s8_round_rect(d, px0, py0, pw, ph, 18, C_CREAM);
+    s8_round_rect(d, px0 + 8, py0 + 8, pw - 16, 3, 1, C_GOLD);
+    s8_round_rect(d, px0 + 8, py0 + ph - 11, pw - 16, 3, 1, C_GOLD);
+    s8_text_centered(d, &FONT_MAIN, SCREEN_W / 2, py0 + 30, str_get(campaign_page_title(page)), C_RED, C_RED);
+    wrapped_text(d, &FONT_MAIN, px0 + 36, py0 + 70, pw - 72, str_get(campaign_page_text(page)), C_DARK);
+    s8_text_centered(d, &FONT_SMALL, SCREEN_W / 2, py0 + ph - 34, str_get(STR_PAGE_NEXT), C_TEAL, C_TEAL);
+done:
+    title_continue = sc->can_continue;
+    draw_overlay(d, overlay);
+    memset(sc->changed, 1, sizeof sc->changed);
+    sc->page_shown = page + 2 + (int)overlay * 100;
+    sc->full = 1; /* the next level frame starts from scratch */
 }

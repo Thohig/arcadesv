@@ -62,6 +62,7 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define HURT_HOP VEL(220)
 #define RESPAWN_HOP VEL(200)
 #define RESPAWN_OFFSET 30
+#define REST_TICKS TICKS(3000) /* out of horses: catching one's breath this long */
 
 /* ---- Lasse: steel key (boomerang) ---- */
 #define KEY_SPEED VEL(430)
@@ -158,6 +159,20 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define MOSS_SCARE_HOP VEL(300)
 #define MOSS_HIT_Y 60 /* his body centre above the feet */
 #define MOSS_KEY_RADIUS 50
+
+/* ---- the end of a level: the near-capture ---- */
+#define CATCH_BEFORE_END 150 /* default catch point: this far before the level length */
+#define CATCH_REACH 60 /* a player this close to the waiting Mosslurven almost has him */
+#define CATCH_RUN VEL(300) /* how fast he slips away */
+#define CATCH_VANISH_TICKS TICKS(1200) /* then he is gone in the mist */
+#define CLEAR_TICKS TICKS(3000) /* the level is done this long after the near-capture */
+
+/* ---- the bubble that brings back a player left outside the picture ---- */
+#define BUBBLE_DELAY TICKS(2000)
+#define BUBBLE_MARGIN 40 /* this far outside the view counts as outside */
+#define BUBBLE_SPEED VEL(320)
+#define BUBBLE_ABOVE 90 /* floats to this height above the other player's feet */
+#define BUBBLE_ARRIVE 12
 
 /* ---- stolen sounds (dropped by Mosslurven) ---- */
 #define SOUND_DROP_VX VEL(-60)

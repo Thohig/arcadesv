@@ -11,6 +11,7 @@
  */
 #include <string.h>
 #include "game.h"
+#include "campaign.h"
 
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
@@ -19,18 +20,15 @@
 #define API
 #endif
 
-extern const uint8_t level_tjarnen_3_1[];
-extern const size_t level_tjarnen_3_1_size;
-
 enum {
-    SNAP_VERSION = 1,
+    SNAP_VERSION = 2,
     /* header */
     SNAP_H_TICK = 0, SNAP_H_CAMERA, SNAP_H_NIGHT, SNAP_H_FREEZE, SNAP_H_FLOWERS, SNAP_H_SOUNDS, SNAP_H_DAWN,
     SNAP_H_EVENTS, SNAP_H_LENGTH, SNAP_H_GROUND, SNAP_H_PLATFORMS, SNAP_H_NIGHT_LABEL, SNAP_H_HUD_MESSAGE,
     SNAP_H_NIGHT_PERCENT, SNAP_H_HASH, SNAP_HEADER = 16,
-    /* players: x y vx vy dir ground horses hurt cool attack blow slide pound landed hold */
-    SNAP_PLAYER = 16,
-    /* moss: x y vx vy dir ground slip scare escaped landed wait */
+    /* players: x y vx vy dir ground horses hurt cool attack blow slide pound landed hold bubble resting */
+    SNAP_PLAYER = 18,
+    /* moss: x y vx vy dir ground slip scare escaped landed wait ending */
     SNAP_MOSS = 12,
     /* creatures: active type x y dir t stun stun_kind gone base_y */
     SNAP_CREATURE = 10,
@@ -56,17 +54,46 @@ enum {
     SNAP_SIZE = OFF_PLATFORMS + MAX_PLATFORMS * SNAP_PLATFORM
 };
 
-static level_t level;
-static game_state state;
+static campaign_t camp;
+#define state (camp.game)
+static uint8_t progress_buf[PROGRESS_BYTES];
 static int32_t snap[SNAP_SIZE];
 static int32_t layout[16];
 
+/* Loads the first level without the campaign: for the page's first picture and the demos. */
 API int msnt_init(uint32_t seed)
 {
-    if (level_load(&level, level_tjarnen_3_1, level_tjarnen_3_1_size) != 0) return -1;
-    game_init(&state, &level, seed);
+    if (level_load(&camp.level, LEVELS[0].data, *LEVELS[0].size) != 0) return -1;
+    game_init(&state, &camp.level, seed);
+    camp.mode = CAMP_PLAY;
     return 0;
 }
+
+/* The campaign (core/campaign.h): a new game, or continue from the bytes in msnt_progress(). */
+API void msnt_new(uint32_t seed) { campaign_new(&camp, seed); }
+API int msnt_continue(uint32_t seed)
+{
+    progress_t p;
+    if (progress_unpack(&p, progress_buf) != 0) {
+        campaign_new(&camp, seed);
+        return -1;
+    }
+    return campaign_continue(&camp, &p, seed);
+}
+API void msnt_restart_level(void) { campaign_restart_level(&camp); }
+API int msnt_mode(void) { return camp.mode; }
+API int msnt_page(void) { return camp.page; }
+API int msnt_page_title(int page) { return campaign_page_title(page); }
+API int msnt_page_text(int page) { return campaign_page_text(page); }
+API int msnt_level(void) { return camp.level_loaded; }
+/* Counts up whenever the progress should be saved; msnt_progress() then holds the bytes. */
+API int msnt_saves(void) { return camp.saves; }
+API uint8_t *msnt_progress(void)
+{
+    progress_pack(&camp.progress, progress_buf);
+    return progress_buf;
+}
+API uint8_t *msnt_progress_buffer(void) { return progress_buf; } /* to fill before msnt_continue */
 
 /* One fixed step. Inputs are IN_* bitmasks for Lasse and Majken. */
 API void msnt_step(int lasse, int majken)
@@ -74,7 +101,7 @@ API void msnt_step(int lasse, int majken)
     input_t in[NUM_PLAYERS];
     in[0] = (input_t)lasse;
     in[1] = (input_t)majken;
-    game_step(&state, in);
+    campaign_step(&camp, in);
 }
 
 API uint32_t msnt_hash(void) { return game_hash(&state); }
@@ -82,7 +109,7 @@ API uint32_t msnt_hash(void) { return game_hash(&state); }
 API uint32_t msnt_selftest(uint32_t seed, int32_t steps)
 {
     static level_t lv;
-    if (level_load(&lv, level_tjarnen_3_1, level_tjarnen_3_1_size) != 0) return 0;
+    if (level_load(&lv, LEVELS[0].data, *LEVELS[0].size) != 0) return 0;
     return game_selftest(&lv, seed, steps);
 }
 
@@ -131,11 +158,13 @@ API const int32_t *msnt_snapshot(void)
         o = snap + OFF_PLAYERS + i * SNAP_PLAYER;
         body(o, &p->b);
         o[6] = p->horses; o[7] = p->hurt; o[8] = p->cool; o[9] = p->attack; o[10] = p->blow;
-        o[11] = p->slide; o[12] = p->pound; o[13] = p->b.landed; o[14] = p->b.hold;
+        o[11] = p->slide; o[12] = p->pound; o[13] = p->b.landed; o[14] = p->b.hold; o[15] = p->bubble;
+        o[16] = p->resting;
     }
     o = snap + OFF_MOSS;
     body(o, &s->moss.b);
     o[6] = s->moss.slip; o[7] = s->moss.scare; o[8] = s->moss.escaped; o[9] = s->moss.b.landed; o[10] = s->moss.wait;
+    o[11] = s->moss.ending;
 
     for (i = 0; i < MAX_CREATURES; i++) {
         const creature_t *e = &s->creatures[i];

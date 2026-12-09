@@ -31,19 +31,19 @@ Beslut 1–3 påverkar allt annat och är svåra att ändra senare.
 - **A (rekommenderas):** behåll prototypens stil för hela spelet. Jag kan rita nya figurer, väsen och föremål i samma SVG-stil, och de går rakt genom bildflödet till alla tre versionerna. Den målade Bauer-stilen kan då leva kvar i sagoboksidorna, som stillbilder.
 - **B:** byt till Bauer-stilen. Då behövs en tecknare som ritar alla figurer och animationsrutor. Bildflödet tar emot PNG-rutor lika gärna som SVG, men arbetet med att rita blir många gånger större, och den befintliga grafiken byts ut.
 
-**2. Vem gör bilder och musik?** Med A ritar jag figurerna och väsen i kod, som i prototypen. Bakgrunder kan jag inte måla i den kvalitet prototypens sex förrenderade bakgrunder har. Förslag:
+**2. Vem gör bilder och musik?** *Besvarad 2026-12-09: förslaget godtogs.* Med A ritar jag figurerna och väsen i kod, som i prototypen. Bakgrunder kan jag inte måla i den kvalitet prototypens sex förrenderade bakgrunder har. Förslag:
 - återanvänd de sex bakgrunderna en per region, i den ordning designdokumentet föreslår;
 - bygg varje banas egenart med förgrund, plattformar och föremål.
 
 För musiken kan jag skriva en enkel, egen midsommarvisa och regionteman som noter i kod. En riktig musiker skulle göra det bättre.
 
-**3. Palett.** Designdokumentet säger en gemensam palett för hela spelet, medan PLAN.md föreslog en per region.
+**3. Palett.** *Besvarad 2026-12-09: förslaget godtogs.* Designdokumentet säger en gemensam palett för hela spelet, medan PLAN.md föreslog en per region.
 - **Förslag:** en fast del på cirka 100 färger för figurer, föremål och skyltar, och resten per region. Paletten byts bakom sagoboksidan, som ändå är en helbild, så inget blinkar. Den som inte vill ha byten alls kan få en gemensam palett, men bakgrunderna förlorar då färger.
 
-**4. Omfång för första hela versionen.** 18 banor plus 6 bonusbanor och Maran är mycket.
+**4. Omfång för första hela versionen.** *Besvarad 2026-12-09: förslaget godtogs.* 18 banor plus 6 bonusbanor och Maran är mycket.
 - **Förslag:** gör alla 6 regioner med plattformsbana och möte, men färdbanor bara i 3 regioner till en början: Tjärnen, Berget och Kullen. Bonusbanorna och Maran kommer efter att spelet går att spela igenom.
 
-**5. Nätverk.** Designdokumentet tänker sig att värden räknar och skickar positioner till gästen. Eftersom kärnan räknar bit för bit lika överallt går det billigare och enklare med låst takt: båda sidorna kör hela spelet och skickar bara knapptryckningar till varandra.
+**5. Nätverk.** *Besvarad 2026-12-09: förslaget godtogs.* Designdokumentet tänker sig att värden räknar och skickar positioner till gästen. Eftersom kärnan räknar bit för bit lika överallt går det billigare och enklare med låst takt: båda sidorna kör hela spelet och skickar bara knapptryckningar till varandra.
 - **Förslag:** låst takt med två bildrutors fördröjning, över ett relä (WebSocket för webben, TCP för Mac) och över AppleTalk (ADSP) mellan två Macar.
 
 **6. Öppna frågor sedan tidigare** (PLAN.md, frågorna 10–12):
@@ -80,6 +80,16 @@ Målet är att Tjärnen 3-1 blir en riktig bana i ett riktigt spel.
 - **Frågorna 10–12:** jakten justeras efter dina svar.
 
 **Klart när:** man kan starta från titeln, läsa en sagoboksida, spela Tjärnen 3-1 till nära-fångsten, förlora alla liv och börja om, och fortsätta efter att ha avslutat spelet.
+
+**Läget 2026-12-10:** ramen är byggd.
+- `core/campaign.c` styr sagoboksidor, banföljd (`assets/levels/levels.c`), natten och ljuden mellan banor, gryningen och game over. Allt räknas deterministiskt i kärnan.
+- Nära-fångsten: Mosslurven väntar vid `catch_x` och tittar bakåt. Den som först kommer nära får nästan tag i honom, och han tappar ett stulet ljud och försvinner i dimman. Tre sekunder senare är banan klar.
+- Liv: en figur utan hästar hämtar andan i tre sekunder, borta ur spelet, och kommer sedan tillbaka bredvid den andra med alla hästar men en blomma mindre. Tar den andra slut på hästar under tiden blir det game over, och banan börjar om från sin sagoboksida.
+- Gryningen skickar spelarna till regionens första bana, med natten som den var där.
+- Bubblan: en figur som varit utanför bild i två sekunder svävar tillbaka till den andra.
+- Sparat: en checkpoint vid varje sagoboksida före en bana (32 byte från `progress_pack`). Den ligger i Preferences-mappen på Mac, i `localStorage` på webben och i SDL:s preferensmapp. Titeln erbjuder "Fortsätt jakten" (Enter).
+- Banformatet har en ny sektion `GOAL` med banans sort och `catch_x`. Vatten, rörliga plattformar, springor, stenar och utlösare kommer med fas B, när banorna som behöver dem byggs.
+- Kvar: frågorna 10–12.
 
 ### Fas B: Tjärnen färdig (den vertikala skivan)
 

@@ -11,6 +11,7 @@ import xml.etree.ElementTree as ET
 
 CREATURE_TYPES = {"vittra": 0, "groda": 1, "kraka": 2}
 PICKUP_TYPES = {"flower": 0, "berry": 1}
+LEVEL_KINDS = {"platform": 0, "ride": 1, "encounter": 2}
 SPAWN_NAMES = ["lasse", "majken", "mosslurven"]
 
 
@@ -47,6 +48,8 @@ def parse(path):
         "ground_y": num(mp["ground_y"]),
         "region": num(mp.get("region", 0)),
         "background": num(mp.get("background", 0)),
+        "kind": LEVEL_KINDS[mp.get("kind", "platform")],
+        "catch_x": num(mp.get("catch_x", 0)),
         "spawns": {},
         "platforms": [],
         "creatures": [],
@@ -93,6 +96,7 @@ def encode(level):
 
     sections = [
         section("META", struct.pack(">4h", level["length"], level["ground_y"], level["region"], level["background"])),
+        section("GOAL", struct.pack(">2h", level["kind"], level["catch_x"])),
         section("SPWN", struct.pack(">3h", *[level["spawns"][n] for n in SPAWN_NAMES])),
         section("PLAT", struct.pack(">H", len(level["platforms"]))
                 + b"".join(struct.pack(">3h", *p) for p in level["platforms"])),

@@ -17,13 +17,20 @@ void game_emit(game_state *s, int32_t type, int32_t id, int32_t arg, fx x, fx y)
     e->y = y;
 }
 
-void game_init(game_state *s, const level_t *lv, uint32_t seed)
+void game_init(game_state *s, const level_t *lv, uint32_t seed) { game_init_carry(s, lv, seed, 0); }
+
+void game_init_carry(game_state *s, const level_t *lv, uint32_t seed, const carry_t *carry)
 {
     int i, n;
     memset(s, 0, sizeof *s);
     rng_seed(&s->rng, seed);
     s->level_length = lv->length;
     s->ground_y = lv->ground_y;
+    s->catch_x = lv->catch_x > 0 ? lv->catch_x : lv->length - CATCH_BEFORE_END;
+    if (carry) {
+        s->night = carry->night;
+        s->sounds_found = carry->sounds;
+    }
     s->platform_count = lv->platform_count > MAX_PLATFORMS ? MAX_PLATFORMS : lv->platform_count;
     for (i = 0; i < s->platform_count; i++) s->platforms[i] = lv->platforms[i];
 

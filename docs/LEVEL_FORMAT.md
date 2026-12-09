@@ -6,7 +6,7 @@ Banor ritas i [Tiled](https://www.mapeditor.org/) och sparas som `.tmx` i `asset
 
 Banan är en karta utan rutor. Allt ligger i objektlager, och koordinaterna är prototypens pixlar (världsenheter). y växer nedåt och marken ligger på `ground_y`.
 
-**Kartans egenskaper:** `length` (banlängd), `ground_y`, `region` (1–6) och `background` (id).
+**Kartans egenskaper:** `length` (banlängd), `ground_y`, `region` (1–6) och `background` (id). Valfria: `kind` (`platform`, `ride` eller `encounter`, standard `platform`) och `catch_x`, platsen där Mosslurven väntar och nära-fångsten sker (standard: 150 före `length`).
 
 | Objektlager | Objekt | Betydelse |
 | --- | --- | --- |
@@ -29,9 +29,10 @@ sektion: u32 tagg, u32 längd i byte, sedan innehållet
 | Tagg | Innehåll |
 | --- | --- |
 | `META` | length, ground_y, region, background |
+| `GOAL` | kind (0 plattformsbana, 1 färdbana, 2 möte), catch_x (0: 150 före length). Saknas sektionen gäller standardvärdena. |
 | `SPWN` | x för lasse, majken, mosslurven |
 | `PLAT` | u16 antal, sedan x, y, w per stock |
 | `CRTR` | u16 antal, sedan typ (0 vittra, 1 groda, 2 kråka), x, y, stock (index eller -1) |
 | `PICK` | u16 antal, sedan sort (0 blomma, 1 smultron), blomma (0–6), x, y |
 
-Okända sektioner hoppas över. Då kan nya verktyg lägga till data utan att äldre spel slutar fungera.
+Okända sektioner hoppas över. Då kan nya verktyg lägga till data utan att äldre spel slutar fungera. Banornas ordning, region och sagoboksida står i `assets/levels/levels.c`.

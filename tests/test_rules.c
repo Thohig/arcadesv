@@ -220,9 +220,28 @@ static void test_out_of_horses(void)
     S.flowers = (1 << FLOWER_BLAKLOCKA) | (1 << FLOWER_RODKLOVER);
     add_creature(&S, CREATURE_VITTRA, 105, 380, -1);
     step_n(&S, 0, 0, 1);
+    CHECK(S.players[1].resting > 0); /* catches her breath, out of the game */
+    CHECK(S.flowers == (1 << FLOWER_BLAKLOCKA) || S.flowers == (1 << FLOWER_RODKLOVER));
+    step_n(&S, 0, 0, REST_TICKS);
+    CHECK(!S.players[1].resting);
     CHECK(S.players[1].horses == MAX_HORSES);
     CHECK(fx_abs(S.players[1].b.x - S.players[0].b.x) <= FX(RESPAWN_OFFSET)); /* next to Lasse */
-    CHECK(S.flowers == (1 << FLOWER_BLAKLOCKA) || S.flowers == (1 << FLOWER_RODKLOVER));
+    CHECK(!S.lost);
+}
+
+static void test_both_out_of_horses(void)
+{
+    fresh();
+    S.players[0].b.x = FX(1000);
+    S.players[1].horses = 1;
+    add_creature(&S, CREATURE_VITTRA, 105, 380, -1);
+    step_n(&S, 0, 0, 1);
+    CHECK(S.players[1].resting > 0);
+    S.players[0].horses = 1;
+    add_creature(&S, CREATURE_VITTRA, 1005, 380, -1);
+    step_n(&S, 0, 0, 1);
+    CHECK(S.lost);
+    CHECK(had_event(EV_LOST, 0));
 }
 
 static void test_frozen_or_stunned_creatures_are_harmless(void)
@@ -339,12 +358,13 @@ static void test_moss_almost(void)
     step_n(&S, 0, 0, 30);
     CHECK(S.sound_items[0].active || S.sounds_found == 1); /* he dropped a stolen sound */
 
-    /* In a chase at full speed it happens at the end of the level, where he stops. */
+    /* In a chase at full speed it happens at the end of the level, where he waits: the
+       near-capture. */
     fresh();
     S.moss.b.x = FX(400);
     for (i = 0; i < 150 * STEPS_PER_SECOND && !almost; i++) {
         step_n(&S, IN_RIGHT, IN_RIGHT, 1);
-        if (had_event(EV_TEXT, STR_ALMOST)) almost = 1;
+        if (had_event(EV_TEXT, STR_CATCH_LASSE) || had_event(EV_TEXT, STR_CATCH_MAJKEN)) almost = 1;
     }
     CHECK(almost);
 }
@@ -391,7 +411,7 @@ static void test_moss_cannot_be_caught(void)
                 in[k] &= ~IN_DOWN; /* no pocket watch: it is allowed to freeze him */
             }
             game_step(&S, in);
-            if (S.freeze > 0) continue;
+            if (S.freeze > 0 || S.moss.ending) continue; /* the near-capture at the end is allowed */
             for (k = 0; k < 2; k++) {
                 fx dx = fx_abs(S.players[k].b.x - S.moss.b.x);
                 fx dy = fx_abs(S.players[k].b.y - S.moss.b.y);
@@ -441,6 +461,7 @@ const test_case RULE_TESTS[] = {
     { "slide tackle while running", test_slide_tackle },
     { "touching a creature costs a dala horse", test_touch_costs_a_horse },
     { "out of horses: back next to the other player", test_out_of_horses },
+    { "both out of horses: the level is lost", test_both_out_of_horses },
     { "stunned creatures are harmless", test_frozen_or_stunned_creatures_are_harmless },
     { "creatures patrol, hop and fly in waves", test_creature_movement },
     { "vittra stays on its log", test_vittra_stays_on_its_log },

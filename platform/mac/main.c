@@ -27,8 +27,10 @@
 #include <LowMem.h>
 #include <MacMemory.h>
 #include <ToolUtils.h>
+#include <Files.h>
 
 #include "game.h"
+#include "campaign.h"
 #include "render8.h"
 #include "scene.h"
 #include "sfx.h"
@@ -42,8 +44,6 @@ extern pascal void Microseconds(msnt_wide *t);
 #define suspendResumeMessage 1
 #define resumeFlag 1
 
-extern const uint8_t level_tjarnen_3_1[];
-extern const size_t level_tjarnen_3_1_size;
 
 /* ---------------------------------------------------------------- key codes (Apple keyboard) */
 
@@ -96,8 +96,8 @@ static struct {
     long device_seed; /* screen colour table seed when `direct` was last decided */
     int direct; /* 1: custom blitter into screen memory */
     surface8 surface;
-    level_t level;
-    game_state game;
+    campaign_t camp;
+    int saves; /* campaign saves already written */
     scene_t scene;
     scene_overlay overlay;
     int running, in_front;
@@ -106,7 +106,6 @@ static struct {
        layers are used from then on */
     int detail_decided;
     unsigned long trial_frames, trial_us, trial_fps10;
-    int dawn_ms;
     uint32_t seed;
     /* timing, written to "MSNT timing" on quit */
     unsigned long frames, steps, draw_us, blit_us, total_us;
@@ -342,18 +341,77 @@ static void blit(void)
 
 /* ---------------------------------------------------------------- game */
 
-static void restart(void)
+/* Saved progress: "Midsommarnattens tjuv" in the Preferences folder. */
+#define ON_SYSTEM_DISK ((short)0x8000) /* kOnSystemDisk, missing from the Retro68 headers */
+
+static int save_spec(FSSpec *spec)
 {
-    G.seed = (uint32_t)TickCount() * 2654435761u + now_us() + 1u;
-    game_init(&G.game, &G.level, G.seed);
-    G.dawn_ms = 0;
+    int16_t vref;
+    int32_t dir;
+    OSErr e;
+    if (FindFolder(ON_SYSTEM_DISK, kPreferencesFolderType, true, &vref, &dir) != noErr) return -1;
+    e = FSMakeFSSpec(vref, dir, "\pMidsommarnattens tjuv", spec);
+    return e == noErr || e == fnfErr ? 0 : -1;
 }
+
+static int load_progress(progress_t *p)
+{
+    FSSpec spec;
+    short ref;
+    uint8_t b[PROGRESS_BYTES];
+    long n = sizeof b;
+    OSErr e;
+    if (save_spec(&spec) != 0 || FSpOpenDF(&spec, fsRdPerm, &ref) != noErr) return -1;
+    e = FSRead(ref, &n, b);
+    FSClose(ref);
+    return e == noErr && n == (long)sizeof b ? progress_unpack(p, b) : -1;
+}
+
+static void save_progress(void)
+{
+    FSSpec spec;
+    short ref;
+    uint8_t b[PROGRESS_BYTES];
+    long n = sizeof b;
+    if (save_spec(&spec) != 0) return;
+    progress_pack(&G.camp.progress, b);
+    FSpCreate(&spec, 'MSNT', 'pref', smSystemScript); /* fails harmlessly if it exists */
+    if (FSpOpenDF(&spec, fsRdWrPerm, &ref) != noErr) return;
+    SetEOF(ref, 0);
+    FSWrite(ref, &n, b);
+    FSClose(ref);
+}
+
+static void forget_progress(void)
+{
+    FSSpec spec;
+    if (save_spec(&spec) == 0) FSpDelete(&spec);
+}
+
+static void to_title(void)
+{
+    progress_t p;
+    G.overlay = OVERLAY_TITLE;
+    G.scene.can_continue = load_progress(&p) == 0;
+}
+
+static void start(int cont)
+{
+    progress_t p;
+    G.seed = (uint32_t)TickCount() * 2654435761u + now_us() + 1u;
+    if (!cont || load_progress(&p) != 0 || campaign_continue(&G.camp, &p, G.seed) != 0) campaign_new(&G.camp, G.seed);
+    G.saves = G.camp.saves;
+    if (!cont) save_progress();
+    G.overlay = OVERLAY_NONE;
+}
+
+static int in_level(void) { return G.camp.mode == CAMP_PLAY || G.camp.mode == CAMP_DAWN || G.camp.mode == CAMP_LOST; }
 
 static void play_sounds(void)
 {
     int i;
-    for (i = 0; i < G.game.event_count; i++)
-        if (G.game.events[i].type == EV_SOUND) sound_play(G.game.events[i].id);
+    for (i = 0; i < G.camp.game.event_count; i++)
+        if (G.camp.game.events[i].type == EV_SOUND) sound_play(G.camp.game.events[i].id);
 }
 
 static void handle_key(int code, int command)
@@ -363,14 +421,13 @@ static void handle_key(int code, int command)
         return;
     }
     if (G.overlay == OVERLAY_TITLE) {
-        if (code == K_SPACE) {
-            G.overlay = OVERLAY_NONE;
-            restart();
-        }
+        if (code == K_SPACE) start(0);
+        if ((code == K_RETURN || code == K_KP_ENTER) && G.scene.can_continue) start(1);
     } else if (code == K_ESCAPE) {
         G.overlay = G.overlay == OVERLAY_PAUSE ? OVERLAY_NONE : OVERLAY_PAUSE;
     } else if (code == K_R) {
-        restart();
+        campaign_restart_level(&G.camp);
+        G.saves = G.camp.saves;
     }
     if (code == K_F1) G.scene.debug = !G.scene.debug;
     if (code == K_F2) {
@@ -449,7 +506,6 @@ int main(void)
     MaxApplZone();
     FlushEvents(everyEvent, 0);
 
-    if (level_load(&G.level, level_tjarnen_3_1, level_tjarnen_3_1_size) != 0) return 1;
     if (screen_init() != 0) {
         screen_quit();
         SysBeep(10);
@@ -459,8 +515,7 @@ int main(void)
     scene_init(&G.scene);
     HideCursor();
 
-    restart();
-    G.overlay = OVERLAY_TITLE;
+    to_title();
     G.running = 1;
     G.in_front = 1;
     G.full_blit = 1;
@@ -483,15 +538,26 @@ int main(void)
             in[1] = read_player(km, &BINDINGS[1]);
             acc += elapsed;
             /* fixed steps: 50 per second, at most 5 per frame so a slow frame does not snowball */
-            while (acc >= 1000000UL / STEPS_PER_SECOND && steps < 5) {
-                game_step(&G.game, in);
-                scene_take_events(&G.scene, &G.game);
-                play_sounds();
+            while (acc >= 1000000UL / STEPS_PER_SECOND && steps < 5 && G.camp.mode != CAMP_OVER) {
+                int was_playing = in_level();
+                campaign_step(&G.camp, in);
+                if (in_level()) {
+                    if (!was_playing) scene_init_level(&G.scene);
+                    scene_take_events(&G.scene, &G.camp.game);
+                    play_sounds();
+                }
                 acc -= 1000000UL / STEPS_PER_SECOND;
                 steps++;
             }
             if (acc > 5 * 1000000UL / STEPS_PER_SECOND) acc = 0;
-            if (G.game.dawn && (G.dawn_ms += ms) > 3000) restart();
+            if (G.camp.saves != G.saves) {
+                G.saves = G.camp.saves;
+                save_progress();
+            }
+            if (G.camp.mode == CAMP_OVER) {
+                forget_progress(); /* the whole story is told: nothing to continue */
+                to_title();
+            }
             scene_update(&G.scene, ms);
         } else {
             acc = 0;
@@ -499,7 +565,7 @@ int main(void)
 
         fps_frames++;
         fps_us += elapsed;
-        if (G.overlay == OVERLAY_NONE && !G.detail_decided) {
+        if (G.overlay == OVERLAY_NONE && G.camp.mode == CAMP_PLAY && !G.detail_decided) {
             G.trial_frames++;
             G.trial_us += elapsed;
             if (G.trial_us >= 3000000UL) {
@@ -515,7 +581,9 @@ int main(void)
         }
 
         t1 = now_us();
-        scene_draw(&G.scene, &G.game, &G.surface, G.overlay);
+        if (G.overlay == OVERLAY_TITLE) scene_draw_page(&G.scene, &G.surface, -1, G.overlay);
+        else if (G.camp.mode == CAMP_PAGE) scene_draw_page(&G.scene, &G.surface, G.camp.page, G.overlay);
+        else scene_draw(&G.scene, &G.camp.game, &G.surface, G.overlay);
         t2 = now_us();
         if (G.in_front) blit();
 

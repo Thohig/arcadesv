@@ -22,6 +22,13 @@
   #stage:-webkit-full-screen { width: 100%; border: 0; border-radius: 0; background: #000; display: flex; align-items: center; }
   #stage:-webkit-full-screen svg { height: 100%; }
   #start { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(244,238,223,0.82); cursor: pointer; font-size: 20px; font-style: italic; text-align: center; line-height: 1.5; }
+  #page { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(42,36,32,0.55); }
+  #page .paper { width: 72%; max-height: 82%; overflow: auto; background: #f4eedf; border-radius: 14px; padding: 2.2% 5% 1.6%; box-shadow: 0 4px 24px rgba(0,0,0,0.35); border-top: 3px solid #d8a840; border-bottom: 3px solid #d8a840; }
+  #page h2 { margin: 0 0 0.6em; font-weight: normal; font-style: italic; text-align: center; color: #b8323a; font-size: clamp(18px, 2.6vw, 30px); }
+  #page p { margin: 0 0 0.8em; font-size: clamp(14px, 1.6vw, 20px); line-height: 1.5; }
+  #page .next { text-align: center; color: #2f6a72; font-style: italic; font-size: clamp(12px, 1.2vw, 15px); margin: 0.6em 0 0; }
+  #start .choice { display: flex; gap: 12px; margin: 6px 0 4px; }
+  #start .choice button { font-size: 17px; font-style: italic; }
   .keys { display: flex; gap: 24px; flex-wrap: wrap; margin-top: 10px; font-size: 14px; }
   kbd { border: 1px solid #2a2420; border-radius: 4px; padding: 1px 6px; font-family: Georgia, serif; font-size: 13px; background: #fbf7ec; }
   .modes { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 14px; }
@@ -61,7 +68,8 @@
         <text id="dbg" x="12" y="452" font-size="12" font-style="normal" display="none"></text>
       </g>
     </svg>
-    <div id="start" data-pause="Paus<br><span style=&quot;font-size:15px&quot;>Klicka eller tryck Esc för att fortsätta</span>" data-ready="Klicka här eller tryck mellanslag för att spela<br><span style=&quot;font-size:15px&quot;>Pappa Lasse: A D gå, W hoppa, E kasta nyckeln, S magplask, S+E fickuret<br>Majken: ← → gå, ↑ hoppa, Enter slangbella, ↓ glid, ↓+Enter maskrosblås</span>">Laddar …</div>
+    <div id="page"><div class="paper"><h2></h2><div class="text"></div><div class="next"></div></div></div>
+    <div id="start" data-pause="Paus<br><span style=&quot;font-size:15px&quot;>Klicka eller tryck Esc för att fortsätta</span>" data-ready="<span data-title>Klicka här eller tryck mellanslag för att spela</span><br><span style=&quot;font-size:15px&quot;>Pappa Lasse: A D gå, W hoppa, E kasta nyckeln, S magplask, S+E fickuret<br>Majken: ← → gå, ↑ hoppa, Enter slangbella, ↓ glid, ↓+Enter maskrosblås</span>">Laddar …</div>
   </div>
   <div class="keys">
     <div><b>Pappa Lasse</b>: <kbd>A</kbd> <kbd>D</kbd> gå (håll in för att springa), <kbd>W</kbd> hoppa, <kbd>E</kbd> kasta stålnyckeln, <kbd>S</kbd> i luften magplask, <kbd>S</kbd>+<kbd>E</kbd> farfars fickur</div>
@@ -413,7 +421,11 @@ window.addEventListener('keydown', e => {
   const kk = e.key.toLowerCase();
   if (GAME_KEYS.includes(kk) && demo === 'play') e.preventDefault();
   if (overlayShown() && demo === 'play') {
-    if (kk === ' ' || kk === 'enter' || kk === 'escape') { e.preventDefault(); if (!e.repeat) resume(); }
+    if (e.repeat || !core) return;
+    if (atTitle) {
+      if (kk === ' ') { e.preventDefault(); startGame(false); }
+      else if (kk === 'enter' && savedProgress()) { e.preventDefault(); startGame(true); }
+    } else if (kk === ' ' || kk === 'enter' || kk === 'escape') { e.preventDefault(); resume(); }
     return;
   }
   if (kk === 'escape') { pause(); return; }
@@ -424,7 +436,13 @@ window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 // A key let go while the window is in the background would otherwise stay held.
 window.addEventListener('blur', () => { for (const k in keys) delete keys[k]; pause(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
-$('start').addEventListener('click', resume);
+$('start').addEventListener('click', e => {
+  if (!core) return;
+  const b = e.target.closest('[data-start]');
+  if (b) startGame(b.dataset.start === 'continue');
+  else if (!atTitle) resume();
+  else if (!savedProgress()) startGame(false);
+});
 
 // ---------- prototype physics: used only by the 'Visa rörelse' demo modes ----------
 // ---------- physics ----------
@@ -643,19 +661,21 @@ function buildGui() {
 
 const FX1 = 65536, SPS = 50, STEP_MS = 1000 / SPS;
 const IN = { LEFT: 1, RIGHT: 2, JUMP: 4, DOWN: 8, ATTACK: 16 };
-const EV = { TEXT: 0, SOUND: 1, SHAKE: 2, SHOCKWAVE: 3, WATCH: 4, DAWN: 5 };
+const EV = { TEXT: 0, SOUND: 1, SHAKE: 2, SHOCKWAVE: 3, WATCH: 4, DAWN: 5, CLEAR: 6 };
+const MODE = { PAGE: 0, PLAY: 1, DAWN: 2, OVER: 3, LOST: 4 };
+const inLevel = m => m === MODE.PLAY || m === MODE.DAWN || m === MODE.LOST;
 const PROJ = { KEY: 0, CONE: 1, SEED: 2 };
 const STUN = { NONE: 0, FALL: 1, SLEEP: 2 };
 const NIGHT_FULL = 600 * SPS;
-const STR = { ALREADY_HAVE: 9, CREATURE_SLEEP: 19, CREATURE_FALL: 20, CREATURE_SCARED: 21 };
+const STR = { ALREADY_HAVE: 9, CREATURE_SLEEP: 19, CREATURE_FALL: 20, CREATURE_SCARED: 21, PAGE_NEXT: 40 };
 const CREATURE_TYPES = ['vittra', 'groda', 'kraka'];
 
 // Must match platform/web/web_api.c; checked against msnt_layout() at start.
 const SNAP = {
-  VERSION: 1,
+  VERSION: 2,
   H: { TICK: 0, CAMERA: 1, NIGHT: 2, FREEZE: 3, FLOWERS: 4, SOUNDS: 5, DAWN: 6, EVENTS: 7, LENGTH: 8, GROUND: 9,
        PLATFORMS: 10, NIGHT_LABEL: 11, HUD_MESSAGE: 12, NIGHT_PERCENT: 13, HASH: 14 },
-  HEADER: 16, PLAYER: 16, MOSS: 12, CREATURE: 10, PROJ: 10, SOUND: 6, PICKUP: 6, EVENT: 6, PLATFORM: 4,
+  HEADER: 16, PLAYER: 18, MOSS: 12, CREATURE: 10, PROJ: 10, SOUND: 6, PICKUP: 6, EVENT: 6, PLATFORM: 4,
   MAX_CREATURES: 64, MAX_PROJ: 32, MAX_SOUNDS: 32, MAX_PICKUPS: 64, MAX_EVENTS: 48, MAX_PLATFORMS: 64
 };
 SNAP.OFF_PLAYERS = SNAP.HEADER;
@@ -690,25 +710,99 @@ let msgs = [], camX = 0, shake = 0, freeze = 0, dawnT = 0, debug = false;
 let lasse, majken, moss;
 let views = { creatures: [], proj: [], sounds: [], pickups: [] };
 let accumulator = 0, seed = 1;
+let atTitle = true, mode = MODE.PLAY, shownPage = -1, savesSeen = 0, prevTick = 0, levelShown = 0;
+
+// ---------- the campaign: title, story pages, levels (core/campaign.c) ----------
+const SAVE_KEY = 'msnt-progress';
+const savedProgress = () => { const h = localStorage.getItem(SAVE_KEY); return h && h.length === 64 ? h : null; };
+function saveProgress() {
+  const p = core._msnt_progress();
+  localStorage.setItem(SAVE_KEY, Array.from(core.HEAPU8.subarray(p, p + 32), b => b.toString(16).padStart(2, '0')).join(''));
+}
+function showTitle() {
+  atTitle = true;
+  $('page').style.display = 'none';
+  $('start').innerHTML = $('start').dataset.ready;
+  const t = $('start').querySelector('[data-title]');
+  if (savedProgress() && t) t.outerHTML = '<span class="choice"><button data-start="continue">Fortsätt jakten (Enter)</button><button data-start="new">Ny jakt (mellanslag)</button></span>';
+  $('start').style.display = '';
+}
+function startGame(cont) {
+  seed = (crypto.getRandomValues(new Uint32Array(1))[0] >>> 0) || 1;
+  const h = cont && savedProgress();
+  if (h) {
+    const b = core._msnt_progress_buffer();
+    for (let i = 0; i < 32; i++) core.HEAPU8[b + i] = parseInt(h.substr(i * 2, 2), 16);
+    core._msnt_continue(seed);
+  } else {
+    core._msnt_new(seed);
+  }
+  savesSeen = core._msnt_saves();
+  if (!h) saveProgress();
+  atTitle = false; mode = -1; shownPage = -1;
+  resume();
+  afterSteps(snapshot());
+}
+function showPage(n) {
+  if (shownPage === n) return;
+  shownPage = n;
+  const paras = str(core._msnt_page_text(n)).split('\n\n');
+  $('page').querySelector('h2').textContent = str(core._msnt_page_title(n));
+  $('page').querySelector('.text').innerHTML = '';
+  for (const t of paras) { const el = document.createElement('p'); el.textContent = t; $('page').querySelector('.text').appendChild(el); }
+  $('page').querySelector('.next').textContent = str(STR.PAGE_NEXT);
+  $('page').style.display = 'flex';
+}
+// After core steps: follow the campaign's mode, save at checkpoints, start a level's views.
+function afterSteps(s) {
+  const m = core._msnt_mode();
+  if (core._msnt_saves() !== savesSeen) { savesSeen = core._msnt_saves(); saveProgress(); }
+  if (m === MODE.OVER) { localStorage.removeItem(SAVE_KEY); mode = m; showTitle(); return; }
+  if (m === MODE.PAGE) { showPage(core._msnt_page()); mode = m; return; }
+  $('page').style.display = 'none'; shownPage = -1;
+  if (!inLevel(mode) || s[SNAP.H.TICK] < prevTick) {
+    if (core._msnt_level() !== levelShown) loadLevelGeometry(s);
+    buildViews(s);
+  }
+  mode = m;
+  prevTick = s[SNAP.H.TICK];
+}
+function loadLevelGeometry(s) {
+  levelShown = core._msnt_level();
+  LEVEL = s[SNAP.H.LENGTH];
+  platforms.length = 0;
+  for (let i = 0; i < s[SNAP.H.PLATFORMS]; i++) {
+    const o = SNAP.OFF_PLATFORMS + i * SNAP.PLATFORM;
+    platforms.push({ x: s[o], y: s[o + 1], w: s[o + 2] });
+  }
+  buildLevel();
+}
 
 function clearViews() {
   for (const k of ['enemies', 'proj', 'items', 'berries']) $(k).innerHTML = '';
   views = { creatures: [], proj: [], sounds: [], pickups: [] };
 }
 
-function reset() {
+function buildViews(s) {
   $('chars').innerHTML = ''; chars.length = 0; clearViews();
-  msgs.forEach(m => m.t.remove()); msgs = []; dawnT = 0; accumulator = 0;
+  msgs.forEach(m => m.t.remove()); msgs = []; dawnT = 0;
+  moss = makeChar('moss', fx(s[SNAP.OFF_MOSS]), 'core');
+  lasse = makeChar('lasse', fx(s[SNAP.OFF_PLAYERS]), { l: 'a', r: 'd', j: 'w', a: 'e', d: 's' });
+  majken = makeChar('majken', fx(s[SNAP.OFF_PLAYERS + SNAP.PLAYER]), { l: 'arrowleft', r: 'arrowright', j: 'arrowup', a: 'enter', d: 'arrowdown' });
+  lasse.idx = 0; majken.idx = 1;
+  syncFromCore(s);
+}
+function reset() {
+  accumulator = 0;
   if (demo === 'play') {
-    seed = (crypto.getRandomValues(new Uint32Array(1))[0] >>> 0) || 1;
-    core._msnt_init(seed);
-    const s = snapshot();
-    moss = makeChar('moss', fx(s[SNAP.OFF_MOSS]), 'core');
-    lasse = makeChar('lasse', fx(s[SNAP.OFF_PLAYERS]), { l: 'a', r: 'd', j: 'w', a: 'e', d: 's' });
-    majken = makeChar('majken', fx(s[SNAP.OFF_PLAYERS + SNAP.PLAYER]), { l: 'arrowleft', r: 'arrowright', j: 'arrowup', a: 'enter', d: 'arrowdown' });
-    lasse.idx = 0; majken.idx = 1;
-    syncFromCore(s);
+    // the first level behind the title, until a game starts
+    core._msnt_init(1);
+    mode = MODE.PLAY; prevTick = 0;
+    buildViews(snapshot());
+    showTitle();
   } else {
+    $('chars').innerHTML = ''; chars.length = 0; clearViews();
+    msgs.forEach(m => m.t.remove()); msgs = []; dawnT = 0;
     lasse = makeChar('lasse', 160, 'demo');
     majken = makeChar('majken', 430, 'demo');
     moss = makeChar('moss', 700, 'demo');
@@ -716,7 +810,7 @@ function reset() {
 }
 document.querySelectorAll('[data-demo]').forEach(b => b.onclick = () => {
   document.querySelectorAll('[data-demo]').forEach(x => x.classList.remove('on')); b.classList.add('on');
-  demo = b.dataset.demo; camX = 0; reset(); stage.focus(); $('start').innerHTML = $('start').dataset.ready; $('start').style.display = demo === 'play' ? '' : 'none';
+  demo = b.dataset.demo; camX = 0; $('page').style.display = 'none'; reset(); stage.focus(); if (demo !== 'play') $('start').style.display = 'none';
 });
 
 // ---------- input: held keys, plus taps shorter than one step ----------
@@ -729,7 +823,7 @@ window.addEventListener('keydown', e => {
   const kk = e.key.toLowerCase();
   if (e.key === 'F1') { debug = !debug; $('dbg').setAttribute('display', debug ? '' : 'none'); e.preventDefault(); }
   if (e.repeat || e.target.closest && e.target.closest('input, textarea, select')) return;
-  if (kk === 'r' && demo === 'play' && !overlayShown()) reset();
+  if (kk === 'r' && demo === 'play' && !overlayShown() && mode === MODE.PLAY) { core._msnt_restart_level(); savesSeen = core._msnt_saves(); afterSteps(snapshot()); }
   if (kk === 'm') setMuted(!muted);
   if (kk === 'f') toggleFullscreen();
 });
@@ -856,8 +950,21 @@ function syncFromCore(s) {
     syncBody(c, s, o, s[o + 12]);
     c.hp = s[o + 6]; c.hurtT = s[o + 7] / SPS; c.cool = s[o + 8] / SPS;
     c.attackT = s[o + 9] / SPS; c.blowT = s[o + 10] / SPS; c.slideT = s[o + 11] / SPS; c.pound = !!s[o + 12];
+    c.g.style.display = s[o + 16] ? 'none' : ''; // catching its breath, out of the game
+    // the bubble that brings a player back from outside the picture
+    if (s[o + 15] && !c.bubbleEl) {
+      c.bubbleEl = document.createElementNS(NS, 'circle');
+      c.bubbleEl.setAttribute('r', 46); c.bubbleEl.setAttribute('fill', '#cfe6ee'); c.bubbleEl.setAttribute('fill-opacity', 0.35);
+      c.bubbleEl.setAttribute('stroke', '#f4eedf'); c.bubbleEl.setAttribute('stroke-width', 2.5);
+      $('fx').appendChild(c.bubbleEl);
+    }
+    if (c.bubbleEl) {
+      if (!s[o + 15]) { c.bubbleEl.remove(); c.bubbleEl = null; }
+      else { c.bubbleEl.setAttribute('cx', c.x.toFixed(1)); c.bubbleEl.setAttribute('cy', (c.y - 38).toFixed(1)); }
+    }
   });
   syncBody(moss, s, SNAP.OFF_MOSS, 0);
+  moss.g.style.display = s[SNAP.OFF_MOSS + 8] ? 'none' : '';
   moss.scareT = s[SNAP.OFF_MOSS + 7] / SPS;
   freeze = s[SNAP.H.FREEZE] / SPS;
   camX = fx(s[SNAP.H.CAMERA]);
@@ -952,18 +1059,18 @@ function frame(now) {
     if (playing) {
       accumulator += real;
       let steps = 0;
-      while (accumulator >= STEP_MS && steps < 5) {
+      while (accumulator >= STEP_MS && steps < 5 && !atTitle) {
         core._msnt_step(playerInput(lasse.ctrl), playerInput(majken.ctrl));
         for (const k in tapped) delete tapped[k];
         s = snapshot();
-        takeEvents(s);
+        if (inLevel(mode)) takeEvents(s);
+        afterSteps(s);
         accumulator -= STEP_MS; steps++;
       }
       if (steps === 5) accumulator = 0;
     }
     if (!s) s = snapshot();
     syncFromCore(s);
-    if (dawnT > 0 && (dawnT -= dt) <= 0) reset();
     for (const v of views.pickups) if (v) v.t += dt;
   } else {
     for (const c of chars) demoMove(c, dt);
@@ -1015,15 +1122,9 @@ createMsnt().then(m => {
   core = m;
   checkLayout();
   core._msnt_init(1);
-  const s = snapshot();
-  LEVEL = s[SNAP.H.LENGTH];
-  platforms.length = 0;
-  for (let i = 0; i < s[SNAP.H.PLATFORMS]; i++) {
-    const o = SNAP.OFF_PLATFORMS + i * SNAP.PLATFORM;
-    platforms.push({ x: s[o], y: s[o + 1], w: s[o + 2] });
-  }
   setBg('manskensnatt');
-  buildGui(); buildLevel(); reset();
+  buildGui(); loadLevelGeometry(snapshot()); reset();
+  $('start').innerHTML = 'Laddar …';
   // For tools/capture_art.py: the art builders, so the Mac and desktop versions can be drawn
   // from exactly the same pictures.
   window.MSNT_ART = { CHARS, makeChar, pose, chars, ENEMY_SVG, PROJ_SVG, BERRY_SVG, soundItemSvg, flowerArt, FLOWERS,
@@ -1033,7 +1134,7 @@ createMsnt().then(m => {
   // "Click to play" once the moonlit background is in, so the first picture is complete
   const imgs = ['sky', 'l0', 'l1', 'l2', 'l3', 'l4'].map(n => { const i = new Image(); i.src = `bg/manskensnatt/${n}.png`; return i.decode().catch(() => {}); });
   Promise.race([Promise.all(imgs), new Promise(r => setTimeout(r, 4000))]).then(() => {
-    if (overlayShown()) $('start').innerHTML = $('start').dataset.ready;
+    if (atTitle) showTitle();
   });
 }).catch(err => { $('start').textContent = 'Kunde inte starta spelet: ' + err.message; console.error(err); });
 })();

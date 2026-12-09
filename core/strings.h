@@ -40,6 +40,19 @@ typedef enum {
     STR_KEYS_LASSE,
     STR_KEYS_MAJKEN,
     STR_PAUSED,
+    STR_CATCH_MAJKEN,    /* the near-capture at the end of a level */
+    STR_CATCH_LASSE,
+    STR_BOTH_OUT,        /* game over: both are out of horses */
+    STR_CONTINUE,        /* title: continue a saved chase */
+    STR_PAGE_NEXT,       /* story page: how to turn the page */
+    STR_STORY_INTRO_TITLE,
+    STR_STORY_INTRO,
+    STR_STORY_TJARNEN_TITLE,
+    STR_STORY_TJARNEN,
+    STR_STORY_DAWN_TITLE,  /* the night ran out: the region starts over */
+    STR_STORY_DAWN,
+    STR_STORY_END_TITLE,   /* the end of what is made so far */
+    STR_STORY_END,
     STR_COUNT
 } string_id;
 

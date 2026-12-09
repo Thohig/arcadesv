@@ -1,0 +1,75 @@
+/*
+ * The game around the levels: story pages, the order of the levels, the night that carries
+ * on from level to level, and what happens at dawn.
+ *
+ * Like the rest of the core it is deterministic and driven only by the players' input, so
+ * every shell (and later both ends of a network game) goes through it in step. The title
+ * screen and the pause are the shells' own business; they start a campaign with
+ * campaign_new or campaign_continue and then call campaign_step 50 times a second.
+ *
+ *   page (story) --turn--> level --near-capture--> next level's page ... --> the end page
+ *                            \--dawn--> dawn page --> the region's first level again
+ */
+#ifndef MSNT_CAMPAIGN_H
+#define MSNT_CAMPAIGN_H
+
+#include "game.h"
+
+typedef enum { PAGE_INTRO = 0, PAGE_TJARNEN, PAGE_DAWN, PAGE_END, PAGE_COUNT } story_page;
+
+/* One entry of the game's level list (assets/levels/levels.c). */
+typedef struct {
+    const uint8_t *data;
+    const size_t *size; /* a pointer: the generated sizes are not constant expressions in C */
+    int32_t region; /* 1..6 */
+    int32_t page; /* story_page shown before the level */
+} level_info;
+
+typedef enum {
+    CAMP_PAGE = 0, /* a story page; jump or attack turns it */
+    CAMP_PLAY, /* in a level */
+    CAMP_DAWN, /* the night ran out: the level stays on screen a moment */
+    CAMP_OVER, /* the last page was turned: back to the title */
+    CAMP_LOST /* both ran out of horses: the level stays on screen a moment, then starts over */
+} campaign_mode;
+
+/* What is saved between sessions: enough to continue at the last level's page. */
+typedef struct {
+    int32_t level; /* index in the level list */
+    int32_t night, sounds; /* when that level starts */
+    int32_t region_level, region_night, region_sounds; /* where dawn sends you back to */
+} progress_t;
+
+typedef struct {
+    int32_t mode;
+    int32_t t; /* steps in this mode */
+    int32_t page;
+    int32_t level_loaded; /* index of the level in `level`, or -1 */
+    int32_t saves; /* counts up whenever `progress` should be saved */
+    uint32_t seed;
+    input_t prev[NUM_PLAYERS];
+    progress_t progress;
+    level_t level;
+    game_state game; /* the level being played (valid in CAMP_PLAY and CAMP_DAWN) */
+} campaign_t;
+
+extern const level_info LEVELS[];
+extern const int32_t LEVEL_COUNT;
+
+void campaign_new(campaign_t *c, uint32_t seed);
+/* Continues at a saved checkpoint. Returns 0, or -1 if the progress is not usable (then it
+   starts a new game). */
+int campaign_continue(campaign_t *c, const progress_t *saved, uint32_t seed);
+void campaign_step(campaign_t *c, const input_t in[NUM_PLAYERS]);
+/* Plays the current level again from its start (R in the shells). */
+void campaign_restart_level(campaign_t *c);
+
+/* The saved progress as a small block of bytes, the same on every machine. */
+#define PROGRESS_BYTES 32
+void progress_pack(const progress_t *p, uint8_t out[PROGRESS_BYTES]);
+int progress_unpack(progress_t *p, const uint8_t in[PROGRESS_BYTES]); /* 0, or -1 if not a save */
+
+string_id campaign_page_title(int page);
+string_id campaign_page_text(int page);
+
+#endif

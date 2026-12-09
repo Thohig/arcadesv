@@ -43,12 +43,14 @@ foreach(lvl ${MSNT_LEVELS})
         COMMENT "Building level ${lvl}")
     list(APPEND level_sources ${out_c})
 endforeach()
-add_library(msnt_levels STATIC ${level_sources})
+# the campaign lives with the level list it walks through
+add_library(msnt_levels STATIC ${level_sources} assets/levels/levels.c core/campaign.c)
+target_link_libraries(msnt_levels PUBLIC msnt_core)
 
 # ---- tests ----
 if(MSNT_TESTS AND NOT EMSCRIPTEN)
     enable_testing()
-    add_executable(core_tests tests/test_main.c tests/test_core.c tests/test_rules.c)
+    add_executable(core_tests tests/test_main.c tests/test_core.c tests/test_rules.c tests/test_campaign.c)
     target_link_libraries(core_tests msnt_core msnt_levels)
     add_test(NAME core_tests COMMAND core_tests)
     add_executable(core_selftest tests/selftest.c)

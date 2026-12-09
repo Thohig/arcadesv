@@ -47,6 +47,9 @@ typedef struct {
     int32_t slide; /* steps of slide tackle */
     int32_t pound; /* falling in a belly flop */
     int32_t prev_input;
+    int32_t outside; /* steps outside the picture */
+    int32_t bubble; /* floating back to the other player */
+    int32_t resting; /* out of horses: steps left catching one's breath, out of the game */
 } player_t;
 
 typedef struct {
@@ -55,7 +58,10 @@ typedef struct {
     int32_t wait; /* steps spent waiting for the players */
     int32_t scare_cool;
     int32_t scare; /* steps of scared pose */
-    int32_t escaped; /* reached the end of the level */
+    int32_t escaped; /* gone in the mist at the end of the level */
+    int32_t ending; /* 0 chase, 1 waiting at the catch point, 2 slipping away */
+    int32_t ending_t; /* steps since he slipped away */
+    int32_t catcher; /* the player who almost had him */
 } moss_t;
 
 typedef enum { CREATURE_VITTRA = 0, CREATURE_FROG = 1, CREATURE_CROW = 2, CREATURE_KINDS } creature_type;
@@ -114,7 +120,9 @@ typedef enum {
     EV_SHAKE, /* arg: strength */
     EV_SHOCKWAVE, /* at x, y */
     EV_WATCH, /* at x, y */
-    EV_DAWN /* the night ran out */
+    EV_DAWN, /* the night ran out */
+    EV_CLEAR, /* the level is done */
+    EV_LOST /* both players ran out of horses */
 } event_type;
 
 typedef enum {
@@ -150,6 +158,9 @@ typedef struct {
     int32_t night; /* steps, NIGHT_FULL is dawn */
     int32_t freeze; /* steps left of the pocket watch */
     int32_t dawn; /* the night ran out */
+    int32_t catch_x; /* where Mosslurven waits at the end of the level */
+    int32_t cleared; /* the level is done */
+    int32_t lost; /* both players ran out of horses: the level starts over */
     fx camera_x;
 
     /* events produced by the last step, read by the shell */
@@ -158,6 +169,7 @@ typedef struct {
 } game_state;
 
 /* Level data as loaded by level.c (see docs/LEVEL_FORMAT.md). */
+typedef enum { LEVEL_PLATFORM = 0, LEVEL_RIDE = 1, LEVEL_ENCOUNTER = 2 } level_kind;
 typedef struct {
     int32_t type;
     int32_t x, y;
@@ -171,6 +183,8 @@ typedef struct {
 typedef struct {
     int32_t length, ground_y;
     int32_t region, background;
+    int32_t kind; /* LEVEL_PLATFORM, LEVEL_RIDE, LEVEL_ENCOUNTER */
+    int32_t catch_x; /* where the near-capture happens */
     int32_t spawn_x[3]; /* lasse, majken, mosslurven */
     int32_t platform_count;
     platform_t platforms[MAX_PLATFORMS];
@@ -183,8 +197,15 @@ typedef struct {
 /* level.c: parse a binary level. Returns 0 on success. */
 int level_load(level_t *out, const uint8_t *data, size_t size);
 
+/* What carries over from one level to the next (see campaign.h). */
+typedef struct {
+    int32_t night; /* steps of the night gone */
+    int32_t sounds; /* stolen sounds found */
+} carry_t;
+
 /* game.c */
 void game_init(game_state *s, const level_t *level, uint32_t seed);
+void game_init_carry(game_state *s, const level_t *level, uint32_t seed, const carry_t *carry);
 void game_step(game_state *s, const input_t in[NUM_PLAYERS]);
 uint32_t game_hash(const game_state *s);
 uint32_t game_selftest(const level_t *level, uint32_t seed, int32_t steps);

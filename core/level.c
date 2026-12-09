@@ -58,6 +58,9 @@ int level_load(level_t *out, const uint8_t *data, size_t size)
             out->ground_y = rd_i16(&sec);
             out->region = rd_i16(&sec);
             out->background = rd_i16(&sec);
+        } else if (tag == TAG('G', 'O', 'A', 'L')) {
+            out->kind = rd_i16(&sec);
+            out->catch_x = rd_i16(&sec);
         } else if (tag == TAG('S', 'P', 'W', 'N')) {
             for (k = 0; k < 3; k++) out->spawn_x[k] = rd_i16(&sec);
         } else if (tag == TAG('P', 'L', 'A', 'T')) {

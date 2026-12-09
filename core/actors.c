@@ -188,7 +188,7 @@ void creatures_step(game_state *s)
 void player_hurt(game_state *s, int idx, fx from_x)
 {
     player_t *p = &s->players[idx];
-    if (p->hurt > 0) return;
+    if (p->hurt > 0 || p->resting || p->bubble || s->lost) return;
     p->hurt = HURT_TICKS;
     p->b.vx = (p->b.x < from_x ? -1 : 1) * HURT_PUSH;
     p->b.vy = -HURT_HOP;
@@ -198,12 +198,20 @@ void player_hurt(game_state *s, int idx, fx from_x)
     p->horses--;
     game_emit(s, EV_SOUND, SFX_HURT, idx, p->b.x, p->b.y);
     if (p->horses <= 0) {
-        const player_t *o = &s->players[1 - idx];
-        p->horses = MAX_HORSES;
-        p->b.x = o->b.x - FX(RESPAWN_OFFSET) * o->b.dir;
-        p->b.y = o->b.y;
-        p->b.vx = 0;
-        p->b.vy = -RESPAWN_HOP;
+        /*
+         * Out of horses: the figure catches its breath for a while, out of the game, and then
+         * appears next to the other one (designdokumentet). If the other one is already
+         * catching its breath, both are out: game over, and the level starts over.
+         */
+        p->horses = 0;
+        if (s->players[1 - idx].resting) {
+            s->lost = 1;
+            game_emit(s, EV_TEXT, STR_BOTH_OUT, 0, s->camera_x + FX(VIEW_W / 2), FX(160));
+            game_emit(s, EV_LOST, 0, 0, 0, 0);
+            return;
+        }
+        p->resting = REST_TICKS;
+        p->attack = p->blow = 0;
         if (s->flowers) {
             int have[FLOWER_KINDS], n = 0, f;
             for (f = 0; f < FLOWER_KINDS; f++)
@@ -285,6 +293,44 @@ static void majken_actions(game_state *s, player_t *p, input_t in)
     }
 }
 
+/*
+ * A player left outside the picture for a while floats back to the other one in a bubble
+ * (designdokumentet). While floating there is no gravity, no input and no harm.
+ */
+static int bubble_step(game_state *s, int i)
+{
+    player_t *p = &s->players[i];
+    const body_t *o = &s->players[1 - i].b;
+    fx left = s->camera_x - FX(BUBBLE_MARGIN), right = s->camera_x + FX(VIEW_W + BUBBLE_MARGIN);
+    if (!p->bubble) {
+        p->outside = (p->b.x < left || p->b.x > right) ? p->outside + 1 : 0;
+        if (p->outside < BUBBLE_DELAY || s->players[1 - i].bubble) return 0;
+        p->bubble = 1;
+        p->outside = 0;
+        p->slide = p->pound = p->attack = p->blow = 0;
+    }
+    {
+        fx tx = o->x - FX(RESPAWN_OFFSET) * o->dir, ty = o->y - FX(BUBBLE_ABOVE);
+        fx dx = tx - p->b.x, dy = ty - p->b.y, d = fx_hypot(dx, dy);
+        if (d < FX(BUBBLE_ARRIVE) || d < BUBBLE_SPEED) {
+            p->b.x = tx;
+            p->b.y = ty;
+            p->b.vx = 0;
+            p->b.vy = 0;
+            p->b.ground = 0;
+            p->bubble = 0;
+            return 1;
+        }
+        p->b.vx = (fx)(((int64_t)dx * BUBBLE_SPEED) / d);
+        p->b.vy = (fx)(((int64_t)dy * BUBBLE_SPEED) / d);
+        p->b.x += p->b.vx;
+        p->b.y += p->b.vy;
+        p->b.ground = 0;
+        p->b.dir = dx < 0 ? -1 : 1;
+    }
+    return 1;
+}
+
 void players_step(game_state *s, const input_t in[NUM_PLAYERS])
 {
     int i;
@@ -292,6 +338,31 @@ void players_step(game_state *s, const input_t in[NUM_PLAYERS])
         player_t *p = &s->players[i];
         input_t k = in[i];
         int move = ((k & IN_RIGHT) ? 1 : 0) - ((k & IN_LEFT) ? 1 : 0);
+        if (p->resting) {
+            /* invisible, carried along with the other player until it is back */
+            const body_t *o = &s->players[1 - i].b;
+            p->b.x = o->x - FX(RESPAWN_OFFSET) * o->dir;
+            p->b.y = o->y;
+            p->b.vx = p->b.vy = 0;
+            p->b.ground = o->ground;
+            p->outside = 0;
+            p->hurt = 0;
+            if (!s->lost && --p->resting == 0) {
+                p->horses = MAX_HORSES;
+                p->hurt = HURT_TICKS; /* blinks a moment, safe */
+                p->b.vy = -RESPAWN_HOP;
+                p->b.ground = 0;
+                p->b.dir = o->dir;
+            }
+            p->prev_input = k;
+            continue;
+        }
+        if (bubble_step(s, i)) {
+            if (p->hurt > 0) p->hurt--;
+            if (p->cool > 0) p->cool--;
+            p->prev_input = k;
+            continue;
+        }
         if (p->slide > 0) move = p->b.dir;
         if (p->hurt > 0) move = 0;
         body_step(s, &p->b, move, (k & IN_JUMP) && !(p->slide > 0));
@@ -342,6 +413,62 @@ void moss_scare(game_state *s)
     game_emit(s, EV_SOUND, SFX_SCARE, 99, m->b.x, m->b.y);
 }
 
+/*
+ * The end of a level (designdokumentet, "Jakten: alltid nästan"): at the catch point he stops
+ * and looks back, waiting a second too long. The first player to come close almost has him,
+ * but he slips away, drops a stolen sound and is gone in the mist. A moment later the level
+ * is done; any stolen sounds still lying about are picked up then.
+ */
+static void moss_ending(game_state *s)
+{
+    moss_t *m = &s->moss;
+    int k;
+    if (m->ending == 1) {
+        m->b.dir = -1;
+        body_step(s, &m->b, 0, 0);
+        for (k = 0; k < NUM_PLAYERS; k++) {
+            const body_t *b = &s->players[k].b;
+            if (s->players[k].bubble || s->players[k].resting || fx_abs(b->x - m->b.x) >= FX(CATCH_REACH) || fx_abs(b->y - m->b.y) >= FX(60))
+                continue;
+            m->ending = 2;
+            m->ending_t = 0;
+            m->catcher = k;
+            m->b.dir = 1;
+            m->b.vx = CATCH_RUN;
+            if (m->b.ground) {
+                m->b.vy = -MOSS_SLIP_HOP;
+                m->b.ground = 0;
+            }
+            drop_sound_item(s, m->b.x - FX(30), m->b.y - FX(20));
+            game_emit(s, EV_TEXT, k == PLAYER_MAJKEN ? STR_CATCH_MAJKEN : STR_CATCH_LASSE, 0, m->b.x, m->b.y - FX(150));
+            game_emit(s, EV_SOUND, SFX_ALMOST, 1, m->b.x, m->b.y);
+            break;
+        }
+        return;
+    }
+    m->ending_t++;
+    if (!m->escaped) {
+        m->b.hold = (RUN_HOLD_MS / STEP_MS) + 1;
+        body_step(s, &m->b, 1, 0);
+        m->b.vx = CATCH_RUN;
+        if (m->ending_t >= CATCH_VANISH_TICKS || m->b.x > FX(s->level_length + MOSS_END_SLACK)) {
+            m->escaped = 1;
+            m->b.vx = 0;
+            game_emit(s, EV_TEXT, STR_ESCAPED, 0, m->b.x - FX(100), FX(200));
+        }
+    }
+    if (m->ending_t == CLEAR_TICKS) {
+        int i;
+        for (i = 0; i < MAX_SOUND_ITEMS; i++)
+            if (s->sound_items[i].active) {
+                s->sound_items[i].active = 0;
+                s->sounds_found++;
+            }
+        s->cleared = 1;
+        game_emit(s, EV_CLEAR, 0, 0, 0, 0);
+    }
+}
+
 /* The rubber band: always just out of reach. */
 void moss_step(game_state *s)
 {
@@ -351,6 +478,17 @@ void moss_step(game_state *s)
     fx dist = m->b.x - lead;
     fx target;
     int move = 1, jump = 0;
+
+    if (m->ending) {
+        moss_ending(s);
+        return;
+    }
+    if (m->b.x >= FX(s->catch_x) && !m->slip && m->b.ground) {
+        m->ending = 1;
+        m->b.x = fx_min(m->b.x, FX(s->catch_x + 40));
+        moss_ending(s);
+        return;
+    }
 
     if (dist < FX(MOSS_NEAR) && dist > FX(-MOSS_BEHIND) && !m->slip) {
         m->slip = MOSS_SLIP_TICKS;
@@ -488,6 +626,7 @@ void sound_items_step(game_state *s)
         if (it->t <= SOUND_PICKUP_DELAY) continue;
         for (k = 0; k < NUM_PLAYERS; k++) {
             const body_t *b = &s->players[k].b;
+            if (s->players[k].resting) continue;
             if (feet_dx(b->x, it->x) < FX(SOUND_PICKUP_DX) &&
                 fx_abs(b->y - FX(SOUND_PICKUP_Y) - it->y) < FX(SOUND_PICKUP_DY)) {
                 it->active = 0;
@@ -508,6 +647,7 @@ void pickups_step(game_state *s)
         if (!f->active) continue;
         for (k = 0; k < NUM_PLAYERS; k++) {
             player_t *p = &s->players[k];
+            if (p->resting) continue;
             if (f->kind == PICKUP_BERRY) {
                 if (feet_dx(p->b.x, f->x) < FX(BERRY_DX) && fx_abs(p->b.y - f->y) < FX(BERRY_DY) &&
                     p->horses < MAX_HORSES) {
