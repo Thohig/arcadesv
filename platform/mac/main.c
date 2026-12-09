@@ -16,8 +16,6 @@
 #include <string.h>
 
 #include <Quickdraw.h>
-#include <QDOffscreen.h>
-#include <Palettes.h>
 #include <Windows.h>
 #include <Menus.h>
 #include <Fonts.h>
@@ -34,6 +32,15 @@
 #include "render8.h"
 #include "scene.h"
 #include "sfx.h"
+
+/* Not in Retro68's Multiversal headers, but exported by InterfaceLib or defined by Apple. */
+typedef struct { unsigned long hi, lo; } msnt_wide;
+extern pascal void Microseconds(msnt_wide *t);
+#define rate11khz 0x2B7745D1UL /* 11127.27 Hz as 16.16 */
+#define initMono 0x0080
+#define gdDevType 0
+#define suspendResumeMessage 1
+#define resumeFlag 1
 
 extern const uint8_t level_tjarnen_3_1[];
 extern const size_t level_tjarnen_3_1_size;
@@ -102,7 +109,7 @@ static struct {
 
 static unsigned long now_us(void)
 {
-    UnsignedWide t;
+    msnt_wide t;
     Microseconds(&t);
     return t.lo;
 }
@@ -428,11 +435,11 @@ int main(void)
         handle_events();
 
         if (G.overlay == OVERLAY_NONE) {
-            KeyMap km;
+            uint8_t km[16];
             input_t in[NUM_PLAYERS];
             GetKeys(km);
-            in[0] = read_player((const unsigned char *)km, &BINDINGS[0]);
-            in[1] = read_player((const unsigned char *)km, &BINDINGS[1]);
+            in[0] = read_player(km, &BINDINGS[0]);
+            in[1] = read_player(km, &BINDINGS[1]);
             acc += elapsed;
             /* fixed steps: 50 per second, at most 5 per frame so a slow frame does not snowball */
             while (acc >= 1000000UL / STEPS_PER_SECOND && steps < 5) {

@@ -1,5 +1,8 @@
 cmake_minimum_required(VERSION 3.16)
 project(midsommarnattens_tjuv C)
+if(CMAKE_SYSTEM_NAME MATCHES "Retro")
+    enable_language(CXX) # Retro68's console library, used by the self-test application
+endif()
 
 set(CMAKE_C_STANDARD 99)
 set(CMAKE_C_STANDARD_REQUIRED ON)

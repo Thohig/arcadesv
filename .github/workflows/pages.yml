@@ -51,7 +51,30 @@ jobs:
           qemu-ppc ./build-ppc/core_selftest | tee ppc.txt
           diff native.txt ppc.txt
 
+  mac:
+    # Mac OS 7.5+ on PowerPC, built with Retro68's container image.
+    runs-on: ubuntu-latest
+    container: ghcr.io/autc04/retro68:latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the Mac version
+        run: |
+          command -v python3 >/dev/null || (apt-get update && apt-get install -y python3)
+          TC=$(find / -name retroppc.toolchain.cmake -path '*powerpc-apple-macos*' 2>/dev/null | head -1)
+          echo "toolchain: $TC"
+          cmake -S . -B build-mac -DMSNT_TESTS=OFF -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE="$TC"
+          cmake --build build-mac
+          mkdir -p mac
+          cp build-mac/platform/mac/MSNT.dsk mac/midsommarnattens-tjuv.dsk
+          cp build-mac/platform/mac/MSNT.bin mac/midsommarnattens-tjuv.bin
+          cp build-mac/platform/mac/MSNTSelftest.dsk mac/msnt-selftest.dsk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac
+          path: mac
+
   web:
+    needs: mac
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -69,6 +92,10 @@ jobs:
           ./build/core_selftest | tee native.txt
           node tools/web_selftest.mjs build-web/site/core.js | tee wasm.txt
           diff native.txt wasm.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: mac
+          path: build-web/site/mac
       - uses: actions/upload-pages-artifact@v5
         with:
           path: build-web/site

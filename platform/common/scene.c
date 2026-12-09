@@ -606,7 +606,7 @@ static void draw_debug(scene_t *sc, const game_state *s, surface8 *d)
     fx lead = fx_max(s->players[0].b.x, s->players[1].b.x);
     int i;
     snprintf(buf, sizeof buf, "%d fps  steg %d  natt %d%%  Mosslurven %+d px  frys %d  hash %08x",
-             sc->fps, (int)s->tick, game_night_percent(s), FX_INT(s->moss.b.x - lead), (int)s->freeze,
+             sc->fps, (int)s->tick, (int)game_night_percent(s), (int)FX_INT(s->moss.b.x - lead), (int)s->freeze,
              (unsigned)game_hash(s));
     s8_rect(d, 0, SCREEN_H - 18, SCREEN_W, 18, C_INK);
     s8_text(d, &FONT_MAIN, 4, SCREEN_H - 17, buf, C_CREAM);
@@ -618,7 +618,7 @@ static void draw_debug(scene_t *sc, const game_state *s, surface8 *d)
     }
     for (i = 0; i < NUM_PLAYERS; i++) {
         const body_t *b = &s->players[i].b;
-        snprintf(buf, sizeof buf, "%d px/s", FX_INT(b->vx * STEPS_PER_SECOND));
+        snprintf(buf, sizeof buf, "%d px/s", (int)FX_INT(b->vx * STEPS_PER_SECOND));
         s8_text_centered(d, &FONT_MAIN, sx(b->x), sy(b->y) + 8, buf, C_CREAM, C_INK);
     }
 }
