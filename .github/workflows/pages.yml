@@ -35,7 +35,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Install PowerPC cross compiler and QEMU
-        run: sudo apt-get update && sudo apt-get install -y gcc-powerpc-linux-gnu qemu-user-static
+        run: sudo apt-get update && sudo apt-get install -y gcc-powerpc-linux-gnu qemu-user
       - name: Build for PowerPC
         run: |
           cmake -S . -B build-ppc -DMSNT_SDL=OFF -DCMAKE_BUILD_TYPE=Release \
@@ -47,8 +47,8 @@ jobs:
           name: native-selftest
       - name: Tests and self-test on PowerPC
         run: |
-          qemu-ppc-static ./build-ppc/core_tests > ppc-tests.txt || { cat ppc-tests.txt; exit 1; }; tail -1 ppc-tests.txt
-          qemu-ppc-static ./build-ppc/core_selftest | tee ppc.txt
+          qemu-ppc ./build-ppc/core_tests > ppc-tests.txt || { cat ppc-tests.txt; exit 1; }; tail -1 ppc-tests.txt
+          qemu-ppc ./build-ppc/core_selftest | tee ppc.txt
           diff native.txt ppc.txt
 
   web:
