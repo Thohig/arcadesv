@@ -51,13 +51,21 @@ python3 -m http.server 8642 --directory build-web/site
 
 Öppna sedan http://localhost:8642.
 
-**Mac OS 7:** kommer i steg 9 i planen (Retro68).
+**Mac OS 7.5–9 (PowerPC):** kräver [Retro68](https://github.com/autc04/Retro68), byggt med `build-toolchain.bash --no-68k --no-carbon`.
+
+```bash
+cmake -S . -B build-mac -DMSNT_TESTS=OFF -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=$HOME/Retro68-build/toolchain/powerpc-apple-macos/cmake/retroppc.toolchain.cmake && cmake --build build-mac
+```
+
+Resultatet hamnar i `build-mac/platform/mac/`: `MSNT.dsk` är en diskavbild med programmet och `MSNT.bin` är programmet i MacBinary. `MSNTSelftest` skriver ut samma kontrollsummor som `core_selftest`. CI bygger samma filer och lägger dem på Pages under `mac/`, med länkar från spelsidan.
+
+Mac-versionen ställer om skärmen till 256 färger och döljer menyraden medan den körs. Med Kommando-Q avslutar du. Då skrivs bildfrekvensen och tiden för ritning och blittning till filen `MSNT timing` bredvid programmet. F1 visar bildfrekvensen i spelet.
 
 Varje push till `main` kör testerna och publicerar webbversionen på GitHub Pages, men bara om testerna går igenom.
 
 ## Korsspel och determinism
 
-Webben och Mac OS 7 kör samma C-kärna, så samma frö och samma knapptryckningar ger exakt samma spel. `core_selftest` spelar banan i tre minuter med slumpade knapptryckningar för fem frön och skriver ut en kontrollsumma av tillståndet. CI kör samma test i WebAssembly (`node tools/web_selftest.mjs`) och kräver att utskrifterna är identiska. Mac-bygget ska få samma kontroll.
+Webben och Mac OS 7 kör samma C-kärna, så samma frö och samma knapptryckningar ger exakt samma spel. `core_selftest` spelar banan i tre minuter med slumpade knapptryckningar för fem frön och skriver ut en kontrollsumma av tillståndet. CI kör samma test i WebAssembly (`node tools/web_selftest.mjs`) och på 32-bitars big-endian PowerPC under QEMU, med samma byteordning som Mac-versionen. Utskrifterna måste vara identiska, annars publiceras ingenting. Mac-programmet `MSNTSelftest` ska ge samma utskrift.
 
 ## Kontroller
 

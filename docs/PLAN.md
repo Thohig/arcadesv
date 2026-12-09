@@ -129,7 +129,7 @@ Varje steg avslutas med något som går att köra. Jag visar resultatet innan n�
 | 6 | Bildflöde: extract, pose, rasterisering, palett och maskar | Figurer, väsen och gränssnitt syns med 256-färgspaletten, lokalt och på Pages |
 | 7 | Bakgrund och gränssnitt | Tjärnen 3-1 ser ut och känns som prototypen på Pages. **Avstämning med dig.** |
 | 8 | Webbens finputs: ljud via Web Audio, skalning av canvas, fokus och tangentbord i webbläsaren, laddtid | Webbversionen är lika bra som Mac-versionen |
-| 9 | Retro68-installation och Mac-skal: GWorld, blitter, GetKeys, palett och `snd ` | Startar i SheepShaver, Lasse går, springer och hoppar. Bildfrekvensen mäts |
+| 9 | ~~Retro68-installation och Mac-skal: GWorld, blitter, GetKeys, palett och `snd `~~ (byggt 2026-12-09, ännu inte provkört) | Startar i SheepShaver, Lasse går, springer och hoppar. Bildfrekvensen mäts |
 | 10 | Prestandaarbete på Mac och README | 25 fps, eller ett dokument över vad som saknas |
 
 Steg 9 (Retro68) kan installeras i bakgrunden redan under steg 1–4, eftersom bygget tar ungefär en timme.
