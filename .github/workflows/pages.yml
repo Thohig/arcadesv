@@ -68,6 +68,10 @@ jobs:
           cp build-mac/platform/mac/MSNT.dsk mac/midsommarnattens-tjuv.dsk
           cp build-mac/platform/mac/MSNT.bin mac/midsommarnattens-tjuv.bin
           cp build-mac/platform/mac/MSNTSelftest.dsk mac/msnt-selftest.dsk
+          # Same disk images under names Pages serves uncompressed, so emulators such as
+          # Infinite Mac can mount them straight from a URL.
+          cp mac/midsommarnattens-tjuv.dsk mac/midsommarnattens-tjuv.iso
+          cp mac/msnt-selftest.dsk mac/msnt-selftest.iso
       - uses: actions/upload-artifact@v4
         with:
           name: mac
