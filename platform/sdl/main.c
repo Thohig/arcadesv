@@ -7,6 +7,7 @@
  * reads GetKeys, so several held keys at once always work for two players.
  */
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <SDL.h>
 #ifdef __EMSCRIPTEN__
@@ -119,6 +120,47 @@ static void handle_events(void)
     }
 }
 
+/* For checking the picture without a person at the keyboard: MSNT_SHOT=file.bmp plays
+   MSNT_SHOT_STEPS steps with both players running right, then saves the frame and quits. */
+static int shot_frames(void)
+{
+    const char *n = getenv("MSNT_SHOT_STEPS");
+    return n ? atoi(n) : 150;
+}
+
+static void take_shot(void)
+{
+    SDL_Surface *surf = SDL_CreateRGBSurfaceWithFormat(0, SCREEN_W, SCREEN_H, 8, SDL_PIXELFORMAT_INDEX8);
+    const rgb8 *pal = scene_palette();
+    SDL_Color c[256];
+    int i, y;
+    for (i = 0; i < 256; i++) { c[i].r = pal[i].r; c[i].g = pal[i].g; c[i].b = pal[i].b; c[i].a = 255; }
+    SDL_SetPaletteColors(surf->format->palette, c, 0, 256);
+    for (y = 0; y < SCREEN_H; y++) memcpy((uint8_t *)surf->pixels + y * surf->pitch, G.pixels + y * SCREEN_W, SCREEN_W);
+    SDL_SaveBMP(surf, getenv("MSNT_SHOT"));
+    SDL_FreeSurface(surf);
+}
+
+static void scripted_frames(void)
+{
+    int n = shot_frames(), i;
+    G.overlay = OVERLAY_NONE;
+    G.seed = 7;
+    game_init(&G.game, &G.level, G.seed);
+    for (i = 0; i < n; i++) {
+        input_t in[NUM_PLAYERS];
+        in[0] = IN_RIGHT | ((i % 60) == 30 ? IN_JUMP : 0) | ((i % 90) == 10 ? IN_ATTACK : 0);
+        in[1] = IN_RIGHT | ((i % 70) == 20 ? IN_JUMP : 0);
+        game_step(&G.game, in);
+        scene_take_events(&G.scene, &G.game);
+        scene_update(&G.scene, 20);
+        scene_draw(&G.scene, &G.game, &G.surface, G.overlay);
+    }
+    G.scene.debug = getenv("MSNT_SHOT_DEBUG") != NULL;
+    scene_draw(&G.scene, &G.game, &G.surface, G.overlay);
+    take_shot();
+}
+
 static void frame(void)
 {
     Uint64 now = SDL_GetPerformanceCounter();
@@ -204,6 +246,11 @@ int main(int argc, char **argv)
     for (i = 0; i < 256; i++)
         G.lut[i] = 0xFF000000u | ((uint32_t)pal[i].b << 16) | ((uint32_t)pal[i].g << 8) | pal[i].r;
 
+    if (getenv("MSNT_SHOT")) {
+        scripted_frames();
+        SDL_Quit();
+        return 0;
+    }
     restart();
     G.overlay = OVERLAY_TITLE;
     G.step_ticks = SDL_GetPerformanceFrequency() / STEPS_PER_SECOND;

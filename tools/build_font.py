@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Render a 1-bit bitmap font to C source for the 8-bit renderer.
 
-Usage: build_font.py output.c [size]
+Usage: build_font.py output.c [size] [preview.png] [--name FONT_NAME]
 
 Uses Pillow's built-in font (Aileron Regular, CC0), so the output can be shared freely.
 Aileron has no Swedish letters or arrows, so those are composed here: a base letter plus
@@ -80,6 +80,11 @@ def render(font, ch, size):
 
 
 def main():
+    name = "FONT_MAIN"
+    if "--name" in sys.argv:
+        i = sys.argv.index("--name")
+        name = sys.argv[i + 1]
+        del sys.argv[i:i + 2]
     out = sys.argv[1]
     size = int(sys.argv[2]) if len(sys.argv) > 2 else 13
     font = ImageFont.load_default(size)
@@ -130,7 +135,7 @@ def main():
         lines.append("    {{ {}, {}, {}, {}, {}, {}, {} }},".format(*g))
     lines.append("};")
     lines.append("")
-    lines.append(f"const font_t FONT_MAIN = {{ {ascent + descent}, {ascent}, {len(glyphs)}, GLYPHS, BITS }};")
+    lines.append(f"const font_t {name} = {{ {ascent + descent}, {ascent}, {len(glyphs)}, GLYPHS, BITS }};")
     with open(out, "w") as f:
         f.write("\n".join(lines) + "\n")
 

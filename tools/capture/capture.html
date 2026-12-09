@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<title>Bildinsamling – Midsommarnattens tjuv</title>
+<style>
+  body { font: 14px Georgia, serif; background: #f4eedf; color: #2a2420; margin: 20px; }
+  iframe { width: 960px; height: 620px; border: 1px solid #aaa; }
+  #log { white-space: pre; font: 12px monospace; }
+</style>
+</head>
+<body>
+<h1>Bildinsamling</h1>
+<p>Ritar prototypens figurer i Mac-versionens skala och skickar dem till <code>tools/capture_art.py</code>.</p>
+<div id="log"></div>
+<iframe id="game" src="index.html?capture"></iframe>
+<script>
+// Rasterizes the prototype's SVG art (exposed by platform/web/index.html as window.MSNT_ART)
+// at the Mac's scale and posts each image to tools/capture_art.py. Every image gets an anchor:
+// (ox, oy) is the pixel inside the image where the thing's world position lands.
+(async () => {
+const K = 640 / 900;            // world units (prototype pixels) to Mac pixels
+const BG = 'manskensnatt';      // "Månsken vid tjärnen": the background of region 3
+const log = t => { document.getElementById('log').textContent += t + '\n'; };
+const frame = document.getElementById('game');
+const manifest = { scale: K, background: BG, images: [], chars: {}, gui: {} };
+
+// wait for the game page and its core
+let A;
+for (;;) {
+  A = frame.contentWindow && frame.contentWindow.MSNT_ART;
+  if (A && A.platforms.length) break;
+  await new Promise(r => setTimeout(r, 100));
+}
+const W = frame.contentWindow, doc = frame.contentDocument, NS = 'http://www.w3.org/2000/svg';
+A.freeze();
+
+// the decor is random in the prototype: rebuild it with a fixed seed so captures repeat
+let seed = 31;
+W.Math.random = () => { seed = (seed * 1103515245 + 12345) >>> 0; return ((seed >>> 8) & 0xffffff) / 0x1000000; };
+A.buildLevel();
+
+const tint = A.BG_INFO[BG];
+
+async function raster(inner, vb, { tinted = true } = {}) {
+  const w = Math.ceil(vb.w * K), h = Math.ceil(vb.h * K);
+  const svg = `<svg xmlns="${NS}" width="${w}" height="${h}" viewBox="${vb.x} ${vb.y} ${vb.w} ${vb.h}">${inner}</svg>`;
+  const img = new Image();
+  img.src = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+  await img.decode();
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const ctx = c.getContext('2d');
+  ctx.drawImage(img, 0, 0, w, h);
+  if (tinted) applyTint(ctx, w, h);
+  URL.revokeObjectURL(img.src);
+  return c;
+}
+
+function applyTint(ctx, w, h) {
+  if (!tint.tint) return;
+  ctx.globalCompositeOperation = 'source-atop';
+  ctx.globalAlpha = tint.op;
+  ctx.fillStyle = tint.tint;
+  ctx.fillRect(0, 0, w, h);
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.globalAlpha = 1;
+}
+
+// smallest box around the visible pixels (only rows when keepX)
+function crop(c, keepX = false) {
+  const ctx = c.getContext('2d'), d = ctx.getImageData(0, 0, c.width, c.height).data;
+  let x0 = c.width, y0 = c.height, x1 = -1, y1 = -1;
+  for (let y = 0; y < c.height; y++)
+    for (let x = 0; x < c.width; x++)
+      if (d[(y * c.width + x) * 4 + 3] >= 64) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 < 0) return null;
+  if (keepX) { x0 = 0; x1 = c.width - 1; }
+  const o = document.createElement('canvas'); o.width = x1 - x0 + 1; o.height = y1 - y0 + 1;
+  o.getContext('2d').drawImage(c, -x0, -y0);
+  return { c: o, x0, y0 };
+}
+
+async function save(name, c, meta) {
+  const data = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+  const r = await fetch('save/' + name, { method: 'POST', body: data, headers: { 'X-Width': c.width, 'X-Height': c.height } });
+  if (!r.ok) throw new Error('save failed: ' + name);
+  manifest.images.push(Object.assign({ name, w: c.width, h: c.height }, meta));
+}
+
+// image with an anchor at world point (ax, ay) inside view box vb
+async function capture(name, inner, vb, ax, ay, meta = {}, opts) {
+  const c = await raster(inner, vb, opts);
+  const k = crop(c);
+  if (!k) { log('empty: ' + name); return; }
+  await save(name, k.c, Object.assign({ ox: Math.round((ax - vb.x) * K - k.x0), oy: Math.round((ay - vb.y) * K - k.y0) }, meta));
+}
+
+// ---------------------------------------------------------------- characters
+const TAU = Math.PI * 2;
+for (const type of ['lasse', 'majken', 'moss']) {
+  const c = A.makeChar(type, 0);
+  A.chars.splice(A.chars.indexOf(c), 1);
+  c.parts.shadow.setAttribute('display', 'none');
+  const d = c.def;
+  manifest.chars[type] = { stride: d.stride, walkMax: d.walkMax, runMax: d.runMax };
+  const vb = { x: -160, y: -260, w: 320, h: 330 };
+  const shot = async (name, o) => {
+    Object.assign(c, { x: 0, y: 0, vx: 0, vy: 0, dir: 1, ground: true, attackT: 0, blowT: 0, slideT: 0, pound: false,
+      hurtT: 0, scareT: 0, squash: 0, t: 0, phase: 0, blink: 5 }, o);
+    A.pose(c, 0);
+    c.g.style.opacity = 1;
+    await capture(`${type}_${name}`, c.g.outerHTML, vb, 0, 0, { kind: 'char', who: type, pose: name });
+  };
+  for (let i = 0; i < 4; i++) await shot('idle' + i, { t: i * (TAU / 2.4) / 4 });
+  for (let i = 0; i < 8; i++) await shot('walk' + i, { vx: d.walkMax, phase: i * TAU / 8 });
+  for (let i = 0; i < 8; i++) await shot('run' + i, { vx: d.runMax, phase: i * TAU / 8 });
+  await shot('up', { ground: false, vy: -100 });
+  await shot('down', { ground: false, vy: 100 });
+  for (let i = 0; i < 3; i++) await shot('attack' + i, { attackT: [0.27, 0.14, 0.02][i] });
+  await shot('blow', { blowT: 0.3 });
+  await shot('slide', { slideT: 0.3, vx: d.runMax });
+  await shot('pound', { pound: true, ground: false, vy: 100 });
+  await shot('hurt', { hurtT: 0.5 });
+  if (type === 'moss') { await shot('scare', { scareT: 0.5 }); await shot('scareup', { scareT: 0.5, ground: false, vy: -100 }); }
+  c.g.remove();
+  log('captured ' + type);
+}
+
+// ---------------------------------------------------------------- creatures
+const evb = { x: -70, y: -90, w: 140, h: 130 };
+for (const type of ['vittra', 'groda', 'kraka']) {
+  const g = doc.createElementNS(NS, 'g');
+  g.innerHTML = A.ENEMY_SVG[type];
+  const wing = g.querySelector('[data-w]');
+  const angles = wing ? [-30, -10, 10, 30] : [0];
+  for (let i = 0; i < angles.length; i++) {
+    if (wing) wing.setAttribute('transform', `rotate(${angles[i]} -4 -4)`);
+    await capture(`${type}${i}`, g.innerHTML, evb, 0, 0, { kind: 'creature', who: type, frame: i });
+  }
+  if (wing) wing.setAttribute('transform', 'rotate(0 -4 -4)');
+  await capture(`${type}_fall`, `<g transform="rotate(90 0 -10)">${g.innerHTML}</g>`, evb, 0, 0, { kind: 'creature', who: type, frame: 'fall' });
+}
+log('captured creatures');
+
+// ---------------------------------------------------------------- items
+const ivb = { x: -50, y: -50, w: 100, h: 100 };
+for (let i = 0; i < 8; i++) {
+  await capture(`key${i}`, `<g transform="rotate(${i * 45})">${A.PROJ_SVG[0]}</g>`, ivb, 0, 0, { kind: 'item' });
+  await capture(`cone${i}`, `<g transform="rotate(${i * 45})">${A.PROJ_SVG[1]}</g>`, ivb, 0, 0, { kind: 'item' });
+}
+await capture('seed', A.PROJ_SVG[2], ivb, 0, 0, { kind: 'item' });
+for (let k = 0; k < 3; k++) await capture(`sound${k}`, A.soundItemSvg(k), ivb, 0, 0, { kind: 'item' });
+await capture('berry', `<g transform="translate(0,-2)">${A.BERRY_SVG}</g>`, ivb, 0, 0, { kind: 'item' });
+for (let i = 0; i < 7; i++) await capture(`flower${i}`, `<g transform="scale(1.5)">${A.flowerArt(A.FLOWERS[i][0])}</g>`, ivb, 0, 0, { kind: 'item' });
+A.clockFx(0, 0);
+const clock = doc.getElementById('fx').lastChild;
+await capture('clock', clock.outerHTML, ivb, 0, 0, { kind: 'item' }, { tinted: false });
+clock.remove();
+log('captured items');
+
+// ---------------------------------------------------------------- level: logs, ground, foreground
+const logs = doc.getElementById('platforms').children;
+for (let i = 0; i < A.platforms.length; i++) {
+  const p = A.platforms[i];
+  await capture(`log${i}`, logs[i].outerHTML, { x: p.x - 20, y: p.y - 40, w: p.w + 50, h: 90 }, p.x, p.y, { kind: 'log', index: i });
+}
+const L = A.level();
+{
+  const vb = { x: -400, y: 230, w: L + 1600, h: 230 };
+  await capture('ground', doc.getElementById('ground').innerHTML, vb, 0, 0, { kind: 'ground' });
+}
+const fg = doc.getElementById('fg').children;
+for (let i = 0; i < fg.length; i++)
+  await capture(`fg${i}`, fg[i].outerHTML, { x: -200, y: 300, w: L + 1400, h: 160 }, 0, 0, { kind: 'fg', index: i, parallax: 1.25 });
+log('captured level');
+
+// ---------------------------------------------------------------- backgrounds
+async function bgImage(file) {
+  const img = new Image();
+  img.src = `bg/${BG}/${file}`;
+  await img.decode();
+  return img;
+}
+{
+  const c = document.createElement('canvas'); c.width = 640; c.height = Math.ceil(460 * K);
+  const ctx = c.getContext('2d');
+  ctx.drawImage(await bgImage('sky.png'), 0, 0, Math.round(1800 * K), c.height);
+  applyTint(ctx, c.width, c.height);
+  await save('sky', c, { kind: 'sky', ox: 0, oy: 0 });
+}
+const PARALLAX = [0.08, 0.16, 0.28, 0.42, 0.6];
+for (let i = 0; i < 5; i++) {
+  const c = document.createElement('canvas'); c.width = Math.round(1800 * K); c.height = Math.ceil(460 * K);
+  const ctx = c.getContext('2d');
+  ctx.drawImage(await bgImage(`l${i}.png`), 0, 0, c.width, c.height);
+  applyTint(ctx, c.width, c.height);
+  const k = crop(c, true);
+  await save(`bg${i}`, k.c, { kind: 'bg', layer: i, parallax: PARALLAX[i], ox: 0, oy: -k.y0 });
+}
+log('captured backgrounds');
+
+// ---------------------------------------------------------------- allmoge GUI
+{
+  const g = doc.createElementNS(NS, 'g');
+  g.innerHTML = doc.getElementById('gui').innerHTML;
+  g.querySelectorAll('text').forEach(t => t.remove());
+  g.querySelector('#gHand').remove();
+  const vb = { x: 0, y: 0, w: 900, h: 64 };
+  const setBase = () => {
+    g.querySelectorAll('.full').forEach(e => e.setAttribute('opacity', 0));
+    for (let i = 0; i < 7; i++) g.querySelector('#fl' + i).setAttribute('opacity', 0.22);
+    g.querySelector('#gKey').setAttribute('opacity', 1);
+    g.querySelector('#gSling').setAttribute('opacity', 1);
+  };
+  setBase();
+  const base = await raster(g.innerHTML, vb, { tinted: false });
+  await save('gui', base, { kind: 'gui', ox: 0, oy: 0 });
+  const bd = base.getContext('2d').getImageData(0, 0, base.width, base.height).data;
+  // a patch is the part of the GUI that changes in one state, drawn over the base image
+  const patch = async (name, change) => {
+    setBase(); change();
+    const c = await raster(g.innerHTML, vb, { tinted: false });
+    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    let x0 = c.width, y0 = c.height, x1 = -1, y1 = -1;
+    for (let y = 0; y < c.height; y++)
+      for (let x = 0; x < c.width; x++) {
+        const o = (y * c.width + x) * 4;
+        if (Math.abs(d[o] - bd[o]) + Math.abs(d[o + 1] - bd[o + 1]) + Math.abs(d[o + 2] - bd[o + 2]) + Math.abs(d[o + 3] - bd[o + 3]) > 24) {
+          if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+        }
+      }
+    const o = document.createElement('canvas'); o.width = x1 - x0 + 1; o.height = y1 - y0 + 1;
+    o.getContext('2d').drawImage(c, -x0, -y0);
+    await save(name, o, { kind: 'gui', ox: -x0, oy: -y0 });
+  };
+  for (let p = 0; p < 2; p++)
+    for (let k = 0; k < 3; k++) await patch(`horse${p}_${k}`, () => g.querySelector(`#h${p}_${k} .full`).setAttribute('opacity', 1));
+  for (let i = 0; i < 7; i++) await patch(`guiflower${i}`, () => g.querySelector('#fl' + i).setAttribute('opacity', 1));
+  await patch('guikey_out', () => g.querySelector('#gKey').setAttribute('opacity', 0.3));
+  await patch('guisling_wait', () => g.querySelector('#gSling').setAttribute('opacity', 0.4));
+  manifest.gui = {
+    hand: [Math.round(482 * K), Math.round(29 * K), Math.round(11 * K)],
+    sounds: [Math.round(543 * K), Math.round(36 * K)],
+    night: [Math.round(596 * K), Math.round(34 * K)]
+  };
+}
+log('captured GUI');
+
+await fetch('manifest', { method: 'POST', body: JSON.stringify(manifest) });
+log('klart: ' + manifest.images.length + ' bilder');
+})().catch(e => { document.getElementById('log').textContent += 'FEL: ' + e.stack + '\n'; console.error(e); });
+</script>
+</body>
+</html>

@@ -216,3 +216,61 @@ void s8_text_centered(surface8 *s, const font_t *f, int cx, int y, const char *p
     if (outline != c) s8_text_outlined(s, f, x, y, p, c, outline);
     else s8_text(s, f, x, y, p, c);
 }
+
+/* ---------------------------------------------------------------- sprites */
+
+static void sprite_rows(surface8 *s, const s8_sprite_t *sp, int x, int y, int flip, int mono, uint8_t mc)
+{
+    int left = flip ? x - (sp->w - 1 - sp->ox) : x - sp->ox;
+    int top = y - sp->oy;
+    int r0 = 0, r1 = sp->h, r;
+    int cx0 = s->clip_x0, cx1 = s->clip_x1;
+    if (left >= cx1 || left + sp->w <= cx0) return;
+    if (top < s->clip_y0) r0 = s->clip_y0 - top;
+    if (top + r1 > s->clip_y1) r1 = s->clip_y1 - top;
+    for (r = r0; r < r1; r++) {
+        const uint8_t *p = sp->data + sp->rows[r];
+        uint8_t *row = s->pixels + (top + r) * s->pitch;
+        int px = 0; /* position inside the sprite */
+        for (;;) {
+            int op = *p++, n, i, dx;
+            if (op == 0) break;
+            if (op < 0x80) {
+                px += op;
+                continue;
+            }
+            n = op & 0x3F;
+            if (!flip) {
+                dx = left + px;
+                if (dx >= cx1) break;
+                if (dx >= cx0 && dx + n <= cx1) {
+                    uint8_t *d = row + dx;
+                    if (op >= 0xC0) memset(d, mono ? mc : p[0], (size_t)n);
+                    else if (mono) memset(d, mc, (size_t)n);
+                    else memcpy(d, p, (size_t)n);
+                } else {
+                    for (i = 0; i < n; i++) {
+                        int xx = dx + i;
+                        if (xx >= cx0 && xx < cx1) row[xx] = mono ? mc : (op >= 0xC0 ? p[0] : p[i]);
+                    }
+                }
+            } else {
+                /* mirrored: sprite pixel px lands at left + w-1-px */
+                dx = left + sp->w - 1 - px;
+                for (i = 0; i < n; i++) {
+                    int xx = dx - i;
+                    if (xx >= cx0 && xx < cx1) row[xx] = mono ? mc : (op >= 0xC0 ? p[0] : p[i]);
+                }
+            }
+            p += op >= 0xC0 ? 1 : n;
+            px += n;
+        }
+    }
+}
+
+void s8_sprite(surface8 *s, const s8_sprite_t *sp, int x, int y, int flip) { sprite_rows(s, sp, x, y, flip, 0, 0); }
+
+void s8_sprite_mono(surface8 *s, const s8_sprite_t *sp, int x, int y, int flip, uint8_t c)
+{
+    sprite_rows(s, sp, x, y, flip, 1, c);
+}

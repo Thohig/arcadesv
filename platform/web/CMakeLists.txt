@@ -12,7 +12,9 @@ target_link_options(msnt_web PRIVATE
     -sEXPORTED_RUNTIME_METHODS=HEAP32,UTF8ToString
     -sEXPORTED_FUNCTIONS=_msnt_init,_msnt_step,_msnt_snapshot,_msnt_hash,_msnt_selftest,_msnt_string,_msnt_layout)
 
-add_custom_command(TARGET msnt_web POST_BUILD
+# Copied on every build, so edits to the page or the backgrounds always reach site/.
+add_custom_target(msnt_web_site ALL
     COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/index.html ${CMAKE_BINARY_DIR}/site/index.html
     COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/assets/backgrounds ${CMAKE_BINARY_DIR}/site/bg
+    DEPENDS msnt_web
     COMMENT "Gathering the web site in site/")

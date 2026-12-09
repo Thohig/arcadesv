@@ -20,5 +20,6 @@ typedef struct {
 } font_t;
 
 extern const font_t FONT_MAIN;
+extern const font_t FONT_SMALL; /* for the labels in the allmoge plaques */
 
 #endif

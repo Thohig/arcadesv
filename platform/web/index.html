@@ -919,6 +919,10 @@ createMsnt().then(m => {
   }
   setBg('manskensnatt');
   buildGui(); buildLevel(); reset();
+  // For tools/capture_art.py: the art builders, so the Mac and desktop versions can be drawn
+  // from exactly the same pictures.
+  window.MSNT_ART = { CHARS, makeChar, pose, chars, ENEMY_SVG, PROJ_SVG, BERRY_SVG, soundItemSvg, flowerArt, FLOWERS,
+    BG_INFO, setBg, clockFx, buildLevel, platforms, level: () => LEVEL, freeze: () => { demo = 'capture'; } };
   $('start').innerHTML = $('start').dataset.ready;
   requestAnimationFrame(frame);
 }).catch(err => { $('start').textContent = 'Kunde inte starta spelet: ' + err.message; console.error(err); });

@@ -20,6 +20,6 @@ resource 'SIZE' (-1) {
     reserved,
     reserved,
     reserved,
-    4 * 1024 * 1024,
-    3 * 1024 * 1024
+    5 * 1024 * 1024,
+    4 * 1024 * 1024
 };

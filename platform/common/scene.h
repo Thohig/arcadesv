@@ -1,7 +1,7 @@
 /*
  * Draws the game state into an 8-bit surface. Shared by every shell (SDL, web, Mac), so the
- * game looks the same everywhere. For now everything is placeholder shapes; the sprite and
- * background pipeline (tools/build_assets.py) replaces them in a later step.
+ * game looks the same everywhere. The pictures are the prototype's, captured by
+ * tools/capture_art.py and packed by tools/build_assets.py.
  *
  * The scene also keeps presentation-only state (floating texts, screen shake, effects). That
  * state is not part of the deterministic core.
@@ -34,6 +34,8 @@ typedef struct {
     fx shock_x, shock_y;
     int clock_ms; /* running time, for blinking and small animations */
     int debug;
+    int drawn_ms; /* clock_ms at the last draw */
+    int32_t phase[3]; /* walk cycle of each character, 1/65536 strides */
     int fps;
 } scene_t;
 

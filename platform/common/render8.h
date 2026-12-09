@@ -38,6 +38,19 @@ void s8_triangle(surface8 *s, int x0, int y0, int x1, int y1, int x2, int y2, ui
 /* Checkerboard: every other pixel, for cheap transparency in 256 colours. */
 void s8_dither_rect(surface8 *s, int x, int y, int w, int h, uint8_t c);
 
+/*
+ * Run-length coded sprite (format: tools/build_assets.py). (x, y) is where the sprite's anchor
+ * lands; flip mirrors it horizontally around the anchor.
+ */
+typedef struct {
+    int w, h, ox, oy;
+    const uint8_t *data;
+    const uint32_t *rows; /* offset of each row in data */
+} s8_sprite_t;
+void s8_sprite(surface8 *s, const s8_sprite_t *sp, int x, int y, int flip);
+/* The same, drawing every pixel in one colour (for blinking and silhouettes). */
+void s8_sprite_mono(surface8 *s, const s8_sprite_t *sp, int x, int y, int flip, uint8_t c);
+
 /* UTF-8 text. Returns the width in pixels. */
 int s8_text_width(const font_t *f, const char *utf8);
 int s8_text(surface8 *s, const font_t *f, int x, int y, const char *utf8, uint8_t c);
