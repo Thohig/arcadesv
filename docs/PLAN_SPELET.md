@@ -27,7 +27,7 @@ Det som saknas för att det ska bli ett helt spel:
 
 Beslut 1–3 påverkar allt annat och är svåra att ändra senare.
 
-**1. Grafisk stil.** Designdokumentet har valt en "vuxen, målerisk" stil i John Bauers anda, med ett nytt Mosslurven-troll. Allt som är byggt använder prototypens runda, tecknade stil med stora vita ögon.
+**1. Grafisk stil.** *Besvarad 2026-12-09: prototypens stil, alternativ A.* Designdokumentet har valt en "vuxen, målerisk" stil i John Bauers anda, med ett nytt Mosslurven-troll. Allt som är byggt använder prototypens runda, tecknade stil med stora vita ögon.
 - **A (rekommenderas):** behåll prototypens stil för hela spelet. Jag kan rita nya figurer, väsen och föremål i samma SVG-stil, och de går rakt genom bildflödet till alla tre versionerna. Den målade Bauer-stilen kan då leva kvar i sagoboksidorna, som stillbilder.
 - **B:** byt till Bauer-stilen. Då behövs en tecknare som ritar alla figurer och animationsrutor. Bildflödet tar emot PNG-rutor lika gärna som SVG, men arbetet med att rita blir många gånger större, och den befintliga grafiken byts ut.
 

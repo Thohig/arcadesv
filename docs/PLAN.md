@@ -213,7 +213,7 @@ Jag frågar innan jag installerar något.
 - Under "Attacker" står det att ett väsen *inte* tar ett liv, men uppdraget, prototypen och avsnittet om gränssnittet säger att det tar en dalahäst. Kärnan följer uppdraget.
 - "Tre kast per region" med stålnyckeln finns inte i prototypen eller uppdraget. Kärnan har ingen sådan gräns.
 - Fickurets sista etikett heter "Gryning" i prototypen och "Snart gryning" i dokumentet. Kärnan använder prototypens.
-- Mosslurven har en ny utformning (Bauer-trollet) och stilen är nu "vuxen, målerisk" med små mörka ögon, medan prototypen har den runda figuren med stora vita ögon. Bildflödet i steg 6 utgår från prototypens SVG. Ska det i stället vänta på nya teckningar i den nya stilen?
+- *Besvarad 2026-12-09: spelet behåller prototypens stil och figurer, se [PLAN_SPELET.md](PLAN_SPELET.md).* Mosslurven har en ny utformning (Bauer-trollet) och stilen är nu "vuxen, målerisk" med små mörka ögon, medan prototypen har den runda figuren med stora vita ögon. Bildflödet i steg 6 utgår från prototypens SVG. Ska det i stället vänta på nya teckningar i den nya stilen?
 
 ---
 
