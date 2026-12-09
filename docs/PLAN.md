@@ -116,17 +116,19 @@ Kärnan rör aldrig `malloc` under spel. Allt ligger i fasta arrayer i `game_sta
 
 Varje steg avslutas med något som går att köra. Jag visar resultatet innan nästa steg.
 
+**Webben och Mac är likvärdiga mål.** Webbversionen kör exakt samma kärna som Mac-versionen och är den som används för att testa spelmekaniken. Från steg 5 publiceras varje ändring automatiskt på https://thohig.github.io/arcadesv/. Mac-skalet ändrar aldrig spelreglerna, eftersom de bara finns i `core/`. Därför gäller det som testas på webben även på Mac.
+
 | # | Steg | Klart när |
 | --- | --- | --- |
-| 0 | `git init`, CMake-skelett, `.gitignore` och tom `ctest` | `cmake --build` och `ctest` går igenom |
+| 0 | ~~`git init`, publikt repo och tom Pages-sida~~ (klart), CMake-skelett och tom `ctest` | `cmake --build` och `ctest` går igenom, lokalt och i GitHub Actions |
 | 1 | `fixed.h`, `rng`, `input.h`, `tuning.h` och tester för fixpunkt och rng | Fixpunkttester passerar, samma frö ger samma sekvens |
 | 2 | `physics.c`: gå, spring, hopp, landning och stockar | Test: hopphöjd ±2 px, spring efter 0,55 s (±1 steg), genom stocken nedifrån och landning ovanifrån |
 | 3 | `actors.c` och `game.c`: attacker, väsen, Mosslurven, liv, blommor, natt och ljud | Test: bumerangen vänder och kommer tillbaka, högst en nyckel och tre kottar, fickuret fryser och natten +8. Mosslurven kan inte fångas med skriptad indata (10 000 slumpade körningar och spelaren som springer rakt fram) |
 | 4 | `level.c` och `build_level.py` med Tjärnen 3-1 i Tiled | Test: banan laddas och ger samma stockar som prototypen. Determinism: två körningar med 5 minuter inspelad indata ger samma hash |
-| 5 | SDL-skal med platshållargrafik (rektanglar) | Två spelare kan spela hela banan på Mac-datorn |
-| 6 | Bildflöde: extract, pose, rasterisering, palett och maskar | Figurer, väsen och gränssnitt syns i SDL-skalet med 256-färgspaletten |
-| 7 | Bakgrund och gränssnitt i SDL-skalet | Tjärnen 3-1 ser ut och känns som prototypen. **Avstämning med dig.** |
-| 8 | Webbskal och GitHub Actions för Pages | Sidan går att öppna från Pages |
+| 5 | SDL-skal med platshållargrafik (rektanglar), byggt både lokalt och med Emscripten. Actions kör testerna och publicerar webbversionen på Pages vid varje push till `main` | Två spelare kan spela hela banan på Mac-datorn **och på thohig.github.io/arcadesv**. Härifrån testas mekaniken på Pages. |
+| 6 | Bildflöde: extract, pose, rasterisering, palett och maskar | Figurer, väsen och gränssnitt syns med 256-färgspaletten, lokalt och på Pages |
+| 7 | Bakgrund och gränssnitt | Tjärnen 3-1 ser ut och känns som prototypen på Pages. **Avstämning med dig.** |
+| 8 | Webbens finputs: ljud via Web Audio, skalning av canvas, fokus och tangentbord i webbläsaren, laddtid | Webbversionen är lika bra som Mac-versionen |
 | 9 | Retro68-installation och Mac-skal: GWorld, blitter, GetKeys, palett och `snd ` | Startar i SheepShaver, Lasse går, springer och hoppar. Bildfrekvensen mäts |
 | 10 | Prestandaarbete på Mac och README | 25 fps, eller ett dokument över vad som saknas |
 
@@ -185,7 +187,7 @@ Jag frågar innan jag installerar något.
 
 **6. Ljudeffekter:** prototypen har inga ljud. Jag föreslår enkla syntetiserade platshållare (hopp, kast, träff, "Nästan!", blomma), skapade av ett Python-skript som 22 kHz 8-bit. De kan bytas mot riktiga ljud senare. Eller har du egna ljud?
 
-**7. Git och GitHub Pages:** *Besvarad.* Repot är det privata `Thohig/arcadesv`. Pages går bara att publicera från ett privat repo med ett betalt GitHub-konto (Pro eller Team). Annars måste webbversionen publiceras från ett separat publikt repo eller annan statisk hosting. Det behövs först i steg 8.
+**7. Git och GitHub Pages:** *Besvarad.* Repot är det publika `Thohig/arcadesv`. Pages publiceras med GitHub Actions på https://thohig.github.io/arcadesv/, och just nu finns där en platshållarsida.
 
 **8. Emulator:** *Besvarad, du har ingen emulator.* Förslag:
 - **Utveckla mot Infinite Mac** (infinitemac.org). Den kör System 7.5 och Mac OS 8/9 på PowerPC direkt i webbläsaren, med ROM och system inkluderade, och man drar in sina egna filer. Den räcker för att se att bygget startar, men inte för att mäta hastighet.
