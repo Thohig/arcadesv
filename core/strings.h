@@ -180,11 +180,15 @@ typedef enum {
     STR_STORY_SKOGEN,
     STR_STORY_RADET_TITLE,
     STR_STORY_RADET,
+    STR_STORY_MYREN_TITLE,
+    STR_STORY_MYREN,
     STR_SEED_TAKEN,      /* a giant dandelion seed (Skogen) */
     STR_SEED_GONE,
     STR_SEED_TIP,
     STR_CHECKPOINT,      /* a lantern lit along a level: where a game over starts again */
     STR_CHECKPOINT_BACK,
+    STR_LANTERN_TAKEN,   /* Myren: the lantern picked up */
+    STR_LANTERN_TIP,
     STR_COUNT
 } string_id;
 

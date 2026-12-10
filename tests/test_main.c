@@ -20,6 +20,7 @@ extern const test_case TOGETHER_TESTS[];
 extern const test_case NET_TESTS[];
 extern const test_case GARDEN_TESTS[];
 extern const test_case FOREST_TESTS[];
+extern const test_case BOG_TESTS[];
 extern const test_case STRING_TESTS[];
 
 double px(fx v) { return v / 65536.0; }
@@ -110,6 +111,7 @@ int main(void)
     n += run(TOGETHER_TESTS);
     n += run(GARDEN_TESTS);
     n += run(FOREST_TESTS);
+    n += run(BOG_TESTS);
     n += run(NET_TESTS);
     n += run(STRING_TESTS);
     printf("\n%d tests, %d failed checks\n", n, test_failures);

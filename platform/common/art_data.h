@@ -149,6 +149,8 @@ enum {
     ART_KRAKA2,
     ART_KRAKA3,
     ART_KRAKA_FALL,
+    ART_IRRBLOSS0,
+    ART_IRRBLOSS_FALL,
     ART_KEY0,
     ART_CONE0,
     ART_KEY1,
@@ -211,6 +213,7 @@ enum {
     ART_RADE_BACK1,
     ART_BIGSEED0,
     ART_BIGSEED1,
+    ART_HANDLANTERN,
     ART_GUI,
     ART_HORSE0_0,
     ART_HORSE0_1,
@@ -355,6 +358,50 @@ enum {
     ART_GROUND_L6,
     ART_FG0_L6,
     ART_FG1_L6,
+    ART_SKY_R4,
+    ART_BG0_R4,
+    ART_BG1_R4,
+    ART_BG2_R4,
+    ART_BG3_R4,
+    ART_BG4_R4,
+    ART_FAR_R4,
+    ART_MID_R4,
+    ART_LOG0_L7,
+    ART_LOG1_L7,
+    ART_LOG2_L7,
+    ART_LOG3_L7,
+    ART_LOG4_L7,
+    ART_LOG5_L7,
+    ART_LOG6_L7,
+    ART_LOG7_L7,
+    ART_LOG8_L7,
+    ART_LILY0_L7,
+    ART_LILY1_L7,
+    ART_LILY2_L7,
+    ART_LILY3_L7,
+    ART_LILY4_L7,
+    ART_LILY5_L7,
+    ART_LILY6_L7,
+    ART_LILY7_L7,
+    ART_LILY8_L7,
+    ART_LILY9_L7,
+    ART_LILY10_L7,
+    ART_LILY11_L7,
+    ART_LILY12_L7,
+    ART_LILY13_L7,
+    ART_LILY14_L7,
+    ART_LILY15_L7,
+    ART_GROUND_L7,
+    ART_FG0_L7,
+    ART_FG1_L7,
+    ART_FG2_L7,
+    ART_FG3_L7,
+    ART_FG4_L7,
+    ART_FG5_L7,
+    ART_FG6_L7,
+    ART_FG7_L7,
+    ART_FG8_L7,
+    ART_FG9_L7,
     ART_COUNT
 };
 
@@ -426,8 +473,8 @@ typedef struct {
     int16_t deco[2], deco_parallax[2]; /* behind the level, slower than it (1/100) */
 } art_level;
 
-#define ART_REGIONS 3
-#define ART_LEVELS 7
+#define ART_REGIONS 4
+#define ART_LEVELS 8
 #define ART_FIXED_COLOURS 96
 #define ART_BG_LAYERS 5
 #define ART_BG_PERIOD 1878

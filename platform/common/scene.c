@@ -342,7 +342,7 @@ static void draw_lilies(surface8 *d, const game_state *s)
     int i;
     for (i = 0; i < s->lily_count && LV->lilies > 0; i++) {
         const lily_t *l = &s->lilies[i];
-        int dx = lily_trembles(s->tick, l->beat) ? ((s->tick & 2) ? 1 : -1) : 0;
+        int dx = lily_trembles(s, l) ? ((s->tick & 2) ? 1 : -1) : 0;
         sprite(d, LV->lily0 + i % LV->lilies, sx(FX(l->x)) + dx, sy(FX(s->ground_y + WATER_BELOW + l->depth)), 0);
         if (l->depth > LILY_SOLID_DEPTH) {
             /* rings spreading on the water while it is under */
@@ -515,11 +515,14 @@ static void draw_creature(surface8 *d, const creature_t *e, int frozen)
     const char *label = 0;
     if (x < -60 || x > SCREEN_W + 60) return;
     if (e->stun > 0 && e->stun_kind == STUN_FALL)
-        id = e->type == CREATURE_VITTRA ? ART_VITTRA_FALL : e->type == CREATURE_FROG ? ART_GRODA_FALL : ART_KRAKA_FALL;
+        id = e->type == CREATURE_VITTRA ? ART_VITTRA_FALL : e->type == CREATURE_FROG ? ART_GRODA_FALL
+           : e->type == CREATURE_WISP ? ART_IRRBLOSS_FALL : ART_KRAKA_FALL;
     else if (e->type == CREATURE_VITTRA)
         id = ART_VITTRA0;
     else if (e->type == CREATURE_FROG)
         id = ART_GRODA0;
+    else if (e->type == CREATURE_WISP)
+        id = ART_IRRBLOSS0;
     else {
         /* wing beat sin(14 t) in the prototype: one of four captured angles */
         int w = (e->stun > 0 || frozen) ? 1 : (int)(((int64_t)(fx_sin(FX((e->t * 1141 / 100) & 255)) + FX_ONE) * 4) >> (FX_SHIFT + 1));
@@ -731,6 +734,61 @@ static void draw_carried_seed(scene_t *sc, surface8 *d, const player_t *p, int i
     static const int HAND_Y[NUM_PLAYERS] = { 108, 80 }; /* as SEED_HAND_Y in index.html */
     if (p->seed <= 0 || p->resting) return;
     sprite(d, ART_BIGSEED0 + (sc->clock_ms / 450 + idx) % 2, sx(p->b.x) + p->b.dir * 2, sy(p->b.y - FX(HAND_Y[idx])), 0);
+}
+
+/* Myren: the lantern, in a hand (it swings as one walks) or where it was set down. */
+static void draw_hand_lantern(scene_t *sc, surface8 *d, const game_state *s)
+{
+    static const int HAND_Y[NUM_PLAYERS] = { 52, 40 }; /* as LANTERN_HAND_Y in index.html */
+    int x = sx(s->lantern_x), y = sy(s->lantern_y);
+    if (!s->dark || s->lantern_holder < -1) return;
+    if (s->lantern_holder >= 0) {
+        const player_t *p = &s->players[s->lantern_holder];
+        if (p->resting) return;
+        x = sx(p->b.x) + p->b.dir * wscale(16);
+        y = sy(p->b.y - FX(HAND_Y[s->lantern_holder] - 22));
+        if (p->b.vx != 0) x += (int)((sc->clock_ms / 200) % 2) * 2 - 1; /* a little swing */
+    }
+    sprite(d, ART_HANDLANTERN, x, y, 0);
+}
+
+/* Myren: the night lies over everything as a dither of ink, but for round holes of light at
+   the lantern, at the lanterns lit along the way and round each will-o'-wisp. Row by row, the
+   spans between the holes are dithered. */
+static void draw_darkness(scene_t *sc, surface8 *d, const game_state *s)
+{
+    enum { MAX_LIGHTS = 12 };
+    int cx[MAX_LIGHTS], cy[MAX_LIGHTS], r[MAX_LIGHTS], n = 0, i, y;
+    fx lx = s->lantern_x, ly = s->lantern_y;
+    if (!s->dark) return;
+    if (s->lantern_holder >= 0) {
+        lx = s->players[s->lantern_holder].b.x;
+        ly = s->players[s->lantern_holder].b.y - FX(30);
+    }
+    if (s->lantern_holder >= -1) { cx[n] = sx(lx); cy[n] = sy(ly - FX(8)); r[n++] = wscale(140); }
+    for (i = 0; i < sc->lantern_count && i < sc->lanterns_lit && n < MAX_LIGHTS; i++) {
+        cx[n] = sx(FX(sc->lantern_x[i] + 14)); cy[n] = sy(FX(s->ground_y - 82)); r[n++] = wscale(100);
+    }
+    for (i = 0; i < MAX_CREATURES && n < MAX_LIGHTS; i++) {
+        const creature_t *e = &s->creatures[i];
+        if (e->active && e->type == CREATURE_WISP) { cx[n] = sx(e->x); cy[n] = sy(e->y - FX(10)); r[n++] = wscale(45); }
+    }
+    for (y = 0; y < SCREEN_H; y++) {
+        int x0[MAX_LIGHTS], x1[MAX_LIGHTS], m = 0, x = 0, k;
+        for (i = 0; i < n; i++) {
+            int dy = y - cy[i], w;
+            if (dy < -r[i] || dy > r[i]) continue;
+            w = (int)isqrt64((uint64_t)(r[i] * r[i] - dy * dy));
+            /* in order of their left edge */
+            for (k = m; k > 0 && x0[k - 1] > cx[i] - w; k--) { x0[k] = x0[k - 1]; x1[k] = x1[k - 1]; }
+            x0[k] = cx[i] - w; x1[k] = cx[i] + w; m++;
+        }
+        for (k = 0; k < m; k++) {
+            if (x0[k] > x) s8_dither_rect(d, x, y, x0[k] - x, 1, C_INK);
+            if (x1[k] + 1 > x) x = x1[k] + 1;
+        }
+        if (x < SCREEN_W) s8_dither_rect(d, x, y, SCREEN_W - x, 1, C_INK);
+    }
 }
 
 static void draw_effects(scene_t *sc, surface8 *d)
@@ -1281,10 +1339,12 @@ void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay ove
             s8_disc(d, bx - r / 3, by - r / 2, 3, C_CREAM);
         }
     }
+    draw_hand_lantern(sc, d, s);
     draw_horse(sc, d, &s->horse); /* in front of its rider */
     draw_water_front(d, s);
     S8_STAT_KIND(4);
     draw_foreground(d);
+    draw_darkness(sc, d, s);
     S8_STAT_KIND(5);
     draw_effects(sc, d);
     draw_texts(sc, d);

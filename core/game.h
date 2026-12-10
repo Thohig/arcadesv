@@ -43,7 +43,10 @@ typedef struct {
 } water_t;
 
 /* A lily pad on the water, from x to x + w. `beat` (0..2) is the beat of the bar it goes
-   under on; `depth` is how far under the surface its top is now (whole units). */
+   under on; `depth` is how far under the surface its top is now (whole units). A pad with
+   beat LILY_SOFT is a quaking moss mat (Myren): it does not follow the music but sinks slowly
+   under whoever stands on it, goes under, and comes up again when nobody is on it. */
+#define LILY_SOFT 3
 typedef struct {
     int32_t x, w, beat;
     int32_t depth;
@@ -199,7 +202,7 @@ typedef struct {
     int32_t sink; /* steps sinking into the moss at the end (0: not yet) */
 } moss_t;
 
-typedef enum { CREATURE_VITTRA = 0, CREATURE_FROG = 1, CREATURE_CROW = 2, CREATURE_KINDS } creature_type;
+typedef enum { CREATURE_VITTRA = 0, CREATURE_FROG = 1, CREATURE_CROW = 2, CREATURE_WISP = 3, CREATURE_KINDS } creature_type;
 
 /* How the small creatures move, and what they are (actors.c, CREATURE_DEFS). A new small
    creature is a row in the table and, if it moves in a new way, one more `move`. The meetings
@@ -207,7 +210,8 @@ typedef enum { CREATURE_VITTRA = 0, CREATURE_FROG = 1, CREATURE_CROW = 2, CREATU
 typedef enum {
     MOVE_PATROL = 0, /* to and fro along its log, or VITTRA_GROUND_RANGE on the ground */
     MOVE_HOP, /* hops now and then, back towards home when too far */
-    MOVE_WAVE /* flies to and fro in a wave around its height */
+    MOVE_WAVE, /* flies to and fro in a wave around its height */
+    MOVE_HOVER /* hangs in the air and draws a slow figure eight around its place (the will-o'-wisp) */
 } creature_move;
 
 typedef struct {
@@ -327,6 +331,12 @@ typedef struct {
     seed_spot_t seeds[MAX_SEED_SPOTS];
     int32_t wind_count;
     wind_t winds[MAX_WINDS];
+    /* a dark level (Myren, bog.c): the lantern lies at lantern_x, lantern_y or is carried by
+       player lantern_holder; -2: no lantern in this level */
+    int32_t dark;
+    int32_t lantern_holder;
+    fx lantern_x, lantern_y;
+    int32_t lantern_left_by; /* who set it down, until they have walked away from it; or -1 */
 
     int32_t tick;
     rng_t rng;
@@ -397,6 +407,8 @@ typedef struct {
     wind_t winds[MAX_WINDS];
     int32_t check_count; /* lanterns along the level: where a game over starts again (campaign.c) */
     int32_t check_x[MAX_CHECKPOINTS];
+    int32_t dark; /* the night is dark here: only the lantern lights it (Myren) */
+    int32_t lantern_x, lantern_y; /* where the lantern lies at the start (a dark level) */
 } level_t;
 
 /* level.c: parse a binary level. Returns 0 on success. */
@@ -435,7 +447,7 @@ int over_water(const game_state *s, fx x);
 /* How far under the surface a pad on `beat` is at `tick`, and whether it trembles: the
    pads follow the music's beat, so this is known ahead (the computer player uses that). */
 int32_t lily_depth(int32_t tick, int32_t beat);
-int lily_trembles(int32_t tick, int32_t beat);
+int lily_trembles(const game_state *s, const lily_t *l);
 void lilies_step(game_state *s);
 int body_wading(const game_state *s, const body_t *b); /* Mosslurven in the water */
 
@@ -467,6 +479,12 @@ int rade_lure(const game_state *s, int idx);
 int rade_hit(game_state *s, fx x, fx y, int owner);
 void wrong_paths_step(game_state *s, const fx old_x[NUM_PLAYERS]);
 int rade_meeting(const game_state *s); /* the meeting: one picture, like Näcken's */
+
+/* bog.c: the dark and the lantern (Myren) */
+void lantern_init(game_state *s, const level_t *lv);
+void lantern_step(game_state *s);
+void lantern_put_down(game_state *s, int idx);
+int lantern_held(const game_state *s, int idx);
 
 /* seed.c: the giant dandelion seeds and the updrafts */
 void seeds_init(game_state *s, const level_t *lv);

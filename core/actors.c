@@ -119,6 +119,7 @@ const creature_def CREATURE_DEFS[CREATURE_KINDS] = {
     [CREATURE_VITTRA] = { MOVE_PATROL, 0 },
     [CREATURE_FROG] = { MOVE_HOP, 0 },
     [CREATURE_CROW] = { MOVE_WAVE, 1 },
+    [CREATURE_WISP] = { MOVE_HOVER, 1 },
 };
 
 static void move_patrol(game_state *s, creature_t *e)
@@ -158,6 +159,14 @@ static void move_hop(game_state *s, creature_t *e)
     }
 }
 
+static void move_hover(creature_t *e)
+{
+    fx a = WISP_ANGLE_STEP * e->t;
+    e->x = e->home_x + WISP_RX * fx_sin(a);
+    e->y = e->base_y + WISP_RY * fx_sin(2 * a);
+    e->dir = fx_sin(a + FX(64)) >= 0 ? 1 : -1; /* the way it is drifting */
+}
+
 static void move_wave(creature_t *e)
 {
     e->x += CROW_SPEED * e->dir;
@@ -187,6 +196,7 @@ void creatures_step(game_state *s)
             case MOVE_PATROL: move_patrol(s, e); break;
             case MOVE_HOP: move_hop(s, e); break;
             case MOVE_WAVE: move_wave(e); break;
+            case MOVE_HOVER: move_hover(e); break;
             default: break;
             }
         }
@@ -219,6 +229,7 @@ void player_hurt(game_state *s, int idx, fx from_x)
     p->slide = 0;
     p->horses--;
     seed_let_go(s, idx); /* the knock blows the seed away */
+    lantern_put_down(s, idx); /* and drops the lantern */
     game_emit(s, EV_SOUND, SFX_HURT, idx, p->b.x, p->b.y);
     if (p->horses <= 0) {
         /*
@@ -275,11 +286,16 @@ static int pressed(input_t now, int32_t prev, int bit) { return (now & bit) && !
    no saved one, so nothing goes off when she sits down or he lands. */
 static void no_jump_help(player_t *p) { p->b.coyote = p->b.jbuf = p->b.glide = 0; }
 
-/* Both hands on a seed's stalk: no throwing, shooting, blowing, belly flop or slide. Attack
-   lets go of it (and does nothing else that step). */
+/* Both hands on a seed's stalk, or the lantern in one hand: no throwing, shooting, blowing,
+   belly flop or slide. Attack lets go of it (and does nothing else that step); the lantern is
+   set down where one stands. */
 static input_t hands(game_state *s, int idx, input_t k)
 {
     player_t *p = &s->players[idx];
+    if (lantern_held(s, idx)) {
+        if (pressed(k, p->prev_input, IN_ATTACK)) lantern_put_down(s, idx);
+        return (input_t)(k & ~(IN_ATTACK | IN_DOWN));
+    }
     if (p->seed <= 0) return k;
     if (pressed(k, p->prev_input, IN_ATTACK)) seed_let_go(s, idx);
     return (input_t)(k & ~(IN_ATTACK | IN_DOWN));

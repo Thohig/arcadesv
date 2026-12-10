@@ -6,20 +6,21 @@ Banor ritas i [Tiled](https://www.mapeditor.org/) och sparas som `.tmx` i `asset
 
 Banan är en karta utan rutor. Allt ligger i objektlager, och koordinaterna är prototypens pixlar (världsenheter). y växer nedåt och marken ligger på `ground_y`.
 
-**Kartans egenskaper:** `length` (banlängd), `ground_y`, `region` (1–6) och `background` (id: 1 `skymning`, 2 `midnattsljus`, 3 `gryning`, 4 `manskensnatt`, 5 `bauerdimma`, 6 `bjorkhage`, prototypens sex uppsättningar i `assets/backgrounds/`). Valfria: `kind` (`platform`, `ride`, `encounter`, `chase` eller `skogsra`, standard `platform`; `bonus` är reserverat för bonusbanorna, se [PLAN_SPELET.md](PLAN_SPELET.md), fas D) och `catch_x`, platsen där Mosslurven väntar och nära-fångsten sker (standard: 150 före `length`).
+**Kartans egenskaper:** `length` (banlängd), `ground_y`, `region` (1–6) och `background` (id: 1 `skymning`, 2 `midnattsljus`, 3 `gryning`, 4 `manskensnatt`, 5 `bauerdimma`, 6 `bjorkhage`, prototypens sex uppsättningar i `assets/backgrounds/`). Valfria: `kind` (`platform`, `ride`, `encounter`, `chase` eller `skogsra`, standard `platform`; `bonus` är reserverat för bonusbanorna, se [PLAN_SPELET.md](PLAN_SPELET.md), fas D) `catch_x`, platsen där Mosslurven väntar och nära-fångsten sker (standard: 150 före `length`), och `dark` (1: banan ligger i mörker, Myren; den kräver ett lager `lantern`).
 
 | Objektlager | Objekt | Betydelse |
 | --- | --- | --- |
 | `platforms` | rektangel | En stock. Bara ovansidan (`y`) bär, från `x` till `x + width`. |
 | `spawns` | punkt med namn `lasse`, `majken` eller `mosslurven` | Startläge. Bara `x` används, och alla startar på marken. En punkt med namnet `backahast` sätter Bäckahästen att beta där (valfritt). |
-| `creatures` | punkt med typ `vittra`, `groda` eller `kraka` | Ett väsen. En vittra som står på en stock patrullerar den stocken. |
+| `creatures` | punkt med typ `vittra`, `groda`, `kraka` eller `irrbloss` | Ett väsen. En vittra som står på en stock patrullerar den stocken. Ett irrbloss svävar i en åtta runt sin punkt (40 åt sidorna, 14 upp och ner) och lyser upp mörkret runt sig. |
 | `pickups` | punkt med typ `flower` (egenskap `flower` 0–6) eller `berry` | Blommor och smultron. |
 | `water` | rektangel | Vatten i stället för mark, från `x` till `x + width`. Ytan ligger 4 under `ground_y`. Den som ramlar i hamnar på stranden före vattnet och förlorar en dalahäst. Mosslurven vadar. |
-| `lilies` | rektangel med egenskap `beat` (0–2) | Ett näckrosblad på vattnet, från `x` till `x + width`. Det går under en gång per takt, på sitt slag (se `core/tuning.h`). |
+| `lilies` | rektangel med egenskap `beat` (0–2), eller `soft` = `true` | Ett näckrosblad på vattnet, från `x` till `x + width`. Det går under en gång per takt, på sitt slag (se `core/tuning.h`). Med `soft` är det ett gungfly (Myren): det följer ingen takt utan sjunker under den som står på det och ger vika efter ungefär 1,6 sekunder, och kommer upp igen när det är tomt. |
 | `tomte` | punkt med egenskap `tip` (0–8) | Ett ställe där Tomten står och ger ett tips (`STR_TOMTE_0` och framåt). Tipsen nämner tangenterna med platshållare, `{L0}`–`{L4}` för Lasse och `{M0}`–`{M4}` för Majken i ordningen vänster, höger, hoppa, ner och attack, så att de stämmer med tangenterna man har valt. Han står vid det första. När den som går först har passerat honom travar han vidare till nästa. |
 | `rade` | punkt | Ett ställe där skogsrået visar sig (Skogen). När den som går först har passerat det med 140 px reser hon sig ur skogen där, bakom spelarna, och sjunger. |
 | `paths` | rektangel | En stig som ser rätt ut men leder fel. Den som följer den förbi rektangelns högra kant, med fötterna inom rektangeln, har gått i ring och står där stigen började, på marken. Webben ritar en vägvisare mot "Kullen" vid början och blommor på stockarna inom den. |
 | `seeds` | punkt | Ett jättelikt maskrosfrö som står i mossan (Skogen). Den som rör vid det med tomma händer bär det i 10 sekunder och glider under det genom att hålla hopp i luften. Där ett frö har tagits växer ett nytt upp efter 3 sekunder. |
+| `lantern` | en punkt | Var lyktan står när banan börjar (bara med `dark`). Den som rör vid den med tomma händer bär den; anfall ställer ner den, och en knuff, att hämta andan, bubblan eller hästen får bäraren att tappa den. Den som ställde ner den kan ta den igen först efter att ha gått ifrån den. |
 | `checkpoints` | punkt | En lykta längs en lång bana (högst 8). Den tänds när den främsta spelaren passerar den, och tar hästarna slut börjar båda om vid den senast tända lyktan med alla hästar, i stället för vid sidan före banan. Natten som har gått får de inte tillbaka. Bara x används. |
 | `wind` | rektangel med egenskapen `lift` (px/s, standard 80) | En uppvind. Den som glider med fötterna i rektangeln lyfts uppåt mot `lift` px/s, med Majken på axlarna hälften så fort. Webben ritar fjun som stiger i den. |
 | `ride` | punkt med typ `rock`, `branch`, `whirl`, `log` eller `bell` | Bara i en färdbana (`kind` = `ride`). `x` är avståndet nerför bäcken och `y / 40` filen: 0 vänster, 40 mitten, 80 höger. En sten (`rock`) hoppar man över, under en gren (`branch`) duckar man, och runt en virvel (`whirl`, 260 lång) styr man. En stock (`log`) ligger över hela bäcken. En klocka (`bell`) är ett stulet ljud. |
@@ -48,14 +49,15 @@ sektion: u32 tagg, u32 längd i byte, sedan innehållet
 | `SPWN` | x för lasse, majken, mosslurven |
 | `HRSE` | x där Bäckahästen betar (valfri sektion) |
 | `PLAT` | u16 antal, sedan x, y, w per stock |
-| `CRTR` | u16 antal, sedan typ (0 vittra, 1 groda, 2 kråka), x, y, stock (index eller -1) |
+| `CRTR` | u16 antal, sedan typ (0 vittra, 1 groda, 2 kråka, 3 irrbloss), x, y, stock (index eller -1) |
 | `PICK` | u16 antal, sedan sort (0 blomma, 1 smultron), blomma (0–6), x, y |
 | `WATR` | u16 antal, sedan x0, x1 per vatten |
-| `LILY` | u16 antal, sedan x, w, slag (0–2) per näckrosblad |
+| `LILY` | u16 antal, sedan x, w, slag (0–2, eller 3: ett gungfly) per näckrosblad |
 | `TOMT` | u16 antal, sedan x, tips per ställe där Tomten står (valfri sektion) |
 | `RADE` | u16 antal, sedan x per ställe där skogsrået visar sig (valfri sektion) |
 | `WRNG` | u16 antal, sedan x0, y0, x1, y1 per stig som leder fel (valfri sektion) |
 | `SEED` | u16 antal, sedan x, y per maskrosfrö (valfri sektion) |
+| `DARK` | lyktans x, y: banan ligger i mörker (valfri sektion) |
 | `CHKP` | u16 antal, sedan x per lykta, i ordning från vänster (valfri sektion) |
 | `WIND` | u16 antal, sedan x0, y0, x1, y1, lift per uppvind (valfri sektion) |
 | `RIDE` | u16 antal, sedan z, fil (0–2), sort (0 sten, 1 gren, 2 virvel, 3 stock, 4 klocka), sorterade efter z |

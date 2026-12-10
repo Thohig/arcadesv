@@ -23,14 +23,14 @@
 #endif
 
 enum {
-    SNAP_VERSION = 10,
+    SNAP_VERSION = 11,
     /* header */
     SNAP_H_TICK = 0, SNAP_H_CAMERA, SNAP_H_NIGHT, SNAP_H_FREEZE, SNAP_H_FLOWERS, SNAP_H_SOUNDS, SNAP_H_DAWN,
     SNAP_H_EVENTS, SNAP_H_LENGTH, SNAP_H_GROUND, SNAP_H_PLATFORMS, SNAP_H_NIGHT_LABEL, SNAP_H_HUD_MESSAGE,
     SNAP_H_NIGHT_PERCENT, SNAP_H_HASH, SNAP_H_WATERS, SNAP_H_LILIES, SNAP_H_RIDE, SNAP_H_RIDE_Z, SNAP_H_RIDE_END, SNAP_H_MOSS_LX,
     SNAP_H_OBSTACLES, SNAP_H_NACK, SNAP_H_NACK_T, SNAP_H_HORSE, SNAP_H_HORSE_X, SNAP_H_HORSE_Y, SNAP_H_HORSE_T,
     SNAP_H_TOMTE, SNAP_H_TOMTE_X, SNAP_H_TOMTE_T, SNAP_H_CHASE, SNAP_H_RADE, SNAP_H_RADE_X, SNAP_H_RADE_T,
-    SNAP_H_RADE_INFO, SNAP_H_SEEDS,
+    SNAP_H_RADE_INFO, SNAP_H_SEEDS, SNAP_H_LANTERN, SNAP_H_LANTERN_X, SNAP_H_LANTERN_Y,
     SNAP_HEADER = 40,
     /* players: x y vx vy dir ground horses hurt cool attack blow slide pound landed hold bubble resting */
     SNAP_PLAYER = 18,
@@ -147,6 +147,8 @@ API int msnt_seed(int i, int k)
     if (i < 0 || i >= camp.level.seed_count) return 0;
     return k == 0 ? camp.level.seeds[i].x : camp.level.seeds[i].y;
 }
+/* 1 if lily pad i is a quaking moss mat (Myren) */
+API int msnt_lily_soft(int i) { return i >= 0 && i < state.lily_count && state.lilies[i].beat == LILY_SOFT; }
 API int msnt_lantern_count(void) { return camp.level.check_count; }
 API int msnt_lantern(int i) { return i >= 0 && i < camp.level.check_count ? camp.level.check_x[i] : 0; }
 API int msnt_lanterns_lit(void) { return camp.check_next; } /* the first this many are lit */
@@ -330,6 +332,10 @@ API const int32_t *msnt_snapshot(void)
     snap[SNAP_H_SEEDS] = 0;
     for (i = 0; i < s->seed_count; i++)
         if (s->seeds[i].regrow == 0) snap[SNAP_H_SEEDS] |= 1 << i;
+    /* Myren: 0 not dark; else 1 + (who carries the lantern + 2: 0 none, 1 lying, 2 Lasse, 3 Majken) */
+    snap[SNAP_H_LANTERN] = s->dark ? 1 + s->lantern_holder + 2 : 0;
+    snap[SNAP_H_LANTERN_X] = s->lantern_x;
+    snap[SNAP_H_LANTERN_Y] = s->lantern_y;
     for (i = 0; i < NUM_PLAYERS; i++) {
         const raft_t *r = &s->rafts[i];
         o = snap + OFF_RAFTS + i * SNAP_RAFT;
@@ -395,7 +401,7 @@ API const int32_t *msnt_snapshot(void)
     for (i = 0; i < s->lily_count; i++) {
         const lily_t *l = &s->lilies[i];
         o = snap + OFF_LILIES + i * SNAP_LILY;
-        o[0] = l->x; o[1] = l->w; o[2] = l->depth; o[3] = lily_trembles(s->tick, l->beat);
+        o[0] = l->x; o[1] = l->w; o[2] = l->depth; o[3] = lily_trembles(s, l);
     }
     return snap;
 }

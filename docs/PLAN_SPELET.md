@@ -17,7 +17,7 @@ Läget 2026-12-10. Det som finns, och som fungerar på webben, i SDL och på Mac
 
 Det som saknas för att det ska bli ett helt spel:
 
-- 11 av 18 banor (regionerna Myren, Berget och Kullen, och Trädgårdens och Skogens färdbanor), 6 bonusbanor och Marans drömbana;
+- 10 av 18 banor (Myrens möte, regionerna Berget och Kullen, och Trädgårdens och Skogens färdbanor), 6 bonusbanor och Marans drömbana;
 - finalen;
 - Mosslurvens sista animationer: sorgsen, räcka fram speldosan och dansa;
 - samarbetsrörelserna krypa genom springor och lyfta stenar;
@@ -177,6 +177,14 @@ Varje region får en plattformsbana, ett möte och en sagoboksida, och några av
 - *Glidflykten (2026-12-10):* två gånger i 2-1 står ett jättelikt maskrosfrö vid en uppvind (`core/seed.c`). Den som tar det bär det med båda händerna i 10 sekunder och kan inte kasta, skjuta eller blåsa; anfall släpper det, och en knuff blåser bort det. Att hålla hopp i luften glider: fallet går högst 60 px/s (100 px/s för Lasse med Majken på axlarna), och uppvinden lyfter en upp till trädtopparna, där ett smultron och en blomma väntar. Det är frivilligt, och datorspelaren släpper fröet direkt. Skogens färdbana under fröet väntar fortfarande; den blir en variant av `core/ride.c` och kan återanvända fröets bilder.
 - Oprövat på riktig Mac.
 
+**Myren, region 4, bana 4-1 (2026-12-10).** Banan kommer efter Tjärnen. Mötet 4-2, lyktgubbarnas ringdans, återstår.
+- *Mörkret och lyktan* (`core/bog.c`): banan ligger i mörker, och lyktan står vid starten. Den som bär den har bara en hand fri, och anfall ställer ner den. En knuff får bäraren att tappa den.
+- *Gungflyn:* fyra gölar med tuvor av mossa och ängsull. En tuva sjunker under den som står på den och ger vika efter ungefär 1,6 sekunder, så man måste hålla sig i rörelse.
+- *Irrbloss* svävar i en åtta och lyser upp mörkret runt sig. Över vattnet hänger de ovanför hoppen; ett vid stockarna hänger lågt och går att slåss mot.
+- *Väsendetabellen* (`CREATURE_DEFS`) är byggd, och irrblosset är det första väsendet i den. Vittror, grodor och kråkor flyttades utan att kontrollsummorna ändrades.
+- Två lyktor längs banan, vid 2560 och 3840. Bilderna för region 4 är 0,66 MB och läses från resursfilen på Mac.
+- Provspelning: de vana datorspelarna klarar banan i 98 % av rundorna, "barnen" i cirka 65 %, så Myren är svårare än de tidigare regionerna.
+
 **Målningar som förlagor (beslutat 2026-12-10).** Fria målningar från tiden runt 1900 (public domain, på Wikimedia Commons) används på två sätt. I banorna är de förlagor till form och färg i de fem bakgrundslagren, som ritas i prototypens stil. På regionens sagoboksida visas en av dem som den är. Tjärnen har redan sin bakgrund.
 
 | Region | Bana | Målning | Används till |
@@ -207,7 +215,7 @@ De flesta Bauer-bilderna är ungefär kvadratiska och måste komponeras om till 
 
 Alla är public domain. Göteborgs konstmuseums skarpare foto av Josephsons *Näcken* är CC BY 4.0 och kräver att museet nämns, så den fria versionen ovan används.
 
-- **Mörkret i Myren** ritas med en fast mask runt lyktan, inte med ljus som räknas fram, så att det går i 25 bildrutor per sekund på en 601.
+- **Mörkret i Myren** ritas med en fast mask runt lyktan, inte med ljus som räknas fram, så att det går i 25 bildrutor per sekund på en 601. *Byggt 2026-12-10:* på webben en SVG-mask med runda hål; på Mac och i SDL rastreras mörkret rad för rad med bläck i schackruta mellan ljuscirklarna (`draw_darkness` i `scene.c`), vid lyktan, de tända lyktorna och varje irrbloss. Hur mycket det kostar på en riktig 601 är inte mätt.
 - **Nya väsen** ritas i prototypens stil (beslut 1) och går genom samma bildflöde: skogsrået, irrbloss, bergtrollet, tomten, Näcken och bäckahästen.
 
 **Klart när:** spelet går att spela igenom från trädgården till kullen.
@@ -287,7 +295,7 @@ Alla är public domain. Göteborgs konstmuseums skarpare foto av Josephsons *Nä
 | Musik | ny `platform/common/music.c` | Tracker i heltal, samma bytes överallt. Takten kommer från kärnan |
 | Sagoboksidor | `platform/common/scene.c`, webbsidan | Helbild med text. Byte av palett sker här |
 | Nya figurer och väsen | webbsidans SVG, `tools/capture` | Samma bildflöde som nu |
-| Små väsen som data | `core/actors.c` | Beslutat 2026-12-10: byggs när Myren behöver sitt första nya lilla väsen (troligen irrblosset), inte före. En lätt tabell `CREATURE_DEFS` med rörelse (patrull, hopp, våg), reaktion per vapen och en flagga för flygande, som ersätter de utspridda kontrollerna av kråkan i `bot.c`, `horse.c` och `actors.c`. Flytten av vittror, grodor och kråkor görs först, i en egen commit där självtestets kontrollsummor är oförändrade. Möten och stora väsen förblir egna filer. |
+| Små väsen som data | `core/actors.c` | *Byggt 2026-12-10 med Myren:* `CREATURE_DEFS` med rörelse (`MOVE_PATROL`, `MOVE_HOP`, `MOVE_WAVE`, `MOVE_HOVER`) och flaggan `flies`; irrblosset är det första nya väsendet. Beslutat 2026-12-10: byggs när Myren behöver sitt första nya lilla väsen (troligen irrblosset), inte före. En lätt tabell `CREATURE_DEFS` med rörelse (patrull, hopp, våg), reaktion per vapen och en flagga för flygande, som ersätter de utspridda kontrollerna av kråkan i `bot.c`, `horse.c` och `actors.c`. Flytten av vittror, grodor och kråkor görs först, i en egen commit där självtestets kontrollsummor är oförändrade. Möten och stora väsen förblir egna filer. |
 | Stenar och raszoner (Berget) | ny `core/stone.c`, `core/physics.c`, `core/bot.c` | Beslutat 2026-12-10: byggs när Berget görs. Lasse lyfter med S på marken, bär stenen över huvudet, kastar med E och ställer ner med S; S i luften släpper den rakt ner. Majken knuffar stenar, står på dem, också på den Lasse bär. Stenarna är trappsteg som bär uppifrån, och träffar skrämmer väsen. Nya lager `stones` (med `goal_x` som tips till datorspelaren), `plates`, `gates` och `cave` (taket rasar om man stör: magplask, stenkast, nyckeln). Fem pusselidéer: trappsteget, tornet, vittrornas grind, gången som rasar och springan. Varje obligatoriskt pussel ska gå att klara med datorn som den andra spelaren. |
 | Spara framsteg | skalen | Preferensfil eller `localStorage`. Kärnan ger bara ut ett litet block med data |
 | Nätverk | ny `platform/net/` och `tools/relay/` | Låst takt. Kärnan behöver bara en logg över knapptryckningar |

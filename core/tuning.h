@@ -37,6 +37,15 @@
 #define LILY_UNDER_STEPS 8
 #define LILY_RISE_STEPS 6
 #define LILY_WARN_STEPS 15
+/* A quaking moss mat (LILY_SOFT): one unit deeper every GUNGFLY_SINK_EVERY steps under a
+   foot, until past GUNGFLY_HOLD_DEPTH it gives way and goes under; one unit up every
+   GUNGFLY_RISE_EVERY steps when nobody stands on it. About 1.6 s to stand on one. */
+#define GUNGFLY_SINK_EVERY 8
+#define GUNGFLY_HOLD_DEPTH 10
+#define GUNGFLY_RISE_EVERY 3
+/* The lantern (Myren): taken by touching it with empty hands, from this close. */
+#define LANTERN_TAKE_DX 26
+#define LANTERN_TAKE_DY 60
 
 /* ---- world ---- */
 #define VIEW_W 900 /* prototype view width in world units: the camera centres this */
@@ -209,6 +218,11 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define CROW_AMPLITUDE 22
 /* 2.5 rad/s in 1/256 turns per step: 2.5 * 256 / (2 * pi * 50) = 2.03718 */
 #define CROW_ANGLE_STEP FX_FRAC(203718, 100000)
+/* The will-o'-wisp (Myren): a figure eight, WISP_RX wide and WISP_RY high, once round in
+   about 5 s (256 / 250 turns a step... 1.024 in 1/256 turns, so 250 steps a loop). */
+#define WISP_RX 40
+#define WISP_RY 14
+#define WISP_ANGLE_STEP FX_FRAC(1024, 1000)
 
 /* ---- Mosslurven ---- */
 #define MOSS_NEAR 70 /* closer than this: he leaps away ("Nästan!") */

@@ -227,12 +227,22 @@ const char *const STRINGS_SV[STR_COUNT] = {
     [STR_SEED_GONE] = "Fröet blåste bort.",
     [STR_CHECKPOINT] = "Lyktan tänds. Tar hästarna slut börjar ni om här.",
     [STR_CHECKPOINT_BACK] = "Tillbaka vid lyktan!",
+    [STR_LANTERN_TAKEN] = "Lyktan lyser upp myren!",
+    [STR_LANTERN_TIP] = "Den som bär lyktan har bara en hand fri. Anfall ställer ner den.",
     [STR_SEED_TIP] = "Håll hopp i luften för att glida under fröet. Uppvinden lyfter. Anfall släpper det.",
     [STR_STORY_SKOGEN_TITLE] = "Skogen",
     [STR_STORY_SKOGEN] =
         "Inne i skogen var natten ljus och lila. Stigarna delade sig hela tiden, och en skylt "
         "pekade uppför, mot kullen. Men tussarna av mossa låg kvar på marken.\n\n"
         "Mellan granarna sjöng någon, så vackert att man ville gå dit och aldrig sluta lyssna.",
+    [STR_STORY_MYREN_TITLE] = "Myren",
+    [STR_STORY_MYREN] =
+        "Bortom tjärnen tog skogen slut, och myren bredde ut sig i mörkret. Där var natten så "
+        "svart att man inte såg sina egna fötter. Vid stigens början stod en lykta och lyste.\n\n"
+        "– Den som bär lyktan får gå varsamt, sa pappa. Mossan gungar. Står man still för länge "
+        "sjunker man.\n\n"
+        "Ute över vattnet dansade små ljus. De var vackra, men Majken mindes vad mormor brukade "
+        "säga: följ aldrig ett irrbloss.",
     [STR_STORY_RADET_TITLE] = "Skogsrået",
     [STR_STORY_RADET] =
         "I en glänta stod hon: en vacker kvinna med långt hår, som log och sjöng. Bakom henne "

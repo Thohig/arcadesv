@@ -32,7 +32,16 @@ static void test_lily_cycle(void)
     int t, under = 0;
     CHECK(lily_depth(0, 0) == 0 && lily_depth(LILY_SINK_STEPS, 0) == LILY_DEPTH);
     CHECK(lily_depth(beat + LILY_SINK_STEPS, 1) == LILY_DEPTH && lily_depth(LILY_SINK_STEPS, 1) == 0);
-    CHECK(lily_trembles(bar - 1, 0) && !lily_trembles(beat, 0) && lily_trembles(beat - 1, 1));
+    {
+        static game_state g;
+        lily_t p0 = { 0, 60, 0, 0 }, p1 = { 0, 60, 1, 0 };
+        g.tick = bar - 1;
+        CHECK(lily_trembles(&g, &p0));
+        g.tick = beat;
+        CHECK(!lily_trembles(&g, &p0));
+        g.tick = beat - 1;
+        CHECK(lily_trembles(&g, &p1));
+    }
     for (t = 0; t < bar; t++)
         if (lily_depth(t, 2) > LILY_SOLID_DEPTH) under++;
     CHECK(under > 15 && under < 30); /* about half a second in every 1.8 */

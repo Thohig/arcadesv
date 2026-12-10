@@ -84,6 +84,8 @@ static int carries(const game_state *s, int lily, int32_t from, int32_t to)
 {
     int32_t t;
     if (lily < 0) return 1;
+    /* a moss mat does not follow the beat: waiting only sinks it, so one that is up will do */
+    if (s->lilies[lily].beat == LILY_SOFT) return s->lilies[lily].depth <= GUNGFLY_HOLD_DEPTH / 2;
     for (t = from; t <= to; t++)
         if (lily_depth(s->tick + t, s->lilies[lily].beat) > LILY_SOLID_DEPTH) return 0;
     return 1;
@@ -155,7 +157,8 @@ static int cross_water(bot_t *b, const game_state *s, const player_t *p, int mov
         cross = (int32_t)((land_hi - land_lo) / t->walk_max) + delay; /* then over it to its edge */
         /* (and the jump must come before it walks off its footing) */
         if (landing >= 0 && x - FX(40) <= land_hi + FX(40) && takeoff <= edge - FX(3) &&
-            carries(s, next, landing - 4, landing + (next >= 0 ? cross : 0)) && (on < 0 || carries(s, on, 0, delay))) {
+            carries(s, next, landing - 4, landing + (next >= 0 ? cross : 0)) &&
+            (on < 0 || s->lilies[on].beat == LILY_SOFT || carries(s, on, 0, delay))) {
             *in = IN_RIGHT;
             b->jump_hold = 14;
             b->hop = 1;

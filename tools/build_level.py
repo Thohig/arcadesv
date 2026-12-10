@@ -9,7 +9,7 @@ import struct
 import sys
 import xml.etree.ElementTree as ET
 
-CREATURE_TYPES = {"vittra": 0, "groda": 1, "kraka": 2}
+CREATURE_TYPES = {"vittra": 0, "groda": 1, "kraka": 2, "irrbloss": 3}
 PICKUP_TYPES = {"flower": 0, "berry": 1}
 LEVEL_KINDS = {"platform": 0, "ride": 1, "encounter": 2, "chase": 3, "skogsra": 4}
 TOMTE_TIPS = 9  # STR_TOMTE_0 .. in core/strings.h
@@ -64,6 +64,8 @@ def parse(path):
         "rade": [],
         "seeds": [],
         "checkpoints": [],
+        "dark": num(mp.get("dark", 0)),
+        "lantern": None,
         "wind": [],
         "wrong": [],
     }
@@ -79,8 +81,8 @@ def parse(path):
                 level["waters"].append((x, x + num(o.get("width"))))
         elif name == "lilies":
             for o in objs:
-                beat = num(props(o).get("beat", 0))
-                if not 0 <= beat <= 2:
+                beat = 3 if props(o).get("soft") in ("1", "true") else num(props(o).get("beat", 0))  # 3: a moss mat
+                if not 0 <= beat <= 3:
                     fail(f"lily pad beat {beat} is not 0, 1 or 2")
                 level["lilies"].append((num(o.get("x")), num(o.get("width")), beat))
         elif name == "ride":
@@ -103,6 +105,10 @@ def parse(path):
             for o in objs:
                 level["rade"].append(num(o.get("x")))
             level["rade"].sort()
+        elif name == "lantern":
+            if len(objs) != 1:
+                fail("the lantern layer holds exactly one point")
+            level["lantern"] = (num(objs[0].get("x")), num(objs[0].get("y")))
         elif name == "checkpoints":
             for o in objs:
                 level["checkpoints"].append(num(o.get("x")))
@@ -180,6 +186,10 @@ def encode(level):
     if level["rade"]:
         sections.append(section("RADE", struct.pack(">H", len(level["rade"]))
                                 + b"".join(struct.pack(">h", x) for x in level["rade"])))
+    if level["dark"]:
+        if not level["lantern"]:
+            fail("a dark level needs a lantern layer")
+        sections.append(section("DARK", struct.pack(">2h", *level["lantern"])))
     if level["checkpoints"]:
         sections.append(section("CHKP", struct.pack(">H", len(level["checkpoints"]))
                                 + b"".join(struct.pack(">h", x) for x in level["checkpoints"])))

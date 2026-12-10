@@ -80,6 +80,7 @@ int level_load(level_t *out, const uint8_t *data, size_t size)
             out->creature_count = n;
             for (k = 0; k < n; k++) {
                 out->creatures[k].type = rd_i16(&sec);
+                if (out->creatures[k].type < 0 || out->creatures[k].type >= CREATURE_KINDS) return -4;
                 out->creatures[k].x = rd_i16(&sec);
                 out->creatures[k].y = rd_i16(&sec);
                 out->creatures[k].platform = rd_i16(&sec);
@@ -99,8 +100,8 @@ int level_load(level_t *out, const uint8_t *data, size_t size)
             for (k = 0; k < n; k++) {
                 out->lilies[k].x = rd_i16(&sec);
                 out->lilies[k].w = rd_i16(&sec);
-                out->lilies[k].beat = rd_i16(&sec) % 3;
-                if (out->lilies[k].beat < 0) out->lilies[k].beat = 0;
+                out->lilies[k].beat = rd_i16(&sec);
+                if (out->lilies[k].beat < 0 || out->lilies[k].beat > LILY_SOFT) out->lilies[k].beat = 0;
             }
         } else if (tag == TAG('R', 'I', 'D', 'E')) {
             n = rd_u16(&sec);
@@ -136,6 +137,10 @@ int level_load(level_t *out, const uint8_t *data, size_t size)
                 out->wrongs[k].x1 = rd_i16(&sec);
                 out->wrongs[k].y1 = rd_i16(&sec);
             }
+        } else if (tag == TAG('D', 'A', 'R', 'K')) {
+            out->dark = 1;
+            out->lantern_x = rd_i16(&sec);
+            out->lantern_y = rd_i16(&sec);
         } else if (tag == TAG('C', 'H', 'K', 'P')) {
             n = rd_u16(&sec);
             if (n > MAX_CHECKPOINTS) return -4;

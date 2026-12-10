@@ -45,6 +45,8 @@ static int over_platform(const platform_t *p, fx x)
 static int over_lily(const lily_t *l, fx x) { return x > FX(l->x - PLATFORM_EDGE) && x < FX(l->x + l->w + PLATFORM_EDGE); }
 
 static fx lily_top(const game_state *s, const lily_t *l) { return FX(s->ground_y + WATER_BELOW + l->depth); }
+/* Does the pad carry a foot now? A moss mat carries until it gives way. */
+static int lily_carries(const lily_t *l) { return l->depth <= (l->beat == LILY_SOFT ? GUNGFLY_HOLD_DEPTH : LILY_SOLID_DEPTH); }
 
 int body_on_platform(const game_state *s, const body_t *b)
 {
@@ -55,7 +57,7 @@ int body_on_platform(const game_state *s, const body_t *b)
     }
     for (i = 0; i < s->lily_count; i++) {
         const lily_t *l = &s->lilies[i];
-        if (l->depth <= LILY_SOLID_DEPTH && over_lily(l, b->x) && fx_abs(b->y - lily_top(s, l)) < FX_ONE) return 1;
+        if (lily_carries(l) && over_lily(l, b->x) && fx_abs(b->y - lily_top(s, l)) < FX_ONE) return 1;
     }
     return 0;
 }
@@ -78,7 +80,9 @@ static int32_t lily_phase(int32_t tick, int32_t beat)
 
 int32_t lily_depth(int32_t tick, int32_t beat)
 {
-    int32_t t = lily_phase(tick, beat);
+    int32_t t;
+    if (beat == LILY_SOFT) return 0; /* a moss mat starts up; it sinks under a foot (lilies_step) */
+    t = lily_phase(tick, beat);
     if (t < LILY_SINK_STEPS) return LILY_DEPTH * t / LILY_SINK_STEPS;
     t -= LILY_SINK_STEPS;
     if (t < LILY_UNDER_STEPS) return LILY_DEPTH;
@@ -87,9 +91,26 @@ int32_t lily_depth(int32_t tick, int32_t beat)
     return 0;
 }
 
-int lily_trembles(int32_t tick, int32_t beat)
+int lily_trembles(const game_state *s, const lily_t *l)
 {
-    return lily_phase(tick, beat) >= MUSIC_STEPS_PER_ROW * MUSIC_ROWS_PER_BAR - LILY_WARN_STEPS;
+    if (l->beat == LILY_SOFT) return l->depth > 0 && l->depth <= GUNGFLY_HOLD_DEPTH; /* sinking under a foot */
+    return lily_phase(s->tick, l->beat) >= MUSIC_STEPS_PER_ROW * MUSIC_ROWS_PER_BAR - LILY_WARN_STEPS;
+}
+
+/* A moss mat: deeper under a foot until it gives way, and up again when nobody is on it. */
+static void moss_mat_step(game_state *s, lily_t *l)
+{
+    int k, on = 0;
+    for (k = 0; k < NUM_PLAYERS; k++) {
+        const body_t *b = &s->players[k].b;
+        if (b->ground && over_lily(l, b->x) && fx_abs(b->y - lily_top(s, l)) < FX_ONE) on = 1;
+    }
+    if (on && lily_carries(l)) {
+        if (s->tick % GUNGFLY_SINK_EVERY == 0) l->depth++;
+        if (!lily_carries(l)) l->depth = LILY_DEPTH; /* it gives way */
+    } else if (!on && l->depth > 0 && s->tick % GUNGFLY_RISE_EVERY == 0) {
+        l->depth--;
+    }
 }
 
 /* The pads move with the beat, and carry whoever stands on them. */
@@ -99,6 +120,16 @@ void lilies_step(game_state *s)
     for (i = 0; i < s->lily_count; i++) {
         lily_t *l = &s->lilies[i];
         int32_t was = l->depth;
+        if (l->beat == LILY_SOFT) {
+            moss_mat_step(s, l);
+            if (l->depth == was || was > GUNGFLY_HOLD_DEPTH) continue;
+            for (k = 0; k < NUM_PLAYERS; k++) {
+                body_t *b = &s->players[k].b;
+                if (b->ground && over_lily(l, b->x) && fx_abs(b->y - FX(s->ground_y + WATER_BELOW + was)) < FX_ONE)
+                    b->y += FX(l->depth - was);
+            }
+            continue;
+        }
         l->depth = lily_depth(s->tick, l->beat);
         if (s->encounter) {
             /* only while Näcken plays: in the silence they come up and stay */
@@ -189,7 +220,7 @@ int body_step(game_state *s, body_t *b, int move, int want_jump)
         for (i = 0; i < s->lily_count; i++) {
             const lily_t *l = &s->lilies[i];
             fx top = lily_top(s, l);
-            if (l->depth <= LILY_SOLID_DEPTH && over_lily(l, b->x) && old_y <= top + FX_ONE && b->y >= top) {
+            if (lily_carries(l) && over_lily(l, b->x) && old_y <= top + FX_ONE && b->y >= top) {
                 b->y = top;
                 landed = 1;
             }

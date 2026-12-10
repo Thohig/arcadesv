@@ -180,7 +180,7 @@ for (const type of ['lasse', 'majken', 'moss']) {
 
 // ---------------------------------------------------------------- creatures
 const evb = { x: -70, y: -90, w: 140, h: 130 };
-for (const type of ['vittra', 'groda', 'kraka']) {
+for (const type of ['vittra', 'groda', 'kraka', 'irrbloss']) {
   const g = doc.createElementNS(NS, 'g');
   g.innerHTML = A.ENEMY_SVG[type];
   const wing = g.querySelector('[data-w]');
@@ -277,6 +277,9 @@ log('captured Skogsrået');
 for (let i = 0; i < 2; i++)
   await capture('bigseed' + i, `<g transform="rotate(${i ? 5 : -5})">${A.BIG_SEED_SVG}</g>`, { x: -45, y: -95, w: 90, h: 105 }, 0, 0, { kind: 'item' });
 log('captured the seed');
+// the lantern carried over the bog (Myren), its handle at 0,-22; dark when it is not lit
+await capture('handlantern', A.HAND_LANTERN_SVG, { x: -30, y: -45, w: 60, h: 60 }, 0, 0, { kind: 'item' });
+log('captured the hand lantern');
 
 // ---------------------------------------------------------------- the levels and the regions
 // Each level gets its own ground, logs, lily pads and foreground; each region its sky and five

@@ -75,6 +75,10 @@
       <g id="berries"></g>
       <g id="fx"></g>
       <g id="waterfront"></g>
+      <g id="dark" display="none"><defs><radialGradient id="hole"><stop offset="0" stop-color="#000"/><stop offset="0.55" stop-color="#000"/><stop offset="1" stop-color="#fff"/></radialGradient>
+        <mask id="darkMask" maskUnits="userSpaceOnUse" x="-2000" y="-1000" width="12000" height="2400"><rect x="-2000" y="-1000" width="12000" height="2400" fill="#fff"/><g id="darkHoles"></g></mask></defs>
+        <rect x="-2000" y="-1000" width="12000" height="2400" fill="#050a18" opacity="0.84" mask="url(#darkMask)"/></g>
+      <g id="handLantern"></g>
     </g>
     <g id="fg"></g>
     
@@ -592,6 +596,14 @@ function buildLevel() {
   lilies.forEach((l, i) => {
     const cx = l.x + l.w / 2, rx = l.w / 2 + 4, top = GROUND + WATER_BELOW;
     lp += `<ellipse id="ripple${i}" cx="${cx}" cy="${top + 2}" rx="${rx}" ry="5" fill="none" stroke="#a8c8d0" stroke-width="1.4" opacity="0"/>`;
+    if (l.soft) {
+      lp += `<g id="lily${i}"><g class="pad">
+      <path d="M${cx - rx} ${top + 5} Q${cx - rx + 4} ${top - 6} ${cx - rx * 0.4} ${top - 5} Q${cx} ${top - 10} ${cx + rx * 0.45} ${top - 5} Q${cx + rx - 3} ${top - 6} ${cx + rx} ${top + 5} Z" fill="#7a8a4a" stroke="${INK}" stroke-width="1.6"/>
+      <path d="M${cx - rx * 0.7} ${top - 1} q${rx * 0.3} -4 ${rx * 0.6} 0 M${cx + rx * 0.05} ${top - 2} q${rx * 0.3} -4 ${rx * 0.55} 1" stroke="#a8b060" stroke-width="1.3" fill="none"/>
+      ${[-0.45, 0.1, 0.5].map((k, j) => `<path d="M${cx + rx * k} ${top - 4} v-${9 + j * 3}" stroke="#6a7a3a" stroke-width="1"/><circle cx="${cx + rx * k}" cy="${top - 14 - j * 3}" r="3" fill="#f6f2e4" stroke="${INK}" stroke-width="0.5"/>`).join('')}
+    </g></g>`;
+      return;
+    }
     lp += `<g id="lily${i}"><g class="pad">
       <ellipse cx="${cx}" cy="${top + 3}" rx="${rx}" ry="7" fill="#5f8f4a" stroke="${INK}" stroke-width="1.6"/>
       <path d="M${cx} ${top + 3} l${rx * 0.55} -5 l2 6 Z" fill="#33586a" stroke="${INK}" stroke-width="1" stroke-linejoin="round"/>
@@ -1041,6 +1053,8 @@ function demoMove(c, dt) {
 const ENEMY_SVG = {
   vittra: `<g><path d="M-12 0 Q-14 -22 0 -30 Q14 -22 12 0 Z" fill="#7a8aa0" stroke="${INK}" stroke-width="1.5"/><path d="M-10 -20 Q0 -46 6 -50 Q8 -34 10 -20 Z" fill="#5a6a80" stroke="${INK}" stroke-width="1.4"/><ellipse cx="4" cy="-17" rx="4" ry="5" fill="#fff" stroke="${INK}" stroke-width="1"/><circle cx="5.5" cy="-16.5" r="2" fill="${INK}"/><path d="M10 -12 q4 1 3 4" stroke="${INK}" stroke-width="1" fill="none"/><path d="M-6 0 v4 M4 0 v4" stroke="${INK}" stroke-width="2"/></g>`,
   groda: `<g><ellipse cx="0" cy="-9" rx="15" ry="10" fill="#6f9a4a" stroke="${INK}" stroke-width="1.5"/><circle cx="6" cy="-18" r="5" fill="#6f9a4a" stroke="${INK}" stroke-width="1.3"/><circle cx="7" cy="-19" r="3" fill="#fff" stroke="${INK}" stroke-width="0.8"/><circle cx="8" cy="-19" r="1.5" fill="${INK}"/><path d="M4 -8 q8 3 12 -1" stroke="${INK}" stroke-width="1" fill="none"/><path d="M-14 -2 q-6 2 -4 2 h10 M8 0 h8" stroke="${INK}" stroke-width="1.6" fill="none"/><circle cx="-4" cy="-10" r="1.6" fill="#4f7a3a"/></g>`,
+  // the will-o'-wisp: a cold little flame over the bog, its own light round it (data-glow flickers)
+  irrbloss: `<g><circle data-glow="1" cx="0" cy="-10" r="20" fill="#bfe8d0" opacity="0.28"/><path d="M0 2 C-9 -2 -10 -12 -4 -20 C-3 -14 0 -14 0 -26 C6 -18 10 -10 8 -4 C7 0 3 2 0 2 Z" fill="#a8e0c0" stroke="#4a7a6a" stroke-width="1.2"/><path d="M0 -1 C-4 -3 -4 -9 0 -14 C3 -9 4 -4 0 -1 Z" fill="#f4fff0"/><circle cx="-2" cy="-7" r="1.2" fill="#2a4a4a"/><circle cx="2.5" cy="-7" r="1.2" fill="#2a4a4a"/></g>`,
   kraka: `<g><ellipse cx="0" cy="0" rx="14" ry="8" fill="#2e2e34" stroke="${INK}" stroke-width="1.3"/><circle cx="12" cy="-5" r="6" fill="#2e2e34" stroke="${INK}" stroke-width="1.2"/><path d="M17 -6 l8 2 l-8 2 z" fill="#c9a24a" stroke="${INK}" stroke-width="0.8"/><circle cx="13" cy="-7" r="1.6" fill="#fff"/><path data-w="1" d="M-4 -4 Q-12 -22 -22 -16 Q-14 -10 -4 -4 Z" fill="#3e3e46" stroke="${INK}" stroke-width="1.2"/><path d="M-14 0 l-8 4 l2 -6 z" fill="#2e2e34" stroke="${INK}" stroke-width="1"/></g>`
 };
 
@@ -1169,16 +1183,17 @@ const MENU_STR = ['CONTINUE', 'NEW', 'RESUME', 'RESTART', 'REREAD', 'PLAYERS_TWO
   'SOUND_ON', 'SOUND_OFF', 'DETAIL_FULL', 'DETAIL_LOW', 'FULLSCREEN', 'KEYS', 'TITLE', 'QUIT', 'NEW_ASK', 'YES', 'NO',
   'BACK', 'PAUSE', 'HELP', 'SOLO_NOTE', 'SHELL_KEYS', 'NET', 'NET_HELP', 'NET_WAIT', 'NET_NONE', 'NET_GONE', 'NET_OTHER',
   'NET_DESYNC', 'NET_TITLE'];
-const CREATURE_TYPES = ['vittra', 'groda', 'kraka'];
+const CREATURE_TYPES = ['vittra', 'groda', 'kraka', 'irrbloss'];
 
 // Must match platform/web/web_api.c; checked against msnt_layout() at start.
 const SNAP = {
-  VERSION: 10,
+  VERSION: 11,
   H: { TICK: 0, CAMERA: 1, NIGHT: 2, FREEZE: 3, FLOWERS: 4, SOUNDS: 5, DAWN: 6, EVENTS: 7, LENGTH: 8, GROUND: 9,
        PLATFORMS: 10, NIGHT_LABEL: 11, HUD_MESSAGE: 12, NIGHT_PERCENT: 13, HASH: 14, WATERS: 15, LILIES: 16,
        RIDE: 17, RIDE_Z: 18, RIDE_END: 19, MOSS_LX: 20, OBSTACLES: 21,
        NACK: 22, NACK_T: 23, HORSE: 24, HORSE_X: 25, HORSE_Y: 26, HORSE_T: 27,
-       TOMTE: 28, TOMTE_X: 29, TOMTE_T: 30, CHASE: 31, RADE: 32, RADE_X: 33, RADE_T: 34, RADE_INFO: 35, SEEDS: 36 },
+       TOMTE: 28, TOMTE_X: 29, TOMTE_T: 30, CHASE: 31, RADE: 32, RADE_X: 33, RADE_T: 34, RADE_INFO: 35, SEEDS: 36,
+       LANTERN: 37, LANTERN_X: 38, LANTERN_Y: 39 },
   HEADER: 40, RAFT: 8, OBST: 4, MAX_OBST: 128, PLAYER: 18, MOSS: 14, CREATURE: 10, PROJ: 10, SOUND: 6, PICKUP: 6, EVENT: 6, PLATFORM: 4, WATER: 2, LILY: 4,
   MAX_CREATURES: 64, MAX_PROJ: 32, MAX_SOUNDS: 32, MAX_PICKUPS: 64, MAX_EVENTS: 48, MAX_PLATFORMS: 64, MAX_WATERS: 4,
   MAX_LILIES: 32
@@ -1430,7 +1445,7 @@ function loadLevelGeometry(s) {
   lilies.length = 0;
   for (let i = 0; i < s[SNAP.H.LILIES]; i++) {
     const o = SNAP.OFF_LILIES + i * SNAP.LILY;
-    lilies.push({ x: s[o], w: s[o + 1] });
+    lilies.push({ x: s[o], w: s[o + 1], soft: !!core._msnt_lily_soft(i) });
   }
   buildLevel();
   buildRide(s);
@@ -1871,6 +1886,39 @@ function syncLanterns() {
   });
 }
 
+// Myren: the night is dark but for round holes of light, at the lantern, at lanterns lit
+// along the way, and round every will-o'-wisp. The lantern in a hand swings as one walks.
+const HAND_LANTERN_SVG = `<g><path d="M0 -14 V-22" stroke="#2a2030" stroke-width="1.5"/><path d="M-5 -22 Q0 -27 5 -22" fill="none" stroke="#2a2030" stroke-width="1.5"/>
+  <circle class="glow" cx="0" cy="-6" r="16" fill="#f5c542" opacity="0.35"/><rect x="-6" y="-16" width="12" height="3" rx="1" fill="#2a2030"/>
+  <rect x="-5" y="-13" width="10" height="13" rx="2" fill="#f5c542" stroke="#2a2030" stroke-width="1.2"/><rect x="-1.5" y="-10" width="3" height="7" rx="1.5" fill="#fff4c8"/><rect x="-6" y="0" width="12" height="2.5" fill="#2a2030"/></g>`;
+const LANTERN_HAND_Y = [52, 40]; // where the lantern hangs below the hand, over Lasse's and Majken's feet
+let handLanternEl = null;
+function syncDark(s) {
+  const st = s[SNAP.H.LANTERN];
+  $('dark').setAttribute('display', st ? '' : 'none');
+  if (!handLanternEl || !handLanternEl.isConnected) handLanternEl = svgGroup('handLantern', HAND_LANTERN_SVG);
+  handLanternEl.style.display = st ? '' : 'none';
+  if (!st) return;
+  const holder = st - 3, t = performance.now() / 1000;
+  let x = fx(s[SNAP.H.LANTERN_X]), y = fx(s[SNAP.H.LANTERN_Y]), swing = 0;
+  if (holder >= 0) {
+    const c = holder === 0 ? lasse : majken;
+    x = c.x + c.dir * 16; y = c.y - LANTERN_HAND_Y[holder] + 22;
+    swing = Math.sin(t * 5) * Math.min(14, Math.abs(c.vx) * 0.12);
+  }
+  handLanternEl.setAttribute('transform', `translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${swing.toFixed(1)} 0 -22)`);
+  const flick = 1 + Math.sin(t * 11) * 0.03 + Math.sin(t * 7.3) * 0.02;
+  let h = `<circle cx="${x.toFixed(0)}" cy="${(y - 8).toFixed(0)}" r="${(170 * flick).toFixed(0)}" fill="url(#hole)"/>`;
+  const lit = core._msnt_lanterns_lit();
+  lanternXs.forEach((lx, i) => { if (i < lit) h += `<circle cx="${lx + 14}" cy="${GROUND - 82}" r="120" fill="url(#hole)"/>`; });
+  for (let i = 0; i < SNAP.MAX_CREATURES; i++) {
+    const o = SNAP.OFF_CREATURES + i * SNAP.CREATURE;
+    if (s[o] && CREATURE_TYPES[s[o + 1]] === 'irrbloss')
+      h += `<circle cx="${fx(s[o + 2]).toFixed(0)}" cy="${(fx(s[o + 3]) - 10).toFixed(0)}" r="55" fill="url(#hole)"/>`;
+  }
+  $('darkHoles').innerHTML = h;
+}
+
 let seedSpotViews = null;
 function syncSeeds(s) {
   const mask = s[SNAP.H.SEEDS], t = performance.now() / 1000;
@@ -2102,6 +2150,7 @@ function syncFromCore(s) {
   syncRade(s);
   syncSeeds(s);
   syncLanterns();
+  syncDark(s);
   // the chase: he throws moss back over his shoulder
   if (s[SNAP.H.CHASE] >= 0 && (s[SNAP.H.CHASE] & 8)) moss.attackT = 0.2;
 
@@ -2121,6 +2170,7 @@ function syncFromCore(s) {
     v.g.setAttribute('opacity', gone ? Math.max(0, 1 - (y - base + 260) / 400) : 1);
     v.body.setAttribute('transform', `scale(${dir < 0 ? -1 : 1},1)` + (stun > 0 && kind === STUN.FALL ? ' rotate(90 0 -10)' : ''));
     v.label.textContent = gone ? str(STR.CREATURE_SCARED) : freeze > 0 ? '⏸' : stun > 0 ? str(kind === STUN.SLEEP ? STR.CREATURE_SLEEP : STR.CREATURE_FALL) : '';
+    if (type === 'irrbloss') { const gl = v.body.querySelector('[data-glow]'); if (gl) gl.setAttribute('opacity', (0.22 + Math.sin(t * 9 + i) * 0.08).toFixed(2)); }
     if (type === 'kraka') { const w = v.body.querySelector('[data-w]'); if (w) w.setAttribute('transform', `rotate(${(stun > 0 || freeze > 0 ? 0 : Math.sin(t * 14) * 30).toFixed(0)} -4 -4)`); }
   }
 
@@ -2418,7 +2468,7 @@ createMsnt().then(m => {
   buildGui(); loadLevelGeometry(snapshot()); reset();
   // For tools/capture_art.py: the art builders, so the Mac and desktop versions can be drawn
   // from exactly the same pictures.
-  window.MSNT_ART = { CHARS, makeChar, pose, chars, TIT_SVG, titPose, HORSE_SVG, horsePose, TOMTE_SVG, tomtePose, RADE_SVG, RADE_BACK_SVG, radePose, BIG_SEED_SVG, ENEMY_SVG, PROJ_SVG, NACK_SVG, NACK_MOUTH, BERRY_SVG, soundItemSvg, flowerArt, FLOWERS,
+  window.MSNT_ART = { CHARS, makeChar, pose, chars, TIT_SVG, titPose, HORSE_SVG, horsePose, TOMTE_SVG, tomtePose, RADE_SVG, RADE_BACK_SVG, radePose, BIG_SEED_SVG, HAND_LANTERN_SVG, ENEMY_SVG, PROJ_SVG, NACK_SVG, NACK_MOUTH, BERRY_SVG, soundItemSvg, flowerArt, FLOWERS,
     BG_INFO, setBg, clockFx, buildLevel, platforms, waters, lilies, level: () => LEVEL, freeze: () => { demo = 'capture'; },
     // level i's geometry and decor (drawn again with the page's Math.random), and its region, kind and background
     showLevel: i => { core._msnt_show_level(i); loadLevelGeometry(snapshot()); return { region: REGION, kind: LEVEL_KIND, bg: BG_NAMES[core._msnt_background()] }; },
