@@ -52,6 +52,30 @@ static void test_near_capture(void)
     for (i = 0; i < MAX_SOUND_ITEMS; i++) CHECK(!S.sound_items[i].active);
 }
 
+/* What he drops follows the region; in Berget the catch costs him the church bell. */
+static void test_dropped_sounds(void)
+{
+    int i, bell = 0;
+    flat_level(&LV);
+    game_init(&S, &LV, 3);
+    S.night_region = 2;
+    drop_sound_item(&S, FX(300), FX(200));
+    CHECK(S.sound_items[0].active && S.sound_items[0].kind == SOUND_COWBELL);
+    game_init(&S, &LV, 3);
+    S.night_region = 5;
+    S.moss.b.x = FX(S.catch_x - 20);
+    S.players[1].b.x = FX(S.catch_x - 400);
+    S.players[0].b.x = FX(S.catch_x - 600);
+    for (i = 0; i < 20 * STEPS_PER_SECOND && !S.cleared; i++) {
+        int j;
+        step_n(&S, IN_RIGHT, IN_RIGHT, 1);
+        for (j = 0; j < MAX_SOUND_ITEMS; j++)
+            if (S.sound_items[j].active && S.sound_items[j].kind == SOUND_CHURCHBELL) bell = 1;
+        if (had_event(EV_TEXT, STR_CHURCHBELL_FOUND)) bell |= 2;
+    }
+    CHECK(S.cleared && bell == 3); /* dropped and picked up */
+}
+
 /* "Nästan!" right before the catch point: the leap must not carry him past it for good. */
 static void test_near_capture_after_a_leap(void)
 {
@@ -322,6 +346,7 @@ static void test_campaign_lantern(void)
 const test_case CAMPAIGN_TESTS[] = {
     { "a level's goal section and catch point", test_level_goal },
     { "the near-capture ends the level", test_near_capture },
+    { "what he drops follows the region, the church bell in Berget", test_dropped_sounds },
     { "the near-capture also comes after a leap past the catch point", test_near_capture_after_a_leap },
     { "a player left outside floats back in a bubble", test_bubble },
     { "pages, level and the end page", test_campaign_flow },

@@ -46,7 +46,7 @@ typedef struct {
 /* Builds the instruments and the song on the first call, then starts `m` at the beginning. */
 void music_init(music_t *m);
 /* Turns on the channels for this many found sounds (faded in, or at once with `now`). */
-void music_set_found(music_t *m, int32_t sounds_found, int now);
+void music_set_found(music_t *m, int32_t instruments, int now); /* GIVES_* of the meetings met */
 /* Näcken's fiddle, which plays in the tarn's levels: a stroke on every beat. */
 void music_set_fiddle(music_t *m, int on, int now);
 void music_render(music_t *m, uint8_t *out, int32_t n);

@@ -36,7 +36,9 @@ int main(int argc, char **argv)
     music_init(&m);
     len = music_length();
     for (part = 0; part < 4; part++) {
-        music_set_found(&m, part, 0);
+        static const int32_t grows[4] = { 0, GIVES_BELL, GIVES_BELL | GIVES_COWBELL,
+                                          GIVES_BELL | GIVES_COWBELL | GIVES_WHISTLE };
+        music_set_found(&m, grows[part], 0);
         music_render(&m, buf + n, len / 4);
         n += len / 4;
     }

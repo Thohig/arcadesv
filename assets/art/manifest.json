@@ -1502,6 +1502,14 @@
    "kind": "item"
   },
   {
+   "name": "sound3",
+   "w": 47,
+   "h": 46,
+   "ox": 23,
+   "oy": 25,
+   "kind": "item"
+  },
+  {
    "name": "berry",
    "w": 17,
    "h": 24,

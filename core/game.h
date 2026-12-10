@@ -293,7 +293,9 @@ typedef struct {
     int32_t life; /* seeds only */
 } projectile_t;
 
-typedef enum { SOUND_BELL = 0, SOUND_WHISTLE = 1, SOUND_COWBELL = 2, SOUND_KINDS } sound_kind;
+/* The stolen sounds. What Mosslurven drops follows the region (sound_kind_here); the church bell
+   is the one he loses at the end of Berget 5-1, to be rung against the mountain troll. */
+typedef enum { SOUND_BELL = 0, SOUND_WHISTLE = 1, SOUND_COWBELL = 2, SOUND_CHURCHBELL = 3, SOUND_KINDS } sound_kind;
 
 typedef struct {
     int32_t active;

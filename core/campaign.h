@@ -27,7 +27,18 @@ typedef struct {
     const size_t *size; /* a pointer: the generated sizes are not constant expressions in C */
     int32_t region; /* 1..6 */
     int32_t page; /* story_page shown before the level */
+    int32_t gives; /* GIVES_*: the instruments the music gains once the level is done */
 } level_info;
+
+/* The music grows with the meetings, not with how many sounds were found: each meeting gives
+   one instrument for the rest of the night (music.c). */
+#define GIVES_BELL (1 << SOUND_BELL)
+#define GIVES_WHISTLE (1 << SOUND_WHISTLE)
+#define GIVES_COWBELL (1 << SOUND_COWBELL)
+#define GIVES_CHURCHBELL (1 << SOUND_CHURCHBELL)
+#define GIVES_FIDDLE (1 << 8)
+/* the instruments of every level before `level` */
+int32_t campaign_instruments(int32_t level);
 
 typedef enum {
     CAMP_PAGE = 0, /* a story page; jump or attack turns it */

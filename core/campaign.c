@@ -42,6 +42,13 @@ void campaign_level_name(int level, char out[8])
     }
 }
 
+int32_t campaign_instruments(int32_t level)
+{
+    int32_t i, mask = 0;
+    for (i = 0; i < level && i < LEVEL_COUNT; i++) mask |= LEVELS[i].gives;
+    return mask;
+}
+
 static void show_page(campaign_t *c, int page)
 {
     c->mode = CAMP_PAGE;

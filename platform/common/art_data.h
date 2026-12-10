@@ -171,6 +171,7 @@ enum {
     ART_SOUND0,
     ART_SOUND1,
     ART_SOUND2,
+    ART_SOUND3,
     ART_BERRY,
     ART_FLOWER0,
     ART_FLOWER1,

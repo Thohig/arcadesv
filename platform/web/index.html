@@ -1602,7 +1602,9 @@ function svgGroup(parent, inner) {
 function soundItemSvg(kind) {
   return kind === 0 ? `<path d="M-6 -6 h12 l-2 12 h-8 z" fill="#c9a24a" stroke="${INK}" stroke-width="1.2"/><circle cx="0" cy="8" r="1.6" fill="${INK}"/>`
     : kind === 1 ? `<rect x="-7" y="-3" width="14" height="6" rx="3" fill="#9aa4b0" stroke="${INK}" stroke-width="1.2"/>`
-      : `<path d="M-5 -6 q5 -4 10 0 l2 10 h-14 z" fill="#b07a44" stroke="${INK}" stroke-width="1.2"/><circle cx="0" cy="6" r="1.6" fill="${INK}"/>`;
+      : kind === 2 ? `<path d="M-5 -6 q5 -4 10 0 l2 10 h-14 z" fill="#b07a44" stroke="${INK}" stroke-width="1.2"/><circle cx="0" cy="6" r="1.6" fill="${INK}"/>`
+        // the church bell: big, bronze, with a crown and a rim, lost deep in the mountain
+        : `<g transform="scale(1.9)"><path d="M-3 -12 h6 v3 h-6 z" fill="#8a6a2e" stroke="${INK}" stroke-width="0.9"/><path d="M-7 -9 q7 -4 14 0 q1 8 4 14 h-22 q3 -6 4 -14 z" fill="#b8913c" stroke="${INK}" stroke-width="1.1"/><path d="M-10 3 h20" stroke="#e2c36e" stroke-width="1.2"/><path d="M-4 -6 q-1 5 -3 9" stroke="#e2c36e" stroke-width="0.9" fill="none"/><circle cx="0" cy="7.5" r="2" fill="#6a4f1e" stroke="${INK}" stroke-width="0.8"/></g>`;
 }
 const PROJ_SVG = [
   `<g><rect x="-2.5" y="-14" width="5" height="26" rx="2" fill="#9aa4b0" stroke="${INK}" stroke-width="1.2"/><circle cx="0" cy="-18" r="6" fill="none" stroke="${INK}" stroke-width="3.2"/><circle cx="0" cy="-18" r="6" fill="none" stroke="#c4ccd6" stroke-width="1.6"/><path d="M2 8 h6 v3 h-3 v3 h-3" fill="#9aa4b0" stroke="${INK}" stroke-width="1"/></g>`,

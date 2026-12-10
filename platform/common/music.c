@@ -59,12 +59,12 @@ static const char *const SONG[MUSIC_CHANNELS] = {
 
 enum { I_TINE, I_TINE_LOW, I_BELL, I_WHISTLE, I_COWBELL, I_FIDDLE, INSTRUMENTS };
 
-/* which instrument each channel plays, how loud (0..64), and the found sounds it needs
-   (NEEDS_FIDDLE: none, but the fiddle is only heard where Näcken plays) */
-#define NEEDS_FIDDLE 100
+/* which instrument each channel plays, how loud (0..64), and the instrument (GIVES_*) a meeting
+   must have given for it to play: 0 always. The fiddle is also heard where Näcken plays. */
+#define NEEDS_FIDDLE GIVES_FIDDLE
 static const int8_t CHANNEL_INSTRUMENT[MUSIC_CHANNELS] = { I_TINE, I_TINE_LOW, I_BELL, I_WHISTLE, I_COWBELL, I_FIDDLE };
 static const int8_t CHANNEL_VOLUME[MUSIC_CHANNELS] = { 64, 44, 34, 30, 30, 30 };
-static const int8_t CHANNEL_NEEDS[MUSIC_CHANNELS] = { 0, 0, 1, 2, 3, NEEDS_FIDDLE };
+static const int16_t CHANNEL_NEEDS[MUSIC_CHANNELS] = { 0, 0, GIVES_BELL, GIVES_WHISTLE, GIVES_COWBELL, GIVES_FIDDLE };
 
 #define MAX_ROWS 256
 #define NOTE_OFF (-1)
@@ -369,12 +369,12 @@ void music_init(music_t *m)
     }
 }
 
-void music_set_found(music_t *m, int32_t sounds_found, int now)
+void music_set_found(music_t *m, int32_t instruments, int now)
 {
     int c;
     for (c = 0; c < MUSIC_CHANNELS; c++) {
         if (CHANNEL_NEEDS[c] == NEEDS_FIDDLE) continue;
-        m->target[c] = sounds_found >= CHANNEL_NEEDS[c] ? 256 : 0;
+        m->target[c] = (instruments & CHANNEL_NEEDS[c]) == CHANNEL_NEEDS[c] ? 256 : 0;
         if (now) m->gain[c] = m->target[c];
     }
 }
@@ -507,10 +507,12 @@ void music_follow(music_t *m, int32_t step, int32_t ahead)
 void music_track(music_t *m, const campaign_t *c, int running, int32_t ahead)
 {
     int level = c->mode == CAMP_PLAY || c->mode == CAMP_DAWN || c->mode == CAMP_LOST;
-    music_set_found(m, level ? c->game.sounds_found : c->progress.sounds, 0);
-    /* Näcken plays along by the water: in the tarn's levels */
-    music_set_fiddle(m, level && c->level_loaded >= 0 && LEVELS[c->level_loaded].region == 3 &&
-                            (!c->game.encounter || nack_playing(&c->game)), 0);
+    int32_t gives = campaign_instruments(c->progress.level);
+    music_set_found(m, gives, 0);
+    /* Näcken plays along by the water in the tarn's levels; once he is met, the fiddle stays */
+    music_set_fiddle(m, (gives & GIVES_FIDDLE) ||
+                            (level && c->level_loaded >= 0 && LEVELS[c->level_loaded].region == 3 &&
+                             (!c->game.encounter || nack_playing(&c->game))), 0);
     if (running && level) music_follow(m, c->game.tick, ahead);
     else m->nudge = 0;
 }

@@ -636,6 +636,14 @@ void players_step(game_state *s, const input_t in[NUM_PLAYERS])
 
 /* ------------------------------------------------------------------ Mosslurven */
 
+/* What Mosslurven drops here: the sound of the region's meeting, so what is seen matches the music
+   it brings (Skogen the cowbell, Myren the whistle, the rest his small bells). */
+static int32_t sound_kind_here(const game_state *s)
+{
+    static const int8_t kinds[NIGHT_REGIONS] = { SOUND_BELL, SOUND_COWBELL, SOUND_BELL, SOUND_WHISTLE, SOUND_BELL, SOUND_BELL };
+    return kinds[(s->night_region >= 1 && s->night_region <= NIGHT_REGIONS ? s->night_region : 1) - 1];
+}
+
 void drop_sound_item(game_state *s, fx x, fx y)
 {
     int i;
@@ -643,7 +651,7 @@ void drop_sound_item(game_state *s, fx x, fx y)
         sound_item_t *it = &s->sound_items[i];
         if (!it->active) {
             it->active = 1;
-            it->kind = rng_range(&s->rng, 0, SOUND_KINDS);
+            it->kind = sound_kind_here(s);
             it->x = x;
             it->y = y;
             it->vx = SOUND_DROP_VX;
@@ -700,6 +708,11 @@ static void moss_ending(game_state *s)
                 m->b.ground = 0;
             }
             drop_sound_item(s, m->b.x - FX(30), m->b.y - FX(20));
+            if (s->night_region == 5) { /* Berget: deep in the mountain he loses the church bell */
+                int i;
+                for (i = 0; i < MAX_SOUND_ITEMS; i++)
+                    if (s->sound_items[i].active && s->sound_items[i].t == 0) s->sound_items[i].kind = SOUND_CHURCHBELL;
+            }
             game_emit(s, EV_TEXT, k == PLAYER_MAJKEN ? STR_CATCH_MAJKEN : STR_CATCH_LASSE, 0, m->b.x, m->b.y - FX(150));
             game_emit(s, EV_SOUND, SFX_ALMOST, 1, m->b.x, m->b.y);
             break;
@@ -985,7 +998,8 @@ void sound_items_step(game_state *s)
                 fx_abs(b->y - FX(SOUND_PICKUP_Y) - it->y) < FX(SOUND_PICKUP_DY)) {
                 it->active = 0;
                 s->sounds_found++;
-                game_emit(s, EV_TEXT, STR_SOUND_FOUND, 0, it->x, it->y - FX(30));
+                game_emit(s, EV_TEXT, it->kind == SOUND_CHURCHBELL ? STR_CHURCHBELL_FOUND : STR_SOUND_FOUND, 0, it->x,
+                          it->y - FX(30));
                 game_emit(s, EV_SOUND, SFX_SOUND_FOUND, it->kind, it->x, it->y);
                 break;
             }

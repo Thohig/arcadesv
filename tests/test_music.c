@@ -2,6 +2,8 @@
 #include "test.h"
 #include "music.h"
 
+#define ALL_THREE (GIVES_BELL | GIVES_WHISTLE | GIVES_COWBELL)
+
 static uint8_t straight[MUSIC_RATE * 130], cut[4096];
 
 static uint32_t fnv(const uint8_t *p, int32_t n)
@@ -19,7 +21,7 @@ static void test_music_renders(void)
     music_init(&m);
     len = music_length();
     CHECK(len > MUSIC_RATE * 50 && len < (int32_t)sizeof straight);
-    music_set_found(&m, 3, 1);
+    music_set_found(&m, ALL_THREE, 1);
     music_render(&m, straight, len);
     for (i = 0; i < len; i++) {
         if (straight[i] < lo) lo = straight[i];
@@ -40,14 +42,14 @@ static void test_music_seek(void)
     static const int32_t AT[] = { 1, 3338, 50000, 123456, 200000, 333333, 400000, 612345 };
     int k;
     music_init(&m);
-    music_set_found(&m, 3, 1);
+    music_set_found(&m, ALL_THREE, 1);
     /* the second round, where the notes ringing over from the first are there too */
     music_render(&m, straight, music_length());
     music_render(&m, straight, music_length());
     for (k = 0; k < (int)(sizeof AT / sizeof AT[0]); k++) {
         int32_t at = AT[k] % (music_length() - (int32_t)sizeof cut);
         music_init(&m);
-        music_set_found(&m, 3, 1);
+        music_set_found(&m, ALL_THREE, 1);
         music_seek(&m, at);
         music_render(&m, cut, sizeof cut);
         if (memcmp(cut, straight + at, sizeof cut) != 0) printf("  differs after a jump to %d\n", (int)at);
@@ -73,17 +75,17 @@ static void test_music_follow(void)
     CHECK(m.pos - want < 320 && want - m.pos < 320);
 }
 
-/* Each found sound turns on one more channel, faded in. */
+/* Each instrument a meeting gives turns on its channel, faded in. */
 static void test_music_layers(void)
 {
     static music_t m;
     music_init(&m);
     CHECK(m.gain[0] == 256 && m.gain[2] == 0 && m.gain[3] == 0);
-    music_set_found(&m, 1, 0);
+    music_set_found(&m, GIVES_BELL, 0);
     CHECK(m.gain[2] == 0 && m.target[2] == 256 && m.target[3] == 0);
     music_render(&m, straight, MUSIC_RATE * 2);
     CHECK(m.gain[2] == 256 && m.gain[3] == 0);
-    music_set_found(&m, 2, 1);
+    music_set_found(&m, GIVES_BELL | GIVES_WHISTLE, 1);
     CHECK(m.gain[3] == 256 && m.gain[4] == 0);
 }
 
@@ -96,10 +98,10 @@ static void test_music_fiddle(void)
     music_init(&m);
     CHECK(m.gain[f] == 0);
     music_set_fiddle(&m, 1, 1);
-    music_set_found(&m, 3, 1);
+    music_set_found(&m, ALL_THREE, 1);
     music_set_found(&m, 0, 1);
     CHECK(m.gain[f] == 256); /* the found sounds leave it alone */
-    music_set_found(&m, 3, 1);
+    music_set_found(&m, ALL_THREE, 1);
     len = music_length();
     music_render(&m, straight, len);
     for (i = 0; i < len; i++)
@@ -120,11 +122,45 @@ static void test_music_fiddle(void)
     CHECK(m.target[f] == 0);
 }
 
+/* The music grows with the meetings: after skogsrået the cowbell, after Näcken the fiddle stays
+   in every level, after the will-o'-wisps the whistle; how many sounds were found does not matter. */
+static void test_music_grows_with_meetings(void)
+{
+    static music_t m;
+    static campaign_t c;
+    int32_t i, rade = -1, ring = -1, after_nack = -1;
+    for (i = 0; i < LEVEL_COUNT; i++) {
+        if (LEVELS[i].page == PAGE_RADET) rade = i;
+        if (LEVELS[i].page == PAGE_RING) ring = i;
+        if (LEVELS[i].page == PAGE_NACKEN) after_nack = i + 1;
+    }
+    CHECK(rade > 0 && ring > rade && after_nack > 0 && after_nack < LEVEL_COUNT);
+    music_init(&m);
+    memset(&c, 0, sizeof c);
+    c.mode = CAMP_PAGE;
+    c.progress.sounds = 9; /* many sounds, but no meeting yet */
+    music_track(&m, &c, 0, 0);
+    CHECK(m.target[2] == 0 && m.target[3] == 0 && m.target[4] == 0);
+    c.progress.level = rade + 1;
+    music_track(&m, &c, 0, 0);
+    CHECK(m.target[2] == 256 && m.target[4] == 256 && m.target[3] == 0); /* the bells of 1-2 and the cowbell */
+    c.progress.level = after_nack;
+    c.mode = CAMP_PLAY;
+    c.level_loaded = after_nack;
+    music_track(&m, &c, 0, 0);
+    CHECK(LEVELS[after_nack].region != 3 && m.target[MUSIC_CHANNELS - 1] == 256); /* the fiddle stays */
+    c.progress.level = ring + 1;
+    music_track(&m, &c, 0, 0);
+    CHECK(m.target[3] == 256);
+    CHECK(campaign_instruments(LEVEL_COUNT) & GIVES_CHURCHBELL);
+}
+
 const test_case MUSIC_TESTS[] = {
     { "the music sounds the same everywhere", test_music_renders },
     { "jumping into the music sounds as playing up to there", test_music_seek },
     { "the music follows the core's clock", test_music_follow },
-    { "found sounds turn on the music's channels", test_music_layers },
+    { "the meetings' instruments turn on the music's channels", test_music_layers },
     { "Näcken's fiddle plays by the tarn", test_music_fiddle },
+    { "the music grows with the meetings", test_music_grows_with_meetings },
     { 0, 0 }
 };

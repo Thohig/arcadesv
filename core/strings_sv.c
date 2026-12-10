@@ -14,6 +14,7 @@ const char *const STRINGS_SV[STR_COUNT] = {
     [STR_ALREADY_HAVE] = " (har redan)",
     [STR_ALL_FLOWERS] = "Sju sorters blommor! Alla dalahästar tillbaka",
     [STR_SOUND_FOUND] = "+1 ljud",
+    [STR_CHURCHBELL_FOUND] = "Kyrkklockan! Bergtrollet tål inte klockklang.",
     [STR_HUD_VERY_NEAR] = "Han är alldeles nära …",
     [STR_HUD_BELLS] = "Klockorna hörs",
     [STR_NIGHT_DUSK] = "Skymning",

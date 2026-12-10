@@ -201,7 +201,7 @@ for (let i = 0; i < 8; i++) {
   await capture(`cone${i}`, `<g transform="rotate(${i * 45})">${A.PROJ_SVG[1]}</g>`, ivb, 0, 0, { kind: 'item' });
 }
 await capture('seed', A.PROJ_SVG[2], ivb, 0, 0, { kind: 'item' });
-for (let k = 0; k < 3; k++) await capture(`sound${k}`, A.soundItemSvg(k), ivb, 0, 0, { kind: 'item' });
+for (let k = 0; k < 4; k++) await capture(`sound${k}`, A.soundItemSvg(k), ivb, 0, 0, { kind: 'item' });
 await capture('berry', `<g transform="translate(0,-2)">${A.BERRY_SVG}</g>`, ivb, 0, 0, { kind: 'item' });
 for (let i = 0; i < 7; i++) await capture(`flower${i}`, `<g transform="scale(1.5)">${A.flowerArt(A.FLOWERS[i][0])}</g>`, ivb, 0, 0, { kind: 'item' });
 A.clockFx(0, 0);

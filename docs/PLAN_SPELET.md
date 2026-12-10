@@ -10,7 +10,7 @@ Läget 2026-12-10. Det som finns, och som fungerar på webben, i SDL och på Mac
 - **Spelets ram:** titelmeny, sagoboksidor, banföljd, game over, gryningen och sparade framsteg (fas A).
 - **Sju banor:** Trädgården 1-1 med Tomten, jakten över ängen 1-2, Skogen 2-1 med skogsrået och stigarna som leder fel, mötet med skogsrået 2-2, Tjärnen 3-1, färdbanan Bäcken 3-2 och mötet med Näcken 3-3.
 - **Grafiken:** prototypens figurer, väsen, föremål och skyltar, och tre regioners bakgrunder (skymningen, midsommarnattens ljus och månskenet). På Mac och i SDL är de kvantiserade till 256 färger, med en palett per region.
-- **Ljud:** musiken med speldosans visa, där de stulna ljuden lägger till instrument, och syntade ljudeffekter.
+- **Ljud:** musiken med speldosans visa och syntade ljudeffekter. Musiken växer med mötena (beslut 2026-12-11): klockorna efter jakten 1-2, koskällan efter skogsrået, fiolen stannar efter Näcken, visselpipan efter lyktgubbarna; senare näverluren efter bergtrollet och speldosans melodi i finalen (`gives` i `assets/levels/levels.c`). Det Mosslurven tappar följer regionen, och i slutet av Berget 5-1 tappar han kyrkklockan, som ringer mot bergtrollet i 5-2.
 - **Nätspel:** två Macar över AppleTalk, och Mac och webb via ett relä på hemnätverket ([NATVERK.md](NATVERK.md)).
 - **Menyer:** spelarval (två, eller en med datorn), ljud, detaljnivå, helskärm och egna tangenter. Tomtens tips nämner de tangenter man har valt.
 - **Korsspel:** webben, datorn och PowerPC räknar bit för bit lika på alla banor, och det kontrolleras i CI.

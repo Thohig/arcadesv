@@ -19,6 +19,7 @@ typedef enum {
     STR_ALREADY_HAVE,    /* suffix after a flower name */
     STR_ALL_FLOWERS,
     STR_SOUND_FOUND,
+    STR_CHURCHBELL_FOUND,
     STR_HUD_VERY_NEAR,
     STR_HUD_BELLS,
     STR_NIGHT_DUSK,
