@@ -1,4 +1,6 @@
 /* The title and pause menus: see menu.h. */
+#include <stdio.h>
+#include <string.h>
 #include "menu.h"
 #include "strings.h"
 
@@ -28,11 +30,18 @@ void menu_open(menu_t *m, int screen)
     case MENU_TITLE:
         if (m->can_continue) add(m, MI_CONTINUE);
         add(m, MI_NEW);
+        if (m->can_net) add(m, MI_NET);
         settings(m);
         if (m->can_quit) add(m, MI_QUIT);
         break;
     case MENU_PAUSE:
         add(m, MI_RESUME);
+        if (m->net_on) { /* over the network nothing may change the chase on one machine only */
+            if (m->sound >= 0) add(m, MI_SOUND);
+            add(m, MI_KEYS);
+            add(m, MI_TITLE);
+            break;
+        }
         if (m->in_level) {
             add(m, MI_RESTART);
             add(m, MI_REREAD);
@@ -48,6 +57,14 @@ void menu_open(menu_t *m, int screen)
         add(m, MI_NO);
         add(m, MI_YES);
         break;
+    case MENU_NET: {
+        int i;
+        add(m, MI_NET_HOST);
+        for (i = 0; i < m->net_peers && i < MENU_NET_PEERS; i++) add(m, MI_NET_PEER + i);
+        add(m, MI_NET_RELAY);
+        add(m, MI_NET_LEAVE);
+        break;
+    }
     default:
         break;
     }
@@ -86,6 +103,10 @@ int menu_key(menu_t *m, int key)
         if (m->screen == MENU_KEYS) go_back(m, MI_KEYS);
         else if (m->screen == MENU_ASK_NEW) go_back(m, MI_NEW);
         else if (m->screen == MENU_PAUSE) return MI_RESUME;
+        else if (m->screen == MENU_NET) {
+            go_back(m, MI_NET);
+            return MI_NET_LEAVE;
+        }
         return MI_NONE;
     case MK_OK:
         break;
@@ -114,6 +135,14 @@ int menu_key(menu_t *m, int key)
         return MI_NEW;
     case MI_YES:
         return MI_NEW;
+    case MI_NET:
+        m->from = MENU_TITLE;
+        m->net_msg = 0;
+        menu_open(m, MENU_NET);
+        return MI_NET;
+    case MI_NET_LEAVE:
+        go_back(m, MI_NET);
+        return MI_NET_LEAVE;
     default:
         return item;
     }
@@ -139,16 +168,58 @@ const char *menu_label(const menu_t *m, int item)
     case MI_YES: id = STR_MENU_YES; break;
     case MI_NO: id = STR_MENU_NO; break;
     case MI_BACK: id = STR_MENU_BACK; break;
-    default: break;
+    case MI_NET: id = STR_MENU_NET; break;
+    case MI_NET_HOST: id = STR_MENU_NET_HOST; break;
+    case MI_NET_LEAVE: id = STR_MENU_BACK; break;
+    case MI_NET_RELAY: {
+        static char buf[64];
+        int chosen = m->count && m->items[m->sel] == MI_NET_RELAY;
+        snprintf(buf, sizeof buf, "%s%s%s", str_get(STR_MENU_NET_RELAY), m->net_relay, chosen ? "_" : "");
+        return buf;
     }
+    default:
+        if (item >= MI_NET_PEER && item < MI_NET_PEER + MENU_NET_PEERS) {
+            static char buf[64];
+            snprintf(buf, sizeof buf, "%s%s", str_get(STR_MENU_NET_WITH), m->net_peer[item - MI_NET_PEER]);
+            return buf;
+        }
+        break;
+    }
+    if (item == MI_TITLE && m->net_on) id = STR_MENU_NET_TITLE; /* nothing is saved */
     return str_get(id);
+}
+
+int menu_type(menu_t *m, int ch)
+{
+    size_t n = strlen(m->net_relay);
+    if (m->screen != MENU_NET || !m->count || m->items[m->sel] != MI_NET_RELAY) return 0;
+    if (ch == 8 || ch == 127) {
+        if (n) m->net_relay[n - 1] = 0;
+    } else if (((ch >= '0' && ch <= '9') || ch == '.' || ch == ':') && n < MENU_RELAY_MAX) {
+        m->net_relay[n] = (char)ch;
+        m->net_relay[n + 1] = 0;
+    } else {
+        return 0;
+    }
+    m->net_rev++;
+    return 1;
+}
+
+void menu_net_refresh(menu_t *m)
+{
+    int item = m->count ? m->items[m->sel] : MI_NONE, i;
+    if (m->screen != MENU_NET) return;
+    menu_open(m, MENU_NET);
+    for (i = 0; i < m->count; i++)
+        if (m->items[i] == item) m->sel = i;
+    m->net_rev++;
 }
 
 uint32_t menu_sig(const menu_t *m)
 {
     return (uint32_t)m->screen | (uint32_t)m->sel << 4 | (uint32_t)m->count << 8 | (uint32_t)m->players << 12 |
            (uint32_t)(m->sound + 1) << 14 | (uint32_t)(m->low_detail + 1) << 16 | (uint32_t)m->can_continue << 18 |
-           (uint32_t)m->in_level << 19;
+           ((uint32_t)m->in_level << 19 ^ m->net_rev << 20);
 }
 
 #define SETTINGS_VERSION 1

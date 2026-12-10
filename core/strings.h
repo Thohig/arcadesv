@@ -101,6 +101,17 @@ typedef enum {
     STR_MENU_NET_OTHER,
     STR_MENU_NET_DESYNC,
     STR_MENU_NET_TITLE,
+    STR_MENU_NET_HOST,   /* the Mac's net screen (platform/common/menu.c) */
+    STR_MENU_NET_WITH,
+    STR_MENU_NET_RELAY,
+    STR_MENU_NET_MAC_HELP,
+    STR_MENU_NET_LOOKING,
+    STR_MENU_NET_HOSTING,
+    STR_MENU_NET_CONNECTING,
+    STR_MENU_NET_NO_APPLETALK,
+    STR_MENU_NET_NO_TCP,
+    STR_MENU_NET_NO_REPLY,
+    STR_MENU_NET_BAD_ADDRESS,
     STR_LEVEL,           /* in the corner of the picture: "Bana" and the level's name */
     STR_SHOULDER_THROW,  /* Lasse throws Majken from his shoulders */
     STR_PIP,             /* the great tit on Mosslurven's head */

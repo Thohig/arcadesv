@@ -425,6 +425,14 @@ static void scripted_frames(void)
         int page = atoi(getenv("MSNT_SHOT_PAGE"));
         if (page < 0) to_title();
         if (getenv("MSNT_SHOT_MENU")) open_menu(atoi(getenv("MSNT_SHOT_MENU")));
+        if (G.menu.screen == MENU_NET) { /* the Mac's net screen, with two Macs found */
+            strcpy(G.menu.net_peer[0], "Kalles Mac");
+            strcpy(G.menu.net_peer[1], "Skolans Performa");
+            G.menu.net_peers = 2;
+            strcpy(G.menu.net_relay, "192.168.1.20");
+            menu_net_refresh(&G.menu);
+            G.menu.sel = G.menu.count - 2;
+        }
         scene_draw_page(&G.scene, &G.surface, page, G.overlay);
         take_shot();
         return;

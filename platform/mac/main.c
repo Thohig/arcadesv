@@ -11,6 +11,9 @@
  *
  * Keys: GetKeys reads the whole keyboard every frame, so both players' held keys always work.
  * Events are used for suspend/resume, the menus (platform/common/menu.c), R, F1, F2 and Command-Q.
+ *
+ * Network play (docs/NATVERK.md): lockstep (platform/net/) over AppleTalk to another Mac, or
+ * over MacTCP to the relay (macnet.c).
  */
 #include <stdio.h>
 #include <string.h>
@@ -37,6 +40,8 @@
 #include "bot.h"
 #include "sfx.h"
 #include "music.h"
+#include "lockstep.h"
+#include "macnet.h"
 
 /* Not in Retro68's Multiversal headers, but exported by InterfaceLib or defined by Apple. */
 typedef struct { unsigned long hi, lo; } msnt_wide;
@@ -552,9 +557,162 @@ static void start(int cont)
     close_menu();
 }
 
+/* ---------------------------------------------------------------- network play */
+
+static struct {
+    int active; /* on the net screen, or playing over the network */
+    int role_known, begun;
+    net_session s;
+    uint32_t fingerprint;
+} N;
+
+static void net_message(int id)
+{
+    G.menu.net_msg = id;
+    G.menu.net_rev++;
+}
+
+static void save_relay(void) { write_pref("\pMidsommarnattens tjuv rel", G.menu.net_relay, MENU_RELAY_MAX + 1); }
+static void load_relay(void)
+{
+    if (read_pref("\pMidsommarnattens tjuv rel", G.menu.net_relay, MENU_RELAY_MAX + 1) != 0) G.menu.net_relay[0] = 0;
+    G.menu.net_relay[MENU_RELAY_MAX] = 0;
+}
+
+static void net_flush(void)
+{
+    uint8_t buf[512];
+    int n;
+    if (!N.role_known) return;
+    while ((n = net_take(&N.s, buf, sizeof buf)) > 0) link_write(buf, n);
+}
+
+static void net_leave(void)
+{
+    if (N.begun) {
+        net_bye(&N.s);
+        net_flush();
+    }
+    link_close();
+    link_stop_looking();
+    N.active = N.role_known = N.begun = 0;
+    G.menu.net_on = 0;
+    G.menu.net_peers = 0;
+}
+
+/* Back on the net screen with what went wrong, looking for Macs again. */
+static void net_fail(int msg)
+{
+    net_leave();
+    open_menu(MENU_TITLE);
+    G.menu.from = MENU_TITLE;
+    menu_open(&G.menu, MENU_NET);
+    N.active = 1;
+    if (at_start() != 0 && msg == STR_MENU_NET_NO_REPLY) msg = STR_MENU_NET_NO_APPLETALK;
+    net_message(msg);
+}
+
+/* Bytes in and out, the Macs found, and the start of the chase once both are here. */
+static void net_pump(void)
+{
+    uint8_t buf[512];
+    int n, st;
+    if (!N.active) return;
+    if (G.menu.screen == MENU_NET && !N.begun) {
+        char names[LINK_PEERS][LINK_NAME_MAX];
+        int i, changed;
+        n = at_peers(names);
+        changed = n != G.menu.net_peers;
+        for (i = 0; i < n; i++)
+            if (strcmp(names[i], G.menu.net_peer[i]) != 0) {
+                memcpy(G.menu.net_peer[i], names[i], MENU_NAME_MAX);
+                changed = 1;
+            }
+        G.menu.net_peers = n;
+        if (changed) menu_net_refresh(&G.menu);
+    }
+    st = link_poll();
+    if (st == LINK_FAILED) {
+        net_fail(N.begun || N.role_known ? STR_MENU_NET_GONE : STR_MENU_NET_NO_REPLY);
+        return;
+    }
+    if (st != LINK_OPEN) return;
+    if (!N.fingerprint) N.fingerprint = net_fingerprint();
+    if (!N.role_known && !link_is_tcp()) { /* over AppleTalk the Mac that waited hosts */
+        net_init(&N.s, link_is_host(), 3, N.fingerprint);
+        N.role_known = 1;
+    }
+    while ((n = link_read(buf, sizeof buf)) > 0) {
+        int at = 0;
+        if (!N.role_known) { /* the relay's first byte: 1 came first and hosts, 2 joins */
+            net_init(&N.s, buf[0] == 1, 3, N.fingerprint);
+            N.role_known = 1;
+            at = 1;
+        }
+        net_feed(&N.s, buf + at, n - at);
+    }
+    if (!N.role_known) return;
+    if (N.s.status >= NET_DESYNC) {
+        net_fail(N.s.status == NET_DESYNC ? STR_MENU_NET_DESYNC : N.s.status == NET_MISMATCH ? STR_MENU_NET_OTHER : STR_MENU_NET_GONE);
+        return;
+    }
+    if (N.s.host && N.s.status == NET_START_WAIT && !N.s.started) { /* a new chase; the host's figure */
+        net_start st0;
+        memset(&st0, 0, sizeof st0);
+        st0.seed = (uint32_t)TickCount() * 2654435761u + now_us() + 1u;
+        st0.host_player = G.menu.players == PLAYERS_MAJKEN ? PLAYER_MAJKEN : PLAYER_LASSE;
+        net_start_game(&N.s, &st0);
+    }
+    if (N.s.started && !N.begun) {
+        progress_t p;
+        N.begun = 1;
+        if (N.s.start.cont && progress_unpack(&p, N.s.start.progress) == 0) campaign_continue(&G.camp, &p, N.s.start.seed);
+        else campaign_new(&G.camp, N.s.start.seed);
+        G.saves = G.camp.saves; /* nothing is saved over the network */
+        G.menu.net_on = 1;
+        close_menu();
+    }
+    net_flush();
+}
+
+/* This machine's keys: both key sets steer its figure; none while a menu is open. */
+static input_t net_keys(void)
+{
+    uint8_t km[16];
+    input_t a, b;
+    if (G.overlay != OVERLAY_NONE) return 0;
+    GetKeys((void *)km);
+    a = read_player(km, &BINDINGS[0]);
+    b = read_player(km, &BINDINGS[1]);
+    G.held[0] &= a;
+    G.held[1] &= b;
+    return (input_t)((a & ~G.held[0]) | (b & ~G.held[1]));
+}
+
 static void choose(int item)
 {
+    int r;
+    if (item >= MI_NET_PEER && item < MI_NET_PEER + MENU_NET_PEERS) {
+        r = at_join(item - MI_NET_PEER);
+        net_message(r ? r : STR_MENU_NET_CONNECTING);
+        return;
+    }
     switch (item) {
+    case MI_NET:
+        N.active = 1;
+        r = at_start();
+        net_message(r ? r : STR_MENU_NET_LOOKING);
+        break;
+    case MI_NET_HOST:
+        r = at_host();
+        net_message(r ? r : STR_MENU_NET_HOSTING);
+        break;
+    case MI_NET_RELAY:
+        save_relay();
+        r = tcp_join(G.menu.net_relay);
+        net_message(r ? r : STR_MENU_NET_CONNECTING);
+        break;
+    case MI_NET_LEAVE: net_leave(); break;
     case MI_CONTINUE: start(1); break;
     case MI_NEW: start(0); break;
     case MI_RESUME: close_menu(); break;
@@ -579,7 +737,10 @@ static void choose(int item)
         G.detail_decided = 1;
         save_settings();
         break;
-    case MI_TITLE: to_title(); break;
+    case MI_TITLE:
+        if (N.active) net_leave();
+        to_title();
+        break;
     case MI_QUIT: G.running = 0; break;
     default: break;
     }
@@ -635,7 +796,7 @@ static void handle_key(int code, int command)
         if (mk) choose(menu_key(&G.menu, mk));
     } else if (code == K_ESCAPE) {
         open_menu(MENU_PAUSE);
-    } else if (code == K_R) {
+    } else if (code == K_R && !N.begun) {
         campaign_restart_level(&G.camp);
         G.saves = G.camp.saves;
     }
@@ -654,6 +815,9 @@ static void handle_events(void)
     while (WaitNextEvent(everyEvent, &ev, 0, NULL)) {
         switch (ev.what) {
         case keyDown:
+            /* the relay's address is typed on the net screen */
+            if (G.overlay != OVERLAY_NONE && !(ev.modifiers & cmdKey) && menu_type(&G.menu, (int)(ev.message & charCodeMask)))
+                break;
             handle_key((int)((ev.message & keyCodeMask) >> 8), (ev.modifiers & cmdKey) != 0);
             break;
         case updateEvt:
@@ -727,7 +891,9 @@ int main(void)
     G.scene.menu = &G.menu;
     G.menu.sound = 1;
     G.menu.can_quit = 1;
+    G.menu.can_net = 1;
     load_settings();
+    load_relay();
     music_start();
     HideCursor();
 
@@ -745,8 +911,45 @@ int main(void)
         ms = (int)(elapsed / 1000);
 
         handle_events();
+        net_pump();
 
-        if (G.overlay == OVERLAY_NONE) {
+        if (N.begun) {
+            /* over the network: one step of this Mac's keys per 20 ms, and every step both
+               machines' keys are here for (a menu does not stop the chase) */
+            input_t keys = net_keys(), in[NUM_PLAYERS];
+            int ticks = 0;
+            acc += elapsed;
+            while (acc >= 1000000UL / STEPS_PER_SECOND && ticks < 5) {
+                if (!net_local(&N.s, keys)) { /* the other machine lags behind */
+                    acc = 0;
+                    break;
+                }
+                acc -= 1000000UL / STEPS_PER_SECOND;
+                ticks++;
+            }
+            if (acc > 5 * 1000000UL / STEPS_PER_SECOND) acc = 0;
+            while (steps < 8 && net_ready(&N.s)) {
+                int was_playing = in_level();
+                net_next(&N.s, in);
+                campaign_step(&G.camp, in);
+                net_after_step(&N.s, game_hash(&G.camp.game));
+                if (in_level()) {
+                    if (!was_playing) {
+                        scene_init_level(&G.scene);
+                        G.scene.level = G.camp.progress.level;
+                    }
+                    scene_take_events(&G.scene, &G.camp.game);
+                    play_sounds();
+                }
+                steps++;
+            }
+            net_flush();
+            if (G.camp.mode == CAMP_OVER) {
+                net_leave();
+                to_title();
+            }
+            scene_update(&G.scene, ms);
+        } else if (G.overlay == OVERLAY_NONE) {
             input_t in[NUM_PLAYERS];
             read_input(in);
             acc += elapsed;
@@ -779,7 +982,7 @@ int main(void)
         } else {
             acc = 0;
         }
-        music_pump(G.overlay == OVERLAY_NONE, acc);
+        music_pump(G.overlay == OVERLAY_NONE || N.begun, acc);
 
         fps_frames++;
         fps_us += elapsed;
@@ -812,6 +1015,8 @@ int main(void)
         G.total_us += elapsed;
     }
 
+    if (N.active) net_leave();
+    link_quit();
     write_timing();
     sound_quit();
     ShowCursor();

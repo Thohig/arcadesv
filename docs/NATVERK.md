@@ -26,6 +26,32 @@ MSNT_NET=192.168.1.20:8661 ./build/platform/sdl/msnt
 
 Med ett rum skriver man till exempel `MSNT_NET=192.168.1.20:8661/granne`. SDL-skalet startar alltid en ny jakt som Lasse när det kommer först. Detta är samma TCP-väg som Mac-versionen ska använda.
 
+## Mac OS 7.5 och senare
+
+Välj **Spela över nätet** i titelmenyn. Skärmen har tre sorters rader:
+
+- **Vänta på en medspelare:** Macen syns för de andra Macarna i samma AppleTalk-nät, under ägarnamnet från Delning. Den som väntar blir värd, väljer figur med **Spelare** och startar en ny jakt.
+- **Spela med …:** en rad för varje Mac som väntar, högst fyra. Listan uppdateras ungefär varannan sekund.
+- **Relä:** skriv reläets adress med siffror, till exempel `192.168.1.20` eller `192.168.1.20:8661`, och tryck Enter. Då spelar Macen mot webben eller SDL-skalet. Ett namn som `dator.local` går inte, eftersom Macen inte slår upp namn. Adressen sparas till nästa gång.
+
+AppleTalk måste vara påslaget i Väljaren. Mot reläet behövs MacTCP eller Open Transport med TCP/IP; Open Transport har MacTCP:s gränssnitt inbyggt.
+
+Under spelet öppnar Esc en kortare paus med Fortsätt, Ljud, Tangenter och Till titeln, och spelet går vidare medan menyn är öppen. Kommando-Q säger adjö till den andra innan programmet slutar.
+
+### Hur Mac-delen är byggd
+
+`platform/mac/macnet.c` anropar drivrutinerna direkt med `PBControl`:
+
+- **NBP** (`.MPP`) registrerar namnet med typen `MSNT` och letar efter andra.
+- **ADSP** (`.DSP`) skickar bytes mellan två Macar. Den som väntar öppnar passivt, och den andra öppnar mot adressen som NBP gav.
+- **MacTCP** (`.IPP`) skickar till reläet. Varje sändning går från ett eget buffertminne och väntar inte.
+
+Retro68 har parameterblocken för MacTCP men inte för AppleTalk. Därför har jag skrivit dem efter Inside Macintosh: Networking, och kompilatorn kontrollerar att fälten ligger på rätt avstånd.
+
+När programmet slutar tas namnet bort ur NBP, och ADSP- och TCP-förbindelserna släpps. Annars skulle systemet skriva i minne som inte längre tillhör programmet.
+
+**Inte prövat på en Mac.** Koden kompilerar med Retro68, och samma låsta takt är prövad mellan webben och SDL. Infinite Mac kan inte nå ett relä med TCP. Den har AppleTalk mellan fönster på samma underdomän, men det är inte bekräftat att det fungerar för PowerPC-emulatorn med System 7.5.3. Första provet bör alltså göras på riktiga Macar, eller mellan två Infinite Mac-fönster om det fungerar där.
+
 ## Varför ett relä behövs
 
 En webbläsare kan inte ta emot anslutningar, bara ringa upp. Två webbläsare kan alltså inte hitta varandra på egen hand. Det finns två vägar runt det:
@@ -33,7 +59,7 @@ En webbläsare kan inte ta emot anslutningar, bara ringa upp. Två webbläsare k
 - **Ett relä** som båda ringer upp. Det är det som är byggt. På ett hemnätverk kan det köras på vilken dator som helst, och det visar också själva spelet, så ingen https behövs.
 - **WebRTC**, där två webbläsare pratar direkt med varandra. Då måste de ändå byta en kod en gång, till exempel genom att kopiera den eller visa en QR-kod. En gammal Mac kan inte använda WebRTC, så det blir bara webb mot webb.
 
-Två Macar på samma nätverk behöver inget relä alls: de hittar varandra med AppleTalk (NBP) och pratar med ADSP. Det är inte byggt än.
+Två Macar på samma nätverk behöver inget relä alls: de hittar varandra med AppleTalk (NBP) och pratar med ADSP, se ovan.
 
 ## Hur det fungerar
 
@@ -53,7 +79,7 @@ Två Macar på samma nätverk behöver inget relä alls: de hittar varandra med 
 
 ## Inte byggt än
 
-- **Mac OS 7:** MacTCP eller Open Transport mot reläets TCP-port, och AppleTalk mellan två Macar.
+- **Provspel på riktiga Macar** av AppleTalk och MacTCP.
 - **En egen kamera per spelare.** Nu följer båda skärmarna samma kamera.
 - **En sagoboksida** när förbindelsen bryts. Nu visas ett meddelande i menyn.
 - **Relä i molnet** med https, för spel mellan olika nätverk.

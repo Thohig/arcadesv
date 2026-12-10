@@ -9,6 +9,10 @@
  *   pause: Fortsätt, Börja om banan, Läs sidan igen, Spelare, Ljud, Detaljnivå, Helskärm,
  *          Tangenter, Till titeln, Avsluta
  *
+ *   net:   Vänta på en medspelare (AppleTalk), Spela med <namn> for each Mac found,
+ *          Relä: <adress> (typed in), Tillbaka. Only in shells that can play over the network.
+ *          Over the network the pause menu has only Fortsätt, Ljud, Tangenter and Till titeln.
+ *
  * Items a shell cannot offer (no sound, no fullscreen) are left out.
  */
 #ifndef MSNT_MENU_H
@@ -16,7 +20,7 @@
 
 #include <stdint.h>
 
-typedef enum { MENU_CLOSED = 0, MENU_TITLE, MENU_PAUSE, MENU_KEYS, MENU_ASK_NEW } menu_screen;
+typedef enum { MENU_CLOSED = 0, MENU_TITLE, MENU_PAUSE, MENU_KEYS, MENU_ASK_NEW, MENU_NET } menu_screen;
 
 typedef enum {
     MI_NONE = -1,
@@ -35,7 +39,12 @@ typedef enum {
     MI_YES, /* "a new chase?" */
     MI_NO,
     MI_BACK, /* from the keys screen */
-    MI_COUNT
+    MI_NET, /* title: to the network screen */
+    MI_NET_HOST, /* net: wait for another Mac to join (AppleTalk) */
+    MI_NET_RELAY, /* net: connect to the relay at the address typed in */
+    MI_NET_LEAVE, /* net: back to the title (returned, so the shell stops looking) */
+    MI_NET_PEER, /* net: play with the Mac found first; MI_NET_PEER + i for the others */
+    MI_COUNT = MI_NET_PEER + 4
 } menu_item;
 
 typedef enum { MK_UP = 1, MK_DOWN, MK_LEFT, MK_RIGHT, MK_OK, MK_BACK } menu_keycode;
@@ -43,6 +52,9 @@ typedef enum { MK_UP = 1, MK_DOWN, MK_LEFT, MK_RIGHT, MK_OK, MK_BACK } menu_keyc
 typedef enum { PLAYERS_TWO = 0, PLAYERS_LASSE, PLAYERS_MAJKEN, PLAYERS_COUNT } players_mode;
 
 #define MENU_MAX_ITEMS 12
+#define MENU_NET_PEERS 4
+#define MENU_NAME_MAX 32
+#define MENU_RELAY_MAX 22 /* "255.255.255.255:65535" */
 
 typedef struct {
     int screen, from; /* `from`: where the keys screen and the question go back to */
@@ -56,6 +68,14 @@ typedef struct {
     int sound; /* 1 on, 0 off, -1 the shell has no sound */
     int low_detail; /* 1 low, 0 full, -1 not offered */
     int can_fullscreen, can_quit;
+    /* network play: set by the shell */
+    int can_net; /* the shell can play over the network */
+    int net_on; /* a chase over the network is going on: the pause menu changes nothing */
+    int net_msg; /* string_id shown on the net screen, or 0 */
+    int net_peers; /* Macs found */
+    char net_peer[MENU_NET_PEERS][MENU_NAME_MAX];
+    char net_relay[MENU_RELAY_MAX + 1]; /* typed on the net screen; kept with the settings by the shell */
+    uint32_t net_rev; /* the shell counts it up when the peers or the message change */
 } menu_t;
 
 void menu_open(menu_t *m, int screen);
@@ -63,6 +83,11 @@ void menu_open(menu_t *m, int screen);
    screen (MI_PLAYERS, MI_SOUND and MI_DETAIL hold the new value in the menu). */
 int menu_key(menu_t *m, int key);
 const char *menu_label(const menu_t *m, int item);
+/* A typed character while the relay address is chosen: digits, '.' and ':', or 8 to erase.
+   Returns 1 if the menu took it. */
+int menu_type(menu_t *m, int ch);
+/* The net screen again, after the peers changed, keeping the chosen item. */
+void menu_net_refresh(menu_t *m);
 uint32_t menu_sig(const menu_t *m); /* changes whenever the menu looks different */
 
 /*
