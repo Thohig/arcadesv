@@ -5,7 +5,7 @@ const char *const STRINGS_SV[STR_COUNT] = {
     [STR_NONE] = "",
     [STR_ALMOST] = "Nästan!",
     [STR_ESCAPED] = "Han slapp undan igen …",
-    [STR_MOSS_SCARED] = "Skrämd av stål!",
+    [STR_MOSS_SCARED] = "Skrämd!",
     [STR_WATCH] = "Fickuret! Tiden står still",
     [STR_DANDELION] = "Fffuu …",
     [STR_LASSE_RESPAWN] = "Pappa hämtar andan …",
@@ -19,7 +19,7 @@ const char *const STRINGS_SV[STR_COUNT] = {
     [STR_NIGHT_DUSK] = "Skymning",
     [STR_NIGHT_MIDNIGHT] = "Midnatt",
     [STR_NIGHT_LATE] = "Sen natt",
-    [STR_NIGHT_DAWN] = "Gryning",
+    [STR_NIGHT_DAWN] = "Snart gryning",
     [STR_DAWN_CAME] = "Gryningen kom … Försök igen!",
     [STR_CREATURE_SLEEP] = "zzz",
     [STR_CREATURE_FALL] = "* * *",
@@ -37,32 +37,33 @@ const char *const STRINGS_SV[STR_COUNT] = {
     [STR_TITLE] = "Midsommarnattens tjuv",
     [STR_PRESS_START] = "Tryck på mellanslag för att spela",
     [STR_KEYS_LASSE] = "Pappa Lasse: attack kastar nyckeln, ner i luften magplask, ner+attack fickuret, attack med Majken på axlarna kastar henne.",
-    [STR_KEYS_MAJKEN] = "Majken: attack slangbella, ner i spring glid, ner+attack maskros. Hoppa ner på Lasse: upp på axlarna, hoppa högt, ner av.",
+    [STR_KEYS_MAJKEN] = "Majken: attack slangbella, ner i spring glid, ner+attack maskros. Hoppa ner på pappa: upp på axlarna, hoppa högt, ner av.",
     [STR_PAUSED] = "Paus – tryck Esc",
     [STR_CATCH_MAJKEN] = "Majken fick tag i svansen … men bara en mosstofs!",
     [STR_CATCH_LASSE] = "Han kröp genom en springa – för trång för pappa!",
     [STR_BOTH_OUT] = "Båda hämtar andan … Försök igen!",
     [STR_CONTINUE] = "Enter: fortsätt jakten",
-    [STR_PAGE_NEXT] = "Hoppa eller attack: vänd blad",
+    [STR_PAGE_NEXT] = "Hopp eller attack: vänd blad",
     [STR_STORY_INTRO_TITLE] = "Midsommarafton",
     [STR_STORY_INTRO] =
         "Medan familjen dansade kring stången smög någon ut genom huset. Det var Mosslurven, "
         "det ensamma skogsväsendet, och under armen bar han farmors speldosa.\n\n"
-        "Pappa Lasse tog farfars stålnyckel och fickur, och Majken tog sin slangbella. "
+        "Han hade tagit fler ljud den natten: klockor, en koskälla och en visselpipa – allt som "
+        "lät och klingade. Pappa Lasse tog farfars stålnyckel och fickur, och Majken tog sin slangbella. "
         "Spåret av mossa ledde ut i natten. Före soluppgången måste dosan vara hemma – "
         "annars blir den kvar under hans kulle för alltid.",
     [STR_STORY_TJARNEN_TITLE] = "Tjärnen",
     [STR_STORY_TJARNEN] =
-        "Månen låg i vattnet, och från en sten hördes en fiol. Längs stranden låg "
-        "fallna stockar, och vittrorna var vakna.\n\n"
-        "Någonstans framför dem klingade de stulna klockorna.",
+        "Skogen öppnade sig mot en tjärn, och månen låg i vattnet. Långt bort, bortom vattnet, "
+        "hördes en fiol. Längs stranden låg fallna stockar, och vittrorna var vakna.\n\n"
+        "Någonstans framför dem klingade de stulna klockorna, och i leran syntes Mosslurvens spår.",
     [STR_STORY_DAWN_TITLE] = "Gryningen kom",
     [STR_STORY_DAWN] =
         "Solen steg över granarna, och spåret av mossa bleknade bort. Men sagor kan läsas om: "
-        "Lasse och Majken börjar om där regionen började, och natten är lika ung som då.",
+        "Lasse och Majken börjar om där den här delen av natten började, och natten är lika ung som då.",
     [STR_STORY_END_TITLE] = "Fortsättning följer …",
     [STR_STORY_END] =
-        "Mer av natten är inte skriven än. Skogen, myren, berget och Mosslurvens kulle väntar.\n\n"
+        "Mer av natten är inte skriven än. Bergtrollet och Mosslurvens kulle väntar.\n\n"
         "Tack för att ni spelade!",
     [STR_RIDE_ROCK] = "Pang! Flotten snurrar som en snurra",
     [STR_RIDE_BRANCH] = "Rakt i en mossig gren … pfft!",
@@ -73,8 +74,8 @@ const char *const STRINGS_SV[STR_COUNT] = {
     [STR_NACK_HIT] = "Plask! Stålet binder Näcken",
     [STR_NACK_LAUGH] = "Näcken skrattar och spelar vidare",
     [STR_NACK_GIVES] = "Näcken släpper en stulen klocka!",
-    [STR_NACK_NEAR] = "Så nära! Dubbelt bunden",
-    [STR_NACK_TIP] = "Kasta nyckeln i vattnet när fiolen tystnar",
+    [STR_NACK_NEAR] = "Nära stenen – dubbelt bunden!",
+    [STR_NACK_TIP] = "Kasta nyckeln i vattnet när fiolen tystnar.",
     [STR_STORY_NACKEN_TITLE] = "Näcken",
     [STR_STORY_NACKEN] =
         "Bäcken rann ut i en tjärn till, och där satt Näcken på en sten och spelade. "
@@ -86,7 +87,7 @@ const char *const STRINGS_SV[STR_COUNT] = {
     [STR_STORY_BACKEN] =
         "Där tjärnen tog slut rann en bäck ut i skogen, och Mosslurven satte sig på ett stort "
         "näckrosblad och lät strömmen ta honom.\n\n"
-        "Lasse och Majken tog var sitt blad efter. Akta stenarna, grenarna och virvlarna – "
+        "Lasse och Majken tog var sitt blad efter, som flottar. Akta stenarna, grenarna och virvlarna – "
         "och plocka upp ljuden som flyter förbi!",
     [STR_MENU_CONTINUE] = "Fortsätt jakten",
     [STR_MENU_NEW] = "Ny jakt",
@@ -137,13 +138,13 @@ const char *const STRINGS_SV[STR_COUNT] = {
     [STR_HORSE] = "Bäckahästen! Hoppa av före vattnet!",
     [STR_TOMTE_0] = "Tomten: Mosstussarna är hans spår. Följ dem! Pappa går med {L0} {L1} och Majken med {M0} {M1}.",
     [STR_TOMTE_1] = "Tomten: Upp på hässjan! Pappa hoppar med {L2} och Majken med {M2}.",
-    [STR_TOMTE_2] = "Tomten: Håll kvar gå-tangenten en stund, så springer ni.",
+    [STR_TOMTE_2] = "Tomten: Håll in gå-tangenten en stund, så springer ni.",
     [STR_TOMTE_3] = "Tomten: En vittra! Pappa kastar stålnyckeln med {L4} och Majken skjuter kottar med {M4}.",
     [STR_TOMTE_4] = "Tomten: Majken, hoppa ner på pappas axlar! Därifrån når du högt med {M2}, och pappas {L4} kastar dig.",
     [STR_TOMTE_5] = "Tomten: Pappa, tryck {L3} i luften. Ett magplask skrämmer allt runt omkring.",
-    [STR_TOMTE_6] = "Tomten: Majken glider under med {M3}, och {M3} med {M4} blåser maskrosfrön som söver.",
-    [STR_TOMTE_7] = "Tomten: Bären ger tillbaka en dalahäst. Och plocka midsommarblommorna, alla sju!",
-    [STR_TOMTE_8] = "Tomten: Där är han! Pappas fickur, {L3} med {L4}, får honom att stå still en stund.",
+    [STR_TOMTE_6] = "Tomten: Majken springer och trycker {M3} för att glida under, och {M3} med {M4} blåser maskrosfrön som söver.",
+    [STR_TOMTE_7] = "Tomten: Smultronen ger tillbaka en dalahäst. Och plocka midsommarblommorna, alla sju!",
+    [STR_TOMTE_8] = "Tomten: Där är han! Pappas fickur, {L3} med {L4}, får honom att stå still en stund – men natten går fortare.",
     [STR_CHASE_TIP] = "Han springer mot skogen! Träffa honom med nyckeln eller kottarna.",
     [STR_CHASE_HIT] = "Pladask!",
     [STR_CHASE_GIVES] = "Han tappade något!",
@@ -151,14 +152,14 @@ const char *const STRINGS_SV[STR_COUNT] = {
     [STR_STORY_TRADGARDEN_TITLE] = "Trädgården",
     [STR_STORY_TRADGARDEN] =
         "Stången stod kvar på ängen med sina kransar, och fiolerna hade tystnat. I gräset låg "
-        "en tuss mossa, och en till, ända bort mot ladan.\n\n"
-        "Vid grinden väntade gårdstomten med sin lykta. – Han tog vägen genom trädgården, "
-        "sa han. Kom, så visar jag er.",
+        "en tuss mossa, och en till, ända bort mot ladan. Vid grinden väntade gårdstomten med "
+        "sin lykta.\n\n"
+        "– Han tog vägen genom trädgården, sa han. Kom, så visar jag er.",
     [STR_STORY_JAKT_TITLE] = "Jakten över ängen",
     [STR_STORY_JAKT] =
         "Bakom ladan fick de syn på honom. Mosslurven sprang över ängen med speldosan under "
         "armen och kastade mossa efter dem.\n\n"
-        "I brynet väntade den mörka skogen. Hann han dit, var han borta.",
+        "I brynet väntade den mörka skogen. Hann han dit skulle han bli svår att hitta i mörkret.",
     [STR_MENU_KEY_RESET] = "Standardtangenter",
     [STR_MENU_KEY_PRESS] = "Tryck på den nya tangenten (Esc ångrar)",
     [STR_MENU_KEY_TAKEN] = "Den tangenten kan inte användas i spelet. Välj en annan (Esc ångrar)",
@@ -178,28 +179,31 @@ const char *const STRINGS_SV[STR_COUNT] = {
         "Mosslurven har stulit farmors speldosa och midsommarnattens ljud. Pappa Lasse och Majken "
         "följer hans spår av mossa genom natten, region för region. I slutet av varje bana är ni "
         "honom nära, men han slinker undan till nästa.\n\n"
-        "Klockan högst upp i mitten visar hur mycket av natten som har gått. Kommer gryningen "
-        "innan ni är framme börjar ni om där regionen började. Spelet sparas mellan banorna.",
+        "Fickuret högst upp i mitten visar hur mycket av natten som har gått. Kommer gryningen "
+        "innan ni är framme börjar ni om där den här delen av natten började. Spelet sparas "
+        "mellan banorna.",
     [STR_HOWTO_1_TITLE] = "Dalahästar, blommor och ljud",
     [STR_HOWTO_1] =
         "Dalahästarna vid era namn är era liv. Ett väsen som når er tar en häst, och ett smultron "
         "ger tillbaka en. Den som tappar sin sista häst får hämta andan en stund och tappar då en "
-        "blomma. Hämtar båda andan samtidigt börjar banan om.\n\n"
+        "blomma. Hämtar båda andan samtidigt börjar banan om, eller vid den senast tända lyktan.\n\n"
         "Plocka midsommarblommorna längs vägen. Skrämda väsen tappar ibland en sort ni saknar. "
         "Med alla sju sorter får ni båda alla dalahästar tillbaka.\n\n"
         "Stulna ljud som ni hittar tillbaka spelar med i musiken.",
     [STR_HOWTO_2_TITLE] = "Pappa Lasse",
     [STR_HOWTO_2] =
-        "{L0} och {L1} går, och håller du kvar tangenten springer du. {L2} hoppar.\n\n"
+        "{L0} och {L1} går, och håller han in tangenten springer han. {L2} hoppar.\n\n"
         "{L4} kastar stålnyckeln. Stål skrämmer väsen och Mosslurven.\n"
         "{L3} i luften är ett magplask som skrämmer allt runt omkring.\n"
-        "{L3} med {L4} drar upp fickuret: väsendena och Mosslurven står still en stund.\n\n"
-        "När Majken sitter på dina axlar kastar {L4} upp henne.",
+        "{L3} med {L4} drar upp fickuret: väsendena och Mosslurven står still en stund, men natten "
+        "går fortare.\n"
+        "{L3} bredvid en sten lyfter den, {L4} kastar den och {L3} ställer ner den.\n\n"
+        "När Majken sitter på pappas axlar kastar {L4} upp henne.",
     [STR_HOWTO_3_TITLE] = "Majken",
     [STR_HOWTO_3] =
         "{M0} och {M1} går och springer, och {M2} hoppar.\n\n"
         "{M4} skjuter kottar med slangbellan. Kottarna skjuter också ner det som flyger mot er.\n"
-        "{M3} när hon springer är en glidtackling.\n"
+        "{M3} när hon springer är en glidtackling under det som är lågt.\n"
         "{M3} med {M4} blåser maskrosfrön som söver väsen.\n\n"
         "Hoppa ner på pappas axlar. Därifrån hoppar hon högt med {M2}, och {M3} tar henne ner.",
     [STR_HOWTO_4_TITLE] = "En eller två, och nätspel",
@@ -211,12 +215,12 @@ const char *const STRINGS_SV[STR_COUNT] = {
         "node tools/relay/relay.mjs, och sedan öppnar båda adressen det skriver ut. En Mac "
         "spelar mot reläet om man skriver in dess adress.",
     [STR_RADE_SING] = "Någon sjunger mellan träden …",
-    [STR_RADE_LURE_LASSE] = "Pappa går som i drömmar mot henne …",
-    [STR_RADE_LURE_MAJKEN] = "Majken går som i drömmar mot henne …",
+    [STR_RADE_LURE_LASSE] = "Pappa går som i en dröm mot henne …",
+    [STR_RADE_LURE_MAJKEN] = "Majken går som i en dröm mot henne …",
     [STR_RADE_HAND] = "Ett tag i handen – vaken igen!",
     [STR_RADE_HAS] = "Hon skrattar och är borta. Hon tog en dalahäst!",
     [STR_RADE_TURNED] = "Hon vände sig om – ryggen är ihålig!",
-    [STR_RADE_TIP] = "Skogsrået lockar! Ta den andra i handen, eller kasta stål på henne.",
+    [STR_RADE_TIP] = "Skogsrået lockar! Spring fram och ta den andra i handen, eller träffa henne med nyckeln eller kottarna.",
     [STR_RADE_MEET_TIP] = "Bara ryggen är ihålig. En håller hennes blick, den andra smyger bakom henne.",
     [STR_RADE_LAUGH] = "Hon ser det komma och skrattar …",
     [STR_RADE_HIT] = "Ihålig som en murken stubbe!",
@@ -225,11 +229,11 @@ const char *const STRINGS_SV[STR_COUNT] = {
     [STR_WRONG_PATH] = "Stigen gick i ring! Mossan på marken visar vägen.",
     [STR_SEED_TAKEN] = "Ett jättelikt maskrosfrö!",
     [STR_SEED_GONE] = "Fröet blåste bort.",
-    [STR_CHECKPOINT] = "Lyktan tänds. Tar hästarna slut börjar ni om här.",
+    [STR_CHECKPOINT] = "En lykta tänds. Hämtar ni båda andan börjar ni om här.",
     [STR_CHECKPOINT_BACK] = "Tillbaka vid lyktan!",
     [STR_LANTERN_TAKEN] = "Lyktan lyser upp myren!",
-    [STR_LANTERN_TIP] = "Den som bär lyktan har bara en hand fri. Anfall ställer ner den.",
-    [STR_SEED_TIP] = "Håll hopp i luften för att glida under fröet. Uppvinden lyfter. Anfall släpper det.",
+    [STR_LANTERN_TIP] = "Den som bär lyktan kan inte kasta eller skjuta. Attack ställer ner den, och den som går fram till den tar den.",
+    [STR_SEED_TIP] = "Håll in hopp i luften för att glida under fröet. Uppvinden lyfter. Attack släpper det.",
     [STR_STORY_SKOGEN_TITLE] = "Skogen",
     [STR_STORY_SKOGEN] =
         "Inne i skogen var natten ljus och lila. Stigarna delade sig hela tiden, och en skylt "
@@ -238,38 +242,41 @@ const char *const STRINGS_SV[STR_COUNT] = {
     [STR_STORY_MYREN_TITLE] = "Myren",
     [STR_STORY_MYREN] =
         "Bortom tjärnen tog skogen slut, och myren bredde ut sig i mörkret. Där var natten så "
-        "svart att man inte såg sina egna fötter. Vid stigens början stod en lykta och lyste.\n\n"
-        "– Den som bär lyktan får gå varsamt, sa pappa. Mossan gungar. Står man still för länge "
-        "sjunker man.\n\n"
-        "Ute över vattnet dansade små ljus. De var vackra, men Majken mindes vad mormor brukade "
+        "svart att man inte såg sina egna fötter, för dimman låg tät över mossen. Vid stigens början "
+        "stod en lykta och lyste.\n\n"
+        "– Gå varsamt, sa pappa. Mossan gungar, och står man still för länge sjunker man. Och den "
+        "som bär lyktan har ingen hand över till att slåss.\n\n"
+        "Ute över vattnet dansade små ljus. De var vackra, men Majken mindes vad farmor brukade "
         "säga: följ aldrig ett irrbloss.",
     [STR_STORY_BERGET_TITLE] = "Berget",
     [STR_STORY_BERGET] =
         "Visselpipan låg tryggt i Majkens ficka, men spåren efter Mosslurven ledde vidare, upp "
-        "mot berget. Där bodde vittrorna i sina gångar, och där hade någon gömt kyrkklockan.\n\n"
+        "mot berget. Där hade vittrorna som sprungit omkring hela natten sina gångar, och längst "
+        "in bodde bergtrollet. Någon hade gömt kyrkklockan där.\n\n"
         "– Prata tyst i grottorna, sa pappa. Vittrorna tål inte oväsen, och taket är gammalt.\n\n"
         "Stigen var full av stenar. Pappa spottade i nävarna och lyfte den första.",
     [STR_STONE_LIFTED] = "Pappa lyfter stenen!",
-    [STR_STONE_TIP] = "Lasse lyfter stenar med ner och kastar med attack. Ställ dem som trappsteg eller på hällarna.",
+    [STR_STONE_TIP] = "Pappa lyfter en sten med ner, kastar den med attack och ställer ner den med ner igen. Ställ den som ett trappsteg, eller på den platta hällen vid grinden.",
     [STR_CAVE_CREAK] = "Det knakar i taket …",
     [STR_STORY_RING_TITLE] = "Lyktgubbarna",
     [STR_STORY_RING] =
         "Mitt ute på myren dansade lyktgubbarna i ring. De var fem, små och krokiga, och var och "
-        "en bar sitt eget ljus. Ur ett av ljusen hördes en visselpipa, den som Mosslurven hade "
-        "tagit från vallflickan.\n\n"
-        "– Håll ögonen på det som klingar, viskade Majken. De byter plats när de dansar.\n\n"
+        "en bar sitt eget ljus – det var de som var irrblossen. Ur ett av ljusen hördes en "
+        "visselpipa, den som Mosslurven hade tagit från vallflickan.\n\n"
+        "– Håll ögonen på det som visslar, viskade Majken. De byter plats när de dansar.\n\n"
         "– Och i lyktans sken syns det vilka som ljuger, sa pappa.",
-    [STR_RING_SHOW] = "Lyktgubbarna dansar. Följ ljuset som klingar!",
+    [STR_RING_SHOW] = "Lyktgubbarna dansar. Följ ljuset som visslar!",
     [STR_RING_ON] = "Ingen valde. De dansar igen …",
     [STR_RING_LAUGH] = "De skrattar och dansar vidare …",
     [STR_RING_WRONG] = "Fel ljus! Lyktgubbarna skrattar.",
-    [STR_RING_RIGHT] = "Rätt ljus! Det klingar.",
+    [STR_RING_RIGHT] = "Rätt ljus! Det visslar.",
     [STR_RING_GIVES] = "Lyktgubbarna skingras och tappar visselpipan!",
-    [STR_RING_TIP] = "Bär lyktan nära: de falska ljusen grinar. Den andra kastar på det rätta.",
+    [STR_RING_TIP] = "Bär lyktan nära: de falska ljusen grinar. Den andra träffar det rätta.",
     [STR_STORY_RADET_TITLE] = "Skogsrået",
     [STR_STORY_RADET] =
         "I en glänta stod hon: en vacker kvinna med långt hår, som log och sjöng. Bakom henne "
-        "hängde en koskälla i en gren – Mosslurvens.\n\n"
-        "– Se henne inte i ögonen, sa pappa. Ett skogsrå är vackert bara framifrån. Ryggen "
-        "är ihålig som en murken stubbe, och den vill hon aldrig visa. Stål i ryggen, så flyr hon.",
+        "hängde en koskälla i en gren – en som Mosslurven hade stulit och lämnat hos henne.\n\n"
+        "– Den som hon tittar på får hålla hennes blick, sa pappa, medan den andra smyger runt. "
+        "Ett skogsrå är vackert bara framifrån. Ryggen är ihålig som en murken stubbe, och den "
+        "vill hon aldrig visa. En träff i ryggen, så flyr hon.",
 };
