@@ -30,6 +30,7 @@ void game_init_carry(game_state *s, const level_t *lv, uint32_t seed, const carr
     if (carry) {
         s->night = carry->night;
         s->sounds_found = carry->sounds;
+        s->split = carry->split;
     }
     s->platform_count = lv->platform_count > MAX_PLATFORMS ? MAX_PLATFORMS : lv->platform_count;
     for (i = 0; i < s->platform_count; i++) s->platforms[i] = lv->platforms[i];
@@ -92,10 +93,27 @@ static void camera_step(game_state *s)
  * view, except near the start of the level, where it stays at the level's left edge like the
  * camera does.
  */
-fx game_seen_left(const game_state *s)
+fx game_seen_left_of(fx camera_x)
 {
     const fx inset = FX((VIEW_W - VIEW_SEEN_W) / 2);
-    return s->camera_x + (s->camera_x < inset ? s->camera_x : inset);
+    return camera_x + (camera_x < inset ? camera_x : inset);
+}
+fx game_seen_left(const game_state *s) { return game_seen_left_of(s->camera_x); }
+
+/*
+ * Network play: each machine follows its own figure, drawn a little towards the other one (the
+ * soft rubber band between them is in actors.c). The shell eases its picture there by
+ * CAMERA_FOLLOW a step; it is only a picture, so the machines need not agree on it. Meetings
+ * and rides keep the one shared picture.
+ */
+fx game_view_target(const game_state *s, int me)
+{
+    fx own, pull, target;
+    if (!s->split || s->encounter || s->ride || me < 0 || me >= NUM_PLAYERS) return s->camera_x;
+    own = s->players[me].b.x;
+    pull = fx_clamp((s->players[1 - me].b.x - own) / 5, -FX(SPLIT_VIEW_PULL), FX(SPLIT_VIEW_PULL));
+    target = own + pull + FX(CAMERA_LEAD) - FX(VIEW_W / 2);
+    return fx_clamp(target, 0, FX(s->level_length - CAMERA_RIGHT_MARGIN));
 }
 
 void game_step(game_state *s, const input_t in[NUM_PLAYERS])

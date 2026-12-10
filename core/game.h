@@ -247,6 +247,7 @@ typedef struct {
     int32_t catch_x; /* where Mosslurven waits at the end of the level */
     int32_t cleared; /* the level is done */
     int32_t lost; /* both players ran out of horses: the level starts over */
+    int32_t split; /* network play: each player has a picture of their own (see game_view_target) */
     fx camera_x;
 
     /* events produced by the last step, read by the shell */
@@ -294,11 +295,15 @@ int level_load(level_t *out, const uint8_t *data, size_t size);
 typedef struct {
     int32_t night; /* steps of the night gone */
     int32_t sounds; /* stolen sounds found */
+    int32_t split; /* game_state.split */
 } carry_t;
 
 /* game.c */
 void game_init(game_state *s, const level_t *level, uint32_t seed);
 fx game_seen_left(const game_state *s); /* the Mac's picture: see game.c */
+fx game_seen_left_of(fx camera_x);
+/* Where player `me`'s own picture should be (network play); the shared camera otherwise. */
+fx game_view_target(const game_state *s, int me);
 void game_init_carry(game_state *s, const level_t *level, uint32_t seed, const carry_t *carry);
 void game_step(game_state *s, const input_t in[NUM_PLAYERS]);
 uint32_t game_hash(const game_state *s);

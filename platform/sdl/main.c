@@ -525,6 +525,7 @@ static void net_end(string_id why)
     if (N.fd >= 0) close(N.fd);
     N.fd = -1;
     N.begun = 0;
+    G.scene.view_on = 0;
     printf("Nätspel: %s\n", str_get(why));
     fflush(stdout);
     to_title();
@@ -566,6 +567,7 @@ static void net_pump(void)
         N.begun = 1;
         if (N.s.start.cont && progress_unpack(&p, N.s.start.progress) == 0) campaign_continue(&G.camp, &p, N.s.start.seed);
         else campaign_new(&G.camp, N.s.start.seed);
+        campaign_set_split(&G.camp, 1); /* a picture each */
         G.menu.players = PLAYERS_TWO;
         close_menu();
         printf("Nätspel: du spelar %s\n", N.s.me == PLAYER_LASSE ? "Lasse" : "Majken");
@@ -597,6 +599,7 @@ static void net_frame(Uint64 elapsed)
         campaign_step(&G.camp, in);
         net_after_step(&N.s, game_hash(&G.camp.game));
         after_step(was_playing);
+        if (in_level()) scene_follow_view(&G.scene, &G.camp.game, N.s.me, !was_playing);
     }
     if (G.camp.mode == CAMP_OVER) {
         net_bye(&N.s);

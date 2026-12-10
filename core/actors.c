@@ -321,11 +321,13 @@ static int bubble_step(game_state *s, int i)
 {
     player_t *p = &s->players[i];
     const body_t *o = &s->players[1 - i].b;
-    /* outside the narrowest picture (the Mac's) */
+    /* outside the narrowest picture (the Mac's); over the network, too far behind the other,
+       who is then the one going on */
     fx left = game_seen_left(s) - FX(BUBBLE_MARGIN);
     fx right = game_seen_left(s) + FX(VIEW_SEEN_W + BUBBLE_MARGIN);
     if (!p->bubble) {
-        p->outside = (p->b.x < left || p->b.x > right) ? p->outside + 1 : 0;
+        int out = s->split ? o->x - p->b.x > FX(SPLIT_BUBBLE) : (p->b.x < left || p->b.x > right);
+        p->outside = out ? p->outside + 1 : 0;
         if (p->outside < BUBBLE_DELAY || s->players[1 - i].bubble) return 0;
         p->bubble = 1;
         p->outside = 0;
@@ -372,6 +374,26 @@ static void fell_in(game_state *s, int idx)
     p->slide = p->pound = 0;
     /* pushed back from the water, away from it */
     player_hurt(s, idx, p->b.x + FX(1));
+}
+
+/*
+ * Network play: the rubber band. Further than SPLIT_PULL from the other player, running away
+ * from them gets slower, down to a stop at SPLIT_FAR. Towards them is always free, and a leap
+ * off a horse or a throw (coasting) is not held back.
+ */
+static void rubber_band(game_state *s, int i, fx old_x)
+{
+    body_t *b = &s->players[i].b;
+    const body_t *o = &s->players[1 - i].b;
+    fx d = b->x - o->x, away = b->x - old_x, room, allowed;
+    if (!s->split || b->coast || (d > 0) != (away > 0) || away == 0) return;
+    if (fx_abs(d) <= FX(SPLIT_PULL)) return;
+    /* the step may take it this far: its own speed, scaled down over the band */
+    room = FX(SPLIT_FAR) - fx_abs(d - away);
+    if (room < 0) room = 0;
+    allowed = (fx)((int64_t)fx_abs(away) * room / FX(SPLIT_FAR - SPLIT_PULL));
+    if (allowed >= fx_abs(away)) return;
+    b->x = old_x + (away > 0 ? allowed : -allowed); /* (its speed stays: it strains against the band) */
 }
 
 /* ------------------------------------------------------------------ together */
@@ -509,7 +531,9 @@ void players_step(game_state *s, const input_t in[NUM_PLAYERS])
         {
             fx top = -body_tuning(&p->b)->jump;
             int carrying = i == PLAYER_LASSE && s->players[PLAYER_MAJKEN].riding;
+            fx old_x = p->b.x;
             body_step(s, &p->b, move, (k & IN_JUMP) && !(p->slide > 0));
+            rubber_band(s, i, old_x);
             if (carrying && p->b.vy == top + GRAVITY) p->b.vy = fx_mul(top, CARRY_JUMP_MUL) + GRAVITY; /* just jumped */
             if (i == PLAYER_LASSE && p->b.ground && body_wading(s, &p->b))
                 p->b.vx = fx_clamp(p->b.vx, -LASSE_WADE_SPEED, LASSE_WADE_SPEED);

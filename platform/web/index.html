@@ -1081,6 +1081,14 @@ const NET_HERE = location.protocol === 'http:';
 const NET = { HELLO_WAIT: 0, START_WAIT: 1, RUNNING: 2, DESYNC: 3, MISMATCH: 4, GONE: 5, BROKEN: 6 };
 const NET_DELAY = 3; // steps: 60 ms for the keys to cross the network unnoticed
 let netPlay = null, netMsg = 'NET_WAIT';
+// network play: this machine's own picture, in fixed point, eased towards the core's target
+// every step like the shared camera (core/game.c, game_view_target); null when not in a level
+let netView = null;
+function netFollowView(snap) {
+  if (!inLevel(core._msnt_mode())) { netView = null; return; }
+  const t = core._msnt_view_target();
+  netView = snap || netView === null ? t : netView + (t - netView) * 0.08;
+}
 function netConnect() {
   netStop();
   const room = new URLSearchParams(location.search).get('room') || 'msnt';
@@ -1129,6 +1137,7 @@ function netPump() {
   netFlush();
 }
 function netStop() {
+  netView = null;
   if (!netPlay) return;
   const ws = netPlay.ws;
   if (netPlay.role) { core._msnt_net_bye(); netFlush(); }
@@ -1614,7 +1623,7 @@ function syncFromCore(s) {
   moss.slipT = s[SNAP.OFF_MOSS + 6] / SPS; moss.hideT = s[SNAP.OFF_MOSS + 12] / SPS; moss.sinkT = s[SNAP.OFF_MOSS + 13] / SPS;
   moss.gone = !!s[SNAP.OFF_MOSS + 8];
   freeze = s[SNAP.H.FREEZE] / SPS;
-  camX = fx(s[SNAP.H.CAMERA]);
+  camX = netView !== null ? netView / 65536 : fx(s[SNAP.H.CAMERA]);
   if (riding) syncRide(s);
   syncNack(s);
   syncHorse(s);
@@ -1825,9 +1834,11 @@ function frame(now) {
       }
       if (ticks === 5) accumulator = 0;
       for (let n = 0; n < 8 && netPlay && core._msnt_net_step(); n++) {
+        const was = inLevel(mode), before = prevTick;
         s = snapshot();
         if (inLevel(mode)) takeEvents(s);
         afterSteps(s);
+        netFollowView(!was || s[SNAP.H.TICK] < before); // a level (or a try) starts: at once
       }
       netPump();
     } else if (netPlay) {

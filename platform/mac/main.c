@@ -597,6 +597,7 @@ static void net_leave(void)
     link_stop_looking();
     N.active = N.role_known = N.begun = 0;
     G.menu.net_on = 0;
+    G.scene.view_on = 0;
     G.menu.net_peers = 0;
 }
 
@@ -668,6 +669,7 @@ static void net_pump(void)
         N.begun = 1;
         if (N.s.start.cont && progress_unpack(&p, N.s.start.progress) == 0) campaign_continue(&G.camp, &p, N.s.start.seed);
         else campaign_new(&G.camp, N.s.start.seed);
+        campaign_set_split(&G.camp, 1); /* a picture each */
         G.saves = G.camp.saves; /* nothing is saved over the network */
         G.menu.net_on = 1;
         close_menu();
@@ -940,6 +942,7 @@ int main(void)
                     }
                     scene_take_events(&G.scene, &G.camp.game);
                     play_sounds();
+                    scene_follow_view(&G.scene, &G.camp.game, N.s.me, !was_playing); /* a picture each */
                 }
                 steps++;
             }

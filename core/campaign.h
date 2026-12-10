@@ -47,6 +47,7 @@ typedef struct {
     int32_t level_loaded; /* index of the level in `level`, or -1 */
     int32_t saves; /* counts up whenever `progress` should be saved */
     uint32_t seed;
+    int32_t split; /* network play: game_state.split in every level */
     input_t prev[NUM_PLAYERS];
     progress_t progress;
     level_t level;
@@ -63,6 +64,8 @@ int campaign_continue(campaign_t *c, const progress_t *saved, uint32_t seed);
 void campaign_step(campaign_t *c, const input_t in[NUM_PLAYERS]);
 /* Plays the current level again from its start (R in the shells). */
 void campaign_restart_level(campaign_t *c);
+/* Network play, after campaign_new or campaign_continue: a picture each (game_state.split). */
+void campaign_set_split(campaign_t *c, int on);
 /* Shows the current level's page again; the level starts over when it is turned. */
 void campaign_reread_page(campaign_t *c);
 

@@ -61,6 +61,17 @@ En webbläsare kan inte ta emot anslutningar, bara ringa upp. Två webbläsare k
 
 Två Macar på samma nätverk behöver inget relä alls: de hittar varandra med AppleTalk (NBP) och pratar med ADSP, se ovan.
 
+## En bild var
+
+Över nätet har var och en en egen bild som följer den egna figuren. Bilden dras en bit, högst 120 px, mot den andra figuren, så att man ser åt vilket håll den andra är.
+
+Spelarna kan därför komma längre ifrån varandra än när de delar skärm. I stället för bubblan vid bildkanten finns ett mjukt gummiband (`core/actors.c`, `rubber_band`):
+- Upp till 700 px ifrån varandra springer man som vanligt.
+- Därifrån går det allt trögare att springa *bort* från den andra, och vid 1 200 px tar det stopp. Mot den andra är det alltid fritt.
+- Ett hopp från Bäckahästen eller ett axelkast hålls inte tillbaka. Den som då hamnar mer än 1 500 px *efter* den andra flyter fram till den andra i en bubbla efter två sekunder.
+
+Det här är spelregler, så båda datorerna måste räkna likadant. Värden sätter `campaign_set_split` vid starten, och flaggan följer med i varje bana. Bilden själv är bara något man ser och behöver inte vara lika på båda datorerna. I möten och på färdbanor delar man som förut en gemensam bild.
+
 ## Hur det fungerar
 
 - **Ramar:** varje meddelande är en byte för längden, en byte för typen och sedan innehållet, med tal i big-endian. Samma bytes kan gå över TCP, WebSocket eller AppleTalk.
@@ -80,6 +91,5 @@ Två Macar på samma nätverk behöver inget relä alls: de hittar varandra med 
 ## Inte byggt än
 
 - **Provspel på riktiga Macar** av AppleTalk och MacTCP.
-- **En egen kamera per spelare.** Nu följer båda skärmarna samma kamera.
 - **En sagoboksida** när förbindelsen bryts. Nu visas ett meddelande i menyn.
 - **Relä i molnet** med https, för spel mellan olika nätverk.

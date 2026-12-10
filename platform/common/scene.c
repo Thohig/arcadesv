@@ -927,7 +927,7 @@ void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay ove
     pose_flags f;
     sc->drawn_ms = sc->clock_ms;
     if (!palette_ready) build_palette();
-    cam_x = game_seen_left(s);
+    cam_x = sc->view_on ? game_seen_left_of(sc->view_x) : game_seen_left(s);
     shake_dx = shake_dy = 0;
     if (sc->shake_ms > 0) {
         uint32_t h = hash32((uint32_t)sc->clock_ms);
@@ -1108,4 +1108,12 @@ done:
     memset(sc->changed, 1, sizeof sc->changed);
     sc->page_shown = shown;
     sc->full = 1; /* the next level frame starts from scratch */
+}
+
+void scene_follow_view(scene_t *sc, const game_state *s, int me, int snap)
+{
+    fx target = game_view_target(s, me);
+    if (snap || !sc->view_on) sc->view_x = target;
+    else sc->view_x += fx_mul(target - sc->view_x, CAMERA_FOLLOW);
+    sc->view_on = s->split;
 }

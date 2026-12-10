@@ -184,7 +184,10 @@ API void msnt_net_begin(void)
     } else {
         campaign_new(&camp, net.start.seed);
     }
+    campaign_set_split(&camp, 1); /* a picture each */
 }
+/* Where this machine's own picture should be (core/game.c, game_view_target), in fixed point. */
+API int32_t msnt_view_target(void) { return game_view_target(&state, net.me); }
 /* This machine's keys for a step ahead; 0 if it is as far ahead as it may be. */
 API int msnt_net_local(int keys) { return net_local(&net, (input_t)keys); }
 /* One step, if both players' keys for it are here. */

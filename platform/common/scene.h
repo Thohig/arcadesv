@@ -60,12 +60,18 @@ typedef struct {
     int level; /* the level being played, for its name in the corner; -1: none */
     /* the great tit on Mosslurven's head (only for the picture) */
     int tit_set, tit_x, tit_y, tit_dir, tit_pip_ms, tit_away_ms;
+    /* network play: this machine's own picture (game_view_target), eased step by step */
+    int view_on;
+    fx view_x;
 } scene_t;
 
 typedef enum { OVERLAY_NONE = 0, OVERLAY_TITLE, OVERLAY_PAUSE } scene_overlay;
 
 void scene_init(scene_t *sc);
-void scene_init_level(scene_t *sc); /* forget the last level's texts and effects */
+void scene_init_level(scene_t *sc);
+/* Network play: after every step, follow player `me` with a picture of its own (snap: at once,
+   as when a level starts). Off when the game has no picture each (game_state.split). */
+void scene_follow_view(scene_t *sc, const game_state *s, int me, int snap); /* forget the last level's texts and effects */
 /* Call after every game_step to pick up its events. */
 void scene_take_events(scene_t *sc, const game_state *s);
 /* Advance presentation timers by real time. */

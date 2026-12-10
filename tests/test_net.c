@@ -3,6 +3,7 @@
 #include "test.h"
 #include "lockstep.h"
 #include "campaign.h"
+#include "tuning.h"
 
 static level_t L;
 static game_state A, B;
@@ -150,7 +151,73 @@ static void test_fingerprint(void)
     CHECK(net_fingerprint() != 0 && net_fingerprint() == net_fingerprint());
 }
 
+/* Network play: a picture each and a rubber band instead of the bubble at the picture's edge. */
+static void test_split_rubber_band(void)
+{
+    static game_state S;
+    int i;
+    double far = 0;
+    flat_level(&L);
+    game_init(&S, &L, 5);
+    S.split = 1;
+    S.players[0].b.x = FX(300);
+    S.players[1].b.x = FX(300);
+    /* Lasse runs off; Majken stays */
+    for (i = 0; i < 12 * STEPS_PER_SECOND; i++) {
+        step_n(&S, IN_RIGHT, 0, 1);
+        if (px(S.players[0].b.x - S.players[1].b.x) > far) far = px(S.players[0].b.x - S.players[1].b.x);
+    }
+    printf("       furthest apart: %.0f px\n", far);
+    CHECK(far > SPLIT_PULL + 200 && far <= SPLIT_FAR + 1);
+    CHECK(!S.players[0].bubble && !S.players[1].bubble); /* far outside the shared picture, no bubble */
+    /* the pull holds back only running away: back towards her it is as fast as ever */
+    {
+        fx x0 = S.players[0].b.x;
+        step_n(&S, IN_LEFT, 0, 2 * STEPS_PER_SECOND);
+        CHECK(px(x0 - S.players[0].b.x) > 250);
+    }
+    /* each sees their own figure, in the narrowest picture (the Mac's) */
+    S.players[0].b.x = FX(2400);
+    S.players[1].b.x = FX(1300);
+    for (i = 0; i < NUM_PLAYERS; i++) {
+        fx left = game_seen_left_of(game_view_target(&S, i));
+        CHECK(S.players[i].b.x > left + FX(30) && S.players[i].b.x < left + FX(VIEW_SEEN_W - 30));
+    }
+    /* thrown far beyond the band, the one behind floats up to the one ahead */
+    S.players[1].b.x = S.players[0].b.x - FX(SPLIT_BUBBLE + 100);
+    step_n(&S, 0, 0, BUBBLE_DELAY + 2);
+    CHECK(S.players[1].bubble && !S.players[0].bubble);
+
+    /* without network play the shared picture decides, as before */
+    game_init(&S, &L, 5);
+    S.players[0].b.x = FX(300);
+    S.players[1].b.x = FX(300);
+    step_n(&S, IN_RIGHT, 0, 8 * STEPS_PER_SECOND);
+    CHECK(S.players[1].bubble || px(S.players[0].b.x - S.players[1].b.x) < VIEW_SEEN_W);
+    CHECK(game_view_target(&S, 0) == S.camera_x);
+}
+
+/* The picture each stays with the chase from level to level. */
+static void test_split_campaign(void)
+{
+    static campaign_t C;
+    input_t none[2] = { 0, 0 }, jump[2] = { 0, IN_JUMP };
+    int i;
+    campaign_new(&C, 9);
+    campaign_set_split(&C, 1);
+    for (i = 0; i < 20 && C.mode != CAMP_PLAY; i++) {
+        int k;
+        for (k = 0; k < STEPS_PER_SECOND; k++) campaign_step(&C, none);
+        campaign_step(&C, jump);
+    }
+    CHECK(C.mode == CAMP_PLAY && C.game.split == 1);
+    campaign_restart_level(&C);
+    CHECK(C.game.split == 1);
+}
+
 const test_case NET_TESTS[] = {
+    { "network play: the rubber band and a picture each", test_split_rubber_band },
+    { "network play: a picture each from level to level", test_split_campaign },
     { "lockstep: two machines play the same game", test_lockstep_agrees },
     { "lockstep: a desync, another build, goodbye", test_lockstep_desync_and_versions },
     { "lockstep: the build's fingerprint", test_fingerprint },

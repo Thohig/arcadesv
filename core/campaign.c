@@ -66,6 +66,7 @@ static void start_level(campaign_t *c)
     }
     carry.night = p->night;
     carry.sounds = p->sounds;
+    carry.split = c->split;
     /* a different seed for every level and every try, the same on every machine */
     game_init_carry(&c->game, &c->level, c->seed ^ ((uint32_t)p->level * 0x9e3779b9u) ^ ((uint32_t)c->saves << 16),
                     &carry);
@@ -219,4 +220,10 @@ int progress_unpack(progress_t *p, const uint8_t in[PROGRESS_BYTES])
     p->level = v[0]; p->night = v[1]; p->sounds = v[2];
     p->region_level = v[3]; p->region_night = v[4]; p->region_sounds = v[5];
     return 0;
+}
+
+void campaign_set_split(campaign_t *c, int on)
+{
+    c->split = on ? 1 : 0;
+    c->game.split = c->split;
 }

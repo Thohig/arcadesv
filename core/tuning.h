@@ -309,4 +309,10 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define CAMERA_RIGHT_MARGIN 400 /* camera x stops at level length minus this */
 #define CAMERA_FOLLOW FX_FRAC(8, 100) /* prototype min(1, dt * 4) at 50 Hz */
 
+/* ---- network play: a picture each, and a soft rubber band between the players ---- */
+#define SPLIT_VIEW_PULL 120 /* one's picture is drawn at most this far towards the other one */
+#define SPLIT_PULL 700 /* further apart than this, running away from the other gets slower */
+#define SPLIT_FAR 1200 /* and here it stops */
+#define SPLIT_BUBBLE 1500 /* thrown or carried further (a horse, a shoulder throw): the bubble */
+
 #endif
