@@ -52,12 +52,14 @@
     <g id="world">
       <g id="ground"></g>
       <g id="platforms"></g>
+      <g id="lilies"></g>
       <g id="items"></g>
       <g id="enemies"></g>
       <g id="chars"></g>
       <g id="proj"></g>
       <g id="berries"></g>
       <g id="fx"></g>
+      <g id="waterfront"></g>
     </g>
     <g id="fg"></g>
     
@@ -268,7 +270,9 @@ function makeChar(type, x, ctrl) {
 }
 
 // ---------- level: the platforms come from the core (assets/levels/tjarnen_3_1.tmx) ----------
-const platforms = [];
+const platforms = [], waters = [], lilies = [];
+const WATER_BELOW = 4; // core/tuning.h: the surface lies this far below the ground
+const inWater = (x, pad = 0) => waters.some(w => x > w.x0 - pad && x < w.x1 + pad);
 function rnd(a, b) { return a + Math.random() * (b - a); }
 function cartoonPine(x, base, h, pal, inkW) {
   const tiers = Math.max(4, Math.round(h / 34)), w = h * 0.34;
@@ -341,6 +345,12 @@ function mountains(y, col, op, seed) {
   while (x < 2400) { const w = rnd(120, 260); d += ` L${(x + w / 2).toFixed(0)} ${(y - rnd(60, 150)).toFixed(0)} L${(x + w).toFixed(0)} ${y}`; x += w * 0.8; }
   return `<path d="${d} V460 H-200 Z" fill="${col}" opacity="${op}" stroke="${INK}" stroke-width="0.8" stroke-opacity="0.35"/>`;
 }
+// the ink line along the ground, broken where the water is
+function groundLine() {
+  let d = '', x = -400;
+  for (const w of [...waters].sort((a, b) => a.x0 - b.x0)) { d += `M${x} ${GROUND} H${w.x0 - 6} `; x = w.x1 + 6; }
+  return d + `M${x} ${GROUND} H${LEVEL + 800}`;
+}
 function buildLevel() {
   const farPal = { dark: '#7f9088', light: '#a6b4aa', trunk: '#6a5a4a' };
   const midPal = { dark: '#4f6e55', light: '#7f9e72', trunk: '#6a4a2e' };
@@ -358,23 +368,61 @@ function buildLevel() {
   $('near').innerHTML = '';
   let g = `<rect x="-400" y="${GROUND}" width="${LEVEL + 1200}" height="120" fill="#6f9a62"/>
     <rect x="-400" y="${GROUND + 18}" width="${LEVEL + 1200}" height="120" fill="#5a8452" opacity="0.6"/>
-    <path d="M-400 ${GROUND} H${LEVEL + 800}" stroke="${INK}" stroke-width="1.6"/>`;
+    <path d="${groundLine()}" stroke="${INK}" stroke-width="1.6"/>`;
   for (let x = -400; x < LEVEL + 800; x += 14) {
-    const h = rnd(4, 11);
+    const h = rnd(4, 11), wet = inWater(x, 6), at = g.length; // the same random numbers, wet or dry
     g += `<path d="M${x} ${GROUND + 2} l${rnd(-2, 2).toFixed(1)} ${(-h).toFixed(1)} M${x + 4} ${GROUND + 2} l${rnd(-3, 3).toFixed(1)} ${(-h * 0.7).toFixed(1)}" stroke="${INK}" stroke-width="1" opacity="0.65"/>`;
     if (Math.random() < 0.06) g += `<circle cx="${x}" cy="${GROUND - h - 2}" r="2.6" fill="${['#e88aa8', '#f2c46a', '#9cc4e8', '#fff', '#c8a0e0'][Math.floor(Math.random() * 5)]}" stroke="${INK}" stroke-width="0.5"/>`;
+    if (wet) g = g.slice(0, at);
   }
   for (let x = 0; x < LEVEL + 600; x += rnd(120, 220)) {
-    const r = Math.random();
+    const r = Math.random(), wet = inWater(x, 70), at = g.length;
     if (r < 0.25) g += rock(x, GROUND + 1, rnd(30, 60));
     else if (r < 0.42) g += stump(x, GROUND + 1);
     else if (r < 0.65) g += fern(x, GROUND + 1, rnd(22, 34));
     else if (r < 0.82) g += bush(x, GROUND + 1);
     else g += shroom(x, GROUND + 1) + shroom(x + 12, GROUND + 1);
+    if (wet) g = g.slice(0, at);
   }
-  for (let x = 30; x < LEVEL + 600; x += rnd(60, 110)) g += `<ellipse cx="${x}" cy="${GROUND + rnd(26, 70)}" rx="${rnd(14, 30)}" ry="${rnd(3, 6)}" fill="#6a7f45" opacity="0.7"/>`;
+  for (let x = 30; x < LEVEL + 600; x += rnd(60, 110)) {
+    const e = `<ellipse cx="${x}" cy="${GROUND + rnd(26, 70)}" rx="${rnd(14, 30)}" ry="${rnd(3, 6)}" fill="#6a7f45" opacity="0.7"/>`;
+    if (!inWater(x, 30)) g += e;
+  }
   g += `<g transform="translate(${LEVEL - 60},${GROUND})"><path d="M0 0 Q30 -120 160 -130 Q290 -120 320 0 Z" fill="#7a8f50" stroke="${INK}" stroke-width="2"/><path d="M60 -60 q6 -6 12 0 M110 -100 q6 -6 12 0 M220 -96 q6 -6 12 0 M260 -50 q6 -6 12 0" stroke="${INK}" stroke-width="1" fill="none"/><path d="M130 0 Q130 -50 160 -54 Q190 -50 190 0 Z" fill="#4a3220" stroke="${INK}" stroke-width="1.8"/>${shroom(110, -118)}${fern(40, 0, 30)}${fern(290, 0, 28)}</g>`;
+  // the tarn: dark water where the ground was, reeds on the banks
+  let front = '', ws = 7;
+  const wr = (a, b) => { ws = (ws * 1103515245 + 12345) >>> 0; return a + ((ws >>> 8) & 0xffff) / 0x10000 * (b - a); };
+  for (const w of waters) {
+    const top = GROUND + WATER_BELOW, wd = w.x1 - w.x0;
+    g += `<path d="M${w.x0 - 6} ${GROUND} q6 0 8 ${WATER_BELOW + 3} V${GROUND + 120} H${w.x0 - 6} Z M${w.x1 + 6} ${GROUND} q-6 0 -8 ${WATER_BELOW + 3} V${GROUND + 120} H${w.x1 + 6} Z" fill="#6a5a3e" stroke="${INK}" stroke-width="1.6"/>
+      <rect x="${w.x0}" y="${top}" width="${wd}" height="120" fill="#33586a"/>
+      <rect x="${w.x0}" y="${top + 26}" width="${wd}" height="100" fill="#264656" opacity="0.8"/>`;
+    for (let x = w.x0 + 14; x < w.x1 - 10; x += wr(28, 50))
+      g += `<path d="M${x} ${top + wr(10, 60)} h${wr(10, 24)}" stroke="#a8c8d0" stroke-width="1.2" opacity="0.45" stroke-linecap="round"/>`;
+    for (const [bx, dir] of [[w.x0 - 4, -1], [w.x1 + 4, 1]])
+      for (let k = 0; k < 4; k++) {
+        const rx = bx + dir * k * 6, h = wr(26, 46);
+        g += `<path d="M${rx} ${GROUND + 2} q${dir * 3} ${-h / 2} ${dir * wr(1, 6)} ${-h}" stroke="#4f6a3a" stroke-width="2" fill="none"/>`;
+        if (k % 2 === 0) g += `<rect x="${rx + dir * wr(1, 4) - 2}" y="${GROUND - h + 2}" width="4" height="12" rx="2" fill="#6a4a2e" stroke="${INK}" stroke-width="0.8"/>`;
+      }
+    // in front of the figures: the water a fallen figure sinks into
+    front += `<rect x="${w.x0}" y="${top + 6}" width="${wd}" height="120" fill="#33586a" opacity="0.85"/>
+      <path d="M${w.x0} ${top + 6} H${w.x1}" stroke="#a8c8d0" stroke-width="1.4" opacity="0.7"/>`;
+  }
   $('ground').innerHTML = g;
+  $('waterfront').innerHTML = front;
+  // the lily pads, moved each frame by the core
+  let lp = '';
+  lilies.forEach((l, i) => {
+    const cx = l.x + l.w / 2, rx = l.w / 2 + 4, top = GROUND + WATER_BELOW;
+    lp += `<g id="lily${i}"><g class="pad">
+      <ellipse cx="${cx}" cy="${top + 3}" rx="${rx}" ry="7" fill="#5f8f4a" stroke="${INK}" stroke-width="1.6"/>
+      <path d="M${cx} ${top + 3} l${rx * 0.55} -5 l2 6 Z" fill="#33586a" stroke="${INK}" stroke-width="1" stroke-linejoin="round"/>
+      <path d="M${cx - rx * 0.6} ${top + 2} q${rx * 0.3} -3 ${rx * 0.55} 1 M${cx - rx * 0.4} ${top + 6} q${rx * 0.3} 2 ${rx * 0.5} -1" stroke="#3f6a35" stroke-width="1" fill="none"/>
+      ${i % 2 === 0 ? `<g transform="translate(${cx - rx * 0.45},${top - 1})"><path d="M0 0 l-4 -7 l4 3 l0 -8 l4 8 l4 -3 l-4 7 Z" fill="#f6eef2" stroke="${INK}" stroke-width="0.9" stroke-linejoin="round"/><circle cy="-2" r="1.6" fill="#f2c46a"/></g>` : ''}
+    </g></g>`;
+  });
+  $('lilies').innerHTML = lp;
   let p = '';
   for (const pl of platforms) {
     const x = pl.x, y = pl.y, w = pl.w;
@@ -750,7 +798,7 @@ function buildGui() {
 
 const FX1 = 65536, SPS = 50, STEP_MS = 1000 / SPS;
 const IN = { LEFT: 1, RIGHT: 2, JUMP: 4, DOWN: 8, ATTACK: 16 };
-const EV = { TEXT: 0, SOUND: 1, SHAKE: 2, SHOCKWAVE: 3, WATCH: 4, DAWN: 5, CLEAR: 6 };
+const EV = { TEXT: 0, SOUND: 1, SHAKE: 2, SHOCKWAVE: 3, WATCH: 4, DAWN: 5, CLEAR: 6, LOST: 7, SPLASH: 8 };
 const MODE = { PAGE: 0, PLAY: 1, DAWN: 2, OVER: 3, LOST: 4 };
 const inLevel = m => m === MODE.PLAY || m === MODE.DAWN || m === MODE.LOST;
 const PROJ = { KEY: 0, CONE: 1, SEED: 2 };
@@ -768,11 +816,12 @@ const CREATURE_TYPES = ['vittra', 'groda', 'kraka'];
 
 // Must match platform/web/web_api.c; checked against msnt_layout() at start.
 const SNAP = {
-  VERSION: 2,
+  VERSION: 3,
   H: { TICK: 0, CAMERA: 1, NIGHT: 2, FREEZE: 3, FLOWERS: 4, SOUNDS: 5, DAWN: 6, EVENTS: 7, LENGTH: 8, GROUND: 9,
-       PLATFORMS: 10, NIGHT_LABEL: 11, HUD_MESSAGE: 12, NIGHT_PERCENT: 13, HASH: 14 },
-  HEADER: 16, PLAYER: 18, MOSS: 12, CREATURE: 10, PROJ: 10, SOUND: 6, PICKUP: 6, EVENT: 6, PLATFORM: 4,
-  MAX_CREATURES: 64, MAX_PROJ: 32, MAX_SOUNDS: 32, MAX_PICKUPS: 64, MAX_EVENTS: 48, MAX_PLATFORMS: 64
+       PLATFORMS: 10, NIGHT_LABEL: 11, HUD_MESSAGE: 12, NIGHT_PERCENT: 13, HASH: 14, WATERS: 15, LILIES: 16 },
+  HEADER: 18, PLAYER: 18, MOSS: 12, CREATURE: 10, PROJ: 10, SOUND: 6, PICKUP: 6, EVENT: 6, PLATFORM: 4, WATER: 2, LILY: 4,
+  MAX_CREATURES: 64, MAX_PROJ: 32, MAX_SOUNDS: 32, MAX_PICKUPS: 64, MAX_EVENTS: 48, MAX_PLATFORMS: 64, MAX_WATERS: 4,
+  MAX_LILIES: 32
 };
 SNAP.OFF_PLAYERS = SNAP.HEADER;
 SNAP.OFF_MOSS = SNAP.OFF_PLAYERS + 2 * SNAP.PLAYER;
@@ -782,7 +831,9 @@ SNAP.OFF_SOUNDS = SNAP.OFF_PROJ + SNAP.MAX_PROJ * SNAP.PROJ;
 SNAP.OFF_PICKUPS = SNAP.OFF_SOUNDS + SNAP.MAX_SOUNDS * SNAP.SOUND;
 SNAP.OFF_EVENTS = SNAP.OFF_PICKUPS + SNAP.MAX_PICKUPS * SNAP.PICKUP;
 SNAP.OFF_PLATFORMS = SNAP.OFF_EVENTS + SNAP.MAX_EVENTS * SNAP.EVENT;
-SNAP.SIZE = SNAP.OFF_PLATFORMS + SNAP.MAX_PLATFORMS * SNAP.PLATFORM;
+SNAP.OFF_WATERS = SNAP.OFF_PLATFORMS + SNAP.MAX_PLATFORMS * SNAP.PLATFORM;
+SNAP.OFF_LILIES = SNAP.OFF_WATERS + SNAP.MAX_WATERS * SNAP.WATER;
+SNAP.SIZE = SNAP.OFF_LILIES + SNAP.MAX_LILIES * SNAP.LILY;
 
 let core = null; // the WebAssembly module
 function snapshot() {
@@ -797,7 +848,7 @@ function checkLayout() {
   const p = core._msnt_layout() >> 2, L = core.HEAP32;
   const want = [SNAP.VERSION, SNAP.SIZE, SNAP.OFF_PLAYERS, SNAP.PLAYER, SNAP.OFF_MOSS, SNAP.MOSS, SNAP.OFF_CREATURES,
     SNAP.CREATURE, SNAP.OFF_PROJ, SNAP.PROJ, SNAP.OFF_SOUNDS, SNAP.SOUND, SNAP.OFF_PICKUPS, SNAP.PICKUP,
-    SNAP.OFF_EVENTS, SNAP.OFF_PLATFORMS];
+    SNAP.OFF_EVENTS, SNAP.OFF_PLATFORMS, SNAP.OFF_WATERS, SNAP.OFF_LILIES];
   want.forEach((v, i) => { if (L[p + i] !== v) throw new Error('snapshot layout mismatch at ' + i); });
 }
 
@@ -869,6 +920,16 @@ function loadLevelGeometry(s) {
   for (let i = 0; i < s[SNAP.H.PLATFORMS]; i++) {
     const o = SNAP.OFF_PLATFORMS + i * SNAP.PLATFORM;
     platforms.push({ x: s[o], y: s[o + 1], w: s[o + 2] });
+  }
+  waters.length = 0;
+  for (let i = 0; i < s[SNAP.H.WATERS]; i++) {
+    const o = SNAP.OFF_WATERS + i * SNAP.WATER;
+    waters.push({ x0: s[o], x1: s[o + 1] });
+  }
+  lilies.length = 0;
+  for (let i = 0; i < s[SNAP.H.LILIES]; i++) {
+    const o = SNAP.OFF_LILIES + i * SNAP.LILY;
+    lilies.push({ x: s[o], w: s[o + 1] });
   }
   buildLevel();
 }
@@ -1054,6 +1115,7 @@ function takeEvents(s) {
     else if (type === EV.SHAKE) shake = arg;
     else if (type === EV.SHOCKWAVE) shockwaveFx(x, y);
     else if (type === EV.WATCH) clockFx(x, y);
+    else if (type === EV.SPLASH) splashFx(x, y);
     else if (type === EV.DAWN) dawnT = 3;
     else if (type === EV.SOUND) playSfx(id, x);
   }
@@ -1071,7 +1133,33 @@ function syncBody(c, s, o, extra) {
   c.prevGround = ground; c.prevVy = vy; c.prevPound = !!extra;
 }
 
+function syncLilies(s) {
+  for (let i = 0; i < s[SNAP.H.LILIES]; i++) {
+    const o = SNAP.OFF_LILIES + i * SNAP.LILY, el = document.getElementById('lily' + i);
+    if (!el) continue;
+    const depth = s[o + 2], tremble = s[o + 3], l = lilies[i];
+    // trembling just before it goes under: a quick shiver on the beat before
+    const a = tremble ? Math.sin(s[SNAP.H.TICK] * 2.1) * 3 : 0;
+    el.setAttribute('transform', `translate(0,${depth}) rotate(${a.toFixed(2)} ${l.x + l.w / 2} ${GROUND + WATER_BELOW})`);
+    el.setAttribute('opacity', depth > 12 ? 0.45 : 1);
+  }
+}
+function splashFx(x, y) {
+  const g = document.createElementNS(NS, 'g');
+  let d = '';
+  for (let k = 0; k < 7; k++) {
+    const a = -Math.PI * (0.15 + 0.7 * k / 6), r = rnd(14, 26);
+    d += `<circle cx="${(Math.cos(a) * r).toFixed(1)}" cy="${(Math.sin(a) * r).toFixed(1)}" r="${rnd(2, 4).toFixed(1)}" fill="#cfe6ee" stroke="${INK}" stroke-width="0.8"/>`;
+  }
+  g.innerHTML = `<ellipse rx="18" ry="4" fill="none" stroke="#cfe6ee" stroke-width="2"/>${d}`;
+  g.setAttribute('transform', `translate(${x},${y})`); $('fx').appendChild(g);
+  let t = 0; const iv = setInterval(() => {
+    t += 0.05; g.setAttribute('transform', `translate(${x},${y}) scale(${1 + t * 2.5})`); g.setAttribute('opacity', 1 - t * 2.2);
+    if (t > 0.45) { clearInterval(iv); g.remove(); }
+  }, 50);
+}
 function syncFromCore(s) {
+  syncLilies(s);
   // players and Mosslurven
   [lasse, majken].forEach((c, i) => {
     const o = SNAP.OFF_PLAYERS + i * SNAP.PLAYER;
@@ -1281,7 +1369,7 @@ createMsnt().then(m => {
   // For tools/capture_art.py: the art builders, so the Mac and desktop versions can be drawn
   // from exactly the same pictures.
   window.MSNT_ART = { CHARS, makeChar, pose, chars, ENEMY_SVG, PROJ_SVG, BERRY_SVG, soundItemSvg, flowerArt, FLOWERS,
-    BG_INFO, setBg, clockFx, buildLevel, platforms, level: () => LEVEL, freeze: () => { demo = 'capture'; } };
+    BG_INFO, setBg, clockFx, buildLevel, platforms, waters, lilies, level: () => LEVEL, freeze: () => { demo = 'capture'; } };
   setMuted(muted);
   requestAnimationFrame(frame);
   // "Click to play" once the moonlit background is in, so the first picture is complete

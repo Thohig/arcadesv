@@ -1,7 +1,7 @@
 /*
  * Writes the music to a WAV file to listen to: one round of the song where the found sounds
  * come in one by one (the music box, then the bell, the whistle and the cowbell, eight bars
- * each), then a round with everything.
+ * each), then a round with everything, and one more with Näcken's fiddle as by the tarn.
  *
  *   ./build/msnt_music_wav musik.wav
  */
@@ -42,6 +42,9 @@ int main(int argc, char **argv)
     }
     music_render(&m, buf + n, len - n);
     n = len;
+    music_render(&m, buf + n, len);
+    n += len;
+    music_set_fiddle(&m, 1, 0);
     music_render(&m, buf + n, len);
     n += len;
     f = fopen(argv[1], "wb");

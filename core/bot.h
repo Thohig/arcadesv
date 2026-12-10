@@ -48,6 +48,8 @@ typedef struct {
     int32_t waiting; /* a follower that has caught up and stands still */
     int32_t jump_hold; /* steps left holding jump */
     int32_t target, target_t; /* the pickup it is going for, and for how long */
+    fx aim_x; /* where a hop over water should come down, or 0 */
+    int32_t hop; /* 1 while a hop over water it decided on waits for its reaction time */
     uint32_t skip[(MAX_PICKUPS + 31) / 32]; /* pickups it gave up on */
 } bot_t;
 

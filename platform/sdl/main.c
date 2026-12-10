@@ -371,7 +371,8 @@ static void handle_events(void)
 }
 
 /* For checking the picture without a person at the keyboard: MSNT_SHOT=file.bmp plays
-   MSNT_SHOT_STEPS steps with both players running right, then saves the frame and quits. */
+   MSNT_SHOT_STEPS steps with both players running right (from MSNT_SHOT_X, if set), then saves
+   the frame and quits. */
 static int shot_frames(void)
 {
     const char *n = getenv("MSNT_SHOT_STEPS");
@@ -407,6 +408,10 @@ static void scripted_frames(void)
         return;
     }
     game_init(g, &G.level, G.seed);
+    if (getenv("MSNT_SHOT_X")) { /* start further on, MSNT_SHOT_X px into the level */
+        int k;
+        for (k = 0; k < NUM_PLAYERS; k++) g->players[k].b.x = FX(atoi(getenv("MSNT_SHOT_X")) + k * 30);
+    }
     for (i = 0; i < n; i++) {
         input_t in[NUM_PLAYERS];
         in[0] = IN_RIGHT | ((i % 60) == 30 ? IN_JUMP : 0) | ((i % 90) == 10 ? IN_ATTACK : 0);

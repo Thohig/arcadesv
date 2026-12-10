@@ -23,6 +23,20 @@
    level the music's row is the level's tick / MUSIC_STEPS_PER_ROW (platform/common/music.c). */
 #define MUSIC_STEPS_PER_ROW 15
 #define MUSIC_ROWS_PER_BAR 6
+#define MUSIC_ROWS_PER_BEAT 2
+
+/* ---- water and lily pads (Tjärnen) ----
+   Each pad goes under once a bar, on its own beat, when Näcken's fiddle strokes it: it sinks
+   quickly, stays under a moment and comes up again. Half a beat before, it trembles. */
+#define WATER_BELOW 4 /* the surface lies this far below ground_y */
+#define WATER_SINK 14 /* a figure this far under the surface has fallen in */
+#define WATER_BANK 40 /* back on the bank this far before the water */
+#define LILY_DEPTH 22 /* how deep a pad goes */
+#define LILY_SOLID_DEPTH 3 /* deeper than this it no longer carries */
+#define LILY_SINK_STEPS 6
+#define LILY_UNDER_STEPS 8
+#define LILY_RISE_STEPS 6
+#define LILY_WARN_STEPS 15
 
 /* ---- world ---- */
 #define VIEW_W 900 /* prototype view width in world units: the camera centres this */

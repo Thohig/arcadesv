@@ -4,7 +4,8 @@
  *
  * The song is the family's midsummer tune from the music box. The music box itself (melody
  * and its low tines) always plays; every stolen sound the players have found turns on one
- * more channel, faded in: the bell, the whistle and the cowbell.
+ * more channel, faded in: the bell, the whistle and the cowbell. By the tarn Näcken plays
+ * along on his fiddle, a stroke on every beat, and the lily pads go under on the beats.
  *
  * Timing belongs to the core: a row is MUSIC_STEPS_PER_ROW game steps (core/tuning.h). In a
  * level the shells call music_follow every frame with the core's step, so what is heard
@@ -22,7 +23,7 @@
 #include "campaign.h"
 
 #define MUSIC_RATE SFX_RATE
-#define MUSIC_CHANNELS 5
+#define MUSIC_CHANNELS 6
 
 typedef struct {
     int32_t sample; /* instrument, or -1 when silent */
@@ -46,6 +47,8 @@ typedef struct {
 void music_init(music_t *m);
 /* Turns on the channels for this many found sounds (faded in, or at once with `now`). */
 void music_set_found(music_t *m, int32_t sounds_found, int now);
+/* Näcken's fiddle, which plays in the tarn's levels: a stroke on every beat. */
+void music_set_fiddle(music_t *m, int on, int now);
 void music_render(music_t *m, uint8_t *out, int32_t n);
 /* Jumps to a position in samples, with every note still sounding there. */
 void music_seek(music_t *m, int32_t pos);

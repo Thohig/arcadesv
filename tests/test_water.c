@@ -1,0 +1,123 @@
+#include <string.h>
+#include "test.h"
+#include "bot.h"
+
+static level_t L;
+static game_state S;
+
+/* a flat level with water from 400 to 700 and three pads on beats 0, 2 and 1, as in Tjärnen */
+static void lake(void)
+{
+    int i;
+    flat_level(&L);
+    L.water_count = 1;
+    L.waters[0].x0 = 400;
+    L.waters[0].x1 = 700;
+    L.lily_count = 3;
+    for (i = 0; i < 3; i++) {
+        L.lilies[i].x = 430 + i * 90;
+        L.lilies[i].w = 60;
+        L.lilies[i].beat = (2 * i) % 3; /* each dips two beats after the one before */
+    }
+    game_init(&S, &L, 1);
+    S.moss.b.x = FX(3900); /* out of the way */
+}
+
+static fx surface(void) { return FX(L.ground_y + WATER_BELOW); }
+
+/* The pads go under once a bar, each on its own beat, and tremble just before. */
+static void test_lily_cycle(void)
+{
+    const int beat = MUSIC_STEPS_PER_ROW * MUSIC_ROWS_PER_BEAT, bar = MUSIC_STEPS_PER_ROW * MUSIC_ROWS_PER_BAR;
+    int t, under = 0;
+    CHECK(lily_depth(0, 0) == 0 && lily_depth(LILY_SINK_STEPS, 0) == LILY_DEPTH);
+    CHECK(lily_depth(beat + LILY_SINK_STEPS, 1) == LILY_DEPTH && lily_depth(LILY_SINK_STEPS, 1) == 0);
+    CHECK(lily_trembles(bar - 1, 0) && !lily_trembles(beat, 0) && lily_trembles(beat - 1, 1));
+    for (t = 0; t < bar; t++)
+        if (lily_depth(t, 2) > LILY_SOLID_DEPTH) under++;
+    CHECK(under > 15 && under < 30); /* about half a second in every 1.8 */
+    CHECK(lily_depth(5 * bar + 2 * beat + 3, 2) == lily_depth(2 * beat + 3, 2));
+}
+
+/* Walking off the bank: into the water, back on the bank, a horse poorer. */
+static void test_fall_in(void)
+{
+    int i, splashed = 0;
+    lake();
+    S.players[0].b.x = FX(380);
+    for (i = 0; i < 100 && !splashed; i++) {
+        int k;
+        step_n(&S, IN_RIGHT, 0, 1);
+        for (k = 0; k < S.event_count; k++)
+            if (S.events[k].type == EV_SPLASH) splashed = 1;
+    }
+    CHECK(splashed);
+    CHECK(S.players[0].horses == MAX_HORSES - 1);
+    CHECK(S.players[0].b.x < FX(L.waters[0].x0));
+}
+
+/* Standing on a pad: carried down a little, then it goes under and so does the figure. */
+static void test_stand_on_pad(void)
+{
+    const int beat = MUSIC_STEPS_PER_ROW * MUSIC_ROWS_PER_BEAT;
+    int i, carried = 0;
+    lake();
+    /* on the third pad (beat 1) at the start of the bar: it is up for a whole beat */
+    S.players[0].b.x = FX(L.lilies[2].x + 30);
+    S.players[0].b.y = surface();
+    S.players[0].b.ground = 1;
+    step_n(&S, 0, 0, beat - 1);
+    CHECK(S.players[0].b.y == surface() && S.players[0].b.ground);
+    for (i = 0; i < 30 && S.players[0].horses == MAX_HORSES; i++) {
+        step_n(&S, 0, 0, 1);
+        if (S.players[0].b.y > surface() && S.players[0].b.ground) carried = 1;
+    }
+    CHECK(carried);
+    CHECK(S.players[0].horses == MAX_HORSES - 1);
+}
+
+/* Hopping from pad to pad, landing when the next one has come up, gets across: the computer
+   player does it, quick and slow, as Lasse and as Majken. */
+static void test_cross_on_pads(void)
+{
+    static const bot_persona *const WHO[] = { &BOT_EXPERIENCED, &BOT_BEGINNER, &BOT_CHILD };
+    int k, idx, t;
+    for (k = 0; k < 3; k++)
+        for (idx = 0; idx < NUM_PLAYERS; idx++) {
+            bot_t bot;
+            lake();
+            bot_init(&bot, WHO[k], idx, 5);
+            S.players[idx].b.x = FX(300);
+            S.players[1 - idx].b.x = FX(200);
+            for (t = 0; t < 20 * STEPS_PER_SECOND && S.players[idx].b.x < FX(800); t++) {
+                input_t in[NUM_PLAYERS] = { 0, 0 };
+                in[idx] = bot_input(&bot, &S);
+                game_step(&S, in);
+            }
+            if (S.players[idx].horses < MAX_HORSES - 1 || S.players[idx].b.x < FX(800))
+                printf("  %s as %s: x %.0f, %d horses\n", WHO[k]->name, idx ? "Majken" : "Lasse", px(S.players[idx].b.x),
+                       (int)S.players[idx].horses);
+            CHECK(S.players[idx].b.x >= FX(800));
+            /* the quick one stays dry; the slow ones may get a foot wet once */
+            CHECK(S.players[idx].horses >= MAX_HORSES - (WHO[k] == &BOT_EXPERIENCED ? 0 : 1));
+        }
+}
+
+/* Mosslurven wades: the water does not stop him. */
+static void test_moss_wades(void)
+{
+    lake();
+    S.moss.b.x = FX(500);
+    S.moss.b.y = FX(L.ground_y);
+    step_n(&S, 0, 0, 20);
+    CHECK(S.moss.b.y == FX(L.ground_y));
+}
+
+const test_case WATER_TESTS[] = {
+    { "lily pads go under on their beat", test_lily_cycle },
+    { "falling in the water costs a horse and puts one on the bank", test_fall_in },
+    { "a pad carries until it goes under", test_stand_on_pad },
+    { "hopping on the pads in time gets across", test_cross_on_pads },
+    { "Mosslurven wades through the water", test_moss_wades },
+    { 0, 0 }
+};

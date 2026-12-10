@@ -48,24 +48,26 @@ Den giriga datorspelaren plockar nu alla sju blommor i varje körning. Innan kom
 
 | | van | girig | nybörjare | barn |
 | --- | --- | --- | --- | --- |
-| Klarad | 100 % | 100 % | 100 % | 66 % |
-| Game over | 0 % | 0 % | 0 % | 35 % |
-| Tid till nära-fångsten | 23 s | 24 s | 27 s | 40 s |
-| Förlorade dalahästar | 0,4 | 0,4 | 1,1 | 13,8 |
-| "Nästan!" | 4,1 | 3,5 | 2,2 | 0,1 |
-| Sorters blommor (av 7) | 5,8 | 7,0 | 6,1 | 4,6 |
-| Hel bukett | 18 % | 100 % | 30 % | 1 % |
+| Klarad | 100 % | 100 % | 100 % | 73 % |
+| Game over | 0 % | 0 % | 0 % | 28 % |
+| Tid till nära-fångsten | 26 s | 27 s | 30 s | 44 s |
+| Förlorade dalahästar | 0,3 | 0,4 | 0,8 | 14,3 |
+| "Nästan!" | 3,0 | 1,5 | 1,5 | 0,0 |
+| Sorters blommor (av 7) | 5,9 | 7,0 | 6,1 | 4,8 |
+| Hel bukett | 20 % | 100 % | 27 % | 1 % |
 
 Med datorn som Majken (200 frön):
 
 | | nybörjare + medspelare | barn + medspelare |
 | --- | --- | --- |
 | Klarad | 100 % | 100 % |
-| Förlorade dalahästar | 0,06 | 6,9 |
-| Sorters blommor (av 7) | 6,1 | 5,4 |
+| Förlorade dalahästar | 0,12 | 6,4 |
+| Sorters blommor (av 7) | 6,2 | 5,3 |
+
+*Ändrat 2026-12-10, näckrosbladen:* stocken vid 2000 är ersatt av en sjö med fyra näckrosblad som går under i takt med musiken. Datorspelaren förutser bladen som en spelare som hör takten: den väntar vid kanten och hoppar så att den landar när nästa blad har kommit upp. Det tar 3 sekunder längre till nära-fångsten. De vana spelarna förlorar ungefär lika många hästar som förut, nybörjaren färre, eftersom stocken med sina vittror är borta. Nybörjaren ramlar i ibland, eftersom den reagerar långsamt. Bladen gick först under ett slag efter varandra, men då hann ingen över: ett hopp tar 0,7 s och ett slag 0,6 s. Nu går de under två slag efter varandra.
 
 *Ändrat 2026-12-10:* medspelaren gick förut 90 px före och tog de flesta väsen, så barnet förlorade bara 0,8 hästar. Nu håller den sig bakom och lämnar väsen åt personen. Barnet förlorar då 6,9 hästar, ungefär hälften av vad två barn tappar tillsammans, men det blir aldrig game over: när barnet hämtar andan spelar medspelaren vidare. Med en nybörjare förlorades nästan inga hästar alls. Det kan bero på att Lasse inte längre behöver vänta på en medspelare som står still när väsen närmar sig.
 
 **Frågor till designen:**
 - **Lasse kommer knappt över ett väsen.** Ett väsen träffar den som är mindre än cirka 52 px ovanför dess fötter, och Lasse hoppar 55 px. Den som bara hoppar och aldrig anfaller (typen "barn") förlorar många hästar på marken. När stockarna sänktes blev det svårare för den typen: game over gick från 17 % till 35 %, eftersom den nu också hoppar in i vittrorna på stockarna.
-- **Banan är kort för en natt.** De vana spelarna når nära-fångsten på 23 sekunder och använder 4 % av natten. Det är rimligt för en första bana, men natten blir ett hot först när banorna är många fler, eller längre.
+- **Banan är kort för en natt.** De vana spelarna når nära-fångsten på 26 sekunder och använder 4 % av natten. Det är rimligt för en första bana, men natten blir ett hot först när banorna är många fler, eller längre.

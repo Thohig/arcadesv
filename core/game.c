@@ -33,6 +33,13 @@ void game_init_carry(game_state *s, const level_t *lv, uint32_t seed, const carr
     }
     s->platform_count = lv->platform_count > MAX_PLATFORMS ? MAX_PLATFORMS : lv->platform_count;
     for (i = 0; i < s->platform_count; i++) s->platforms[i] = lv->platforms[i];
+    s->water_count = lv->water_count > MAX_WATERS ? MAX_WATERS : lv->water_count;
+    for (i = 0; i < s->water_count; i++) s->waters[i] = lv->waters[i];
+    s->lily_count = lv->lily_count > MAX_LILIES ? MAX_LILIES : lv->lily_count;
+    for (i = 0; i < s->lily_count; i++) {
+        s->lilies[i] = lv->lilies[i];
+        s->lilies[i].depth = lily_depth(0, s->lilies[i].beat);
+    }
 
     for (i = 0; i < NUM_PLAYERS; i++) {
         player_t *p = &s->players[i];
@@ -88,6 +95,7 @@ void game_step(game_state *s, const input_t in[NUM_PLAYERS])
     s->event_count = 0;
     s->tick++;
 
+    lilies_step(s);
     players_step(s, in);
     if (s->freeze <= 0) {
         moss_step(s);

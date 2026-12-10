@@ -115,7 +115,9 @@ Det här är designdokumentets milstolpe 3: en hel region som visar hur hela spe
 
 **Klart när:** fem personer har spelat hela Tjärnen och tycker att jakten och attackerna är roliga.
 
-**Läget 2026-12-10:** musiksystemet är byggt, se [MUSIK.md](MUSIK.md). Det är en tracker med fem kanaler i `platform/common/music.c`, som spelar på Mac, på webben och i SDL. Speldosans visa är skriven, och klockan, visselpipan och koskällan läggs till när stulna ljud återfinns. Takten räknas i kärnans steg (`MUSIC_STEPS_PER_ROW`). Näckens fiol kommer med näckrosbladen.
+**Läget 2026-12-10:** musiksystemet är byggt, se [MUSIK.md](MUSIK.md). Det är en tracker med sex kanaler i `platform/common/music.c`, som spelar på Mac, på webben och i SDL. Speldosans visa är skriven, och klockan, visselpipan och koskällan läggs till när stulna ljud återfinns. Takten räknas i kärnans steg (`MUSIC_STEPS_PER_ROW`).
+
+Näckrosbladen finns: Tjärnen 3-1 har en sjö (x 1850–2240) i stället för stocken vid 2000, med fyra blad som går under på sina slag medan Näckens fiol spelar. Den som ramlar i hamnar på stranden före sjön och förlorar en dalahäst. Mosslurven vadar. Banformatet har fått lagren `water` och `lilies` ([LEVEL_FORMAT.md](LEVEL_FORMAT.md)), och datorspelaren hoppar i takt. Bladen ritas på webben, i SDL och på Mac (oprövat på riktig Mac).
 
 ### Fas C: de andra regionerna, en i taget
 

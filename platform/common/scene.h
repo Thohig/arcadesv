@@ -35,6 +35,8 @@ typedef struct {
     fx watch_x, watch_y;
     int shock_ms;
     fx shock_x, shock_y;
+    int splash_ms;
+    fx splash_x, splash_y;
     int clock_ms; /* running time, for blinking and small animations */
     int debug;
     int low_detail; /* three merged background layers instead of six, for slow Macs */

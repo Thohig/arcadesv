@@ -27,6 +27,10 @@ static int over_platform(const platform_t *p, fx x)
     return x > FX(p->x - PLATFORM_EDGE) && x < FX(p->x + p->w + PLATFORM_EDGE);
 }
 
+static int over_lily(const lily_t *l, fx x) { return x > FX(l->x - PLATFORM_EDGE) && x < FX(l->x + l->w + PLATFORM_EDGE); }
+
+static fx lily_top(const game_state *s, const lily_t *l) { return FX(s->ground_y + WATER_BELOW + l->depth); }
+
 int body_on_platform(const game_state *s, const body_t *b)
 {
     int i;
@@ -34,7 +38,60 @@ int body_on_platform(const game_state *s, const body_t *b)
         const platform_t *p = &s->platforms[i];
         if (over_platform(p, b->x) && fx_abs(b->y - FX(p->y)) < FX_ONE) return 1;
     }
+    for (i = 0; i < s->lily_count; i++) {
+        const lily_t *l = &s->lilies[i];
+        if (l->depth <= LILY_SOLID_DEPTH && over_lily(l, b->x) && fx_abs(b->y - lily_top(s, l)) < FX_ONE) return 1;
+    }
     return 0;
+}
+
+int over_water(const game_state *s, fx x)
+{
+    int i;
+    for (i = 0; i < s->water_count; i++)
+        if (x > FX(s->waters[i].x0) && x < FX(s->waters[i].x1)) return i;
+    return -1;
+}
+
+/* steps into the pad's own cycle: 0 is its beat, when it starts to go under */
+static int32_t lily_phase(int32_t tick, int32_t beat)
+{
+    const int32_t bar = MUSIC_STEPS_PER_ROW * MUSIC_ROWS_PER_BAR;
+    int32_t t = (tick - beat * MUSIC_STEPS_PER_ROW * MUSIC_ROWS_PER_BEAT) % bar;
+    return t < 0 ? t + bar : t;
+}
+
+int32_t lily_depth(int32_t tick, int32_t beat)
+{
+    int32_t t = lily_phase(tick, beat);
+    if (t < LILY_SINK_STEPS) return LILY_DEPTH * t / LILY_SINK_STEPS;
+    t -= LILY_SINK_STEPS;
+    if (t < LILY_UNDER_STEPS) return LILY_DEPTH;
+    t -= LILY_UNDER_STEPS;
+    if (t < LILY_RISE_STEPS) return LILY_DEPTH * (LILY_RISE_STEPS - t) / LILY_RISE_STEPS;
+    return 0;
+}
+
+int lily_trembles(int32_t tick, int32_t beat)
+{
+    return lily_phase(tick, beat) >= MUSIC_STEPS_PER_ROW * MUSIC_ROWS_PER_BAR - LILY_WARN_STEPS;
+}
+
+/* The pads move with the beat, and carry whoever stands on them. */
+void lilies_step(game_state *s)
+{
+    int i, k;
+    for (i = 0; i < s->lily_count; i++) {
+        lily_t *l = &s->lilies[i];
+        int32_t was = l->depth;
+        l->depth = lily_depth(s->tick, l->beat);
+        if (l->depth == was || was > LILY_SOLID_DEPTH) continue;
+        for (k = 0; k < NUM_PLAYERS; k++) {
+            body_t *b = &s->players[k].b;
+            if (b->ground && over_lily(l, b->x) && fx_abs(b->y - FX(s->ground_y + WATER_BELOW + was)) < FX_ONE)
+                b->y += FX(l->depth - was);
+        }
+    }
 }
 
 /* move: -1, 0 or 1. Running starts when a direction has been held for RUN_HOLD_MS. */
@@ -70,9 +127,18 @@ void body_step(game_state *s, body_t *b, int move, int want_jump)
 
     /* Logs only carry from above: land if we were above the top last step and are at or below it now. */
     if (b->vy >= 0) {
-        if (b->y >= ground) {
+        /* the ground carries everywhere but over water, where only Mosslurven wades */
+        if (b->y >= ground && (b->type == CHAR_MOSS || over_water(s, b->x) < 0)) {
             b->y = ground;
             landed = 1;
+        }
+        for (i = 0; i < s->lily_count; i++) {
+            const lily_t *l = &s->lilies[i];
+            fx top = lily_top(s, l);
+            if (l->depth <= LILY_SOLID_DEPTH && over_lily(l, b->x) && old_y <= top + FX_ONE && b->y >= top) {
+                b->y = top;
+                landed = 1;
+            }
         }
         for (i = 0; i < s->platform_count; i++) {
             const platform_t *p = &s->platforms[i];
@@ -91,6 +157,7 @@ void body_step(game_state *s, body_t *b, int move, int want_jump)
         b->ground = 0;
     }
 
-    /* Walked off the end of a log. */
-    if (b->ground && b->y < ground && !body_on_platform(s, b)) b->ground = 0;
+    /* Walked off the end of a log, or off the bank, or a pad went under. */
+    if (b->ground && (b->y < ground || (b->type != CHAR_MOSS && over_water(s, b->x) >= 0)) && !body_on_platform(s, b))
+        b->ground = 0;
 }

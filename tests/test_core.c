@@ -160,18 +160,18 @@ static void test_logs_carry_only_from_above(void)
 static void test_level_load(void)
 {
     /* the prototype's logs, lowered so a jump reaches them (docs/PROVSPELNING.md) */
-    static const int proto[10][3] = {
+    static const int proto[9][3] = {
         { 520, 320, 160 }, { 760, 318, 140 }, { 1120, 336, 200 }, { 1420, 320, 120 }, { 1620, 334, 160 },
-        { 2000, 338, 180 }, { 2300, 336, 140 }, { 2700, 322, 220 }, { 3050, 320, 160 }, { 3400, 322, 200 }
-    };
+        { 2300, 336, 140 }, { 2700, 322, 220 }, { 3050, 320, 160 }, { 3400, 322, 200 }
+    }; /* the log at 2000 gave way to the water */
     static const uint8_t bad[] = { 'N', 'O', 'P', 'E', 0, 1, 0, 0 };
     int i, flowers = 0, berries = 0, on_logs = 0;
     load_tjarnen(&LV);
     CHECK(LV.length == 4200);
     CHECK(LV.ground_y == 380);
     CHECK(LV.spawn_x[0] == 140 && LV.spawn_x[1] == 80 && LV.spawn_x[2] == 420);
-    CHECK(LV.platform_count == 10);
-    for (i = 0; i < 10 && i < LV.platform_count; i++) {
+    CHECK(LV.platform_count == 9);
+    for (i = 0; i < 9 && i < LV.platform_count; i++) {
         CHECK(LV.platforms[i].x == proto[i][0] && LV.platforms[i].y == proto[i][1] && LV.platforms[i].w == proto[i][2]);
         CHECK(LV.ground_y - LV.platforms[i].y <= 62); /* Majken reaches every log, Lasse those 45 px up */
     }
@@ -185,6 +185,11 @@ static void test_level_load(void)
     for (i = 0; i < LV.creature_count; i++)
         if (LV.creatures[i].platform >= 0) on_logs++;
     CHECK(on_logs > 0);
+    /* the water with its lily pads, going under one after the other */
+    CHECK(LV.water_count == 1 && LV.waters[0].x0 == 1850 && LV.waters[0].x1 == 2240);
+    CHECK(LV.lily_count == 4 && LV.lilies[0].beat == 0 && LV.lilies[1].beat == 2 && LV.lilies[2].beat == 1);
+    for (i = 0; i < LV.creature_count; i++)
+        CHECK(LV.creatures[i].type == CREATURE_CROW || LV.creatures[i].x < LV.waters[0].x0 || LV.creatures[i].x > LV.waters[0].x1);
     CHECK(level_load(&LV, bad, sizeof bad) != 0);
 }
 

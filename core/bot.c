@@ -66,6 +66,108 @@ static int cones_out(const game_state *s, int idx)
     return n;
 }
 
+/* ---- the water: hop from pad to pad, landing when the next one is up ---- */
+
+/* Does pad `lily` (or the far bank, -1) carry through the steps from..to from now? The pads
+   follow the beat, so the bot can look ahead like a player who hears the music. */
+static int carries(const game_state *s, int lily, int32_t from, int32_t to)
+{
+    int32_t t;
+    if (lily < 0) return 1;
+    for (t = from; t <= to; t++)
+        if (lily_depth(s->tick + t, s->lilies[lily].beat) > LILY_SOLID_DEPTH) return 0;
+    return 1;
+}
+
+/* Near water it decides alone: returns 1 and the keys in *in. `move` 0: it would stand. */
+static int cross_water(bot_t *b, const game_state *s, const player_t *p, int move, input_t *in)
+{
+    const body_t *me = &p->b;
+    int w, i, on = -1, next = -1;
+    int32_t delay = b->persona->reaction;
+    fx edge, aim;
+    for (w = 0; w < s->water_count; w++)
+        if (me->x < FX(s->waters[w].x1) && me->x > FX(s->waters[w].x0 - 120)) break;
+    if (w >= s->water_count) {
+        b->aim_x = 0;
+        return 0;
+    }
+    /* the pad it is on (or over), and the end of its footing */
+    edge = FX(s->waters[w].x0);
+    for (i = 0; i < s->lily_count; i++) {
+        const lily_t *l = &s->lilies[i];
+        if (l->x < s->waters[w].x0 || l->x >= s->waters[w].x1) continue;
+        if (me->x >= FX(l->x - PLATFORM_EDGE) && me->x <= FX(l->x + l->w + PLATFORM_EDGE)) {
+            on = i;
+            edge = FX(l->x + l->w);
+        }
+    }
+    /* the next footing: the first pad beyond it, or the far bank */
+    for (i = 0; i < s->lily_count; i++) {
+        const lily_t *l = &s->lilies[i];
+        if (FX(l->x) >= edge && l->x < s->waters[w].x1 && (next < 0 || l->x < s->lilies[next].x)) next = i;
+    }
+    aim = next >= 0 ? FX(s->lilies[next].x + s->lilies[next].w / 2) : FX(s->waters[w].x1 + 40);
+    if (!me->ground) {
+        /* in the air: steer for the middle of where it took off for */
+        fx v = me->vx, ahead;
+        /* a hop it did not plan (off a log, over a creature): down on the bank, not in the water */
+        if (!b->aim_x) b->aim_x = me->x < FX(s->waters[w].x0) ? FX(s->waters[w].x0 - 30) : aim;
+        /* where it would stop if it braked from now on, so it lands without sliding off */
+        ahead = me->x + (fx)((int64_t)v * (v < 0 ? -v : v) / (2 * DECEL_AIR));
+        *in = ahead < b->aim_x - FX(6) ? IN_RIGHT : ahead > b->aim_x + FX(6) ? IN_LEFT : 0;
+        return 1;
+    }
+    if (b->hop && b->jump_hold > 0) {
+        *in = IN_RIGHT; /* a hop is on its way (the reaction time) */
+        return 1;
+    }
+    b->hop = 0;
+    b->jump_hold = 0; /* a jump meant for something else: not here at the water */
+    b->aim_x = 0;
+    if (on < 0 && (me->x < edge - FX(60) || !move)) return 0; /* still on the bank: as usual */
+    {
+        const char_tuning *t = body_tuning(me);
+        fx land_lo = next >= 0 ? FX(s->lilies[next].x + 8) : FX(s->waters[w].x1 + 8);
+        fx land_hi = next >= 0 ? FX(s->lilies[next].x + s->lilies[next].w - 8) : FX(s->waters[w].x1 + 400);
+        fx x = me->x, v = me->vx, takeoff = me->x, vmax = fx_max(t->walk_max, me->vx); /* running keeps its speed */
+        int32_t air = 2 * t->jump / GRAVITY, step, landing = -1, cross;
+        fx stop = me->vx > 0 ? (fx)(((int64_t)me->vx * me->vx) / (2 * DECEL_GROUND)) : 0;
+        /* if it decided to hop now: it walks on for its reaction time, then flies. Where would
+           the flight come down, at the most and at the least, and when? */
+        for (step = 0; step < delay + air; step++) {
+            v = fx_min(v + (step < delay ? ACCEL_GROUND : ACCEL_AIR), vmax);
+            x += v;
+            if (step == delay - 1) takeoff = x;
+            if (step >= delay && x >= land_lo && landing < 0) landing = step + 1;
+        }
+        if (landing >= 0 && landing < delay + air - 2) landing = delay + air; /* it can brake and come down later */
+        cross = (int32_t)((land_hi - land_lo) / t->walk_max) + delay; /* then over it to its edge */
+        /* (and the jump must come before it walks off its footing) */
+        if (landing >= 0 && x - FX(40) <= land_hi + FX(40) && takeoff <= edge - FX(3) &&
+            carries(s, next, landing - 4, landing + (next >= 0 ? cross : 0)) && (on < 0 || carries(s, on, 0, delay))) {
+            *in = IN_RIGHT;
+            b->jump_hold = 14;
+            b->hop = 1;
+            b->aim_x = next >= 0 ? (land_lo + land_hi) / 2 : aim;
+        } else {
+            /* wait for the beat near the edge: far enough back that the run-up during its
+               reaction time does not take it over the edge */
+            fx runup = 0, rv = 0, wait;
+            for (step = 0; step < delay; step++) {
+                rv = fx_min(rv + ACCEL_GROUND, t->walk_max);
+                runup += rv;
+            }
+            wait = edge - runup - FX(6);
+            if (me->x + stop < wait) *in = IN_RIGHT;
+            else if (me->vx > 0 && me->x + stop > wait + FX(4)) *in = IN_LEFT; /* braking */
+            else if (me->vx <= 0 && me->x > wait + FX(3)) *in = IN_LEFT; /* back a little */
+            else *in = 0;
+        }
+    }
+    return 1;
+}
+
 static input_t decide(bot_t *b, const game_state *s)
 {
     const bot_persona *ps = b->persona;
@@ -93,6 +195,14 @@ static input_t decide(bot_t *b, const game_state *s)
         move = 0;
     } else if (ps->dawdle_pct && rng_chance(&b->rng, (uint32_t)ps->dawdle_pct, 100 * STEPS_PER_SECOND)) {
         b->dawdle = rng_range(&b->rng, STEPS_PER_SECOND / 2, 2 * STEPS_PER_SECOND);
+    }
+
+    if (s->water_count && cross_water(b, s, p, move, &in)) {
+        if (b->jump_hold > 0) {
+            b->jump_hold--;
+            if (b->jump_hold > 0) in |= IN_JUMP;
+        }
+        return in;
     }
 
     /* the nearest creature in front that can hurt */

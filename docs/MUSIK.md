@@ -1,6 +1,6 @@
 # Musiken
 
-Musiken räknas fram av `platform/common/music.c`, en liten tracker med fem kanaler. Den blandas till 8 bitar mono i 11 kHz, Mac-ljudets eget format, och samma kod ger samma byte på Mac, på webben och i SDL. Ett test kontrollerar det, även på PowerPC.
+Musiken räknas fram av `platform/common/music.c`, en liten tracker med sex kanaler. Den blandas till 8 bitar mono i 11 kHz, Mac-ljudets eget format, och samma kod ger samma byte på Mac, på webben och i SDL. Ett test kontrollerar det, även på PowerPC.
 
 ## Låten
 
@@ -13,6 +13,7 @@ Familjens midsommarvisa från speldosan är en egen melodi i folkviseton, i D-du
 | 3 | Klockan: ackordets grundton varannan takt | när ett stulet ljud är återfunnet |
 | 4 | Visselpipan: löpningar i A-delarna, melodin en oktav upp i B | efter två ljud |
 | 5 | Koskällan på första och tredje slaget | efter tre ljud |
+| 6 | Näckens fiol: ett stråkdrag på varje slag, ackordets grundton och sedan två av dess toner | i Tjärnens banor (region 3) |
 
 En kanal som slås på tonas in under ungefär en sekund. Instrumenten är syntetiserade med heltal när spelet startar, så de kostar inget utrymme på disk.
 
@@ -41,7 +42,9 @@ Testet "the music sounds the same everywhere" skriver ut låtens nya kontrollsum
 
 ## Takten och kärnan
 
-En rad är `MUSIC_STEPS_PER_ROW` = 15 spelsteg (0,3 s, alltså 100 slag i minuten), och står i `core/tuning.h`. På en bana är musikens rad banans steg delat med 15, så det som spelas följer kärnan. Näckrosbladen i Tjärnen ska kunna röra sig i takt utan att kärnan behöver höra ljudet.
+En rad är `MUSIC_STEPS_PER_ROW` = 15 spelsteg (0,3 s, alltså 100 slag i minuten), och står i `core/tuning.h`. Ett slag är två rader och en takt sex. På en bana är musikens rad banans steg delat med 15, så det som spelas följer kärnan.
+
+Näckrosbladen i Tjärnen rör sig i takt utan att kärnan hör ljudet: varje blad går under en gång per takt, på sitt eget slag, samtidigt som fiolen tar ett drag. Det sjunker på 6 steg, ligger under i 8 och flyter upp på 6. Strax innan darrar det. Bladen i en sjö går under två slag efter varandra, så att den som hoppar från blad till blad landar när nästa blad har kommit upp igen. Ett slag efter varandra hinner ingen: ett hopp tar längre tid än ett slag.
 
 - Skalen anropar `music_track` varje bildruta med hur långt fram ljudet ligger: det som redan är köat, och tiden sedan det senaste steget.
 - En liten skillnad jämnas ut genom att låtens klocka flyttas en sampling i taget, så att en rad kommer en sampling tidigare eller senare. Tonerna själva ändras inte, så det hörs inte.

@@ -34,6 +34,15 @@
 #define W_A2 REST REST REST ". . c#6 d6 e6 - | " REST REST REST ". . d6 e6 f#6 - | "
 #define W_B "b6 . a6 . g6 . | f#6 . . . e6 d6 | e6 . f#6 . g6 . | a6 . . . . - | b6 . a6 . g6 . | f#6 . e6 . d6 - | " REST REST
 
+/* Näcken's fiddle by the tarn: a stroke on every beat, the chord's root and then two of its
+   tones (the lily pads go under on the beats) */
+#define FD "d4 - a4 - f#4 - | "
+#define FA "a3 - e4 - c#4 - | "
+#define FG "g3 - d4 - b3 - | "
+#define FIDDLE_A1 FD FD FD FA FG FD FA FA
+#define FIDDLE_A2 FD FD FD FA FG FD FA FD
+#define FIDDLE_B FG FD FA FD FG FD FA FD
+
 /* the cowbell on the first and third beat */
 #define COW "x . . . x . | "
 #define COW_END "x . . . . . | "
@@ -45,14 +54,17 @@ static const char *const SONG[MUSIC_CHANNELS] = {
     BELL_A BELL_A BELL_B BELL_A,
     W_A1 W_A2 W_B W_A2,
     COW_8 COW_8 COW_8 COW_8,
+    FIDDLE_A1 FIDDLE_A2 FIDDLE_B FIDDLE_A2,
 };
 
-enum { I_TINE, I_TINE_LOW, I_BELL, I_WHISTLE, I_COWBELL, INSTRUMENTS };
+enum { I_TINE, I_TINE_LOW, I_BELL, I_WHISTLE, I_COWBELL, I_FIDDLE, INSTRUMENTS };
 
-/* which instrument each channel plays, how loud (0..64), and the found sounds it needs */
-static const int8_t CHANNEL_INSTRUMENT[MUSIC_CHANNELS] = { I_TINE, I_TINE_LOW, I_BELL, I_WHISTLE, I_COWBELL };
-static const int8_t CHANNEL_VOLUME[MUSIC_CHANNELS] = { 64, 44, 34, 30, 30 };
-static const int8_t CHANNEL_NEEDS[MUSIC_CHANNELS] = { 0, 0, 1, 2, 3 };
+/* which instrument each channel plays, how loud (0..64), and the found sounds it needs
+   (NEEDS_FIDDLE: none, but the fiddle is only heard where Näcken plays) */
+#define NEEDS_FIDDLE 100
+static const int8_t CHANNEL_INSTRUMENT[MUSIC_CHANNELS] = { I_TINE, I_TINE_LOW, I_BELL, I_WHISTLE, I_COWBELL, I_FIDDLE };
+static const int8_t CHANNEL_VOLUME[MUSIC_CHANNELS] = { 64, 44, 34, 30, 30, 30 };
+static const int8_t CHANNEL_NEEDS[MUSIC_CHANNELS] = { 0, 0, 1, 2, 3, NEEDS_FIDDLE };
 
 #define MAX_ROWS 256
 #define NOTE_OFF (-1)
@@ -221,7 +233,22 @@ static int32_t synth(int8_t *out, int32_t len, int32_t base_note, const partial 
     return most;
 }
 
-static int8_t tine[14000], tine_low[17000], bell[24000], whistle[4600], cowbell[5600];
+static int8_t tine[14000], tine_low[17000], bell[24000], whistle[4600], cowbell[5600], fiddle[5200];
+
+/* the length of a loop from `from` on, near `at_least`, that ends where a period of `note` does */
+static int32_t loop_length(int32_t note, int32_t from, int32_t at_least, int32_t room)
+{
+    uint32_t step = (uint32_t)((uint64_t)note_hz(note) * 65536 / MUSIC_RATE), err_best = 0xFFFFFFFFu; /* 0.32 turns per sample */
+    int32_t i, best = 0;
+    for (i = at_least; i <= room - from; i++) {
+        uint32_t frac = step * (uint32_t)i, err = frac < 0x80000000u ? frac : 0u - frac;
+        if (err < err_best) {
+            err_best = err;
+            best = i;
+        }
+    }
+    return best;
+}
 
 static void make(int id, int8_t *buf, int32_t len, int32_t note, const partial *pp, int np, int32_t attack,
                  int32_t noise_amp, int32_t noise_len, int32_t loop_from)
@@ -248,26 +275,25 @@ static void build_instruments(void)
     static const partial P_WHISTLE[] = { { R(1.0), 256, 0 }, { R(2.0), 18, 0 }, { R(3.0), 8, 0 } };
     /* a cowbell: a clonk of close, out of tune partials */
     static const partial P_COW[] = { { R(1.0), 256, 220 }, { R(1.47), 190, 170 }, { R(2.09), 110, 110 }, { R(2.56), 80, 70 } };
-    int32_t loop_from = 600, best = 0, i;
-    uint32_t err_best = 0xFFFFFFFFu, step;
+    /* a fiddle: a bowed string, all the harmonics falling off as 1/n, rough at the start */
+    static const partial P_FIDDLE[] = { { R(1.0), 256, 0 }, { R(2.0), 128, 0 }, { R(3.0), 85, 0 }, { R(4.0), 64, 0 },
+                                        { R(5.0), 51, 0 }, { R(6.0), 43, 0 }, { R(7.0), 37, 0 }, { R(8.0), 32, 0 } };
+    int32_t loop_from = 600, best;
 
     make(I_TINE, tine, sizeof tine, 81, P_TINE, 3, 12, 0, 0, 0);
     make(I_TINE_LOW, tine_low, sizeof tine_low, 57, P_TINE, 3, 20, 0, 0, 0);
     make(I_BELL, bell, sizeof bell, 84, P_BELL, 7, 10, 30, 40, 0);
     make(I_COWBELL, cowbell, sizeof cowbell, 72, P_COW, 4, 8, 80, 60, 0);
 
-    /* the whistle holds its note: loop a stretch that ends where a period does */
-    step = (uint32_t)((uint64_t)note_hz(89) * 65536 / MUSIC_RATE); /* 0.32 turns per sample */
-    for (i = 1500; i <= (int32_t)sizeof whistle - loop_from; i++) {
-        uint32_t frac = step * (uint32_t)i, err = frac < 0x80000000u ? frac : 0u - frac;
-        if (err < err_best) {
-            err_best = err;
-            best = i;
-        }
-    }
+    /* the whistle and the fiddle hold their notes: loop a stretch that ends where a period does */
+    best = loop_length(89, loop_from, 1500, (int32_t)sizeof whistle);
     make(I_WHISTLE, whistle, loop_from + best, 89, P_WHISTLE, 3, 260, 50, 500, loop_from);
     inst[I_WHISTLE].loop_start = loop_from;
     inst[I_WHISTLE].loop_len = best;
+    best = loop_length(62, loop_from, 2000, (int32_t)sizeof fiddle);
+    make(I_FIDDLE, fiddle, loop_from + best, 62, P_FIDDLE, 8, 440, 70, 300, loop_from);
+    inst[I_FIDDLE].loop_start = loop_from;
+    inst[I_FIDDLE].loop_len = best;
 }
 
 /* ---------------------------------------------------------------- playing */
@@ -347,9 +373,20 @@ void music_set_found(music_t *m, int32_t sounds_found, int now)
 {
     int c;
     for (c = 0; c < MUSIC_CHANNELS; c++) {
+        if (CHANNEL_NEEDS[c] == NEEDS_FIDDLE) continue;
         m->target[c] = sounds_found >= CHANNEL_NEEDS[c] ? 256 : 0;
         if (now) m->gain[c] = m->target[c];
     }
+}
+
+void music_set_fiddle(music_t *m, int on, int now)
+{
+    int c;
+    for (c = 0; c < MUSIC_CHANNELS; c++)
+        if (CHANNEL_NEEDS[c] == NEEDS_FIDDLE) {
+            m->target[c] = on ? 256 : 0;
+            if (now) m->gain[c] = m->target[c];
+        }
 }
 
 void music_render(music_t *m, uint8_t *out, int32_t n)
@@ -471,6 +508,8 @@ void music_track(music_t *m, const campaign_t *c, int running, int32_t ahead)
 {
     int level = c->mode == CAMP_PLAY || c->mode == CAMP_DAWN || c->mode == CAMP_LOST;
     music_set_found(m, level ? c->game.sounds_found : c->progress.sounds, 0);
+    /* Näcken plays along by the water: in the tarn's levels */
+    music_set_fiddle(m, level && c->level_loaded >= 0 && LEVELS[c->level_loaded].region == 3, 0);
     if (running && level) music_follow(m, c->game.tick, ahead);
     else m->nudge = 0;
 }

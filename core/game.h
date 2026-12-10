@@ -22,10 +22,25 @@
 #define MAX_SOUND_ITEMS 32
 #define MAX_PICKUPS 64
 #define MAX_EVENTS 48
+#define MAX_WATERS 4
+#define MAX_LILIES 32
 
 typedef struct {
     int32_t x, y, w;
 } platform_t;
+
+/* A stretch of water where the ground is (Tjärnen): from x0 to x1, the surface WATER_BELOW
+   under ground_y. */
+typedef struct {
+    int32_t x0, x1;
+} water_t;
+
+/* A lily pad on the water, from x to x + w. `beat` (0..2) is the beat of the bar it goes
+   under on; `depth` is how far under the surface its top is now (whole units). */
+typedef struct {
+    int32_t x, w, beat;
+    int32_t depth;
+} lily_t;
 
 /* Shared by players and Mosslurven: position is the feet, y grows downward. */
 typedef struct {
@@ -124,13 +139,14 @@ typedef enum {
     EV_WATCH, /* at x, y */
     EV_DAWN, /* the night ran out */
     EV_CLEAR, /* the level is done */
-    EV_LOST /* both players ran out of horses */
+    EV_LOST, /* both players ran out of horses */
+    EV_SPLASH /* someone fell in the water at x, y (the surface) */
 } event_type;
 
 typedef enum {
     SFX_JUMP = 0, SFX_THROW, SFX_SHOOT, SFX_POUND, SFX_WATCH, SFX_BLOW, SFX_SLIDE,
     SFX_STUN, SFX_SCARE, SFX_HURT, SFX_ALMOST, SFX_FLOWER, SFX_BERRY, SFX_SOUND_FOUND,
-    SFX_ALL_FLOWERS, SFX_COUNT
+    SFX_ALL_FLOWERS, SFX_SPLASH, SFX_COUNT
 } sound_effect;
 
 typedef struct {
@@ -144,6 +160,10 @@ typedef struct {
     int32_t ground_y;
     int32_t platform_count;
     platform_t platforms[MAX_PLATFORMS];
+    int32_t water_count;
+    water_t waters[MAX_WATERS];
+    int32_t lily_count;
+    lily_t lilies[MAX_LILIES];
 
     int32_t tick;
     rng_t rng;
@@ -194,6 +214,10 @@ typedef struct {
     level_creature creatures[MAX_CREATURES];
     int32_t pickup_count;
     level_pickup pickups[MAX_PICKUPS];
+    int32_t water_count;
+    water_t waters[MAX_WATERS];
+    int32_t lily_count;
+    lily_t lilies[MAX_LILIES];
 } level_t;
 
 /* level.c: parse a binary level. Returns 0 on success. */
@@ -222,6 +246,13 @@ const char_tuning *body_tuning(const body_t *b);
 void body_init(body_t *b, int32_t type, fx x, fx y);
 void body_step(game_state *s, body_t *b, int move, int want_jump);
 int body_on_platform(const game_state *s, const body_t *b);
+/* the water under x, or -1 */
+int over_water(const game_state *s, fx x);
+/* How far under the surface a pad on `beat` is at `tick`, and whether it trembles: the
+   pads follow the music's beat, so this is known ahead (the computer player uses that). */
+int32_t lily_depth(int32_t tick, int32_t beat);
+int lily_trembles(int32_t tick, int32_t beat);
+void lilies_step(game_state *s);
 
 /* actors.c */
 void players_step(game_state *s, const input_t in[NUM_PLAYERS]);

@@ -333,6 +333,27 @@ static int bubble_step(game_state *s, int i)
     return 1;
 }
 
+/*
+ * In the water: out on the bank before the water, a horse poorer (unless the figure is still
+ * blinking from the last knock, as after catching its breath).
+ */
+static void fell_in(game_state *s, int idx)
+{
+    player_t *p = &s->players[idx];
+    int w = over_water(s, p->b.x);
+    fx surface = FX(s->ground_y + WATER_BELOW);
+    if (w < 0 || p->b.y < surface + FX(WATER_SINK)) return;
+    game_emit(s, EV_SPLASH, 0, idx, p->b.x, surface);
+    game_emit(s, EV_SOUND, SFX_SPLASH, idx, p->b.x, surface);
+    p->b.x = FX(s->waters[w].x0 - WATER_BANK);
+    p->b.y = FX(s->ground_y);
+    p->b.vx = p->b.vy = 0;
+    p->b.ground = 1;
+    p->slide = p->pound = 0;
+    /* pushed back from the water, away from it */
+    player_hurt(s, idx, p->b.x + FX(1));
+}
+
 void players_step(game_state *s, const input_t in[NUM_PLAYERS])
 {
     int i;
@@ -369,6 +390,7 @@ void players_step(game_state *s, const input_t in[NUM_PLAYERS])
         if (p->hurt > 0) move = 0;
         body_step(s, &p->b, move, (k & IN_JUMP) && !(p->slide > 0));
         if (p->b.landed) player_landed(s, p);
+        fell_in(s, i);
 
         if (p->cool > 0) p->cool--;
         if (i == PLAYER_LASSE) lasse_actions(s, p, k);

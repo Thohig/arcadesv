@@ -165,6 +165,12 @@ for (let i = 0; i < A.platforms.length; i++) {
   const p = A.platforms[i];
   await capture(`log${i}`, logs[i].outerHTML, { x: p.x - 20, y: p.y - 40, w: p.w + 50, h: 90 }, p.x, p.y, { kind: 'log', index: i });
 }
+// the lily pads, each with its own look; the Mac moves them as the page does
+const pads = doc.getElementById('lilies').children;
+for (let i = 0; i < A.lilies.length; i++) {
+  const l = A.lilies[i], top = 380 + 4; // GROUND + WATER_BELOW
+  await capture(`lily${i}`, pads[i].firstElementChild.outerHTML, { x: l.x - 20, y: top - 30, w: l.w + 40, h: 50 }, l.x, top, { kind: 'lily', index: i });
+}
 const L = A.level();
 {
   const vb = { x: -400, y: 230, w: L + 1600, h: 230 };

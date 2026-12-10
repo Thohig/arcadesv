@@ -82,6 +82,24 @@ int level_load(level_t *out, const uint8_t *data, size_t size)
                 out->creatures[k].y = rd_i16(&sec);
                 out->creatures[k].platform = rd_i16(&sec);
             }
+        } else if (tag == TAG('W', 'A', 'T', 'R')) {
+            n = rd_u16(&sec);
+            if (n > MAX_WATERS) return -4;
+            out->water_count = n;
+            for (k = 0; k < n; k++) {
+                out->waters[k].x0 = rd_i16(&sec);
+                out->waters[k].x1 = rd_i16(&sec);
+            }
+        } else if (tag == TAG('L', 'I', 'L', 'Y')) {
+            n = rd_u16(&sec);
+            if (n > MAX_LILIES) return -4;
+            out->lily_count = n;
+            for (k = 0; k < n; k++) {
+                out->lilies[k].x = rd_i16(&sec);
+                out->lilies[k].w = rd_i16(&sec);
+                out->lilies[k].beat = rd_i16(&sec) % 3;
+                if (out->lilies[k].beat < 0) out->lilies[k].beat = 0;
+            }
         } else if (tag == TAG('P', 'I', 'C', 'K')) {
             n = rd_u16(&sec);
             if (n > MAX_PICKUPS) return -4;

@@ -14,6 +14,8 @@ Banan är en karta utan rutor. Allt ligger i objektlager, och koordinaterna är 
 | `spawns` | punkt med namn `lasse`, `majken` eller `mosslurven` | Startläge. Bara `x` används, och alla startar på marken. |
 | `creatures` | punkt med typ `vittra`, `groda` eller `kraka` | Ett väsen. En vittra som står på en stock patrullerar den stocken. |
 | `pickups` | punkt med typ `flower` (egenskap `flower` 0–6) eller `berry` | Blommor och smultron. |
+| `water` | rektangel | Vatten i stället för mark, från `x` till `x + width`. Ytan ligger 4 under `ground_y`. Den som ramlar i hamnar på stranden före vattnet och förlorar en dalahäst. Mosslurven vadar. |
+| `lilies` | rektangel med egenskap `beat` (0–2) | Ett näckrosblad på vattnet, från `x` till `x + width`. Det går under en gång per takt, på sitt slag (se `core/tuning.h`). |
 
 ## Binärt format (version 1)
 
@@ -34,5 +36,7 @@ sektion: u32 tagg, u32 längd i byte, sedan innehållet
 | `PLAT` | u16 antal, sedan x, y, w per stock |
 | `CRTR` | u16 antal, sedan typ (0 vittra, 1 groda, 2 kråka), x, y, stock (index eller -1) |
 | `PICK` | u16 antal, sedan sort (0 blomma, 1 smultron), blomma (0–6), x, y |
+| `WATR` | u16 antal, sedan x0, x1 per vatten |
+| `LILY` | u16 antal, sedan x, w, slag (0–2) per näckrosblad |
 
 Okända sektioner hoppas över. Då kan nya verktyg lägga till data utan att äldre spel slutar fungera. Banornas ordning, region och sagoboksida står i `assets/levels/levels.c`.

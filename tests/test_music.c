@@ -87,10 +87,44 @@ static void test_music_layers(void)
     CHECK(m.gain[3] == 256 && m.gain[4] == 0);
 }
 
+/* Näcken's fiddle: only in the tarn's levels, apart from the found sounds, and not too loud. */
+static void test_music_fiddle(void)
+{
+    static music_t m;
+    static campaign_t c;
+    int32_t len, i, clipped = 0, f = MUSIC_CHANNELS - 1;
+    music_init(&m);
+    CHECK(m.gain[f] == 0);
+    music_set_fiddle(&m, 1, 1);
+    music_set_found(&m, 3, 1);
+    music_set_found(&m, 0, 1);
+    CHECK(m.gain[f] == 256); /* the found sounds leave it alone */
+    music_set_found(&m, 3, 1);
+    len = music_length();
+    music_render(&m, straight, len);
+    for (i = 0; i < len; i++)
+        if (straight[i] == 1 || straight[i] == 255) clipped++;
+    printf("  with the fiddle: %d clipped, checksum %08x\n", (int)clipped, (unsigned)fnv(straight, len));
+    CHECK(clipped < len / 1000);
+    CHECK(fnv(straight, len) == 0x848d2f92u); /* the same bytes on every machine */
+    /* in a level of region 3 it plays; on a page it does not */
+    music_init(&m);
+    memset(&c, 0, sizeof c);
+    c.mode = CAMP_PLAY;
+    c.level_loaded = 0;
+    CHECK(LEVELS[0].region == 3);
+    music_track(&m, &c, 0, 0);
+    CHECK(m.target[f] == 256);
+    c.mode = CAMP_PAGE;
+    music_track(&m, &c, 0, 0);
+    CHECK(m.target[f] == 0);
+}
+
 const test_case MUSIC_TESTS[] = {
     { "the music sounds the same everywhere", test_music_renders },
     { "jumping into the music sounds as playing up to there", test_music_seek },
     { "the music follows the core's clock", test_music_follow },
     { "found sounds turn on the music's channels", test_music_layers },
+    { "Näcken's fiddle plays by the tarn", test_music_fiddle },
     { 0, 0 }
 };

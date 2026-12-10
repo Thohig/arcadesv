@@ -11,8 +11,8 @@
  * The palette comes with the art (tools/build_assets.py, one per region). The few colours the
  * scene draws itself (text, overlays, effects) are looked up in it once.
  */
-enum { K_INK, K_CREAM, K_RED, K_DARK, K_TEAL, K_GOLD, K_SKY, K_COUNT };
-static const uint32_t WANT[K_COUNT] = { 0x2a2420, 0xf4ead0, 0xc4374a, 0x3a2a22, 0x4f8f9a, 0xe0b040, 0x0e1a36 };
+enum { K_INK, K_CREAM, K_RED, K_DARK, K_TEAL, K_GOLD, K_SKY, K_WATER, K_FOAM, K_COUNT };
+static const uint32_t WANT[K_COUNT] = { 0x2a2420, 0xf4ead0, 0xc4374a, 0x3a2a22, 0x4f8f9a, 0xe0b040, 0x0e1a36, 0x264656, 0xa8c8d0 };
 static uint8_t COL[K_COUNT];
 static uint8_t sky_top;
 static int palette_ready;
@@ -22,6 +22,8 @@ static int palette_ready;
 #define C_DARK COL[K_DARK]
 #define C_TEAL COL[K_TEAL]
 #define C_GOLD COL[K_GOLD]
+#define C_WATER COL[K_WATER]
+#define C_FOAM COL[K_FOAM]
 
 static uint8_t nearest_colour(uint32_t hex)
 {
@@ -68,7 +70,7 @@ void scene_init(scene_t *sc)
 void scene_init_level(scene_t *sc)
 {
     memset(sc->texts, 0, sizeof sc->texts);
-    sc->shake_ms = sc->watch_ms = sc->shock_ms = 0;
+    sc->shake_ms = sc->watch_ms = sc->shock_ms = sc->splash_ms = 0;
     memset(sc->phase, 0, sizeof sc->phase);
     sc->full = 1;
     sc->page_shown = 0;
@@ -115,6 +117,11 @@ void scene_take_events(scene_t *sc, const game_state *s)
             sc->shock_x = e->x;
             sc->shock_y = e->y;
             break;
+        case EV_SPLASH:
+            sc->splash_ms = 450;
+            sc->splash_x = e->x;
+            sc->splash_y = e->y;
+            break;
         default:
             break;
         }
@@ -129,6 +136,7 @@ void scene_update(scene_t *sc, int ms)
     if (sc->shake_ms > 0) sc->shake_ms -= ms;
     if (sc->watch_ms > 0) sc->watch_ms -= ms;
     if (sc->shock_ms > 0) sc->shock_ms -= ms;
+    if (sc->splash_ms > 0) sc->splash_ms -= ms;
     sc->clock_ms += ms;
 }
 
@@ -228,6 +236,28 @@ static void draw_level(surface8 *d, const game_state *s)
     sprite(d, ART_GROUND, sx(0), sy(0), 0);
     for (i = 0; i < s->platform_count && i < ART_LOG_COUNT; i++)
         sprite(d, ART_LOG0 + i, sx(FX(s->platforms[i].x)), sy(FX(s->platforms[i].y)), 0);
+}
+
+/* The lily pads: they sink on their beat and shiver just before (core/physics.c). */
+static void draw_lilies(surface8 *d, const game_state *s)
+{
+    int i;
+    for (i = 0; i < s->lily_count; i++) {
+        const lily_t *l = &s->lilies[i];
+        int dx = lily_trembles(s->tick, l->beat) ? ((s->tick & 2) ? 1 : -1) : 0;
+        sprite(d, ART_LILY0 + i % ART_LILY_COUNT, sx(FX(l->x)) + dx, sy(FX(s->ground_y + WATER_BELOW + l->depth)), 0);
+    }
+}
+
+/* In front of the figures: the water a fallen figure sinks into, and the lower half of the pads. */
+static void draw_water_front(surface8 *d, const game_state *s)
+{
+    int i;
+    for (i = 0; i < s->water_count; i++) {
+        int x0 = sx(FX(s->waters[i].x0)), x1 = sx(FX(s->waters[i].x1)), y = sy(FX(s->ground_y + WATER_BELOW + 6));
+        s8_rect(d, x0, y, x1 - x0, SCREEN_H - y, C_WATER);
+        s8_hline(d, x0, x1 - 1, y, C_FOAM);
+    }
 }
 
 static void draw_foreground(surface8 *d)
@@ -344,6 +374,15 @@ static void draw_effects(scene_t *sc, surface8 *d)
         s8_line(d, x + r / 2, y - 2, x + r / 2 + 3, y - 11, C_INK);
     }
     if (sc->watch_ms > 0) sprite(d, ART_CLOCK, sx(sc->watch_x), sy(sc->watch_y), 0);
+    if (sc->splash_ms > 0) {
+        /* drops thrown up in a fan, falling back */
+        int t = 450 - sc->splash_ms, k, x = sx(sc->splash_x), y = sy(sc->splash_y);
+        for (k = -3; k <= 3; k++) {
+            int dx = wscale(k * t / 18), dy = wscale(t * (6 - (k < 0 ? -k : k)) / 14 - t * t / 1100);
+            s8_disc(d, x + dx, y - dy, 2, C_FOAM);
+        }
+        s8_ellipse(d, x, y, wscale(14 + t / 12), 3, C_FOAM);
+    }
 }
 
 static void draw_texts(scene_t *sc, surface8 *d)
@@ -524,6 +563,7 @@ void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay ove
     draw_background(d, sc->low_detail);
     S8_STAT_KIND(2);
     draw_level(d, s);
+    draw_lilies(d, s);
     S8_STAT_KIND(3);
     draw_items(d, s);
     for (i = 0; i < MAX_CREATURES; i++)
@@ -549,6 +589,7 @@ void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay ove
             s8_disc(d, bx - r / 3, by - r / 2, 3, C_CREAM);
         }
     }
+    draw_water_front(d, s);
     S8_STAT_KIND(4);
     draw_foreground(d);
     S8_STAT_KIND(5);

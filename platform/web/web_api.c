@@ -22,11 +22,11 @@
 #endif
 
 enum {
-    SNAP_VERSION = 2,
+    SNAP_VERSION = 3,
     /* header */
     SNAP_H_TICK = 0, SNAP_H_CAMERA, SNAP_H_NIGHT, SNAP_H_FREEZE, SNAP_H_FLOWERS, SNAP_H_SOUNDS, SNAP_H_DAWN,
     SNAP_H_EVENTS, SNAP_H_LENGTH, SNAP_H_GROUND, SNAP_H_PLATFORMS, SNAP_H_NIGHT_LABEL, SNAP_H_HUD_MESSAGE,
-    SNAP_H_NIGHT_PERCENT, SNAP_H_HASH, SNAP_HEADER = 16,
+    SNAP_H_NIGHT_PERCENT, SNAP_H_HASH, SNAP_H_WATERS, SNAP_H_LILIES, SNAP_HEADER = 18,
     /* players: x y vx vy dir ground horses hurt cool attack blow slide pound landed hold bubble resting */
     SNAP_PLAYER = 18,
     /* moss: x y vx vy dir ground slip scare escaped landed wait ending */
@@ -43,6 +43,10 @@ enum {
     SNAP_EVENT = 6,
     /* platforms: x y w */
     SNAP_PLATFORM = 4,
+    /* water: x0 x1 */
+    SNAP_WATER = 2,
+    /* lily pads: x w depth trembles */
+    SNAP_LILY = 4,
 
     OFF_PLAYERS = SNAP_HEADER,
     OFF_MOSS = OFF_PLAYERS + NUM_PLAYERS * SNAP_PLAYER,
@@ -52,14 +56,16 @@ enum {
     OFF_PICKUPS = OFF_SOUNDS + MAX_SOUND_ITEMS * SNAP_SOUND,
     OFF_EVENTS = OFF_PICKUPS + MAX_PICKUPS * SNAP_PICKUP,
     OFF_PLATFORMS = OFF_EVENTS + MAX_EVENTS * SNAP_EVENT,
-    SNAP_SIZE = OFF_PLATFORMS + MAX_PLATFORMS * SNAP_PLATFORM
+    OFF_WATERS = OFF_PLATFORMS + MAX_PLATFORMS * SNAP_PLATFORM,
+    OFF_LILIES = OFF_WATERS + MAX_WATERS * SNAP_WATER,
+    SNAP_SIZE = OFF_LILIES + MAX_LILIES * SNAP_LILY
 };
 
 static campaign_t camp;
 #define state (camp.game)
 static uint8_t progress_buf[PROGRESS_BYTES];
 static int32_t snap[SNAP_SIZE];
-static int32_t layout[16];
+static int32_t layout[20];
 
 /* Loads the first level without the campaign: for the page's first picture and the demos. */
 API int msnt_init(uint32_t seed)
@@ -143,7 +149,7 @@ API const int32_t *msnt_layout(void)
 {
     int32_t v[] = { SNAP_VERSION, SNAP_SIZE, OFF_PLAYERS, SNAP_PLAYER, OFF_MOSS, SNAP_MOSS, OFF_CREATURES,
                     SNAP_CREATURE, OFF_PROJ, SNAP_PROJ, OFF_SOUNDS, SNAP_SOUND, OFF_PICKUPS, SNAP_PICKUP,
-                    OFF_EVENTS, OFF_PLATFORMS };
+                    OFF_EVENTS, OFF_PLATFORMS, OFF_WATERS, OFF_LILIES };
     memcpy(layout, v, sizeof v);
     return layout;
 }
@@ -171,6 +177,8 @@ API const int32_t *msnt_snapshot(void)
     snap[SNAP_H_LENGTH] = s->level_length;
     snap[SNAP_H_GROUND] = s->ground_y;
     snap[SNAP_H_PLATFORMS] = s->platform_count;
+    snap[SNAP_H_WATERS] = s->water_count;
+    snap[SNAP_H_LILIES] = s->lily_count;
     snap[SNAP_H_NIGHT_LABEL] = game_night_label(s);
     snap[SNAP_H_HUD_MESSAGE] = game_hud_message(s);
     snap[SNAP_H_NIGHT_PERCENT] = game_night_percent(s);
@@ -219,6 +227,15 @@ API const int32_t *msnt_snapshot(void)
     for (i = 0; i < s->platform_count; i++) {
         o = snap + OFF_PLATFORMS + i * SNAP_PLATFORM;
         o[0] = s->platforms[i].x; o[1] = s->platforms[i].y; o[2] = s->platforms[i].w;
+    }
+    for (i = 0; i < s->water_count; i++) {
+        o = snap + OFF_WATERS + i * SNAP_WATER;
+        o[0] = s->waters[i].x0; o[1] = s->waters[i].x1;
+    }
+    for (i = 0; i < s->lily_count; i++) {
+        const lily_t *l = &s->lilies[i];
+        o = snap + OFF_LILIES + i * SNAP_LILY;
+        o[0] = l->x; o[1] = l->w; o[2] = l->depth; o[3] = lily_trembles(s->tick, l->beat);
     }
     return snap;
 }

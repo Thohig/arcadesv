@@ -54,6 +54,8 @@ def parse(path):
         "platforms": [],
         "creatures": [],
         "pickups": [],
+        "waters": [],
+        "lilies": [],
     }
     for group in root.findall("objectgroup"):
         name = group.get("name")
@@ -61,6 +63,16 @@ def parse(path):
         if name == "platforms":
             for o in objs:
                 level["platforms"].append((num(o.get("x")), num(o.get("y")), num(o.get("width"))))
+        elif name == "water":
+            for o in objs:
+                x = num(o.get("x"))
+                level["waters"].append((x, x + num(o.get("width"))))
+        elif name == "lilies":
+            for o in objs:
+                beat = num(props(o).get("beat", 0))
+                if not 0 <= beat <= 2:
+                    fail(f"lily pad beat {beat} is not 0, 1 or 2")
+                level["lilies"].append((num(o.get("x")), num(o.get("width")), beat))
         elif name == "spawns":
             for o in objs:
                 level["spawns"][o.get("name")] = num(o.get("x"))
@@ -107,6 +119,12 @@ def encode(level):
         section("PICK", struct.pack(">H", len(level["pickups"]))
                 + b"".join(struct.pack(">4h", *p) for p in level["pickups"])),
     ]
+    if level["waters"]:
+        sections.append(section("WATR", struct.pack(">H", len(level["waters"]))
+                                + b"".join(struct.pack(">2h", *w) for w in level["waters"])))
+    if level["lilies"]:
+        sections.append(section("LILY", struct.pack(">H", len(level["lilies"]))
+                                + b"".join(struct.pack(">3h", *l) for l in level["lilies"])))
     return b"MSNT" + struct.pack(">HH", 1, len(sections)) + b"".join(sections)
 
 
