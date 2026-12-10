@@ -154,6 +154,19 @@ Varje region får en plattformsbana, ett möte och en sagoboksida, och några av
 
 De flesta Bauer-bilderna är ungefär kvadratiska och måste komponeras om till de breda lagren. Konstnärerna krediteras i spelets eftertexter.
 
+**Näcken i Tjärnen.** Tjärnen har redan sin bakgrund, men Näcken, tjärnen och sagoboksidorna för 3-2 och 3-3 får förlagor från de här bilderna:
+
+| Bana | Målning | Används till |
+| --- | --- | --- |
+| 3-3 | Ernst Josephson, *Näcken* (1882), [Commons](https://commons.wikimedia.org/wiki/File:Ernst_Josephson-Näcken.jpg) | Fiolspelarens pose. Sagoboksidan Näcken |
+| 3-3 | Ernst Josephson, skiss till *Näcken* (1881), [Commons](https://commons.wikimedia.org/wiki/File:Ernst_Josephson_Sketch_for_the_Water_Sprite_Thielska_166c.tif) | Färgen på vattnet och klipporna runt stenen |
+| 3-1, 3-3 | Theodor Kittelsen, *Nøkken* (1904), [Commons](https://commons.wikimedia.org/wiki/File:Nøkken_at_Nasjonalgalleriet.jpg) | Den mörka tjärnen med näckrosor, för de nära lagren |
+| 3-2 | Theodor Kittelsen, *Nøkken* (1887–92), [Commons](https://commons.wikimedia.org/wiki/File:Theodor_Kittelsen_-_Nøkken,_1887-92_(The_Water_Sprite).jpg) | Sagoboksidan Bäcken |
+| 3-1 | Nils Blommér, *Näcken och Ägirs döttrar* (1850), [Commons](https://commons.wikimedia.org/wiki/File:The_Water-Sprite_and_Ägir's_Daughters_(Nils_Blommér)_-_Nationalmuseum_-_18200.tif) | Månljus och dimma över vattnet |
+| (senare) | Theodor Kittelsen, *Nøkken som hvit hest* (1907), [Commons](https://commons.wikimedia.org/wiki/File:Theodor_Kittelsen_-_Nøkken_som_hvit_hest.jpg) | Idé till bäckahästen. Låg upplösning |
+
+Alla är public domain. Göteborgs konstmuseums skarpare foto av Josephsons *Näcken* är CC BY 4.0 och kräver att museet nämns, så den fria versionen ovan används.
+
 - **Mörkret i Myren** ritas med en fast mask runt lyktan, inte med ljus som räknas fram, så att det går i 25 bildrutor per sekund på en 601.
 - **Nya väsen** ritas i prototypens stil (beslut 1) och går genom samma bildflöde: skogsrået, irrbloss, bergtrollet, tomten, Näcken och bäckahästen.
 
