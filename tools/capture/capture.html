@@ -108,7 +108,7 @@ for (const type of ['lasse', 'majken', 'moss']) {
   const vb = { x: -160, y: -260, w: 320, h: 330 };
   const shot = async (name, o) => {
     Object.assign(c, { x: 0, y: 0, vx: 0, vy: 0, dir: 1, ground: true, attackT: 0, blowT: 0, slideT: 0, pound: false,
-      hurtT: 0, scareT: 0, squash: 0, t: 0, phase: 0, blink: 5 }, o);
+      hurtT: 0, scareT: 0, slipT: 0, hideT: 0, sinkT: 0, squash: 0, t: 0, phase: 0, blink: 5 }, o);
     A.pose(c, 0);
     c.g.style.opacity = 1;
     await capture(`${type}_${name}`, c.g.outerHTML, vb, 0, 0, { kind: 'char', who: type, pose: name });
@@ -123,9 +123,31 @@ for (const type of ['lasse', 'majken', 'moss']) {
   await shot('slide', { slideT: 0.3, vx: d.runMax });
   await shot('pound', { pound: true, ground: false, vy: 100 });
   await shot('hurt', { hurtT: 0.5 });
-  if (type === 'moss') { await shot('scare', { scareT: 0.5 }); await shot('scareup', { scareT: 0.5, ground: false, vy: -100 }); }
+  if (type === 'moss') {
+    await shot('scare', { scareT: 0.5 }); await shot('scareup', { scareT: 0.5, ground: false, vy: -100 });
+    // fleeing with the music box; down into the moss and peeking out; sinking away at the end
+    for (let i = 0; i < 6; i++) await shot('flee' + i, { vx: d.runMax, phase: i * TAU / 6, slipT: 1 });
+    for (let i = 0; i < 4; i++) await shot('hide' + i, { hideT: (i + 1) * 0.34 / 4 });
+    for (let i = 0; i < 4; i++) await shot('peek' + i, { hideT: 1, t: i * (TAU / 1.7) / 4 });
+    for (let i = 0; i < 6; i++) await shot('sink' + i, { sinkT: (i + 1) * 0.5 / 6 });
+  }
   c.g.remove();
   log('captured ' + type);
+}
+
+// the great tit on Mosslurven's head: sitting, pipping, and three wing beats
+{
+  const g = doc.createElementNS(NS, 'g');
+  g.innerHTML = A.TIT_SVG;
+  const tvb = { x: -30, y: -40, w: 60, h: 50 };
+  const tshot = async (name, wing, open) => {
+    A.titPose(g, wing, open);
+    await capture('tit_' + name, `<g transform="scale(1.15)">${g.innerHTML}</g>`, tvb, 0, 0, { kind: 'tit' });
+  };
+  await tshot('sit', 0, false);
+  await tshot('pip', 0, true);
+  for (let i = 0; i < 3; i++) await tshot('fly' + i, [5, 45, 85][i], false);
+  log('captured great tit');
 }
 
 // ---------------------------------------------------------------- creatures

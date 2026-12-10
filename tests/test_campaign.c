@@ -27,7 +27,7 @@ static void test_level_goal(void)
 /* He waits at the catch point; the first player to come close almost has him. */
 static void test_near_capture(void)
 {
-    int i, caught = -1, cleared_at = -1;
+    int i, caught = -1, cleared_at = -1, sank_at = -1;
     flat_level(&LV);
     game_init(&S, &LV, 3);
     S.moss.b.x = FX(S.catch_x - 20);
@@ -38,7 +38,11 @@ static void test_near_capture(void)
         if (caught < 0 && had_event(EV_TEXT, STR_CATCH_MAJKEN)) caught = i;
         if (had_event(EV_CLEAR, 0)) cleared_at = i;
         if (S.moss.ending == 1) CHECK(S.moss.b.dir == -1); /* looks back at them */
+        if (S.moss.sink == 1) sank_at = i;
     }
+    /* he runs off, then dives down into the moss */
+    CHECK(sank_at > caught);
+    CHECK(S.moss.sink == MOSS_SINK_TICKS);
     CHECK(caught >= 0); /* Majken was in front */
     CHECK(S.moss.catcher == PLAYER_MAJKEN);
     CHECK(S.moss.escaped);

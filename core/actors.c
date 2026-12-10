@@ -545,6 +545,7 @@ void moss_scare(game_state *s)
     if (m->scare_cool > 0) return;
     m->scare_cool = MOSS_SCARE_COOLDOWN;
     m->scare = MOSS_SCARE_TICKS;
+    m->hide = 0;
     m->b.vy = -MOSS_SCARE_HOP;
     m->b.ground = 0;
     drop_sound_item(s, m->b.x - FX(20), m->b.y - FX(30));
@@ -586,11 +587,20 @@ static void moss_ending(game_state *s)
         return;
     }
     m->ending_t++;
-    if (!m->escaped) {
+    if (!m->escaped && (m->sink || ((m->ending_t >= CATCH_VANISH_TICKS - MOSS_SINK_TICKS || m->b.x >= FX(s->level_length)) &&
+                                     m->b.ground && !body_wading(s, &m->b)))) {
+        /* he dives down into the moss as he runs, until only the mushroom shows, then nothing */
+        m->b.x += CATCH_RUN;
+        m->b.vx = CATCH_RUN;
+        if (++m->sink >= MOSS_SINK_TICKS) {
+            m->escaped = 1;
+            game_emit(s, EV_TEXT, STR_ESCAPED, 0, m->b.x - FX(100), FX(200));
+        }
+    } else if (!m->escaped) {
         m->b.hold = (RUN_HOLD_MS / STEP_MS) + 1;
         body_step(s, &m->b, 1, 0);
         m->b.vx = CATCH_RUN;
-        if (m->ending_t >= CATCH_VANISH_TICKS || m->b.x > FX(s->level_length + MOSS_END_SLACK)) {
+        if (m->ending_t >= CATCH_VANISH_TICKS + 2 * MOSS_SINK_TICKS) { /* no ground to sink into */
             m->escaped = 1;
             m->b.vx = 0;
             game_emit(s, EV_TEXT, STR_ESCAPED, 0, m->b.x - FX(100), FX(200));
@@ -660,15 +670,33 @@ void moss_step(game_state *s)
     } else if (dist > FX(MOSS_FAR)) {
         move = 0;
         m->wait++;
-        if (m->wait > MOSS_WAIT_LOOK_TICKS &&
-            rng_chance(&s->rng, MOSS_LOOK_BACK_CHANCE_NUM, MOSS_LOOK_BACK_CHANCE_DEN))
+        if (m->hide || (m->wait > MOSS_HIDE_AFTER && m->b.ground && !m->scare && !body_wading(s, &m->b))) {
+            /* down in the moss, peeking back at them; the great tit gives him away */
+            m->hide++;
             m->b.dir = -1;
+            if (m->hide >= MOSS_HIDE_IN && (m->hide - MOSS_HIDE_IN) % MOSS_PIP_EVERY == 0) {
+                game_emit(s, EV_SOUND, SFX_PIP, 0, m->b.x, m->b.y);
+                game_emit(s, EV_TEXT, STR_PIP, 0, m->b.x, m->b.y - FX(110));
+            }
+        } else if (m->wait > MOSS_WAIT_LOOK_TICKS &&
+                   rng_chance(&s->rng, MOSS_LOOK_BACK_CHANCE_NUM, MOSS_LOOK_BACK_CHANCE_DEN)) {
+            m->b.dir = -1;
+        }
     } else {
         m->wait = 0;
         move = 1;
     }
+    if (m->hide && move) {
+        /* up out of the moss and away, with a pip */
+        m->hide = 0;
+        if (m->b.ground) {
+            m->b.vy = -MOSS_SLIP_HOP / 2;
+            m->b.ground = 0;
+        }
+        game_emit(s, EV_SOUND, SFX_PIP, 0, m->b.x, m->b.y);
+    }
     if (move == 1) m->b.dir = 1;
-    if (m->b.ground && rng_chance(&s->rng, MOSS_JUMP_CHANCE_NUM, MOSS_JUMP_CHANCE_DEN)) jump = 1;
+    if (m->b.ground && !m->hide && rng_chance(&s->rng, MOSS_JUMP_CHANCE_NUM, MOSS_JUMP_CHANCE_DEN)) jump = 1;
 
     if (dist < FX(MOSS_RUN_DIST)) target = t->run_max;
     else if (dist < FX(MOSS_HURRY_DIST)) target = fx_mul(t->walk_max, MOSS_HURRY_MUL);

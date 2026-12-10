@@ -39,7 +39,9 @@ WEIGHT = 8
 
 # Poses captured for every character, in capture order; scene.c uses these offsets.
 POSES = ["idle0", "idle1", "idle2", "idle3"] + [f"walk{i}" for i in range(8)] + [f"run{i}" for i in range(8)] + \
-    ["up", "down", "attack0", "attack1", "attack2", "blow", "slide", "pound", "hurt", "scare", "scareup"]
+    ["up", "down", "attack0", "attack1", "attack2", "blow", "slide", "pound", "hurt", "scare", "scareup"] + \
+    [f"flee{i}" for i in range(6)] + [f"hide{i}" for i in range(4)] + [f"peek{i}" for i in range(4)] + \
+    [f"sink{i}" for i in range(6)]  # (the last four kinds: Mosslurven only)
 
 
 # ---------------------------------------------------------------- PNG (8-bit RGBA, as written by capture_art.py)

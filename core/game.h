@@ -114,6 +114,8 @@ typedef struct {
     int32_t ending; /* 0 chase, 1 waiting at the catch point, 2 slipping away */
     int32_t ending_t; /* steps since he slipped away */
     int32_t catcher; /* the player who almost had him */
+    int32_t hide; /* steps hidden in the moss, peeking out (0: not hiding) */
+    int32_t sink; /* steps sinking into the moss at the end (0: not yet) */
 } moss_t;
 
 typedef enum { CREATURE_VITTRA = 0, CREATURE_FROG = 1, CREATURE_CROW = 2, CREATURE_KINDS } creature_type;
@@ -181,7 +183,7 @@ typedef enum {
 typedef enum {
     SFX_JUMP = 0, SFX_THROW, SFX_SHOOT, SFX_POUND, SFX_WATCH, SFX_BLOW, SFX_SLIDE,
     SFX_STUN, SFX_SCARE, SFX_HURT, SFX_ALMOST, SFX_FLOWER, SFX_BERRY, SFX_SOUND_FOUND,
-    SFX_ALL_FLOWERS, SFX_SPLASH, SFX_COUNT
+    SFX_ALL_FLOWERS, SFX_SPLASH, SFX_PIP, SFX_COUNT
 } sound_effect;
 
 typedef struct {

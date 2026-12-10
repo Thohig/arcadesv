@@ -893,6 +893,246 @@
    "pose": "scareup"
   },
   {
+   "name": "moss_flee0",
+   "w": 127,
+   "h": 149,
+   "ox": 56,
+   "oy": 144,
+   "kind": "char",
+   "who": "moss",
+   "pose": "flee0"
+  },
+  {
+   "name": "moss_flee1",
+   "w": 124,
+   "h": 146,
+   "ox": 53,
+   "oy": 150,
+   "kind": "char",
+   "who": "moss",
+   "pose": "flee1"
+  },
+  {
+   "name": "moss_flee2",
+   "w": 129,
+   "h": 149,
+   "ox": 58,
+   "oy": 150,
+   "kind": "char",
+   "who": "moss",
+   "pose": "flee2"
+  },
+  {
+   "name": "moss_flee3",
+   "w": 127,
+   "h": 149,
+   "ox": 56,
+   "oy": 144,
+   "kind": "char",
+   "who": "moss",
+   "pose": "flee3"
+  },
+  {
+   "name": "moss_flee4",
+   "w": 124,
+   "h": 146,
+   "ox": 53,
+   "oy": 150,
+   "kind": "char",
+   "who": "moss",
+   "pose": "flee4"
+  },
+  {
+   "name": "moss_flee5",
+   "w": 129,
+   "h": 149,
+   "ox": 58,
+   "oy": 150,
+   "kind": "char",
+   "who": "moss",
+   "pose": "flee5"
+  },
+  {
+   "name": "moss_hide0",
+   "w": 116,
+   "h": 140,
+   "ox": 63,
+   "oy": 135,
+   "kind": "char",
+   "who": "moss",
+   "pose": "hide0"
+  },
+  {
+   "name": "moss_hide1",
+   "w": 116,
+   "h": 129,
+   "ox": 63,
+   "oy": 124,
+   "kind": "char",
+   "who": "moss",
+   "pose": "hide1"
+  },
+  {
+   "name": "moss_hide2",
+   "w": 119,
+   "h": 118,
+   "ox": 63,
+   "oy": 113,
+   "kind": "char",
+   "who": "moss",
+   "pose": "hide2"
+  },
+  {
+   "name": "moss_hide3",
+   "w": 126,
+   "h": 110,
+   "ox": 63,
+   "oy": 105,
+   "kind": "char",
+   "who": "moss",
+   "pose": "hide3"
+  },
+  {
+   "name": "moss_peek0",
+   "w": 126,
+   "h": 110,
+   "ox": 63,
+   "oy": 105,
+   "kind": "char",
+   "who": "moss",
+   "pose": "peek0"
+  },
+  {
+   "name": "moss_peek1",
+   "w": 126,
+   "h": 112,
+   "ox": 63,
+   "oy": 107,
+   "kind": "char",
+   "who": "moss",
+   "pose": "peek1"
+  },
+  {
+   "name": "moss_peek2",
+   "w": 126,
+   "h": 105,
+   "ox": 63,
+   "oy": 100,
+   "kind": "char",
+   "who": "moss",
+   "pose": "peek2"
+  },
+  {
+   "name": "moss_peek3",
+   "w": 126,
+   "h": 103,
+   "ox": 63,
+   "oy": 98,
+   "kind": "char",
+   "who": "moss",
+   "pose": "peek3"
+  },
+  {
+   "name": "moss_sink0",
+   "w": 121,
+   "h": 102,
+   "ox": 61,
+   "oy": 98,
+   "kind": "char",
+   "who": "moss",
+   "pose": "sink0"
+  },
+  {
+   "name": "moss_sink1",
+   "w": 125,
+   "h": 93,
+   "ox": 62,
+   "oy": 88,
+   "kind": "char",
+   "who": "moss",
+   "pose": "sink1"
+  },
+  {
+   "name": "moss_sink2",
+   "w": 125,
+   "h": 84,
+   "ox": 62,
+   "oy": 79,
+   "kind": "char",
+   "who": "moss",
+   "pose": "sink2"
+  },
+  {
+   "name": "moss_sink3",
+   "w": 125,
+   "h": 74,
+   "ox": 62,
+   "oy": 69,
+   "kind": "char",
+   "who": "moss",
+   "pose": "sink3"
+  },
+  {
+   "name": "moss_sink4",
+   "w": 125,
+   "h": 65,
+   "ox": 62,
+   "oy": 60,
+   "kind": "char",
+   "who": "moss",
+   "pose": "sink4"
+  },
+  {
+   "name": "moss_sink5",
+   "w": 125,
+   "h": 65,
+   "ox": 62,
+   "oy": 60,
+   "kind": "char",
+   "who": "moss",
+   "pose": "sink5"
+  },
+  {
+   "name": "tit_sit",
+   "w": 34,
+   "h": 22,
+   "ox": 19,
+   "oy": 20,
+   "kind": "tit"
+  },
+  {
+   "name": "tit_pip",
+   "w": 35,
+   "h": 22,
+   "ox": 19,
+   "oy": 20,
+   "kind": "tit"
+  },
+  {
+   "name": "tit_fly0",
+   "w": 34,
+   "h": 22,
+   "ox": 19,
+   "oy": 20,
+   "kind": "tit"
+  },
+  {
+   "name": "tit_fly1",
+   "w": 34,
+   "h": 22,
+   "ox": 19,
+   "oy": 20,
+   "kind": "tit"
+  },
+  {
+   "name": "tit_fly2",
+   "w": 32,
+   "h": 25,
+   "ox": 17,
+   "oy": 20,
+   "kind": "tit"
+  },
+  {
    "name": "vittra0",
    "w": 28,
    "h": 58,

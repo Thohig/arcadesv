@@ -202,6 +202,10 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define MOSS_KEY_RADIUS 50
 #define MOSS_WADE_DEPTH 20 /* in the water he wades this far below the surface */
 #define MOSS_WADE_SPEED VEL(70) /* and slowly: slower than the players walk */
+#define MOSS_HIDE_AFTER TICKS(1500) /* waiting this long, he crouches down in the moss and peeks out */
+#define MOSS_HIDE_IN TICKS(340) /* crouching down (4 pictures at 12 a second) */
+#define MOSS_PIP_EVERY TICKS(1800) /* the great tit on his head gives the hiding place away */
+#define MOSS_SINK_TICKS TICKS(500) /* at the end: sinking into the moss (6 pictures) */
 
 /* ---- the end of a level: the near-capture ---- */
 #define CATCH_BEFORE_END 150 /* default catch point: this far before the level length */

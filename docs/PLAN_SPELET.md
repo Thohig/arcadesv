@@ -110,7 +110,12 @@ Det här är designdokumentets milstolpe 3: en hel region som visar hur hela spe
 - **Tjärnen 3-2, färdbana:** näckrosbladsflotten nerför bäcken. Banan rullar av sig själv, och spelarna kan bara hoppa, ducka och byta fil. Näckens virvlar suger in den som styr fel. En krasch kostar tid och visar en gag, men aldrig hela banan.
 - **Tjärnen 3-3, möte med Näcken:** kasta stål i vattnet när fiolen tystnar. Näcken släpper då en stulen klocka.
 - **Bäckahästen:** går att rida men vill ner i vattnet, så man måste hoppa av i tid. Den används här och i Myrens färdbana.
-- **Mosslurvens berättande animationer** (fly, kika fram, försvinna) och talgoxen som pipande ledtråd.
+- **Mosslurvens berättande animationer** (fly, kika fram, försvinna) och talgoxen som pipande ledtråd. *Byggt 2026-12-10:*
+  - **Fly:** i ett "Nästan!" springer han framåtböjd med speldosan tryckt mot bröstet.
+  - **Kika fram:** när han har väntat på spelarna i 1,5 sekunder hukar han sig ner i en mosstuva. Bara svampen, ögonen och näsan sticker upp, och han tittar bakåt mot spelarna. Talgoxen sitter på tuvan och piper ("titi-pyh!") var 1,8:e sekund, och då avslöjar den gömstället. När spelarna kommer närmare far han upp och iväg.
+  - **Försvinna:** efter nära-fångsten dyker han ner i mossan medan han springer, tills bara svampen syns, och sedan är han borta. Talgoxen flyger iväg över träden.
+  - **Talgoxen** bor på hans huvud. Den hoppar där ibland, och fladdrar ovanför honom när han springer eller hoppar. Den ritas bara; kärnan säger när den piper.
+  - Mac och SDL har fått 20 nya bilder av Mosslurven och 5 av talgoxen.
 - **Samarbete:** Majken på Lasses axlar, och Lasse som bär Majken över vatten. *Byggt 2026-12-10:*
   - Majken som landar på Lasses huvud sätter sig på hans axlar. Han går lite tyngre och hoppar lägre med henne.
   - Från axlarna hoppar hon med ↑ ungefär 165 px högt, mot 70 px annars. ↓ tar henne ner.

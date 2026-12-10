@@ -345,6 +345,26 @@ static void test_moss_waits(void)
     CHECK(S.moss.wait > 0);
 }
 
+/* Waiting a while, he crouches down in the moss and peeks out; the great tit pips; when the
+   players come on, he is up and away. */
+static void test_moss_hides(void)
+{
+    int i, pips = 0;
+    load_tjarnen(&LV);
+    game_init(&S, &LV, 5);
+    for (i = 0; i < 10 * STEPS_PER_SECOND; i++) {
+        step_n(&S, 0, 0, 1);
+        if (had_event(EV_TEXT, STR_PIP)) pips++;
+    }
+    CHECK(S.moss.hide > MOSS_HIDE_IN);
+    CHECK(S.moss.b.dir == -1); /* peeking back at them */
+    CHECK(pips >= 2);
+    for (i = 0; i < 5 * STEPS_PER_SECOND && S.moss.hide; i++) step_n(&S, IN_RIGHT, IN_RIGHT, 1);
+    CHECK(!S.moss.hide);
+    step_n(&S, IN_RIGHT, IN_RIGHT, STEPS_PER_SECOND);
+    CHECK(S.moss.b.dir == 1 && S.moss.b.vx > 0);
+}
+
 static void test_moss_almost(void)
 {
     int i, almost = 0;
@@ -456,6 +476,7 @@ static void test_night_and_dawn(void)
 
 const test_case RULE_TESTS[] = {
     { "steel key flies like a boomerang", test_key_boomerang },
+    { "Mosslurven hides in the moss and the great tit pips", test_moss_hides },
     { "steel key finds a moving owner", test_key_returns_to_moving_owner },
     { "steel key scares creatures away", test_key_scares_creatures },
     { "belly flop knocks over creatures within 150 px", test_belly_flop },

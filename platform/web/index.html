@@ -253,16 +253,51 @@ const CHARS = {
         ${A('armF', box, '#6f8a4a')}
       </g>
       <g data-p="legF">${L('legF')}</g>`;
+    },
+    // the moss he crouches down into to peek out, and sinks into at the end; in front of him
+    front() {
+      return `<clipPath id="mossClip"><rect x="-300" y="-400" width="600" height="404"/></clipPath>
+      <g data-p="mound" display="none">
+        <path d="M-70 4 Q-74 -22 -52 -40 Q-40 -64 -12 -62 Q4 -76 26 -64 Q54 -62 62 -34 Q76 -14 70 4 Z" fill="#6f8a4a" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M-50 -30 q5 -5 10 0 M-20 -50 q5 -5 10 0 M18 -44 q5 -5 10 0 M40 -22 q5 -5 10 0 M-30 -10 q5 -5 10 0 M6 -18 q5 -5 10 0" stroke="${INK}" stroke-width="1" fill="none"/>
+        <ellipse cx="-34" cy="-46" rx="6" ry="3" fill="#b8c49a" stroke="${INK}" stroke-width="0.6"/>
+        <ellipse cx="34" cy="-30" rx="5" ry="2.6" fill="#b8c49a" stroke="${INK}" stroke-width="0.6"/>
+        <path d="M-56 -36 l-4 -10 M-40 -54 l-2 -10 M44 -50 l3 -9" stroke="#4f6a34" stroke-width="2" stroke-linecap="round"/>
+        <circle cx="-60" cy="-47" r="2" fill="#e88aa8"/><circle cx="47" cy="-60" r="2" fill="#f4eedf"/>
+      </g>`;
     }
   }
 };
+
+// the great tit that lives on Mosslurven's head (designdokumentet): its own little figure
+const TIT_SVG = `<g data-f>
+  <path data-wb d="M-2 -9 q-6 -7 -12 -3 q6 4 12 3 z" fill="#4e6884" stroke="${INK}" stroke-width="0.8"/>
+  <path d="M-6 -6 l-8 1.5 l1.5 2.6 z" fill="#4e6884" stroke="${INK}" stroke-width="0.8"/>
+  <ellipse cx="0" cy="-6" rx="7" ry="5.4" fill="#e9c843" stroke="${INK}" stroke-width="1"/>
+  <path d="M-6 -7 Q-2 -12 4 -10 L2 -6 Q-3 -4 -6 -7 Z" fill="#7d9a5a"/>
+  <path d="M3 -8 v6" stroke="${INK}" stroke-width="1.6"/>
+  <circle cx="5" cy="-12" r="4.2" fill="#1d1d1d" stroke="${INK}" stroke-width="0.8"/>
+  <ellipse cx="5.6" cy="-11.2" rx="2.1" ry="1.5" fill="#fff"/>
+  <circle cx="7" cy="-13" r="0.8" fill="#fff"/>
+  <path data-bk d="M9 -12.6 l3.2 0.7 l-3.2 0.8 z" fill="${INK}"/>
+  <path data-bo d="M9 -12.4 l3.4 -1.4 M9 -11.6 l3.2 1.6" stroke="${INK}" stroke-width="0.9" display="none"/>
+  <path data-wf d="M-3 -8 q-5 -8 -12 -6 q6 5 12 6 z" fill="#5a7898" stroke="${INK}" stroke-width="0.8"/>
+  <path d="M-1 -1 v2.5 M2 -1 v2.5" stroke="${INK}" stroke-width="0.8"/>
+</g>`;
+// One drawing of the tit: wing angle (degrees, 0 folded), beak open, flying or perched.
+function titPose(el, wing, open) {
+  el.querySelector('[data-wf]').setAttribute('transform', `rotate(${(-wing).toFixed(0)} -3 -8)`);
+  el.querySelector('[data-wb]').setAttribute('transform', `rotate(${(-wing * 0.7).toFixed(0)} -2 -9)`);
+  el.querySelector('[data-bo]').setAttribute('display', open ? '' : 'none');
+  el.querySelector('[data-bk]').setAttribute('display', open ? 'none' : '');
+}
 
 // ---------- build characters ----------
 const chars = [];
 function makeChar(type, x, ctrl) {
   const def = CHARS[type];
   const g = document.createElementNS(NS, 'g');
-  g.innerHTML = `<ellipse data-p="shadow" cx="0" cy="2" rx="30" ry="5" fill="${INK}" opacity="0.15"/><g data-p="flip"><g data-p="root">${def.svg()}</g></g>`;
+  g.innerHTML = `<ellipse data-p="shadow" cx="0" cy="2" rx="30" ry="5" fill="${INK}" opacity="0.15"/><g data-p="flip"><g data-p="clip"><g data-p="root">${def.svg()}</g></g>${def.front ? def.front() : ''}</g>`;
   $('chars').appendChild(g);
   const parts = {};
   g.querySelectorAll('[data-p]').forEach(el => { if (!parts[el.dataset.p]) parts[el.dataset.p] = el; });
@@ -705,6 +740,26 @@ function pose(c, dt) {
   if (c.pound) { thF = -20; knF = 90; thB = -10; knB = 90; arF = -170; arB = -170; sy *= 0.92; }
   if (c.hurtT > 0) { lean = -15; head = 10; c.hurtT -= dt; c.g.style.opacity = (Math.floor(c.hurtT * 12) % 2) ? 0.5 : 1; } else c.g.style.opacity = 1;
   if (c.scareT > 0) { arF = -170; arB = -170; head = -12; c.scareT -= dt; }
+  // Mosslurven: fleeing with the music box pressed to his chest; down in the moss, peeking out;
+  // and at the end sinking into it until only the mushroom shows
+  let down = 0, mound = 0;
+  if (c.slipT > 0 && c.ground !== undefined) { lean = 20; head = 8; arF = -40; faF = -110; arB = arB * 1.4 - 20; }
+  if (c.hideT > 0) {
+    const k = Math.min(1, c.hideT / 0.34);
+    // peeking: looks about and comes up a little, on one beat (4 pictures on the Mac)
+    mound = k; down = 52 * k - (k >= 1 ? 7 * Math.max(0, Math.sin(c.t * 1.7 + 1)) : 0);
+    head = k >= 1 ? Math.sin(c.t * 1.7) * 9 : 4; arF = -20; faF = -80; arB = 20; lean = 0;
+  }
+  if (c.sinkT > 0) {
+    const k = Math.min(1, c.sinkT / 0.5);
+    mound = Math.min(1, c.sinkT / 0.15); down = 40 + 66 * k; head = -6; lean = 4; arF = -30; faF = -100; arB = -140;
+  }
+  if (c.parts.mound) {
+    c.parts.mound.setAttribute('display', mound > 0 ? '' : 'none');
+    c.parts.mound.setAttribute('transform', `scale(${(0.6 + 0.4 * mound).toFixed(3)} ${mound.toFixed(3)})`);
+    if (down > 0) c.parts.clip.setAttribute('clip-path', 'url(#mossClip)'); else c.parts.clip.removeAttribute('clip-path');
+  }
+  bob += down;
   if (c.squash > 0) { sy *= 1 - c.squash * 0.9; sx *= 1 + c.squash * 0.6; c.squash = Math.max(0, c.squash - dt); }
   else if (c.squash < 0) { c.squash = Math.min(0, c.squash + dt); }
   setT(c, 'legF', `rotate(${thF.toFixed(1)} 0 ${d.hip})`); setT(c, 'legFk', `rotate(${knF.toFixed(1)})`);
@@ -879,12 +934,12 @@ const CREATURE_TYPES = ['vittra', 'groda', 'kraka'];
 
 // Must match platform/web/web_api.c; checked against msnt_layout() at start.
 const SNAP = {
-  VERSION: 5,
+  VERSION: 6,
   H: { TICK: 0, CAMERA: 1, NIGHT: 2, FREEZE: 3, FLOWERS: 4, SOUNDS: 5, DAWN: 6, EVENTS: 7, LENGTH: 8, GROUND: 9,
        PLATFORMS: 10, NIGHT_LABEL: 11, HUD_MESSAGE: 12, NIGHT_PERCENT: 13, HASH: 14, WATERS: 15, LILIES: 16,
        RIDE: 17, RIDE_Z: 18, RIDE_END: 19, MOSS_LX: 20, OBSTACLES: 21,
        NACK: 22, NACK_T: 23 },
-  HEADER: 24, RAFT: 8, OBST: 4, MAX_OBST: 128, PLAYER: 18, MOSS: 12, CREATURE: 10, PROJ: 10, SOUND: 6, PICKUP: 6, EVENT: 6, PLATFORM: 4, WATER: 2, LILY: 4,
+  HEADER: 24, RAFT: 8, OBST: 4, MAX_OBST: 128, PLAYER: 18, MOSS: 14, CREATURE: 10, PROJ: 10, SOUND: 6, PICKUP: 6, EVENT: 6, PLATFORM: 4, WATER: 2, LILY: 4,
   MAX_CREATURES: 64, MAX_PROJ: 32, MAX_SOUNDS: 32, MAX_PICKUPS: 64, MAX_EVENTS: 48, MAX_PLATFORMS: 64, MAX_WATERS: 4,
   MAX_LILIES: 32
 };
@@ -923,6 +978,44 @@ function checkLayout() {
 let demo = 'play';
 let msgs = [], camX = 0, shake = 0, freeze = 0, dawnT = 0, debug = false;
 let lasse, majken, moss;
+
+// The great tit: sits on Mosslurven's head and hops, flutters above him when he runs, sits on the
+// moss when he hides (and pips, giving him away), and flies off when he sinks away at the end.
+const SFX_PIP = 16; // core/game.h, sound_effect order
+const tit = { x: 0, y: 0, el: null, dir: 1, t: 0, pip: 0, hop: 0, away: 0 };
+function titStep(dt) {
+  if (!moss) { if (tit.el) tit.el.style.display = 'none'; return; }
+  if (!tit.el || !tit.el.isConnected) {
+    tit.el = svgGroup('chars', TIT_SVG);
+    tit.x = moss.x; tit.y = moss.y - 115;
+  }
+  const k = moss.def.scale * (moss.k || 1);
+  tit.t += dt; tit.pip = Math.max(0, tit.pip - dt);
+  let tx, ty, perch = true, alpha = 1;
+  if (moss.gone || moss.sinkT > 0.3) {
+    // away over the trees
+    tit.away += dt;
+    tx = tit.x + 140 * dt; ty = tit.y - 90 * dt; perch = false; alpha = Math.max(0, 1 - tit.away / 1.5);
+  } else {
+    tit.away = 0;
+    if (moss.hideT > 0) { tx = moss.x - moss.dir * 8 * k; ty = moss.y - 64 * k; }
+    else if (moss.slipT > 0 || !moss.ground || Math.abs(moss.vx) > 150 || moss.sinkT > 0) {
+      tx = moss.x - moss.dir * 14 * k; ty = moss.y - 190 * k + Math.sin(tit.t * 9) * 3; perch = false;
+    } else { tx = moss.x + moss.dir * 6 * k; ty = moss.y - 142 * k; }
+  }
+  const dx = tx - tit.x, dy = ty - tit.y, d = Math.hypot(dx, dy), v = (perch ? 380 : 700) * dt;
+  const flying = !perch || d > 2;
+  if (d <= v || (perch && d < 2)) { tit.x = tx; tit.y = ty; } else { tit.x += dx / d * v; tit.y += dy / d * v; }
+  if (flying && Math.abs(dx) > 1) tit.dir = dx > 0 ? 1 : -1; else if (!flying) tit.dir = moss.hideT > 0 ? moss.dir : moss.dir;
+  if (!flying && tit.hop <= 0 && Math.random() < dt * 0.7) tit.hop = 0.25;
+  tit.hop = Math.max(0, tit.hop - dt);
+  const hy = tit.hop > 0 ? -5 * Math.sin(Math.PI * tit.hop / 0.25) : 0;
+  titPose(tit.el, flying ? 45 + 40 * Math.sin(tit.t * 40) : 0, tit.pip > 0);
+  const sc = 1.15 * (moss.k || 1);
+  tit.el.setAttribute('transform', `translate(${tit.x.toFixed(1)},${(tit.y + hy).toFixed(1)}) scale(${(tit.dir * sc).toFixed(2)},${sc.toFixed(2)})`);
+  tit.el.style.display = moss.g.style.display === 'none' && !moss.gone ? 'none' : '';
+  tit.el.setAttribute('opacity', alpha.toFixed(2));
+}
 let views = { creatures: [], proj: [], sounds: [], pickups: [] };
 let accumulator = 0, seed = 1;
 let atTitle = true, mode = MODE.PLAY, shownPage = -1, savesSeen = 0, prevTick = 0, levelShown = 0;
@@ -1282,7 +1375,7 @@ function takeEvents(s) {
     else if (type === EV.WATCH) clockFx(x, y);
     else if (type === EV.SPLASH) splashFx(x, y, id ? 2 : 1);
     else if (type === EV.DAWN) dawnT = 3;
-    else if (type === EV.SOUND) playSfx(id, x);
+    else if (type === EV.SOUND) { playSfx(id, x); if (id === SFX_PIP) tit.pip = 0.35; }
   }
 }
 
@@ -1362,6 +1455,8 @@ function syncFromCore(s) {
   syncBody(moss, s, SNAP.OFF_MOSS, 0);
   moss.g.style.display = s[SNAP.OFF_MOSS + 8] ? 'none' : '';
   moss.scareT = s[SNAP.OFF_MOSS + 7] / SPS;
+  moss.slipT = s[SNAP.OFF_MOSS + 6] / SPS; moss.hideT = s[SNAP.OFF_MOSS + 12] / SPS; moss.sinkT = s[SNAP.OFF_MOSS + 13] / SPS;
+  moss.gone = !!s[SNAP.OFF_MOSS + 8];
   freeze = s[SNAP.H.FREEZE] / SPS;
   camX = fx(s[SNAP.H.CAMERA]);
   if (riding) syncRide(s);
@@ -1583,6 +1678,7 @@ function frame(now) {
   }
   updateGui(s);
   for (const c of chars) pose(c, dt);
+  titStep(dt);
   for (const m of msgs) { m.life -= dt; m.t.setAttribute('x', m.x); m.t.setAttribute('y', (m.y - (1.6 - m.life) * 30).toFixed(1)); m.t.setAttribute('opacity', Math.max(0, m.life / 1.6).toFixed(2)); if (m.life <= 0) m.t.remove(); }
   msgs = msgs.filter(m => m.life > 0);
   shake = Math.max(0, shake - dt * 30);
@@ -1656,7 +1752,7 @@ createMsnt().then(m => {
   buildGui(); loadLevelGeometry(snapshot()); reset();
   // For tools/capture_art.py: the art builders, so the Mac and desktop versions can be drawn
   // from exactly the same pictures.
-  window.MSNT_ART = { CHARS, makeChar, pose, chars, ENEMY_SVG, PROJ_SVG, NACK_SVG, NACK_MOUTH, BERRY_SVG, soundItemSvg, flowerArt, FLOWERS,
+  window.MSNT_ART = { CHARS, makeChar, pose, chars, TIT_SVG, titPose, ENEMY_SVG, PROJ_SVG, NACK_SVG, NACK_MOUTH, BERRY_SVG, soundItemSvg, flowerArt, FLOWERS,
     BG_INFO, setBg, clockFx, buildLevel, platforms, waters, lilies, level: () => LEVEL, freeze: () => { demo = 'capture'; } };
   setMuted(muted);
   requestAnimationFrame(frame);

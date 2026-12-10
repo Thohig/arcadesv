@@ -76,6 +76,7 @@ void scene_init_level(scene_t *sc)
     memset(sc->texts, 0, sizeof sc->texts);
     sc->shake_ms = sc->watch_ms = sc->shock_ms = sc->splash_ms = 0;
     memset(sc->phase, 0, sizeof sc->phase);
+    sc->tit_set = 0;
     sc->full = 1;
     sc->page_shown = 0;
 }
@@ -127,6 +128,9 @@ void scene_take_events(scene_t *sc, const game_state *s)
             sc->shock_x = e->x;
             sc->shock_y = e->y;
             break;
+        case EV_SOUND:
+            if (e->id == SFX_PIP) sc->tit_pip_ms = 350;
+            break;
         case EV_SPLASH:
             sc->splash_ms = 450;
             sc->splash_big = e->id ? 2 : 1; /* Näcken diving: twice the size */
@@ -148,6 +152,7 @@ void scene_update(scene_t *sc, int ms)
     if (sc->watch_ms > 0) sc->watch_ms -= ms;
     if (sc->shock_ms > 0) sc->shock_ms -= ms;
     if (sc->splash_ms > 0) sc->splash_ms -= ms;
+    if (sc->tit_pip_ms > 0) sc->tit_pip_ms -= ms;
     sc->clock_ms += ms;
 }
 
@@ -300,6 +305,7 @@ static const char_art CHAR_ART[CHAR_COUNT] = {
 
 typedef struct {
     int pound, slide, attack, blow, hurt, scared, riding;
+    int flee, hide, sink; /* Mosslurven: steps of leaping away, of hiding, of sinking away */
 } pose_flags;
 
 /* Like the prototype's pose(), but choosing one of the captured poses. */
@@ -323,6 +329,12 @@ static void draw_character(scene_t *sc, surface8 *d, const body_t *b, pose_flags
         *phase += (int32_t)((int64_t)sp * ms * 65536 * 256 / ((int64_t)a->stride * (256 + s256 * 4 / 10) * 6283));
         pose = (s256 > 128 ? POSE_RUN0 : POSE_WALK0) + ((*phase >> 13) & 7);
     }
+    if (b->type == CHAR_MOSS) {
+        if (f.sink) pose = POSE_SINK0 + (f.sink * 6 / MOSS_SINK_TICKS > 5 ? 5 : f.sink * 6 / MOSS_SINK_TICKS);
+        else if (f.hide && f.hide < MOSS_HIDE_IN) pose = POSE_HIDE0 + f.hide * 4 / MOSS_HIDE_IN;
+        else if (f.hide) pose = POSE_PEEK0 + (sc->clock_ms % 3696) * 4 / 3696; /* sin(1.7 t) */
+        else if (f.flee) pose = POSE_FLEE0 + (int)(((*phase & 0xFFFF) * 6) >> 16);
+    }
     if (f.scared) pose = b->ground ? POSE_SCARE : POSE_SCAREUP;
     if (f.blow) pose = POSE_BLOW;
     if (f.attack) pose = POSE_ATTACK0 + (f.attack > KEY_ATTACK_TICKS * 2 / 3 ? 0 : f.attack > KEY_ATTACK_TICKS / 3 ? 1 : 2);
@@ -333,6 +345,67 @@ static void draw_character(scene_t *sc, surface8 *d, const body_t *b, pose_flags
         pose = POSE_HURT;
     }
     sprite(d, a->first + pose, sx(b->x), sy(b->y), b->dir < 0);
+}
+
+/*
+ * The great tit: sits on Mosslurven's head and hops, flutters above him when he runs, sits on
+ * the moss when he hides (and pips, giving him away), and flies off when he sinks away. As on
+ * the web (titStep in index.html), in world px.
+ */
+static void draw_tit(scene_t *sc, surface8 *d, const moss_t *m, int ms)
+{
+    int mx = FX_INT(m->b.x), my = FX_INT(m->b.y), dir = m->b.dir < 0 ? -1 : 1;
+    int tx, ty, perch = 1, dx, dy, dist, v, flying, id, hop = 0;
+    if (!sc->tit_set) {
+        sc->tit_set = 1;
+        sc->tit_x = mx;
+        sc->tit_y = my - 115;
+        sc->tit_dir = 1;
+        sc->tit_away_ms = 0;
+    }
+    if (m->escaped || m->sink > MOSS_SINK_TICKS * 3 / 5) {
+        /* away over the trees */
+        if (sc->tit_away_ms > 1500) return;
+        sc->tit_away_ms += ms;
+        tx = sc->tit_x + 140 * ms / 1000 + 1;
+        ty = sc->tit_y - 90 * ms / 1000 - 1;
+        perch = 0;
+    } else {
+        sc->tit_away_ms = 0;
+        if (m->hide) {
+            tx = mx - dir * 7;
+            ty = my - 52;
+        } else if (m->slip || !m->b.ground || fx_abs(m->b.vx) * STEPS_PER_SECOND > FX(150) || m->sink) {
+            tx = mx - dir * 11;
+            ty = my - 156 + FX_INT(fx_sin(FX((sc->clock_ms % 698) * 256 / 698)) * 3);
+            perch = 0;
+        } else {
+            tx = mx + dir * 5;
+            ty = my - 116;
+        }
+    }
+    dx = tx - sc->tit_x;
+    dy = ty - sc->tit_y;
+    dist = (dx < 0 ? -dx : dx) + (dy < 0 ? -dy : dy);
+    v = (perch ? 380 : 700) * ms / 1000 + 1;
+    flying = !perch || dist > 2;
+    if (dist <= v) {
+        sc->tit_x = tx;
+        sc->tit_y = ty;
+    } else {
+        sc->tit_x += dx * v / dist;
+        sc->tit_y += dy * v / dist;
+    }
+    if (flying && (dx > 1 || dx < -1)) sc->tit_dir = dx > 0 ? 1 : -1;
+    else if (!flying) sc->tit_dir = dir;
+    if (flying) {
+        id = ART_TIT_FLY0 + (sc->clock_ms / 40) % 3;
+    } else {
+        int t = sc->clock_ms % 1300;
+        id = sc->tit_pip_ms > 0 ? ART_TIT_PIP : ART_TIT_SIT;
+        if (t < 250) hop = (int)(5 * fx_sin(FX(t * 128 / 250)) >> FX_SHIFT); /* a little hop now and then */
+    }
+    sprite(d, id, sx(FX(sc->tit_x)), sy(FX(sc->tit_y - hop)), sc->tit_dir < 0);
 }
 
 /* ---------------------------------------------------------------- creatures and items */
@@ -888,7 +961,12 @@ void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay ove
 
     memset(&f, 0, sizeof f);
     f.scared = s->moss.scare > 0;
+    f.flee = s->moss.slip;
+    f.hide = s->moss.hide;
+    f.sink = s->moss.sink;
     if (!s->moss.escaped) draw_character(sc, d, &s->moss.b, f, ms);
+    draw_tit(sc, d, &s->moss, ms);
+    memset(&f, 0, sizeof f);
     for (i = NUM_PLAYERS - 1; i >= 0; i--) {
         const player_t *p = &s->players[i];
         f.pound = p->pound;

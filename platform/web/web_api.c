@@ -22,7 +22,7 @@
 #endif
 
 enum {
-    SNAP_VERSION = 5,
+    SNAP_VERSION = 6,
     /* header */
     SNAP_H_TICK = 0, SNAP_H_CAMERA, SNAP_H_NIGHT, SNAP_H_FREEZE, SNAP_H_FLOWERS, SNAP_H_SOUNDS, SNAP_H_DAWN,
     SNAP_H_EVENTS, SNAP_H_LENGTH, SNAP_H_GROUND, SNAP_H_PLATFORMS, SNAP_H_NIGHT_LABEL, SNAP_H_HUD_MESSAGE,
@@ -31,7 +31,7 @@ enum {
     /* players: x y vx vy dir ground horses hurt cool attack blow slide pound landed hold bubble resting */
     SNAP_PLAYER = 18,
     /* moss: x y vx vy dir ground slip scare escaped landed wait ending */
-    SNAP_MOSS = 12,
+    SNAP_MOSS = 14,
     /* creatures: active type x y dir t stun stun_kind gone base_y */
     SNAP_CREATURE = 10,
     /* projectiles: active type owner x y vx vy t life */
@@ -232,7 +232,7 @@ API const int32_t *msnt_snapshot(void)
     o = snap + OFF_MOSS;
     body(o, &s->moss.b);
     o[6] = s->moss.slip; o[7] = s->moss.scare; o[8] = s->moss.escaped; o[9] = s->moss.b.landed; o[10] = s->moss.wait;
-    o[11] = s->moss.ending;
+    o[11] = s->moss.ending; o[12] = s->moss.hide; o[13] = s->moss.sink;
 
     for (i = 0; i < MAX_CREATURES; i++) {
         const creature_t *e = &s->creatures[i];

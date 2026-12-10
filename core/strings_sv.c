@@ -114,4 +114,5 @@ const char *const STRINGS_SV[STR_COUNT] = {
     [STR_MENU_SHELL_KEYS] = "Esc meny · R börja om banan · F1 felsökning · F2 detaljnivå",
     [STR_LEVEL] = "Bana",
     [STR_SHOULDER_THROW] = "Hoppsan, upp!",
+    [STR_PIP] = "titi-pyh!",
 };
