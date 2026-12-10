@@ -916,7 +916,8 @@ static void draw_menu(surface8 *d, const menu_t *m)
     const font_t *f = &FONT_MAIN;
     const int lh = 24, klh = 22;
     int w = m->screen == MENU_KEYS ? 600 : 440, x = (SCREEN_W - w) / 2, h, y, i = 0, body = 0, rows = m->count;
-    string_id head = m->screen == MENU_PAUSE ? STR_MENU_PAUSE : m->screen == MENU_KEYS ? STR_MENU_KEYS : m->screen == MENU_NET ? STR_MENU_NET : STR_TITLE;
+    string_id head = m->screen == MENU_PAUSE ? STR_MENU_PAUSE : m->screen == MENU_KEYS ? STR_MENU_KEYS : m->screen == MENU_NET ? STR_MENU_NET
+                   : m->screen == MENU_HOWTO ? STR_MENU_HOWTO : STR_TITLE;
     string_id note = m->screen == MENU_NET ? (m->net_msg ? (string_id)m->net_msg : STR_MENU_NET_MAC_HELP) : STR_NONE;
     s8_dither_rect(d, 0, 0, SCREEN_W, SCREEN_H, C_INK);
     if (m->screen == MENU_KEYS) {
@@ -925,6 +926,11 @@ static void draw_menu(surface8 *d, const menu_t *m)
         rows = m->count - 2 * KA_COUNT;
     }
     if (m->screen == MENU_ASK_NEW) body = 2 * f->line_height + 10;
+    if (m->screen == MENU_HOWTO) {
+        w = 580;
+        x = (SCREEN_W - w) / 2;
+        body = 220;
+    }
     if (m->screen == MENU_NET) {
         w = 520;
         x = (SCREEN_W - w) / 2;
@@ -956,6 +962,17 @@ static void draw_menu(surface8 *d, const menu_t *m)
         wrapped_text(d, f, x + 24, y, w - 48, str_get(STR_MENU_SHELL_KEYS), C_TEAL);
         y = top + body;
         i = 2 * KA_COUNT;
+    } else if (m->screen == MENU_HOWTO) {
+        /* one page: its title, which page of how many, and the text with the keys chosen */
+        static char text[1200];
+        char num[16];
+        int top = y, page = m->howto_page;
+        snprintf(num, sizeof num, "%d / %d", page + 1, HOWTO_PAGES);
+        s8_text(d, f, x + 30, y, str_get((string_id)(STR_HOWTO_0_TITLE + 2 * page)), C_TEAL);
+        s8_text(d, &FONT_SMALL, x + w - 30 - s8_text_width(&FONT_SMALL, num), y + 2, num, C_TEAL);
+        menu_expand_keys(m, str_get((string_id)(STR_HOWTO_0 + 2 * page)), text, (int)sizeof text);
+        wrapped_text(d, f, x + 30, y + f->line_height + 8, w - 60, text, C_DARK);
+        y = top + body;
     } else if (m->screen == MENU_ASK_NEW) {
         y = wrapped_text(d, f, x + 30, y, w - 60, str_get(STR_MENU_NEW_ASK), C_DARK) + 10;
     } else if (m->screen == MENU_NET) {
@@ -964,7 +981,9 @@ static void draw_menu(surface8 *d, const menu_t *m)
         y = top + body;
     }
     for (; i < m->count; i++, y += lh) menu_row(d, f, SCREEN_W / 2, y, w - 80, menu_label(m, m->items[i]), i == m->sel);
-    if (m->screen == MENU_KEYS && m->key_msg)
+    if (m->screen == MENU_HOWTO)
+        s8_text_centered(d, &FONT_SMALL, SCREEN_W / 2, y + 12, str_get(STR_HOWTO_HELP), C_TEAL, C_TEAL);
+    else if (m->screen == MENU_KEYS && m->key_msg)
         s8_text_centered(d, &FONT_SMALL, SCREEN_W / 2, y + 12, str_get((string_id)m->key_msg), C_RED, C_RED);
     else
         s8_text_centered(d, &FONT_SMALL, SCREEN_W / 2, y + 12, str_get(STR_MENU_HELP), C_TEAL, C_TEAL);

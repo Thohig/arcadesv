@@ -182,7 +182,37 @@ static void test_menu_expand_keys(void)
     }
 }
 
+/* "Så spelar man" from the title: pages turn both ways and wrap, and Esc goes back to it. */
+static void test_menu_howto(void)
+{
+    menu_t m;
+    int i, at = -1;
+    memset(&m, 0, sizeof m);
+    m.sound = m.low_detail = -1;
+    menu_open(&m, MENU_TITLE);
+    for (i = 0; i < m.count; i++)
+        if (m.items[i] == MI_HOWTO) at = i;
+    CHECK(at >= 0);
+    m.sel = at;
+    menu_key(&m, MK_OK);
+    CHECK(m.screen == MENU_HOWTO && m.howto_page == 0 && m.items[m.sel] == MI_HOWTO_NEXT);
+    menu_key(&m, MK_OK);
+    CHECK(m.howto_page == 1);
+    menu_key(&m, MK_LEFT);
+    menu_key(&m, MK_LEFT);
+    CHECK(m.howto_page == HOWTO_PAGES - 1);
+    menu_key(&m, MK_BACK);
+    CHECK(m.screen == MENU_TITLE && m.items[m.sel] == MI_HOWTO);
+    m.in_level = 1;
+    menu_open(&m, MENU_PAUSE);
+    for (at = -1, i = 0; i < m.count; i++)
+        if (m.items[i] == MI_HOWTO) at = i;
+    CHECK(at >= 0);
+    for (i = 0; i < HOWTO_PAGES; i++) CHECK(str_get((string_id)(STR_HOWTO_0 + 2 * i))[0] != 0);
+}
+
 const test_case MENU_TESTS[] = {
+    { "Så spelar man: pages, and back to the menu", test_menu_howto },
     { "Tomten's tips name the keys chosen", test_menu_expand_keys },
     { "the keys screen: choose, swap, refuse, reset, keep", test_menu_keys },
     { "the net screen: Macs found, the relay typed in", test_menu_net },

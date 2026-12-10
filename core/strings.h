@@ -150,6 +150,19 @@ typedef enum {
     STR_KEY_SPACE,       /* names of keys without a letter */
     STR_MENU_PICK,       /* the web page's level picker: "Börja på bana " */
     STR_MENU_WEB_KEYS,   /* the web page's own keys */
+    STR_MENU_HOWTO,      /* "Så spelar man": pages of help from the title and pause menus */
+    STR_MENU_HOWTO_NEXT,
+    STR_HOWTO_HELP,
+    STR_HOWTO_0_TITLE,   /* then title and text of each page in turn (menu.h HOWTO_PAGES); the */
+    STR_HOWTO_0,         /* texts name the keys with {L0}..{M4} (menu_expand_keys) */
+    STR_HOWTO_1_TITLE,
+    STR_HOWTO_1,
+    STR_HOWTO_2_TITLE,
+    STR_HOWTO_2,
+    STR_HOWTO_3_TITLE,
+    STR_HOWTO_3,
+    STR_HOWTO_4_TITLE,
+    STR_HOWTO_4,
     STR_COUNT
 } string_id;
 

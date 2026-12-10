@@ -20,8 +20,8 @@ static void settings(menu_t *m)
 
 void menu_open(menu_t *m, int screen)
 {
-    if (screen == MENU_KEYS || screen == MENU_ASK_NEW) {
-        if (m->screen != MENU_KEYS && m->screen != MENU_ASK_NEW) m->from = m->screen;
+    if (screen == MENU_KEYS || screen == MENU_ASK_NEW || screen == MENU_HOWTO) {
+        if (m->screen != MENU_KEYS && m->screen != MENU_ASK_NEW && m->screen != MENU_HOWTO) m->from = m->screen;
     }
     m->screen = screen;
     m->count = 0;
@@ -31,6 +31,7 @@ void menu_open(menu_t *m, int screen)
         if (m->can_continue) add(m, MI_CONTINUE);
         add(m, MI_NEW);
         if (m->can_net) add(m, MI_NET);
+        add(m, MI_HOWTO);
         settings(m);
         if (m->can_quit) add(m, MI_QUIT);
         break;
@@ -39,6 +40,7 @@ void menu_open(menu_t *m, int screen)
         if (m->net_on) { /* over the network nothing may change the chase on one machine only */
             if (m->sound >= 0) add(m, MI_SOUND);
             add(m, MI_KEYS);
+            add(m, MI_HOWTO);
             add(m, MI_TITLE);
             break;
         }
@@ -46,6 +48,7 @@ void menu_open(menu_t *m, int screen)
             add(m, MI_RESTART);
             add(m, MI_REREAD);
         }
+        add(m, MI_HOWTO);
         settings(m);
         add(m, MI_TITLE);
         if (m->can_quit) add(m, MI_QUIT);
@@ -59,6 +62,10 @@ void menu_open(menu_t *m, int screen)
         m->key_msg = 0;
         break;
     }
+    case MENU_HOWTO:
+        add(m, MI_HOWTO_NEXT);
+        add(m, MI_BACK);
+        break;
     case MENU_ASK_NEW:
         add(m, MI_NO);
         add(m, MI_YES);
@@ -87,6 +94,10 @@ static void go_back(menu_t *m, int item)
 
 static int change(menu_t *m, int item, int dir)
 {
+    if (m->screen == MENU_HOWTO) { /* ← → turn the pages */
+        m->howto_page = (m->howto_page + HOWTO_PAGES + dir) % HOWTO_PAGES;
+        return MI_NONE;
+    }
     switch (item) {
     case MI_PLAYERS: m->players = (m->players + PLAYERS_COUNT + dir) % PLAYERS_COUNT; return item;
     case MI_SOUND: m->sound = !m->sound; return item;
@@ -121,6 +132,7 @@ int menu_key(menu_t *m, int key)
     case MK_RIGHT: return change(m, item, 1);
     case MK_BACK:
         if (m->screen == MENU_KEYS) go_back(m, MI_KEYS);
+        else if (m->screen == MENU_HOWTO) go_back(m, MI_HOWTO);
         else if (m->screen == MENU_ASK_NEW) go_back(m, MI_NEW);
         else if (m->screen == MENU_PAUSE) return MI_RESUME;
         else if (m->screen == MENU_NET) {
@@ -146,7 +158,14 @@ int menu_key(menu_t *m, int key)
         menu_open(m, MENU_KEYS);
         return MI_NONE;
     case MI_BACK:
-        go_back(m, MI_KEYS);
+        go_back(m, m->screen == MENU_HOWTO ? MI_HOWTO : MI_KEYS);
+        return MI_NONE;
+    case MI_HOWTO:
+        m->howto_page = 0;
+        menu_open(m, MENU_HOWTO);
+        return MI_NONE;
+    case MI_HOWTO_NEXT:
+        m->howto_page = (m->howto_page + 1) % HOWTO_PAGES;
         return MI_NONE;
     case MI_NO:
         go_back(m, MI_NEW);
@@ -251,6 +270,8 @@ const char *menu_label(const menu_t *m, int item)
     case MI_NET_HOST: id = STR_MENU_NET_HOST; break;
     case MI_NET_LEAVE: id = STR_MENU_BACK; break;
     case MI_KEY_RESET: id = STR_MENU_KEY_RESET; break;
+    case MI_HOWTO: id = STR_MENU_HOWTO; break;
+    case MI_HOWTO_NEXT: id = STR_MENU_HOWTO_NEXT; break;
     case MI_NET_RELAY: {
         static char buf[64];
         int chosen = m->count && m->items[m->sel] == MI_NET_RELAY;
@@ -305,7 +326,7 @@ void menu_net_refresh(menu_t *m)
 
 uint32_t menu_sig(const menu_t *m)
 {
-    uint32_t k = (uint32_t)m->binding * 31u + (uint32_t)m->key_msg * 7u;
+    uint32_t k = (uint32_t)m->binding * 31u + (uint32_t)m->key_msg * 7u + (uint32_t)m->howto_page * 1009u;
     int i;
     for (i = 0; i < 2 * KA_COUNT; i++) k = k * 2654435761u + (uint32_t)m->keys[i / KA_COUNT][i % KA_COUNT];
     return ((uint32_t)m->screen | (uint32_t)m->sel << 4 | (uint32_t)m->count << 9 | (uint32_t)m->players << 14 |

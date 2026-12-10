@@ -170,4 +170,44 @@ const char *const STRINGS_SV[STR_COUNT] = {
     [STR_KEY_SPACE] = "Mellanslag",
     [STR_MENU_PICK] = "Börja på bana ",
     [STR_MENU_WEB_KEYS] = "Esc meny · R börja om banan · M ljud · F helskärm · F1 felsökning",
+    [STR_MENU_HOWTO] = "Så spelar man",
+    [STR_MENU_HOWTO_NEXT] = "Nästa sida",
+    [STR_HOWTO_HELP] = "← → bläddra · Esc tillbaka",
+    [STR_HOWTO_0_TITLE] = "Jakten",
+    [STR_HOWTO_0] =
+        "Mosslurven har stulit farmors speldosa och midsommarnattens ljud. Pappa Lasse och Majken "
+        "följer hans spår av mossa genom natten, region för region. I slutet av varje bana är ni "
+        "honom nära, men han slinker undan till nästa.\n\n"
+        "Klockan högst upp i mitten visar hur mycket av natten som har gått. Kommer gryningen "
+        "innan ni är framme börjar ni om där regionen började. Spelet sparas mellan banorna.",
+    [STR_HOWTO_1_TITLE] = "Dalahästar, blommor och ljud",
+    [STR_HOWTO_1] =
+        "Dalahästarna vid era namn är era liv. Ett väsen som når er tar en häst, och ett smultron "
+        "ger tillbaka en. Den som tappar sin sista häst får hämta andan en stund och tappar då en "
+        "blomma. Hämtar båda andan samtidigt börjar banan om.\n\n"
+        "Plocka midsommarblommorna längs vägen. Skrämda väsen tappar ibland en sort ni saknar. "
+        "Med alla sju sorter får ni båda alla dalahästar tillbaka.\n\n"
+        "Stulna ljud som ni hittar tillbaka spelar med i musiken.",
+    [STR_HOWTO_2_TITLE] = "Pappa Lasse",
+    [STR_HOWTO_2] =
+        "{L0} och {L1} går, och håller du kvar tangenten springer du. {L2} hoppar.\n\n"
+        "{L4} kastar stålnyckeln. Stål skrämmer väsen och Mosslurven.\n"
+        "{L3} i luften är ett magplask som skrämmer allt runt omkring.\n"
+        "{L3} med {L4} drar upp fickuret: väsendena och Mosslurven står still en stund.\n\n"
+        "När Majken sitter på dina axlar kastar {L4} upp henne.",
+    [STR_HOWTO_3_TITLE] = "Majken",
+    [STR_HOWTO_3] =
+        "{M0} och {M1} går och springer, och {M2} hoppar.\n\n"
+        "{M4} skjuter kottar med slangbellan. Kottarna skjuter också ner det som flyger mot er.\n"
+        "{M3} när hon springer är en glidtackling.\n"
+        "{M3} med {M4} blåser maskrosfrön som söver väsen.\n\n"
+        "Hoppa ner på pappas axlar. Därifrån hoppar hon högt med {M2}, och {M3} tar henne ner.",
+    [STR_HOWTO_4_TITLE] = "En eller två, och nätspel",
+    [STR_HOWTO_4] =
+        "Ni kan vara två vid samma tangentbord, eller en med datorn som den andra: välj under "
+        "Spelare. Egna tangenter väljer ni under Tangenter.\n\n"
+        "Över nätet spelar ni på varsin dator: välj Spela över nätet. Två Macar i samma "
+        "AppleTalk-nät hittar varandra. Webben behöver ett relä på en dator i hemnätverket: "
+        "node tools/relay/relay.mjs, och sedan öppnar båda adressen det skriver ut. En Mac "
+        "spelar mot reläet om man skriver in dess adress.",
 };

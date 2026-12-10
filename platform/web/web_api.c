@@ -118,7 +118,8 @@ static const int32_t string_ids[] = { STR_ALREADY_HAVE, STR_CREATURE_SLEEP, STR_
                                       STR_PAGE_NEXT, STR_TITLE, STR_KEYS_LASSE, STR_KEYS_MAJKEN, STR_MENU_CONTINUE,
                                       STR_LEVEL, STR_MENU_KEY_RESET, STR_MENU_KEY_PRESS,
                                       STR_MENU_KEY_TAKEN, STR_KEY_LEFT, STR_KEY_SPACE, STR_MENU_PICK,
-                                      STR_MENU_WEB_KEYS, STR_NAME_LASSE, STR_NAME_MAJKEN };
+                                      STR_MENU_WEB_KEYS, STR_NAME_LASSE, STR_NAME_MAJKEN, STR_MENU_HOWTO,
+                                      STR_MENU_HOWTO_NEXT, STR_HOWTO_HELP, STR_HOWTO_0_TITLE };
 API const int32_t *msnt_string_ids(void) { return string_ids; }
 API int msnt_mode(void) { return camp.mode; }
 API int msnt_page(void) { return camp.page; }

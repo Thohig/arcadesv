@@ -445,7 +445,7 @@ static void handle_events(void)
    MSNT_SHOT_TOGETHER: Majken starts on Lasse's shoulders and he only walks. MSNT_SHOT_IDLE: nobody moves.
    MSNT_SHOT_HORSE: Majken starts on Bäckahästen (with MSNT_SHOT_X near it).
    MSNT_SHOT_PAGE (-1: the title) with MSNT_SHOT_MENU (a menu_screen) draws a page or a
-   menu; MSNT_SHOT_BIND: the keys screen waiting for a key. */
+   menu; MSNT_SHOT_BIND: the keys screen waiting for a key; MSNT_SHOT_HOWTO: a page of Så spelar man. */
 static int shot_frames(void)
 {
     const char *n = getenv("MSNT_SHOT_STEPS");
@@ -476,6 +476,7 @@ static void scripted_frames(void)
         int page = atoi(getenv("MSNT_SHOT_PAGE"));
         if (page < 0) to_title();
         if (getenv("MSNT_SHOT_MENU")) open_menu(atoi(getenv("MSNT_SHOT_MENU")));
+        if (getenv("MSNT_SHOT_HOWTO")) G.menu.howto_page = atoi(getenv("MSNT_SHOT_HOWTO")); /* that page of it */
         if (G.menu.screen == MENU_KEYS && getenv("MSNT_SHOT_BIND")) { /* waiting for a key */
             G.menu.sel = 2;
             menu_key(&G.menu, MK_OK);

@@ -8,6 +8,7 @@
  *          Detaljnivå, Helskärm, Tangenter, Avsluta
  *   pause: Fortsätt, Börja om banan, Läs sidan igen, Spelare, Ljud, Detaljnivå, Helskärm,
  *          Tangenter, Till titeln, Avsluta
+ *   howto: "Så spelar man", HOWTO_PAGES pages turned with ← → or Nästa sida, and Tillbaka.
  *   keys:  the five keys of each figure (two columns), Standardtangenter, Tillbaka. Choosing a
  *          key waits for the next key pressed: the shell passes it to menu_bind, or -1 if it
  *          may not be a game key (Shift, Command, Esc, R, F1, F2, M, F). A key already used by
@@ -24,7 +25,7 @@
 
 #include <stdint.h>
 
-typedef enum { MENU_CLOSED = 0, MENU_TITLE, MENU_PAUSE, MENU_KEYS, MENU_ASK_NEW, MENU_NET } menu_screen;
+typedef enum { MENU_CLOSED = 0, MENU_TITLE, MENU_PAUSE, MENU_KEYS, MENU_ASK_NEW, MENU_NET, MENU_HOWTO } menu_screen;
 
 typedef enum {
     MI_NONE = -1,
@@ -48,6 +49,8 @@ typedef enum {
     MI_NET_RELAY, /* net: connect to the relay at the address typed in */
     MI_NET_LEAVE, /* net: back to the title (returned, so the shell stops looking) */
     MI_KEY_RESET, /* keys: back to the shell's default keys */
+    MI_HOWTO, /* title and pause: how to play */
+    MI_HOWTO_NEXT, /* howto: the next page */
     MI_NET_PEER, /* net: play with the Mac found first; MI_NET_PEER + i for the others */
     MI_BIND = MI_NET_PEER + 4, /* keys: MI_BIND + player * KA_COUNT + action */
     MI_COUNT = MI_BIND + 10
@@ -61,6 +64,7 @@ typedef enum { MK_UP = 1, MK_DOWN, MK_LEFT, MK_RIGHT, MK_OK, MK_BACK } menu_keyc
 typedef enum { PLAYERS_TWO = 0, PLAYERS_LASSE, PLAYERS_MAJKEN, PLAYERS_COUNT } players_mode;
 
 #define MENU_MAX_ITEMS 16
+#define HOWTO_PAGES 5
 #define MENU_NET_PEERS 4
 #define MENU_NAME_MAX 32
 #define MENU_RELAY_MAX 22 /* "255.255.255.255:65535" */
@@ -91,6 +95,7 @@ typedef struct {
     const char *(*key_name)(int code); /* the shell's name for a key (UTF-8) */
     int binding; /* the MI_BIND item waiting for a key, or 0 */
     int key_msg; /* string_id shown on the keys screen, or 0 */
+    int howto_page; /* the page of "Så spelar man" shown */
 } menu_t;
 
 void menu_open(menu_t *m, int screen);

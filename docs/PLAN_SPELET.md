@@ -250,6 +250,7 @@ Alla är public domain. Göteborgs konstmuseums skarpare foto av Josephsons *Nä
 - Oprövat på riktig Mac.
 - **Svårighetsbalans:** fler liv för bossarna i tvåspelarläget, och farten i jakten.
 - **Prestanda på riktig 601 och 603** ([PRESTANDA.md](PRESTANDA.md)): `dcbz`, och kopiering i assembler om det behövs.
+- **Instruktioner i spelet:** *Byggt 2026-12-10.* Titel- och pausmenyn har *Så spelar man*, fem sidor som bläddras med ← →: jakten och natten, dalahästar, blommor och stulna ljud, Pappa Lasse, Majken, och en eller två spelare och nätspel. Sidorna om figurerna nämner de tangenter man har valt. Samma sidor finns på Mac, i SDL (`platform/common/menu.c` och `scene.c`) och på webben.
 - **Manual, hemsida och släpp:** diskavbild och StuffIt-arkiv, och utgivning på arkiv för retro-Mac.
 - **Test på tre olika Mac-modeller.** Det kräver någon med riktiga maskiner.
 
