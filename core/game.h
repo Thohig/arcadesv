@@ -31,6 +31,11 @@
 #define MAX_WRONG_PATHS 8
 #define MAX_SEED_SPOTS 8
 #define MAX_WINDS 8
+#define MAX_STONES 8 /* Berget (stone.c) */
+#define MAX_PLATES 4
+#define MAX_GATES 6
+#define MAX_CAVES 4
+#define CAVE_ROCKS 4
 #define MAX_CHECKPOINTS 8
 
 typedef struct {
@@ -156,6 +161,30 @@ typedef struct {
 typedef struct {
     int32_t x0, y0, x1, y1, lift;
 } wind_t;
+
+/* Berget (core/stone.c) */
+typedef struct {
+    fx x, y, vx, vy; /* feet: the middle of its bottom */
+    int32_t ground, thrown;
+    int32_t holder; /* the player carrying it over his head, or -1 */
+    int32_t goal_x; /* where the map wants it (a bot's hint), or 0 */
+} stone_t;
+typedef struct { int32_t x0, x1, gate; } plate_t; /* pressed, it opens gate */
+typedef struct {
+    int32_t x, top; /* a wall from top down to the ground, GATE_W wide */
+    int32_t plate; /* the plate that opens it, or -1: a cliff */
+    int32_t open; /* steps it has been rising: open at GATE_OPEN_TICKS */
+} gate_t;
+typedef enum { CAVE_STILL = 0, CAVE_CREAK, CAVE_FALL, CAVE_REST } cave_phase;
+typedef struct {
+    int32_t x0, x1, roof;
+    int32_t phase, t;
+    int32_t rock_x[CAVE_ROCKS];
+    fx rock_y[CAVE_ROCKS], rock_vy[CAVE_ROCKS];
+} cave_t;
+typedef struct { int32_t x, y, goal_x; } level_stone_t;
+typedef struct { int32_t x, top; } level_gate_t;
+typedef struct { int32_t x0, x1, roof; } level_cave_t;
 
 typedef enum { HORSE_GRAZE = 0, HORSE_REAR, HORSE_GALLOP, HORSE_DIVE, HORSE_GONE } horse_state;
 typedef struct {
@@ -353,6 +382,15 @@ typedef struct {
     int32_t lantern_holder;
     fx lantern_x, lantern_y;
     int32_t lantern_left_by; /* who set it down, until they have walked away from it; or -1 */
+    /* Berget (stone.c) */
+    int32_t stone_count, stone_lifted;
+    stone_t stones[MAX_STONES];
+    int32_t plate_count;
+    plate_t plates[MAX_PLATES];
+    int32_t gate_count;
+    gate_t gates[MAX_GATES];
+    int32_t cave_count;
+    cave_t caves[MAX_CAVES];
 
     int32_t tick;
     rng_t rng;
@@ -425,6 +463,14 @@ typedef struct {
     int32_t check_x[MAX_CHECKPOINTS];
     int32_t dark; /* the night is dark here: only the lantern lights it (Myren) */
     int32_t lantern_x, lantern_y; /* where the lantern lies at the start (a dark level) */
+    int32_t stone_count;
+    level_stone_t stones[MAX_STONES];
+    int32_t plate_count;
+    plate_t plates[MAX_PLATES];
+    int32_t gate_count;
+    level_gate_t gates[MAX_GATES];
+    int32_t cave_count;
+    level_cave_t caves[MAX_CAVES];
 } level_t;
 
 /* level.c: parse a binary level. Returns 0 on success. */
@@ -509,6 +555,17 @@ void lantern_put_down(game_state *s, int idx);
 int lantern_held(const game_state *s, int idx);
 
 /* seed.c: the giant dandelion seeds and the updrafts */
+void stones_init(game_state *s, const level_t *lv);
+void stones_step(game_state *s);
+int stone_held(const game_state *s, int idx);
+void stone_drop(game_state *s, int idx);
+input_t stone_hands(game_state *s, int idx, input_t k, int32_t prev);
+fx stone_landing(const game_state *s, const void *self, fx x, fx old_y, fx y); /* a stone top landed on, or 0 */
+int body_on_stone(const game_state *s, const body_t *b);
+int gate_closed(const game_state *s, int g);
+int gates_block(const game_state *s, fx *x, fx y, fx old_x, int32_t hw);
+void cave_disturb(game_state *s, fx x, fx y);
+int in_cave(const game_state *s, fx x); /* the cave over x, or -1 */
 void seeds_init(game_state *s, const level_t *lv);
 void seeds_step(game_state *s);
 void seed_let_go(game_state *s, int idx);

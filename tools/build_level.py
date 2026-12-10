@@ -68,6 +68,10 @@ def parse(path):
         "lantern": None,
         "wind": [],
         "wrong": [],
+        "stones": [],
+        "plates": [],
+        "gates": [],
+        "caves": [],
     }
     for group in root.findall("objectgroup"):
         name = group.get("name")
@@ -105,6 +109,21 @@ def parse(path):
             for o in objs:
                 level["rade"].append(num(o.get("x")))
             level["rade"].sort()
+        elif name == "stones":
+            for o in objs:
+                level["stones"].append((num(o.get("x")), num(o.get("y")), num(props(o).get("goal_x", 0))))
+        elif name == "plates":
+            for o in objs:
+                x = num(o.get("x"))
+                level["plates"].append((x, x + num(o.get("width")), num(props(o).get("gate", -1))))
+        elif name == "gates":
+            for o in objs:
+                level["gates"].append((num(o.get("x")) + num(o.get("width")) // 2, num(o.get("y"))))
+            level["gates"].sort()
+        elif name == "cave":
+            for o in objs:
+                x = num(o.get("x"))
+                level["caves"].append((x, x + num(o.get("width")), num(o.get("y"))))
         elif name == "lantern":
             if len(objs) != 1:
                 fail("the lantern layer holds exactly one point")
@@ -190,6 +209,21 @@ def encode(level):
         if not level["lantern"]:
             fail("a dark level needs a lantern layer")
         sections.append(section("DARK", struct.pack(">2h", *level["lantern"])))
+    if level["stones"]:
+        sections.append(section("STON", struct.pack(">H", len(level["stones"]))
+                                + b"".join(struct.pack(">3h", *t) for t in level["stones"])))
+    if level["plates"]:
+        for x0, x1, g in level["plates"]:
+            if not 0 <= g < len(level["gates"]):
+                fail(f"plate at {x0} opens gate {g}, which is not there")
+        sections.append(section("PLTE", struct.pack(">H", len(level["plates"]))
+                                + b"".join(struct.pack(">3h", *t) for t in level["plates"])))
+    if level["gates"]:
+        sections.append(section("GATE", struct.pack(">H", len(level["gates"]))
+                                + b"".join(struct.pack(">2h", *t) for t in level["gates"])))
+    if level["caves"]:
+        sections.append(section("CAVE", struct.pack(">H", len(level["caves"]))
+                                + b"".join(struct.pack(">3h", *t) for t in level["caves"])))
     if level["checkpoints"]:
         sections.append(section("CHKP", struct.pack(">H", len(level["checkpoints"]))
                                 + b"".join(struct.pack(">h", x) for x in level["checkpoints"])))

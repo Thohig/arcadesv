@@ -408,6 +408,125 @@ static input_t ring_decide(bot_t *b, const game_state *s, const player_t *p)
     return in;
 }
 
+/* ---- Berget: stones, gates and caves ---- */
+
+/* the nearest closed gate ahead of x, within `within`, that stops a body with its feet at y */
+static int gate_ahead(const game_state *s, fx x, fx y, fx within)
+{
+    int g, best = -1;
+    for (g = 0; g < s->gate_count; g++) {
+        fx gx = FX(s->gates[g].x);
+        if (!gate_closed(s, g) || y <= FX(s->gates[g].top) + FX_ONE || gx <= x || gx - x > within) continue;
+        if (best < 0 || gx < FX(s->gates[best].x)) best = g;
+    }
+    return best;
+}
+
+/* the stone lying at the foot of gate g, or -1 */
+static int stone_at_foot(const game_state *s, int g)
+{
+    int i;
+    fx gx = FX(s->gates[g].x);
+    for (i = 0; i < s->stone_count; i++) {
+        const stone_t *st = &s->stones[i];
+        if (st->holder < 0 && st->ground && st->x > gx - FX(70) && st->x < gx) return i;
+    }
+    return -1;
+}
+
+static input_t walk_to(const body_t *me, fx x, fx near)
+{
+    fx dx = x - me->x;
+    return dx > near ? IN_RIGHT : dx < -near ? IN_LEFT : 0;
+}
+
+/* Lasse fetches the stones the map wants somewhere, carries them there and sets them down. */
+static int stone_work(bot_t *b, const game_state *s, const player_t *p, input_t *in)
+{
+    const body_t *me = &p->b;
+    int i, best = -1;
+    int tap = (s->tick & 1) != 0; /* ↓ is a press: every other step */
+    (void)b;
+    for (i = 0; i < s->stone_count; i++) {
+        const stone_t *st = &s->stones[i];
+        if (st->holder != PLAYER_LASSE) continue;
+        if (st->goal_x) {
+            fx stand = FX(st->goal_x - STONE_PUT);
+            *in = walk_to(me, stand, FX(5));
+            if (!*in && me->ground) *in = me->dir < 0 ? IN_RIGHT : tap ? IN_DOWN : 0;
+        } else {
+            *in = me->ground && tap ? IN_DOWN : 0;
+        }
+        return 1;
+    }
+    if (s->players[PLAYER_MAJKEN].riding) return 0;
+    for (i = 0; i < MAX_CREATURES; i++) {
+        const creature_t *e = &s->creatures[i];
+        /* deal with it first (in a cave it is met close by, quietly) */
+        if (e->active && e->stun <= 0 && fx_abs(e->x - me->x) < FX(220) && in_cave(s, e->x) < 0) return 0;
+    }
+    for (i = 0; i < s->stone_count; i++) {
+        const stone_t *st = &s->stones[i];
+        if (!st->goal_x || st->holder >= 0 || !st->ground || fx_abs(st->x - FX(st->goal_x)) <= FX(14)) continue;
+        if (FX(st->goal_x) < me->x - FX(300) || st->x < me->x - FX(700) || st->x > me->x + FX(900)) continue;
+        if (best < 0 || fx_abs(st->x - me->x) < fx_abs(s->stones[best].x - me->x)) best = i;
+    }
+    if (best < 0) return 0;
+    {
+        const stone_t *st = &s->stones[best];
+        *in = walk_to(me, st->x, FX(14));
+        if (!*in && me->ground && fx_abs(st->y - me->y) <= FX(6)) *in = tap ? IN_DOWN : 0;
+        else if (!*in) *in = IN_RIGHT; /* not level with it: step along */
+    }
+    return 1;
+}
+
+/* At a closed gate: wait at one with a plate (the stone opens it), climb a cliff from the stone
+   at its foot. 0 if no gate is in the way. */
+static int gate_work(bot_t *b, const game_state *s, const player_t *p, input_t *in)
+{
+    const body_t *me = &p->b;
+    int g = gate_ahead(s, me->x, me->y, FX(150)), st;
+    fx gx, sx;
+    (void)b;
+    if (!me->ground && b->climb) {
+        /* in the air: from the ground straight up, then onto the stone; from the stone straight
+           up, then over the top of the cliff */
+        int gg = (b->climb > 0 ? b->climb : -b->climb) - 1;
+        st = stone_at_foot(s, gg);
+        if (b->climb > 0 && st >= 0)
+            *in = me->y < s->stones[st].y - FX(STONE_H + 4) ? walk_to(me, s->stones[st].x, FX(3)) : 0;
+        else
+            *in = IN_RIGHT; /* pressing on the cliff: over the top at full speed */
+        return 1;
+    }
+    if (me->ground) b->climb = 0;
+    if (g < 0) return 0;
+    gx = FX(s->gates[g].x);
+    if (s->gates[g].plate >= 0) {
+        if (s->players[!b->idx].b.x < me->x - FX(250)) return 0; /* the other one first */
+        *in = walk_to(me, gx - FX(70), FX(8));
+        return 1;
+    }
+    st = stone_at_foot(s, g);
+    if (st < 0) {
+        *in = walk_to(me, gx - FX(110), FX(8));
+        return 1;
+    }
+    sx = s->stones[st].x;
+    if (body_on_stone(s, me) && fx_abs(me->x - sx) < FX(24)) {
+        fx edge = sx + FX(12), wall = gx - FX(GATE_W / 2 + BODY_HALF_W + 1);
+        *in = me->x < (edge < wall ? edge : wall) ? IN_RIGHT : IN_JUMP; /* to its far edge, then straight up */
+        b->climb = -(g + 1);
+    } else if (me->ground && fx_abs(me->x - (sx - FX(32))) < FX(5) && fx_abs(me->vx) < VEL(40)) {
+        *in = IN_JUMP; /* straight up beside it */
+        b->climb = g + 1;
+    } else {
+        *in = walk_to(me, sx - FX(32), FX(3));
+    }
+    return 1;
+}
+
 static input_t decide(bot_t *b, const game_state *s)
 {
     const bot_persona *ps = b->persona;
@@ -430,6 +549,13 @@ static input_t decide(bot_t *b, const game_state *s)
             if (FX(s->waters[i].x0) > me->x && FX(s->waters[i].x0) < edge) edge = FX(s->waters[i].x0);
         b->jump_hold = 0;
         return soon >= edge - FX(HORSE_OFF_BEFORE) ? IN_JUMP : 0;
+    }
+
+    if (s->stone_count || s->gate_count) {
+        input_t m = 0;
+        if (p->riding) return (s->tick & 1) ? IN_JUMP : 0; /* off his shoulders: two climb better than one */
+        if (b->idx == PLAYER_LASSE && stone_work(b, s, p, &m)) return m;
+        if (gate_work(b, s, p, &m)) return m;
     }
 
     /* stay with the other player, and stop now and then if the persona dawdles */
@@ -566,6 +692,12 @@ static input_t decide(bot_t *b, const game_state *s)
     }
     if ((in & IN_DOWN) && (in & IN_ATTACK)) in &= (input_t)~IN_DOWN; /* never the watch or the dandelion by mistake */
     if (b->idx == PLAYER_LASSE && o->riding) in &= (input_t)~IN_ATTACK; /* no shoulder throw by mistake */
+    if (in_cave(s, me->x) >= 0) {
+        /* no belly flop under the old roof, and out when it creaks */
+        const cave_t *c = &s->caves[in_cave(s, me->x)];
+        if (!me->ground) in &= (input_t)~IN_DOWN;
+        if (c->phase == CAVE_CREAK || c->phase == CAVE_FALL) in = (input_t)((in & ~IN_LEFT) | IN_RIGHT);
+    }
     return in;
 }
 

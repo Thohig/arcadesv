@@ -44,6 +44,7 @@ typedef struct {
     int32_t last_danger; /* creature index seen last step, or -1 */
     int32_t stuck; /* steps without moving forward */
     fx best_x;
+    int32_t climb; /* a cliff (gate + 1) it is jumping up, or 0 */
     int32_t dawdle; /* steps left standing still */
     int32_t waiting; /* a follower that has caught up and stands still */
     int32_t jump_hold; /* steps left holding jump */

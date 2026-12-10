@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Berget 5-1: up the mountain past the vittror's tunnels. Two cliffs ("gates" without a
+     plate) are climbed from a stone Lasse sets at their foot ("stones" with goal_x, a bot's
+     hint); the roots of the vittror's gate rise while a stone lies on its plate ("plates", gate
+     = the gate's index from the left). In the two tunnels ("cave") the roof falls if one makes
+     noise: a belly flop, a stone landing hard, the steel key. -->
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="290" height="23" tilewidth="20" tileheight="20" infinite="0" nextlayerid="11" nextobjectid="44">
+ <properties>
+  <property name="length" type="int" value="5800"/>
+  <property name="ground_y" type="int" value="380"/>
+  <property name="region" type="int" value="5"/>
+  <property name="background" type="int" value="5"/>
+ </properties>
+ <objectgroup id="1" name="platforms">
+  <object id="1" x="560" y="326" width="140" height="20"/>
+  <object id="2" x="1300" y="308" width="420" height="20"/>
+  <object id="3" x="3360" y="320" width="120" height="20"/>
+  <object id="4" x="4800" y="308" width="450" height="20"/>
+  <object id="5" x="5010" y="230" width="90" height="20"/>
+ </objectgroup>
+ <objectgroup id="2" name="spawns">
+  <object id="6" name="lasse" x="140" y="380"><point/></object>
+  <object id="7" name="majken" x="80" y="380"><point/></object>
+  <object id="8" name="mosslurven" x="760" y="380"><point/></object>
+ </objectgroup>
+ <objectgroup id="3" name="stones">
+  <object id="9" x="470" y="380"><properties><property name="goal_x" type="int" value="0"/></properties><point/></object>
+  <object id="10" x="900" y="380"><properties><property name="goal_x" type="int" value="1274"/></properties><point/></object>
+  <object id="11" x="2520" y="380"><properties><property name="goal_x" type="int" value="2930"/></properties><point/></object>
+  <object id="12" x="4400" y="380"><properties><property name="goal_x" type="int" value="4774"/></properties><point/></object>
+ </objectgroup>
+ <objectgroup id="4" name="gates">
+  <object id="13" x="1292" y="308" width="16" height="72"/>
+  <object id="14" x="3242" y="180" width="16" height="200"/>
+  <object id="15" x="4792" y="308" width="16" height="72"/>
+ </objectgroup>
+ <objectgroup id="5" name="plates">
+  <object id="16" x="2900" y="376" width="60" height="4"><properties><property name="gate" type="int" value="1"/></properties></object>
+ </objectgroup>
+ <objectgroup id="6" name="cave">
+  <object id="17" x="2000" y="250" width="600" height="130"/>
+  <object id="18" x="3500" y="240" width="700" height="140"/>
+ </objectgroup>
+ <objectgroup id="7" name="creatures">
+  <object id="19" type="groda" x="1900" y="380"><point/></object>
+  <object id="20" type="vittra" x="2150" y="380"><point/></object>
+  <object id="21" type="kraka" x="3300" y="240"><point/></object>
+  <object id="22" type="vittra" x="3700" y="380"><point/></object>
+  <object id="23" type="groda" x="4320" y="380"><point/></object>
+  <object id="24" type="vittra" x="5450" y="380"><point/></object>
+ </objectgroup>
+ <objectgroup id="8" name="pickups">
+  <object id="25" type="flower" x="620" y="326"><properties><property name="flower" type="int" value="0"/></properties><point/></object>
+  <object id="26" type="flower" x="1500" y="308"><properties><property name="flower" type="int" value="1"/></properties><point/></object>
+  <object id="27" type="flower" x="2300" y="380"><properties><property name="flower" type="int" value="2"/></properties><point/></object>
+  <object id="28" type="flower" x="3100" y="380"><properties><property name="flower" type="int" value="3"/></properties><point/></object>
+  <object id="29" type="flower" x="3950" y="380"><properties><property name="flower" type="int" value="4"/></properties><point/></object>
+  <object id="30" type="flower" x="5050" y="230"><properties><property name="flower" type="int" value="5"/></properties><point/></object>
+  <object id="31" type="flower" x="5500" y="380"><properties><property name="flower" type="int" value="6"/></properties><point/></object>
+  <object id="32" type="berry" x="300" y="380"><point/></object>
+  <object id="33" type="berry" x="1000" y="380"><point/></object>
+  <object id="34" type="berry" x="1650" y="308"><point/></object>
+  <object id="35" type="berry" x="2100" y="380"><point/></object>
+  <object id="36" type="berry" x="2550" y="380"><point/></object>
+  <object id="37" type="berry" x="3400" y="320"><point/></object>
+  <object id="38" type="berry" x="3600" y="380"><point/></object>
+  <object id="39" type="berry" x="4300" y="380"><point/></object>
+  <object id="40" type="berry" x="5150" y="308"><point/></object>
+  <object id="41" type="berry" x="5650" y="380"><point/></object>
+ </objectgroup>
+ <objectgroup id="9" name="checkpoints">
+  <object id="42" x="2750" y="380"><point/></object>
+  <object id="43" x="4380" y="380"><point/></object>
+ </objectgroup>
+</map>

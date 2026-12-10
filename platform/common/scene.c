@@ -770,6 +770,50 @@ static void draw_ring(scene_t *sc, surface8 *d, const game_state *s)
     }
 }
 
+/* Berget: the caves' dark insides and the plates, behind everything (the roofs come later). */
+static void draw_berget_back(surface8 *d, const game_state *s)
+{
+    int i;
+    for (i = 0; i < s->cave_count; i++) {
+        const cave_t *c = &s->caves[i];
+        int x0 = sx(FX(c->x0)), x1 = sx(FX(c->x1)), y0 = sy(FX(c->roof)), y1 = sy(FX(s->ground_y));
+        if (x1 < 0 || x0 > SCREEN_W) continue;
+        if (x0 < 0) x0 = 0;
+        if (x1 > SCREEN_W) x1 = SCREEN_W;
+        s8_dither_rect(d, x0, y0, x1 - x0, y1 - y0, C_INK);
+    }
+    for (i = 0; i < s->plate_count; i++) {
+        const plate_t *p = &s->plates[i];
+        int lit = p->gate >= 0 && p->gate < s->gate_count && s->gates[p->gate].open > 0;
+        sprite(d, lit ? ART_PLATE1 : ART_PLATE0, sx(FX(p->x0)), sy(FX(s->ground_y + 2)), 0);
+    }
+}
+
+/* Berget: the cliffs and the roots' gates, the stones, and the caves' roofs and rocks. */
+static void draw_berget(scene_t *sc, surface8 *d, const game_state *s)
+{
+    int i, j;
+    for (i = 0; i < s->gate_count; i++) {
+        const gate_t *g = &s->gates[i];
+        int lift = g->plate < 0 ? 0 : (s->ground_y - g->top + 10) * g->open / GATE_OPEN_TICKS;
+        sprite(d, g->plate < 0 ? ART_CLIFF : ART_ROOTS, sx(FX(g->x)), sy(FX(s->ground_y - lift)), 0);
+    }
+    for (i = 0; i < s->stone_count; i++) sprite(d, ART_STONE, sx(s->stones[i].x), sy(s->stones[i].y), 0);
+    for (i = 0; i < s->cave_count; i++) {
+        const cave_t *c = &s->caves[i];
+        int shake = c->phase == CAVE_CREAK ? (int)(sc->clock_ms / 40 % 3) - 1 : 0, x;
+        if (sx(FX(c->x1)) < 0 || sx(FX(c->x0)) > SCREEN_W) continue;
+        for (x = c->x0; x < c->x1; x += 78) sprite(d, ART_CAVEROOF, sx(FX(x)) + shake, sy(FX(c->roof)), 0);
+        for (j = 0; j < CAVE_ROCKS; j++) {
+            if (c->phase == CAVE_CREAK && !sc->low_detail) { /* dust trickles where they will come down */
+                int y = sy(FX(c->roof + 8)) + (int)((sc->clock_ms / 30 + (uint32_t)j * 7) % 40);
+                s8_rect(d, sx(FX(c->rock_x[j])), y, 2, 2, C_CREAM);
+            }
+            if (c->phase == CAVE_FALL && c->rock_y[j] < FX(s->ground_y)) sprite(d, ART_ROCK, sx(FX(c->rock_x[j])), sy(c->rock_y[j]), 0);
+        }
+    }
+}
+
 /* Myren: the night lies over everything as a dither of ink, but for round holes of light at
    the lantern, at the lanterns lit along the way and round each will-o'-wisp. Row by row, the
    spans between the holes are dithered. */
@@ -1315,6 +1359,7 @@ void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay ove
     d->touched = sc->touched;
     draw_background(d, sc->low_detail);
     S8_STAT_KIND(2);
+    draw_berget_back(d, s);
     draw_level(d, s);
     draw_lilies(d, s);
     S8_STAT_KIND(3);
@@ -1364,6 +1409,7 @@ void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay ove
         }
     }
     draw_hand_lantern(sc, d, s);
+    draw_berget(sc, d, s);
     draw_horse(sc, d, &s->horse); /* in front of its rider */
     draw_water_front(d, s);
     S8_STAT_KIND(4);

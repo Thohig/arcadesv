@@ -1902,6 +1902,62 @@
    "frame": 2
   },
   {
+   "name": "stone",
+   "w": 42,
+   "h": 33,
+   "ox": 20,
+   "oy": 32,
+   "kind": "item"
+  },
+  {
+   "name": "rock",
+   "w": 16,
+   "h": 12,
+   "ox": 7,
+   "oy": 6,
+   "kind": "item"
+  },
+  {
+   "name": "cliff",
+   "w": 34,
+   "h": 79,
+   "ox": 17,
+   "oy": 78,
+   "kind": "item"
+  },
+  {
+   "name": "roots",
+   "w": 30,
+   "h": 222,
+   "ox": 15,
+   "oy": 212,
+   "kind": "item"
+  },
+  {
+   "name": "plate0",
+   "w": 65,
+   "h": 10,
+   "ox": 1,
+   "oy": 8,
+   "kind": "item"
+  },
+  {
+   "name": "plate1",
+   "w": 65,
+   "h": 10,
+   "ox": 1,
+   "oy": 8,
+   "kind": "item"
+  },
+  {
+   "name": "caveroof",
+   "w": 82,
+   "h": 89,
+   "ox": 0,
+   "oy": 73,
+   "kind": "item"
+  },
+  {
    "name": "sky_r1",
    "w": 640,
    "h": 480,
@@ -3727,6 +3783,259 @@
    "parallax": 1.25
   },
   {
+   "name": "sky_r5",
+   "w": 640,
+   "h": 480,
+   "kind": "sky",
+   "region": 5,
+   "ox": 0,
+   "oy": 0
+  },
+  {
+   "name": "bg0_r5",
+   "w": 1878,
+   "h": 303,
+   "kind": "bg",
+   "region": 5,
+   "layer": 0,
+   "parallax": 0.08,
+   "ox": 0,
+   "oy": -177
+  },
+  {
+   "name": "bg1_r5",
+   "w": 1878,
+   "h": 333,
+   "kind": "bg",
+   "region": 5,
+   "layer": 1,
+   "parallax": 0.16,
+   "ox": 0,
+   "oy": -147
+  },
+  {
+   "name": "bg2_r5",
+   "w": 1878,
+   "h": 383,
+   "kind": "bg",
+   "region": 5,
+   "layer": 2,
+   "parallax": 0.28,
+   "ox": 0,
+   "oy": -97
+  },
+  {
+   "name": "bg3_r5",
+   "w": 1878,
+   "h": 424,
+   "kind": "bg",
+   "region": 5,
+   "layer": 3,
+   "parallax": 0.42,
+   "ox": 0,
+   "oy": -56
+  },
+  {
+   "name": "bg4_r5",
+   "w": 1878,
+   "h": 468,
+   "kind": "bg",
+   "region": 5,
+   "layer": 4,
+   "parallax": 0.6,
+   "ox": 0,
+   "oy": -12
+  },
+  {
+   "name": "far_r5",
+   "w": 1878,
+   "h": 480,
+   "kind": "bgmerge",
+   "region": 5,
+   "parallax": 0.2,
+   "ox": 0,
+   "oy": 0
+  },
+  {
+   "name": "mid_r5",
+   "w": 1878,
+   "h": 424,
+   "kind": "bgmerge",
+   "region": 5,
+   "parallax": 0.35,
+   "ox": 0,
+   "oy": -56
+  },
+  {
+   "name": "log0_l9",
+   "w": 146,
+   "h": 56,
+   "ox": -1,
+   "oy": 19,
+   "kind": "log",
+   "level": 9,
+   "index": 0
+  },
+  {
+   "name": "log1_l9",
+   "w": 438,
+   "h": 56,
+   "ox": -1,
+   "oy": 19,
+   "kind": "log",
+   "level": 9,
+   "index": 1
+  },
+  {
+   "name": "log2_l9",
+   "w": 125,
+   "h": 56,
+   "ox": -1,
+   "oy": 19,
+   "kind": "log",
+   "level": 9,
+   "index": 2
+  },
+  {
+   "name": "log3_l9",
+   "w": 469,
+   "h": 56,
+   "ox": -1,
+   "oy": 19,
+   "kind": "log",
+   "level": 9,
+   "index": 3
+  },
+  {
+   "name": "log4_l9",
+   "w": 93,
+   "h": 56,
+   "ox": -1,
+   "oy": 19,
+   "kind": "log",
+   "level": 9,
+   "index": 4
+  },
+  {
+   "name": "ground_l9",
+   "w": 7305,
+   "h": 227,
+   "ox": 417,
+   "oy": -254,
+   "kind": "ground",
+   "level": 9
+  },
+  {
+   "name": "fg0_l9",
+   "w": 61,
+   "h": 7,
+   "ox": -198,
+   "oy": -473,
+   "kind": "fg",
+   "level": 9,
+   "index": 0,
+   "parallax": 1.25
+  },
+  {
+   "name": "fg1_l9",
+   "w": 90,
+   "h": 47,
+   "ox": -722,
+   "oy": -433,
+   "kind": "fg",
+   "level": 9,
+   "index": 1,
+   "parallax": 1.25
+  },
+  {
+   "name": "fg2_l9",
+   "w": 57,
+   "h": 3,
+   "ox": -1357,
+   "oy": -477,
+   "kind": "fg",
+   "level": 9,
+   "index": 2,
+   "parallax": 1.25
+  },
+  {
+   "name": "fg3_l9",
+   "w": 125,
+   "h": 56,
+   "ox": -1852,
+   "oy": -424,
+   "kind": "fg",
+   "level": 9,
+   "index": 3,
+   "parallax": 1.25
+  },
+  {
+   "name": "fg4_l9",
+   "w": 70,
+   "h": 6,
+   "ox": -2609,
+   "oy": -474,
+   "kind": "fg",
+   "level": 9,
+   "index": 4,
+   "parallax": 1.25
+  },
+  {
+   "name": "fg5_l9",
+   "w": 109,
+   "h": 56,
+   "ox": -3487,
+   "oy": -424,
+   "kind": "fg",
+   "level": 9,
+   "index": 5,
+   "parallax": 1.25
+  },
+  {
+   "name": "fg6_l9",
+   "w": 102,
+   "h": 49,
+   "ox": -4213,
+   "oy": -431,
+   "kind": "fg",
+   "level": 9,
+   "index": 6,
+   "parallax": 1.25
+  },
+  {
+   "name": "fg7_l9",
+   "w": 108,
+   "h": 61,
+   "ox": -4979,
+   "oy": -419,
+   "kind": "fg",
+   "level": 9,
+   "index": 7,
+   "parallax": 1.25
+  },
+  {
+   "name": "fg8_l9",
+   "w": 107,
+   "h": 55,
+   "ox": -5824,
+   "oy": -425,
+   "kind": "fg",
+   "level": 9,
+   "index": 8,
+   "parallax": 1.25
+  },
+  {
+   "name": "fg9_l9",
+   "w": 91,
+   "h": 50,
+   "ox": -6559,
+   "oy": -430,
+   "kind": "fg",
+   "level": 9,
+   "index": 9,
+   "parallax": 1.25
+  },
+  {
    "name": "gui",
    "w": 640,
    "h": 46,
@@ -3932,12 +4241,18 @@
    "index": 8,
    "region": 4,
    "kind": 5
+  },
+  {
+   "index": 9,
+   "region": 5,
+   "kind": 0
   }
  ],
  "regions": [
   1,
   2,
   3,
-  4
+  4,
+  5
  ]
 }

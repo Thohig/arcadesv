@@ -68,6 +68,7 @@ void game_init_carry(game_state *s, const level_t *lv, uint32_t seed, const carr
     rade_init(s, lv);
     ring_init(s, lv);
     seeds_init(s, lv);
+    stones_init(s, lv);
     lantern_init(s, lv);
     if (lv->kind == LEVEL_ENCOUNTER) encounter_init(s);
     if (lv->kind == LEVEL_CHASE) chase_init(s);
@@ -137,6 +138,7 @@ void game_step(game_state *s, const input_t in[NUM_PLAYERS])
         players_step(s, in);
         wrong_paths_step(s, old_x);
         seeds_step(s);
+        stones_step(s);
         lantern_step(s);
         if (s->encounter) {
             encounter_step(s);
@@ -242,6 +244,11 @@ string_id game_hud_message(const game_state *s)
     if (s->rade.count && s->rade.victim >= 0) return STR_RADE_TIP; /* (a state not set up has victim 0) */
     if (s->players[0].seed > 0 || s->players[1].seed > 0) return STR_SEED_TIP;
     if (s->lantern_holder >= 0) return STR_LANTERN_TIP;
+    if (s->stone_count && !s->stone_lifted) {
+        int i;
+        for (i = 0; i < s->stone_count; i++)
+            if (fx_abs(s->stones[i].x - lead) < FX(260)) return STR_STONE_TIP;
+    }
     near = FX_ONE - fx_div(s->moss.b.x - lead, FX(MOSS_FAR));
     if (near > FX_FRAC(6, 10)) return STR_HUD_VERY_NEAR;
     if (near > FX_FRAC(2, 10)) return STR_HUD_BELLS;

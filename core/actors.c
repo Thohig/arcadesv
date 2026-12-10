@@ -230,6 +230,7 @@ void player_hurt(game_state *s, int idx, fx from_x)
     p->horses--;
     seed_let_go(s, idx); /* the knock blows the seed away */
     lantern_put_down(s, idx); /* and drops the lantern */
+    stone_drop(s, idx); /* and the stone */
     game_emit(s, EV_SOUND, SFX_HURT, idx, p->b.x, p->b.y);
     if (p->horses <= 0) {
         /*
@@ -277,6 +278,7 @@ void player_landed(game_state *s, player_t *p)
     if (p->pound) {
         p->pound = 0;
         shockwave(s, p);
+        cave_disturb(s, p->b.x, p->b.y);
     }
 }
 
@@ -292,6 +294,7 @@ static void no_jump_help(player_t *p) { p->b.coyote = p->b.jbuf = p->b.glide = 0
 static input_t hands(game_state *s, int idx, input_t k)
 {
     player_t *p = &s->players[idx];
+    k = stone_hands(s, idx, k, p->prev_input);
     if (lantern_held(s, idx)) {
         if (pressed(k, p->prev_input, IN_ATTACK)) lantern_put_down(s, idx);
         return (input_t)(k & ~(IN_ATTACK | IN_DOWN));
@@ -469,7 +472,7 @@ static void try_mount(game_state *s, player_t *m)
 {
     const player_t *l = &s->players[PLAYER_LASSE];
     fx seat = l->b.y - FX(SHOULDER_Y);
-    if (m->riding || m->remount > 0 || m->hurt > 0 || m->b.ground || m->b.vy < 0 || !can_carry(l)) return;
+    if (m->riding || m->remount > 0 || m->hurt > 0 || m->b.ground || m->b.vy < 0 || !can_carry(l) || stone_held(s, PLAYER_LASSE)) return;
     if (fx_abs(m->b.x - l->b.x) > FX(MOUNT_DX)) return;
     if (m->b.y < l->b.y - FX(MOUNT_TOP) || m->b.y > l->b.y - FX(MOUNT_LOW)) return;
     m->riding = 1;
@@ -605,6 +608,7 @@ void players_step(game_state *s, const input_t in[NUM_PLAYERS])
             else if (tap && !no_jump) p->b.jbuf = JUMP_BUFFER_STEPS;
             else if (p->b.jbuf > 0) p->b.jbuf--;
             rubber_band(s, i, old_x);
+            gates_block(s, &p->b.x, p->b.y, old_x, BODY_HALF_W); /* pressing on: up over the top it goes on at once */
             if (lure) {
                 /* body_step has already added one step of speed: take it off, so this is the pace */
                 fx most = (resist ? RADE_RESIST_SPEED : RADE_LURE_SPEED) - ACCEL_GROUND;

@@ -17,7 +17,7 @@ Läget 2026-12-10. Det som finns, och som fungerar på webben, i SDL och på Mac
 
 Det som saknas för att det ska bli ett helt spel:
 
-- 9 av 18 banor (regionerna Berget och Kullen, och Trädgårdens och Skogens färdbanor), 6 bonusbanor och Marans drömbana;
+- 8 av 18 banor (Bergets möte och färdbana, regionen Kullen, och färdbanorna i Trädgården, Skogen och Myren), 6 bonusbanor och Marans drömbana;
 - finalen;
 - Mosslurvens sista animationer: sorgsen, räcka fram speldosan och dansa;
 - samarbetsrörelserna krypa genom springor och lyfta stenar;
@@ -186,6 +186,16 @@ Varje region får en plattformsbana, ett möte och en sagoboksida, och några av
 - Provspelning: de vana datorspelarna klarar banan i 98 % av rundorna, "barnen" i cirka 65 %, så Myren är svårare än de tidigare regionerna.
 - *4-2 Lyktgubbarnas ringdans* (`core/ring.c`) är regionens möte, en enda mörk bild. Fem lyktgubbar dansar i ring, och en av dem bär visselpipan Mosslurven lämnade hos dem. Före varje dans klingar och lyser den rätta. Under dansen snurrar ringen och två byter plats genom mitten då och då, allt snabbare. När dansen stannar svävar de stilla i 8 sekunder och spelarna kastar på den de tror på. I lyktans sken grinar de falska, men den som bär lyktan kan inte kasta: en lyser, den andra kastar. De främre träffas stående, de bakre med ett hopp. Tre rätt, och de skingras och tappar visselpipan; ett fel får dem att skratta och dansa igen, och priset är natten. Datorspelarna klarar mötet i alla rundor på 40–85 sekunder, men de läser ansiktena perfekt, så mötet bör provspelas av människor.
 
+**Berget (region 5), påbörjad 2026-12-10.** Bakgrunden är `bauerdimma`, som i Myren men utan mörker.
+- *5-1 Berget* (`core/stone.c`) går uppför berget förbi vittrornas gångar.
+  - *Stenarna:* Lasse lyfter en sten med ner på marken och bär den över huvudet. Attack kastar den, ner ställer den framför honom och ner i luften släpper den rakt ner. En knuff får honom att tappa den. En sten som ligger bär uppifrån som en stock, och stenar står på stenar. En kastad sten fäller väsen. Ställs en sten nära en klippa hamnar den tätt intill, som ett trappsteg.
+  - *Klipporna:* två klippor är för höga att hoppa upp på. Man klättrar från en sten vid foten, och Majken kan hoppa från Lasses axlar.
+  - *Vittrornas grind:* rötterna reser sig så länge något trycker ner hällen framför dem, en spelare eller en sten. Lasse bär dit stenen så att båda kommer igenom.
+  - *Grottorna:* i två gångar tål taket inte oväsen. Magplask, en sten som landar hårt och stålnyckeln under taket får det att knaka, och 1,3 sekunder senare faller stenar där spelarna stod. Den som springer undan klarar sig, och en sten i huvudet kostar en dalahäst.
+  - *Datorspelarna:* kartan säger var en sten behövs (`goal_x`). Datorspelaren som Lasse hämtar och ställer stenarna, båda klättrar från stenen i två raka hopp, den som kommer först väntar vid grinden och båda springer när taket knakar.
+  - *Provspelning:* de vana klarar banan i alla rundor och förlorar 2,3 dalahästar per runda, "barnen" klarar 83 %. Det är ungefär som Myren. Natten går åt fortare än i tidigare banor (10–19 %), eftersom stenarna tar tid.
+  - Springan som Majken kryper genom väntar tills krypandet finns. Mötet med bergtrollet och gruvvagnen återstår.
+
 **Målningar som förlagor (beslutat 2026-12-10).** Fria målningar från tiden runt 1900 (public domain, på Wikimedia Commons) används på två sätt. I banorna är de förlagor till form och färg i de fem bakgrundslagren, som ritas i prototypens stil. På regionens sagoboksida visas en av dem som den är. Tjärnen har redan sin bakgrund.
 
 | Region | Bana | Målning | Används till |
@@ -297,7 +307,7 @@ Alla är public domain. Göteborgs konstmuseums skarpare foto av Josephsons *Nä
 | Sagoboksidor | `platform/common/scene.c`, webbsidan | Helbild med text. Byte av palett sker här |
 | Nya figurer och väsen | webbsidans SVG, `tools/capture` | Samma bildflöde som nu |
 | Små väsen som data | `core/actors.c` | *Byggt 2026-12-10 med Myren:* `CREATURE_DEFS` med rörelse (`MOVE_PATROL`, `MOVE_HOP`, `MOVE_WAVE`, `MOVE_HOVER`) och flaggan `flies`; irrblosset är det första nya väsendet. Beslutat 2026-12-10: byggs när Myren behöver sitt första nya lilla väsen (troligen irrblosset), inte före. En lätt tabell `CREATURE_DEFS` med rörelse (patrull, hopp, våg), reaktion per vapen och en flagga för flygande, som ersätter de utspridda kontrollerna av kråkan i `bot.c`, `horse.c` och `actors.c`. Flytten av vittror, grodor och kråkor görs först, i en egen commit där självtestets kontrollsummor är oförändrade. Möten och stora väsen förblir egna filer. |
-| Stenar och raszoner (Berget) | ny `core/stone.c`, `core/physics.c`, `core/bot.c` | Beslutat 2026-12-10: byggs när Berget görs. Lasse lyfter med S på marken, bär stenen över huvudet, kastar med E och ställer ner med S; S i luften släpper den rakt ner. Majken knuffar stenar, står på dem, också på den Lasse bär. Stenarna är trappsteg som bär uppifrån, och träffar skrämmer väsen. Nya lager `stones` (med `goal_x` som tips till datorspelaren), `plates`, `gates` och `cave` (taket rasar om man stör: magplask, stenkast, nyckeln). Fem pusselidéer: trappsteget, tornet, vittrornas grind, gången som rasar och springan. Varje obligatoriskt pussel ska gå att klara med datorn som den andra spelaren. |
+| Stenar och raszoner (Berget) | ny `core/stone.c`, `core/physics.c`, `core/bot.c` | Byggt 2026-12-10 i Berget 5-1 (se ovan); springan väntar på krypandet. Beslutet: Lasse lyfter med S på marken, bär stenen över huvudet, kastar med E och ställer ner med S; S i luften släpper den rakt ner. Majken knuffar stenar, står på dem, också på den Lasse bär. Stenarna är trappsteg som bär uppifrån, och träffar skrämmer väsen. Nya lager `stones` (med `goal_x` som tips till datorspelaren), `plates`, `gates` och `cave` (taket rasar om man stör: magplask, stenkast, nyckeln). Fem pusselidéer: trappsteget, tornet, vittrornas grind, gången som rasar och springan. Varje obligatoriskt pussel ska gå att klara med datorn som den andra spelaren. |
 | Spara framsteg | skalen | Preferensfil eller `localStorage`. Kärnan ger bara ut ett litet block med data |
 | Nätverk | ny `platform/net/` och `tools/relay/` | Låst takt. Kärnan behöver bara en logg över knapptryckningar |
 | Tangentval | `platform/common/menu.c`, skalen | Byggt 2026-12-10 som en sida i menyn, inte som en Mac-dialog |

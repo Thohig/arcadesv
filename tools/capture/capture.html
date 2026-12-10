@@ -283,6 +283,25 @@ log('captured the hand lantern');
 // the lantern men of the ring dance (Myren 4-2): the light alone, grinning, and the right one
 for (let f = 0; f < 3; f++) await capture(`lyktgubbe${f}`, A.lyktgubbeSvg(f), { x: -30, y: -50, w: 60, h: 90 }, 0, 0, { kind: 'creature', who: 'lyktgubbe', frame: f });
 log('captured the lantern men');
+// Berget: the stone (its feet at 0,0), a falling rock, the cliff and the roots' gate (their foot at
+// 0,0, as tall as in 5-1), the plate (its left end at 0,0; rune dark and lit), and a piece of a
+// cave's roof that is drawn side by side (its roof line at 0,0, 78 wide)
+await capture('stone', A.STONE_SVG, { x: -25, y: -36, w: 50, h: 42 }, 0, 0, { kind: 'item' });
+await capture('rock', A.ROCK_SVG, { x: -10, y: -12, w: 20, h: 14 }, 0, -4, { kind: 'item' });
+await capture('cliff', A.cliffSvg(72), { x: -20, y: -82, w: 40, h: 86 }, 0, 0, { kind: 'item' });
+await capture('roots', A.rootGateSvg(200), { x: -20, y: -205, w: 40, h: 214 }, 0, 0, { kind: 'item' });
+for (let k = 0; k < 2; k++)
+  await capture('plate' + k, A.PLATE_SVG(60).replace('#5c5a56" stroke-width="1.3" fill="none" data-rune', (k ? '#f2d27a' : '#5c5a56') + '" stroke-width="1.3" fill="none" data-rune'), { x: -2, y: -10, w: 64, h: 13 }, 0, 0, { kind: 'item' });
+{
+  let teeth = '';
+  for (let x = 78; x > 0; x -= 26) {
+    const k = Math.round(x / 26) % 3;
+    teeth += ` L${x} ${k === 0 ? 14 : k === 1 ? 4 : 9} L${x - 13} -2`;
+  }
+  const tile = `<path d="M0 -70 L78 -70 L78 0${teeth} L0 0 Z" fill="#605d57"/><path d="M0 -70 L78 -70 M78 0${teeth}" fill="none" stroke="#2a2420" stroke-width="1.5"/>`;
+  await capture('caveroof', tile, { x: 0, y: -70, w: 78, h: 86 }, 0, 0, { kind: 'item' });
+}
+log('captured Berget');
 
 // ---------------------------------------------------------------- the levels and the regions
 // Each level gets its own ground, logs, lily pads and foreground; each region its sky and five

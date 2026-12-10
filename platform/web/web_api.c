@@ -147,6 +147,50 @@ API int msnt_seed(int i, int k)
     if (i < 0 || i >= camp.level.seed_count) return 0;
     return k == 0 ? camp.level.seeds[i].x : camp.level.seeds[i].y;
 }
+/* Berget (stone.c). what 0 stones, 1 gates, 2 plates, 3 caves, 4 + cave: that cave's rocks.
+   i -1 gives the count. Stones: k 0 x, 1 y (16.16), 2 holder (-1 lying). Gates: 0 x, 1 top,
+   2 open (0..GATE_OPEN_TICKS), 3 plate (-1 a cliff), 4 GATE_OPEN_TICKS. Plates: 0 x0, 1 x1,
+   2 pressed (its gate rising or open). Caves: 0 x0, 1 x1, 2 roof, 3 phase, 4 steps in it.
+   Rocks: 0 x, 1 y (16.16), 2 falling. */
+API int msnt_berget(int what, int i, int k)
+{
+    const game_state *s = &state;
+    if (what == 0) {
+        const stone_t *st;
+        if (i < 0) return s->stone_count;
+        if (i >= s->stone_count) return 0;
+        st = &s->stones[i];
+        return k == 0 ? st->x : k == 1 ? st->y : st->holder;
+    }
+    if (what == 1) {
+        const gate_t *g;
+        if (i < 0) return s->gate_count;
+        if (i >= s->gate_count) return 0;
+        g = &s->gates[i];
+        return k == 0 ? g->x : k == 1 ? g->top : k == 2 ? g->open : k == 3 ? g->plate : GATE_OPEN_TICKS;
+    }
+    if (what == 2) {
+        const plate_t *p;
+        if (i < 0) return s->plate_count;
+        if (i >= s->plate_count) return 0;
+        p = &s->plates[i];
+        return k == 0 ? p->x0 : k == 1 ? p->x1 : p->gate >= 0 && p->gate < s->gate_count && s->gates[p->gate].open > 0;
+    }
+    if (what == 3) {
+        const cave_t *c;
+        if (i < 0) return s->cave_count;
+        if (i >= s->cave_count) return 0;
+        c = &s->caves[i];
+        return k == 0 ? c->x0 : k == 1 ? c->x1 : k == 2 ? c->roof : k == 3 ? c->phase : c->t;
+    }
+    if (what >= 4 && what - 4 < s->cave_count) {
+        const cave_t *c = &s->caves[what - 4];
+        if (i < 0) return CAVE_ROCKS;
+        if (i >= CAVE_ROCKS) return 0;
+        return k == 0 ? FX(c->rock_x[i]) : k == 1 ? c->rock_y[i] : c->phase == CAVE_FALL && c->rock_y[i] < FX(s->ground_y);
+    }
+    return 0;
+}
 /* Lyktgubbarnas ringdans (Myren 4-2): -1 if none, else phase + 8 * hits + 64 * (picked + 1) */
 API int msnt_ring_state(void)
 {

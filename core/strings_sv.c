@@ -243,6 +243,15 @@ const char *const STRINGS_SV[STR_COUNT] = {
         "sjunker man.\n\n"
         "Ute över vattnet dansade små ljus. De var vackra, men Majken mindes vad mormor brukade "
         "säga: följ aldrig ett irrbloss.",
+    [STR_STORY_BERGET_TITLE] = "Berget",
+    [STR_STORY_BERGET] =
+        "Visselpipan låg tryggt i Majkens ficka, men spåren efter Mosslurven ledde vidare, upp "
+        "mot berget. Där bodde vittrorna i sina gångar, och där hade någon gömt kyrkklockan.\n\n"
+        "– Prata tyst i grottorna, sa pappa. Vittrorna tål inte oväsen, och taket är gammalt.\n\n"
+        "Stigen var full av stenar. Pappa spottade i nävarna och lyfte den första.",
+    [STR_STONE_LIFTED] = "Pappa lyfter stenen!",
+    [STR_STONE_TIP] = "Lasse lyfter stenar med ner och kastar med attack. Ställ dem som trappsteg eller på hällarna.",
+    [STR_CAVE_CREAK] = "Det knakar i taket …",
     [STR_STORY_RING_TITLE] = "Lyktgubbarna",
     [STR_STORY_RING] =
         "Mitt ute på myren dansade lyktgubbarna i ring. De var fem, små och krokiga, och var och "

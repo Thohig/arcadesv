@@ -217,6 +217,13 @@ enum {
     ART_LYKTGUBBE0,
     ART_LYKTGUBBE1,
     ART_LYKTGUBBE2,
+    ART_STONE,
+    ART_ROCK,
+    ART_CLIFF,
+    ART_ROOTS,
+    ART_PLATE0,
+    ART_PLATE1,
+    ART_CAVEROOF,
     ART_GUI,
     ART_HORSE0_0,
     ART_HORSE0_1,
@@ -409,6 +416,30 @@ enum {
     ART_FG0_L8,
     ART_FG1_L8,
     ART_FG2_L8,
+    ART_SKY_R5,
+    ART_BG0_R5,
+    ART_BG1_R5,
+    ART_BG2_R5,
+    ART_BG3_R5,
+    ART_BG4_R5,
+    ART_FAR_R5,
+    ART_MID_R5,
+    ART_LOG0_L9,
+    ART_LOG1_L9,
+    ART_LOG2_L9,
+    ART_LOG3_L9,
+    ART_LOG4_L9,
+    ART_GROUND_L9,
+    ART_FG0_L9,
+    ART_FG1_L9,
+    ART_FG2_L9,
+    ART_FG3_L9,
+    ART_FG4_L9,
+    ART_FG5_L9,
+    ART_FG6_L9,
+    ART_FG7_L9,
+    ART_FG8_L9,
+    ART_FG9_L9,
     ART_COUNT
 };
 
@@ -480,8 +511,8 @@ typedef struct {
     int16_t deco[2], deco_parallax[2]; /* behind the level, slower than it (1/100) */
 } art_level;
 
-#define ART_REGIONS 4
-#define ART_LEVELS 9
+#define ART_REGIONS 5
+#define ART_LEVELS 10
 #define ART_FIXED_COLOURS 96
 #define ART_BG_LAYERS 5
 #define ART_BG_PERIOD 1878

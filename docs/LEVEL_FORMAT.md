@@ -22,6 +22,10 @@ Banan är en karta utan rutor. Allt ligger i objektlager, och koordinaterna är 
 | `seeds` | punkt | Ett jättelikt maskrosfrö som står i mossan (Skogen). Den som rör vid det med tomma händer bär det i 10 sekunder och glider under det genom att hålla hopp i luften. Där ett frö har tagits växer ett nytt upp efter 3 sekunder. |
 | `lantern` | en punkt | Var lyktan står när banan börjar (bara med `dark`). Den som rör vid den med tomma händer bär den; anfall ställer ner den, och en knuff, att hämta andan, bubblan eller hästen får bäraren att tappa den. Den som ställde ner den kan ta den igen först efter att ha gått ifrån den. |
 | `checkpoints` | punkt | En lykta längs en lång bana (högst 8). Den tänds när den främsta spelaren passerar den, och tar hästarna slut börjar båda om vid den senast tända lyktan med alla hästar, i stället för vid sidan före banan. Natten som har gått får de inte tillbaka. Bara x används. |
+| `stones` | punkt med valfri egenskap `goal_x` | En sten som Lasse kan lyfta (Berget). Den ligger på marken vid `x`. `goal_x` säger datorspelaren var stenen behövs; utan den låter datorspelaren den ligga. |
+| `gates` | rektangel | En vägg från rektangelns överkant ner till marken, som varken spelarna eller stenarna går igenom. Bara mitten av rektangeln (`x + width / 2`) och `y` används. Utan häll är den en klippa som man klättrar upp på från en sten eller från Lasses axlar; med häll är den vittrornas grind av rötter. |
+| `plates` | rektangel med egenskapen `gate` | En häll på marken från `x` till `x + width`. Så länge en spelare står på den eller en sten ligger på den reser sig grinden med index `gate` (räknat från vänster bland `gates`). |
+| `cave` | rektangel | En grotta från `x` till `x + width`, med taket vid `y`. Magplask, en sten som landar hårt och stålnyckeln under taket får det att knaka, och efter 1,3 sekunder faller stenar där spelarna stod. |
 | `wind` | rektangel med egenskapen `lift` (px/s, standard 80) | En uppvind. Den som glider med fötterna i rektangeln lyfts uppåt mot `lift` px/s, med Majken på axlarna hälften så fort. Webben ritar fjun som stiger i den. |
 | `ride` | punkt med typ `rock`, `branch`, `whirl`, `log` eller `bell` | Bara i en färdbana (`kind` = `ride`). `x` är avståndet nerför bäcken och `y / 40` filen: 0 vänster, 40 mitten, 80 höger. En sten (`rock`) hoppar man över, under en gren (`branch`) duckar man, och runt en virvel (`whirl`, 260 lång) styr man. En stock (`log`) ligger över hela bäcken. En klocka (`bell`) är ett stulet ljud. |
 
@@ -62,6 +66,10 @@ sektion: u32 tagg, u32 längd i byte, sedan innehållet
 | `DARK` | lyktans x, y: banan ligger i mörker (valfri sektion) |
 | `CHKP` | u16 antal, sedan x per lykta, i ordning från vänster (valfri sektion) |
 | `WIND` | u16 antal, sedan x0, y0, x1, y1, lift per uppvind (valfri sektion) |
+| `STON` | u16 antal, sedan x, y, goal_x per sten (valfri sektion) |
+| `PLTE` | u16 antal, sedan x0, x1, grind per häll (valfri sektion) |
+| `GATE` | u16 antal, sedan x (mitten), överkant per grind eller klippa, sorterade efter x (valfri sektion) |
+| `CAVE` | u16 antal, sedan x0, x1, tak per grotta (valfri sektion) |
 | `RIDE` | u16 antal, sedan z, fil (0–2), sort (0 sten, 1 gren, 2 virvel, 3 stock, 4 klocka), sorterade efter z |
 
 Okända sektioner hoppas över. Då kan nya verktyg lägga till data utan att äldre spel slutar fungera. Banornas ordning, region och sagoboksida står i `assets/levels/levels.c`.

@@ -59,7 +59,7 @@ int body_on_platform(const game_state *s, const body_t *b)
         const lily_t *l = &s->lilies[i];
         if (lily_carries(l) && over_lily(l, b->x) && fx_abs(b->y - lily_top(s, l)) < FX_ONE) return 1;
     }
-    return 0;
+    return body_on_stone(s, b);
 }
 
 int over_water(const game_state *s, fx x)
@@ -229,6 +229,13 @@ int body_step(game_state *s, body_t *b, int move, int want_jump)
             const platform_t *p = &s->platforms[i];
             if (over_platform(p, b->x) && old_y <= FX(p->y + 1) && b->y >= FX(p->y)) {
                 b->y = FX(p->y);
+                landed = 1;
+            }
+        }
+        if (s->stone_count) {
+            fx top = stone_landing(s, 0, b->x, old_y, b->y);
+            if (top) {
+                b->y = top;
                 landed = 1;
             }
         }

@@ -386,6 +386,25 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define RING_HIT_RADIUS 28
 #define RING_SEE 45 /* the lantern shows a face within this of its bearer */
 #define RING_LAUGH_COOL TICKS(2500)
+/* Berget (core/stone.c) */
+#define STONE_W 36
+#define STONE_H 30 /* a step: Lasse jumps 55 and Majken 70, so a stone helps over 80 */
+#define STONE_REACH 34 /* he lifts a stone this close to his feet */
+#define STONE_CARRY_Y 104 /* its feet over his, carried over his head */
+#define STONE_PUT 34 /* set down this far in front of him */
+#define STONE_THROW_VX VEL(260)
+#define STONE_THROW_VY VEL(220)
+#define STONE_LOUD VEL(260) /* landing faster than this is heard: a cave may fall */
+#define STONE_HIT_DX 26 /* a thrown stone knocks a creature over this close */
+#define STONE_HIT_DY 30
+#define GATE_W 16
+#define GATE_OPEN_TICKS TICKS(500) /* a gate rises this long when its plate is pressed */
+#define BODY_HALF_W 12 /* how far a player keeps off a gate */
+#define CAVE_CREAK_TICKS TICKS(1300) /* from the creak to the rocks */
+#define CAVE_ROCK_DX 18
+#define CAVE_ROCK_HEAD 90
+#define CAVE_LIE_TICKS TICKS(800)
+#define CAVE_REST_TICKS TICKS(3000) /* still again this long after */
 #define RING_BOT_LOOK TICKS(1400) /* a bot with the lantern stays this long under each */
 #define RING_BOT_THROW 110 /* a bot throws from this far off */
 

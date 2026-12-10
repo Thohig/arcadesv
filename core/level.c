@@ -137,6 +137,41 @@ int level_load(level_t *out, const uint8_t *data, size_t size)
                 out->wrongs[k].x1 = rd_i16(&sec);
                 out->wrongs[k].y1 = rd_i16(&sec);
             }
+        } else if (tag == TAG('S', 'T', 'O', 'N')) {
+            n = rd_u16(&sec);
+            if (n > MAX_STONES) return -4;
+            out->stone_count = n;
+            for (k = 0; k < n; k++) {
+                out->stones[k].x = rd_i16(&sec);
+                out->stones[k].y = rd_i16(&sec);
+                out->stones[k].goal_x = rd_i16(&sec);
+            }
+        } else if (tag == TAG('P', 'L', 'T', 'E')) {
+            n = rd_u16(&sec);
+            if (n > MAX_PLATES) return -4;
+            out->plate_count = n;
+            for (k = 0; k < n; k++) {
+                out->plates[k].x0 = rd_i16(&sec);
+                out->plates[k].x1 = rd_i16(&sec);
+                out->plates[k].gate = rd_i16(&sec);
+            }
+        } else if (tag == TAG('G', 'A', 'T', 'E')) {
+            n = rd_u16(&sec);
+            if (n > MAX_GATES) return -4;
+            out->gate_count = n;
+            for (k = 0; k < n; k++) {
+                out->gates[k].x = rd_i16(&sec);
+                out->gates[k].top = rd_i16(&sec);
+            }
+        } else if (tag == TAG('C', 'A', 'V', 'E')) {
+            n = rd_u16(&sec);
+            if (n > MAX_CAVES) return -4;
+            out->cave_count = n;
+            for (k = 0; k < n; k++) {
+                out->caves[k].x0 = rd_i16(&sec);
+                out->caves[k].x1 = rd_i16(&sec);
+                out->caves[k].roof = rd_i16(&sec);
+            }
         } else if (tag == TAG('D', 'A', 'R', 'K')) {
             out->dark = 1;
             out->lantern_x = rd_i16(&sec);
