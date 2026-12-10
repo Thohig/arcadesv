@@ -23,13 +23,14 @@
 #endif
 
 enum {
-    SNAP_VERSION = 7,
+    SNAP_VERSION = 8,
     /* header */
     SNAP_H_TICK = 0, SNAP_H_CAMERA, SNAP_H_NIGHT, SNAP_H_FREEZE, SNAP_H_FLOWERS, SNAP_H_SOUNDS, SNAP_H_DAWN,
     SNAP_H_EVENTS, SNAP_H_LENGTH, SNAP_H_GROUND, SNAP_H_PLATFORMS, SNAP_H_NIGHT_LABEL, SNAP_H_HUD_MESSAGE,
     SNAP_H_NIGHT_PERCENT, SNAP_H_HASH, SNAP_H_WATERS, SNAP_H_LILIES, SNAP_H_RIDE, SNAP_H_RIDE_Z, SNAP_H_RIDE_END, SNAP_H_MOSS_LX,
     SNAP_H_OBSTACLES, SNAP_H_NACK, SNAP_H_NACK_T, SNAP_H_HORSE, SNAP_H_HORSE_X, SNAP_H_HORSE_Y, SNAP_H_HORSE_T,
-    SNAP_HEADER = 28,
+    SNAP_H_TOMTE, SNAP_H_TOMTE_X, SNAP_H_TOMTE_T, SNAP_H_CHASE,
+    SNAP_HEADER = 32,
     /* players: x y vx vy dir ground horses hurt cool attack blow slide pound landed hold bubble resting */
     SNAP_PLAYER = 18,
     /* moss: x y vx vy dir ground slip scare escaped landed wait ending */
@@ -122,6 +123,19 @@ API int msnt_page(void) { return camp.page; }
 API int msnt_page_title(int page) { return campaign_page_title(page); }
 API int msnt_page_text(int page) { return campaign_page_text(page); }
 API int msnt_level(void) { return camp.level_loaded; }
+/* The loaded level's background (1 skymning ... 6 bjorkhage, as in index.html's BG_NAMES). */
+API int msnt_background(void) { return camp.level.background; }
+API int msnt_region(void) { return camp.level.region; }
+API int msnt_level_kind(void) { return camp.level.kind; }
+/* For tools/capture_art.py: level i on screen as it starts, so its pictures can be drawn. */
+API int msnt_show_level(int i)
+{
+    if (i < 0 || i >= LEVEL_COUNT || level_load(&camp.level, LEVELS[i].data, *LEVELS[i].size) != 0) return -1;
+    camp.level_loaded = i;
+    game_init(&camp.game, &camp.level, 1);
+    camp.mode = CAMP_PLAY;
+    return 0;
+}
 /* Counts up whenever the progress should be saved; msnt_progress() then holds the bytes. */
 API int msnt_saves(void) { return camp.saves; }
 API uint8_t *msnt_progress(void)
@@ -269,6 +283,12 @@ API const int32_t *msnt_snapshot(void)
     snap[SNAP_H_HORSE_X] = s->horse.x;
     snap[SNAP_H_HORSE_Y] = s->horse.y;
     snap[SNAP_H_HORSE_T] = s->horse.t;
+    /* Tomten: -1 none, else 1 if walking, + 2 facing right; the chase: -1 none, else hits,
+       + 8 throwing, + 16 stumbling */
+    snap[SNAP_H_TOMTE] = s->tomte.count ? s->tomte.walk + (s->tomte.dir > 0 ? 2 : 0) : -1;
+    snap[SNAP_H_TOMTE_X] = s->tomte.x;
+    snap[SNAP_H_TOMTE_T] = s->tomte.t;
+    snap[SNAP_H_CHASE] = s->chase.on ? s->chase.hits + (s->chase.pose ? 8 : 0) + (s->chase.stumble ? 16 : 0) : -1;
     for (i = 0; i < NUM_PLAYERS; i++) {
         const raft_t *r = &s->rafts[i];
         o = snap + OFF_RAFTS + i * SNAP_RAFT;

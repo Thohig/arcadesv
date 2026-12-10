@@ -88,6 +88,7 @@ static struct {
     uint8_t pixels[SCREEN_W * SCREEN_H];
     uint32_t rgba[SCREEN_W * SCREEN_H];
     uint32_t lut[256];
+    unsigned palette_serial;
     surface8 surface;
     level_t level; /* for the screenshot mode */
     campaign_t camp;
@@ -351,6 +352,16 @@ static void read_input(input_t in[NUM_PLAYERS])
     }
 }
 
+/* The colours of the region shown (they change behind a story page). */
+static void set_palette(void)
+{
+    const rgb8 *pal = scene_palette();
+    int i;
+    for (i = 0; i < 256; i++)
+        G.lut[i] = 0xFF000000u | ((uint32_t)pal[i].b << 16) | ((uint32_t)pal[i].g << 8) | pal[i].r;
+    G.palette_serial = scene_palette_serial();
+}
+
 static void present(void)
 {
     int i;
@@ -441,7 +452,8 @@ static void scripted_frames(void)
         int l = atoi(getenv("MSNT_SHOT_LEVEL"));
         if (l >= 0 && l < LEVEL_COUNT) level_load(&G.level, LEVELS[l].data, *LEVELS[l].size);
     }
-    G.scene.level = getenv("MSNT_SHOT_LEVEL") ? atoi(getenv("MSNT_SHOT_LEVEL")) : 0;
+    scene_set_level(&G.scene, getenv("MSNT_SHOT_LEVEL") ? atoi(getenv("MSNT_SHOT_LEVEL")) : 0);
+    set_palette();
     game_init(g, &G.level, G.seed);
     if (g->ride && getenv("MSNT_SHOT_X")) g->ride_z = FX(atoi(getenv("MSNT_SHOT_X"))); /* on a ride: this far down */
     else if (getenv("MSNT_SHOT_X")) { /* start further on, MSNT_SHOT_X px into the level */
@@ -479,7 +491,6 @@ static void after_step(int was_playing)
     if (!in_level()) return;
     if (!was_playing) {
         scene_init_level(&G.scene);
-        G.scene.level = G.camp.progress.level;
     }
     scene_take_events(&G.scene, &G.camp.game);
     play_sounds();
@@ -663,6 +674,8 @@ static void frame(void)
         G.fps_ms -= 1000;
     }
 
+    scene_set_level(&G.scene, G.camp.mode == CAMP_PLAY || G.camp.mode == CAMP_DAWN || G.camp.mode == CAMP_LOST ? G.camp.level_loaded : G.camp.progress.level);
+    if (scene_palette_serial() != G.palette_serial) set_palette();
     if (G.overlay == OVERLAY_TITLE) scene_draw_page(&G.scene, &G.surface, -1, G.overlay);
     else if (G.camp.mode == CAMP_PAGE) scene_draw_page(&G.scene, &G.surface, G.camp.page, G.overlay);
     else scene_draw(&G.scene, &G.camp.game, &G.surface, G.overlay);
@@ -676,11 +689,10 @@ static void web_frame(void) { frame(); }
 int main(int argc, char **argv)
 {
     int i, scale = 2;
-    const rgb8 *pal;
     (void)argc;
     (void)argv;
 
-    if (level_load(&G.level, level_tjarnen_3_1, level_tjarnen_3_1_size) != 0) {
+    if (level_load(&G.level, LEVELS[0].data, *LEVELS[0].size) != 0) {
         fprintf(stderr, "could not load level\n");
         return 1;
     }
@@ -712,9 +724,7 @@ int main(int argc, char **argv)
     G.menu.can_quit = 1;
     G.menu.can_fullscreen = 1;
 #endif
-    pal = scene_palette();
-    for (i = 0; i < 256; i++)
-        G.lut[i] = 0xFF000000u | ((uint32_t)pal[i].b << 16) | ((uint32_t)pal[i].g << 8) | pal[i].r;
+    set_palette();
 
     {
         char *dir = SDL_GetPrefPath("arcadesv", "Midsommarnattens tjuv");

@@ -4,6 +4,7 @@
 
 #define PAGE_MIN_TICKS TICKS(600) /* a page stays at least this long, so it is not skipped by mistake */
 #define DAWN_TICKS TICKS(3000)
+#define PROGRESS_VERSION 1 /* 0: before Trädgården (see progress_unpack) */
 
 static const string_id PAGE_TEXT[PAGE_COUNT][2] = {
     { STR_STORY_INTRO_TITLE, STR_STORY_INTRO },
@@ -12,6 +13,8 @@ static const string_id PAGE_TEXT[PAGE_COUNT][2] = {
     { STR_STORY_END_TITLE, STR_STORY_END },
     { STR_STORY_BACKEN_TITLE, STR_STORY_BACKEN },
     { STR_STORY_NACKEN_TITLE, STR_STORY_NACKEN },
+    { STR_STORY_TRADGARDEN_TITLE, STR_STORY_TRADGARDEN },
+    { STR_STORY_JAKT_TITLE, STR_STORY_JAKT },
 };
 
 string_id campaign_page_title(int page) { return page >= 0 && page < PAGE_COUNT ? PAGE_TEXT[page][0] : STR_NONE; }
@@ -198,7 +201,7 @@ void progress_pack(const progress_t *p, uint8_t out[PROGRESS_BYTES])
     int i;
     v[0] = p->level; v[1] = p->night; v[2] = p->sounds;
     v[3] = p->region_level; v[4] = p->region_night; v[5] = p->region_sounds;
-    v[6] = 0;
+    v[6] = PROGRESS_VERSION;
     memcpy(out, "MSNS", 4);
     for (i = 0; i < 7; i++) {
         uint32_t u = (uint32_t)v[i];
@@ -219,6 +222,14 @@ int progress_unpack(progress_t *p, const uint8_t in[PROGRESS_BYTES])
                          ((uint32_t)in[6 + i * 4] << 8) | in[7 + i * 4]);
     p->level = v[0]; p->night = v[1]; p->sounds = v[2];
     p->region_level = v[3]; p->region_night = v[4]; p->region_sounds = v[5];
+    if (v[6] == 0) {
+        /* saved before Trädgården came first: the levels were Tjärnen's, from 0 */
+        int32_t k = 0;
+        while (k < LEVEL_COUNT && LEVELS[k].region != 3) k++;
+        p->level += k;
+        p->region_level += k;
+    }
+    if (p->level < 0 || p->level >= LEVEL_COUNT || p->region_level < 0 || p->region_level > p->level) return -1;
     return 0;
 }
 

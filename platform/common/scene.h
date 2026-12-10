@@ -57,7 +57,7 @@ typedef struct {
     int fps;
     const menu_t *menu; /* drawn when the overlay is not OVERLAY_NONE */
     uint32_t page_shown; /* what scene_draw_page last drew, 0 if something else */
-    int level; /* the level being played, for its name in the corner; -1: none */
+    int level; /* the level shown (scene_set_level): its name in the corner, its pictures; -1: none */
     /* the great tit on Mosslurven's head (only for the picture) */
     int tit_set, tit_x, tit_y, tit_dir, tit_pip_ms, tit_away_ms;
     /* network play: this machine's own picture (game_view_target), eased step by step */
@@ -81,6 +81,10 @@ void scene_invalidate(scene_t *sc); /* the next scene_draw draws every row */
 /* A story page (campaign.h), or with page -1 only its picture (behind the title). Draws only
    when the page or overlay changes; `changed` says what to copy. */
 void scene_draw_page(scene_t *sc, surface8 *dst, int page, scene_overlay overlay);
-const rgb8 *scene_palette(void); /* 256 entries */
+/* The level about to be played or being played: its pictures, its name in the corner, and its
+   region's palette. Call it when its page is shown, so the palette changes behind the page. */
+void scene_set_level(scene_t *sc, int level);
+const rgb8 *scene_palette(void); /* 256 entries: the palette of the region shown */
+unsigned scene_palette_serial(void); /* changes when scene_palette does: set the screen's colours again */
 
 #endif

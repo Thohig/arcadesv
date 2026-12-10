@@ -577,6 +577,10 @@ void drop_sound_item(game_state *s, fx x, fx y)
 void moss_scare(game_state *s)
 {
     moss_t *m = &s->moss;
+    if (s->chase.on) {
+        chase_hit(s);
+        return;
+    }
     if (m->scare_cool > 0) return;
     m->scare_cool = MOSS_SCARE_COOLDOWN;
     m->scare = MOSS_SCARE_TICKS;
@@ -813,7 +817,7 @@ void projectiles_step(game_state *s)
             }
             for (j = 0; j < MAX_PROJECTILES && !done; j++) {
                 projectile_t *n = &s->projectiles[j];
-                if (n->active && n->type == PROJ_NOTE && fx_within(n->x - p->x, n->y - p->y, FX(NOTE_CONE_RADIUS))) {
+                if (n->active && (n->type == PROJ_NOTE || n->type == PROJ_MOSS) && fx_within(n->x - p->x, n->y - p->y, FX(NOTE_CONE_RADIUS))) {
                     /* Majken shoots a note of Näcken's down */
                     n->active = 0;
                     done = 1;
@@ -835,6 +839,26 @@ void projectiles_step(game_state *s)
                 }
             }
             if (p->t > NOTE_LIFE || p->x < FX(-40)) done = 1;
+        } else if (p->type == PROJ_MOSS) {
+            /* Mosslurven's moss, thrown back in the chase: it stings until it lands */
+            if (p->y < FX(s->ground_y)) {
+                p->vy += MOSSBALL_GRAVITY;
+                p->x += p->vx;
+                p->y += p->vy;
+                if (p->y >= FX(s->ground_y)) {
+                    p->y = FX(s->ground_y);
+                    p->vx = p->vy = 0;
+                }
+                for (j = 0; j < NUM_PLAYERS && !done && p->vy != 0; j++) {
+                    player_t *q = &s->players[j];
+                    if (q->resting || q->bubble || q->hurt > 0) continue;
+                    if (fx_abs(q->b.x - p->x) < FX(MOSSBALL_HIT_DX) && fx_abs(q->b.y - FX(30) - p->y) < FX(MOSSBALL_HIT_DY)) {
+                        player_hurt(s, j, p->x);
+                        done = 1;
+                    }
+                }
+            }
+            if (p->t > MOSSBALL_LIFE) done = 1;
         } else {
             p->vy += SEED_GRAVITY;
             p->vx = fx_mul(p->vx, SEED_DRAG);

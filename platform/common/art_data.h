@@ -185,39 +185,103 @@ enum {
     ART_NACK_GIVEN2,
     ART_NACK_GIVEN3,
     ART_NACK_DIVE,
-    ART_LOG0,
-    ART_LOG1,
-    ART_LOG2,
-    ART_LOG3,
-    ART_LOG4,
-    ART_LOG5,
-    ART_LOG6,
-    ART_LOG7,
-    ART_LOG8,
-    ART_LOG9,
-    ART_LOG10,
-    ART_LOG11,
-    ART_LILY0,
-    ART_LILY1,
-    ART_LILY2,
-    ART_LILY3,
-    ART_GROUND,
-    ART_FG0,
-    ART_FG1,
-    ART_FG2,
-    ART_FG3,
-    ART_FG4,
-    ART_FG5,
-    ART_FG6,
-    ART_FG7,
-    ART_SKY,
-    ART_BG0,
-    ART_BG1,
-    ART_BG2,
-    ART_BG3,
-    ART_BG4,
-    ART_FAR,
-    ART_MID,
+    ART_TOMTE_STAND0,
+    ART_TOMTE_STAND1,
+    ART_TOMTE_STAND2,
+    ART_TOMTE_STAND3,
+    ART_TOMTE_WALK0,
+    ART_TOMTE_WALK1,
+    ART_TOMTE_WALK2,
+    ART_TOMTE_WALK3,
+    ART_MOSSBALL0,
+    ART_MOSSBALL1,
+    ART_MOSSBALL2,
+    ART_MOSSBALL3,
+    ART_SKY_R1,
+    ART_BG0_R1,
+    ART_BG1_R1,
+    ART_BG2_R1,
+    ART_BG3_R1,
+    ART_BG4_R1,
+    ART_FAR_R1,
+    ART_MID_R1,
+    ART_LOG0_L0,
+    ART_LOG1_L0,
+    ART_LOG2_L0,
+    ART_LOG3_L0,
+    ART_LOG4_L0,
+    ART_LOG5_L0,
+    ART_LOG6_L0,
+    ART_LOG7_L0,
+    ART_LOG8_L0,
+    ART_LOG9_L0,
+    ART_GROUND_L0,
+    ART_FAR_L0,
+    ART_NEAR_L0,
+    ART_FG0_L0,
+    ART_FG1_L0,
+    ART_FG2_L0,
+    ART_FG3_L0,
+    ART_FG4_L0,
+    ART_FG5_L0,
+    ART_FG6_L0,
+    ART_FG7_L0,
+    ART_FG8_L0,
+    ART_LOG0_L1,
+    ART_LOG1_L1,
+    ART_LOG2_L1,
+    ART_LOG3_L1,
+    ART_LOG4_L1,
+    ART_GROUND_L1,
+    ART_FAR_L1,
+    ART_NEAR_L1,
+    ART_FG0_L1,
+    ART_FG1_L1,
+    ART_FG2_L1,
+    ART_FG3_L1,
+    ART_FG4_L1,
+    ART_FG5_L1,
+    ART_FG6_L1,
+    ART_SKY_R3,
+    ART_BG0_R3,
+    ART_BG1_R3,
+    ART_BG2_R3,
+    ART_BG3_R3,
+    ART_BG4_R3,
+    ART_FAR_R3,
+    ART_MID_R3,
+    ART_LOG0_L2,
+    ART_LOG1_L2,
+    ART_LOG2_L2,
+    ART_LOG3_L2,
+    ART_LOG4_L2,
+    ART_LOG5_L2,
+    ART_LOG6_L2,
+    ART_LOG7_L2,
+    ART_LOG8_L2,
+    ART_LOG9_L2,
+    ART_LOG10_L2,
+    ART_LOG11_L2,
+    ART_LILY0_L2,
+    ART_LILY1_L2,
+    ART_LILY2_L2,
+    ART_LILY3_L2,
+    ART_GROUND_L2,
+    ART_FG0_L2,
+    ART_FG1_L2,
+    ART_FG2_L2,
+    ART_FG3_L2,
+    ART_FG4_L2,
+    ART_FG5_L2,
+    ART_FG6_L2,
+    ART_FG7_L2,
+    ART_FG8_L2,
+    ART_LILY0_L4,
+    ART_LILY1_L4,
+    ART_LILY2_L4,
+    ART_GROUND_L4,
+    ART_FG0_L4,
+    ART_FG1_L4,
     ART_GUI,
     ART_HORSE0_0,
     ART_HORSE0_1,
@@ -291,9 +355,23 @@ enum {
     POSE_SINK5 = 50,
 };
 
-#define ART_LOG_COUNT 12
-#define ART_FG_COUNT 8
-#define ART_LILY_COUNT 4
+/* A region's backgrounds (bg0..bg4 follow each other) and its palette. */
+typedef struct {
+    int16_t region; /* 1..6 */
+    int16_t sky, bg0, far, mid;
+} art_region;
+
+/* A level's own pictures: first id and count (-1 / 0: none). Ground -1: a ride. */
+typedef struct {
+    int16_t region; /* slot in ART_REGION */
+    int16_t ground;
+    int16_t log0, logs, lily0, lilies, fg0, fgs;
+    int16_t deco[2], deco_parallax[2]; /* behind the level, slower than it (1/100) */
+} art_level;
+
+#define ART_REGIONS 2
+#define ART_LEVELS 5
+#define ART_FIXED_COLOURS 96
 #define ART_BG_LAYERS 5
 #define ART_BG_PERIOD 1878
 #define ART_LASSE_STRIDE 34
@@ -315,12 +393,14 @@ enum {
 
 /* Parallax of the background layers, in 1/100. */
 extern const uint8_t ART_BG_PARALLAX[ART_BG_LAYERS];
-/* Low detail: ART_FAR (sky and layers 0-1) and ART_MID (layers 2-3) instead of them. */
+/* Low detail: a region's far (sky and layers 0-3) and mid (layers 2-3) instead of them. */
 #define ART_FAR_PARALLAX 20
 #define ART_MID_PARALLAX 35
 extern const art_sprite ART_SPRITES[ART_COUNT];
 extern const uint32_t ART_ROWS[];
 extern const uint8_t ART_DATA[];
-extern const rgb8 ART_PALETTE[256];
+extern const art_region ART_REGION[ART_REGIONS];
+extern const art_level ART_LEVEL[ART_LEVELS];
+extern const rgb8 ART_PALETTES[ART_REGIONS][256];
 
 #endif

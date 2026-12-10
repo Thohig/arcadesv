@@ -11,7 +11,8 @@ import xml.etree.ElementTree as ET
 
 CREATURE_TYPES = {"vittra": 0, "groda": 1, "kraka": 2}
 PICKUP_TYPES = {"flower": 0, "berry": 1}
-LEVEL_KINDS = {"platform": 0, "ride": 1, "encounter": 2}
+LEVEL_KINDS = {"platform": 0, "ride": 1, "encounter": 2, "chase": 3}
+TOMTE_TIPS = 9  # STR_TOMTE_0 .. in core/strings.h
 SPAWN_NAMES = ["lasse", "majken", "mosslurven"]
 RIDE_TYPES = {"rock": 0, "branch": 1, "whirl": 2, "log": 3, "bell": 4}
 RIDE_LANE_ROWS = 40  # in a ride map, lane k is the row at y = 40 * k
@@ -59,6 +60,7 @@ def parse(path):
         "waters": [],
         "lilies": [],
         "ride": [],
+        "tomte": [],
     }
     for group in root.findall("objectgroup"):
         name = group.get("name")
@@ -85,6 +87,13 @@ def parse(path):
                 if not 0 <= lane <= 2:
                     fail(f"ride thing at y {o.get('y')} is not in lane 0, 1 or 2")
                 level["ride"].append((num(o.get("x")), lane, RIDE_TYPES[t]))
+        elif name == "tomte":
+            for o in objs:
+                tip = num(props(o).get("tip", 0))
+                if not 0 <= tip < TOMTE_TIPS:
+                    fail(f"tomte tip {tip} is not 0..{TOMTE_TIPS - 1}")
+                level["tomte"].append((num(o.get("x")), tip))
+            level["tomte"].sort()
         elif name == "spawns":
             for o in objs:
                 level["spawns"][o.get("name")] = num(o.get("x"))
@@ -135,6 +144,9 @@ def encode(level):
         section("PICK", struct.pack(">H", len(level["pickups"]))
                 + b"".join(struct.pack(">4h", *p) for p in level["pickups"])),
     ]
+    if level["tomte"]:
+        sections.append(section("TOMT", struct.pack(">H", len(level["tomte"]))
+                                + b"".join(struct.pack(">2h", *t) for t in level["tomte"])))
     if "backahast" in level["spawns"]:
         sections.append(section("HRSE", struct.pack(">h", level["spawns"]["backahast"])))
     if level["waters"]:

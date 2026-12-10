@@ -26,6 +26,7 @@ double px_per_s(fx v); /* per-step speed to px/s */
 /* A flat test level: ground at 380, length 4000, no creatures or pickups, Mosslurven far away. */
 void flat_level(level_t *lv);
 void load_tjarnen(level_t *lv);
+int first_level_of(int region); /* index in LEVELS of the region's first level */
 void step_n(game_state *s, input_t lasse, input_t majken, int n);
 creature_t *add_creature(game_state *s, int type, int x, int y, int platform);
 pickup_t *add_pickup(game_state *s, int kind, int flower, int x, int y);

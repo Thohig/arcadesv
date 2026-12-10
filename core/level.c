@@ -113,6 +113,14 @@ int level_load(level_t *out, const uint8_t *data, size_t size)
                 if (out->obstacles[k].lane < 0 || out->obstacles[k].lane >= RIDE_LANES) out->obstacles[k].lane = 1;
                 if (out->obstacles[k].type < 0 || out->obstacles[k].type >= RIDE_KINDS) out->obstacles[k].type = RIDE_ROCK;
             }
+        } else if (tag == TAG('T', 'O', 'M', 'T')) {
+            n = rd_u16(&sec);
+            if (n > MAX_TOMTE_STOPS) return -4;
+            out->tomte_count = n;
+            for (k = 0; k < n; k++) {
+                out->tomte_x[k] = rd_i16(&sec);
+                out->tomte_tip[k] = rd_i16(&sec);
+            }
         } else if (tag == TAG('P', 'I', 'C', 'K')) {
             n = rd_u16(&sec);
             if (n > MAX_PICKUPS) return -4;

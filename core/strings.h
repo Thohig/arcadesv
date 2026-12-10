@@ -116,6 +116,23 @@ typedef enum {
     STR_SHOULDER_THROW,  /* Lasse throws Majken from his shoulders */
     STR_PIP,             /* the great tit on Mosslurven's head */
     STR_HORSE,           /* up on Bäckahästen */
+    STR_TOMTE_0,         /* Tomten's tips in Trädgården, by the stop's `tip` (docs/LEVEL_FORMAT.md) */
+    STR_TOMTE_1,
+    STR_TOMTE_2,
+    STR_TOMTE_3,
+    STR_TOMTE_4,
+    STR_TOMTE_5,
+    STR_TOMTE_6,
+    STR_TOMTE_7,
+    STR_TOMTE_8,
+    STR_CHASE_TIP,       /* the chase over the meadow */
+    STR_CHASE_HIT,
+    STR_CHASE_GIVES,
+    STR_CHASE_FOREST,
+    STR_STORY_TRADGARDEN_TITLE,
+    STR_STORY_TRADGARDEN,
+    STR_STORY_JAKT_TITLE,
+    STR_STORY_JAKT,
     STR_COUNT
 } string_id;
 

@@ -22,10 +22,9 @@
 const K = 480 / 460;            // world units (prototype pixels) to Mac pixels: the picture fills the height
 const KG = 640 / 900;           // the GUI plaques keep their size on screen (they lie over the picture)
 const DIM = 'filter:grayscale(1) brightness(0.6)'; // as in the page's GUI
-const BG = 'manskensnatt';      // "Månsken vid tjärnen": the background of region 3
 const log = t => { document.getElementById('log').textContent += t + '\n'; };
 const frame = document.getElementById('game');
-const manifest = { scale: K, background: BG, images: [], chars: {}, gui: {} };
+const manifest = { scale: K, images: [], chars: {}, gui: {}, levels: [], regions: [] };
 
 // wait for the game page and its core
 let A;
@@ -40,9 +39,10 @@ A.freeze();
 // the decor is random in the prototype: rebuild it with a fixed seed so captures repeat
 let seed = 31;
 W.Math.random = () => { seed = (seed * 1103515245 + 12345) >>> 0; return ((seed >>> 8) & 0xffffff) / 0x1000000; };
-A.buildLevel();
 
-const tint = A.BG_INFO[BG];
+// The figures, creatures, items and GUI are shared by every region, so they are drawn without
+// a region's tint; a level's ground, logs and foreground, and a region's backgrounds, get it.
+let tint = { tint: null };
 
 async function raster(inner, vb, { tinted = true, scale = K } = {}) {
   const w = Math.ceil(vb.w * scale), h = Math.ceil(vb.h * scale);
@@ -228,61 +228,98 @@ log('captured items');
 }
 log('captured Näcken');
 
-// ---------------------------------------------------------------- level: logs, ground, foreground
-const logs = doc.getElementById('platforms').children;
-for (let i = 0; i < A.platforms.length; i++) {
-  const p = A.platforms[i];
-  await capture(`log${i}`, logs[i].outerHTML, { x: p.x - 20, y: p.y - 40, w: p.w + 50, h: 90 }, p.x, p.y, { kind: 'log', index: i });
-}
-// the lily pads, each with its own look; the Mac moves them as the page does
-for (let i = 0; i < A.lilies.length; i++) {
-  const l = A.lilies[i], top = 380 + 4; // GROUND + WATER_BELOW
-  await capture(`lily${i}`, doc.getElementById('lily' + i).firstElementChild.outerHTML, { x: l.x - 20, y: top - 30, w: l.w + 40, h: 50 }, l.x, top, { kind: 'lily', index: i });
-}
-const L = A.level();
+// ---------------------------------------------------------------- Tomten and the chase's moss
 {
-  const vb = { x: -400, y: 230, w: L + 1600, h: 230 };
-  await capture('ground', doc.getElementById('ground').innerHTML, vb, 0, 0, { kind: 'ground' });
+  const g = doc.createElementNS(NS, 'g');
+  g.innerHTML = A.TOMTE_SVG;
+  const tvb = { x: -50, y: -100, w: 100, h: 110 };
+  // standing: the lantern sways over 2.6 s, the last with his eyes shut; walking: four steps
+  for (let i = 0; i < 4; i++) {
+    A.tomtePose(g, 0, i === 3 ? 3.6 : i * 0.65, -1);
+    await capture('tomte_stand' + i, g.innerHTML, tvb, 0, 0, { kind: 'creature', who: 'tomte' });
+  }
+  for (let i = 0; i < 4; i++) {
+    A.tomtePose(g, 1, i * (TAU / 4) / 12, -1);
+    await capture('tomte_walk' + i, g.innerHTML, tvb, 0, 0, { kind: 'creature', who: 'tomte' });
+  }
 }
-const fg = doc.getElementById('fg').children;
-for (let i = 0; i < fg.length; i++)
-  await capture(`fg${i}`, fg[i].outerHTML, { x: -200, y: 300, w: L + 1400, h: 160 }, 0, 0, { kind: 'fg', index: i, parallax: 1.25 });
-log('captured level');
+for (let i = 0; i < 4; i++) await capture(`mossball${i}`, `<g transform="rotate(${i * 90})">${A.PROJ_SVG[4]}</g>`, ivb, 0, 0, { kind: 'item' });
+log('captured Tomten');
 
-// ---------------------------------------------------------------- backgrounds
-async function bgImage(file) {
+// ---------------------------------------------------------------- the levels and the regions
+// Each level gets its own ground, logs, lily pads and foreground; each region its sky and five
+// background layers (and the two merged ones for slow Macs), tinted like the web page.
+async function bgImage(bg, file) {
   const img = new Image();
-  img.src = `bg/${BG}/${file}`;
+  img.src = `bg/${bg}/${file}`;
   await img.decode();
   return img;
 }
-{
-  const c = document.createElement('canvas'); c.width = 640; c.height = Math.ceil(460 * K);
-  const ctx = c.getContext('2d');
-  ctx.drawImage(await bgImage('sky.png'), 0, 0, Math.round(1800 * K), c.height);
-  applyTint(ctx, c.width, c.height);
-  await save('sky', c, { kind: 'sky', ox: 0, oy: 0 });
+async function captureRegion(r, bg) {
+  {
+    const c = document.createElement('canvas'); c.width = 640; c.height = Math.ceil(460 * K);
+    const ctx = c.getContext('2d');
+    ctx.drawImage(await bgImage(bg, 'sky.png'), 0, 0, Math.round(1800 * K), c.height);
+    applyTint(ctx, c.width, c.height);
+    await save(`sky_r${r}`, c, { kind: 'sky', region: r, ox: 0, oy: 0 });
+  }
+  const PARALLAX = [0.08, 0.16, 0.28, 0.42, 0.6];
+  for (let i = 0; i < 5; i++) {
+    const c = document.createElement('canvas'); c.width = Math.round(1800 * K); c.height = Math.ceil(460 * K);
+    const ctx = c.getContext('2d');
+    ctx.drawImage(await bgImage(bg, `l${i}.png`), 0, 0, c.width, c.height);
+    applyTint(ctx, c.width, c.height);
+    const k = crop(c, true);
+    await save(`bg${i}_r${r}`, k.c, { kind: 'bg', region: r, layer: i, parallax: PARALLAX[i], ox: 0, oy: -k.y0 });
+  }
+  // For slow Macs (scene.c's low detail): the sky and layers 0-3 as one opaque far layer, and
+  // layers 2-3 as one middle layer. Fewer, larger layers mean fewer pixels drawn per frame.
+  for (const [name, files, parallax] of [['far', ['sky.png', 'l0.png', 'l1.png', 'l2.png', 'l3.png'], 0.2], ['mid', ['l2.png', 'l3.png'], 0.35]]) {
+    const c = document.createElement('canvas'); c.width = Math.round(1800 * K); c.height = Math.ceil(460 * K);
+    const ctx = c.getContext('2d');
+    for (const f of files) ctx.drawImage(await bgImage(bg, f), 0, 0, c.width, c.height);
+    applyTint(ctx, c.width, c.height);
+    const k = crop(c, true);
+    await save(`${name}_r${r}`, k.c, { kind: 'bgmerge', region: r, parallax, ox: 0, oy: -k.y0 });
+  }
+  log(`captured the backgrounds of region ${r} (${bg})`);
 }
-const PARALLAX = [0.08, 0.16, 0.28, 0.42, 0.6];
-for (let i = 0; i < 5; i++) {
-  const c = document.createElement('canvas'); c.width = Math.round(1800 * K); c.height = Math.ceil(460 * K);
-  const ctx = c.getContext('2d');
-  ctx.drawImage(await bgImage(`l${i}.png`), 0, 0, c.width, c.height);
-  applyTint(ctx, c.width, c.height);
-  const k = crop(c, true);
-  await save(`bg${i}`, k.c, { kind: 'bg', layer: i, parallax: PARALLAX[i], ox: 0, oy: -k.y0 });
+for (let L = 0; L < A.levelCount(); L++) {
+  seed = 31 + 1000 * L; // the same decor every time
+  const info = A.showLevel(L);
+  tint = A.BG_INFO[info.bg] || { tint: null };
+  manifest.levels.push({ index: L, region: info.region, kind: info.kind });
+  if (!manifest.regions.includes(info.region)) {
+    manifest.regions.push(info.region);
+    await captureRegion(info.region, info.bg);
+  }
+  if (info.kind === 1) continue; // a ride is drawn with shapes in front of the backgrounds
+  const meta = (kind, extra) => Object.assign({ kind, level: L }, extra);
+  const logs = doc.getElementById('platforms').children;
+  for (let i = 0; i < A.platforms.length; i++) {
+    const p = A.platforms[i];
+    // a hay rack's poles reach down to the ground
+    await capture(`log${i}_l${L}`, logs[i].outerHTML, { x: p.x - 20, y: p.y - 40, w: p.w + 50, h: Math.max(90, 400 - p.y + 10) }, p.x, p.y, meta('log', { index: i }));
+  }
+  // the lily pads, each with its own look; the Mac moves them as the page does
+  for (let i = 0; i < A.lilies.length; i++) {
+    const l = A.lilies[i], top = 380 + 4; // GROUND + WATER_BELOW
+    await capture(`lily${i}_l${L}`, doc.getElementById('lily' + i).firstElementChild.outerHTML, { x: l.x - 20, y: top - 30, w: l.w + 40, h: 50 }, l.x, top, meta('lily', { index: i }));
+  }
+  const len = A.level();
+  // the ground reaches up to the tallest decor on it: the maypole and the forest edge
+  await capture(`ground_l${L}`, doc.getElementById('ground').innerHTML, { x: -400, y: 60, w: len + 1600, h: 400 }, 0, 0, meta('ground'));
+  // the decor behind the level that moves slower than it: farms, birches and fences in Trädgården
+  for (const [id, par] of [['far', 0.3], ['near', 0.6]]) {
+    const el = doc.getElementById(id);
+    if (el.children.length) await capture(`${id}_l${L}`, el.innerHTML, { x: -400, y: 100, w: len * par + 2000, h: 360 }, 0, 0, meta('deco', { parallax: par, layer: id }));
+  }
+  const fg = doc.getElementById('fg').children;
+  for (let i = 0; i < fg.length; i++)
+    await capture(`fg${i}_l${L}`, fg[i].outerHTML, { x: -200, y: 300, w: len + 1400, h: 160 }, 0, 0, meta('fg', { index: i, parallax: 1.25 }));
+  log(`captured level ${L}`);
 }
-// For slow Macs (scene.c's low detail): the sky and layers 0-1 as one opaque far layer, and
-// layers 2-3 as one middle layer. Fewer, larger layers mean fewer pixels drawn per frame.
-for (const [name, files, parallax] of [['far', ['sky.png', 'l0.png', 'l1.png', 'l2.png', 'l3.png'], 0.2], ['mid', ['l2.png', 'l3.png'], 0.35]]) {
-  const c = document.createElement('canvas'); c.width = Math.round(1800 * K); c.height = Math.ceil(460 * K);
-  const ctx = c.getContext('2d');
-  for (const f of files) ctx.drawImage(await bgImage(f), 0, 0, c.width, c.height);
-  applyTint(ctx, c.width, c.height);
-  const k = crop(c, true);
-  await save(name, k.c, { kind: 'bgmerge', parallax, ox: 0, oy: -k.y0 });
-}
-log('captured backgrounds');
+tint = { tint: null };
 
 // ---------------------------------------------------------------- allmoge GUI
 {

@@ -58,6 +58,7 @@
       <g id="lilies"></g>
       <g id="items"></g>
       <g id="nack"></g>
+      <g id="tomte"></g>
       <g id="enemies"></g>
       <g id="chars"></g>
       <g id="proj"></g>
@@ -110,6 +111,7 @@ const NS = 'http://www.w3.org/2000/svg';
 const INK = '#2a2420';
 const GROUND = 380;
 let LEVEL = 4200; // replaced by the level length from the core
+let REGION = 3, LEVEL_KIND = 0; // the loaded level's region and kind (0 platform, 1 ride, 2 meeting, 3 chase)
 const $ = id => document.getElementById(id);
 
 // ---------- character art (profile, facing right, feet at 0,0) ----------
@@ -398,7 +400,79 @@ function groundLine() {
   for (const w of [...waters].sort((a, b) => a.x0 - b.x0)) { d += `M${x} ${GROUND} H${w.x0 - 6} `; x = w.x1 + 6; }
   return d + `M${x} ${GROUND} H${LEVEL + 800}`;
 }
+// ---------- Trädgården (region 1): after Zorn's Midsommardans and Prins Eugen's Sommarnatt ----------
+// The maypole with its two rings of leaves and the ribbons, dressed in birch leaves and flowers.
+function maypole(x) {
+  const top = GROUND - 250, leaf = (cx, cy) => `<ellipse cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" rx="5" ry="3" fill="${Math.random() < 0.5 ? '#6f9a52' : '#8fb862'}" stroke="${INK}" stroke-width="0.6" transform="rotate(${rnd(-40, 40).toFixed(0)} ${cx.toFixed(1)} ${cy.toFixed(1)})"/>`;
+  let o = `<rect x="${x - 4}" y="${top}" width="8" height="250" fill="#e8dcc0" stroke="${INK}" stroke-width="1.4"/>`;
+  for (let y = top + 6; y < GROUND - 4; y += 7) o += leaf(x + rnd(-5, 5), y);
+  o += `<rect x="${x - 70}" y="${top + 44}" width="140" height="7" fill="#e8dcc0" stroke="${INK}" stroke-width="1.2"/>`;
+  for (let k = -66; k <= 66; k += 6) o += leaf(x + k, top + 47 + rnd(-3, 3));
+  for (const dx of [-62, 62]) {
+    o += `<ellipse cx="${x + dx}" cy="${top + 78}" rx="17" ry="26" fill="none" stroke="#5f8a45" stroke-width="7"/>`;
+    for (let a = 0; a < 6.28; a += 0.45) o += leaf(x + dx + Math.cos(a) * 17, top + 78 + Math.sin(a) * 26);
+    for (let a = 0.4; a < 6.28; a += 1.3) o += `<circle cx="${(x + dx + Math.cos(a) * 17).toFixed(1)}" cy="${(top + 78 + Math.sin(a) * 26).toFixed(1)}" r="2.6" fill="${['#f4eedf', '#e0788a', '#e0b040', '#7aa0d8'][Math.floor(rnd(0, 4))]}" stroke="${INK}" stroke-width="0.5"/>`;
+    o += `<path d="M${x + dx} ${top + 51} V${top + 52}" stroke="${INK}"/>`;
+  }
+  for (const [dx, c] of [[-40, '#3f6ab0'], [-20, '#e0b040'], [20, '#3f6ab0'], [40, '#e0b040']])
+    o += `<path d="M${x + dx} ${top + 51} q${dx * 0.2} 30 ${dx * 0.1} 60" stroke="${c}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
+  o += `<path d="M${x - 8} ${top + 2} q8 -16 16 0 Z" fill="#6f9a52" stroke="${INK}" stroke-width="0.8"/>`;
+  return `<g>${o}</g>`;
+}
+// a red cottage with white corners and a turf or tile roof, far away on the slope
+function cottage(x, base, s, barn) {
+  const w = (barn ? 120 : 80) * s, h = (barn ? 46 : 40) * s, r = (barn ? 40 : 30) * s;
+  let o = `<rect x="${x}" y="${base - h}" width="${w}" height="${h}" fill="#a8392e" stroke="${INK}" stroke-width="${0.9 + s * 0.4}"/>`;
+  o += `<path d="M${x - 5 * s} ${base - h} L${x + w / 2} ${base - h - r} L${x + w + 5 * s} ${base - h} Z" fill="${barn ? '#6a5a4a' : '#4a3a36'}" stroke="${INK}" stroke-width="${0.9 + s * 0.4}"/>`;
+  o += `<rect x="${x}" y="${base - h}" width="${3 * s}" height="${h}" fill="#f4eedf"/><rect x="${x + w - 3 * s}" y="${base - h}" width="${3 * s}" height="${h}" fill="#f4eedf"/>`;
+  if (barn) o += `<rect x="${x + w * 0.38}" y="${base - h * 0.75}" width="${w * 0.24}" height="${h * 0.75}" fill="#7a2a22" stroke="${INK}" stroke-width="${s}"/><path d="M${x + w * 0.38} ${base - h * 0.75} l${w * 0.24} ${h * 0.75} M${x + w * 0.62} ${base - h * 0.75} l${-w * 0.24} ${h * 0.75}" stroke="#f4eedf" stroke-width="${1.4 * s}"/>`;
+  else for (const fx_ of [0.2, 0.62]) o += `<rect x="${x + w * fx_}" y="${base - h * 0.7}" width="${w * 0.18}" height="${h * 0.34}" fill="#f6d77a" stroke="#f4eedf" stroke-width="${1.6 * s}"/>`;
+  if (!barn) o += `<rect x="${x + w * 0.7}" y="${base - h - r * 0.9}" width="${7 * s}" height="${r * 0.6}" fill="#c8b8a0" stroke="${INK}" stroke-width="${0.6 * s}"/>`;
+  return `<g>${o}</g>`;
+}
+// gärdesgård: the slanted roundpole fence of the Swedish countryside
+function fence(x0, x1, base) {
+  let o = `<path d="M${x0} ${base - 24} H${x1} M${x0} ${base - 12} H${x1}" stroke="#7a6a56" stroke-width="2.2"/>`;
+  for (let x = x0; x < x1; x += 9) o += `<path d="M${x} ${base} l14 -34" stroke="#8a7a62" stroke-width="2.6" stroke-linecap="round"/><path d="M${x} ${base} l14 -34" stroke="${INK}" stroke-width="0.6" opacity="0.6"/>`;
+  for (let x = x0; x < x1; x += 70) o += `<path d="M${x} ${base + 2} V${base - 38} M${x + 6} ${base + 2} V${base - 38}" stroke="#6a5a46" stroke-width="2.4"/>`;
+  return `<g>${o}</g>`;
+}
+// a hay rack (hässja): what the players jump on in the garden
+function hayRack(x, y, w) {
+  let o = '';
+  for (const px of [x + 8, x + w / 2, x + w - 8]) o += `<path d="M${px} ${y - 8} L${px + 2} ${GROUND + 2}" stroke="#7a5a3a" stroke-width="4"/><path d="M${px} ${y - 8} L${px + 2} ${GROUND + 2}" stroke="${INK}" stroke-width="0.8" opacity="0.7"/>`;
+  let d = `M${x} ${y + 2}`;
+  for (let k = 0; k <= 8; k++) d += ` Q${(x + w * (k - 0.5) / 8).toFixed(1)} ${(y - rnd(5, 9)).toFixed(1)} ${(x + w * k / 8).toFixed(1)} ${(y - 1).toFixed(1)}`;
+  d += ` L${x + w + 3} ${y + 20}`;
+  for (let k = 8; k >= 0; k--) d += ` Q${(x + w * (k + 0.5) / 8).toFixed(1)} ${(y + rnd(22, 28)).toFixed(1)} ${(x + w * k / 8).toFixed(1)} ${(y + 21).toFixed(1)}`;
+  o += `<path d="${d} Z" fill="#d8b660" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/>`;
+  for (let k = 0; k < w / 6; k++) {
+    const sx = x + rnd(4, w - 4), sy = y + rnd(0, 16);
+    o += `<path d="M${sx.toFixed(1)} ${sy.toFixed(1)} l${rnd(-3, 3).toFixed(1)} ${rnd(4, 8).toFixed(1)}" stroke="#a88a40" stroke-width="0.9"/>`;
+  }
+  o += `<path d="M${x + 2} ${y + 9} H${x + w - 2}" stroke="#8a6a30" stroke-width="1" opacity="0.6"/>`;
+  return `<g>${o}</g>`;
+}
+// a tuft of moss on the grass: Mosslurven's trail, as Tomten shows them
+function mossTuft(x) {
+  return `<path d="M${x - 7} ${GROUND + 1} q1 -6 6 -6 q3 -5 7 -1 q5 0 4 7 Z" fill="#6f8a3c" stroke="${INK}" stroke-width="0.9"/>`;
+}
+function gardenDecor() {
+  // far: the farms on the slope under the pale summer night sky
+  let far = `<path d="M-200 318 Q300 296 800 312 T1800 306 T2800 314 V460 H-200 Z" fill="#8fae72" opacity="0.8" stroke="${INK}" stroke-width="0.8" stroke-opacity="0.35"/>`;
+  for (let x = 0; x < LEVEL * 0.3 + 1000; x += rnd(220, 420)) far += cottage(x, 314 + rnd(-6, 4), rnd(0.55, 0.75), Math.random() < 0.3);
+  far += `<ellipse cx="900" cy="322" rx="1400" ry="14" fill="#f4eedf" opacity="0.4"/>`;
+  $('far').innerHTML = far;
+  // near: birches, lilacs and the fence along the meadow
+  let near = '';
+  for (let x = -100; x < LEVEL * 0.6 + 1000; x += rnd(220, 380)) {
+    near += Math.random() < 0.55 ? birch(x, 372, rnd(110, 160)) : `<g opacity="0.95">${bush(x, 370)}${bush(x + 22, 372)}</g>`;
+    if (Math.random() < 0.35) near += fence(x + 30, x + 30 + rnd(100, 180), 374);
+  }
+  $('near').innerHTML = near;
+}
 function buildLevel() {
+  const garden = REGION === 1;
   const farPal = { dark: '#7f9088', light: '#a6b4aa', trunk: '#6a5a4a' };
   const midPal = { dark: '#4f6e55', light: '#7f9e72', trunk: '#6a4a2e' };
   const nearPal = { dark: '#3f5e45', light: '#6f9a62', trunk: '#5a3a22' };
@@ -408,11 +482,12 @@ function buildLevel() {
   s += `<ellipse cx="450" cy="330" rx="900" ry="22" fill="#f4eedf" opacity="0.5"/>`;
   $('far').innerHTML = '';
   s = '';
-  for (let i = 0; i < 40; i++) {
+  if (garden) gardenDecor();
+  for (let i = 0; i < 40 && !garden; i++) {
     const x = i * 110 + rnd(0, 50);
     s += Math.random() < 0.18 ? birch(x, 380, rnd(120, 170)) : cartoonPine(x, 382, rnd(170, 270), midPal, 1.3);
   }
-  $('near').innerHTML = '';
+  if (!garden) $('near').innerHTML = '';
   let g = `${groundRects(GROUND, '#6f9a62', 1)}${groundRects(GROUND + 18, '#5a8452', 0.6)}
     <path d="${groundLine()}" stroke="${INK}" stroke-width="1.6"/>`;
   for (let x = -400; x < LEVEL + 800; x += 14) {
@@ -421,8 +496,19 @@ function buildLevel() {
     if (Math.random() < 0.06) g += `<circle cx="${x}" cy="${GROUND - h - 2}" r="2.6" fill="${['#e88aa8', '#f2c46a', '#9cc4e8', '#fff', '#c8a0e0'][Math.floor(Math.random() * 5)]}" stroke="${INK}" stroke-width="0.5"/>`;
     if (wet) g = g.slice(0, at);
   }
+  if (garden) {
+    // the meadow: flowers in the grass, the trail of moss, the maypole by the farm at the start;
+    // a barn at the end of 1-1, and the dark forest edge the chase ends in
+    for (let x = 20; x < LEVEL + 600; x += rnd(8, 22))
+      g += `<circle cx="${x.toFixed(1)}" cy="${(GROUND - rnd(4, 12)).toFixed(1)}" r="${rnd(1.8, 3).toFixed(1)}" fill="${['#f4eedf', '#e0788a', '#e0b040', '#7aa0d8', '#c8a0e0', '#f4eedf'][Math.floor(rnd(0, 6))]}" stroke="${INK}" stroke-width="0.5"/>`;
+    if (LEVEL_KIND !== 3) {
+      for (let x = 340; x < LEVEL - 200; x += rnd(90, 150)) g += mossTuft(x);
+      g = `${cottage(-330, GROUND + 2, 1.6, false)}${maypole(170)}${g}`;
+    }
+  }
   for (let x = 0; x < LEVEL + 600; x += rnd(120, 220)) {
     const r = Math.random(), wet = inWater(x, 70), at = g.length;
+    if (garden) { if (r < 0.1) g += rock(x, GROUND + 1, rnd(24, 40)); else if (r < 0.5) g += bush(x, GROUND + 1); else if (r < 0.62) g += stump(x, GROUND + 1); continue; }
     if (r < 0.25) g += rock(x, GROUND + 1, rnd(30, 60));
     else if (r < 0.42) g += stump(x, GROUND + 1);
     else if (r < 0.65) g += fern(x, GROUND + 1, rnd(22, 34));
@@ -434,7 +520,12 @@ function buildLevel() {
     const e = `<ellipse cx="${x}" cy="${GROUND + rnd(26, 70)}" rx="${rnd(14, 30)}" ry="${rnd(3, 6)}" fill="#6a7f45" opacity="0.7"/>`;
     if (!inWater(x, 30)) g += e;
   }
-  g += `<g transform="translate(${LEVEL - 60},${GROUND})"><path d="M0 0 Q30 -120 160 -130 Q290 -120 320 0 Z" fill="#7a8f50" stroke="${INK}" stroke-width="2"/><path d="M60 -60 q6 -6 12 0 M110 -100 q6 -6 12 0 M220 -96 q6 -6 12 0 M260 -50 q6 -6 12 0" stroke="${INK}" stroke-width="1" fill="none"/><path d="M130 0 Q130 -50 160 -54 Q190 -50 190 0 Z" fill="#4a3220" stroke="${INK}" stroke-width="1.8"/>${shroom(110, -118)}${fern(40, 0, 30)}${fern(290, 0, 28)}</g>`;
+  if (garden && LEVEL_KIND === 3) {
+    // the forest edge: Mosslurven runs in among the spruces and is gone
+    const pal = { dark: '#2f4a38', light: '#4f6e55', trunk: '#4a3a2a' };
+    for (let x = LEVEL - 170; x < LEVEL + 600; x += rnd(48, 70)) g += cartoonPine(x, GROUND + 4, rnd(230, 320), pal, 1);
+  } else if (garden) g += cottage(LEVEL - 40, GROUND + 2, 1.7, true);
+  else g += `<g transform="translate(${LEVEL - 60},${GROUND})"><path d="M0 0 Q30 -120 160 -130 Q290 -120 320 0 Z" fill="#7a8f50" stroke="${INK}" stroke-width="2"/><path d="M60 -60 q6 -6 12 0 M110 -100 q6 -6 12 0 M220 -96 q6 -6 12 0 M260 -50 q6 -6 12 0" stroke="${INK}" stroke-width="1" fill="none"/><path d="M130 0 Q130 -50 160 -54 Q190 -50 190 0 Z" fill="#4a3220" stroke="${INK}" stroke-width="1.8"/>${shroom(110, -118)}${fern(40, 0, 30)}${fern(290, 0, 28)}</g>`;
   // the tarn: dark water where the ground was, reeds on the banks
   let front = '', ws = 7;
   const wr = (a, b) => { ws = (ws * 1103515245 + 12345) >>> 0; return a + ((ws >>> 8) & 0xffff) / 0x10000 * (b - a); };
@@ -473,6 +564,7 @@ function buildLevel() {
   let p = '';
   for (const pl of platforms) {
     const x = pl.x, y = pl.y, w = pl.w;
+    if (garden) { p += hayRack(x, y, w); continue; }
     let bark = '';
     for (let k = 0; k < 3; k++) {
       const yy = y + 5 + k * 4;
@@ -553,7 +645,7 @@ function currentLevel() {
 }
 // A saved chase that starts at the page before level i, with a fresh night, in the progress buffer.
 function levelStart(i) {
-  const b = core._msnt_progress_buffer(), v = [i, 0, 0, i, 0, 0, 0];
+  const b = core._msnt_progress_buffer(), v = [i, 0, 0, i, 0, 0, 1]; // the last: the version (core/campaign.c)
   core.HEAPU8.set([0x4d, 0x53, 0x4e, 0x53], b);
   v.forEach((x, k) => { for (let j = 0; j < 4; j++) core.HEAPU8[b + 4 + k * 4 + j] = (x >>> (24 - 8 * j)) & 255; });
   return b;
@@ -935,7 +1027,7 @@ const IN = { LEFT: 1, RIGHT: 2, JUMP: 4, DOWN: 8, ATTACK: 16 };
 const EV = { TEXT: 0, SOUND: 1, SHAKE: 2, SHOCKWAVE: 3, WATCH: 4, DAWN: 5, CLEAR: 6, LOST: 7, SPLASH: 8 };
 const MODE = { PAGE: 0, PLAY: 1, DAWN: 2, OVER: 3, LOST: 4 };
 const inLevel = m => m === MODE.PLAY || m === MODE.DAWN || m === MODE.LOST;
-const PROJ = { KEY: 0, CONE: 1, SEED: 2, NOTE: 3 };
+const PROJ = { KEY: 0, CONE: 1, SEED: 2, NOTE: 3, MOSS: 4 };
 const STUN = { NONE: 0, FALL: 1, SLEEP: 2 };
 const NIGHT_FULL = 600 * SPS;
 // string ids, taken from the core at start (msnt_string_ids in web_api.c, same order)
@@ -951,12 +1043,13 @@ const CREATURE_TYPES = ['vittra', 'groda', 'kraka'];
 
 // Must match platform/web/web_api.c; checked against msnt_layout() at start.
 const SNAP = {
-  VERSION: 7,
+  VERSION: 8,
   H: { TICK: 0, CAMERA: 1, NIGHT: 2, FREEZE: 3, FLOWERS: 4, SOUNDS: 5, DAWN: 6, EVENTS: 7, LENGTH: 8, GROUND: 9,
        PLATFORMS: 10, NIGHT_LABEL: 11, HUD_MESSAGE: 12, NIGHT_PERCENT: 13, HASH: 14, WATERS: 15, LILIES: 16,
        RIDE: 17, RIDE_Z: 18, RIDE_END: 19, MOSS_LX: 20, OBSTACLES: 21,
-       NACK: 22, NACK_T: 23, HORSE: 24, HORSE_X: 25, HORSE_Y: 26, HORSE_T: 27 },
-  HEADER: 28, RAFT: 8, OBST: 4, MAX_OBST: 128, PLAYER: 18, MOSS: 14, CREATURE: 10, PROJ: 10, SOUND: 6, PICKUP: 6, EVENT: 6, PLATFORM: 4, WATER: 2, LILY: 4,
+       NACK: 22, NACK_T: 23, HORSE: 24, HORSE_X: 25, HORSE_Y: 26, HORSE_T: 27,
+       TOMTE: 28, TOMTE_X: 29, TOMTE_T: 30, CHASE: 31 },
+  HEADER: 32, RAFT: 8, OBST: 4, MAX_OBST: 128, PLAYER: 18, MOSS: 14, CREATURE: 10, PROJ: 10, SOUND: 6, PICKUP: 6, EVENT: 6, PLATFORM: 4, WATER: 2, LILY: 4,
   MAX_CREATURES: 64, MAX_PROJ: 32, MAX_SOUNDS: 32, MAX_PICKUPS: 64, MAX_EVENTS: 48, MAX_PLATFORMS: 64, MAX_WATERS: 4,
   MAX_LILIES: 32
 };
@@ -1177,10 +1270,15 @@ function afterSteps(s) {
   mode = m;
   prevTick = s[SNAP.H.TICK];
 }
+// a level's background id (docs/LEVEL_FORMAT.md): the prototype's six sets
+const BG_NAMES = [null, 'skymning', 'midnattsljus', 'gryning', 'manskensnatt', 'bauerdimma', 'bjorkhage'];
 function loadLevelGeometry(s) {
   levelShown = core._msnt_level();
+  const bg = BG_NAMES[core._msnt_background()];
+  if (bg && demo !== 'capture') setBg(bg);
   $('gLevel').textContent = `${str(STR.LEVEL)} ${levelName(levelShown)}`;
   LEVEL = s[SNAP.H.LENGTH];
+  REGION = core._msnt_region(); LEVEL_KIND = core._msnt_level_kind();
   platforms.length = 0;
   for (let i = 0; i < s[SNAP.H.PLATFORMS]; i++) {
     const o = SNAP.OFF_PLATFORMS + i * SNAP.PLATFORM;
@@ -1355,7 +1453,9 @@ const PROJ_SVG = [
   `<g><ellipse rx="5" ry="7" fill="#8a5a32" stroke="${INK}" stroke-width="1.1"/><path d="M-4 -3 h8 M-4 1 h8 M-3 5 h6" stroke="${INK}" stroke-width="0.6"/></g>`,
   `<g><path d="M0 0 v6" stroke="${INK}" stroke-width="0.6"/><circle r="3" fill="#fff" stroke="${INK}" stroke-width="0.5" stroke-dasharray="1 1"/></g>`,
   // a note from Näcken's fiddle
-  `<g transform="scale(1.6)"><ellipse cx="-3" cy="6" rx="5.5" ry="4" transform="rotate(-20 -3 6)" fill="#fbf3dc" stroke="${INK}" stroke-width="1.6"/><path d="M2 5 V-12 q7 3 8 10" stroke="${INK}" stroke-width="2" fill="none" stroke-linecap="round"/></g>`
+  `<g transform="scale(1.6)"><ellipse cx="-3" cy="6" rx="5.5" ry="4" transform="rotate(-20 -3 6)" fill="#fbf3dc" stroke="${INK}" stroke-width="1.6"/><path d="M2 5 V-12 q7 3 8 10" stroke="${INK}" stroke-width="2" fill="none" stroke-linecap="round"/></g>`,
+  // a tuft of moss Mosslurven throws back in the chase
+  `<g><path d="M-9 2 Q-11 -6 -4 -8 Q0 -13 5 -8 Q12 -7 10 1 Q9 7 0 7 Q-8 7 -9 2 Z" fill="#6f8a3c" stroke="${INK}" stroke-width="1.3"/><path d="M-5 -2 q2 -3 4 0 M2 -4 q2 -2 4 1 M-2 3 q2 -2 4 0" stroke="#4a6328" stroke-width="1.1" fill="none"/><circle cx="6" cy="-9" r="2.2" fill="#c84a3a" stroke="${INK}" stroke-width="0.7"/></g>`
 ];
 
 // ---------- Näcken (the meeting in Tjärnen 3-3) ----------
@@ -1468,6 +1568,59 @@ function horsePose(g, kind, t, phase) {
   ['lf1', 'lf2', 'lb1', 'lb2'].forEach((k, i) => { rot(k, legs[i]); rot(k + 'k', knees[i]); });
   rot('neck', neck); rot('head', head); rot('tail', tail);
 }
+// ---------- Tomten (Trädgården 1-1) ----------
+// The farm's gnome, knee-high: a red pointed cap over a grey beard, a grey homespun coat with a
+// belt, and a lantern held out towards the players. He faces left (the players) when he stands.
+const TOMTE_SVG = `<g data-r>
+  <g data-lb><path d="M-4 -20 L-6 -2" stroke="#4a4038" stroke-width="5" stroke-linecap="round"/><ellipse cx="-7" cy="-1" rx="5" ry="2.6" fill="#3a2a22" stroke="${INK}" stroke-width="0.9"/></g>
+  <g data-ab><path d="M4 -36 q6 6 6 14" stroke="#7d7468" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="10" cy="-21" r="2.6" fill="#e8c8a8" stroke="${INK}" stroke-width="0.8"/></g>
+  <path d="M-11 -18 Q-12 -38 0 -40 Q12 -38 11 -18 Q0 -14 -11 -18 Z" fill="#8a8174" stroke="${INK}" stroke-width="1.3"/>
+  <path d="M-11 -22 Q0 -18 11 -22" stroke="#5a4030" stroke-width="2.4" fill="none"/><rect x="-2" y="-23.5" width="4" height="3.4" fill="#d8b050" stroke="${INK}" stroke-width="0.6"/>
+  <g data-lf><path d="M3 -20 L4 -2" stroke="#4a4038" stroke-width="5" stroke-linecap="round"/><ellipse cx="1" cy="-1" rx="5" ry="2.6" fill="#3a2a22" stroke="${INK}" stroke-width="0.9"/></g>
+  <g data-h>
+    <path d="M-10 -44 Q-12 -30 -3 -24 Q0 -21 3 -24 Q12 -30 10 -44 Z" fill="#e6e2d8" stroke="${INK}" stroke-width="1.1"/>
+    <path d="M-6 -38 q2 6 0 11 M0 -36 q1 6 0 11 M5 -38 q-1 6 0 10" stroke="#b8b2a4" stroke-width="0.8" fill="none"/>
+    <ellipse cx="0" cy="-47" rx="9" ry="6.5" fill="#efc9a8" stroke="${INK}" stroke-width="1"/>
+    <circle cx="-3.5" cy="-45" r="2.6" fill="#e0907a" stroke="${INK}" stroke-width="0.8"/>
+    <ellipse data-e cx="-6" cy="-49" rx="1.3" ry="1.6" fill="${INK}"/><ellipse data-e cx="1" cy="-49" rx="1.3" ry="1.6" fill="${INK}"/>
+    <path d="M-9 -51 q2 -2 4 0 M-1 -51 q2 -2 4 0" stroke="#e6e2d8" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+    <path data-c d="M-12 -50 Q-11 -56 0 -56 Q11 -56 12 -50 Q14 -60 6 -70 Q-2 -80 10 -88 Q-10 -84 -10 -64 Z" fill="#c4374a" stroke="${INK}" stroke-width="1.3"/>
+    <path d="M-12.5 -50.5 Q0 -54 12.5 -50.5" stroke="#9a2a38" stroke-width="2" fill="none"/>
+  </g>
+  <g data-af>
+    <path d="M-4 -36 q-8 4 -12 10" stroke="#7d7468" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="-16" cy="-25" r="2.6" fill="#e8c8a8" stroke="${INK}" stroke-width="0.8"/>
+    <g data-l>
+      <path d="M-16 -26 v4" stroke="${INK}" stroke-width="1"/>
+      <circle cx="-16" cy="-14" r="10" fill="#f6d77a" opacity="0.28"/>
+      <path d="M-20 -22 h8 l-1 3 v8 l1 2 h-8 l1 -2 v-8 z" fill="#3a3430" stroke="${INK}" stroke-width="0.9"/>
+      <rect x="-18.6" y="-18.4" width="5.2" height="7" rx="1" fill="#f6d77a"/><path d="M-16 -17.5 q1.2 2 0 4.5 q-1.2 -2 0 -4.5" fill="#e8873a"/>
+    </g>
+  </g>
+</g>`;
+function tomtePose(el, walking, t, dir) {
+  const q = k => el.querySelector(`[data-${k}]`);
+  const p = t * 12, a = walking ? 28 : 0;
+  q('lf').setAttribute('transform', `rotate(${(a * Math.sin(p)).toFixed(1)} 0 -20)`);
+  q('lb').setAttribute('transform', `rotate(${(-a * Math.sin(p)).toFixed(1)} 0 -20)`);
+  q('ab').setAttribute('transform', `rotate(${(walking ? -20 * Math.sin(p) : 0).toFixed(1)} 4 -36)`);
+  // standing he holds the lantern up to them and it sways; walking he carries it low
+  q('af').setAttribute('transform', walking ? `rotate(${(12 * Math.sin(p)).toFixed(1)} -4 -36)` : 'rotate(70 -4 -36)');
+  q('l').setAttribute('transform', `rotate(${(walking ? -12 * Math.sin(p) : -70 + Math.sin(t * 2.4) * 8).toFixed(1)} -16 -26)`);
+  q('c').setAttribute('transform', `rotate(${(walking ? -6 + 4 * Math.sin(p) : Math.sin(t * 1.3) * 3).toFixed(1)} 0 -54)`);
+  const blink = !walking && (t % 3.7) > 3.55;
+  el.querySelectorAll('[data-e]').forEach(e => e.setAttribute('ry', blink ? 0.3 : 1.6));
+  q('r').setAttribute('transform', `translate(0 ${(walking ? -Math.abs(Math.sin(p)) * 3 : 0).toFixed(1)}) scale(${dir > 0 ? -1 : 1} 1)`);
+}
+let tomteView = null;
+function syncTomte(s) {
+  const st = s[SNAP.H.TOMTE];
+  if (st < 0) { if (tomteView) { tomteView.g.remove(); tomteView = null; } return; }
+  if (!tomteView || !tomteView.g.isConnected) tomteView = { g: svgGroup('tomte', TOMTE_SVG) };
+  const x = fx(s[SNAP.H.TOMTE_X]), t = s[SNAP.H.TOMTE_T] / SPS;
+  tomtePose(tomteView.g, st & 1, t, st & 2 ? 1 : -1);
+  tomteView.g.setAttribute('transform', `translate(${x.toFixed(1)},${GROUND})`);
+}
+
 let horseView = null;
 function syncHorse(s) {
   const st = s[SNAP.H.HORSE];
@@ -1627,6 +1780,9 @@ function syncFromCore(s) {
   if (riding) syncRide(s);
   syncNack(s);
   syncHorse(s);
+  syncTomte(s);
+  // the chase: he throws moss back over his shoulder
+  if (s[SNAP.H.CHASE] >= 0 && (s[SNAP.H.CHASE] & 8)) moss.attackT = 0.2;
 
   // small creatures
   for (let i = 0; i < SNAP.MAX_CREATURES; i++) {
@@ -1655,7 +1811,8 @@ function syncFromCore(s) {
     const type = s[o + 1];
     if (!v || v.type !== type) { if (v) v.g.remove(); v = views.proj[i] = { g: svgGroup('proj', PROJ_SVG[type]), type }; }
     const x = fx(s[o + 3]), y = fx(s[o + 4]), t = s[o + 7] / SPS, life = s[o + 8] / SPS;
-    const spin = type === PROJ.KEY ? ` rotate(${(t * 900 % 360).toFixed(0)})` : type === PROJ.CONE ? ` rotate(${(t * 720 % 360).toFixed(0)})` : '';
+    const spin = type === PROJ.KEY ? ` rotate(${(t * 900 % 360).toFixed(0)})` : type === PROJ.CONE ? ` rotate(${(t * 720 % 360).toFixed(0)})`
+      : type === PROJ.MOSS && s[o + 6] ? ` rotate(${(t * 400 % 360).toFixed(0)})` : '';
     v.g.setAttribute('transform', `translate(${x.toFixed(1)},${y.toFixed(1)})${spin}`);
     if (type === PROJ.SEED) v.g.setAttribute('opacity', Math.max(0, 1 - t / life));
   }
@@ -1940,9 +2097,12 @@ createMsnt().then(m => {
   buildGui(); loadLevelGeometry(snapshot()); reset();
   // For tools/capture_art.py: the art builders, so the Mac and desktop versions can be drawn
   // from exactly the same pictures.
-  window.MSNT_ART = { CHARS, makeChar, pose, chars, TIT_SVG, titPose, HORSE_SVG, horsePose, ENEMY_SVG, PROJ_SVG, NACK_SVG, NACK_MOUTH, BERRY_SVG, soundItemSvg, flowerArt, FLOWERS,
-    BG_INFO, setBg, clockFx, buildLevel, platforms, waters, lilies, level: () => LEVEL, freeze: () => { demo = 'capture'; } };
-  window.MSNT_DEBUG = { core: () => core, net: () => netPlay }; // for testing from outside
+  window.MSNT_ART = { CHARS, makeChar, pose, chars, TIT_SVG, titPose, HORSE_SVG, horsePose, TOMTE_SVG, tomtePose, ENEMY_SVG, PROJ_SVG, NACK_SVG, NACK_MOUTH, BERRY_SVG, soundItemSvg, flowerArt, FLOWERS,
+    BG_INFO, setBg, clockFx, buildLevel, platforms, waters, lilies, level: () => LEVEL, freeze: () => { demo = 'capture'; },
+    // level i's geometry and decor (drawn again with the page's Math.random), and its region, kind and background
+    showLevel: i => { core._msnt_show_level(i); loadLevelGeometry(snapshot()); return { region: REGION, kind: LEVEL_KIND, bg: BG_NAMES[core._msnt_background()] }; },
+    levelCount: () => core._msnt_level_count() };
+  window.MSNT_DEBUG = { core: () => core, net: () => netPlay, startAtLevel }; // for testing from outside
   setMuted(muted);
   requestAnimationFrame(frame);
   // "Click to play" once the moonlit background is in, so the first picture is complete

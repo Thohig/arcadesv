@@ -25,6 +25,7 @@
 #define MAX_WATERS 4
 #define MAX_LILIES 32
 #define MAX_OBSTACLES 128
+#define MAX_TOMTE_STOPS 12
 
 typedef struct {
     int32_t x, y, w;
@@ -71,6 +72,30 @@ typedef struct {
     int32_t laugh_cool; /* steps until he laughs at a key again */
     int32_t pad, pad_home; /* the pad that drifts out to him in the silence (-1: none) */
 } nack_t;
+
+/* Tomten (tomte.c, Trädgården): he waits at a stop with a tip, and when the players have passed
+   him he trots on to the next one. */
+typedef struct {
+    int32_t count; /* stops in this level; 0: no tomte */
+    int32_t stop; /* the stop he stands at or walks to */
+    fx x;
+    int32_t dir;
+    int32_t walk; /* on his way to the stop */
+    int32_t t; /* steps in this state */
+    int32_t stop_x[MAX_TOMTE_STOPS], tip[MAX_TOMTE_STOPS];
+} tomte_t;
+
+/* The chase (chase.c, Trädgården's meeting): Mosslurven runs for the forest and throws moss
+   back; a key or a cone that hits him makes him stumble and drop what he stole. */
+typedef struct {
+    int32_t on;
+    int32_t hits;
+    int32_t throw_t; /* steps until he throws again */
+    int32_t stumble; /* steps left on the ground after a hit */
+    int32_t in_forest; /* he reached the forest edge */
+    int32_t running; /* he has set off */
+    int32_t pose; /* steps of throwing pose */
+} chase_t;
 
 typedef enum { HORSE_GRAZE = 0, HORSE_REAR, HORSE_GALLOP, HORSE_DIVE, HORSE_GONE } horse_state;
 typedef struct {
@@ -145,7 +170,7 @@ typedef struct {
     int32_t gone; /* scared away, falling off screen */
 } creature_t;
 
-typedef enum { PROJ_KEY = 0, PROJ_CONE = 1, PROJ_SEED = 2, PROJ_NOTE = 3 } proj_type;
+typedef enum { PROJ_KEY = 0, PROJ_CONE = 1, PROJ_SEED = 2, PROJ_NOTE = 3, PROJ_MOSS = 4 } proj_type;
 
 typedef struct {
     int32_t active;
@@ -229,6 +254,9 @@ typedef struct {
     /* Bäckahästen (horse.c) */
     horse_t horse;
 
+    tomte_t tomte;
+    chase_t chase;
+
     int32_t tick;
     rng_t rng;
 
@@ -256,7 +284,7 @@ typedef struct {
 } game_state;
 
 /* Level data as loaded by level.c (see docs/LEVEL_FORMAT.md). */
-typedef enum { LEVEL_PLATFORM = 0, LEVEL_RIDE = 1, LEVEL_ENCOUNTER = 2 } level_kind;
+typedef enum { LEVEL_PLATFORM = 0, LEVEL_RIDE = 1, LEVEL_ENCOUNTER = 2, LEVEL_CHASE = 3 } level_kind;
 typedef struct {
     int32_t type;
     int32_t x, y;
@@ -270,7 +298,7 @@ typedef struct {
 typedef struct {
     int32_t length, ground_y;
     int32_t region, background;
-    int32_t kind; /* LEVEL_PLATFORM, LEVEL_RIDE, LEVEL_ENCOUNTER */
+    int32_t kind; /* level_kind */
     int32_t catch_x; /* where the near-capture happens */
     int32_t spawn_x[3]; /* lasse, majken, mosslurven */
     int32_t horse_x; /* where Bäckahästen grazes; 0: none */
@@ -286,6 +314,8 @@ typedef struct {
     lily_t lilies[MAX_LILIES];
     int32_t obstacle_count;
     obstacle_t obstacles[MAX_OBSTACLES];
+    int32_t tomte_count;
+    int32_t tomte_x[MAX_TOMTE_STOPS], tomte_tip[MAX_TOMTE_STOPS];
 } level_t;
 
 /* level.c: parse a binary level. Returns 0 on success. */
@@ -335,6 +365,16 @@ fx ride_lane_x(int32_t lane); /* the middle of a lane, sideways */
 /* encounter.c: the meeting with Näcken */
 void encounter_init(game_state *s);
 void encounter_step(game_state *s);
+
+/* tomte.c */
+void tomte_init(game_state *s, const level_t *lv);
+void tomte_step(game_state *s);
+string_id tomte_tip(const game_state *s); /* the tip shown now, or STR_NONE */
+
+/* chase.c */
+void chase_init(game_state *s);
+void chase_step(game_state *s);
+void chase_hit(game_state *s); /* a key or a cone hit Mosslurven */
 
 /* horse.c */
 void horse_init(game_state *s, int32_t home);

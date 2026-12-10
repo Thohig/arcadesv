@@ -111,8 +111,8 @@ static void test_music_fiddle(void)
     music_init(&m);
     memset(&c, 0, sizeof c);
     c.mode = CAMP_PLAY;
-    c.level_loaded = 0;
-    CHECK(LEVELS[0].region == 3);
+    c.level_loaded = first_level_of(3);
+    CHECK(LEVELS[c.level_loaded].region == 3);
     music_track(&m, &c, 0, 0);
     CHECK(m.target[f] == 256);
     c.mode = CAMP_PAGE;

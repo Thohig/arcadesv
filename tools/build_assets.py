@@ -2,10 +2,13 @@
 """Step 2 of the art pipeline: turn the captured art (assets/art/, from capture_art.py) into
 8-bit data for the shells that draw the 256-colour frame (SDL desktop and Mac OS).
 
-  * One palette per region (here: region 3, "Månsken vid tjärnen"). Index 0 is white and
-    255 black, as the Mac requires. The other 254 colours come from median cut over every
-    picture, refined with a few rounds of k-means. Figures, creatures and the GUI weigh more
-    than the large backgrounds, so small important details keep their own colours.
+  * One palette per region (docs/PLAN_SPELET.md, decision 3). Index 0 is white and 255
+    black, as the Mac requires. Indices 1..FIXED are the same in every region: they come from
+    the pictures every region shares (figures, creatures, items, the GUI), and those pictures
+    use only them, so they look the same everywhere. The rest of each palette comes from that
+    region's own pictures (sky, background layers, and its levels' ground, logs, pads,
+    foreground and decor). Colours come from median cut, refined with a few rounds of k-means;
+    figures, creatures and the GUI weigh more, so small important details keep their colours.
   * Every picture is matched to the palette without dithering (the art is flat cartoon
     colour) and stored row by row as run-length codes, which suit both the flat art and a
     601's memory bandwidth:
@@ -36,6 +39,8 @@ OUT_H = os.path.join(ROOT, "platform", "common", "art_data.h")
 ALPHA_MIN = 128
 IMPORTANT = {"char", "creature", "item", "gui", "log", "lily"}  # weighed more when choosing colours
 WEIGHT = 8
+REGION_KINDS = {"sky", "bg", "bgmerge", "ground", "log", "lily", "fg", "deco"}  # a region's own pictures
+FIXED = 96  # palette entries shared by every region
 
 # Poses captured for every character, in capture order; scene.c uses these offsets.
 POSES = ["idle0", "idle1", "idle2", "idle3"] + [f"walk{i}" for i in range(8)] + [f"run{i}" for i in range(8)] + \
@@ -120,16 +125,18 @@ def average(box):
     return tuple(round(sum(c[0][k] * c[1] for c in box) / t) for k in range(3))
 
 
-def nearest(pal, c):
+def nearest(choices, c):
+    """choices: list of (palette index, colour)."""
     best, bd = 0, 1 << 30
-    for i, p in enumerate(pal):
+    for i, p in choices:
         d = (p[0] - c[0]) ** 2 * 3 + (p[1] - c[1]) ** 2 * 4 + (p[2] - c[2]) ** 2 * 2
         if d < bd:
             best, bd = i, d
     return best
 
 
-def build_palette(images):
+def quantize(images, n):
+    """n colours for the pictures, by median cut and k-means; fewer if they have fewer."""
     counts = {}
     for img in images:
         w, h, px = img["pixels"]
@@ -140,28 +147,33 @@ def build_palette(images):
                 counts[c] = counts.get(c, 0) + weight
     # merge near-identical colours (antialiasing) to keep the search small
     merged = {}
-    for (r, g, b), n in counts.items():
+    for (r, g, b), n_ in counts.items():
         k = (r >> 3, g >> 3, b >> 3)
         e = merged.setdefault(k, [0, 0, 0, 0])
-        e[0] += r * n; e[1] += g * n; e[2] += b * n; e[3] += n
+        e[0] += r * n_; e[1] += g * n_; e[2] += b * n_; e[3] += n_
     colours = [((e[0] / e[3], e[1] / e[3], e[2] / e[3]), e[3]) for e in merged.values()]
-    pal = median_cut(colours, 254)
+    pal = median_cut(colours, n)
     for _ in range(4):  # k-means refinement
         sums = [[0, 0, 0, 0] for _ in pal]
-        for c, n in colours:
-            s = sums[nearest(pal, c)]
-            s[0] += c[0] * n; s[1] += c[1] * n; s[2] += c[2] * n; s[3] += n
-        pal = [tuple(round(s[k] / s[3]) for k in range(3)) if s[3] else p for s, p in zip(sums, pal)]
+        idx = list(enumerate(pal))
+        for c, w in colours:
+            s_ = sums[nearest(idx, c)]
+            s_[0] += c[0] * w; s_[1] += c[1] * w; s_[2] += c[2] * w; s_[3] += w
+        pal = [tuple(round(s_[k] / s_[3]) for k in range(3)) if s_[3] else p for s_, p in zip(sums, pal)]
     pal = sorted(set(pal), key=lambda c: (c[0] * 3 + c[1] * 4 + c[2] * 2))
-    pal = [c for c in pal if c not in ((255, 255, 255), (0, 0, 0))]
-    while len(pal) < 254:
-        pal.append(pal[-1])
-    return [(255, 255, 255)] + pal[:254] + [(0, 0, 0)]
+    return [c for c in pal if c not in ((255, 255, 255), (0, 0, 0))]
+
+
+def pad(cols, n):
+    cols = list(cols[:n])
+    while len(cols) < n:
+        cols.append(cols[-1] if cols else (128, 128, 128))
+    return cols
 
 
 # ---------------------------------------------------------------- encoding
 
-def encode(img, pal, cache):
+def encode(img, choices, cache):
     w, h, px = img["pixels"]
     rows = []
     img["solid"] = h
@@ -175,7 +187,7 @@ def encode(img, pal, cache):
                 k = (px[o] >> 3) << 10 | (px[o + 1] >> 3) << 5 | px[o + 2] >> 3
                 i = cache.get(k)
                 if i is None:
-                    i = cache[k] = nearest(pal, (px[o] & 0xF8 | 4, px[o + 1] & 0xF8 | 4, px[o + 2] & 0xF8 | 4))
+                    i = cache[k] = nearest(choices, (px[o] & 0xF8 | 4, px[o + 1] & 0xF8 | 4, px[o + 2] & 0xF8 | 4))
                 idx.append(i)
         out = bytearray()
         x = 0
@@ -239,30 +251,64 @@ def c_name(name):
 def main():
     manifest = json.load(open(os.path.join(ART, "manifest.json")))
     images = manifest["images"]
+    levels = manifest["levels"]
+    regions = manifest["regions"]  # in the order they were captured: the slots of ART_REGION
     for img in images:
         img["pixels"] = read_png(os.path.join(ART, img["name"] + ".png"))
+        if img["kind"] in REGION_KINDS:
+            img["region"] = img.get("region", levels[img["level"]]["region"] if "level" in img else None)
+    common = [i for i in images if i["kind"] not in REGION_KINDS]
     print("palette …")
-    pal = build_palette(images)
+    fixed = pad(quantize(common, FIXED), FIXED)
+    palettes = {}
+    for r in regions:
+        own = quantize([i for i in images if i["kind"] in REGION_KINDS and i["region"] == r], 254 - FIXED)
+        own = [c for c in own if c not in fixed]
+        palettes[r] = [(255, 255, 255)] + fixed + pad(own, 254 - FIXED) + [(0, 0, 0)]
     print("encoding …")
-    cache = {}
+    common_choices = list(enumerate([(255, 255, 255)] + fixed)) + [(255, (0, 0, 0))]
+    caches = {}
     data = bytearray()
     row_offsets = []
     table = []
     for img in images:
-        rows = encode(img, pal, cache)
+        r = img.get("region") if img["kind"] in REGION_KINDS else None
+        choices = common_choices if r is None else list(enumerate(palettes[r]))
+        rows = encode(img, choices, caches.setdefault(r, {}))
         first_row = len(row_offsets)
-        for r in rows:
+        for row in rows:
             row_offsets.append(len(data))
-            data += r
+            data += row
         table.append((img, first_row))
 
     for who in ("lasse", "majken", "moss"):
         names = [i["pose"] for i in images if i.get("who") == who and i["kind"] == "char"]
         assert names == POSES[:len(names)], who
 
-    logs = [i for i in images if i["kind"] == "log"]
-    fgs = [i for i in images if i["kind"] == "fg"]
-    lilies = [i for i in images if i["kind"] == "lily"]
+    ids = {img["name"]: k for k, (img, _) in enumerate(table)}
+
+    def first(kind, **match):
+        found = [i for i in images if i["kind"] == kind and all(i.get(k) == v for k, v in match.items())]
+        found.sort(key=lambda i: i.get("index", 0))
+        for a, b in zip(found, found[1:]):
+            assert ids[b["name"]] == ids[a["name"]] + 1, (kind, match)  # consecutive
+        return (ids[found[0]["name"]] if found else -1), len(found)
+
+    region_rows = []
+    for r in regions:
+        region_rows.append((r, ids[f"sky_r{r}"], ids[f"bg0_r{r}"], ids[f"far_r{r}"], ids[f"mid_r{r}"]))
+        assert [ids[f"bg{k}_r{r}"] for k in range(5)] == list(range(ids[f"bg0_r{r}"], ids[f"bg0_r{r}"] + 5))
+    level_rows = []
+    for lv in levels:
+        L = lv["index"]
+        g = ids.get(f"ground_l{L}", -1)
+        logs = first("log", level=L)
+        lilies = first("lily", level=L)
+        fgs = first("fg", level=L)
+        decos = [i for i in images if i["kind"] == "deco" and i["level"] == L]
+        deco = [(ids[d["name"]], round(d["parallax"] * 100)) for d in decos] + [(-1, 0)] * (2 - len(decos))
+        level_rows.append((regions.index(lv["region"]), g, logs, lilies, fgs, deco))
+    bg0 = next(i for i in images if i["name"] == f"bg0_r{regions[0]}")
     with open(OUT_H, "w") as f:
         f.write("/* Generated by tools/build_assets.py from assets/art/ – do not edit. */\n")
         f.write("#ifndef MSNT_ART_DATA_H\n#define MSNT_ART_DATA_H\n\n#include <stdint.h>\n#include \"render8.h\"\n\n")
@@ -274,8 +320,14 @@ def main():
             f.write(f"    {c_name(img['name'])},\n")
         f.write("    ART_COUNT\n};\n\n")
         f.write("enum {\n" + "".join(f"    POSE_{p.upper()} = {i},\n" for i, p in enumerate(POSES)) + "};\n\n")
-        f.write(f"#define ART_LOG_COUNT {len(logs)}\n#define ART_FG_COUNT {len(fgs)}\n#define ART_LILY_COUNT {len(lilies)}\n")
-        f.write(f"#define ART_BG_LAYERS 5\n#define ART_BG_PERIOD {images[[i['name'] for i in images].index('bg0')]['w']}\n")
+        f.write("/* A region's backgrounds (bg0..bg4 follow each other) and its palette. */\n")
+        f.write("typedef struct {\n    int16_t region; /* 1..6 */\n    int16_t sky, bg0, far, mid;\n} art_region;\n\n")
+        f.write("/* A level's own pictures: first id and count (-1 / 0: none). Ground -1: a ride. */\n")
+        f.write("typedef struct {\n    int16_t region; /* slot in ART_REGION */\n    int16_t ground;\n"
+                "    int16_t log0, logs, lily0, lilies, fg0, fgs;\n"
+                "    int16_t deco[2], deco_parallax[2]; /* behind the level, slower than it (1/100) */\n} art_level;\n\n")
+        f.write(f"#define ART_REGIONS {len(regions)}\n#define ART_LEVELS {len(levels)}\n#define ART_FIXED_COLOURS {FIXED}\n")
+        f.write(f"#define ART_BG_LAYERS 5\n#define ART_BG_PERIOD {bg0['w']}\n")
         for who, d in manifest["chars"].items():
             f.write(f"#define ART_{who.upper()}_STRIDE {d['stride']}\n#define ART_{who.upper()}_WALK {d['walkMax']}\n"
                     f"#define ART_{who.upper()}_RUN {d['runMax']}\n")
@@ -284,24 +336,36 @@ def main():
         f.write(f"#define ART_GUI_SOUNDS_X {g['sounds'][0]}\n#define ART_GUI_SOUNDS_Y {g['sounds'][1]}\n")
         f.write(f"#define ART_GUI_NIGHT_X {g['night'][0]}\n#define ART_GUI_NIGHT_Y {g['night'][1]}\n\n")
         f.write("/* Parallax of the background layers, in 1/100. */\nextern const uint8_t ART_BG_PARALLAX[ART_BG_LAYERS];\n")
-        far = next(i for i in images if i["name"] == "far")
-        mid = next(i for i in images if i["name"] == "mid")
-        f.write("/* Low detail: ART_FAR (sky and layers 0-1) and ART_MID (layers 2-3) instead of them. */\n")
+        far = next(i for i in images if i["kind"] == "bgmerge" and i["name"].startswith("far"))
+        mid = next(i for i in images if i["kind"] == "bgmerge" and i["name"].startswith("mid"))
+        f.write("/* Low detail: a region's far (sky and layers 0-3) and mid (layers 2-3) instead of them. */\n")
         f.write(f"#define ART_FAR_PARALLAX {round(far['parallax'] * 100)}\n#define ART_MID_PARALLAX {round(mid['parallax'] * 100)}\n")
         f.write("extern const art_sprite ART_SPRITES[ART_COUNT];\nextern const uint32_t ART_ROWS[];\nextern const uint8_t ART_DATA[];\n")
-        f.write("extern const rgb8 ART_PALETTE[256];\n\n#endif\n")
+        f.write("extern const art_region ART_REGION[ART_REGIONS];\nextern const art_level ART_LEVEL[ART_LEVELS];\n")
+        f.write("extern const rgb8 ART_PALETTES[ART_REGIONS][256];\n\n#endif\n")
 
     with open(OUT_C, "w") as f:
         f.write("/* Generated by tools/build_assets.py from assets/art/ – do not edit. */\n#include \"art_data.h\"\n\n")
-        f.write("const rgb8 ART_PALETTE[256] = {\n")
-        for i in range(0, 256, 4):
-            f.write("    " + " ".join("{ %d, %d, %d }," % c for c in pal[i:i + 4]) + "\n")
+        f.write("const rgb8 ART_PALETTES[ART_REGIONS][256] = {\n")
+        for r in regions:
+            f.write("    {\n")
+            pal = palettes[r]
+            for i in range(0, 256, 4):
+                f.write("        " + " ".join("{ %d, %d, %d }," % c for c in pal[i:i + 4]) + "\n")
+            f.write("    },\n")
         f.write("};\n\n")
-        par = [round(next(i for i in images if i["name"] == f"bg{k}")["parallax"] * 100) for k in range(5)]
+        par = [round(next(i for i in images if i["name"] == f"bg{k}_r{regions[0]}")["parallax"] * 100) for k in range(5)]
         f.write("const uint8_t ART_BG_PARALLAX[ART_BG_LAYERS] = { " + ", ".join(map(str, par)) + " };\n\n")
-        f.write("const art_sprite ART_SPRITES[ART_COUNT] = {\n")
-        for img, first in table:
-            f.write(f"    {{ {img['w']}, {img['h']}, {img['ox']}, {img['oy']}, {img['solid']}, {first} }}, /* {img['name']} */\n")
+        f.write("const art_region ART_REGION[ART_REGIONS] = {\n")
+        for row in region_rows:
+            f.write("    { %d, %d, %d, %d, %d },\n" % row)
+        f.write("};\n\nconst art_level ART_LEVEL[ART_LEVELS] = {\n")
+        for slot, g, logs, lilies, fgs, deco in level_rows:
+            f.write(f"    {{ {slot}, {g}, {logs[0]}, {logs[1]}, {lilies[0]}, {lilies[1]}, {fgs[0]}, {fgs[1]}, "
+                    f"{{ {deco[0][0]}, {deco[1][0]} }}, {{ {deco[0][1]}, {deco[1][1]} }} }},\n")
+        f.write("};\n\nconst art_sprite ART_SPRITES[ART_COUNT] = {\n")
+        for img, first_row in table:
+            f.write(f"    {{ {img['w']}, {img['h']}, {img['ox']}, {img['oy']}, {img['solid']}, {first_row} }}, /* {img['name']} */\n")
         f.write("};\n\nconst uint32_t ART_ROWS[] = {\n")
         for i in range(0, len(row_offsets), 10):
             f.write("    " + ", ".join(map(str, row_offsets[i:i + 10])) + ",\n")
@@ -309,7 +373,8 @@ def main():
         for i in range(0, len(data), 24):
             f.write("    " + ",".join(map(str, data[i:i + 24])) + ",\n")
         f.write("};\n")
-    print(f"{len(images)} images, {len(data)} bytes of pixel codes, {len(row_offsets)} rows")
+    print(f"{len(images)} images, {len(data)} bytes of pixel codes, {len(row_offsets)} rows, "
+          f"{len(regions)} regions, {len(levels)} levels")
 
 
 if __name__ == "__main__":

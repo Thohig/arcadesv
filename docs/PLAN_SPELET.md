@@ -155,6 +155,15 @@ Varje region får en plattformsbana, ett möte och en sagoboksida, och några av
 | 5. Berget | Bauers dimskog | Vittrornas grottor där gångarna rasar om man stör, och stenar som Lasse lyfter | Ring kyrkklockan så att bergtrollet flyr | Gruvvagn där spelare 2 lägger om växlarna |
 | 6. Mosslurvens kulle | Gryning vid kullen | Kullen full av stulna saker. Banan förändras när ljuden återförs | Jakt mot soluppgången | Jakt i gryningsljuset |
 
+**Trädgården och ängen, region 1 (2026-12-10).** Två banor ligger nu först i spelet, före Tjärnen. Gamla sparade spel flyttas så att de fortsätter där de var.
+- *1-1 Trädgården* (`core/tomte.c`) börjar vid midsommarstången. Tomten står med sin lykta vid nio ställen längs banan, ger ett tips i taget om tangenterna, och travar vidare när spelarna gått förbi honom. Väsendena kommer först ett i taget.
+- *1-2 Jakten över ängen* (`core/chase.c`) är regionens möte. Mosslurven springer mot skogen och kastar mosstussar bakåt, och den som träffas förlorar en dalahäst. Kottarna skjuter ner tussarna. Tre träffar på honom får honom att snubbla och tappa stulna ljud. När han når skogsbrynet är banan klarad.
+- Bakgrunden är `skymning`, med stugor, gärdesgårdar, björkar och hässjor i stället för stockar.
+- Mac och SDL har nu bilder per bana och en palett per region (beslut 3): 96 färger är gemensamma för figurer, föremål och skyltar, och resten tas från regionens egna bilder. Paletten byts när en bana i en annan region kommer, bakom sagoboksidan. Figurerna fångas nu utan regionens färgton, så på Mac ser de likadana ut i alla regioner; i Tjärnen saknar de alltså månskenstonen de hade förut.
+- Bilddatan är 2,5 MB (förut 0,7 MB), så Mac-programmet får 6 MB minne. Med fler regioner måste bilderna laddas per region i stället för att alla ligger i programmet.
+- Målningarna nedan är ännu inte med på sagoboksidorna, eftersom de måste laddas ner först.
+- Oprövat på riktig Mac.
+
 **Målningar som förlagor (beslutat 2026-12-10).** Fria målningar från tiden runt 1900 (public domain, på Wikimedia Commons) används på två sätt. I banorna är de förlagor till form och färg i de fem bakgrundslagren, som ritas i prototypens stil. På regionens sagoboksida visas en av dem som den är. Tjärnen har redan sin bakgrund.
 
 | Region | Bana | Målning | Används till |

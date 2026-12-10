@@ -113,6 +113,7 @@ static struct {
     input_t held[NUM_PLAYERS]; /* keys still down from the menu: ignored until let go */
     int running, in_front;
     int full_blit; /* copy every row next frame, not just the changed ones */
+    unsigned palette_serial; /* scene_palette_serial() when the colours were last set */
     /* detail: the first 3 seconds of play are measured; below 24 fps the merged background
        layers are used from then on */
     int detail_decided;
@@ -318,11 +319,33 @@ static void check_direct(void)
     G.device_seed = (**dev).ctSeed;
 }
 
-static int screen_init(void)
+/* The region's colours (scene_palette), for the offscreen frame and the window: they change
+   behind a story page, when a level of another region comes. */
+static void palette_apply(void)
 {
     const rgb8 *pal = scene_palette();
-    Rect screen, bounds;
+    CTabHandle gt = G.gpix ? (**G.gpix).pmTable : NULL;
     int i;
+    for (i = 0; i < 256; i++) {
+        (**G.ctab).ctTable[i].value = i;
+        (**G.ctab).ctTable[i].rgb.red = pal[i].r * 257;
+        (**G.ctab).ctTable[i].rgb.green = pal[i].g * 257;
+        (**G.ctab).ctTable[i].rgb.blue = pal[i].b * 257;
+        if (gt && gt != G.ctab) (**gt).ctTable[i] = (**G.ctab).ctTable[i];
+    }
+    (**G.ctab).ctSeed = GetCTSeed();
+    if (gt && gt != G.ctab) CTabChanged(gt);
+    G.palette_serial = scene_palette_serial();
+    if (!G.palette) return; /* screen_init sets up the window's palette itself */
+    CTab2Palette(G.ctab, G.palette, pmTolerant | pmExplicit, 0);
+    ActivatePalette(G.window);
+    check_direct();
+    G.full_blit = 1;
+}
+
+static int screen_init(void)
+{
+    Rect screen, bounds;
     static unsigned char no_title[1] = { 0 };
 
     G.device = GetMainDevice();
@@ -332,15 +355,9 @@ static int screen_init(void)
     /* the game palette, as a colour table for the GWorld and a palette for the window */
     G.ctab = (CTabHandle)NewHandleClear(sizeof(ColorTable) + 255 * sizeof(ColorSpec));
     if (!G.ctab) return -1;
-    (**G.ctab).ctSeed = GetCTSeed();
     (**G.ctab).ctFlags = 0;
     (**G.ctab).ctSize = 255;
-    for (i = 0; i < 256; i++) {
-        (**G.ctab).ctTable[i].value = i;
-        (**G.ctab).ctTable[i].rgb.red = pal[i].r * 257;
-        (**G.ctab).ctTable[i].rgb.green = pal[i].g * 257;
-        (**G.ctab).ctTable[i].rgb.blue = pal[i].b * 257;
-    }
+    palette_apply();
 
     screen = (**G.device).gdRect;
     G.window = NewCWindow(NULL, &screen, no_title, true, plainDBox, (WindowPtr)-1L, false, 0);
@@ -936,10 +953,7 @@ int main(void)
                 campaign_step(&G.camp, in);
                 net_after_step(&N.s, game_hash(&G.camp.game));
                 if (in_level()) {
-                    if (!was_playing) {
-                        scene_init_level(&G.scene);
-                        G.scene.level = G.camp.progress.level;
-                    }
+                    if (!was_playing) scene_init_level(&G.scene);
                     scene_take_events(&G.scene, &G.camp.game);
                     play_sounds();
                     scene_follow_view(&G.scene, &G.camp.game, N.s.me, !was_playing); /* a picture each */
@@ -962,10 +976,7 @@ int main(void)
                 if (steps > 0 && G.menu.players != PLAYERS_TWO) read_input(in); /* the bot decides every step */
                 campaign_step(&G.camp, in);
                 if (in_level()) {
-                    if (!was_playing) {
-                    scene_init_level(&G.scene);
-                    G.scene.level = G.camp.progress.level;
-                }
+                    if (!was_playing) scene_init_level(&G.scene);
                     scene_take_events(&G.scene, &G.camp.game);
                     play_sounds();
                 }
@@ -1005,6 +1016,8 @@ int main(void)
         }
 
         t1 = now_us();
+        scene_set_level(&G.scene, G.camp.mode == CAMP_PLAY || G.camp.mode == CAMP_DAWN || G.camp.mode == CAMP_LOST ? G.camp.level_loaded : G.camp.progress.level);
+        if (scene_palette_serial() != G.palette_serial) palette_apply();
         if (G.overlay == OVERLAY_TITLE) scene_draw_page(&G.scene, &G.surface, -1, G.overlay);
         else if (G.camp.mode == CAMP_PAGE) scene_draw_page(&G.scene, &G.surface, G.camp.page, G.overlay);
         else scene_draw(&G.scene, &G.camp.game, &G.surface, G.overlay);

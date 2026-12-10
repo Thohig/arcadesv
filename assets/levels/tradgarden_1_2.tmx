@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Trädgården 1-2, the chase (core/chase.c): Mosslurven runs over the meadow for the forest edge at catch_x and throws moss back. Hay racks to hop over the moss from, berries on them. -->
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="190" height="23" tilewidth="20" tileheight="20" infinite="0" nextlayerid="5" nextobjectid="19">
+ <properties>
+  <property name="length" type="int" value="3800"/>
+  <property name="ground_y" type="int" value="380"/>
+  <property name="region" type="int" value="1"/>
+  <property name="background" type="int" value="1"/>
+  <property name="kind" value="chase"/>
+ </properties>
+ <objectgroup id="1" name="platforms">
+  <object id="1" x="700" y="326" width="160" height="20"/>
+  <object id="2" x="1300" y="320" width="150" height="20"/>
+  <object id="3" x="1900" y="326" width="170" height="20"/>
+  <object id="4" x="2500" y="318" width="160" height="20"/>
+  <object id="5" x="3000" y="326" width="150" height="20"/>
+ </objectgroup>
+ <objectgroup id="2" name="spawns">
+  <object id="6" name="lasse" x="140" y="380"><point/></object>
+  <object id="7" name="majken" x="80" y="380"><point/></object>
+  <object id="8" name="mosslurven" x="460" y="380"><point/></object>
+ </objectgroup>
+ <objectgroup id="3" name="creatures">
+  <object id="9" type="kraka" x="1100" y="230"><point/></object>
+  <object id="10" type="groda" x="1500" y="380"><point/></object>
+  <object id="11" type="vittra" x="2200" y="380"><point/></object>
+  <object id="12" type="kraka" x="2700" y="240"><point/></object>
+  <object id="13" type="vittra" x="3200" y="380"><point/></object>
+ </objectgroup>
+ <objectgroup id="4" name="pickups">
+  <object id="14" type="berry" x="760" y="326"><point/></object>
+  <object id="15" type="berry" x="1360" y="320"><point/></object>
+  <object id="16" type="berry" x="1960" y="326"><point/></object>
+  <object id="17" type="berry" x="2560" y="318"><point/></object>
+  <object id="18" type="berry" x="3060" y="326"><point/></object>
+ </objectgroup>
+</map>

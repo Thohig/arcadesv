@@ -275,6 +275,33 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define NOTE_LIFE TICKS(5000)
 #define LILY_FOLLOW 4 /* in the meeting the pads move at most this far a step, so the silence lifts them */
 
+/* ---- Tomten in Trädgården (tomte.c) ---- */
+#define TOMTE_READ 260 /* his tip shows while the leading player is this close */
+#define TOMTE_PASS 40 /* passed this far, he trots on to his next stop */
+#define TOMTE_SPEED VEL(260)
+
+/* ---- the chase, Trädgården's meeting (chase.c) ----
+   He runs for the forest at the end of the level. Close behind him he is faster than both
+   players, far ahead he slows down: the key and the cones must do it. */
+#define CHASE_HITS 3
+#define CHASE_START 280 /* he waits this far ahead until someone comes */
+#define CHASE_NEAR 130 /* closer than this he runs from them: within a cone's reach, at the edge of the key's */
+#define CHASE_FAR 520 /* further than this he walks */
+#define CHASE_RUN VEL(235)
+#define CHASE_TROT VEL(165) /* slower than both running: they come close again */
+#define CHASE_WALK VEL(110)
+#define CHASE_STUMBLE_TICKS TICKS(1400) /* down after a hit */
+#define CHASE_THROW_TICKS { TICKS(2600), TICKS(2100), TICKS(1700) } /* by hits so far */
+#define CHASE_FIRST_THROW TICKS(3500)
+#define CHASE_THROW_VX_MIN VEL(-520)
+#define CHASE_THROW_VY VEL(-300)
+#define CHASE_FLIGHT TICKS(950) /* about how long a throw flies to the ground */
+#define CHASE_POSE_TICKS TICKS(300)
+#define MOSSBALL_GRAVITY ACC(700)
+#define MOSSBALL_HIT_DX 20
+#define MOSSBALL_HIT_DY 34
+#define MOSSBALL_LIFE TICKS(1600) /* it lies on the ground a moment, then falls apart */
+
 /* ---- the bubble that brings back a player left outside the picture ---- */
 #define BUBBLE_DELAY TICKS(2000)
 #define BUBBLE_MARGIN 40 /* this far outside the view counts as outside */

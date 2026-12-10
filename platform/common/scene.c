@@ -1,4 +1,4 @@
-/* Draws Tjärnen 3-1 with the prototype's art (platform/common/art_data.c). See scene.h. */
+/* Draws the levels with the prototype's art (platform/common/art_data.c). See scene.h. */
 #include <stdio.h>
 #include <string.h>
 #include "scene.h"
@@ -9,7 +9,8 @@
 
 /*
  * The palette comes with the art (tools/build_assets.py, one per region). The few colours the
- * scene draws itself (text, overlays, effects) are looked up in it once.
+ * scene draws itself (text, overlays, effects) are looked up once in the part every region's
+ * palette shares, so they are the same everywhere.
  */
 enum { K_INK, K_CREAM, K_RED, K_DARK, K_TEAL, K_GOLD, K_SKY, K_WATER, K_FOAM,
        K_ROCK, K_ROCK_HI, K_LEAF, K_LEAF_DARK, K_BANK, K_WOOD, K_WOOD_END, K_DEEP, K_REED, K_MOSSG, K_COUNT };
@@ -19,6 +20,10 @@ static const uint32_t WANT[K_COUNT] = { 0x2a2420, 0xf4ead0, 0xc4374a, 0x3a2a22, 
 static uint8_t COL[K_COUNT];
 static uint8_t sky_top;
 static int palette_ready;
+static int region_slot = -1; /* in ART_REGION: whose palette and backgrounds are shown */
+static unsigned palette_serial;
+static const art_region *RG = &ART_REGION[0];
+static const art_level *LV = &ART_LEVEL[0];
 #define C_INK COL[K_INK]
 #define C_CREAM COL[K_CREAM]
 #define C_RED COL[K_RED]
@@ -32,9 +37,9 @@ static uint8_t nearest_colour(uint32_t hex)
 {
     int i, best = 1;
     int32_t bd = 0x7fffffff;
-    for (i = 1; i < 255; i++) {
-        int32_t dr = ART_PALETTE[i].r - (int32_t)(hex >> 16 & 255), dg = ART_PALETTE[i].g - (int32_t)(hex >> 8 & 255),
-                db = ART_PALETTE[i].b - (int32_t)(hex & 255);
+    for (i = 1; i <= ART_FIXED_COLOURS; i++) {
+        const rgb8 *c = &ART_PALETTES[0][i];
+        int32_t dr = c->r - (int32_t)(hex >> 16 & 255), dg = c->g - (int32_t)(hex >> 8 & 255), db = c->b - (int32_t)(hex & 255);
         int32_t d = dr * dr * 3 + dg * dg * 4 + db * db * 2;
         if (d < bd) {
             bd = d;
@@ -47,18 +52,38 @@ static uint8_t nearest_colour(uint32_t hex)
 static void build_palette(void)
 {
     int i;
-    const uint8_t *p = ART_DATA + ART_ROWS[ART_SPRITES[ART_SKY].row];
     for (i = 0; i < K_COUNT; i++) COL[i] = nearest_colour(WANT[i]);
+    palette_ready = 1;
+}
+
+/* Level `level`'s pictures, and its region's backgrounds and palette. */
+static void select_level(int level)
+{
+    const uint8_t *p;
+    if (!palette_ready) build_palette();
+    LV = &ART_LEVEL[level >= 0 && level < ART_LEVELS ? level : 0];
+    if (LV->region == region_slot) return;
+    region_slot = LV->region;
+    RG = &ART_REGION[region_slot];
+    palette_serial++;
     /* the colour of the sky's top row fills the screen above the pictures */
     /* first code of the row: literal or fill, short (1 byte) or long (3 bytes) */
+    p = ART_DATA + ART_ROWS[ART_SPRITES[RG->sky].row];
     sky_top = p[0] < 0x80 ? COL[K_SKY] : (p[0] & 0x3F) ? p[1] : p[3];
-    palette_ready = 1;
 }
 
 const rgb8 *scene_palette(void)
 {
-    if (!palette_ready) build_palette();
-    return ART_PALETTE;
+    if (region_slot < 0) select_level(0);
+    return ART_PALETTES[region_slot];
+}
+
+unsigned scene_palette_serial(void) { return palette_serial; }
+
+void scene_set_level(scene_t *sc, int level)
+{
+    sc->level = level;
+    select_level(level);
 }
 
 /* ---------------------------------------------------------------- presentation state */
@@ -68,7 +93,7 @@ void scene_init(scene_t *sc)
     memset(sc, 0, sizeof *sc);
     sc->full = 1;
     sc->level = -1;
-    scene_palette();
+    select_level(0);
 }
 
 void scene_init_level(scene_t *sc)
@@ -203,16 +228,36 @@ static int cover_row(int id, int x, int y)
     return y - a->oy + a->solid;
 }
 
-static const int FULL_DETAIL[] = { ART_SKY, ART_BG0, ART_BG1, ART_BG2, ART_BG3, ART_BG4 };
-static const int LOW_DETAIL[] = { ART_FAR, ART_BG4 }; /* sky and layers 0-3 merged into one */
+/* The region's layers, far to near: all six, or at low detail two (sky and layers 0-3 merged) */
+static int layers(int low, int L[6])
+{
+    int i;
+    if (low) {
+        L[0] = RG->far;
+        L[1] = RG->bg0 + 4;
+        return 2;
+    }
+    L[0] = RG->sky;
+    for (i = 0; i < ART_BG_LAYERS; i++) L[1 + i] = RG->bg0 + i;
+    return 6;
+}
 
 /* in 1/100 of the camera's movement; -1: fixed to the screen */
 static int parallax(int id)
 {
-    if (id == ART_SKY) return -1;
-    if (id == ART_FAR) return ART_FAR_PARALLAX;
-    if (id == ART_MID) return ART_MID_PARALLAX;
-    return ART_BG_PARALLAX[id - ART_BG0];
+    if (id == RG->sky) return -1;
+    if (id == RG->far) return ART_FAR_PARALLAX;
+    if (id == RG->mid) return ART_MID_PARALLAX;
+    return ART_BG_PARALLAX[id - RG->bg0];
+}
+
+/* the level's decor between the backgrounds and the level, moving slower than the level */
+static void draw_decor(surface8 *d)
+{
+    int k;
+    for (k = 0; k < 2; k++)
+        if (LV->deco[k] >= 0)
+            sprite(d, LV->deco[k], -wscale((int)(((int64_t)cam_x * LV->deco_parallax[k] / 100) >> FX_SHIFT)) + shake_dx, sy(0), 0);
 }
 
 /*
@@ -222,9 +267,8 @@ static int parallax(int id)
  */
 static void draw_background(surface8 *d, int low)
 {
-    const int *L = low ? LOW_DETAIL : FULL_DETAIL;
-    int n = low ? 2 : 6, top = sy(0) - shake_dy, i, cover[6];
-    int c = cover_row(ART_GROUND, sx(0), sy(0));
+    int L[6], n = layers(low, L), top = sy(0) - shake_dy, i, cover[6];
+    int c = LV->ground >= 0 ? cover_row(LV->ground, sx(0), sy(0)) : SCREEN_H, c0 = c;
     for (i = n - 1; i >= 0; i--) {
         const art_sprite *a = &ART_SPRITES[L[i]];
         cover[i] = c;
@@ -243,25 +287,27 @@ static void draw_background(surface8 *d, int low)
         }
         S8_STAT_KIND(1);
     }
+    s8_clip(d, 0, 0, SCREEN_W, c0);
+    draw_decor(d);
     s8_clip(d, 0, 0, d->w, d->h);
 }
 
 static void draw_level(surface8 *d, const game_state *s)
 {
     int i;
-    sprite(d, ART_GROUND, sx(0), sy(0), 0);
-    for (i = 0; i < s->platform_count && i < ART_LOG_COUNT; i++)
-        sprite(d, ART_LOG0 + i, sx(FX(s->platforms[i].x)), sy(FX(s->platforms[i].y)), 0);
+    if (LV->ground >= 0) sprite(d, LV->ground, sx(0), sy(0), 0);
+    for (i = 0; i < s->platform_count && i < LV->logs; i++)
+        sprite(d, LV->log0 + i, sx(FX(s->platforms[i].x)), sy(FX(s->platforms[i].y)), 0);
 }
 
 /* The lily pads: they sink on their beat and shiver just before (core/physics.c). */
 static void draw_lilies(surface8 *d, const game_state *s)
 {
     int i;
-    for (i = 0; i < s->lily_count; i++) {
+    for (i = 0; i < s->lily_count && LV->lilies > 0; i++) {
         const lily_t *l = &s->lilies[i];
         int dx = lily_trembles(s->tick, l->beat) ? ((s->tick & 2) ? 1 : -1) : 0;
-        sprite(d, ART_LILY0 + i % ART_LILY_COUNT, sx(FX(l->x)) + dx, sy(FX(s->ground_y + WATER_BELOW + l->depth)), 0);
+        sprite(d, LV->lily0 + i % LV->lilies, sx(FX(l->x)) + dx, sy(FX(s->ground_y + WATER_BELOW + l->depth)), 0);
         if (l->depth > LILY_SOLID_DEPTH) {
             /* rings spreading on the water while it is under */
             int y = sy(FX(s->ground_y + WATER_BELOW + 3)), out = wscale(4 + l->depth * 14 / LILY_DEPTH);
@@ -287,7 +333,7 @@ static void draw_foreground(surface8 *d)
 {
     /* ferns and bushes in front of everything, moving faster than the world */
     int x = -wscale((int)(((int64_t)cam_x * 5 / 4) >> FX_SHIFT)) + shake_dx, y = sy(0), i;
-    for (i = 0; i < ART_FG_COUNT; i++) sprite(d, ART_FG0 + i, x, y, 0);
+    for (i = 0; i < LV->fgs; i++) sprite(d, LV->fg0 + i, x, y, 0);
 }
 
 /* ---------------------------------------------------------------- characters */
@@ -464,9 +510,22 @@ static void draw_items(surface8 *d, const game_state *s)
         if (p->type == PROJ_KEY) id = ART_KEY0 + (p->t * 2 / 5) % 8;
         else if (p->type == PROJ_CONE) id = ART_CONE0 + (p->t * 8 / 25) % 8;
         else if (p->type == PROJ_NOTE) id = ART_NOTE;
+        else if (p->type == PROJ_MOSS) id = ART_MOSSBALL0 + (p->vy ? (p->t / 4) & 3 : 0); /* it tumbles until it lands */
         else id = ART_SEED;
         sprite(d, id, sx(p->x), sy(p->y), 0);
     }
+}
+
+/* Tomten in Trädgården: standing he holds up his lantern (it sways, and now and then he blinks);
+   trotting on he carries it low. He is captured facing the players, to the left. */
+static void draw_tomte(surface8 *d, const game_state *s)
+{
+    const tomte_t *t = &s->tomte;
+    int id;
+    if (!t->count) return;
+    if (t->walk) id = ART_TOMTE_WALK0 + (t->t * 153 / 1000) % 4; /* the page's 12 rad/s, four pictures */
+    else id = t->t % 185 >= 178 ? ART_TOMTE_STAND3 : ART_TOMTE_STAND0 + (t->t / 33) % 3;
+    sprite(d, id, sx(t->x), sy(FX(s->ground_y)), t->dir > 0);
 }
 
 /* Näcken on his stone in the meeting (Tjärnen 3-3): the bow sways while he plays, he lowers
@@ -747,8 +806,7 @@ static void draw_level_name(const scene_t *sc, surface8 *d);
 
 static void draw_ride_frame(scene_t *sc, const game_state *s, surface8 *d, scene_overlay overlay)
 {
-    const int *L = sc->low_detail ? LOW_DETAIL : FULL_DETAIL;
-    int n = sc->low_detail ? 1 : 3, i, top = -wscale(R_RAISE) + shake_dy, horizon = ride_proj(R_SEE, 0).y;
+    int L[6], i, n = (layers(sc->low_detail, L), sc->low_detail ? 1 : 3), top = -wscale(R_RAISE) + shake_dy, horizon = ride_proj(R_SEE, 0).y;
     d->touched = 0;
     s8_clip(d, 0, 0, SCREEN_W, horizon);
     s8_rect(d, 0, 0, SCREEN_W, horizon, sky_top);
@@ -926,7 +984,7 @@ void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay ove
     uint32_t sig;
     pose_flags f;
     sc->drawn_ms = sc->clock_ms;
-    if (!palette_ready) build_palette();
+    select_level(sc->level);
     cam_x = sc->view_on ? game_seen_left_of(sc->view_x) : game_seen_left(s);
     shake_dx = shake_dy = 0;
     if (sc->shake_ms > 0) {
@@ -977,6 +1035,7 @@ void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay ove
     draw_lilies(d, s);
     S8_STAT_KIND(3);
     draw_nack(d, s);
+    draw_tomte(d, s);
     draw_items(d, s);
     for (i = 0; i < MAX_CREATURES; i++)
         if (s->creatures[i].active) draw_creature(d, &s->creatures[i], frozen);
@@ -986,6 +1045,7 @@ void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay ove
     f.flee = s->moss.slip;
     f.hide = s->moss.hide;
     f.sink = s->moss.sink;
+    f.attack = s->chase.pose; /* the chase: throwing moss back */
     if (!s->moss.escaped) draw_character(sc, d, &s->moss.b, f, ms);
     draw_tit(sc, d, &s->moss, ms);
     memset(&f, 0, sizeof f);
@@ -1088,7 +1148,7 @@ void scene_draw_page(scene_t *sc, surface8 *d, int page, scene_overlay overlay)
         memset(sc->changed, 0, sizeof sc->changed);
         return;
     }
-    if (!palette_ready) build_palette();
+    select_level(sc->level);
     s8_clip(d, 0, 0, d->w, d->h);
     d->touched = 0;
     /* the picture: the forest of the region, still, as on a page in a book */

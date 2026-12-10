@@ -1,5 +1,6 @@
 #include <string.h>
 #include "test.h"
+#include "campaign.h"
 
 int test_failures = 0;
 const char *test_current = "";
@@ -17,6 +18,7 @@ extern const test_case RIDE_TESTS[];
 extern const test_case ENCOUNTER_TESTS[];
 extern const test_case TOGETHER_TESTS[];
 extern const test_case NET_TESTS[];
+extern const test_case GARDEN_TESTS[];
 
 double px(fx v) { return v / 65536.0; }
 double px_per_s(fx v) { return v / 65536.0 * STEPS_PER_SECOND; }
@@ -104,7 +106,15 @@ int main(void)
     n += run(RIDE_TESTS);
     n += run(ENCOUNTER_TESTS);
     n += run(TOGETHER_TESTS);
+    n += run(GARDEN_TESTS);
     n += run(NET_TESTS);
     printf("\n%d tests, %d failed checks\n", n, test_failures);
     return test_failures ? 1 : 0;
+}
+
+int first_level_of(int region)
+{
+    int k = 0;
+    while (k < LEVEL_COUNT && LEVELS[k].region != region) k++;
+    return k;
 }

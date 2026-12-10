@@ -32,7 +32,7 @@ static void test_ride_level(void)
 {
     level_t lv;
     int i;
-    CHECK(level_load(&lv, LEVELS[1].data, *LEVELS[1].size) == 0);
+    CHECK(level_load(&lv, LEVELS[first_level_of(3) + 1].data, *LEVELS[first_level_of(3) + 1].size) == 0);
     CHECK(lv.kind == LEVEL_RIDE && lv.region == 3 && lv.length == 12000);
     CHECK(lv.obstacle_count > 30);
     for (i = 1; i < lv.obstacle_count; i++) CHECK(lv.obstacles[i].z >= lv.obstacles[i - 1].z);
@@ -137,7 +137,7 @@ static void test_ride_bot(void)
     static const bot_persona *const P[] = { &BOT_EXPERIENCED, &BOT_BEGINNER, &BOT_CHILD };
     level_t lv;
     int p;
-    level_load(&lv, LEVELS[1].data, *LEVELS[1].size);
+    level_load(&lv, LEVELS[first_level_of(3) + 1].data, *LEVELS[first_level_of(3) + 1].size);
     for (p = 0; p < 3; p++) {
         bot_t b[2];
         int k, n = 0;

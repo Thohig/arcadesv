@@ -127,7 +127,7 @@ static void test_campaign_flow(void)
     CHECK(C.progress.night == NIGHT_PERCENT(30) + 1 && C.progress.sounds == 4); /* + the step itself */
     CHECK(C.saves == saves + 1);
     turn_page();
-    CHECK(C.mode == CAMP_PLAY && C.game.ride && C.game.night == NIGHT_PERCENT(30) + 2); /* + one step of the ride */
+    CHECK(C.mode == CAMP_PLAY && C.game.chase.on && C.game.night == NIGHT_PERCENT(30) + 2); /* + one step of the chase */
 
     /* the last level leads to the end page, then back to the title */
     C.progress.level = LEVEL_COUNT - 1;
