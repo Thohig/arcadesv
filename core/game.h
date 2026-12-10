@@ -144,6 +144,8 @@ typedef struct {
     int32_t landed; /* set on the step the body lands, with the landing speed (fx) */
     int32_t wade; /* over water it wades this many px under the surface (0: it falls in) */
     int32_t coast; /* in the air the speed is kept, not steered (thrown) */
+    int32_t coyote; /* players: steps left in which a jump still works after leaving the ground */
+    int32_t jbuf; /* players: steps left in which a jump pressed in the air is made on landing */
 } body_t;
 
 typedef struct {
@@ -381,7 +383,8 @@ void game_emit(game_state *s, int32_t type, int32_t id, int32_t arg, fx x, fx y)
 /* physics.c */
 const char_tuning *body_tuning(const body_t *b);
 void body_init(body_t *b, int32_t type, fx x, fx y);
-void body_step(game_state *s, body_t *b, int move, int want_jump);
+/* returns 1 if the body jumped this step */
+int body_step(game_state *s, body_t *b, int move, int want_jump);
 int body_on_platform(const game_state *s, const body_t *b);
 /* the water under x, or -1 */
 int over_water(const game_state *s, fx x);

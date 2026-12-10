@@ -56,6 +56,12 @@
 #define PLATFORM_EDGE 4 /* logs carry a little past their drawn ends */
 #define LAND_SQUASH_SPEED VEL(250)
 #define LEAVE_GROUND_SPEED VEL(60)
+/* Forgiving jumps, for Lasse and Majken only (not Mosslurven). A jump still works this many
+   steps after walking off a log, the bank or a pad that went under: 4 steps, 80 ms. */
+#define COYOTE_STEPS 4
+/* A jump pressed this many steps before landing is made on landing: 4 steps, 80 ms. Only a new
+   press is kept, so holding the key does not add to it. */
+#define JUMP_BUFFER_STEPS 4
 
 /* ---- characters ---- */
 typedef enum { CHAR_LASSE = 0, CHAR_MAJKEN = 1, CHAR_MOSS = 2, CHAR_COUNT } char_type;

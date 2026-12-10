@@ -248,6 +248,10 @@ void player_landed(game_state *s, player_t *p)
 
 static int pressed(input_t now, int32_t prev, int bit) { return (now & bit) && !(prev & bit); }
 
+/* Off the ground's rules (on the horse, on his shoulders, floating, resting): no late jump and
+   no saved one, so nothing goes off when she sits down or he lands. */
+static void no_jump_help(player_t *p) { p->b.coyote = p->b.jbuf = 0; }
+
 /* The shoulder throw: Lasse throws Majken high and far ahead instead of the key. */
 static void shoulder_throw(game_state *s, player_t *l)
 {
@@ -502,6 +506,7 @@ void players_step(game_state *s, const input_t in[NUM_PLAYERS])
                 p->b.ground = 0;
                 p->b.dir = o->dir;
             }
+            no_jump_help(p);
             p->prev_input = k;
             continue;
         }
@@ -514,6 +519,7 @@ void players_step(game_state *s, const input_t in[NUM_PLAYERS])
             else majken_actions(s, p, k & IN_ATTACK);
             if (p->attack > 0) p->attack--;
             if (p->hurt > 0) p->hurt--;
+            no_jump_help(p);
             p->prev_input = k;
             continue;
         }
@@ -523,12 +529,14 @@ void players_step(game_state *s, const input_t in[NUM_PLAYERS])
             majken_actions(s, p, k);
             if (p->attack > 0) p->attack--;
             if (p->hurt > 0) p->hurt--;
+            no_jump_help(p);
             p->prev_input = k;
             continue;
         }
         if (bubble_step(s, i)) {
             if (p->hurt > 0) p->hurt--;
             if (p->cool > 0) p->cool--;
+            no_jump_help(p);
             p->prev_input = k;
             continue;
         }
@@ -539,7 +547,12 @@ void players_step(game_state *s, const input_t in[NUM_PLAYERS])
             fx top = -body_tuning(&p->b)->jump;
             int carrying = i == PLAYER_LASSE && s->players[PLAYER_MAJKEN].riding;
             fx old_x = p->b.x;
-            body_step(s, &p->b, move, (k & IN_JUMP) && !(p->slide > 0));
+            /* a new press is kept a few steps (JUMP_BUFFER_STEPS), so it is made on landing */
+            int tap = pressed(k, p->prev_input, IN_JUMP), no_jump = p->slide > 0;
+            if (lure || no_jump) p->b.jbuf = 0;
+            if (body_step(s, &p->b, move, ((k & IN_JUMP) || p->b.jbuf > 0) && !no_jump)) p->b.jbuf = 0;
+            else if (tap && !no_jump) p->b.jbuf = JUMP_BUFFER_STEPS;
+            else if (p->b.jbuf > 0) p->b.jbuf--;
             rubber_band(s, i, old_x);
             if (lure) {
                 /* body_step has already added one step of speed: take it off, so this is the pace */
@@ -619,8 +632,9 @@ static void moss_ending(game_state *s)
         body_step(s, &m->b, 0, 0);
         for (k = 0; k < NUM_PLAYERS; k++) {
             const body_t *b = &s->players[k].b;
-            if (s->players[k].bubble || s->players[k].resting || fx_abs(b->x - m->b.x) >= FX(CATCH_REACH) || fx_abs(b->y - m->b.y) >= FX(60))
-                continue;
+            /* close to him on the ground, or past him (a jump over his head also counts) */
+            int near = fx_abs(b->x - m->b.x) < FX(CATCH_REACH) && fx_abs(b->y - m->b.y) < FX(60);
+            if (s->players[k].bubble || s->players[k].resting || !(near || b->x > m->b.x)) continue;
             m->ending = 2;
             m->ending_t = 0;
             m->catcher = k;

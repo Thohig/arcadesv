@@ -22,6 +22,8 @@ void body_init(body_t *b, int32_t type, fx x, fx y)
     b->landed = 0;
     b->wade = 0;
     b->coast = 0;
+    b->coyote = 0;
+    b->jbuf = 0;
 }
 
 static int over_platform(const platform_t *p, fx x)
@@ -112,11 +114,13 @@ static fx floor_at(const game_state *s, const body_t *b)
 
 int body_wading(const game_state *s, const body_t *b) { return b->wade && over_water(s, b->x) >= 0; }
 
-void body_step(game_state *s, body_t *b, int move, int want_jump)
+int body_step(game_state *s, body_t *b, int move, int want_jump)
 {
     const char_tuning *t = body_tuning(b);
     fx old_y, ground;
-    int landed = 0, i;
+    int landed = 0, i, jumped = 0;
+    /* Lasse and Majken may jump a moment after walking off an edge (coyote time) */
+    int forgiving = b->type != CHAR_MOSS, was_ground = b->ground;
 
     b->landed = 0;
     if (move != 0) {
@@ -132,9 +136,11 @@ void body_step(game_state *s, body_t *b, int move, int want_jump)
         b->vx = fx_approach(b->vx, 0, b->ground ? DECEL_GROUND : DECEL_AIR);
     }
 
-    if (want_jump && b->ground) {
+    if (want_jump && (b->ground || (forgiving && b->coyote > 0))) {
         b->vy = -t->jump;
         b->ground = 0;
+        b->coyote = 0;
+        jumped = 1;
         game_emit(s, EV_SOUND, SFX_JUMP, b->type, b->x, b->y);
     }
 
@@ -182,4 +188,12 @@ void body_step(game_state *s, body_t *b, int move, int want_jump)
     /* Walked off the end of a log, or off the bank, or a pad went under. */
     if (b->ground && b->y < ground && !body_on_platform(s, b))
         b->ground = 0;
+
+    /* Full on the ground. In the air it runs out a step at a time, counted from the first step
+       that starts in the air; going up (a jump, a knock, a hop off) leaves none. */
+    if (!forgiving) b->coyote = 0;
+    else if (b->ground) b->coyote = COYOTE_STEPS;
+    else if (b->vy < 0) b->coyote = 0;
+    else if (!was_ground && b->coyote > 0) b->coyote--;
+    return jumped;
 }

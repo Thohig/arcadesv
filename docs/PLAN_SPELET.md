@@ -6,7 +6,7 @@ Den här planen tar vid där [PLAN.md](PLAN.md) slutar. Den bygger på designdok
 
 Läget 2026-12-10. Det som finns, och som fungerar på webben, i SDL och på Mac OS 7.5–9:
 
-- **Spelkärnan:** en deterministisk C-kärna med fysik, de sex attackerna, vittror, grodor och kråkor, Mosslurvens gummibandsjakt, dalahästar, de sju blommorna, smultron, stulna ljud, fickuret, axlarna och Bäckahästen.
+- **Spelkärnan:** en deterministisk C-kärna med fysik, de sex attackerna, vittror, grodor och kråkor, Mosslurvens gummibandsjakt, dalahästar, de sju blommorna, smultron, stulna ljud, fickuret, axlarna och Bäckahästen. Hoppen förlåter lite: Lasse och Majken kan hoppa fyra steg (80 ms) efter att de har gått över en kant, och ett hopp som trycks upp till fyra steg före en landning görs när de landar.
 - **Spelets ram:** titelmeny, sagoboksidor, banföljd, game over, gryningen och sparade framsteg (fas A).
 - **Sju banor:** Trädgården 1-1 med Tomten, jakten över ängen 1-2, Skogen 2-1 med skogsrået och stigarna som leder fel, mötet med skogsrået 2-2, Tjärnen 3-1, färdbanan Bäcken 3-2 och mötet med Näcken 3-3.
 - **Grafiken:** prototypens figurer, väsen, föremål och skyltar, och tre regioners bakgrunder (skymningen, midsommarnattens ljus och månskenet). På Mac och i SDL är de kvantiserade till 256 färger, med en palett per region.

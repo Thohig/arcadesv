@@ -155,6 +155,96 @@ static void test_logs_carry_only_from_above(void)
     CHECK(S.players[0].b.y == FX(380));
 }
 
+/* Lasse has just jumped this step: his speed is a whole jump less one step of gravity. */
+static int lasse_jumped(void) { return S.players[0].b.vy == -CHAR_TUNING[CHAR_LASSE].jump + GRAVITY; }
+
+/* Lasse up on a log, walking right until the step he leaves its end. */
+static void lasse_walks_off_log(void)
+{
+    int i;
+    flat_level(&LV);
+    LV.platform_count = 1;
+    LV.platforms[0].x = 150;
+    LV.platforms[0].y = 345;
+    LV.platforms[0].w = 120;
+    game_init(&S, &LV, 1);
+    step_n(&S, IN_JUMP, 0, 1);
+    step_n(&S, 0, 0, 100);
+    CHECK(S.players[0].b.ground && S.players[0].b.y == FX(345));
+    for (i = 0; i < 200 && S.players[0].b.ground; i++) step_n(&S, IN_RIGHT, 0, 1);
+    CHECK(!S.players[0].b.ground);
+}
+
+/* Coyote time: a jump 1 to COYOTE_STEPS steps after walking off works, one step later not. */
+static void test_coyote_time(void)
+{
+    static const int AFTER[] = { 1, COYOTE_STEPS, COYOTE_STEPS + 1 };
+    int k;
+    for (k = 0; k < 3; k++) {
+        lasse_walks_off_log();
+        step_n(&S, IN_RIGHT, 0, AFTER[k] - 1);
+        CHECK(!S.players[0].b.ground);
+        step_n(&S, IN_RIGHT | IN_JUMP, 0, 1);
+        CHECK(lasse_jumped() == (AFTER[k] <= COYOTE_STEPS));
+    }
+    /* no second jump in the air: neither after a late jump nor after one from the ground */
+    lasse_walks_off_log();
+    step_n(&S, IN_RIGHT | IN_JUMP, 0, 1);
+    CHECK(lasse_jumped());
+    step_n(&S, IN_RIGHT, 0, 1);
+    step_n(&S, IN_RIGHT | IN_JUMP, 0, 1);
+    CHECK(!lasse_jumped());
+    flat_level(&LV);
+    game_init(&S, &LV, 1);
+    step_n(&S, IN_JUMP, 0, 1);
+    CHECK(lasse_jumped());
+    step_n(&S, 0, 0, 1);
+    step_n(&S, IN_JUMP, 0, 1);
+    CHECK(!lasse_jumped());
+}
+
+/* Jump buffering: a press 1 to JUMP_BUFFER_STEPS steps before landing is made on landing. */
+static void test_jump_buffer(void)
+{
+    static const int BEFORE[] = { 1, JUMP_BUFFER_STEPS, JUMP_BUFFER_STEPS + 1 };
+    int k, i, land = 0;
+    /* the step he lands on after a jump from the ground (step 0 is the jump) */
+    flat_level(&LV);
+    game_init(&S, &LV, 1);
+    step_n(&S, IN_JUMP, 0, 1);
+    for (i = 1; i < 200 && !S.players[0].b.ground; i++) {
+        step_n(&S, 0, 0, 1);
+        land = i;
+    }
+    CHECK(land > 20);
+    for (k = 0; k < 3; k++) {
+        game_init(&S, &LV, 1);
+        step_n(&S, IN_JUMP, 0, 1);
+        for (i = 1; i <= land; i++) step_n(&S, i == land + 1 - BEFORE[k] ? IN_JUMP : 0, 0, 1);
+        CHECK(S.players[0].b.ground);
+        step_n(&S, 0, 0, 1); /* the first step on the ground, with no key held */
+        CHECK(lasse_jumped() == (BEFORE[k] <= JUMP_BUFFER_STEPS));
+    }
+    /* a saved jump does not go off when Majken sits down on his shoulders: the first run finds
+       the step she sits down, the second presses jump two steps before it */
+    land = -1;
+    for (k = 0; k < 2; k++) {
+        int mount = -1;
+        game_init(&S, &LV, 1);
+        S.players[1].b.x = S.players[0].b.x;
+        S.players[1].b.y = S.players[0].b.y - FX(MOUNT_TOP + 40);
+        S.players[1].b.ground = 0;
+        for (i = 0; i < 100 && !S.players[1].riding; i++) {
+            step_n(&S, 0, k && i == land - 2 ? IN_JUMP : 0, 1);
+            if (S.players[1].riding) mount = i;
+        }
+        CHECK(mount >= 3);
+        if (!k) land = mount;
+        step_n(&S, 0, 0, 20);
+        CHECK(S.players[1].riding);
+    }
+}
+
 /* ---------------------------------------------------------------- level */
 
 static void test_level_load(void)
@@ -258,6 +348,8 @@ const test_case CORE_TESTS[] = {
     { "walking becomes running after 0.55 s", test_walk_becomes_run },
     { "walk and run speeds", test_walk_speeds },
     { "logs carry only from above", test_logs_carry_only_from_above },
+    { "coyote time: a jump just after an edge", test_coyote_time },
+    { "jump buffering: a jump just before landing", test_jump_buffer },
     { "Tjarnen 3-1 loads, with logs a jump reaches", test_level_load },
     { "same input gives the same state", test_determinism },
     { 0, 0 }
