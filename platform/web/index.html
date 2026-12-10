@@ -1157,52 +1157,92 @@ const PROJ_SVG = [
   `<g transform="scale(1.6)"><ellipse cx="-3" cy="6" rx="5.5" ry="4" transform="rotate(-20 -3 6)" fill="#fbf3dc" stroke="${INK}" stroke-width="1.6"/><path d="M2 5 V-12 q7 3 8 10" stroke="${INK}" stroke-width="2" fill="none" stroke-linecap="round"/></g>`
 ];
 
-// ---------- Näcken (the meeting in Tjärnen 3-3), after the sketch in the design document ----------
-const NACK_X = 535, NACK_Y = 330; // core/tuning.h
+// ---------- Näcken (the meeting in Tjärnen 3-3) ----------
+// After Ernst Josephson's Näcken (1882): a pale youth with long dark hair on a stone in the
+// rapids, head thrown back and eyes shut, the fiddle held high. The foam of the falls hides him
+// below the waist. When the fiddle falls silent his eyes open and glow pale green, and when the
+// steel binds him he sinks until only the tangle of hair and the eyes show above the water:
+// Theodor Kittelsen's Nøkken (1904).
+const NACK_X = 560, NACK_Y = 330; // core/tuning.h
 const NACK = { PLAY: 0, SILENT: 1, HURT: 2, GIVEN: 3, BOW: 4 }, NACK_BOW_S = 1.5, NACK_HITS = 3;
-const NACK_SVG = `<path d="M-62 66 C-66 20 -40 -2 0 -2 C40 -2 66 20 62 66 Z" fill="#7d8790" stroke="${INK}" stroke-width="3"/>
-  <path d="M-40 20 l10 8 M30 14 l12 10 M-12 40 l8 6" stroke="${INK}" stroke-width="1.4"/>
+const NK = { skin: '#ecd3b4', shade: '#c9a582', hair: '#2f2925', sheen: '#5b4c40', stone: '#58626c', foam: '#f2f6f2', eye: '#dcffe4', glow: '#9fe6b4' };
+const nackEyes = (x1, x2, y, r) => `<circle cx="${x1}" cy="${y}" r="${r * 2}" fill="${NK.glow}" opacity="0.45"/><circle cx="${x2}" cy="${y}" r="${r * 2}" fill="${NK.glow}" opacity="0.45"/>
+    <circle cx="${x1}" cy="${y}" r="${r}" fill="${NK.eye}" stroke="${INK}" stroke-width="0.8"/><circle cx="${x2}" cy="${y}" r="${r}" fill="${NK.eye}" stroke="${INK}" stroke-width="0.8"/>`;
+const NACK_SVG = `<path d="M-62 66 C-68 22 -42 -2 0 -2 C40 -2 68 22 62 66 Z" fill="${NK.stone}" stroke="${INK}" stroke-width="3"/>
+  <path d="M-42 22 l12 9 M28 12 l14 11 M-10 42 l9 7 M40 40 l-8 9" stroke="${INK}" stroke-width="1.4"/>
+  <path d="M-30 2 C-34 20 -28 40 -36 64 M-8 4 C-12 24 -4 44 -10 64 M18 2 C22 22 16 42 24 64 M40 8 C46 26 40 44 48 62" stroke="${NK.foam}" stroke-width="3" fill="none" opacity="0.75" stroke-linecap="round"/>
+  <path d="M-48 58 q8 -6 16 0 q8 -6 16 0 q8 -6 16 0 q8 -6 16 0 q8 -6 16 0 q8 -6 16 0" stroke="${NK.foam}" stroke-width="2.4" fill="none" opacity="0.85"/>
+  <g data-k display="none">
+    <ellipse cx="-96" cy="52" rx="50" ry="9" fill="none" stroke="#cfe3e8" stroke-width="1.6" opacity="0.5"/>
+    <ellipse cx="-96" cy="52" rx="32" ry="6" fill="none" stroke="#cfe3e8" stroke-width="1.8" opacity="0.7"/>
+    <path d="M-120 52 C-122 34 -110 22 -96 22 C-82 22 -70 34 -72 52 Z" fill="${NK.hair}" stroke="${INK}" stroke-width="2"/>
+    <path d="M-114 40 l-6 14 M-104 30 l-4 22 M-88 30 l4 22 M-78 40 l6 14 M-96 24 l0 -8 M-102 25 l-5 -7 M-90 25 l5 -7" stroke="${NK.hair}" stroke-width="2.4" stroke-linecap="round"/>
+    ${nackEyes(-103, -89, 42, 3.2)}
+    <ellipse cx="-103" cy="62" rx="2.2" ry="5" fill="${NK.glow}" opacity="0.35"/><ellipse cx="-89" cy="62" rx="2.2" ry="5" fill="${NK.glow}" opacity="0.35"/>
+  </g>
   <g data-b>
-    <path d="M-14 -8 C-30 20 -36 50 -40 70 M14 -8 C22 20 30 46 34 72" stroke="#b9c7a6" stroke-width="7" fill="none" stroke-linecap="round" opacity="0.85"/>
-    <path d="M-14 -8 C-30 20 -36 50 -40 70 M14 -8 C22 20 30 46 34 72" stroke="${INK}" stroke-width="1.8" fill="none"/>
-    <path d="M-16 -2 C-20 -40 -14 -64 0 -66 C14 -64 20 -40 16 -2 Z" fill="#b9c7a6" fill-opacity="0.85" stroke="${INK}" stroke-width="2.2"/>
-    <path d="M-12 -50 q12 3 24 0 M-11 -40 q11 3 22 0 M-10 -30 q10 2 20 0" stroke="#f1e7b0" stroke-width="2" fill="none" opacity="0.7"/>
-    <path d="M-16 -86 C-34 -60 -36 -20 -44 10 M16 -86 C34 -56 40 -20 50 20" stroke="#4f6e4a" stroke-width="5" fill="none" stroke-linecap="round"/>
-    <circle cx="0" cy="-82" r="17" fill="#b9c7a6" stroke="${INK}" stroke-width="2.2"/>
-    <path d="M-18 -88 C-12 -104 12 -104 18 -88" stroke="#4f6e4a" stroke-width="5" fill="none"/>
-    <circle cx="-6" cy="-82" r="2" fill="${INK}"/><circle cx="6" cy="-82" r="2" fill="${INK}"/>
-    <path data-m d="M-6 -73 q6 4 12 0" stroke="${INK}" stroke-width="1.6" fill="none"/>
-    <g data-f>
-      <path d="M-14 -60 L-50 -38" stroke="${INK}" stroke-width="2.2"/>
-      <ellipse cx="-30" cy="-50" rx="16" ry="11" transform="rotate(-30 -30 -50)" fill="#8a5a3a" stroke="${INK}" stroke-width="2"/>
-      <path d="M-34 -52 q3 3 0 6 M-26 -54 q3 3 0 6" stroke="${INK}" stroke-width="1.2" fill="none"/>
+   <g transform="rotate(8 0 -6)">
+    <g data-hair>
+      <path d="M4 -90 C18 -94 30 -84 32 -70 C35 -56 28 -44 37 -30 C42 -22 36 -14 42 -4 L24 -6 C20 -22 24 -34 18 -46 C14 -56 10 -64 6 -70 Z" fill="${NK.hair}" stroke="${INK}" stroke-width="2"/>
+      <path d="M14 -86 C24 -78 26 -64 24 -52 M22 -60 C28 -48 26 -36 32 -24" stroke="${NK.sheen}" stroke-width="2" fill="none" stroke-linecap="round"/>
     </g>
-    <g data-w><path d="M12 -56 L-8 -50" stroke="${INK}" stroke-width="2.2"/><path d="M-8 -50 L-62 -22" stroke="${INK}" stroke-width="1.4"/></g>
+    <path d="M-10 -4 C-15 -22 -15 -42 -10 -60 C-4 -64 6 -64 12 -60 C16 -42 16 -22 12 -4 Z" fill="${NK.skin}" stroke="${INK}" stroke-width="2.2"/>
+    <path d="M-6 -46 q5 3 10 0" stroke="${NK.shade}" stroke-width="1.6" fill="none"/>
+    <path d="M-5 -67 L-4 -59 L5 -59 L6 -67 Z" fill="${NK.skin}" stroke="${INK}" stroke-width="1.6"/>
+    <g data-w>
+      <path d="M10 -58 L27 -73 L7 -83" stroke="${INK}" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M10 -58 L27 -73 L7 -83" stroke="${NK.skin}" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M8 -81 L-52 -50" stroke="${INK}" stroke-width="2.2"/><path d="M8 -84 L-52 -53" stroke="#efe6cf" stroke-width="1" opacity="0.8"/>
+    </g>
+    <circle cx="-3" cy="-77" r="12.5" fill="${NK.skin}" stroke="${INK}" stroke-width="2.2"/>
+    <path d="M-15 -78 C-18 -92 0 -97 12 -87 C14 -80 10 -76 6 -82 C0 -88 -10 -88 -15 -78 Z" fill="${NK.hair}" stroke="${INK}" stroke-width="1.6"/>
+    <g data-e><path d="M-13 -77 q2.6 2.2 5.2 0 M-4 -78 q2.6 2.2 5.2 0" stroke="${INK}" stroke-width="1.5" fill="none"/></g>
+    <g data-o display="none">${nackEyes(-10.5, -1.5, -77.5, 2.2)}</g>
+    <path data-m d="M-11 -69 q3 1.6 6 0" stroke="${INK}" stroke-width="1.5" fill="none"/>
+    <g data-f>
+      <path d="M-9 -57 L-33 -73 L-45 -95" stroke="${INK}" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M-9 -57 L-33 -73 L-45 -95" stroke="${NK.skin}" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M-33 -76 L-52 -102" stroke="${INK}" stroke-width="3" stroke-linecap="round"/><circle cx="-53" cy="-104" r="3.2" fill="#6a4128" stroke="${INK}" stroke-width="1.4"/>
+      <ellipse cx="-24" cy="-64" rx="15" ry="10" transform="rotate(-35 -24 -64)" fill="#8a5a3a" stroke="${INK}" stroke-width="2"/>
+      <path d="M-28 -67 q3 3 0 6 M-20 -69 q3 3 0 6" stroke="${INK}" stroke-width="1.2" fill="none"/>
+      <circle cx="-45" cy="-95" r="4" fill="${NK.skin}" stroke="${INK}" stroke-width="1.6"/>
+    </g>
+   </g>
+    <path d="M-36 6 C-38 -6 -24 -12 -16 -8 C-12 -16 2 -16 6 -8 C14 -14 30 -8 30 2 C40 2 40 14 30 14 L-30 14 C-42 14 -44 6 -36 6 Z" fill="${NK.foam}" stroke="${INK}" stroke-width="1.6"/>
+    <path d="M-28 4 q4 -4 8 0 M-6 -2 q4 -4 8 0 M14 4 q4 -4 8 0" stroke="#b9cfd6" stroke-width="1.4" fill="none"/>
   </g>
   <g data-h>${[-16, 0, 16].map(x => `<circle cx="${x}" cy="-122" r="5" fill="#33404c" stroke="#fbf3dc" stroke-width="2"/>`).join('')}</g>`;
+// The mouth: at play, smiling when he has let the bell go, and wary in the silence.
+const NACK_MOUTH = { play: 'M-11 -69 q3 1.6 6 0', given: 'M-12 -70 q3.5 3.4 7 0', wary: 'M-11 -68 q3 -2.6 6 0' };
 let nackView = null;
 function syncNack(s) {
   const phase = s[SNAP.H.NACK] & 7, hits = s[SNAP.H.NACK] >> 3;
   if (s[SNAP.H.NACK] < 0) { if (nackView) { nackView.g.remove(); nackView = null; } return; }
   if (!nackView) {
-    const g = svgGroup('nack', NACK_SVG);
+    const g = svgGroup('nack', NACK_SVG), q = k => g.querySelector(`[data-${k}]`);
     g.setAttribute('transform', `translate(${NACK_X},${NACK_Y})`);
-    nackView = { g, b: g.querySelector('[data-b]'), w: g.querySelector('[data-w]'), f: g.querySelector('[data-f]'), m: g.querySelector('[data-m]'),
+    nackView = { g, b: q('b'), w: q('w'), f: q('f'), m: q('m'), e: q('e'), o: q('o'), k: q('k'), hair: q('hair'),
       h: [...g.querySelectorAll('[data-h] circle')] };
   }
   const t = s[SNAP.H.NACK_T] / SPS, tick = s[SNAP.H.TICK] / SPS, v = nackView;
-  let dive = 0, bow = 0, fiddle = 0;
+  let dive = 0, bow = 0, fiddle = 0, sway = Math.sin(tick * 2.2) * 3;
   if (phase === NACK.PLAY) bow = Math.sin(tick * 7) * 14;
-  else if (phase === NACK.BOW) { const k = Math.min(1, t / NACK_BOW_S); bow = Math.sin(t * 7 * (1 - k * 0.7)) * 14 * (1 - k) + 50 * k * k; fiddle = 20 * k * k; }
-  else if (phase === NACK.GIVEN) bow = Math.sin(tick * 12) * 16;
-  else if (phase === NACK.HURT) { dive = Math.min(1, t * 2) * Math.min(1, Math.max(0, 2 - t)); bow = 40; fiddle = 30; }
-  else { bow = 50; fiddle = 20; }
+  else if (phase === NACK.BOW) { const k = Math.min(1, t / NACK_BOW_S); bow = Math.sin(t * 7 * (1 - k * 0.7)) * 14 * (1 - k); fiddle = -90 * k * k; bow = bow * (1 - k * k) + 110 * k * k; }
+  else if (phase === NACK.GIVEN) { bow = Math.sin(tick * 12) * 16; sway = Math.sin(tick * 6) * 5; }
+  else if (phase === NACK.HURT) { dive = Math.min(1, t * 2) * Math.min(1, Math.max(0, 2 - t)); bow = 110; fiddle = -90; }
+  else { bow = 110; fiddle = -90; sway = 0; }
+  const awake = phase === NACK.SILENT || phase === NACK.HURT || (phase === NACK.BOW && t > NACK_BOW_S * 0.6);
   v.h.forEach((c, i) => c.setAttribute('fill', i < hits ? '#c4ccd6' : '#33404c'));
   v.b.setAttribute('transform', `translate(0,${(dive * 90).toFixed(1)})`);
-  v.b.setAttribute('opacity', (1 - dive * 0.8).toFixed(2));
-  v.w.setAttribute('transform', `rotate(${bow.toFixed(1)} 12 -56)`);
-  v.f.setAttribute('transform', `rotate(${fiddle} -14 -60)`);
-  v.m.setAttribute('d', phase === NACK.PLAY || phase === NACK.BOW ? 'M-6 -73 q6 4 12 0' : phase === NACK.GIVEN ? 'M-6 -73 q6 -3 12 0' : 'M-5 -71 q5 -5 10 0');
+  v.b.setAttribute('opacity', Math.max(0, 1 - dive * 1.6).toFixed(2));
+  v.k.setAttribute('display', dive > 0.5 ? '' : 'none');
+  v.k.setAttribute('opacity', Math.min(1, (dive - 0.5) * 3).toFixed(2));
+  v.w.setAttribute('transform', `rotate(${bow.toFixed(1)} 10 -58)`);
+  v.f.setAttribute('transform', `rotate(${fiddle} -9 -57)`);
+  v.hair.setAttribute('transform', `rotate(${sway.toFixed(1)} 6 -84)`);
+  v.e.setAttribute('display', awake ? 'none' : '');
+  v.o.setAttribute('display', awake ? '' : 'none');
+  v.m.setAttribute('d', phase === NACK.GIVEN ? NACK_MOUTH.given : awake ? NACK_MOUTH.wary : NACK_MOUTH.play);
 }
 const BERRY_SVG = `<path d="M0 -14 Q-8 -14 -7 -6 Q-5 2 0 3 Q5 2 7 -6 Q8 -14 0 -14 Z" fill="${F.red}" stroke="${INK}" stroke-width="1.1"/><path d="M-5 -15 l5 -4 l5 4 l-5 -1 z" fill="${F.green}" stroke="${INK}" stroke-width="0.7"/><circle cx="-3" cy="-8" r="0.8" fill="${F.gold}"/><circle cx="2" cy="-5" r="0.8" fill="${F.gold}"/><circle cx="3" cy="-10" r="0.8" fill="${F.gold}"/>`;
 
@@ -1602,7 +1642,7 @@ createMsnt().then(m => {
   buildGui(); loadLevelGeometry(snapshot()); reset();
   // For tools/capture_art.py: the art builders, so the Mac and desktop versions can be drawn
   // from exactly the same pictures.
-  window.MSNT_ART = { CHARS, makeChar, pose, chars, ENEMY_SVG, PROJ_SVG, NACK_SVG, BERRY_SVG, soundItemSvg, flowerArt, FLOWERS,
+  window.MSNT_ART = { CHARS, makeChar, pose, chars, ENEMY_SVG, PROJ_SVG, NACK_SVG, NACK_MOUTH, BERRY_SVG, soundItemSvg, flowerArt, FLOWERS,
     BG_INFO, setBg, clockFx, buildLevel, platforms, waters, lilies, level: () => LEVEL, freeze: () => { demo = 'capture'; } };
   setMuted(muted);
   requestAnimationFrame(frame);

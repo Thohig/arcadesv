@@ -165,20 +165,27 @@ log('captured items');
 {
   const g = doc.createElementNS(NS, 'g');
   g.innerHTML = A.NACK_SVG;
-  const body = g.querySelector('[data-b]'), bow = g.querySelector('[data-w]'), fid = g.querySelector('[data-f]'), mouth = g.querySelector('[data-m]');
+  const q = k => g.querySelector(`[data-${k}]`);
+  const body = q('b'), bow = q('w'), fid = q('f'), mouth = q('m'), shut = q('e'), open = q('o'), kit = q('k');
   const nvb = { x: -110, y: -130, w: 220, h: 220 };
   body.remove();
-  g.querySelector('[data-h]').remove(); // the marks over his head: the Mac draws them
+  kit.remove();
+  q('h').remove(); // the marks over his head: the Mac draws them
   await capture('nack_stone', g.innerHTML, nvb, 0, 0, { kind: 'creature', who: 'nack' });
-  const shot = async (name, bowA, fidA, m) => {
-    bow.setAttribute('transform', `rotate(${bowA} 12 -56)`);
-    fid.setAttribute('transform', `rotate(${fidA} -14 -60)`);
-    mouth.setAttribute('d', m);
+  const shot = async (name, bowA, fidA, mood) => {
+    bow.setAttribute('transform', `rotate(${bowA} 10 -58)`);
+    fid.setAttribute('transform', `rotate(${fidA} -9 -57)`);
+    mouth.setAttribute('d', A.NACK_MOUTH[mood]);
+    shut.setAttribute('display', mood === 'wary' ? 'none' : '');
+    open.setAttribute('display', mood === 'wary' ? '' : 'none');
     await capture('nack_' + name, body.outerHTML, nvb, 0, 0, { kind: 'creature', who: 'nack' });
   };
-  for (let i = 0; i < 4; i++) await shot('play' + i, [-14, -5, 5, 14][i], 0, 'M-6 -73 q6 4 12 0');
-  await shot('still', 50, 20, 'M-5 -71 q5 -5 10 0');
-  for (let i = 0; i < 4; i++) await shot('given' + i, [-16, -6, 6, 16][i], 0, 'M-6 -73 q6 -3 12 0');
+  for (let i = 0; i < 4; i++) await shot('play' + i, [-14, -5, 5, 14][i], 0, 'play');
+  await shot('still', 110, -90, 'wary');
+  for (let i = 0; i < 4; i++) await shot('given' + i, [-16, -6, 6, 16][i], 0, 'given');
+  // bound by the steel: only the hair and the eyes above the water, as in Kittelsen's Nøkken
+  kit.removeAttribute('display');
+  await capture('nack_dive', kit.outerHTML, { x: -160, y: -10, w: 130, h: 90 }, 0, 0, { kind: 'creature', who: 'nack' });
 }
 log('captured Näcken');
 

@@ -408,8 +408,9 @@ static void draw_nack(surface8 *d, const game_state *s)
         }
         break;
     case NACK_HURT:
-        if (s->nack.t < NACK_HURT_TICKS * 3 / 4) return; /* under the water */
-        id = ART_NACK_STILL;
+        /* down into the water; then only his hair and eyes show, as in Kittelsen's Nøkken */
+        if (s->nack.t < NACK_HURT_TICKS / 4) return;
+        id = s->nack.t < NACK_HURT_TICKS * 3 / 4 ? ART_NACK_DIVE : ART_NACK_STILL;
         break;
     default:
         id = ART_NACK_STILL;

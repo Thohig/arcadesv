@@ -151,6 +151,7 @@ enum {
     ART_NACK_GIVEN1,
     ART_NACK_GIVEN2,
     ART_NACK_GIVEN3,
+    ART_NACK_DIVE,
     ART_LOG0,
     ART_LOG1,
     ART_LOG2,
