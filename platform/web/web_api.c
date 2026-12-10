@@ -205,7 +205,7 @@ API const int32_t *msnt_snapshot(void)
     snap[SNAP_H_MOSS_LX] = s->ride_moss_lx;
     snap[SNAP_H_OBSTACLES] = s->obstacle_count;
     /* Näcken: -1 outside a meeting */
-    snap[SNAP_H_NACK] = s->encounter ? s->nack.phase : -1;
+    snap[SNAP_H_NACK] = s->encounter ? s->nack.phase + 8 * s->nack.hits : -1; /* phase, and hits * 8 */
     snap[SNAP_H_NACK_T] = s->nack.t;
     for (i = 0; i < NUM_PLAYERS; i++) {
         const raft_t *r = &s->rafts[i];

@@ -73,6 +73,8 @@ const char *const STRINGS_SV[STR_COUNT] = {
     [STR_NACK_HIT] = "Plask! Stålet binder Näcken",
     [STR_NACK_LAUGH] = "Näcken skrattar och spelar vidare",
     [STR_NACK_GIVES] = "Näcken släpper en stulen klocka!",
+    [STR_NACK_NEAR] = "Så nära! Dubbelt bunden",
+    [STR_NACK_TIP] = "Kasta nyckeln i vattnet när fiolen tystnar",
     [STR_STORY_NACKEN_TITLE] = "Näcken",
     [STR_STORY_NACKEN] =
         "Bäcken rann ut i en tjärn till, och där satt Näcken på en sten och spelade. "

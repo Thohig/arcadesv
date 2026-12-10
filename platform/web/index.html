@@ -1129,7 +1129,7 @@ const PROJ_SVG = [
 
 // ---------- Näcken (the meeting in Tjärnen 3-3), after the sketch in the design document ----------
 const NACK_X = 535, NACK_Y = 330; // core/tuning.h
-const NACK = { PLAY: 0, SILENT: 1, HURT: 2, GIVEN: 3 };
+const NACK = { PLAY: 0, SILENT: 1, HURT: 2, GIVEN: 3, BOW: 4 }, NACK_BOW_S = 1.5, NACK_HITS = 3;
 const NACK_SVG = `<path d="M-62 66 C-66 20 -40 -2 0 -2 C40 -2 66 20 62 66 Z" fill="#7d8790" stroke="${INK}" stroke-width="3"/>
   <path d="M-40 20 l10 8 M30 14 l12 10 M-12 40 l8 6" stroke="${INK}" stroke-width="1.4"/>
   <g data-b>
@@ -1148,26 +1148,31 @@ const NACK_SVG = `<path d="M-62 66 C-66 20 -40 -2 0 -2 C40 -2 66 20 62 66 Z" fil
       <path d="M-34 -52 q3 3 0 6 M-26 -54 q3 3 0 6" stroke="${INK}" stroke-width="1.2" fill="none"/>
     </g>
     <g data-w><path d="M12 -56 L-8 -50" stroke="${INK}" stroke-width="2.2"/><path d="M-8 -50 L-62 -22" stroke="${INK}" stroke-width="1.4"/></g>
-  </g>`;
+  </g>
+  <g data-h>${[-16, 0, 16].map(x => `<circle cx="${x}" cy="-122" r="5" fill="#33404c" stroke="#fbf3dc" stroke-width="2"/>`).join('')}</g>`;
 let nackView = null;
 function syncNack(s) {
-  const phase = s[SNAP.H.NACK];
-  if (phase < 0) { if (nackView) { nackView.g.remove(); nackView = null; } return; }
+  const phase = s[SNAP.H.NACK] & 7, hits = s[SNAP.H.NACK] >> 3;
+  if (s[SNAP.H.NACK] < 0) { if (nackView) { nackView.g.remove(); nackView = null; } return; }
   if (!nackView) {
     const g = svgGroup('nack', NACK_SVG);
     g.setAttribute('transform', `translate(${NACK_X},${NACK_Y})`);
-    nackView = { g, b: g.querySelector('[data-b]'), w: g.querySelector('[data-w]'), f: g.querySelector('[data-f]'), m: g.querySelector('[data-m]') };
+    nackView = { g, b: g.querySelector('[data-b]'), w: g.querySelector('[data-w]'), f: g.querySelector('[data-f]'), m: g.querySelector('[data-m]'),
+      h: [...g.querySelectorAll('[data-h] circle')] };
   }
   const t = s[SNAP.H.NACK_T] / SPS, tick = s[SNAP.H.TICK] / SPS, v = nackView;
   let dive = 0, bow = 0, fiddle = 0;
   if (phase === NACK.PLAY) bow = Math.sin(tick * 7) * 14;
+  else if (phase === NACK.BOW) { const k = Math.min(1, t / NACK_BOW_S); bow = Math.sin(t * 7 * (1 - k * 0.7)) * 14 * (1 - k) + 50 * k * k; fiddle = 20 * k * k; }
+  else if (phase === NACK.GIVEN) bow = Math.sin(tick * 12) * 16;
   else if (phase === NACK.HURT) { dive = Math.min(1, t * 2) * Math.min(1, Math.max(0, 2 - t)); bow = 40; fiddle = 30; }
-  else { bow = 50; fiddle = phase === NACK.GIVEN ? 40 : 20; }
+  else { bow = 50; fiddle = 20; }
+  v.h.forEach((c, i) => c.setAttribute('fill', i < hits ? '#c4ccd6' : '#33404c'));
   v.b.setAttribute('transform', `translate(0,${(dive * 90).toFixed(1)})`);
   v.b.setAttribute('opacity', (1 - dive * 0.8).toFixed(2));
   v.w.setAttribute('transform', `rotate(${bow.toFixed(1)} 12 -56)`);
   v.f.setAttribute('transform', `rotate(${fiddle} -14 -60)`);
-  v.m.setAttribute('d', phase === NACK.PLAY ? 'M-6 -73 q6 4 12 0' : phase === NACK.GIVEN ? 'M-6 -73 q6 -3 12 0' : 'M-5 -71 q5 -5 10 0');
+  v.m.setAttribute('d', phase === NACK.PLAY || phase === NACK.BOW ? 'M-6 -73 q6 4 12 0' : phase === NACK.GIVEN ? 'M-6 -73 q6 -3 12 0' : 'M-5 -71 q5 -5 10 0');
 }
 const BERRY_SVG = `<path d="M0 -14 Q-8 -14 -7 -6 Q-5 2 0 3 Q5 2 7 -6 Q8 -14 0 -14 Z" fill="${F.red}" stroke="${INK}" stroke-width="1.1"/><path d="M-5 -15 l5 -4 l5 4 l-5 -1 z" fill="${F.green}" stroke="${INK}" stroke-width="0.7"/><circle cx="-3" cy="-8" r="0.8" fill="${F.gold}"/><circle cx="2" cy="-5" r="0.8" fill="${F.gold}"/><circle cx="3" cy="-10" r="0.8" fill="${F.gold}"/>`;
 
@@ -1196,7 +1201,7 @@ function takeEvents(s) {
     else if (type === EV.SHAKE) shake = arg;
     else if (type === EV.SHOCKWAVE) shockwaveFx(x, y);
     else if (type === EV.WATCH) clockFx(x, y);
-    else if (type === EV.SPLASH) splashFx(x, y);
+    else if (type === EV.SPLASH) splashFx(x, y, id ? 2 : 1);
     else if (type === EV.DAWN) dawnT = 3;
     else if (type === EV.SOUND) playSfx(id, x);
   }
@@ -1221,19 +1226,21 @@ function syncLilies(s) {
     const depth = s[o + 2], tremble = s[o + 3], l = lilies[i];
     // trembling just before it goes under: a quick shiver on the beat before
     const a = tremble ? Math.sin(s[SNAP.H.TICK] * 2.1) * 3 : 0;
-    el.setAttribute('transform', `translate(0,${depth}) rotate(${a.toFixed(2)} ${l.x + l.w / 2} ${GROUND + WATER_BELOW})`);
+    const mx = s[o] - l.x; // a pad that drifts (the meeting with Näcken)
+    el.setAttribute('transform', `translate(${mx},${depth}) rotate(${a.toFixed(2)} ${l.x + l.w / 2} ${GROUND + WATER_BELOW})`);
     el.setAttribute('opacity', depth > 12 ? 0.45 : 1);
     // rings spread on the water while it is under
     const rp = document.getElementById('ripple' + i);
     if (rp) {
       const k = depth / 22;
+      rp.setAttribute('cx', s[o] + l.w / 2);
       rp.setAttribute('rx', (l.w / 2 + 4 + k * 14).toFixed(1));
       rp.setAttribute('ry', (5 + k * 3).toFixed(1));
       rp.setAttribute('opacity', (k * 0.8).toFixed(2));
     }
   }
 }
-function splashFx(x, y) {
+function splashFx(x, y, big = 1) {
   const g = document.createElementNS(NS, 'g');
   let d = '';
   for (let k = 0; k < 7; k++) {
@@ -1243,7 +1250,7 @@ function splashFx(x, y) {
   g.innerHTML = `<ellipse rx="18" ry="4" fill="none" stroke="#cfe6ee" stroke-width="2"/>${d}`;
   g.setAttribute('transform', `translate(${x},${y})`); $('fx').appendChild(g);
   let t = 0; const iv = setInterval(() => {
-    t += 0.05; g.setAttribute('transform', `translate(${x},${y}) scale(${1 + t * 2.5})`); g.setAttribute('opacity', 1 - t * 2.2);
+    t += 0.05; g.setAttribute('transform', `translate(${x},${y}) scale(${big * (1 + t * 2.5)})`); g.setAttribute('opacity', 1 - t * 2.2);
     if (t > 0.45) { clearInterval(iv); g.remove(); }
   }, 50);
 }

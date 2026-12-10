@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Tjärnen 3-3, the meeting with Näcken: one picture. The bank on the left, two pads, an islet
      to throw from, and Näcken on his stone in the water beyond (NACK_X in core/tuning.h). -->
-<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="31" height="23" tilewidth="20" tileheight="20" infinite="0" nextlayerid="6" nextobjectid="20">
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="31" height="23" tilewidth="20" tileheight="20" infinite="0" nextlayerid="6" nextobjectid="21">
  <properties>
   <property name="length" type="int" value="613"/>
   <property name="ground_y" type="int" value="380"/>
@@ -16,11 +16,12 @@
  </objectgroup>
  <objectgroup id="2" name="water">
   <object id="4" x="130" y="380" width="160" height="40"/>
-  <object id="5" x="430" y="380" width="200" height="40"/>
+  <object id="5" x="390" y="380" width="240" height="40"/>
  </objectgroup>
  <objectgroup id="3" name="lilies">
   <object id="6" x="148" y="384" width="54" height="8"><properties><property name="beat" type="int" value="0"/></properties></object>
   <object id="7" x="222" y="384" width="50" height="8"><properties><property name="beat" type="int" value="2"/></properties></object>
+  <object id="9" x="394" y="384" width="46" height="8"><properties><property name="beat" type="int" value="1"/></properties></object>
  </objectgroup>
  <objectgroup id="4" name="pickups">
   <object id="8" type="berry" x="330" y="380"><point/></object>

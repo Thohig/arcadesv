@@ -128,6 +128,7 @@ void scene_take_events(scene_t *sc, const game_state *s)
             break;
         case EV_SPLASH:
             sc->splash_ms = 450;
+            sc->splash_big = e->id ? 2 : 1; /* Näcken diving: twice the size */
             sc->splash_x = e->x;
             sc->splash_y = e->y;
             break;
@@ -384,27 +385,42 @@ static void draw_items(surface8 *d, const game_state *s)
    it in the silence, and after a hit he is under the water for a moment. */
 static void draw_nack(surface8 *d, const game_state *s)
 {
-    int x = sx(FX(NACK_X)), y = sy(FX(NACK_Y)), id;
+    int x = sx(FX(NACK_X)), y = sy(FX(NACK_Y)), id, i;
     if (!s->encounter) return;
     sprite(d, ART_NACK_STONE, x, y, 0);
     switch (s->nack.phase) {
-    case NACK_PLAY: {
-        int w = (int)(((int64_t)(fx_sin(FX((s->tick * 570 / 100) & 255)) + FX_ONE) * 4) >> (FX_SHIFT + 1));
-        id = ART_NACK_PLAY0 + (w > 3 ? 3 : w);
+    case NACK_PLAY:
+    case NACK_GIVEN: {
+        /* the bow sways 7 rad/s while he plays, 12 at the dance */
+        int speed = s->nack.phase == NACK_GIVEN ? 978 : 570;
+        int w = (int)(((int64_t)(fx_sin(FX((s->tick * speed / 100) & 255)) + FX_ONE) * 4) >> (FX_SHIFT + 1));
+        id = (s->nack.phase == NACK_GIVEN ? ART_NACK_GIVEN0 : ART_NACK_PLAY0) + (w > 3 ? 3 : w);
         break;
     }
+    case NACK_BOW:
+        /* slower, then the bow comes down: the silence is coming */
+        if (s->nack.t < NACK_BOW_TICKS / 2) {
+            int w = (int)(((int64_t)(fx_sin(FX((s->nack.t * 285 / 100) & 255)) + FX_ONE) * 4) >> (FX_SHIFT + 1));
+            id = ART_NACK_PLAY0 + (w > 3 ? 3 : w);
+        } else {
+            id = ART_NACK_STILL;
+        }
+        break;
     case NACK_HURT:
         if (s->nack.t < NACK_HURT_TICKS * 3 / 4) return; /* under the water */
         id = ART_NACK_STILL;
-        break;
-    case NACK_GIVEN:
-        id = ART_NACK_GIVEN;
         break;
     default:
         id = ART_NACK_STILL;
         break;
     }
     sprite(d, id, x, y, 0);
+    /* three marks over his head: one is filled with steel for each time he was bound */
+    for (i = 0; i < NACK_HITS; i++) {
+        int mx = x + wscale((i - 1) * 16), my = y - wscale(122);
+        s8_disc(d, mx, my, 5, C_CREAM);
+        s8_disc(d, mx, my, 3, i < s->nack.hits ? C_FOAM : C_DARK);
+    }
 }
 
 static void draw_effects(scene_t *sc, surface8 *d)
@@ -422,10 +438,10 @@ static void draw_effects(scene_t *sc, surface8 *d)
         /* drops thrown up in a fan, falling back */
         int t = 450 - sc->splash_ms, k, x = sx(sc->splash_x), y = sy(sc->splash_y);
         for (k = -3; k <= 3; k++) {
-            int dx = wscale(k * t / 18), dy = wscale(t * (6 - (k < 0 ? -k : k)) / 14 - t * t / 1100);
+            int dx = wscale(k * t * sc->splash_big / 18), dy = wscale((t * (6 - (k < 0 ? -k : k)) / 14 - t * t / 1100) * sc->splash_big);
             s8_disc(d, x + dx, y - dy, 2, C_FOAM);
         }
-        s8_ellipse(d, x, y, wscale(14 + t / 12), 3, C_FOAM);
+        s8_ellipse(d, x, y, wscale((14 + t / 12) * sc->splash_big), 3, C_FOAM);
     }
 }
 

@@ -24,7 +24,7 @@ static int until_phase(int ph, int n)
 /* Lasse on the islet, facing Näcken, out of reach of the notes for the test */
 static void lasse_on_islet(void)
 {
-    S.players[PLAYER_LASSE].b.x = FX(400);
+    S.players[PLAYER_LASSE].b.x = FX(370);
     S.players[PLAYER_LASSE].b.dir = 1;
 }
 
@@ -40,7 +40,8 @@ static void test_meeting_level(void)
     meeting(1);
     CHECK(L.kind == LEVEL_ENCOUNTER && L.region == 3 && LEVELS[2].page == PAGE_NACKEN);
     CHECK(S.encounter && S.moss.escaped && S.nack.phase == NACK_PLAY && nack_playing(&S));
-    CHECK(L.water_count == 2 && L.lily_count == 2);
+    CHECK(L.water_count == 2 && L.lily_count == 3 && S.nack.pad == 2);
+    CHECK(game_hud_message(&S) == STR_NACK_TIP);
     CHECK(L.waters[0].x1 < NACK_X - NACK_HIT_DX - 150 && L.length <= 613); /* all of it in the picture the Mac shows */ /* the key can not reach him from the bank side */
 }
 
@@ -88,6 +89,48 @@ static void test_meeting_key(void)
     CHECK(S.nack.hits == 1 && S.nack.phase == NACK_HURT);
 }
 
+/* he slows and lowers the bow before the silence: no notes then, but the fiddle still plays */
+static void test_meeting_bow(void)
+{
+    int i, notes = 0;
+    meeting(6);
+    until_phase(NACK_BOW, 20 * STEPS_PER_SECOND);
+    CHECK(S.nack.phase == NACK_BOW && nack_playing(&S) && nack_pads_sink(&S));
+    for (i = 0; i < NACK_BOW_TICKS - 1; i++) {
+        int k;
+        step_n(&S, 0, 0, 1);
+        for (k = 0; k < MAX_PROJECTILES; k++)
+            if (S.projectiles[k].active && S.projectiles[k].type == PROJ_NOTE && S.projectiles[k].t == 1) notes++;
+    }
+    CHECK(notes == 0 && S.nack.phase == NACK_BOW);
+    until_phase(NACK_SILENT, 2 * STEPS_PER_SECOND);
+    CHECK(S.nack.phase == NACK_SILENT && !nack_pads_sink(&S));
+}
+
+/* the pad drifts out to him in the silence and carries Lasse; a key from it binds him twice */
+static void test_meeting_pad(void)
+{
+    int i;
+    lily_t *l;
+    meeting(7);
+    l = &S.lilies[S.nack.pad];
+    until_phase(NACK_SILENT, 20 * STEPS_PER_SECOND);
+    clear_notes();
+    S.players[PLAYER_LASSE].b.x = FX(l->x + l->w / 2);
+    S.players[PLAYER_LASSE].b.y = FX(L.ground_y + WATER_BELOW);
+    S.players[PLAYER_LASSE].b.dir = 1;
+    step_n(&S, 0, 0, 5);
+    CHECK(nack_on_pad(&S, PLAYER_LASSE));
+    step_n(&S, 0, 0, STEPS_PER_SECOND);
+    CHECK(l->x > S.nack.pad_home + 30 && nack_on_pad(&S, PLAYER_LASSE)); /* carried out */
+    step_n(&S, IN_ATTACK, 0, 1);
+    for (i = 0; i < STEPS_PER_SECOND && S.nack.hits == 0; i++) step_n(&S, 0, 0, 1);
+    CHECK(S.nack.hits == 2 && S.nack.phase == NACK_HURT);
+    /* it goes home again */
+    step_n(&S, 0, 0, 3 * STEPS_PER_SECOND);
+    CHECK(l->x == S.nack.pad_home);
+}
+
 /* a note costs a dalahäst; a cone shoots it down */
 static void test_meeting_notes(void)
 {
@@ -111,7 +154,7 @@ static void test_meeting_notes(void)
 /* three hits: the bell, and the meeting is done a moment later */
 static void test_meeting_bell(void)
 {
-    int sounds;
+    int sounds, i;
     meeting(5);
     sounds = S.sounds_found;
     S.nack.hits = NACK_HITS - 1;
@@ -121,7 +164,15 @@ static void test_meeting_bell(void)
     step_n(&S, IN_ATTACK, 0, 1);
     until_phase(NACK_GIVEN, STEPS_PER_SECOND);
     CHECK(S.nack.phase == NACK_GIVEN);
-    step_n(&S, 0, 0, NACK_GIVE_TICKS + 1);
+    {
+        int hops = 0;
+        for (i = 0; i < NACK_GIVE_TICKS / 2; i++) {
+            step_n(&S, 0, 0, 1);
+            if (S.players[PLAYER_MAJKEN].b.vy < 0) hops = 1;
+        }
+        CHECK(hops && nack_playing(&S)); /* he plays for a dance */
+    }
+    step_n(&S, 0, 0, NACK_GIVE_TICKS);
     CHECK(S.cleared && S.sounds_found == sounds + 1);
 }
 
@@ -152,6 +203,8 @@ const test_case ENCOUNTER_TESTS[] = {
     { "the meeting level loads", test_meeting_level },
     { "Näcken falls silent and the pads stay up", test_meeting_silence },
     { "the key binds him only in the silence", test_meeting_key },
+    { "he lowers the bow before the silence", test_meeting_bow },
+    { "the pad drifts out and binds him twice", test_meeting_pad },
     { "notes hurt, cones shoot them down", test_meeting_notes },
     { "three hits give back a bell", test_meeting_bell },
     { "the computer wins the meeting", test_meeting_bot },

@@ -62,13 +62,14 @@ typedef struct {
 } raft_t;
 
 /* Näcken in the meeting (encounter.c). */
-typedef enum { NACK_PLAY = 0, NACK_SILENT, NACK_HURT, NACK_GIVEN } nack_phase;
+typedef enum { NACK_PLAY = 0, NACK_SILENT, NACK_HURT, NACK_GIVEN, NACK_BOW } nack_phase;
 typedef struct {
     int32_t phase;
     int32_t t; /* steps in this phase */
     int32_t hits;
     int32_t note_t; /* steps until the next note */
     int32_t laugh_cool; /* steps until he laughs at a key again */
+    int32_t pad, pad_home; /* the pad that drifts out to him in the silence (-1: none) */
 } nack_t;
 
 /* Shared by players and Mosslurven: position is the feet, y grows downward. */
@@ -309,6 +310,8 @@ fx ride_lane_x(int32_t lane); /* the middle of a lane, sideways */
 void encounter_init(game_state *s);
 void encounter_step(game_state *s);
 int nack_playing(const game_state *s); /* the fiddle is heard */
+int nack_pads_sink(const game_state *s); /* the pads go under on the beat */
+int nack_on_pad(const game_state *s, int idx); /* a player stands on the drifting pad */
 
 /* actors.c */
 void players_step(game_state *s, const input_t in[NUM_PLAYERS]);

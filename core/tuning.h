@@ -217,18 +217,22 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
    notes fly at the players; then the fiddle falls silent for a moment, and steel thrown into
    the water by him (Lasse's key) binds him. Three times, and he gives back a stolen bell.
    Each step of the tables is for 0, 1 and 2 hits so far: he plays longer, then less. */
-#define NACK_X 535 /* where he sits, and where the key must come down */
+#define NACK_X 560 /* where he sits, and where the key must come down */
 #define NACK_Y 330 /* the top of his stone */
 #define NACK_HIT_DX 70
 #define NACK_HITS 3
 #define NACK_PLAY_TICKS { TICKS(8000), TICKS(6500), TICKS(5000) }
 #define NACK_SILENT_TICKS { TICKS(3200), TICKS(2600), TICKS(2000) }
-#define NACK_NOTE_TICKS { TICKS(1500), TICKS(1100), TICKS(800) }
-#define NACK_NOTE_SPEED { VEL(110), VEL(140), VEL(170) }
+#define NACK_NOTE_TICKS { TICKS(2200), TICKS(1700), TICKS(1300) }
+#define NACK_NOTE_SPEED { VEL(90), VEL(115), VEL(140) }
 #define NACK_FIRST_NOTE TICKS(4000) /* time to get out to the islet first */
-#define NACK_BOW_TICKS TICKS(1000) /* he lowers the bow this long before the silence */
+#define NACK_BOW_TICKS TICKS(1500) /* he slows and lowers the bow this long before the silence */
 #define NACK_HURT_TICKS TICKS(2000) /* after a hit he dives and comes up again */
 #define NACK_GIVE_TICKS TICKS(5000) /* the level is done this long after the third hit */
+#define NACK_PAD_REACH 62 /* the pad by the islet drifts out to this far left of him in the silence */
+#define NACK_PAD_DRIFT 1 /* units a step */
+#define NACK_DANCE_HOP VEL(260) /* the players hop on every beat when he gives up the bell */
+#define NOTE_AIM_Y 16
 #define NOTE_HIT_DX 18
 #define NOTE_HIT_DY 30
 #define NOTE_CONE_RADIUS 26 /* Majken's cones shoot the notes down */

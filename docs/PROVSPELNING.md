@@ -75,11 +75,11 @@ Färdbanan går inte att förlora: en krasch kostar 2 % av natten. Alla tar alla
 | | van | girig | nybörjare | barn | nybörjare + medspelare | barn + medspelare |
 | --- | --- | --- | --- | --- | --- | --- |
 | Klarad | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % |
-| Tid | 34 s | 34 s | 34 s | 34 s | 34 s | 35 s |
-| Förlorade dalahästar | 5,4 | 5,6 | 5,5 | 7,1 | 5,2 | 5,7 |
-| Hämtade andan | 1,0 | 1,0 | 1,0 | 1,2 | 1,0 | 1,1 |
+| Tid | 34 s | 34 s | 35 s | 50 s | 34 s | 34 s |
+| Förlorade dalahästar | 0,0 | 0,3 | 1,0 | 7,1 | 0,8 | 0,8 |
+| Hämtade andan | 0,0 | 0,0 | 0,1 | 1,7 | 0,0 | 0,0 |
 
-Alla vinner mötet på tre tystnader, men alla tappar många dalahästar för tonerna. Datorspelaren hoppar sällan undan en ton, så en människa klarar sig troligen bättre.
+Tonerna flyger lågt, mot benen, så ett hopp tar en över dem. Datorspelaren hoppar när en ton är nära, och räknar in sin reaktionstid. Barnet reagerar sent och tappar mest. Datorspelaren kastar alltid från holmen och använder aldrig bladet som flyter ut, så den vinner alltid på tre tystnader.
 
 Med datorn som Majken (200 frön):
 

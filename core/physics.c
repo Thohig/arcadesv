@@ -87,7 +87,7 @@ void lilies_step(game_state *s)
         l->depth = lily_depth(s->tick, l->beat);
         if (s->encounter) {
             /* only while Näcken plays: in the silence they come up and stay */
-            int32_t want = nack_playing(s) ? l->depth : 0;
+            int32_t want = nack_pads_sink(s) ? l->depth : 0;
             l->depth = want > was + LILY_FOLLOW ? was + LILY_FOLLOW : want < was - LILY_FOLLOW ? was - LILY_FOLLOW : want;
         }
         if (l->depth == was || was > LILY_SOLID_DEPTH) continue;

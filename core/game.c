@@ -195,7 +195,8 @@ string_id game_hud_message(const game_state *s)
 {
     fx lead = fx_max(s->players[0].b.x, s->players[1].b.x);
     fx near;
-    if (s->ride || s->encounter) return STR_NONE;
+    if (s->ride) return STR_NONE;
+    if (s->encounter) return s->nack.hits == 0 && s->nack.phase != NACK_HURT ? STR_NACK_TIP : STR_NONE;
     near = FX_ONE - fx_div(s->moss.b.x - lead, FX(MOSS_FAR));
     if (near > FX_FRAC(6, 10)) return STR_HUD_VERY_NEAR;
     if (near > FX_FRAC(2, 10)) return STR_HUD_BELLS;

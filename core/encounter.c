@@ -1,9 +1,11 @@
 /*
  * The meeting with Näcken (Tjärnen 3-3): one picture of the tarn. Näcken sits on his stone and
  * plays; the pads sink on the beat while he does, and his notes float at the players. Majken's
- * cones shoot the notes down. When he lowers the bow the fiddle falls silent for a moment, the
- * pads come up and stay, and steel in the water by him binds him: Lasse's key. After three
- * hits he gives back a stolen bell. Losing all horses starts the meeting over, as in a level.
+ * cones shoot the notes down. He slows and lowers the bow before the fiddle falls silent; then
+ * the pads come up and stay, and steel in the water by him binds him: Lasse's key. The pad by
+ * the islet drifts out to him in the silence, and a key thrown from it binds him twice, but it
+ * goes back and under when he plays again. After three hits he gives back a stolen bell and
+ * plays for a dance. Losing all horses starts the meeting over, as in a level.
  */
 #include "game.h"
 
@@ -12,19 +14,44 @@ static const int32_t SILENT[NACK_HITS] = NACK_SILENT_TICKS;
 static const int32_t NOTE_EVERY[NACK_HITS] = NACK_NOTE_TICKS;
 static const fx NOTE_SPEED[NACK_HITS] = NACK_NOTE_SPEED;
 
+#define BEAT (MUSIC_STEPS_PER_ROW * MUSIC_ROWS_PER_BEAT)
 #define BAR (MUSIC_STEPS_PER_ROW * MUSIC_ROWS_PER_BAR)
 
 void encounter_init(game_state *s)
 {
+    int i;
     s->encounter = 1;
     s->nack.phase = NACK_PLAY;
     s->nack.note_t = NACK_FIRST_NOTE;
+    s->nack.pad = -1;
+    /* the pad in the water before his stone */
+    for (i = 0; i < s->lily_count; i++)
+        if (s->water_count >= 2 && s->lilies[i].x >= s->waters[1].x0) s->nack.pad = i;
+    if (s->nack.pad >= 0) s->nack.pad_home = s->lilies[s->nack.pad].x;
     /* Mosslurven has slipped past already */
     s->moss.escaped = 1;
     s->moss.b.x = FX(30000 / 2);
 }
 
-int nack_playing(const game_state *s) { return s->encounter && s->nack.phase == NACK_PLAY; }
+int nack_playing(const game_state *s)
+{
+    return s->encounter && (s->nack.phase == NACK_PLAY || s->nack.phase == NACK_BOW || s->nack.phase == NACK_GIVEN);
+}
+
+int nack_pads_sink(const game_state *s)
+{
+    return s->encounter && (s->nack.phase == NACK_PLAY || s->nack.phase == NACK_BOW);
+}
+
+int nack_on_pad(const game_state *s, int idx)
+{
+    const body_t *b = &s->players[idx].b;
+    const lily_t *l;
+    if (s->nack.pad < 0) return 0;
+    l = &s->lilies[s->nack.pad];
+    return b->ground && b->x > FX(l->x - PLATFORM_EDGE) && b->x < FX(l->x + l->w + PLATFORM_EDGE) &&
+           b->y > FX(s->ground_y);
+}
 
 static void phase(game_state *s, int p)
 {
@@ -42,7 +69,7 @@ static void send_note(game_state *s)
     if (p->resting || p->bubble) p = &s->players[1 - k];
     if (p->resting || p->bubble) return;
     dx = p->b.x - x;
-    dy = (p->b.y - FX(40)) - y;
+    dy = (p->b.y - FX(NOTE_AIM_Y)) - y; /* low, at the legs: a jump takes you over it */
     d = fx_hypot(dx, dy);
     if (d < FX_ONE) return;
     new_projectile(s, PROJ_NOTE, NUM_PLAYERS, x, y, (fx)((int64_t)dx * NOTE_SPEED[n->hits] / d),
@@ -73,54 +100,85 @@ static int key_by_nack(game_state *s)
     return 0;
 }
 
+/* The pad drifts out to him in the silence and home again after, carrying whoever stands on it. */
+static void drift_pad(game_state *s)
+{
+    nack_t *n = &s->nack;
+    lily_t *l;
+    int32_t want, dx, k;
+    if (n->pad < 0) return;
+    l = &s->lilies[n->pad];
+    want = n->phase == NACK_SILENT ? NACK_X - NACK_PAD_REACH - l->w : n->pad_home;
+    dx = want > l->x ? NACK_PAD_DRIFT : want < l->x ? -NACK_PAD_DRIFT : 0;
+    if (!dx) return;
+    for (k = 0; k < NUM_PLAYERS; k++)
+        if (nack_on_pad(s, k)) s->players[k].b.x += FX(dx);
+    l->x += dx;
+}
+
+static void hit(game_state *s)
+{
+    nack_t *n = &s->nack;
+    int near = nack_on_pad(s, PLAYER_LASSE);
+    n->hits += near ? 2 : 1;
+    clear_notes(s);
+    game_emit(s, EV_SOUND, SFX_SCARE, 0, FX(NACK_X), FX(NACK_Y));
+    game_emit(s, EV_SHAKE, 6, 0, 0, 0);
+    /* he dives: a big splash by the stone */
+    game_emit(s, EV_SPLASH, 1, 0, FX(NACK_X - 40), FX(s->ground_y + WATER_BELOW));
+    if (n->hits >= NACK_HITS) {
+        int i;
+        n->hits = NACK_HITS;
+        phase(s, NACK_GIVEN);
+        game_emit(s, EV_TEXT, STR_NACK_GIVES, 0, FX(NACK_X - 160), FX(NACK_Y - 140));
+        /* the bell he had: it lands on the islet in front of him */
+        drop_sound_item(s, FX(NACK_X - 140), FX(NACK_Y - 80));
+        for (i = 0; i < MAX_SOUND_ITEMS; i++)
+            if (s->sound_items[i].active && s->sound_items[i].t == 0) {
+                s->sound_items[i].kind = SOUND_BELL;
+                s->sound_items[i].vx = VEL(-140);
+            }
+    } else {
+        phase(s, NACK_HURT);
+        game_emit(s, EV_TEXT, near ? STR_NACK_NEAR : STR_NACK_HIT, 0, FX(NACK_X - 160), FX(NACK_Y - 140));
+    }
+}
+
 void encounter_step(game_state *s)
 {
     nack_t *n = &s->nack;
-    int h = n->hits < NACK_HITS ? n->hits : NACK_HITS - 1;
+    int h = n->hits < NACK_HITS ? n->hits : NACK_HITS - 1, k;
     if (s->freeze > 0) {
         /* the pocket watch holds him too, but not the silence */
         s->freeze--;
-        if (n->phase == NACK_PLAY) return;
+        if (n->phase == NACK_PLAY || n->phase == NACK_BOW) return;
     }
     n->t++;
     if (n->laugh_cool > 0) n->laugh_cool--;
+    drift_pad(s);
     switch (n->phase) {
     case NACK_PLAY:
+    case NACK_BOW:
         if (key_by_nack(s) && n->laugh_cool == 0) {
-            game_emit(s, EV_TEXT, STR_NACK_LAUGH, 0, FX(NACK_X - 80), FX(NACK_Y - 130));
+            game_emit(s, EV_TEXT, STR_NACK_LAUGH, 0, FX(NACK_X - 160), FX(NACK_Y - 140));
             n->laugh_cool = TICKS(3000);
         }
-        if (n->t < PLAY[h] - NACK_BOW_TICKS && --n->note_t <= 0) {
-            send_note(s);
-            n->note_t = NOTE_EVERY[h];
-        }
-        /* the silence comes at the start of a bar, so the music stops on the beat */
-        if (n->t >= PLAY[h] && s->tick % BAR == 0) {
+        if (n->phase == NACK_PLAY) {
+            if (--n->note_t <= 0) {
+                send_note(s);
+                n->note_t = NOTE_EVERY[h];
+            }
+            /* he slows and lowers the bow: the silence is coming */
+            if (n->t >= PLAY[h] - NACK_BOW_TICKS) phase(s, NACK_BOW);
+        } else if (n->t >= NACK_BOW_TICKS && s->tick % BAR == 0) {
+            /* the silence comes at the start of a bar, so the music stops on the beat */
             phase(s, NACK_SILENT);
-            game_emit(s, EV_TEXT, STR_NACK_SILENT, 0, FX(NACK_X - 120), FX(NACK_Y - 130));
+            game_emit(s, EV_TEXT, STR_NACK_SILENT, 0, FX(NACK_X - 160), FX(NACK_Y - 140));
         }
         break;
     case NACK_SILENT:
         if (key_by_nack(s)) {
-            n->hits++;
-            clear_notes(s);
-            game_emit(s, EV_SOUND, SFX_SCARE, 0, FX(NACK_X), FX(NACK_Y));
-            game_emit(s, EV_SHAKE, 6, 0, 0, 0);
-            if (n->hits >= NACK_HITS) {
-                int i;
-                phase(s, NACK_GIVEN);
-                game_emit(s, EV_TEXT, STR_NACK_GIVES, 0, FX(NACK_X - 140), FX(NACK_Y - 130));
-                /* the bell he had: it lands on the islet in front of him */
-                drop_sound_item(s, FX(NACK_X - 120), FX(NACK_Y - 80));
-                for (i = 0; i < MAX_SOUND_ITEMS; i++)
-                    if (s->sound_items[i].active && s->sound_items[i].t == 0) {
-                        s->sound_items[i].kind = SOUND_BELL;
-                        s->sound_items[i].vx = VEL(-140);
-                    }
-            } else {
-                phase(s, NACK_HURT);
-                game_emit(s, EV_TEXT, STR_NACK_HIT, 0, FX(NACK_X - 120), FX(NACK_Y - 130));
-            }
+            hit(s);
         } else if (n->t >= SILENT[h]) {
             phase(s, NACK_PLAY); /* too late: he plays again */
             n->note_t = NOTE_EVERY[h];
@@ -133,6 +191,15 @@ void encounter_step(game_state *s)
         }
         break;
     case NACK_GIVEN:
+        /* he plays for a dance: everyone on the ground hops on the beat */
+        if (s->tick % BEAT == 0)
+            for (k = 0; k < NUM_PLAYERS; k++) {
+                body_t *b = &s->players[k].b;
+                if (b->ground && !s->players[k].resting) {
+                    b->vy = -NACK_DANCE_HOP;
+                    b->ground = 0;
+                }
+            }
         if (n->t >= NACK_GIVE_TICKS && !s->cleared) {
             int i;
             for (i = 0; i < MAX_SOUND_ITEMS; i++)

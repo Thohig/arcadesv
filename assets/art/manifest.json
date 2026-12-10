@@ -1277,10 +1277,37 @@
    "who": "nack"
   },
   {
-   "name": "nack_given",
-   "w": 120,
+   "name": "nack_given0",
+   "w": 108,
    "h": 186,
-   "ox": 65,
+   "ox": 53,
+   "oy": 107,
+   "kind": "creature",
+   "who": "nack"
+  },
+  {
+   "name": "nack_given1",
+   "w": 116,
+   "h": 186,
+   "ox": 61,
+   "oy": 107,
+   "kind": "creature",
+   "who": "nack"
+  },
+  {
+   "name": "nack_given2",
+   "w": 123,
+   "h": 186,
+   "ox": 68,
+   "oy": 107,
+   "kind": "creature",
+   "who": "nack"
+  },
+  {
+   "name": "nack_given3",
+   "w": 127,
+   "h": 186,
+   "ox": 72,
    "oy": 107,
    "kind": "creature",
    "who": "nack"

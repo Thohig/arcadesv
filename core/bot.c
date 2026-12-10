@@ -185,7 +185,7 @@ static input_t encounter_decide(bot_t *b, const game_state *s, const player_t *p
     input_t in = 0;
     int i, can_attack = p->cool == 0 && !p->attack;
     fx islet0 = FX(s->waters[0].x1), islet1 = FX(s->waters[1].x0);
-    fx spot = b->idx == PLAYER_LASSE ? islet1 - FX(28) : islet1 - FX(90), close = FX(30000);
+    fx spot = b->idx == PLAYER_LASSE ? islet1 - FX(28) : islet1 - FX(70), close = FX(30000);
     if (me->x < islet0 - FX(6)) {
         /* over the pads as in a level */
         if (cross_water(b, s, p, 1, &in)) {
@@ -194,6 +194,7 @@ static input_t encounter_decide(bot_t *b, const game_state *s, const player_t *p
         }
         return IN_RIGHT;
     }
+    if (b->jump_hold > 0 && --b->jump_hold > 0) return IN_JUMP; /* a full jump over a note */
     if (!me->ground) return 0;
     if (me->x < spot - FX(8)) in |= IN_RIGHT;
     else if (me->x > spot + FX(8)) in |= IN_LEFT;
@@ -211,12 +212,16 @@ static input_t encounter_decide(bot_t *b, const game_state *s, const player_t *p
         if (b->dawdle > 0) b->dawdle--;
         else if (s->nack.phase == NACK_SILENT && can_attack && me->dir > 0 && cones_out(s, b->idx) == 0)
             in |= IN_ATTACK;
-        /* hop over a note that gets close, unless Majken is there to shoot it */
-        if (close < FX(60) && (s->players[1].resting || !b->persona->attack)) in |= IN_JUMP;
+        /* hop over a note that gets close */
+        if (close < FX(30 + 2 * b->persona->reaction) && close > FX(6)) {
+            in |= IN_JUMP;
+            b->jump_hold = 12;
+        }
     } else if (b->persona->attack && close < FX(300) && can_attack && me->dir > 0 && cones_out(s, b->idx) < CONE_MAX) {
         in |= IN_ATTACK; /* Majken shoots the notes down */
-    } else if (close < FX(50)) {
+    } else if (close < FX(30 + 2 * b->persona->reaction) && close > FX(6)) {
         in |= IN_JUMP;
+        b->jump_hold = 12;
     }
     return in;
 }
