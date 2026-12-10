@@ -79,6 +79,7 @@ static struct {
     int fullscreen;
     int saves; /* campaign saves already written */
     char save_path[1024];
+    char settings_path[1024];
     Uint64 last;
     Uint64 accumulator; /* in performance counter ticks */
     Uint64 step_ticks;
@@ -107,6 +108,30 @@ static void save_progress(void)
     if (!G.save_path[0]) return;
     progress_pack(&G.camp.progress, b);
     f = fopen(G.save_path, "wb");
+    if (!f) return;
+    fwrite(b, 1, sizeof b, f);
+    fclose(f);
+}
+
+/* players, sound and detail, kept between runs */
+static void load_settings(void)
+{
+    uint8_t b[MENU_SETTINGS_BYTES];
+    FILE *f = G.settings_path[0] ? fopen(G.settings_path, "rb") : 0;
+    int ok;
+    if (!f) return;
+    ok = fread(b, 1, sizeof b, f) == sizeof b;
+    fclose(f);
+    if (ok && menu_settings_unpack(&G.menu, b) > 0) G.scene.low_detail = G.menu.low_detail;
+}
+
+static void save_settings(void)
+{
+    uint8_t b[MENU_SETTINGS_BYTES];
+    FILE *f;
+    if (!G.settings_path[0]) return;
+    menu_settings_pack(&G.menu, 1, b);
+    f = fopen(G.settings_path, "wb");
     if (!f) return;
     fwrite(b, 1, sizeof b, f);
     fclose(f);
@@ -170,8 +195,14 @@ static void choose(int item)
         G.saves = G.camp.saves;
         close_menu();
         break;
-    case MI_PLAYERS: start_bot(); break;
-    case MI_DETAIL: G.scene.low_detail = G.menu.low_detail; break;
+    case MI_PLAYERS:
+        start_bot();
+        save_settings();
+        break;
+    case MI_DETAIL:
+        G.scene.low_detail = G.menu.low_detail;
+        save_settings();
+        break;
     case MI_FULLSCREEN:
         G.fullscreen = !G.fullscreen;
         SDL_SetWindowFullscreen(G.window, G.fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
@@ -240,7 +271,10 @@ static void handle_events(void)
                 G.saves = G.camp.saves;
             }
             if (k == SDL_SCANCODE_F1) G.scene.debug = !G.scene.debug;
-            if (k == SDL_SCANCODE_F2) G.scene.low_detail = G.menu.low_detail = !G.scene.low_detail;
+            if (k == SDL_SCANCODE_F2) {
+                G.scene.low_detail = G.menu.low_detail = !G.scene.low_detail;
+                save_settings();
+            }
         }
         if (e.type == SDL_WINDOWEVENT && e.window.event == SDL_WINDOWEVENT_FOCUS_LOST && G.overlay == OVERLAY_NONE)
             open_menu(MENU_PAUSE);
@@ -404,6 +438,7 @@ int main(int argc, char **argv)
         char *dir = SDL_GetPrefPath("arcadesv", "Midsommarnattens tjuv");
         if (dir) {
             snprintf(G.save_path, sizeof G.save_path, "%sframsteg.bin", dir);
+            snprintf(G.settings_path, sizeof G.settings_path, "%sinstallningar.bin", dir);
             SDL_free(dir);
         }
     }
@@ -412,6 +447,7 @@ int main(int argc, char **argv)
         SDL_Quit();
         return 0;
     }
+    load_settings();
     to_title();
     G.step_ticks = SDL_GetPerformanceFrequency() / STEPS_PER_SECOND;
     G.last = SDL_GetPerformanceCounter();

@@ -346,45 +346,76 @@ static void blit(void)
 
 /* ---------------------------------------------------------------- game */
 
-/* Saved progress: "Midsommarnattens tjuv" in the Preferences folder. */
+/* Saved progress, "Midsommarnattens tjuv", and the settings, "Midsommarnattens tjuv val",
+   in the Preferences folder. */
 #define ON_SYSTEM_DISK ((short)0x8000) /* kOnSystemDisk, missing from the Retro68 headers */
 
-static int save_spec(FSSpec *spec)
+static int pref_spec(FSSpec *spec, ConstStr255Param name)
 {
     int16_t vref;
     int32_t dir;
     OSErr e;
     if (FindFolder(ON_SYSTEM_DISK, kPreferencesFolderType, true, &vref, &dir) != noErr) return -1;
-    e = FSMakeFSSpec(vref, dir, "\pMidsommarnattens tjuv", spec);
+    e = FSMakeFSSpec(vref, dir, name, spec);
     return e == noErr || e == fnfErr ? 0 : -1;
 }
 
-static int load_progress(progress_t *p)
+static int save_spec(FSSpec *spec) { return pref_spec(spec, "\pMidsommarnattens tjuv"); }
+
+static int read_pref(ConstStr255Param name, void *b, long size)
 {
     FSSpec spec;
     short ref;
-    uint8_t b[PROGRESS_BYTES];
-    long n = sizeof b;
+    long n = size;
     OSErr e;
-    if (save_spec(&spec) != 0 || FSpOpenDF(&spec, fsRdPerm, &ref) != noErr) return -1;
+    if (pref_spec(&spec, name) != 0 || FSpOpenDF(&spec, fsRdPerm, &ref) != noErr) return -1;
     e = FSRead(ref, &n, b);
     FSClose(ref);
-    return e == noErr && n == (long)sizeof b ? progress_unpack(p, b) : -1;
+    return e == noErr && n == size ? 0 : -1;
 }
 
-static void save_progress(void)
+static void write_pref(ConstStr255Param name, const void *b, long size)
 {
     FSSpec spec;
     short ref;
-    uint8_t b[PROGRESS_BYTES];
-    long n = sizeof b;
-    if (save_spec(&spec) != 0) return;
-    progress_pack(&G.camp.progress, b);
+    long n = size;
+    if (pref_spec(&spec, name) != 0) return;
     FSpCreate(&spec, 'MSNT', 'pref', smSystemScript); /* fails harmlessly if it exists */
     if (FSpOpenDF(&spec, fsRdWrPerm, &ref) != noErr) return;
     SetEOF(ref, 0);
     FSWrite(ref, &n, b);
     FSClose(ref);
+}
+
+static int load_progress(progress_t *p)
+{
+    uint8_t b[PROGRESS_BYTES];
+    return read_pref("\pMidsommarnattens tjuv", b, sizeof b) == 0 ? progress_unpack(p, b) : -1;
+}
+
+static void save_progress(void)
+{
+    uint8_t b[PROGRESS_BYTES];
+    progress_pack(&G.camp.progress, b);
+    write_pref("\pMidsommarnattens tjuv", b, sizeof b);
+}
+
+/* players, sound and a detail level chosen by hand, kept between runs */
+static void load_settings(void)
+{
+    uint8_t b[MENU_SETTINGS_BYTES];
+    if (read_pref("\pMidsommarnattens tjuv val", b, sizeof b) != 0) return;
+    if (menu_settings_unpack(&G.menu, b) > 0) {
+        G.scene.low_detail = G.menu.low_detail;
+        G.detail_decided = 1;
+    }
+}
+
+static void save_settings(void)
+{
+    uint8_t b[MENU_SETTINGS_BYTES];
+    menu_settings_pack(&G.menu, G.detail_decided, b);
+    write_pref("\pMidsommarnattens tjuv val", b, sizeof b);
 }
 
 static void forget_progress(void)
@@ -452,11 +483,16 @@ static void choose(int item)
         G.saves = G.camp.saves;
         close_menu();
         break;
-    case MI_PLAYERS: start_bot(); break;
+    case MI_PLAYERS:
+        start_bot();
+        save_settings();
+        break;
+    case MI_SOUND: save_settings(); break;
     case MI_DETAIL:
         /* by hand: the automatic choice no longer applies */
         G.scene.low_detail = G.menu.low_detail;
         G.detail_decided = 1;
+        save_settings();
         break;
     case MI_TITLE: to_title(); break;
     case MI_QUIT: G.running = 0; break;
@@ -523,6 +559,7 @@ static void handle_key(int code, int command)
         /* by hand: the automatic choice no longer applies */
         G.scene.low_detail = G.menu.low_detail = !G.scene.low_detail;
         G.detail_decided = 1;
+        save_settings();
     }
 }
 
@@ -605,6 +642,7 @@ int main(void)
     G.scene.menu = &G.menu;
     G.menu.sound = 1;
     G.menu.can_quit = 1;
+    load_settings();
     HideCursor();
 
     to_title();

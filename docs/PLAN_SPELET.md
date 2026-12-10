@@ -81,7 +81,7 @@ Målet är att Tjärnen 3-1 blir en riktig bana i ett riktigt spel.
 
 **Klart när:** man kan starta från titeln, läsa en sagoboksida, spela Tjärnen 3-1 till nära-fångsten, förlora alla liv och börja om, och fortsätta efter att ha avslutat spelet.
 
-**Läget 2026-12-10:** ramen är byggd.
+**Läget 2026-12-10: fas A är klar.** Allt under "Klart när" fungerar på webben, i SDL och på Mac.
 - `core/campaign.c` styr sagoboksidor, banföljd (`assets/levels/levels.c`), natten och ljuden mellan banor, gryningen och game over. Allt räknas deterministiskt i kärnan.
 - Nära-fångsten: Mosslurven väntar vid `catch_x` och tittar bakåt. Den som först kommer nära får nästan tag i honom, och han tappar ett stulet ljud och försvinner i dimman. Tre sekunder senare är banan klar.
 - Liv: en figur utan hästar hämtar andan i tre sekunder, borta ur spelet, och kommer sedan tillbaka bredvid den andra med alla hästar men en blomma mindre. Tar den andra slut på hästar under tiden blir det game over, och banan börjar om från sin sagoboksida.
@@ -93,8 +93,9 @@ Målet är att Tjärnen 3-1 blir en riktig bana i ett riktigt spel.
 - Menyer (2026-12-10): titeln och pausen (Esc) är menyer med samma val på Mac, i SDL och på webben. Mac och SDL delar koden i `platform/common/menu.c`, och webben har samma val i HTML.
   - Titeln: Fortsätt jakten, Ny jakt (frågar först om en jakt är sparad), Spelare, Ljud, Detaljnivå, Helskärm, Tangenter och Avsluta.
   - Pausen: Fortsätt, Börja om banan, Läs sidan igen (banan börjar om), samma inställningar och Till titeln.
+  - Inställningarna sparas mellan körningarna: spelarvalet, ljudet och en detaljnivå som valts för hand. På Mac ligger de i filen "Midsommarnattens tjuv val" i Preferences-mappen, i SDL i `installningar.bin` bredvid framstegen och på webben i `localStorage`. Om ingen har valt detaljnivå mäter Mac-versionen fortfarande farten på första banan och väljer själv.
   - Ett val som skalet inte kan erbjuda visas inte: Mac saknar helskärm (spelet tar redan hela skärmen), SDL saknar ljud och webben detaljnivå och Avsluta.
-  - "Spelare" väljer två personer, eller en person som Lasse eller Majken med datorn (`BOT_COMPANION` i `core/bot.c`) som den andra. Datorn går strax bakom och lämnar väsen framför personen åt personen. Den som spelar ensam styr sin figur med båda tangentuppsättningarna. Datorn är bara en källa till knapptryck, så reglerna är desamma. Valet sparas på webben, men inte än på Mac och i SDL.
+  - "Spelare" väljer två personer, eller en person som Lasse eller Majken med datorn (`BOT_COMPANION` i `core/bot.c`) som den andra. Datorn går strax bakom och lämnar väsen framför personen åt personen. Den som spelar ensam styr sin figur med båda tangentuppsättningarna. Datorn är bara en källa till knapptryck, så reglerna är desamma. Valet sparas mellan körningarna överallt.
 - Frågorna 10–12 är besvarade 2026-12-10, se PLAN.md: Mosslurven tröttnar efter varje skutt, nyckeln och kottarna träffar väsen på marken, ett väsen tar en dalahäst och nyckeln har ingen gräns för antal kast.
 
 ### Fas B: Tjärnen färdig (den vertikala skivan)

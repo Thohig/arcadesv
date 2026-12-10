@@ -150,3 +150,30 @@ uint32_t menu_sig(const menu_t *m)
            (uint32_t)(m->sound + 1) << 14 | (uint32_t)(m->low_detail + 1) << 16 | (uint32_t)m->can_continue << 18 |
            (uint32_t)m->in_level << 19;
 }
+
+#define SETTINGS_VERSION 1
+#define UNSET 0xFF
+
+void menu_settings_pack(const menu_t *m, int detail_chosen, uint8_t b[MENU_SETTINGS_BYTES])
+{
+    b[0] = 'M';
+    b[1] = 'S';
+    b[2] = 'N';
+    b[3] = 'V';
+    b[4] = SETTINGS_VERSION;
+    b[5] = (uint8_t)m->players;
+    b[6] = m->sound >= 0 ? (uint8_t)m->sound : UNSET;
+    b[7] = m->low_detail >= 0 && detail_chosen ? (uint8_t)m->low_detail : UNSET;
+}
+
+int menu_settings_unpack(menu_t *m, const uint8_t b[MENU_SETTINGS_BYTES])
+{
+    if (b[0] != 'M' || b[1] != 'S' || b[2] != 'N' || b[3] != 'V' || b[4] != SETTINGS_VERSION) return -1;
+    if (b[5] < PLAYERS_COUNT) m->players = b[5];
+    if (b[6] <= 1 && m->sound >= 0) m->sound = b[6];
+    if (b[7] <= 1 && m->low_detail >= 0) {
+        m->low_detail = b[7];
+        return 1;
+    }
+    return 0;
+}

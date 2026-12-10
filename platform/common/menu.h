@@ -65,4 +65,14 @@ int menu_key(menu_t *m, int key);
 const char *menu_label(const menu_t *m, int item);
 uint32_t menu_sig(const menu_t *m); /* changes whenever the menu looks different */
 
+/*
+ * The settings kept between runs (the web page keeps the same in localStorage): "MSNV",
+ * version, players, sound and detail, one byte each. A setting the shell does not offer, or
+ * a detail level nobody chose by hand, is stored as 0xFF and left alone when read back.
+ */
+#define MENU_SETTINGS_BYTES 8
+void menu_settings_pack(const menu_t *m, int detail_chosen, uint8_t b[MENU_SETTINGS_BYTES]);
+/* -1 if `b` is not a settings file; otherwise 1 if it held a detail level chosen by hand */
+int menu_settings_unpack(menu_t *m, const uint8_t b[MENU_SETTINGS_BYTES]);
+
 #endif
