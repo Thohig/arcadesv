@@ -4,7 +4,7 @@ Ett 2D-plattformsspel för två spelare på samma tangentbord, för Mac OS 7 på
 
 **Spela testversionen:** https://thohig.github.io/arcadesv/
 
-Planen finns i [docs/PLAN.md](docs/PLAN.md) och designen i [docs/Arcade Sverige - designdokument.md](docs/Arcade%20Sverige%20-%20designdokument.md).
+Spelet har fem banor: Trädgården och jakten över ängen i region 1, och Tjärnen, Bäcken och mötet med Näcken i region 3. Planen finns i [docs/PLAN.md](docs/PLAN.md), det som återstår i [docs/PLAN_SPELET.md](docs/PLAN_SPELET.md) och designen i [docs/Arcade Sverige - designdokument.md](docs/Arcade%20Sverige%20-%20designdokument.md).
 
 ## Struktur
 
@@ -67,7 +67,7 @@ Varje push till `main` kör testerna och publicerar webbversionen på GitHub Pag
 
 ## Korsspel och determinism
 
-Webben och Mac OS 7 kör samma C-kärna, så samma frö och samma knapptryckningar ger exakt samma spel. `core_selftest` spelar banan i tre minuter med slumpade knapptryckningar för fem frön och skriver ut en kontrollsumma av tillståndet. CI kör samma test i WebAssembly (`node tools/web_selftest.mjs`) och på 32-bitars big-endian PowerPC under QEMU, med samma byteordning som Mac-versionen. Utskrifterna måste vara identiska, annars publiceras ingenting. Mac-programmet `MSNTSelftest` ska ge samma utskrift.
+Webben och Mac OS 7 kör samma C-kärna, så samma frö och samma knapptryckningar ger exakt samma spel. `core_selftest` spelar varje bana i två minuter med slumpade knapptryckningar för fem frön och skriver ut en kontrollsumma av tillståndet. CI kör samma test i WebAssembly (`node tools/web_selftest.mjs`) och på 32-bitars big-endian PowerPC under QEMU, med samma byteordning som Mac-versionen. Utskrifterna måste vara identiska, annars publiceras ingenting. Mac-programmet `MSNTSelftest` ska ge samma utskrift.
 
 ## Kontroller
 
@@ -81,4 +81,4 @@ Webben och Mac OS 7 kör samma C-kärna, så samma frö och samma knapptryckning
 
 På webben fyller spelet hela webbläsarfönstret, och sidan om spelet ligger nedanför. Två datorspelare kan provspela banorna: `./build/msnt_playtest 200 rapport.md`. Se [docs/PROVSPELNING.md](docs/PROVSPELNING.md).
 
-Titeln är en meny: piltangenterna eller W och S väljer, mellanslag, Enter eller E bekräftar och Esc går tillbaka. Där väljer man också om man är två, eller en med datorn som den andra figuren. Under *Tangenter* kan var och en välja egna tangenter; tabellen ovan visar standardtangenterna. På sagoboksidorna vänder hopp eller attack bladet. Esc öppnar pausmenyn, R börjar om banan och F1 visar felsökningsinformation. F2 växlar detaljnivå på Mac och i SDL-versionen. På webben slår M av och på ljudet, och F (eller dubbelklick) ger helskärm. Spelet pausar av sig självt när fönstret tappar fokus. Ljudeffekterna och musiken är desamma som på Mac. De räknas fram av `platform/common/sfx.c` och `platform/common/music.c` i WebAssembly och spelas med Web Audio. `./build/msnt_sfx_wav ljud.wav` skriver alla ljudeffekterna till en WAV-fil. Om musiken och hur man ändrar låten: [docs/MUSIK.md](docs/MUSIK.md).
+Titeln är en meny: piltangenterna eller W och S väljer, mellanslag, Enter eller E bekräftar och Esc går tillbaka. Där väljer man också om man är två, eller en med datorn som den andra figuren. Under *Tangenter* kan var och en välja egna tangenter; tabellen ovan visar standardtangenterna, och Tomtens tips i första banan nämner de tangenter man har valt. På sagoboksidorna vänder hopp eller attack bladet. Esc öppnar pausmenyn, R börjar om banan och F1 visar felsökningsinformation. F2 växlar detaljnivå på Mac och i SDL-versionen. På webben slår M av och på ljudet, och F (eller dubbelklick) ger helskärm. Spelet pausar av sig självt när fönstret tappar fokus. Ljudeffekterna och musiken är desamma som på Mac. De räknas fram av `platform/common/sfx.c` och `platform/common/music.c` i WebAssembly och spelas med Web Audio. `./build/msnt_sfx_wav ljud.wav` skriver alla ljudeffekterna till en WAV-fil. Om musiken och hur man ändrar låten: [docs/MUSIK.md](docs/MUSIK.md).

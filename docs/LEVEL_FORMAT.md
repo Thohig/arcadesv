@@ -16,7 +16,7 @@ Banan är en karta utan rutor. Allt ligger i objektlager, och koordinaterna är 
 | `pickups` | punkt med typ `flower` (egenskap `flower` 0–6) eller `berry` | Blommor och smultron. |
 | `water` | rektangel | Vatten i stället för mark, från `x` till `x + width`. Ytan ligger 4 under `ground_y`. Den som ramlar i hamnar på stranden före vattnet och förlorar en dalahäst. Mosslurven vadar. |
 | `lilies` | rektangel med egenskap `beat` (0–2) | Ett näckrosblad på vattnet, från `x` till `x + width`. Det går under en gång per takt, på sitt slag (se `core/tuning.h`). |
-| `tomte` | punkt med egenskap `tip` (0–8) | Ett ställe där Tomten står och ger ett tips (`STR_TOMTE_0` och framåt). Han står vid det första. När den som går först har passerat honom travar han vidare till nästa. |
+| `tomte` | punkt med egenskap `tip` (0–8) | Ett ställe där Tomten står och ger ett tips (`STR_TOMTE_0` och framåt). Tipsen nämner tangenterna med platshållare, `{L0}`–`{L4}` för Lasse och `{M0}`–`{M4}` för Majken i ordningen vänster, höger, hoppa, ner och attack, så att de stämmer med tangenterna man har valt. Han står vid det första. När den som går först har passerat honom travar han vidare till nästa. |
 | `ride` | punkt med typ `rock`, `branch`, `whirl`, `log` eller `bell` | Bara i en färdbana (`kind` = `ride`). `x` är avståndet nerför bäcken och `y / 40` filen: 0 vänster, 40 mitten, 80 höger. En sten (`rock`) hoppar man över, under en gren (`branch`) duckar man, och runt en virvel (`whirl`, 260 lång) styr man. En stock (`log`) ligger över hela bäcken. En klocka (`bell`) är ett stulet ljud. |
 
 En färdbana behöver inga `spawns`, och `length` är bäckens längd.

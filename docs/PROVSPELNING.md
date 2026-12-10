@@ -45,6 +45,27 @@ Testjobbet kör 200 frön per spelartyp och lägger rapporten på körningens sa
 
 Den giriga datorspelaren plockar nu alla sju blommor i varje körning. Innan kom ingen åt mer än fyra. Den skjuter först ner vittran från stocken med ett hopp och ett kast.
 
+**Läget i Trädgården 1-1 (200 frön per typ, 2026-12-10):**
+
+| | van | girig | nybörjare | barn | nybörjare + medspelare | barn + medspelare |
+| --- | --- | --- | --- | --- | --- | --- |
+| Klarad | 100 % | 100 % | 100 % | 60 % | 100 % | 100 % |
+| Tid till nära-fångsten | 31 s | 31 s | 35 s | 44 s | 36 s | 45 s |
+| Förlorade dalahästar | 0,1 | 0,4 | 0,8 | 8,4 | 0,1 | 5,7 |
+| Hel bukett | 0 % | 15 % | 0 % | 0 % | 0 % | 0 % |
+
+Första gången klarade barnet ensamt banan bara i 15 % av körningarna: det förlorade nästan alla sina hästar vid de två första vittrorna och vid tre vittror i rad längre fram. Som första bana i spelet ska den vara lätt, så fyra vittror är borttagna och väsendena kommer nu först ett i taget.
+
+**Läget i jakten över ängen 1-2 (200 frön per typ, 2026-12-10):**
+
+| | van | girig | nybörjare | barn | nybörjare + medspelare | barn + medspelare |
+| --- | --- | --- | --- | --- | --- | --- |
+| Klarad | 100 % | 100 % | 96 % | 76 % | 100 % | 100 % |
+| Tid till skogen | 24 s | 25 s | 25 s | 26 s | 27 s | 27 s |
+| Förlorade dalahästar | 5,2 | 5,6 | 4,4 | 6,7 | 3,9 | 5,1 |
+
+Mosstussarna kostar även de vana spelarna fem hästar. Datorspelaren väjer inte för tussarna, så en människa klarar sig troligen bättre, men det är värt att pröva om Mosslurven ska kasta glesare.
+
 **Läget i Tjärnen 3-1 (200 frön per typ), sedan den andra tjärnen kräver att Lasse bär Majken (2026-12-10):**
 
 | | van | girig | nybörjare | barn | nybörjare + medspelare | barn + medspelare |

@@ -4,24 +4,26 @@ Den här planen tar vid där [PLAN.md](PLAN.md) slutar. Den bygger på designdok
 
 ## 1. Var vi står
 
-Det som finns, och som fungerar på webben, i SDL och på Mac OS 7.5–9:
+Läget 2026-12-10. Det som finns, och som fungerar på webben, i SDL och på Mac OS 7.5–9:
 
-- **Spelkärnan:** en deterministisk C-kärna med fysik, de sex attackerna, vittror, grodor och kråkor, Mosslurvens gummibandsjakt, dalahästar, de sju blommorna, smultron, stulna ljud och fickuret.
-- **Banan:** Tjärnen 3-1, ritad i Tiled.
-- **Grafiken:** prototypens figurer, väsen, föremål, skyltar och månskensbakgrund. På Mac och i SDL är de kvantiserade till 256 färger.
-- **Korsspel:** webben, datorn och PowerPC räknar bit för bit lika, och det kontrolleras i CI.
-- **Ljud:** tillfälliga ljudeffekter. Det finns ingen musik.
+- **Spelkärnan:** en deterministisk C-kärna med fysik, de sex attackerna, vittror, grodor och kråkor, Mosslurvens gummibandsjakt, dalahästar, de sju blommorna, smultron, stulna ljud, fickuret, axlarna och Bäckahästen.
+- **Spelets ram:** titelmeny, sagoboksidor, banföljd, game over, gryningen och sparade framsteg (fas A).
+- **Fem banor:** Trädgården 1-1 med Tomten, jakten över ängen 1-2, Tjärnen 3-1, färdbanan Bäcken 3-2 och mötet med Näcken 3-3.
+- **Grafiken:** prototypens figurer, väsen, föremål och skyltar, och två regioners bakgrunder (skymningen och månskenet). På Mac och i SDL är de kvantiserade till 256 färger, med en palett per region.
+- **Ljud:** musiken med speldosans visa, där de stulna ljuden lägger till instrument, och syntade ljudeffekter.
+- **Nätspel:** två Macar över AppleTalk, och Mac och webb via ett relä på hemnätverket ([NATVERK.md](NATVERK.md)).
+- **Menyer:** spelarval (två, eller en med datorn), ljud, detaljnivå, helskärm och egna tangenter. Tomtens tips nämner de tangenter man har valt.
+- **Korsspel:** webben, datorn och PowerPC räknar bit för bit lika på alla banor, och det kontrolleras i CI.
 
 Det som saknas för att det ska bli ett helt spel:
 
-- spelets ram: titel, sagoboksidor, banföljd, slut på banan, game over och sparade framsteg;
-- 17 av 18 banor, 6 bonusbanor och Marans drömbana;
-- tre slags banor: färdbanor, möten med regionernas väsen och finalen;
-- musiken, där de stulna ljuden lägger till instrument;
-- Mosslurvens berättande animationer: fly, kika fram, försvinna, sorgsen, räcka fram speldosan och dansa;
-- samarbetsrörelserna krypa genom springor och lyfta stenar (axlarna, axelkastet och att bära över vatten finns sedan 2026-12-10);
-- nätverksspel mellan två Macar och mellan Mac och webb;
-- inställningsdialog för tangenter, engelsk text, manual och släpp.
+- 13 av 18 banor (regionerna Skogen, Myren, Berget och Kullen, och Trädgårdens färdbana), 6 bonusbanor och Marans drömbana;
+- finalen;
+- Mosslurvens sista animationer: sorgsen, räcka fram speldosan och dansa;
+- samarbetsrörelserna krypa genom springor och lyfta stenar;
+- målningarna på sagoboksidorna;
+- att bilderna laddas region för region på Mac, i stället för att allt ligger i programmet;
+- manual och släpp, och prov på riktiga Macar.
 
 ## 2. Beslut som behövs innan arbetet börjar
 
@@ -159,6 +161,8 @@ Varje region får en plattformsbana, ett möte och en sagoboksida, och några av
 - *1-1 Trädgården* (`core/tomte.c`) börjar vid midsommarstången. Tomten står med sin lykta vid nio ställen längs banan, ger ett tips i taget om tangenterna, och travar vidare när spelarna gått förbi honom. Väsendena kommer först ett i taget.
 - *1-2 Jakten över ängen* (`core/chase.c`) är regionens möte. Mosslurven springer mot skogen och kastar mosstussar bakåt, och den som träffas förlorar en dalahäst. Kottarna skjuter ner tussarna. Tre träffar på honom får honom att snubbla och tappa stulna ljud. När han når skogsbrynet är banan klarad.
 - Bakgrunden är `skymning`, med stugor, gärdesgårdar, björkar och hässjor i stället för stockar.
+- Tomtens tips nämner de tangenter man själv har valt i menyn. I texterna står platshållare som `{L0}` (Lasses tangent för vänster) och `{M4}` (Majkens attack), och skalen fyller i namnen (`menu_expand_keys`, och samma sak på webben).
+- Väsendena kommer först ett i taget, så att den som spelar för första gången hinner lära sig. Se [PROVSPELNING.md](PROVSPELNING.md).
 - Mac och SDL har nu bilder per bana och en palett per region (beslut 3): 96 färger är gemensamma för figurer, föremål och skyltar, och resten tas från regionens egna bilder. Paletten byts när en bana i en annan region kommer, bakom sagoboksidan. Figurerna fångas nu utan regionens färgton, så på Mac ser de likadana ut i alla regioner; i Tjärnen saknar de alltså månskenstonen de hade förut.
 - Bilddatan är 2,5 MB (förut 0,7 MB), så Mac-programmet får 6 MB minne. Med fler regioner måste bilderna laddas per region i stället för att alla ligger i programmet.
 - Målningarna nedan är ännu inte med på sagoboksidorna, eftersom de måste laddas ner först.
@@ -266,7 +270,7 @@ Alla är public domain. Göteborgs konstmuseums skarpare foto av Josephsons *Nä
 | Nätverk | ny `platform/net/` och `tools/relay/` | Låst takt. Kärnan behöver bara en logg över knapptryckningar |
 | Tangentval | `platform/common/menu.c`, skalen | Byggt 2026-12-10 som en sida i menyn, inte som en Mac-dialog |
 
-**Minne på Mac:** en region i taget laddas från resursfilen, i stället för att all grafik byggs in i programmet som nu. Bilddatan för Tjärnen är cirka 0,7 MB. Med sex regioner blir det för mycket att ha allt inne samtidigt i en partition på 8 MB.
+**Minne på Mac:** en region i taget laddas från resursfilen, i stället för att all grafik byggs in i programmet som nu. Bilddatan för Trädgården och Tjärnen är 2,5 MB, varav 0,7 MB är figurerna som alla regioner delar, och programmet får 6 MB minne. Med sex regioner blir det för mycket att ha allt inne samtidigt i en partition på 8 MB.
 
 ## 5. Ungefärlig storlek
 
