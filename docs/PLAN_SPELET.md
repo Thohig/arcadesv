@@ -135,6 +135,23 @@ Varje region får en plattformsbana, ett möte och en sagoboksida, och några av
 | 5. Berget | Bauers dimskog | Vittrornas grottor där gångarna rasar om man stör, och stenar som Lasse lyfter | Ring kyrkklockan så att bergtrollet flyr | Gruvvagn där spelare 2 lägger om växlarna |
 | 6. Mosslurvens kulle | Gryning vid kullen | Kullen full av stulna saker. Banan förändras när ljuden återförs | Jakt mot soluppgången | Jakt i gryningsljuset |
 
+**Målningar som förlagor (beslutat 2026-12-10).** Fria målningar från tiden runt 1900 (public domain, på Wikimedia Commons) används på två sätt. I banorna är de förlagor till form och färg i de fem bakgrundslagren, som ritas i prototypens stil. På regionens sagoboksida visas en av dem som den är. Tjärnen har redan sin bakgrund.
+
+| Region | Bana | Målning | Används till |
+| --- | --- | --- | --- |
+| 1. Trädgården och ängen | 1-1 | Prins Eugen, *Sommarnatt på Tyresö* (1895) | Himmel och bortre lager |
+| | 1-1, 1-3 | Anders Zorn, *Midsommardans* (1897) | Stången och gårdarna i mitten och nära lagret. Sagoboksidan |
+| 2. Skogen | 2-1, 2-3 | John Bauer, *Humpe in the woods* (1913) | Stammar i mitten, nära lagret och förgrunden. Sagoboksidan |
+| | | Foto, *Granskog vid Holma* (CC0) | Detaljer i de nära lagren |
+| 4. Myren | 4-1 | John Bauer, *Skogsrået* (1916) | Bortre lagren och dimman. Sagoboksidan |
+| | 4-1, 4-3 | John Bauer, *I villande skogen* (1906) | Mittlagret i den mörka delen. Irrblossen ritas fritt |
+| 5. Berget | 5-1 | John Bauer, *Stugan vid bergets fot* (1914) | Bergväggen, stugan och träden utanför |
+| | 5-2 och grottorna | John Bauer, *Bergaporten* (1918) | Porten in i berget, där gruvvagnen börjar. Sagoboksidan |
+| 6. Mosslurvens kulle | 6-1, 6-2 | Theodor Kittelsen, *Soria Moria* (1900) | Himmel och bortre lager i gryningen. Sagoboksidan |
+| | 6-3 och slutsidan | Karl XV, *Norskt landskap i morgonbelysning* | Morgonljuset när natten tar slut |
+
+De flesta Bauer-bilderna är ungefär kvadratiska och måste komponeras om till de breda lagren. Konstnärerna krediteras i spelets eftertexter.
+
 - **Mörkret i Myren** ritas med en fast mask runt lyktan, inte med ljus som räknas fram, så att det går i 25 bildrutor per sekund på en 601.
 - **Nya väsen** ritas i prototypens stil (beslut 1) och går genom samma bildflöde: skogsrået, irrbloss, bergtrollet, tomten, Näcken och bäckahästen.
 
