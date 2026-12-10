@@ -880,10 +880,14 @@ static void draw_plaques(scene_t *sc, const game_state *s, surface8 *d)
 }
 
 /* how close Mosslurven is */
-static void draw_hud_message(const game_state *s, surface8 *d)
+static void draw_hud_message(const scene_t *sc, const game_state *s, surface8 *d)
 {
     string_id m = game_hud_message(s);
-    if (m != STR_NONE) s8_text_centered(d, &FONT_MAIN, SCREEN_W / 2, 50, str_get(m), C_CREAM, C_INK);
+    char text[256];
+    if (m == STR_NONE) return;
+    if (sc->menu) menu_expand_keys(sc->menu, str_get(m), text, (int)sizeof text);
+    else snprintf(text, sizeof text, "%s", str_get(m));
+    s8_text_centered(d, &FONT_MAIN, SCREEN_W / 2, 50, text, C_CREAM, C_INK);
 }
 
 /* "Bana 3-2", small under Lasse's plaque */
@@ -1106,7 +1110,7 @@ void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay ove
         draw_plaques(sc, s, d);
         d->touched = sc->touched;
     }
-    draw_hud_message(s, d);
+    draw_hud_message(sc, s, d);
     draw_level_name(sc, d);
     if (sc->debug) draw_debug(sc, s, d);
     draw_overlay(sc, d, overlay);

@@ -152,7 +152,38 @@ static void test_menu_keys(void)
     CHECK(menu_key(&m, MK_BACK) == MI_NONE && m.screen == MENU_TITLE && m.items[m.sel] == MI_KEYS);
 }
 
+static const char *test_key_name(int code)
+{
+    static const char *const N[] = { "?", "A", "D", "W", "S", "E", "←", "→", "↑", "↓", "Enter", "J" };
+    return code >= 0 && code < 12 ? N[code] : "?";
+}
+
+/* Tomten's tips name the keys as they are now; every {..} in a text is one that can be filled. */
+static void test_menu_expand_keys(void)
+{
+    static const int keys[2][KA_COUNT] = { { 1, 2, 3, 4, 5 }, { 6, 7, 8, 9, 10 } };
+    menu_t m;
+    char out[256];
+    int id;
+    memset(&m, 0, sizeof m);
+    m.key_name = test_key_name;
+    menu_set_default_keys(&m, keys);
+    menu_expand_keys(&m, "Pappa går med {L0} {L1} och Majken med {M0} {M1}, {M4}.", out, (int)sizeof out);
+    CHECK(strcmp(out, "Pappa går med A D och Majken med ← →, Enter.") == 0);
+    m.binding = MI_BIND + KA_COUNT + KA_ATTACK; /* Majken shoots with J now */
+    menu_bind(&m, 11);
+    menu_expand_keys(&m, "{M4}{L9}{X0}{L", out, (int)sizeof out);
+    CHECK(strcmp(out, "J{L9}{X0}{L") == 0);
+    menu_expand_keys(&m, "{L0}{L0}{L0}", out, 3);
+    CHECK(strlen(out) == 2);
+    for (id = 1; id < STR_COUNT; id++) {
+        menu_expand_keys(&m, str_get((string_id)id), out, (int)sizeof out);
+        CHECK(strchr(out, '{') == NULL);
+    }
+}
+
 const test_case MENU_TESTS[] = {
+    { "Tomten's tips name the keys chosen", test_menu_expand_keys },
     { "the keys screen: choose, swap, refuse, reset, keep", test_menu_keys },
     { "the net screen: Macs found, the relay typed in", test_menu_net },
     { "the menu's settings are kept between runs", test_menu_settings },

@@ -1931,7 +1931,8 @@ function updateGui(s) {
   for (let i = 0; i < SNAP.MAX_PROJ; i++) { const o = SNAP.OFF_PROJ + i * SNAP.PROJ; if (s[o] && s[o + 1] === PROJ.KEY) keyOut = true; }
   dim($('gKey'), keyOut);
   dim($('gSling'), (majken.cool || 0) > 0.3);
-  $('hudM').textContent = str(s[SNAP.H.HUD_MESSAGE]);
+  $('hudM').textContent = str(s[SNAP.H.HUD_MESSAGE]) // Tomten names the keys as they are now
+    .replace(/\{([LM])([0-4])\}/g, (_, p, a) => keyName(playerKeys[p === 'M' ? 1 : 0][KEY_ACTIONS[a]]));
   $('dbg').textContent = `steg ${s[SNAP.H.TICK]}  frö ${seed}  hash ${(s[SNAP.H.HASH] >>> 0).toString(16).padStart(8, '0')}`;
 }
 

@@ -185,6 +185,21 @@ static const char *key_name(const menu_t *m, int code)
     return buf;
 }
 
+void menu_expand_keys(const menu_t *m, const char *src, char *out, int n)
+{
+    int k = 0;
+    while (*src && k < n - 1) {
+        if (src[0] == '{' && (src[1] == 'L' || src[1] == 'M') && src[2] >= '0' && src[2] < '0' + KA_COUNT && src[3] == '}') {
+            const char *name = key_name(m, m->keys[src[1] == 'M'][src[2] - '0']);
+            while (*name && k < n - 1) out[k++] = *name++;
+            src += 4;
+        } else {
+            out[k++] = *src++;
+        }
+    }
+    out[k] = 0;
+}
+
 int menu_bind(menu_t *m, int code)
 {
     int i, p, a, old;

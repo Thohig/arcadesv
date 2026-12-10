@@ -107,6 +107,9 @@ uint32_t menu_sig(const menu_t *m); /* changes whenever the menu looks different
 /* The key pressed while a key is chosen on the keys screen (m->binding), or -1 for a key that
    may not be a game key. Returns MI_BIND if the key was taken (the shell saves the settings). */
 int menu_bind(menu_t *m, int code);
+/* `src` with {L0}..{L4} and {M0}..{M4} replaced by the names of Lasse's and Majken's keys for
+   that key_action (Tomten's tips name the keys as they are now). */
+void menu_expand_keys(const menu_t *m, const char *src, char *out, int n);
 /* The shell's default keys, as keys and as key_defaults. */
 void menu_set_default_keys(menu_t *m, const int keys[2][KA_COUNT]);
 

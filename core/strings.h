@@ -120,7 +120,9 @@ typedef enum {
     STR_SHOULDER_THROW,  /* Lasse throws Majken from his shoulders */
     STR_PIP,             /* the great tit on Mosslurven's head */
     STR_HORSE,           /* up on Bäckahästen */
-    STR_TOMTE_0,         /* Tomten's tips in Trädgården, by the stop's `tip` (docs/LEVEL_FORMAT.md) */
+    STR_TOMTE_0,         /* Tomten's tips in Trädgården, by the stop's `tip` (docs/LEVEL_FORMAT.md).
+                            {L0}..{L4} and {M0}..{M4}: Lasse's and Majken's key for that
+                            key_action, put in by the shell (menu_expand_keys, the web page) */
     STR_TOMTE_1,
     STR_TOMTE_2,
     STR_TOMTE_3,
