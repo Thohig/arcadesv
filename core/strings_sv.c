@@ -69,6 +69,17 @@ const char *const STRINGS_SV[STR_COUNT] = {
     [STR_RIDE_WHIRL] = "Runt, runt, runt …",
     [STR_RIDE_LOG] = "Bom! Över stocken – fast baklänges",
     [STR_RIDE_END] = "Han klev i land! Efter honom!",
+    [STR_NACK_SILENT] = "Fiolen tystnar … nu!",
+    [STR_NACK_HIT] = "Plask! Stålet binder Näcken",
+    [STR_NACK_LAUGH] = "Näcken skrattar och spelar vidare",
+    [STR_NACK_GIVES] = "Näcken släpper en stulen klocka!",
+    [STR_STORY_NACKEN_TITLE] = "Näcken",
+    [STR_STORY_NACKEN] =
+        "Bäcken rann ut i en tjärn till, och där satt Näcken på en sten och spelade. "
+        "Mosslurven smög förbi bakom honom – men en av de stulna klockorna hade fastnat "
+        "i Näckens hår.\n\n"
+        "Farfar brukade säga att stål i vattnet binder Näcken, men bara när fiolen tystnar. "
+        "Majken lovade att hålla tonerna borta.",
     [STR_STORY_BACKEN_TITLE] = "Bäcken",
     [STR_STORY_BACKEN] =
         "Där tjärnen tog slut rann en bäck ut i skogen, och Mosslurven satte sig på ett stort "

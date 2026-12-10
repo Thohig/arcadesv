@@ -61,6 +61,16 @@ typedef struct {
     int32_t crashes, bells;
 } raft_t;
 
+/* Näcken in the meeting (encounter.c). */
+typedef enum { NACK_PLAY = 0, NACK_SILENT, NACK_HURT, NACK_GIVEN } nack_phase;
+typedef struct {
+    int32_t phase;
+    int32_t t; /* steps in this phase */
+    int32_t hits;
+    int32_t note_t; /* steps until the next note */
+    int32_t laugh_cool; /* steps until he laughs at a key again */
+} nack_t;
+
 /* Shared by players and Mosslurven: position is the feet, y grows downward. */
 typedef struct {
     fx x, y, vx, vy;
@@ -117,7 +127,7 @@ typedef struct {
     int32_t gone; /* scared away, falling off screen */
 } creature_t;
 
-typedef enum { PROJ_KEY = 0, PROJ_CONE = 1, PROJ_SEED = 2 } proj_type;
+typedef enum { PROJ_KEY = 0, PROJ_CONE = 1, PROJ_SEED = 2, PROJ_NOTE = 3 } proj_type;
 
 typedef struct {
     int32_t active;
@@ -193,6 +203,10 @@ typedef struct {
     int32_t ride_moss_lane;
     int32_t obstacle_count;
     obstacle_t obstacles[MAX_OBSTACLES];
+
+    /* a meeting (LEVEL_ENCOUNTER): Näcken */
+    int32_t encounter;
+    nack_t nack;
 
     int32_t tick;
     rng_t rng;
@@ -291,6 +305,11 @@ void ride_init(game_state *s, const level_t *lv);
 void ride_step(game_state *s, const input_t in[NUM_PLAYERS]);
 fx ride_lane_x(int32_t lane); /* the middle of a lane, sideways */
 
+/* encounter.c: the meeting with Näcken */
+void encounter_init(game_state *s);
+void encounter_step(game_state *s);
+int nack_playing(const game_state *s); /* the fiddle is heard */
+
 /* actors.c */
 void players_step(game_state *s, const input_t in[NUM_PLAYERS]);
 void moss_step(game_state *s);
@@ -305,5 +324,6 @@ void player_hurt(game_state *s, int idx, fx from_x);
 void player_landed(game_state *s, player_t *p);
 int count_projectiles(const game_state *s, int type);
 void drop_sound_item(game_state *s, fx x, fx y);
+projectile_t *new_projectile(game_state *s, int type, int owner, fx x, fx y, fx vx, fx vy); /* or 0 */
 
 #endif

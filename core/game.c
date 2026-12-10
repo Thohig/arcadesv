@@ -61,6 +61,7 @@ void game_init_carry(game_state *s, const level_t *lv, uint32_t seed, const carr
         e->t = rng_range(&s->rng, 0, 6 * STEPS_PER_SECOND);
     }
 
+    if (lv->kind == LEVEL_ENCOUNTER) encounter_init(s);
     if (lv->kind == LEVEL_RIDE) {
         ride_init(s, lv);
         return; /* no creatures or pickups on the stream */
@@ -105,7 +106,9 @@ void game_step(game_state *s, const input_t in[NUM_PLAYERS])
     } else {
         lilies_step(s);
         players_step(s, in);
-        if (s->freeze <= 0) {
+        if (s->encounter) {
+            encounter_step(s);
+        } else if (s->freeze <= 0) {
             moss_step(s);
         } else {
             s->freeze--;
@@ -129,7 +132,7 @@ void game_step(game_state *s, const input_t in[NUM_PLAYERS])
     projectiles_step(s);
     pickups_step(s);
     sound_items_step(s);
-    camera_step(s);
+    if (!s->encounter) camera_step(s); /* the meeting is one picture */
 }
 
 uint32_t game_hash(const game_state *s)
@@ -192,7 +195,7 @@ string_id game_hud_message(const game_state *s)
 {
     fx lead = fx_max(s->players[0].b.x, s->players[1].b.x);
     fx near;
-    if (s->ride) return STR_NONE;
+    if (s->ride || s->encounter) return STR_NONE;
     near = FX_ONE - fx_div(s->moss.b.x - lead, FX(MOSS_FAR));
     if (near > FX_FRAC(6, 10)) return STR_HUD_VERY_NEAR;
     if (near > FX_FRAC(2, 10)) return STR_HUD_BELLS;

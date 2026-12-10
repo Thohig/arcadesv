@@ -177,6 +177,50 @@ static int cross_water(bot_t *b, const game_state *s, const player_t *p, int mov
     return 1;
 }
 
+/* ---- the meeting with Näcken: out to the islet, then the key in the silence ---- */
+
+static input_t encounter_decide(bot_t *b, const game_state *s, const player_t *p)
+{
+    const body_t *me = &p->b;
+    input_t in = 0;
+    int i, can_attack = p->cool == 0 && !p->attack;
+    fx islet0 = FX(s->waters[0].x1), islet1 = FX(s->waters[1].x0);
+    fx spot = b->idx == PLAYER_LASSE ? islet1 - FX(28) : islet1 - FX(90), close = FX(30000);
+    if (me->x < islet0 - FX(6)) {
+        /* over the pads as in a level */
+        if (cross_water(b, s, p, 1, &in)) {
+            if (b->jump_hold > 0 && --b->jump_hold > 0) in |= IN_JUMP;
+            return in;
+        }
+        return IN_RIGHT;
+    }
+    if (!me->ground) return 0;
+    if (me->x < spot - FX(8)) in |= IN_RIGHT;
+    else if (me->x > spot + FX(8)) in |= IN_LEFT;
+    else if (me->dir < 0) in |= IN_RIGHT; /* turn to face him */
+    /* the nearest note coming at it */
+    for (i = 0; i < MAX_PROJECTILES; i++) {
+        const projectile_t *n = &s->projectiles[i];
+        fx dx = n->x - me->x;
+        if (n->active && n->type == PROJ_NOTE && dx > FX(-10) && dx < close) close = dx;
+    }
+    if (b->idx == PLAYER_LASSE) {
+        /* the key, when the fiddle is silent; a beginner is sometimes slow to notice */
+        if (s->nack.phase == NACK_SILENT && s->nack.t == 1)
+            b->dawdle = rng_chance(&b->rng, (uint32_t)b->persona->miss_pct, 100) ? STEPS_PER_SECOND : 0;
+        if (b->dawdle > 0) b->dawdle--;
+        else if (s->nack.phase == NACK_SILENT && can_attack && me->dir > 0 && cones_out(s, b->idx) == 0)
+            in |= IN_ATTACK;
+        /* hop over a note that gets close, unless Majken is there to shoot it */
+        if (close < FX(60) && (s->players[1].resting || !b->persona->attack)) in |= IN_JUMP;
+    } else if (b->persona->attack && close < FX(300) && can_attack && me->dir > 0 && cones_out(s, b->idx) < CONE_MAX) {
+        in |= IN_ATTACK; /* Majken shoots the notes down */
+    } else if (close < FX(50)) {
+        in |= IN_JUMP;
+    }
+    return in;
+}
+
 static input_t decide(bot_t *b, const game_state *s)
 {
     const bot_persona *ps = b->persona;
@@ -188,6 +232,7 @@ static input_t decide(bot_t *b, const game_state *s)
     fx near = FX(30000);
 
     if (p->resting || p->bubble || s->cleared) return 0;
+    if (s->encounter && s->water_count >= 2) return encounter_decide(b, s, p);
 
     /* stay with the other player, and stop now and then if the persona dawdles */
     if (ps->lead < 0) {

@@ -22,12 +22,12 @@
 #endif
 
 enum {
-    SNAP_VERSION = 4,
+    SNAP_VERSION = 5,
     /* header */
     SNAP_H_TICK = 0, SNAP_H_CAMERA, SNAP_H_NIGHT, SNAP_H_FREEZE, SNAP_H_FLOWERS, SNAP_H_SOUNDS, SNAP_H_DAWN,
     SNAP_H_EVENTS, SNAP_H_LENGTH, SNAP_H_GROUND, SNAP_H_PLATFORMS, SNAP_H_NIGHT_LABEL, SNAP_H_HUD_MESSAGE,
     SNAP_H_NIGHT_PERCENT, SNAP_H_HASH, SNAP_H_WATERS, SNAP_H_LILIES, SNAP_H_RIDE, SNAP_H_RIDE_Z, SNAP_H_RIDE_END, SNAP_H_MOSS_LX,
-    SNAP_H_OBSTACLES, SNAP_HEADER = 24,
+    SNAP_H_OBSTACLES, SNAP_H_NACK, SNAP_H_NACK_T, SNAP_HEADER = 24,
     /* players: x y vx vy dir ground horses hurt cool attack blow slide pound landed hold bubble resting */
     SNAP_PLAYER = 18,
     /* moss: x y vx vy dir ground slip scare escaped landed wait ending */
@@ -204,6 +204,9 @@ API const int32_t *msnt_snapshot(void)
     snap[SNAP_H_RIDE_END] = s->ride_end;
     snap[SNAP_H_MOSS_LX] = s->ride_moss_lx;
     snap[SNAP_H_OBSTACLES] = s->obstacle_count;
+    /* Näcken: -1 outside a meeting */
+    snap[SNAP_H_NACK] = s->encounter ? s->nack.phase : -1;
+    snap[SNAP_H_NACK_T] = s->nack.t;
     for (i = 0; i < NUM_PLAYERS; i++) {
         const raft_t *r = &s->rafts[i];
         o = snap + OFF_RAFTS + i * SNAP_RAFT;

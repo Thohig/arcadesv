@@ -16,7 +16,7 @@ int count_projectiles(const game_state *s, int type)
     return n;
 }
 
-static projectile_t *new_projectile(game_state *s, int type, int owner, fx x, fx y, fx vx, fx vy)
+projectile_t *new_projectile(game_state *s, int type, int owner, fx x, fx y, fx vx, fx vy)
 {
     int i;
     for (i = 0; i < MAX_PROJECTILES; i++) {
@@ -627,7 +627,30 @@ void projectiles_step(game_state *s)
                 moss_scare(s);
                 done = 1;
             }
+            for (j = 0; j < MAX_PROJECTILES && !done; j++) {
+                projectile_t *n = &s->projectiles[j];
+                if (n->active && n->type == PROJ_NOTE && fx_within(n->x - p->x, n->y - p->y, FX(NOTE_CONE_RADIUS))) {
+                    /* Majken shoots a note of Näcken's down */
+                    n->active = 0;
+                    done = 1;
+                    game_emit(s, EV_SOUND, SFX_STUN, p->owner, p->x, p->y);
+                }
+            }
             if (p->y > FX(s->ground_y + 4) || p->t > CONE_MAX_TICKS) done = 1;
+        } else if (p->type == PROJ_NOTE) {
+            /* it floats at the player it was sent at, wavering */
+            p->x += p->vx;
+            p->y += p->vy + (((p->t >> 3) & 1) ? FX_ONE / 2 : -FX_ONE / 2);
+            for (j = 0; j < NUM_PLAYERS && !done; j++) {
+                player_t *q = &s->players[j];
+                if (q->resting || q->bubble) continue;
+                if (fx_abs(q->b.x - p->x) < FX(NOTE_HIT_DX) && fx_abs(q->b.y - FX(40) - p->y) < FX(NOTE_HIT_DY)) {
+                    player_hurt(s, j, p->x);
+                    q->b.vx = 0; /* a note stings, it does not push anyone into the tarn */
+                    done = 1;
+                }
+            }
+            if (p->t > NOTE_LIFE || p->x < FX(-40)) done = 1;
         } else {
             p->vy += SEED_GRAVITY;
             p->vx = fx_mul(p->vx, SEED_DRAG);

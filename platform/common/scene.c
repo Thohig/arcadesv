@@ -374,9 +374,37 @@ static void draw_items(surface8 *d, const game_state *s)
         /* the key spins 900 degrees a second and cones 720: eight captured angles */
         if (p->type == PROJ_KEY) id = ART_KEY0 + (p->t * 2 / 5) % 8;
         else if (p->type == PROJ_CONE) id = ART_CONE0 + (p->t * 8 / 25) % 8;
+        else if (p->type == PROJ_NOTE) id = ART_NOTE;
         else id = ART_SEED;
         sprite(d, id, sx(p->x), sy(p->y), 0);
     }
+}
+
+/* Näcken on his stone in the meeting (Tjärnen 3-3): the bow sways while he plays, he lowers
+   it in the silence, and after a hit he is under the water for a moment. */
+static void draw_nack(surface8 *d, const game_state *s)
+{
+    int x = sx(FX(NACK_X)), y = sy(FX(NACK_Y)), id;
+    if (!s->encounter) return;
+    sprite(d, ART_NACK_STONE, x, y, 0);
+    switch (s->nack.phase) {
+    case NACK_PLAY: {
+        int w = (int)(((int64_t)(fx_sin(FX((s->tick * 570 / 100) & 255)) + FX_ONE) * 4) >> (FX_SHIFT + 1));
+        id = ART_NACK_PLAY0 + (w > 3 ? 3 : w);
+        break;
+    }
+    case NACK_HURT:
+        if (s->nack.t < NACK_HURT_TICKS * 3 / 4) return; /* under the water */
+        id = ART_NACK_STILL;
+        break;
+    case NACK_GIVEN:
+        id = ART_NACK_GIVEN;
+        break;
+    default:
+        id = ART_NACK_STILL;
+        break;
+    }
+    sprite(d, id, x, y, 0);
 }
 
 static void draw_effects(scene_t *sc, surface8 *d)
@@ -818,6 +846,7 @@ void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay ove
     draw_level(d, s);
     draw_lilies(d, s);
     S8_STAT_KIND(3);
+    draw_nack(d, s);
     draw_items(d, s);
     for (i = 0; i < MAX_CREATURES; i++)
         if (s->creatures[i].active) draw_creature(d, &s->creatures[i], frozen);

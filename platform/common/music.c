@@ -509,7 +509,8 @@ void music_track(music_t *m, const campaign_t *c, int running, int32_t ahead)
     int level = c->mode == CAMP_PLAY || c->mode == CAMP_DAWN || c->mode == CAMP_LOST;
     music_set_found(m, level ? c->game.sounds_found : c->progress.sounds, 0);
     /* Näcken plays along by the water: in the tarn's levels */
-    music_set_fiddle(m, level && c->level_loaded >= 0 && LEVELS[c->level_loaded].region == 3, 0);
+    music_set_fiddle(m, level && c->level_loaded >= 0 && LEVELS[c->level_loaded].region == 3 &&
+                            (!c->game.encounter || nack_playing(&c->game)), 0);
     if (running && level) music_follow(m, c->game.tick, ahead);
     else m->nudge = 0;
 }

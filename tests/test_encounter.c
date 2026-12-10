@@ -1,0 +1,159 @@
+/* The meeting with Näcken (core/encounter.c): the silence, the key, the notes and the bell. */
+#include <string.h>
+#include "test.h"
+#include "bot.h"
+#include "campaign.h"
+
+static level_t L;
+static game_state S;
+
+static void meeting(uint32_t seed)
+{
+    level_load(&L, LEVELS[2].data, *LEVELS[2].size);
+    game_init(&S, &L, seed);
+}
+
+/* steps until Näcken is in phase `ph` (at most n steps); returns the steps taken */
+static int until_phase(int ph, int n)
+{
+    int i;
+    for (i = 0; i < n && S.nack.phase != ph; i++) step_n(&S, 0, 0, 1);
+    return i;
+}
+
+/* Lasse on the islet, facing Näcken, out of reach of the notes for the test */
+static void lasse_on_islet(void)
+{
+    S.players[PLAYER_LASSE].b.x = FX(400);
+    S.players[PLAYER_LASSE].b.dir = 1;
+}
+
+static void clear_notes(void)
+{
+    int i;
+    for (i = 0; i < MAX_PROJECTILES; i++)
+        if (S.projectiles[i].type == PROJ_NOTE) S.projectiles[i].active = 0;
+}
+
+static void test_meeting_level(void)
+{
+    meeting(1);
+    CHECK(L.kind == LEVEL_ENCOUNTER && L.region == 3 && LEVELS[2].page == PAGE_NACKEN);
+    CHECK(S.encounter && S.moss.escaped && S.nack.phase == NACK_PLAY && nack_playing(&S));
+    CHECK(L.water_count == 2 && L.lily_count == 2);
+    CHECK(L.waters[0].x1 < NACK_X - NACK_HIT_DX - 150 && L.length <= 613); /* all of it in the picture the Mac shows */ /* the key can not reach him from the bank side */
+}
+
+/* He plays, then falls silent at the start of a bar; the pads come up and stay up */
+static void test_meeting_silence(void)
+{
+    int n, i, deepest = 0;
+    meeting(2);
+    n = until_phase(NACK_SILENT, 20 * STEPS_PER_SECOND);
+    CHECK(S.nack.phase == NACK_SILENT && n >= TICKS(8000) - 1 && S.tick % (MUSIC_STEPS_PER_ROW * MUSIC_ROWS_PER_BAR) == 0);
+    CHECK(!nack_playing(&S));
+    step_n(&S, 0, 0, 10);
+    for (i = 0; i < 2 * STEPS_PER_SECOND; i++) {
+        int k;
+        step_n(&S, 0, 0, 1);
+        for (k = 0; k < S.lily_count; k++)
+            if (S.lilies[k].depth > deepest) deepest = S.lilies[k].depth;
+    }
+    CHECK(deepest == 0);
+    /* nobody throws: he plays again */
+    until_phase(NACK_PLAY, 5 * STEPS_PER_SECOND);
+    CHECK(S.nack.phase == NACK_PLAY && S.nack.hits == 0);
+}
+
+/* the key while he plays makes him laugh; in the silence it binds him */
+static void test_meeting_key(void)
+{
+    int i;
+    meeting(3);
+    lasse_on_islet();
+    step_n(&S, 0, 0, STEPS_PER_SECOND);
+    clear_notes();
+    lasse_on_islet();
+    step_n(&S, IN_ATTACK, 0, 1);
+    for (i = 0; i < STEPS_PER_SECOND; i++) { step_n(&S, 0, 0, 1); clear_notes(); }
+    CHECK(S.nack.hits == 0 && S.nack.phase == NACK_PLAY && S.nack.laugh_cool > 0);
+
+    until_phase(NACK_SILENT, 20 * STEPS_PER_SECOND);
+    clear_notes();
+    lasse_on_islet();
+    step_n(&S, 0, 0, 20); /* the key is back */
+    lasse_on_islet();
+    step_n(&S, IN_ATTACK, 0, 1);
+    for (i = 0; i < STEPS_PER_SECOND && S.nack.hits == 0; i++) step_n(&S, 0, 0, 1);
+    CHECK(S.nack.hits == 1 && S.nack.phase == NACK_HURT);
+}
+
+/* a note costs a dalahäst; a cone shoots it down */
+static void test_meeting_notes(void)
+{
+    int i, horses;
+    meeting(4);
+    horses = S.players[PLAYER_MAJKEN].horses;
+    new_projectile(&S, PROJ_NOTE, NUM_PLAYERS, S.players[PLAYER_MAJKEN].b.x - FX(30), S.players[PLAYER_MAJKEN].b.y - FX(40),
+                   VEL(120), 0);
+    step_n(&S, 0, 0, 20);
+    CHECK(S.players[PLAYER_MAJKEN].horses == horses - 1);
+
+    meeting(4);
+    S.players[PLAYER_MAJKEN].b.dir = 1;
+    new_projectile(&S, PROJ_NOTE, NUM_PLAYERS, S.players[PLAYER_MAJKEN].b.x + FX(200), S.players[PLAYER_MAJKEN].b.y - FX(30),
+                   VEL(-100), 0);
+    step_n(&S, 0, IN_ATTACK, 1);
+    for (i = 0; i < STEPS_PER_SECOND; i++) step_n(&S, 0, 0, 1);
+    CHECK(S.players[PLAYER_MAJKEN].horses == horses);
+}
+
+/* three hits: the bell, and the meeting is done a moment later */
+static void test_meeting_bell(void)
+{
+    int sounds;
+    meeting(5);
+    sounds = S.sounds_found;
+    S.nack.hits = NACK_HITS - 1;
+    until_phase(NACK_SILENT, 20 * STEPS_PER_SECOND);
+    clear_notes();
+    lasse_on_islet();
+    step_n(&S, IN_ATTACK, 0, 1);
+    until_phase(NACK_GIVEN, STEPS_PER_SECOND);
+    CHECK(S.nack.phase == NACK_GIVEN);
+    step_n(&S, 0, 0, NACK_GIVE_TICKS + 1);
+    CHECK(S.cleared && S.sounds_found == sounds + 1);
+}
+
+/* the computer players win the meeting */
+static void test_meeting_bot(void)
+{
+    static const bot_persona *const P[][2] = { { &BOT_EXPERIENCED, &BOT_EXPERIENCED }, { &BOT_BEGINNER, &BOT_COMPANION },
+                                              { &BOT_CHILD, &BOT_COMPANION } };
+    int p;
+    for (p = 0; p < 3; p++) {
+        bot_t b[2];
+        int k, n = 0;
+        meeting(9);
+        for (k = 0; k < 2; k++) bot_init(&b[k], P[p][k], k, 9);
+        while (!S.cleared && !S.lost && n++ < 3 * 60 * STEPS_PER_SECOND) {
+            input_t in[2];
+            for (k = 0; k < 2; k++) in[k] = bot_input(&b[k], &S);
+            game_step(&S, in);
+        }
+        printf("    %s + %s: %s after %d s, %d + %d horses left\n", P[p][0]->name, P[p][1]->name,
+               S.cleared ? "won" : S.lost ? "lost" : "not done", n / STEPS_PER_SECOND, (int)S.players[0].horses,
+               (int)S.players[1].horses);
+        if (p == 0) CHECK(S.cleared);
+    }
+}
+
+const test_case ENCOUNTER_TESTS[] = {
+    { "the meeting level loads", test_meeting_level },
+    { "Näcken falls silent and the pads stay up", test_meeting_silence },
+    { "the key binds him only in the silence", test_meeting_key },
+    { "notes hurt, cones shoot them down", test_meeting_notes },
+    { "three hits give back a bell", test_meeting_bell },
+    { "the computer wins the meeting", test_meeting_bot },
+    { 0, 0 }
+};

@@ -114,7 +114,7 @@ static void run(const level_t *lv, const bot_persona *ps, const bot_persona *par
             if (lead > best + FX(20)) {
                 best = lead;
                 since_progress = 0;
-            } else if (++since_progress > STUCK_STEPS && !S.moss.ending && !stuck_counted) {
+            } else if (++since_progress > STUCK_STEPS && !S.moss.ending && !S.encounter && !stuck_counted) {
                 st->stuck++;
                 stuck_counted = 1;
             }

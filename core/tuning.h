@@ -212,6 +212,29 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define RIDE_MOSS_AHEAD 650 /* Mosslurven on his own leaf, this far ahead */
 #define RIDE_END_TICKS TICKS(2500) /* the level is done this long after the end of the stream */
 
+/* ---- the meeting with Näcken (Tjärnen 3-3) ----
+   He sits on his stone in the tarn and plays. While he plays the pads sink on the beat and his
+   notes fly at the players; then the fiddle falls silent for a moment, and steel thrown into
+   the water by him (Lasse's key) binds him. Three times, and he gives back a stolen bell.
+   Each step of the tables is for 0, 1 and 2 hits so far: he plays longer, then less. */
+#define NACK_X 535 /* where he sits, and where the key must come down */
+#define NACK_Y 330 /* the top of his stone */
+#define NACK_HIT_DX 70
+#define NACK_HITS 3
+#define NACK_PLAY_TICKS { TICKS(8000), TICKS(6500), TICKS(5000) }
+#define NACK_SILENT_TICKS { TICKS(3200), TICKS(2600), TICKS(2000) }
+#define NACK_NOTE_TICKS { TICKS(1500), TICKS(1100), TICKS(800) }
+#define NACK_NOTE_SPEED { VEL(110), VEL(140), VEL(170) }
+#define NACK_FIRST_NOTE TICKS(4000) /* time to get out to the islet first */
+#define NACK_BOW_TICKS TICKS(1000) /* he lowers the bow this long before the silence */
+#define NACK_HURT_TICKS TICKS(2000) /* after a hit he dives and comes up again */
+#define NACK_GIVE_TICKS TICKS(5000) /* the level is done this long after the third hit */
+#define NOTE_HIT_DX 18
+#define NOTE_HIT_DY 30
+#define NOTE_CONE_RADIUS 26 /* Majken's cones shoot the notes down */
+#define NOTE_LIFE TICKS(5000)
+#define LILY_FOLLOW 4 /* in the meeting the pads move at most this far a step, so the silence lifts them */
+
 /* ---- the bubble that brings back a player left outside the picture ---- */
 #define BUBBLE_DELAY TICKS(2000)
 #define BUBBLE_MARGIN 40 /* this far outside the view counts as outside */

@@ -1215,6 +1215,77 @@
    "kind": "item"
   },
   {
+   "name": "note",
+   "w": 34,
+   "h": 41,
+   "ox": 15,
+   "oy": 22,
+   "kind": "item"
+  },
+  {
+   "name": "nack_stone",
+   "w": 134,
+   "h": 75,
+   "ox": 67,
+   "oy": 4,
+   "kind": "creature",
+   "who": "nack"
+  },
+  {
+   "name": "nack_play0",
+   "w": 109,
+   "h": 186,
+   "ox": 54,
+   "oy": 107,
+   "kind": "creature",
+   "who": "nack"
+  },
+  {
+   "name": "nack_play1",
+   "w": 117,
+   "h": 186,
+   "ox": 62,
+   "oy": 107,
+   "kind": "creature",
+   "who": "nack"
+  },
+  {
+   "name": "nack_play2",
+   "w": 123,
+   "h": 186,
+   "ox": 68,
+   "oy": 107,
+   "kind": "creature",
+   "who": "nack"
+  },
+  {
+   "name": "nack_play3",
+   "w": 127,
+   "h": 186,
+   "ox": 72,
+   "oy": 107,
+   "kind": "creature",
+   "who": "nack"
+  },
+  {
+   "name": "nack_still",
+   "w": 120,
+   "h": 186,
+   "ox": 65,
+   "oy": 107,
+   "kind": "creature",
+   "who": "nack"
+  },
+  {
+   "name": "nack_given",
+   "w": 120,
+   "h": 186,
+   "ox": 65,
+   "oy": 107,
+   "kind": "creature",
+   "who": "nack"
+  },
+  {
    "name": "log0",
    "w": 166,
    "h": 56,

@@ -55,6 +55,7 @@
       <g id="platforms"></g>
       <g id="lilies"></g>
       <g id="items"></g>
+      <g id="nack"></g>
       <g id="enemies"></g>
       <g id="chars"></g>
       <g id="proj"></g>
@@ -830,7 +831,7 @@ const IN = { LEFT: 1, RIGHT: 2, JUMP: 4, DOWN: 8, ATTACK: 16 };
 const EV = { TEXT: 0, SOUND: 1, SHAKE: 2, SHOCKWAVE: 3, WATCH: 4, DAWN: 5, CLEAR: 6, LOST: 7, SPLASH: 8 };
 const MODE = { PAGE: 0, PLAY: 1, DAWN: 2, OVER: 3, LOST: 4 };
 const inLevel = m => m === MODE.PLAY || m === MODE.DAWN || m === MODE.LOST;
-const PROJ = { KEY: 0, CONE: 1, SEED: 2 };
+const PROJ = { KEY: 0, CONE: 1, SEED: 2, NOTE: 3 };
 const STUN = { NONE: 0, FALL: 1, SLEEP: 2 };
 const NIGHT_FULL = 600 * SPS;
 // string ids, taken from the core at start (msnt_string_ids in web_api.c, same order)
@@ -845,10 +846,11 @@ const CREATURE_TYPES = ['vittra', 'groda', 'kraka'];
 
 // Must match platform/web/web_api.c; checked against msnt_layout() at start.
 const SNAP = {
-  VERSION: 4,
+  VERSION: 5,
   H: { TICK: 0, CAMERA: 1, NIGHT: 2, FREEZE: 3, FLOWERS: 4, SOUNDS: 5, DAWN: 6, EVENTS: 7, LENGTH: 8, GROUND: 9,
        PLATFORMS: 10, NIGHT_LABEL: 11, HUD_MESSAGE: 12, NIGHT_PERCENT: 13, HASH: 14, WATERS: 15, LILIES: 16,
-       RIDE: 17, RIDE_Z: 18, RIDE_END: 19, MOSS_LX: 20, OBSTACLES: 21 },
+       RIDE: 17, RIDE_Z: 18, RIDE_END: 19, MOSS_LX: 20, OBSTACLES: 21,
+       NACK: 22, NACK_T: 23 },
   HEADER: 24, RAFT: 8, OBST: 4, MAX_OBST: 128, PLAYER: 18, MOSS: 12, CREATURE: 10, PROJ: 10, SOUND: 6, PICKUP: 6, EVENT: 6, PLATFORM: 4, WATER: 2, LILY: 4,
   MAX_CREATURES: 64, MAX_PROJ: 32, MAX_SOUNDS: 32, MAX_PICKUPS: 64, MAX_EVENTS: 48, MAX_PLATFORMS: 64, MAX_WATERS: 4,
   MAX_LILIES: 32
@@ -1120,8 +1122,53 @@ function soundItemSvg(kind) {
 const PROJ_SVG = [
   `<g><rect x="-2.5" y="-14" width="5" height="26" rx="2" fill="#9aa4b0" stroke="${INK}" stroke-width="1.2"/><circle cx="0" cy="-18" r="6" fill="none" stroke="${INK}" stroke-width="3.2"/><circle cx="0" cy="-18" r="6" fill="none" stroke="#c4ccd6" stroke-width="1.6"/><path d="M2 8 h6 v3 h-3 v3 h-3" fill="#9aa4b0" stroke="${INK}" stroke-width="1"/></g>`,
   `<g><ellipse rx="5" ry="7" fill="#8a5a32" stroke="${INK}" stroke-width="1.1"/><path d="M-4 -3 h8 M-4 1 h8 M-3 5 h6" stroke="${INK}" stroke-width="0.6"/></g>`,
-  `<g><path d="M0 0 v6" stroke="${INK}" stroke-width="0.6"/><circle r="3" fill="#fff" stroke="${INK}" stroke-width="0.5" stroke-dasharray="1 1"/></g>`
+  `<g><path d="M0 0 v6" stroke="${INK}" stroke-width="0.6"/><circle r="3" fill="#fff" stroke="${INK}" stroke-width="0.5" stroke-dasharray="1 1"/></g>`,
+  // a note from Näcken's fiddle
+  `<g transform="scale(1.6)"><ellipse cx="-3" cy="6" rx="5.5" ry="4" transform="rotate(-20 -3 6)" fill="#fbf3dc" stroke="${INK}" stroke-width="1.6"/><path d="M2 5 V-12 q7 3 8 10" stroke="${INK}" stroke-width="2" fill="none" stroke-linecap="round"/></g>`
 ];
+
+// ---------- Näcken (the meeting in Tjärnen 3-3), after the sketch in the design document ----------
+const NACK_X = 535, NACK_Y = 330; // core/tuning.h
+const NACK = { PLAY: 0, SILENT: 1, HURT: 2, GIVEN: 3 };
+const NACK_SVG = `<path d="M-62 66 C-66 20 -40 -2 0 -2 C40 -2 66 20 62 66 Z" fill="#7d8790" stroke="${INK}" stroke-width="3"/>
+  <path d="M-40 20 l10 8 M30 14 l12 10 M-12 40 l8 6" stroke="${INK}" stroke-width="1.4"/>
+  <g data-b>
+    <path d="M-14 -8 C-30 20 -36 50 -40 70 M14 -8 C22 20 30 46 34 72" stroke="#b9c7a6" stroke-width="7" fill="none" stroke-linecap="round" opacity="0.85"/>
+    <path d="M-14 -8 C-30 20 -36 50 -40 70 M14 -8 C22 20 30 46 34 72" stroke="${INK}" stroke-width="1.8" fill="none"/>
+    <path d="M-16 -2 C-20 -40 -14 -64 0 -66 C14 -64 20 -40 16 -2 Z" fill="#b9c7a6" fill-opacity="0.85" stroke="${INK}" stroke-width="2.2"/>
+    <path d="M-12 -50 q12 3 24 0 M-11 -40 q11 3 22 0 M-10 -30 q10 2 20 0" stroke="#f1e7b0" stroke-width="2" fill="none" opacity="0.7"/>
+    <path d="M-16 -86 C-34 -60 -36 -20 -44 10 M16 -86 C34 -56 40 -20 50 20" stroke="#4f6e4a" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <circle cx="0" cy="-82" r="17" fill="#b9c7a6" stroke="${INK}" stroke-width="2.2"/>
+    <path d="M-18 -88 C-12 -104 12 -104 18 -88" stroke="#4f6e4a" stroke-width="5" fill="none"/>
+    <circle cx="-6" cy="-82" r="2" fill="${INK}"/><circle cx="6" cy="-82" r="2" fill="${INK}"/>
+    <path data-m d="M-6 -73 q6 4 12 0" stroke="${INK}" stroke-width="1.6" fill="none"/>
+    <g data-f>
+      <path d="M-14 -60 L-50 -38" stroke="${INK}" stroke-width="2.2"/>
+      <ellipse cx="-30" cy="-50" rx="16" ry="11" transform="rotate(-30 -30 -50)" fill="#8a5a3a" stroke="${INK}" stroke-width="2"/>
+      <path d="M-34 -52 q3 3 0 6 M-26 -54 q3 3 0 6" stroke="${INK}" stroke-width="1.2" fill="none"/>
+    </g>
+    <g data-w><path d="M12 -56 L-8 -50" stroke="${INK}" stroke-width="2.2"/><path d="M-8 -50 L-62 -22" stroke="${INK}" stroke-width="1.4"/></g>
+  </g>`;
+let nackView = null;
+function syncNack(s) {
+  const phase = s[SNAP.H.NACK];
+  if (phase < 0) { if (nackView) { nackView.g.remove(); nackView = null; } return; }
+  if (!nackView) {
+    const g = svgGroup('nack', NACK_SVG);
+    g.setAttribute('transform', `translate(${NACK_X},${NACK_Y})`);
+    nackView = { g, b: g.querySelector('[data-b]'), w: g.querySelector('[data-w]'), f: g.querySelector('[data-f]'), m: g.querySelector('[data-m]') };
+  }
+  const t = s[SNAP.H.NACK_T] / SPS, tick = s[SNAP.H.TICK] / SPS, v = nackView;
+  let dive = 0, bow = 0, fiddle = 0;
+  if (phase === NACK.PLAY) bow = Math.sin(tick * 7) * 14;
+  else if (phase === NACK.HURT) { dive = Math.min(1, t * 2) * Math.min(1, Math.max(0, 2 - t)); bow = 40; fiddle = 30; }
+  else { bow = 50; fiddle = phase === NACK.GIVEN ? 40 : 20; }
+  v.b.setAttribute('transform', `translate(0,${(dive * 90).toFixed(1)})`);
+  v.b.setAttribute('opacity', (1 - dive * 0.8).toFixed(2));
+  v.w.setAttribute('transform', `rotate(${bow.toFixed(1)} 12 -56)`);
+  v.f.setAttribute('transform', `rotate(${fiddle} -14 -60)`);
+  v.m.setAttribute('d', phase === NACK.PLAY ? 'M-6 -73 q6 4 12 0' : phase === NACK.GIVEN ? 'M-6 -73 q6 -3 12 0' : 'M-5 -71 q5 -5 10 0');
+}
 const BERRY_SVG = `<path d="M0 -14 Q-8 -14 -7 -6 Q-5 2 0 3 Q5 2 7 -6 Q8 -14 0 -14 Z" fill="${F.red}" stroke="${INK}" stroke-width="1.1"/><path d="M-5 -15 l5 -4 l5 4 l-5 -1 z" fill="${F.green}" stroke="${INK}" stroke-width="0.7"/><circle cx="-3" cy="-8" r="0.8" fill="${F.gold}"/><circle cx="2" cy="-5" r="0.8" fill="${F.gold}"/><circle cx="3" cy="-10" r="0.8" fill="${F.gold}"/>`;
 
 // ---------- effects (from the prototype) ----------
@@ -1227,6 +1274,7 @@ function syncFromCore(s) {
   freeze = s[SNAP.H.FREEZE] / SPS;
   camX = fx(s[SNAP.H.CAMERA]);
   if (riding) syncRide(s);
+  syncNack(s);
 
   // small creatures
   for (let i = 0; i < SNAP.MAX_CREATURES; i++) {
@@ -1517,7 +1565,7 @@ createMsnt().then(m => {
   buildGui(); loadLevelGeometry(snapshot()); reset();
   // For tools/capture_art.py: the art builders, so the Mac and desktop versions can be drawn
   // from exactly the same pictures.
-  window.MSNT_ART = { CHARS, makeChar, pose, chars, ENEMY_SVG, PROJ_SVG, BERRY_SVG, soundItemSvg, flowerArt, FLOWERS,
+  window.MSNT_ART = { CHARS, makeChar, pose, chars, ENEMY_SVG, PROJ_SVG, NACK_SVG, BERRY_SVG, soundItemSvg, flowerArt, FLOWERS,
     BG_INFO, setBg, clockFx, buildLevel, platforms, waters, lilies, level: () => LEVEL, freeze: () => { demo = 'capture'; } };
   setMuted(muted);
   requestAnimationFrame(frame);

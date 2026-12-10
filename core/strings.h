@@ -58,6 +58,12 @@ typedef enum {
     STR_RIDE_WHIRL,
     STR_RIDE_LOG,
     STR_RIDE_END,        /* Mosslurven goes ashore at the end of a ride */
+    STR_NACK_SILENT,     /* the meeting with Näcken */
+    STR_NACK_HIT,
+    STR_NACK_LAUGH,
+    STR_NACK_GIVES,
+    STR_STORY_NACKEN_TITLE,
+    STR_STORY_NACKEN,
     STR_STORY_BACKEN_TITLE,
     STR_STORY_BACKEN,
     /* menus (platform/common/menu.c and the web page, which relies on this order) */

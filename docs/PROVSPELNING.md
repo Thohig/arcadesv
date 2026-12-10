@@ -70,6 +70,17 @@ Siffrorna flyttade sig lite 2026-12-10, när datorspelarnas slumptal fick bättr
 
 Färdbanan går inte att förlora: en krasch kostar 2 % av natten. Alla tar alla sex klockor, eftersom två flottar täcker två av tre filer. Klockorna kan behöva ligga svårare till.
 
+**Läget i mötet med Näcken 3-3 (100 frön per typ):**
+
+| | van | girig | nybörjare | barn | nybörjare + medspelare | barn + medspelare |
+| --- | --- | --- | --- | --- | --- | --- |
+| Klarad | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % |
+| Tid | 34 s | 34 s | 34 s | 34 s | 34 s | 35 s |
+| Förlorade dalahästar | 5,4 | 5,6 | 5,5 | 7,1 | 5,2 | 5,7 |
+| Hämtade andan | 1,0 | 1,0 | 1,0 | 1,2 | 1,0 | 1,1 |
+
+Alla vinner mötet på tre tystnader, men alla tappar många dalahästar för tonerna. Datorspelaren hoppar sällan undan en ton, så en människa klarar sig troligen bättre.
+
 Med datorn som Majken (200 frön):
 
 | | nybörjare + medspelare | barn + medspelare |
