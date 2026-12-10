@@ -62,6 +62,9 @@
     <g id="fg"></g>
     
     <rect id="tint" x="0" y="0" width="900" height="460" fill="none" style="pointer-events:none"/>
+    <rect id="shadeL" x="0" y="-500" width="0" height="1460" fill="#0d1830" opacity="0.6"/>
+    <rect id="shadeR" x="0" y="-500" width="0" height="1460" fill="#0d1830" opacity="0.6"/>
+    <g id="overlay">
     <g id="gui"></g>
     <g id="hud" font-family="Georgia, serif" font-style="italic" font-size="16" fill="#2a2420">
       <text id="hudL" x="16" y="28" display="none">Stulna ljud: 0</text>
@@ -69,6 +72,7 @@
       <text id="hudN" x="450" y="28" text-anchor="middle" display="none">Natten: 0 %</text>
       <text id="hudB" x="16" y="50" display="none">Blommor: 0</text>
       <text id="dbg" x="12" y="452" font-size="12" font-style="normal" display="none"></text>
+    </g>
     </g>
   </svg>
   <div id="page"><div class="paper"><h2></h2><div class="text"></div><div class="next"></div></div></div>
@@ -952,7 +956,7 @@ function playSfx(id, x) {
   if (audio.createStereoPanner) {
     // a little to the left or right, after where it happens on screen
     const pan = audio.createStereoPanner();
-    pan.pan.value = Math.max(-0.6, Math.min(0.6, (x - camX - 450) / 600));
+    pan.pan.value = Math.max(-0.6, Math.min(0.6, (x - camX - Math.min(camX, SEEN_INSET) - SEEN_W / 2) / 400));
     pan.connect(master);
     out = pan;
   }
@@ -1180,6 +1184,7 @@ function frame(now) {
   $('fg').setAttribute('transform', `translate(${(-camX * 1.25).toFixed(1)},0)`);
   const scroll = demo === 'play' || demo === 'jump' ? camX : (now / 1000) * (demo === 'run' ? 200 : 95);
   [0.08, 0.16, 0.28, 0.42, 0.6].forEach((f, i) => $('bg' + i).setAttribute('transform', `translate(${(-((scroll * f) % 1800)).toFixed(1)},0)`));
+  frameView();
   $('mist').setAttribute('transform', `translate(${(-(now / 60) % 600).toFixed(1)},0)`);
   if (demo !== 'play' && demo !== 'jump') {
     const off = (now / 1000) * (demo === 'run' ? 200 : 95);
@@ -1192,6 +1197,29 @@ function frame(now) {
     $('ground').removeAttribute('transform'); $('platforms').removeAttribute('transform');
   }
   requestAnimationFrame(frame);
+}
+
+// ---------- framing: the same picture as on the Mac ----------
+// The core's camera spans the prototype's 900 units, but the Mac shows only the middle
+// SEEN_W of it (game_seen_left), and the bubble keeps the players inside that. The web shows
+// the same part at the window's full height; a wider window sees more at the sides, toned
+// down so it is clear where the play area ends. The GUI lies over the play area, as on the Mac.
+const VIEW_W = 900, SEEN_W = 613, SEEN_INSET = (VIEW_W - SEEN_W) / 2;
+let viewSig = '';
+function frameView() {
+  const left = demo === 'play' ? Math.min(camX, SEEN_INSET) : SEEN_INSET;
+  const aspect = stage.clientWidth / Math.max(1, stage.clientHeight);
+  const w = Math.max(SEEN_W, Math.min(VIEW_W, aspect * 460));
+  const x = left + SEEN_W / 2 - w / 2;
+  const sig = `${x.toFixed(1)} 0 ${w.toFixed(1)} 460`;
+  if (sig === viewSig) return;
+  viewSig = sig;
+  $('svg').setAttribute('viewBox', sig);
+  $('tint').setAttribute('x', x.toFixed(1)); $('tint').setAttribute('width', w.toFixed(1));
+  // the shades reach well past the view, over what a still wider window shows beside it
+  $('shadeL').setAttribute('x', (left - 3000).toFixed(1)); $('shadeL').setAttribute('width', 3000);
+  $('shadeR').setAttribute('x', (left + SEEN_W).toFixed(1)); $('shadeR').setAttribute('width', 3000);
+  $('overlay').setAttribute('transform', `translate(${left.toFixed(1)},0) scale(${SEEN_W / VIEW_W})`);
 }
 
 // ---------- backgrounds: the prototype's six pre-rendered sets, as files ----------
