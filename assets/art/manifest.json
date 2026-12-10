@@ -1133,6 +1133,70 @@
    "kind": "tit"
   },
   {
+   "name": "horse_graze0",
+   "w": 174,
+   "h": 102,
+   "ox": 73,
+   "oy": 92,
+   "kind": "horse"
+  },
+  {
+   "name": "horse_graze1",
+   "w": 175,
+   "h": 103,
+   "ox": 76,
+   "oy": 93,
+   "kind": "horse"
+  },
+  {
+   "name": "horse_rear",
+   "w": 146,
+   "h": 179,
+   "ox": 98,
+   "oy": 167,
+   "kind": "horse"
+  },
+  {
+   "name": "horse_run0",
+   "w": 147,
+   "h": 157,
+   "ox": 58,
+   "oy": 147,
+   "kind": "horse"
+  },
+  {
+   "name": "horse_run1",
+   "w": 154,
+   "h": 145,
+   "ox": 59,
+   "oy": 149,
+   "kind": "horse"
+  },
+  {
+   "name": "horse_run2",
+   "w": 147,
+   "h": 157,
+   "ox": 58,
+   "oy": 147,
+   "kind": "horse"
+  },
+  {
+   "name": "horse_run3",
+   "w": 144,
+   "h": 155,
+   "ox": 63,
+   "oy": 155,
+   "kind": "horse"
+  },
+  {
+   "name": "horse_dive",
+   "w": 183,
+   "h": 124,
+   "ox": 85,
+   "oy": 106,
+   "kind": "horse"
+  },
+  {
    "name": "vittra0",
    "w": 28,
    "h": 58,

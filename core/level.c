@@ -63,6 +63,8 @@ int level_load(level_t *out, const uint8_t *data, size_t size)
             out->catch_x = rd_i16(&sec);
         } else if (tag == TAG('S', 'P', 'W', 'N')) {
             for (k = 0; k < 3; k++) out->spawn_x[k] = rd_i16(&sec);
+        } else if (tag == TAG('H', 'R', 'S', 'E')) {
+            out->horse_x = rd_i16(&sec);
         } else if (tag == TAG('P', 'L', 'A', 'T')) {
             n = rd_u16(&sec);
             if (n > MAX_PLATFORMS) return -4;

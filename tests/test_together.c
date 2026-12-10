@@ -202,7 +202,104 @@ static void test_bots_carry_over(void)
     CHECK(lasse()->horses == MAX_HORSES && majken()->horses == MAX_HORSES);
 }
 
+/* ---------------------------------------------------------------- Bäckahästen */
+
+/* a flat level with the horse grazing at 300 and water from 900 to 1200 */
+static void horse_setup(void)
+{
+    setup(1);
+    L.waters[0].x0 = 900;
+    L.waters[0].x1 = 1200;
+    L.horse_x = 300;
+    game_init(&S, &L, 1);
+    S.moss.b.x = FX(3900);
+    lasse()->b.x = FX(100);
+    majken()->b.x = FX(300);
+}
+
+/* Majken jumps straight up beside it and comes down on its back. */
+static void mount_majken(void)
+{
+    int i;
+    step_n(&S, 0, IN_JUMP, 1);
+    for (i = 0; i < 2 * STEPS_PER_SECOND && !majken()->horse; i++) step_n(&S, 0, 0, 1);
+}
+
+static void test_horse_ride_into_water(void)
+{
+    int i, dove = 0;
+    horse_setup();
+    CHECK(S.horse.home == 300 && S.horse.phase == HORSE_GRAZE);
+    mount_majken();
+    CHECK(majken()->horse && S.horse.rider == PLAYER_MAJKEN);
+    CHECK(majken()->b.y == FX(L.ground_y - HORSE_BACK));
+    /* it rears, then runs off with her, fast */
+    step_n(&S, 0, 0, HORSE_REAR_TICKS + STEPS_PER_SECOND);
+    CHECK(S.horse.phase == HORSE_GALLOP);
+    CHECK(px_per_s(S.horse.vx) > MAJKEN_RUN);
+    CHECK(majken()->horse && fx_abs(majken()->b.x - S.horse.x) < FX(10));
+    /* she stays on: into the water with it */
+    for (i = 0; i < 4 * STEPS_PER_SECOND; i++) {
+        step_n(&S, 0, 0, 1);
+        if (S.horse.phase == HORSE_DIVE) dove = 1;
+    }
+    CHECK(dove);
+    CHECK(!majken()->horse);
+    CHECK(majken()->horses == MAX_HORSES - 1);
+    CHECK(majken()->b.x < FX(900)); /* back on the bank */
+    /* and later it grazes again where it was */
+    step_n(&S, 0, 0, HORSE_RETURN_TICKS);
+    CHECK(S.horse.phase == HORSE_GRAZE && S.horse.x == FX(300));
+}
+
+/* Jumping off in time: far out over the water, higher than from the ground. */
+static void test_horse_jump_off(void)
+{
+    int i;
+    fx top = FX(L.ground_y);
+    horse_setup();
+    mount_majken();
+    for (i = 0; i < 6 * STEPS_PER_SECOND && S.horse.x < FX(840); i++) step_n(&S, 0, 0, 1);
+    step_n(&S, 0, IN_JUMP, 1);
+    CHECK(!majken()->horse && S.horse.rider < 0);
+    for (i = 0; i < 2 * STEPS_PER_SECOND && !majken()->b.ground; i++) {
+        step_n(&S, 0, IN_LEFT, 1); /* the horse's speed carries her: she cannot turn back */
+        if (majken()->b.y < top) top = majken()->b.y;
+        if (over_water(&S, majken()->b.x) >= 0 && majken()->b.y > FX(L.ground_y)) break;
+    }
+    printf("       off the horse: %.0f px high, out to x %.0f\n", px(FX(L.ground_y) - top), px(majken()->b.x));
+    CHECK(px(FX(L.ground_y) - top) > 120);
+    CHECK(majken()->b.x > FX(1060));
+    CHECK(majken()->horses == MAX_HORSES);
+}
+
+/* On the horse, creatures in the way scatter, and nothing hurts the rider. */
+static void test_horse_scatters_creatures(void)
+{
+    creature_t *e;
+    int i;
+    horse_setup();
+    e = add_creature(&S, CREATURE_VITTRA, 600, L.ground_y, -1);
+    mount_majken();
+    for (i = 0; i < 3 * STEPS_PER_SECOND && S.horse.x < FX(700); i++) step_n(&S, 0, 0, 1);
+    CHECK(e->gone || e->stun > 0);
+    CHECK(majken()->horses == MAX_HORSES);
+}
+
+/* With Majken on his shoulders Lasse does not get on; walking past it, nobody does. */
+static void test_horse_not_from_the_side(void)
+{
+    horse_setup();
+    lasse()->b.x = FX(200);
+    step_n(&S, IN_RIGHT, 0, 2 * STEPS_PER_SECOND);
+    CHECK(!lasse()->horse && S.horse.phase == HORSE_GRAZE);
+}
+
 const test_case TOGETHER_TESTS[] = {
+    { "on Baeckahaesten into the water", test_horse_ride_into_water },
+    { "off Baeckahaesten in time, far out over the water", test_horse_jump_off },
+    { "Baeckahaesten scatters creatures", test_horse_scatters_creatures },
+    { "nobody gets on Baeckahaesten from the side", test_horse_not_from_the_side },
     { "two computer players carry each other over deep water", test_bots_carry_over },
     { "Majken jumps onto Lasse's shoulders and rides along", test_climb_on },
     { "walking past him she does not climb on", test_no_climb_from_the_side },

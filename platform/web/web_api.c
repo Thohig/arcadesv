@@ -22,12 +22,13 @@
 #endif
 
 enum {
-    SNAP_VERSION = 6,
+    SNAP_VERSION = 7,
     /* header */
     SNAP_H_TICK = 0, SNAP_H_CAMERA, SNAP_H_NIGHT, SNAP_H_FREEZE, SNAP_H_FLOWERS, SNAP_H_SOUNDS, SNAP_H_DAWN,
     SNAP_H_EVENTS, SNAP_H_LENGTH, SNAP_H_GROUND, SNAP_H_PLATFORMS, SNAP_H_NIGHT_LABEL, SNAP_H_HUD_MESSAGE,
     SNAP_H_NIGHT_PERCENT, SNAP_H_HASH, SNAP_H_WATERS, SNAP_H_LILIES, SNAP_H_RIDE, SNAP_H_RIDE_Z, SNAP_H_RIDE_END, SNAP_H_MOSS_LX,
-    SNAP_H_OBSTACLES, SNAP_H_NACK, SNAP_H_NACK_T, SNAP_HEADER = 24,
+    SNAP_H_OBSTACLES, SNAP_H_NACK, SNAP_H_NACK_T, SNAP_H_HORSE, SNAP_H_HORSE_X, SNAP_H_HORSE_Y, SNAP_H_HORSE_T,
+    SNAP_HEADER = 28,
     /* players: x y vx vy dir ground horses hurt cool attack blow slide pound landed hold bubble resting */
     SNAP_PLAYER = 18,
     /* moss: x y vx vy dir ground slip scare escaped landed wait ending */
@@ -208,6 +209,11 @@ API const int32_t *msnt_snapshot(void)
     /* Näcken: -1 outside a meeting */
     snap[SNAP_H_NACK] = s->encounter ? s->nack.phase + 8 * s->nack.hits : -1; /* phase, and hits * 8 */
     snap[SNAP_H_NACK_T] = s->nack.t;
+    /* Bäckahästen: state + 1 (0: no horse), x, y, steps in the state */
+    snap[SNAP_H_HORSE] = s->horse.home ? s->horse.phase + 1 : 0;
+    snap[SNAP_H_HORSE_X] = s->horse.x;
+    snap[SNAP_H_HORSE_Y] = s->horse.y;
+    snap[SNAP_H_HORSE_T] = s->horse.t;
     for (i = 0; i < NUM_PLAYERS; i++) {
         const raft_t *r = &s->rafts[i];
         o = snap + OFF_RAFTS + i * SNAP_RAFT;
@@ -227,7 +233,7 @@ API const int32_t *msnt_snapshot(void)
         o[6] = p->horses; o[7] = p->hurt; o[8] = p->cool; o[9] = p->attack; o[10] = p->blow;
         o[11] = p->slide; o[12] = p->pound; o[13] = p->b.landed; o[14] = p->b.hold; o[15] = p->bubble;
         o[16] = p->resting;
-        o[17] = p->riding | (p->wading << 1) | (p->b.coast << 2); /* together */
+        o[17] = p->riding | (p->wading << 1) | (p->b.coast << 2) | (p->horse << 3); /* together, and on the horse */
     }
     o = snap + OFF_MOSS;
     body(o, &s->moss.b);

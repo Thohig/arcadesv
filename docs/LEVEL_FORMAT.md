@@ -11,7 +11,7 @@ Banan är en karta utan rutor. Allt ligger i objektlager, och koordinaterna är 
 | Objektlager | Objekt | Betydelse |
 | --- | --- | --- |
 | `platforms` | rektangel | En stock. Bara ovansidan (`y`) bär, från `x` till `x + width`. |
-| `spawns` | punkt med namn `lasse`, `majken` eller `mosslurven` | Startläge. Bara `x` används, och alla startar på marken. |
+| `spawns` | punkt med namn `lasse`, `majken` eller `mosslurven` | Startläge. Bara `x` används, och alla startar på marken. En punkt med namnet `backahast` sätter Bäckahästen att beta där (valfritt). |
 | `creatures` | punkt med typ `vittra`, `groda` eller `kraka` | Ett väsen. En vittra som står på en stock patrullerar den stocken. |
 | `pickups` | punkt med typ `flower` (egenskap `flower` 0–6) eller `berry` | Blommor och smultron. |
 | `water` | rektangel | Vatten i stället för mark, från `x` till `x + width`. Ytan ligger 4 under `ground_y`. Den som ramlar i hamnar på stranden före vattnet och förlorar en dalahäst. Mosslurven vadar. |
@@ -36,6 +36,7 @@ sektion: u32 tagg, u32 längd i byte, sedan innehållet
 | `META` | length, ground_y, region, background |
 | `GOAL` | kind (0 plattformsbana, 1 färdbana, 2 möte), catch_x (0: 150 före length). Saknas sektionen gäller standardvärdena. |
 | `SPWN` | x för lasse, majken, mosslurven |
+| `HRSE` | x där Bäckahästen betar (valfri sektion) |
 | `PLAT` | u16 antal, sedan x, y, w per stock |
 | `CRTR` | u16 antal, sedan typ (0 vittra, 1 groda, 2 kråka), x, y, stock (index eller -1) |
 | `PICK` | u16 antal, sedan sort (0 blomma, 1 smultron), blomma (0–6), x, y |

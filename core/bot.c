@@ -14,6 +14,7 @@ const bot_persona BOT_COMPANION = { "medspelare", 6, 3, 1, 1, 0, -70, 110 };
 #define PARTNER_LEAD 320 /* wait when this far ahead of the other player */
 #define FOLLOW_SLACK 80 /* a follower walks on when this much further behind than its stop */
 #define PICKUP_RANGE 220
+#define HORSE_OFF_BEFORE 70 /* jumps off Bäckahästen this far before the water */
 
 void bot_init(bot_t *b, const bot_persona *persona, int idx, uint32_t seed)
 {
@@ -310,6 +311,14 @@ static input_t decide(bot_t *b, const game_state *s)
 
     if (p->resting || p->bubble || s->cleared) return 0;
     if (s->encounter && s->water_count >= 2) return encounter_decide(b, s, p);
+    if (p->horse) {
+        /* on Bäckahästen: off before the water, allowing for the reaction time */
+        fx edge = FX(30000), soon = me->x + HORSE_SPEED * ps->reaction;
+        for (i = 0; i < s->water_count; i++)
+            if (FX(s->waters[i].x0) > me->x && FX(s->waters[i].x0) < edge) edge = FX(s->waters[i].x0);
+        b->jump_hold = 0;
+        return soon >= edge - FX(HORSE_OFF_BEFORE) ? IN_JUMP : 0;
+    }
 
     /* stay with the other player, and stop now and then if the persona dawdles */
     if (ps->lead < 0) {

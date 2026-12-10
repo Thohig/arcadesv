@@ -109,7 +109,12 @@ Det här är designdokumentets milstolpe 3: en hel region som visar hur hela spe
 - **Tjärnen 3-1:** finputs, och sedan näckrosbladen som rör sig i takt med Näckens fiol. Det kräver att musiken och kärnan delar takt. Takten räknas i kärnan, i steg, så den är deterministisk, och musiken följer kärnan.
 - **Tjärnen 3-2, färdbana:** näckrosbladsflotten nerför bäcken. Banan rullar av sig själv, och spelarna kan bara hoppa, ducka och byta fil. Näckens virvlar suger in den som styr fel. En krasch kostar tid och visar en gag, men aldrig hela banan.
 - **Tjärnen 3-3, möte med Näcken:** kasta stål i vattnet när fiolen tystnar. Näcken släpper då en stulen klocka.
-- **Bäckahästen:** går att rida men vill ner i vattnet, så man måste hoppa av i tid. Den används här och i Myrens färdbana.
+- **Bäckahästen:** går att rida men vill ner i vattnet, så man måste hoppa av i tid. Den används här och i Myrens färdbana. *Byggt 2026-12-10 (`core/horse.c`):*
+  - En blek häst med vattengräs i manen, efter Kittelsens *Nøkken som hvit hest*, betar vid stranden före den första tjärnen i Tjärnen 3-1 (x 1380). Banformatet har fått en valfri sektion `HRSE` ([LEVEL_FORMAT.md](LEVEL_FORMAT.md)).
+  - Den som landar på ryggen sitter upp. Hästen stegrar sig och galopperar sedan mot vattnet i 280 px/s, fortare än någon springer men långsammare än Mosslurvens skutt. Väsen i vägen skingras, och ryttaren kan inte skadas.
+  - Vid vattnet dyker hästen i. Den som sitter kvar ramlar i och förlorar en dalahäst. Den som hoppar av i tid får hästens fart och ett högre hopp, cirka 140 px upp och 250 px fram, och kan inte styra förrän den landar. Tre smultron hänger i luften över tjärnen och nås bara så (eller från Lasses axlar).
+  - Efter sju sekunder betar hästen på sitt ställe igen.
+  - Datorspelaren hoppar av före vattnet om den hamnar på hästen, men rider den inte med flit.
 - **Mosslurvens berättande animationer** (fly, kika fram, försvinna) och talgoxen som pipande ledtråd. *Byggt 2026-12-10:*
   - **Fly:** i ett "Nästan!" springer han framåtböjd med speldosan tryckt mot bröstet.
   - **Kika fram:** när han har väntat på spelarna i 1,5 sekunder hukar han sig ner i en mosstuva. Bara svampen, ögonen och näsan sticker upp, och han tittar bakåt mot spelarna. Talgoxen sitter på tuvan och piper ("titi-pyh!") var 1,8:e sekund, och då avslöjar den gömstället. När spelarna kommer närmare far han upp och iväg.

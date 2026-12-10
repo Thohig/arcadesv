@@ -150,6 +150,23 @@ for (const type of ['lasse', 'majken', 'moss']) {
   log('captured great tit');
 }
 
+// Bäckahästen: grazing (two), rearing, four gallop pictures and the dive
+{
+  const g = doc.createElementNS(NS, 'g');
+  g.innerHTML = A.HORSE_SVG;
+  const hvb = { x: -110, y: -190, w: 230, h: 230 };
+  const hshot = async (name, kind, t, phase) => {
+    A.horsePose(g, kind, t, phase);
+    await capture('horse_' + name, g.innerHTML, hvb, 0, 0, { kind: 'horse' });
+  };
+  await hshot('graze0', 'graze', 0, 0);
+  await hshot('graze1', 'graze', 1.2, 0);
+  await hshot('rear', 'rear', 0, 0);
+  for (let i = 0; i < 4; i++) await hshot('run' + i, 'run', 0, i * TAU / 4);
+  await hshot('dive', 'dive', 0, 0);
+  log('captured Bäckahästen');
+}
+
 // ---------------------------------------------------------------- creatures
 const evb = { x: -70, y: -90, w: 140, h: 130 };
 for (const type of ['vittra', 'groda', 'kraka']) {

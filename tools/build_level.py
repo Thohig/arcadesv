@@ -135,6 +135,8 @@ def encode(level):
         section("PICK", struct.pack(">H", len(level["pickups"]))
                 + b"".join(struct.pack(">4h", *p) for p in level["pickups"])),
     ]
+    if "backahast" in level["spawns"]:
+        sections.append(section("HRSE", struct.pack(">h", level["spawns"]["backahast"])))
     if level["waters"]:
         sections.append(section("WATR", struct.pack(">H", len(level["waters"]))
                                 + b"".join(struct.pack(">2h", *w) for w in level["waters"])))

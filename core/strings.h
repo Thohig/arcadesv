@@ -96,6 +96,7 @@ typedef enum {
     STR_LEVEL,           /* in the corner of the picture: "Bana" and the level's name */
     STR_SHOULDER_THROW,  /* Lasse throws Majken from his shoulders */
     STR_PIP,             /* the great tit on Mosslurven's head */
+    STR_HORSE,           /* up on Bäckahästen */
     STR_COUNT
 } string_id;
 

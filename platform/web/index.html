@@ -89,7 +89,7 @@
   <div class="keys">
     <div><b>Pappa Lasse</b>: <kbd>A</kbd> <kbd>D</kbd> gå (håll in för att springa), <kbd>W</kbd> hoppa, <kbd>E</kbd> kasta stålnyckeln, <kbd>S</kbd> i luften magplask, <kbd>S</kbd>+<kbd>E</kbd> farfars fickur, <kbd>E</kbd> med Majken på axlarna axelkastet</div>
     <div><b>Majken</b>: <kbd>←</kbd> <kbd>→</kbd> gå (håll in för att springa), <kbd>↑</kbd> hoppa, <kbd>Enter</kbd> slangbella, <kbd>↓</kbd> i spring glidtackling, <kbd>↓</kbd>+<kbd>Enter</kbd> maskrosblås</div>
-    <div><b>Tillsammans</b>: hoppa ner på Lasse så sitter Majken på hans axlar. Därifrån når <kbd>↑</kbd> högt, <kbd>↓</kbd> tar henne ner och <kbd>Enter</kbd> skjuter. Med henne på axlarna vadar Lasse genom djupt vatten.</div>
+    <div><b>Tillsammans</b>: hoppa ner på Lasse så sitter Majken på hans axlar. Därifrån når <kbd>↑</kbd> högt, <kbd>↓</kbd> tar henne ner och <kbd>Enter</kbd> skjuter. Med henne på axlarna vadar Lasse genom djupt vatten. <b>Bäckahästen</b>: hoppa upp på ryggen, och hoppa av före vattnet.</div>
   </div>
   <p style="font-size:13px;color:#6a5a4a;margin:8px 0 0">Spelreglerna räknas av samma C-kod som Mac OS 7-versionen (WebAssembly). <kbd>Esc</kbd> paus, <kbd>R</kbd> börjar om, <kbd>M</kbd> ljud av och på, <kbd>F</kbd> helskärm, <kbd>F1</kbd> visar steg och kontrollsumma. Mac OS 7.5–9 (PowerPC): <a href="https://infinitemac.org/1996/System%207.5.3%20-%20PowerPC?infinite_hd=false&amp;saved_hd=false&amp;disk_url=https%3A%2F%2Fthohig.github.io%2Farcadesv%2Fmac%2Femu%2Fmidsommarnattens-tjuv.zip" target="_blank">spela i Infinite Mac</a> (<a href="https://infinitemac.org/1996/System%207.5.3%20-%20PowerPC?infinite_hd=false&amp;saved_hd=false&amp;disk_url=https%3A%2F%2Fthohig.github.io%2Farcadesv%2Fmac%2Femu%2Fmsnt-selftest.zip" target="_blank">självtest</a>, <a href="https://infinitemac.org/1996/System%207.5.3%20-%20PowerPC?infinite_hd=false&amp;saved_hd=false&amp;disk_url=https%3A%2F%2Fthohig.github.io%2Farcadesv%2Fmac%2Femu%2Fmsnt-bench.zip" target="_blank">fartmätning</a>), <a href="mac/midsommarnattens-tjuv.zip">program (zip)</a>, <a href="mac/midsommarnattens-tjuv.dsk">diskavbild</a>, <a href="mac/midsommarnattens-tjuv.bin">MacBinary</a>.</p>
   <div class="modes">Bakgrund: <button data-bg="skymning">1. Grön skymning</button><button data-bg="midnattsljus">2. Midsommarnattens ljus</button><button data-bg="gryning">3. Gryning vid kullen</button><button data-bg="manskensnatt" class="on">4. Månsken vid tjärnen</button><button data-bg="bauerdimma">5. Bauers dimskog</button><button data-bg="bjorkhage">6. Björkhage i sommardag</button></div>
@@ -934,12 +934,12 @@ const CREATURE_TYPES = ['vittra', 'groda', 'kraka'];
 
 // Must match platform/web/web_api.c; checked against msnt_layout() at start.
 const SNAP = {
-  VERSION: 6,
+  VERSION: 7,
   H: { TICK: 0, CAMERA: 1, NIGHT: 2, FREEZE: 3, FLOWERS: 4, SOUNDS: 5, DAWN: 6, EVENTS: 7, LENGTH: 8, GROUND: 9,
        PLATFORMS: 10, NIGHT_LABEL: 11, HUD_MESSAGE: 12, NIGHT_PERCENT: 13, HASH: 14, WATERS: 15, LILIES: 16,
        RIDE: 17, RIDE_Z: 18, RIDE_END: 19, MOSS_LX: 20, OBSTACLES: 21,
-       NACK: 22, NACK_T: 23 },
-  HEADER: 24, RAFT: 8, OBST: 4, MAX_OBST: 128, PLAYER: 18, MOSS: 14, CREATURE: 10, PROJ: 10, SOUND: 6, PICKUP: 6, EVENT: 6, PLATFORM: 4, WATER: 2, LILY: 4,
+       NACK: 22, NACK_T: 23, HORSE: 24, HORSE_X: 25, HORSE_Y: 26, HORSE_T: 27 },
+  HEADER: 28, RAFT: 8, OBST: 4, MAX_OBST: 128, PLAYER: 18, MOSS: 14, CREATURE: 10, PROJ: 10, SOUND: 6, PICKUP: 6, EVENT: 6, PLATFORM: 4, WATER: 2, LILY: 4,
   MAX_CREATURES: 64, MAX_PROJ: 32, MAX_SOUNDS: 32, MAX_PICKUPS: 64, MAX_EVENTS: 48, MAX_PLATFORMS: 64, MAX_WATERS: 4,
   MAX_LILIES: 32
 };
@@ -1317,6 +1317,70 @@ const NACK_SVG = `<path d="M-62 66 C-68 22 -42 -2 0 -2 C40 -2 68 22 62 66 Z" fil
 // The mouth: at play, smiling when he has let the bell go, and wary in the silence.
 const NACK_MOUTH = { play: 'M-11 -69 q3 1.6 6 0', given: 'M-12 -70 q3.5 3.4 7 0', wary: 'M-11 -68 q3 -2.6 6 0' };
 let nackView = null;
+// ---------- Bäckahästen: the pale horse of the tarn, after Kittelsen's Nøkken som hvit hest ----------
+const HORSE_SIT_DY = 6; // core/tuning.h
+const HS = { body: '#e9e6dc', shade: '#c9cbc2', mane: '#5f7a55', weed: '#3f5a3a', hoof: '#6a6a62' };
+// feet at 0, facing right; its back about 78 above the ground (the rider's seat)
+const HORSE_SVG = (() => {
+  const leg = (id, x, y, c) => `<g data-${id} transform="translate(${x},${y})">
+      <path d="M-6 0 Q-7 18 -4 28 L4 28 Q6 16 6 0 Z" fill="${c}" stroke="${INK}" stroke-width="1.6"/>
+      <g data-${id}k transform="translate(0,28)"><path d="M-4 0 L-3 18 L4 18 L4 0 Z" fill="${c}" stroke="${INK}" stroke-width="1.4"/>
+      <path d="M-5 18 h10 v6 h-11 z" fill="${HS.hoof}" stroke="${INK}" stroke-width="1.2"/></g></g>`;
+  return `<g data-body>
+    ${leg('lb2', -30, -46, HS.shade)}${leg('lf2', 26, -46, HS.shade)}
+    <g data-tail transform="translate(-46,-70)"><path d="M0 0 Q-20 6 -22 30 Q-24 46 -14 56 Q-10 36 -4 22 Q0 10 6 4 Z" fill="${HS.mane}" stroke="${INK}" stroke-width="1.4"/>
+      <path d="M-14 18 q-4 10 -2 22 M-8 14 q-2 10 0 18" stroke="${HS.weed}" stroke-width="1.2" fill="none"/></g>
+    <path d="M-48 -62 Q-52 -82 -30 -84 L22 -84 Q44 -82 46 -62 Q46 -40 28 -38 L-32 -38 Q-50 -40 -48 -62 Z" fill="${HS.body}" stroke="${INK}" stroke-width="2.2"/>
+    <path d="M-38 -48 q20 6 56 0" stroke="${HS.shade}" stroke-width="3" fill="none"/>
+    <circle cx="-20" cy="-60" r="1.6" fill="${HS.shade}"/><circle cx="6" cy="-70" r="1.4" fill="${HS.shade}"/><circle cx="20" cy="-54" r="1.6" fill="${HS.shade}"/>
+    ${leg('lb1', -26, -44, HS.body)}${leg('lf1', 30, -44, HS.body)}
+    <g data-neck transform="translate(34,-74)">
+      <path d="M-10 6 Q-6 -30 8 -46 L24 -40 Q14 -20 12 8 Z" fill="${HS.body}" stroke="${INK}" stroke-width="2"/>
+      <g data-head transform="translate(16,-44)">
+        <path d="M-8 -8 Q2 -16 16 -6 L36 10 Q42 18 34 22 Q24 24 18 16 L-4 6 Z" fill="${HS.body}" stroke="${INK}" stroke-width="2"/>
+        <path d="M-2 -10 l-2 -10 l7 7 z" fill="${HS.body}" stroke="${INK}" stroke-width="1.5"/>
+        <ellipse cx="8" cy="-2" rx="3.2" ry="3.6" fill="#1d2a2a"/><circle cx="9" cy="-3" r="1" fill="#cfe6ee"/>
+        <circle cx="33" cy="16" r="1.4" fill="${INK}"/>
+        <path d="M24 20 q4 4 10 2" stroke="${INK}" stroke-width="1" fill="none"/>
+      </g>
+      <path d="M-12 8 Q-14 -24 2 -44 Q10 -52 14 -48 Q4 -32 -2 -10 Q-4 4 -2 10 Z" fill="${HS.mane}" stroke="${INK}" stroke-width="1.4"/>
+      <path d="M-8 -6 q-6 8 -4 18 M-2 -26 q-8 6 -8 16 M4 -40 q-8 2 -10 10" stroke="${HS.weed}" stroke-width="1.4" fill="none"/>
+      <circle cx="-9" cy="14" r="2" fill="#cfe6ee" opacity="0.8"/><circle cx="-5" cy="20" r="1.4" fill="#cfe6ee" opacity="0.7"/>
+    </g>
+  </g>`;
+})();
+// One drawing of the horse for a state: 'graze', 'rear', 'run' (with a phase) or 'dive'; t in seconds.
+function horsePose(g, kind, t, phase) {
+  const q = k => g.querySelector(`[data-${k}]`), rot = (k, a, extra = '') => { const el = q(k); el.setAttribute('transform', (el.dataset.base || (el.dataset.base = el.getAttribute('transform') || '')) + ` rotate(${a.toFixed(1)})` + extra); };
+  let body = 0, neck = 0, head = 0, tail = 0, legs = [0, 0, 0, 0], knees = [0, 0, 0, 0], lift = 0;
+  if (kind === 'graze') {
+    neck = 96 + Math.sin(t * 1.3) * 4; head = 30; tail = Math.sin(t * 2) * 8;
+  } else if (kind === 'rear') {
+    body = -24; neck = -16; head = -10; legs = [-70, -50, 10, 6]; knees = [80, 70, 0, 0]; tail = 20;
+  } else if (kind === 'run') {
+    const p = phase;
+    legs = [Math.sin(p) * 40, Math.sin(p + 0.6) * 40, -Math.sin(p) * 38, -Math.sin(p + 0.6) * 38];
+    knees = legs.map((a, i) => Math.max(0, (i < 2 ? 1 : -1) * Math.cos(p + (i % 2) * 0.6)) * 60 * (i < 2 ? 1 : -1));
+    body = Math.sin(p) * 4; neck = -8 + Math.sin(p) * 6; tail = -30 + Math.sin(p * 2) * 8; lift = Math.abs(Math.sin(p)) * 6;
+  } else { // dive: nose first into the tarn
+    body = 34; neck = 10; head = 10; legs = [-60, -40, 50, 40]; knees = [70, 60, -40, -30]; tail = -50;
+  }
+  q('body').setAttribute('transform', `translate(0,${(-lift).toFixed(1)}) rotate(${body.toFixed(1)} ${kind === 'rear' ? -30 : 0} ${kind === 'rear' ? 0 : -60})`);
+  ['lf1', 'lf2', 'lb1', 'lb2'].forEach((k, i) => { rot(k, legs[i]); rot(k + 'k', knees[i]); });
+  rot('neck', neck); rot('head', head); rot('tail', tail);
+}
+let horseView = null;
+function syncHorse(s) {
+  const st = s[SNAP.H.HORSE];
+  if (!st || riding) { if (horseView) { horseView.g.remove(); horseView = null; } return; }
+  if (!horseView || !horseView.g.isConnected) horseView = { g: svgGroup('proj', `<g data-h>${HORSE_SVG}</g>`), phase: 0 };
+  const g = horseView.g, state = st - 1, x = fx(s[SNAP.H.HORSE_X]), y = fx(s[SNAP.H.HORSE_Y]), t = s[SNAP.H.HORSE_T] / SPS;
+  g.style.display = state === 4 ? 'none' : '';
+  if (state === 2) horseView.phase += 0.33;
+  horsePose(g.firstChild, ['graze', 'rear', 'run', 'dive'][Math.min(state, 3)], t, horseView.phase);
+  g.setAttribute('transform', `translate(${x.toFixed(1)},${y.toFixed(1)})`);
+}
+
 function syncNack(s) {
   const phase = s[SNAP.H.NACK] & 7, hits = s[SNAP.H.NACK] >> 3;
   if (s[SNAP.H.NACK] < 0) { if (nackView) { nackView.g.remove(); nackView = null; } return; }
@@ -1436,6 +1500,8 @@ function syncFromCore(s) {
     c.attackT = s[o + 9] / SPS; c.blowT = s[o + 10] / SPS; c.slideT = s[o + 11] / SPS; c.pound = !!s[o + 12];
     c.g.style.display = s[o + 16] ? 'none' : ''; // catching its breath, out of the game
     c.riding = !!(s[o + 17] & 1); c.wading = !!(s[o + 17] & 2); c.thrown = !!(s[o + 17] & 4);
+    c.onHorse = !!(s[o + 17] & 8);
+    if (c.onHorse) { c.riding = true; c.y += HORSE_SIT_DY; } // astride, the legs behind the horse
     // on his shoulders she is drawn behind him: his head in front of her lap
     if (i === 1 && (c.g.nextSibling === lasse.g) !== c.riding) {
       if (c.riding) lasse.g.before(c.g); else lasse.g.after(c.g);
@@ -1461,6 +1527,7 @@ function syncFromCore(s) {
   camX = fx(s[SNAP.H.CAMERA]);
   if (riding) syncRide(s);
   syncNack(s);
+  syncHorse(s);
 
   // small creatures
   for (let i = 0; i < SNAP.MAX_CREATURES; i++) {
@@ -1752,7 +1819,7 @@ createMsnt().then(m => {
   buildGui(); loadLevelGeometry(snapshot()); reset();
   // For tools/capture_art.py: the art builders, so the Mac and desktop versions can be drawn
   // from exactly the same pictures.
-  window.MSNT_ART = { CHARS, makeChar, pose, chars, TIT_SVG, titPose, ENEMY_SVG, PROJ_SVG, NACK_SVG, NACK_MOUTH, BERRY_SVG, soundItemSvg, flowerArt, FLOWERS,
+  window.MSNT_ART = { CHARS, makeChar, pose, chars, TIT_SVG, titPose, HORSE_SVG, horsePose, ENEMY_SVG, PROJ_SVG, NACK_SVG, NACK_MOUTH, BERRY_SVG, soundItemSvg, flowerArt, FLOWERS,
     BG_INFO, setBg, clockFx, buildLevel, platforms, waters, lilies, level: () => LEVEL, freeze: () => { demo = 'capture'; } };
   setMuted(muted);
   requestAnimationFrame(frame);

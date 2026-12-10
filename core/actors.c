@@ -175,7 +175,7 @@ void creatures_step(game_state *s)
             if (e->gone) break;
             if (feet_dx(p->b.x, e->x) < FX(TOUCH_DX) &&
                 fx_abs((p->b.y - FX(30)) - (e->y - FX(12))) < FX(TOUCH_DY)) {
-                if (p->slide > 0 || p->pound) { creature_scare(s, e); continue; }
+                if (p->slide > 0 || p->pound || p->horse) { creature_scare(s, e); continue; }
                 if (e->stun > 0 || s->freeze > 0) continue;
                 player_hurt(s, k, e->x);
             }
@@ -188,7 +188,7 @@ void creatures_step(game_state *s)
 void player_hurt(game_state *s, int idx, fx from_x)
 {
     player_t *p = &s->players[idx];
-    if (p->hurt > 0 || p->resting || p->bubble || s->lost) return;
+    if (p->hurt > 0 || p->resting || p->bubble || s->lost || p->horse) return;
     p->hurt = HURT_TICKS;
     p->b.vx = (p->b.x < from_x ? -1 : 1) * HURT_PUSH;
     p->b.vy = -HURT_HOP;
@@ -477,6 +477,17 @@ void players_step(game_state *s, const input_t in[NUM_PLAYERS])
             continue;
         }
         if (p->remount > 0) p->remount--;
+        if (p->horse) {
+            /* on Bäckahästen: it decides where to go; jump to get off, and throw or shoot */
+            if (pressed(k, p->prev_input, IN_JUMP)) horse_jump_off(s, i);
+            if (p->cool > 0) p->cool--;
+            if (i == PLAYER_LASSE) lasse_actions(s, p, k & IN_ATTACK);
+            else majken_actions(s, p, k & IN_ATTACK);
+            if (p->attack > 0) p->attack--;
+            if (p->hurt > 0) p->hurt--;
+            p->prev_input = k;
+            continue;
+        }
         if (i == PLAYER_MAJKEN && p->riding) {
             shoulder_step(s, p, k);
             if (p->cool > 0) p->cool--;

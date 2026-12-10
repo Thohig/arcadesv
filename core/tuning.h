@@ -92,6 +92,22 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define LASSE_WADE_DEPTH 22 /* with her on his shoulders he wades through deep water */
 #define LASSE_WADE_SPEED VEL(80)
 
+/* ---- Bäckahästen: a ride that wants down into the water ---- */
+#define HORSE_BACK 50 /* the rider's feet above the horse's */
+#define HORSE_SEAT_BACK 6 /* and this far behind its middle */
+#define HORSE_SIT_DY 6 /* drawn this much lower, astride */
+#define HORSE_MOUNT_DX 34
+#define HORSE_REAR_TICKS TICKS(450) /* it rears up before it runs */
+#define HORSE_SPEED VEL(280) /* faster than anyone runs; slower than Mosslurven leaps away */
+#define HORSE_ACCEL ACC(700)
+#define HORSE_DIVE_AT 6 /* it dives this close to the water */
+#define HORSE_DIVE_VX VEL(200)
+#define HORSE_DIVE_VY VEL(260)
+#define HORSE_JUMP_MUL FX_FRAC(115, 100) /* jumping off its back: a little higher than from the ground */
+#define HORSE_SCARE_DX 50
+#define HORSE_RETURN_TICKS TICKS(7000)
+#define HORSE_NO_WATER_TICKS TICKS(3000)
+
 /* ---- lives ---- */
 #define MAX_HORSES 3
 #define HURT_TICKS TICKS(900)

@@ -48,6 +48,7 @@ void game_init_carry(game_state *s, const level_t *lv, uint32_t seed, const carr
     }
     body_init(&s->moss.b, CHAR_MOSS, FX(lv->spawn_x[2]), FX(lv->ground_y));
     s->moss.b.wade = MOSS_WADE_DEPTH;
+    horse_init(s, lv->horse_x);
 
     n = lv->creature_count > MAX_CREATURES ? MAX_CREATURES : lv->creature_count;
     for (i = 0; i < n; i++) {
@@ -110,6 +111,7 @@ void game_step(game_state *s, const input_t in[NUM_PLAYERS])
         if (s->encounter) {
             encounter_step(s);
         } else if (s->freeze <= 0) {
+            horse_step(s);
             moss_step(s);
         } else {
             s->freeze--;

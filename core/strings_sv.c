@@ -115,4 +115,5 @@ const char *const STRINGS_SV[STR_COUNT] = {
     [STR_LEVEL] = "Bana",
     [STR_SHOULDER_THROW] = "Hoppsan, upp!",
     [STR_PIP] = "titi-pyh!",
+    [STR_HORSE] = "Bäckahästen! Hoppa av före vattnet!",
 };

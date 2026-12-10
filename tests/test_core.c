@@ -183,7 +183,8 @@ static void test_level_load(void)
         else berries++;
     }
     CHECK(flowers == 7);
-    CHECK(berries == 12);
+    CHECK(berries == 15); /* three of them in the air over the first tarn: off Bäckahästen */
+    CHECK(LV.horse_x > 0 && LV.horse_x < LV.waters[0].x0);
     CHECK(LV.creature_count > 10);
     for (i = 0; i < LV.creature_count; i++)
         if (LV.creatures[i].platform >= 0) on_logs++;

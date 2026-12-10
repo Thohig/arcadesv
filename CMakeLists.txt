@@ -25,6 +25,7 @@ add_library(msnt_core STATIC
     core/game.c
     core/ride.c
     core/encounter.c
+    core/horse.c
     core/bot.c
     core/level.c
     core/strings.c

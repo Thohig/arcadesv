@@ -29,6 +29,7 @@ static const sfx_def DEFS[SFX_COUNT] = {
     /* SFX_ALL_FLOWERS */ { 523, 1568, 600, W_TRIANGLE, 70 },
     /* SFX_SPLASH      */ { 1800, 300, 420, W_NOISE, 70 },
     /* SFX_PIP         */ { 3400, 4300, 90, W_TRIANGLE, 45 },
+    /* SFX_NEIGH       */ { 950, 520, 380, W_SQUARE, 35 },
 };
 
 int sfx_length(int id)

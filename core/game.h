@@ -72,6 +72,15 @@ typedef struct {
     int32_t pad, pad_home; /* the pad that drifts out to him in the silence (-1: none) */
 } nack_t;
 
+typedef enum { HORSE_GRAZE = 0, HORSE_REAR, HORSE_GALLOP, HORSE_DIVE, HORSE_GONE } horse_state;
+typedef struct {
+    int32_t home; /* x where it grazes; 0: no horse in this level */
+    fx x, y, vx, vy;
+    int32_t phase; /* horse_state */
+    int32_t t; /* steps in this state */
+    int32_t rider; /* the player on its back, or -1 */
+} horse_t;
+
 /* Shared by players and Mosslurven: position is the feet, y grows downward. */
 typedef struct {
     fx x, y, vx, vy;
@@ -100,6 +109,7 @@ typedef struct {
     int32_t riding; /* Majken: sitting on Lasse's shoulders */
     int32_t remount; /* Majken: steps until she can sit down on him again */
     int32_t wading; /* Lasse: in deep water, carrying her (or still on his way out) */
+    int32_t horse; /* riding Bäckahästen */
 } player_t;
 
 typedef struct {
@@ -183,7 +193,7 @@ typedef enum {
 typedef enum {
     SFX_JUMP = 0, SFX_THROW, SFX_SHOOT, SFX_POUND, SFX_WATCH, SFX_BLOW, SFX_SLIDE,
     SFX_STUN, SFX_SCARE, SFX_HURT, SFX_ALMOST, SFX_FLOWER, SFX_BERRY, SFX_SOUND_FOUND,
-    SFX_ALL_FLOWERS, SFX_SPLASH, SFX_PIP, SFX_COUNT
+    SFX_ALL_FLOWERS, SFX_SPLASH, SFX_PIP, SFX_NEIGH, SFX_COUNT
 } sound_effect;
 
 typedef struct {
@@ -215,6 +225,9 @@ typedef struct {
     /* a meeting (LEVEL_ENCOUNTER): Näcken */
     int32_t encounter;
     nack_t nack;
+
+    /* Bäckahästen (horse.c) */
+    horse_t horse;
 
     int32_t tick;
     rng_t rng;
@@ -259,6 +272,7 @@ typedef struct {
     int32_t kind; /* LEVEL_PLATFORM, LEVEL_RIDE, LEVEL_ENCOUNTER */
     int32_t catch_x; /* where the near-capture happens */
     int32_t spawn_x[3]; /* lasse, majken, mosslurven */
+    int32_t horse_x; /* where Bäckahästen grazes; 0: none */
     int32_t platform_count;
     platform_t platforms[MAX_PLATFORMS];
     int32_t creature_count;
@@ -316,6 +330,11 @@ fx ride_lane_x(int32_t lane); /* the middle of a lane, sideways */
 /* encounter.c: the meeting with Näcken */
 void encounter_init(game_state *s);
 void encounter_step(game_state *s);
+
+/* horse.c */
+void horse_init(game_state *s, int32_t home);
+void horse_step(game_state *s);
+void horse_jump_off(game_state *s, int idx);
 int nack_playing(const game_state *s); /* the fiddle is heard */
 int nack_pads_sink(const game_state *s); /* the pads go under on the beat */
 int nack_on_pad(const game_state *s, int idx); /* a player stands on the drifting pad */

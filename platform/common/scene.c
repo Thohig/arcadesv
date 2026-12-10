@@ -408,6 +408,18 @@ static void draw_tit(scene_t *sc, surface8 *d, const moss_t *m, int ms)
     sprite(d, id, sx(FX(sc->tit_x)), sy(FX(sc->tit_y - hop)), sc->tit_dir < 0);
 }
 
+/* Bäckahästen: grazing, rearing, galloping (with its own stride clock) or diving. */
+static void draw_horse(scene_t *sc, surface8 *d, const horse_t *h)
+{
+    int id;
+    if (!h->home || h->phase == HORSE_GONE) return;
+    if (h->phase == HORSE_GRAZE) id = ART_HORSE_GRAZE0 + (sc->clock_ms / 1200) % 2;
+    else if (h->phase == HORSE_REAR) id = ART_HORSE_REAR;
+    else if (h->phase == HORSE_GALLOP) id = ART_HORSE_RUN0 + (sc->clock_ms / 80) % 4;
+    else id = ART_HORSE_DIVE;
+    sprite(d, id, sx(h->x), sy(h->y), 0);
+}
+
 /* ---------------------------------------------------------------- creatures and items */
 
 static void draw_creature(surface8 *d, const creature_t *e, int frozen)
@@ -975,9 +987,15 @@ void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay ove
         f.blow = p->blow > 0;
         f.hurt = p->hurt;
         f.scared = 0;
-        f.riding = p->riding;
+        f.riding = p->riding || p->horse;
         if (p->resting) continue; /* catching its breath, out of the picture */
-        draw_character(sc, d, &p->b, f, ms);
+        if (p->horse) { /* astride: the legs go behind the horse */
+            body_t b = p->b;
+            b.y += FX(HORSE_SIT_DY);
+            draw_character(sc, d, &b, f, ms);
+        } else {
+            draw_character(sc, d, &p->b, f, ms);
+        }
         if (p->bubble) { /* floating back from outside the picture */
             int bx = sx(p->b.x), by = sy(p->b.y - FX(38)), r = wscale(46);
             s8_ring(d, bx, by, r, C_CREAM);
@@ -985,6 +1003,7 @@ void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay ove
             s8_disc(d, bx - r / 3, by - r / 2, 3, C_CREAM);
         }
     }
+    draw_horse(sc, d, &s->horse); /* in front of its rider */
     draw_water_front(d, s);
     S8_STAT_KIND(4);
     draw_foreground(d);
