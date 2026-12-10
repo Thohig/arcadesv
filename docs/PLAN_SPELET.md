@@ -231,9 +231,19 @@ Alla är public domain. Göteborgs konstmuseums skarpare foto av Josephsons *Nä
 
 ### Fas F: polering och släpp
 
-- **Inställningsdialog** för tangenter, med preferensfil och ett alternativ utan numeriskt tangentbord för PowerBook.
+- **Inställningsdialog** för tangenter, med preferensfil och ett alternativ utan numeriskt tangentbord för PowerBook. *Byggt 2026-12-10, se nedan.*
 - **Ghostingtest** av vanliga tangentkombinationer på ADB-tangentbord.
-- **Engelsk text:** strängtabellerna finns redan förberedda för fler språk.
+- **Engelsk text:** strängtabellerna finns redan förberedda för fler språk. *Beslutat 2026-12-10: spelet är bara på svenska.*
+- **Ljudeffekterna:** de tillfälliga pipen byts mot levande ljud. *Byggt 2026-12-10, se nedan.*
+
+**Läget 2026-12-10, tre putsningar:**
+- **Tangenter:** menyvalet Tangenter visar Lasses och Majkens fem tangenter (vänster, höger, hoppa, ner och attack) i två spalter, och vilka rörelser de ger. Välj en tangent och tryck på den nya. En tangent som redan används byter plats med den gamla, så ingen tangent gör två saker. Shift och Kommando kan aldrig bli speltangenter, och inte heller Esc, R, F1, F2, M och F, som skalen använder själva. Esc ångrar. Standardtangenter återställer A D W S E och piltangenterna med Enter. Det numeriska tangentbordets Enter räknas som Enter på Mac och i SDL, så PowerBook-tangentbordet fungerar som förut.
+  - Menyn är gemensam för Mac och SDL (`platform/common/menu.c`, `menu_bind`), och webben gör likadant i HTML. Tangenterna sparas som skalets egna koder: Apples tangentkoder på Mac, SDL:s scancodes och webbläsarens `key` i `localStorage` (`msnt-keys`).
+  - På Mac visas tangentens tecken enligt Macens tangentbordslayout (KCHR), så ett svenskt tangentbord visar Å, Ä och Ö.
+  - Inställningsfilen har blivit version 2 med 32 byte: de tio tangenterna har tillkommit. En fil av version 1 läses fortfarande.
+- **Bara svenska:** en engelsk version byggdes och togs bort igen samma dag; det räcker att spelet är på svenska. Webbsidans sista hårdkodade texter (banvalet och tangentraden) ligger nu i `core/strings_sv.c` som allt annat, och ett test (`tests/test_strings.c`) kontrollerar att alla tecken finns i Mac-typsnitten, som bara har ASCII och åäöÅÄÖéÉüÜ×…–←→↑↓·.
+- **Ljudeffekter:** `platform/common/sfx.c` är en liten synt med upp till sex lager per ljud: fyrkant med valfri pulsbredd, triangel, sågtand, sinus och filtrerat brus, med tonsvep, arpeggio, vibrato och envelope. Allt räknas i heltal, så Mac, webb och SDL får samma bytes. Nyckeln viner iväg och klingar, slangbellan snärtar, magplasket dunsar, fickuret tickar och slår, maskrosen blåses, en stulen klocka ringer, blommorna glittrar, plasket stänker droppar, talgoxen piper "ti-ti-pyh" och bäckahästen gnäggar och frustar. `./build/msnt_sfx_wav ljud.wav` skriver alla ljuden till en WAV-fil att lyssna på. De är upp till 1,1 sekunder och tar cirka 80 kB på Mac.
+- Oprövat på riktig Mac.
 - **Svårighetsbalans:** fler liv för bossarna i tvåspelarläget, och farten i jakten.
 - **Prestanda på riktig 601 och 603** ([PRESTANDA.md](PRESTANDA.md)): `dcbz`, och kopiering i assembler om det behövs.
 - **Manual, hemsida och släpp:** diskavbild och StuffIt-arkiv, och utgivning på arkiv för retro-Mac.
@@ -254,7 +264,7 @@ Alla är public domain. Göteborgs konstmuseums skarpare foto av Josephsons *Nä
 | Nya figurer och väsen | webbsidans SVG, `tools/capture` | Samma bildflöde som nu |
 | Spara framsteg | skalen | Preferensfil eller `localStorage`. Kärnan ger bara ut ett litet block med data |
 | Nätverk | ny `platform/net/` och `tools/relay/` | Låst takt. Kärnan behöver bara en logg över knapptryckningar |
-| Tangentdialog | `platform/mac/` | Dialog- och resursfil |
+| Tangentval | `platform/common/menu.c`, skalen | Byggt 2026-12-10 som en sida i menyn, inte som en Mac-dialog |
 
 **Minne på Mac:** en region i taget laddas från resursfilen, i stället för att all grafik byggs in i programmet som nu. Bilddatan för Tjärnen är cirka 0,7 MB. Med sex regioner blir det för mycket att ha allt inne samtidigt i en partition på 8 MB.
 

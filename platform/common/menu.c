@@ -50,9 +50,15 @@ void menu_open(menu_t *m, int screen)
         add(m, MI_TITLE);
         if (m->can_quit) add(m, MI_QUIT);
         break;
-    case MENU_KEYS:
+    case MENU_KEYS: {
+        int i;
+        for (i = 0; i < 2 * KA_COUNT; i++) add(m, MI_BIND + i);
+        add(m, MI_KEY_RESET);
         add(m, MI_BACK);
+        m->binding = 0;
+        m->key_msg = 0;
         break;
+    }
     case MENU_ASK_NEW:
         add(m, MI_NO);
         add(m, MI_YES);
@@ -85,7 +91,14 @@ static int change(menu_t *m, int item, int dir)
     case MI_PLAYERS: m->players = (m->players + PLAYERS_COUNT + dir) % PLAYERS_COUNT; return item;
     case MI_SOUND: m->sound = !m->sound; return item;
     case MI_DETAIL: m->low_detail = !m->low_detail; return item;
-    default: return MI_NONE;
+    default:
+        if (item >= MI_BIND && item < MI_BIND + 2 * KA_COUNT) {
+            /* left and right go to the same action of the other figure */
+            int i = item - MI_BIND, j = (i + KA_COUNT) % (2 * KA_COUNT), k;
+            for (k = 0; k < m->count; k++)
+                if (m->items[k] == MI_BIND + j) m->sel = k;
+        }
+        return MI_NONE;
     }
 }
 
@@ -93,6 +106,13 @@ int menu_key(menu_t *m, int key)
 {
     int item;
     if (m->screen == MENU_CLOSED || m->count == 0) return MI_NONE;
+    if (m->binding) { /* waiting for a key: only Esc, which gives up */
+        if (key == MK_BACK) {
+            m->binding = 0;
+            m->key_msg = 0;
+        }
+        return MI_NONE;
+    }
     item = m->items[m->sel];
     switch (key) {
     case MK_UP: m->sel = (m->sel + m->count - 1) % m->count; return MI_NONE;
@@ -118,6 +138,10 @@ int menu_key(menu_t *m, int key)
     case MI_SOUND:
     case MI_DETAIL:
         return change(m, item, 1);
+    case MI_KEY_RESET:
+        memcpy(m->keys, m->key_defaults, sizeof m->keys);
+        m->key_msg = 0;
+        return MI_KEY_RESET;
     case MI_KEYS:
         menu_open(m, MENU_KEYS);
         return MI_NONE;
@@ -144,8 +168,48 @@ int menu_key(menu_t *m, int key)
         go_back(m, MI_NET);
         return MI_NET_LEAVE;
     default:
+        if (item >= MI_BIND && item < MI_BIND + 2 * KA_COUNT) {
+            m->binding = item;
+            m->key_msg = STR_MENU_KEY_PRESS;
+            return MI_NONE;
+        }
         return item;
     }
+}
+
+static const char *key_name(const menu_t *m, int code)
+{
+    static char buf[8];
+    if (m->key_name) return m->key_name(code);
+    snprintf(buf, sizeof buf, "%d", code);
+    return buf;
+}
+
+int menu_bind(menu_t *m, int code)
+{
+    int i, p, a, old;
+    if (!m->binding) return MI_NONE;
+    if (code < 0) {
+        m->key_msg = STR_MENU_KEY_TAKEN;
+        return MI_NONE;
+    }
+    i = m->binding - MI_BIND;
+    p = i / KA_COUNT;
+    a = i % KA_COUNT;
+    old = m->keys[p][a];
+    for (i = 0; i < 2 * KA_COUNT; i++) /* a key in use swaps places with the old one */
+        if (m->keys[i / KA_COUNT][i % KA_COUNT] == code) m->keys[i / KA_COUNT][i % KA_COUNT] = old;
+    m->keys[p][a] = code;
+    m->binding = 0;
+    m->key_msg = 0;
+    if (m->sel + 1 < m->count && m->items[m->sel + 1] >= MI_BIND && m->items[m->sel + 1] < MI_BIND + 2 * KA_COUNT) m->sel++;
+    return MI_BIND;
+}
+
+void menu_set_default_keys(menu_t *m, const int keys[2][KA_COUNT])
+{
+    memcpy(m->keys, keys, sizeof m->keys);
+    memcpy(m->key_defaults, keys, sizeof m->key_defaults);
 }
 
 const char *menu_label(const menu_t *m, int item)
@@ -171,6 +235,7 @@ const char *menu_label(const menu_t *m, int item)
     case MI_NET: id = STR_MENU_NET; break;
     case MI_NET_HOST: id = STR_MENU_NET_HOST; break;
     case MI_NET_LEAVE: id = STR_MENU_BACK; break;
+    case MI_KEY_RESET: id = STR_MENU_KEY_RESET; break;
     case MI_NET_RELAY: {
         static char buf[64];
         int chosen = m->count && m->items[m->sel] == MI_NET_RELAY;
@@ -181,6 +246,14 @@ const char *menu_label(const menu_t *m, int item)
         if (item >= MI_NET_PEER && item < MI_NET_PEER + MENU_NET_PEERS) {
             static char buf[64];
             snprintf(buf, sizeof buf, "%s%s", str_get(STR_MENU_NET_WITH), m->net_peer[item - MI_NET_PEER]);
+            return buf;
+        }
+        if (item >= MI_BIND && item < MI_BIND + 2 * KA_COUNT) {
+            /* "Hoppa: W"; the keys screen shows whose column it is */
+            static char buf[64];
+            int i = item - MI_BIND;
+            snprintf(buf, sizeof buf, "%s: %s", str_get((string_id)(STR_KEY_LEFT + i % KA_COUNT)),
+                     m->binding == item ? "_" : key_name(m, m->keys[i / KA_COUNT][i % KA_COUNT]));
             return buf;
         }
         break;
@@ -217,16 +290,20 @@ void menu_net_refresh(menu_t *m)
 
 uint32_t menu_sig(const menu_t *m)
 {
-    return (uint32_t)m->screen | (uint32_t)m->sel << 4 | (uint32_t)m->count << 8 | (uint32_t)m->players << 12 |
-           (uint32_t)(m->sound + 1) << 14 | (uint32_t)(m->low_detail + 1) << 16 | (uint32_t)m->can_continue << 18 |
-           ((uint32_t)m->in_level << 19 ^ m->net_rev << 20);
+    uint32_t k = (uint32_t)m->binding * 31u + (uint32_t)m->key_msg * 7u;
+    int i;
+    for (i = 0; i < 2 * KA_COUNT; i++) k = k * 2654435761u + (uint32_t)m->keys[i / KA_COUNT][i % KA_COUNT];
+    return ((uint32_t)m->screen | (uint32_t)m->sel << 4 | (uint32_t)m->count << 9 | (uint32_t)m->players << 14 |
+            (uint32_t)(m->sound + 1) << 16 | (uint32_t)(m->low_detail + 1) << 18 | (uint32_t)m->can_continue << 20 |
+            ((uint32_t)m->in_level << 21 ^ m->net_rev << 22)) ^ (k << 23 | k >> 9);
 }
 
-#define SETTINGS_VERSION 1
+#define SETTINGS_VERSION 2
 #define UNSET 0xFF
 
 void menu_settings_pack(const menu_t *m, int detail_chosen, uint8_t b[MENU_SETTINGS_BYTES])
 {
+    int i;
     b[0] = 'M';
     b[1] = 'S';
     b[2] = 'N';
@@ -235,13 +312,34 @@ void menu_settings_pack(const menu_t *m, int detail_chosen, uint8_t b[MENU_SETTI
     b[5] = (uint8_t)m->players;
     b[6] = m->sound >= 0 ? (uint8_t)m->sound : UNSET;
     b[7] = m->low_detail >= 0 && detail_chosen ? (uint8_t)m->low_detail : UNSET;
+    b[8] = 0;
+    b[9] = 0;
+    for (i = 0; i < 2 * KA_COUNT; i++) {
+        int code = m->keys[i / KA_COUNT][i % KA_COUNT];
+        b[10 + 2 * i] = (uint8_t)(code >> 8);
+        b[11 + 2 * i] = (uint8_t)code;
+    }
+    for (i = 10 + 4 * KA_COUNT; i < MENU_SETTINGS_BYTES; i++) b[i] = 0;
 }
 
-int menu_settings_unpack(menu_t *m, const uint8_t b[MENU_SETTINGS_BYTES])
+int menu_settings_unpack(menu_t *m, const uint8_t *b, int n)
 {
-    if (b[0] != 'M' || b[1] != 'S' || b[2] != 'N' || b[3] != 'V' || b[4] != SETTINGS_VERSION) return -1;
+    int version, i, j;
+    if (n < MENU_SETTINGS_V1_BYTES || b[0] != 'M' || b[1] != 'S' || b[2] != 'N' || b[3] != 'V') return -1;
+    version = b[4];
+    if (version < 1 || version > SETTINGS_VERSION || (version >= 2 && n < MENU_SETTINGS_BYTES)) return -1;
     if (b[5] < PLAYERS_COUNT) m->players = b[5];
     if (b[6] <= 1 && m->sound >= 0) m->sound = b[6];
+    if (version >= 2) {
+        int keys[2 * KA_COUNT], ok = 1;
+        for (i = 0; i < 2 * KA_COUNT; i++) {
+            keys[i] = b[10 + 2 * i] << 8 | b[11 + 2 * i];
+            for (j = 0; j < i; j++)
+                if (keys[j] == keys[i]) ok = 0; /* a key doing two things: keep the defaults */
+        }
+        if (ok)
+            for (i = 0; i < 2 * KA_COUNT; i++) m->keys[i / KA_COUNT][i % KA_COUNT] = keys[i];
+    }
     if (b[7] <= 1 && m->low_detail >= 0) {
         m->low_detail = b[7];
         return 1;

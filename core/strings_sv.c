@@ -36,14 +36,14 @@ const char *const STRINGS_SV[STR_COUNT] = {
     [STR_NAME_MOSS] = "Mosslurven",
     [STR_TITLE] = "Midsommarnattens tjuv",
     [STR_PRESS_START] = "Tryck på mellanslag för att spela",
-    [STR_KEYS_LASSE] = "Pappa Lasse: A D gå, W hoppa, E nyckel, S i luften magplask, S+E fickur, E med Majken på axlarna kastar henne",
-    [STR_KEYS_MAJKEN] = "Majken: ← → gå, ↑ hoppa, Enter slangbella, ↓ glid, ↓+Enter maskros. Hoppa ner på Lasse: upp på axlarna, ↑ högt hopp, ↓ ner",
+    [STR_KEYS_LASSE] = "Pappa Lasse: attack kastar nyckeln, ner i luften magplask, ner+attack fickuret, attack med Majken på axlarna kastar henne.",
+    [STR_KEYS_MAJKEN] = "Majken: attack slangbella, ner i spring glid, ner+attack maskros. Hoppa ner på Lasse: upp på axlarna, hoppa högt, ner av.",
     [STR_PAUSED] = "Paus – tryck Esc",
     [STR_CATCH_MAJKEN] = "Majken fick tag i svansen … men bara en mosstofs!",
     [STR_CATCH_LASSE] = "Han kröp genom en springa – för trång för pappa!",
     [STR_BOTH_OUT] = "Båda hämtar andan … Försök igen!",
     [STR_CONTINUE] = "Enter: fortsätt jakten",
-    [STR_PAGE_NEXT] = "W, ↑, E eller Enter: vänd blad",
+    [STR_PAGE_NEXT] = "Hoppa eller attack: vänd blad",
     [STR_STORY_INTRO_TITLE] = "Midsommarafton",
     [STR_STORY_INTRO] =
         "Medan familjen dansade kring stången smög någon ut genom huset. Det var Mosslurven, "
@@ -159,4 +159,15 @@ const char *const STRINGS_SV[STR_COUNT] = {
         "Bakom ladan fick de syn på honom. Mosslurven sprang över ängen med speldosan under "
         "armen och kastade mossa efter dem.\n\n"
         "I brynet väntade den mörka skogen. Hann han dit, var han borta.",
+    [STR_MENU_KEY_RESET] = "Standardtangenter",
+    [STR_MENU_KEY_PRESS] = "Tryck på den nya tangenten (Esc ångrar)",
+    [STR_MENU_KEY_TAKEN] = "Den tangenten kan inte användas i spelet. Välj en annan (Esc ångrar)",
+    [STR_KEY_LEFT] = "Vänster",
+    [STR_KEY_RIGHT] = "Höger",
+    [STR_KEY_JUMP] = "Hoppa",
+    [STR_KEY_DOWN] = "Ner",
+    [STR_KEY_ATTACK] = "Attack",
+    [STR_KEY_SPACE] = "Mellanslag",
+    [STR_MENU_PICK] = "Börja på bana ",
+    [STR_MENU_WEB_KEYS] = "Esc meny · R börja om banan · M ljud · F helskärm · F1 felsökning",
 };

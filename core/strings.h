@@ -1,4 +1,8 @@
-/* All player-visible text goes through these ids. Tables per language live in strings_<lang>.c (UTF-8). */
+/*
+ * All player-visible text goes through these ids. Tables per language live in strings_<lang>.c
+ * (UTF-8). The Mac's bitmap fonts (tools/build_font.py) have ASCII and åäöÅÄÖéÉüÜ×…–←→↑↓·
+ * only; tests/test_strings.c checks the texts against that list.
+ */
 #ifndef MSNT_STRINGS_H
 #define MSNT_STRINGS_H
 
@@ -133,6 +137,17 @@ typedef enum {
     STR_STORY_TRADGARDEN,
     STR_STORY_JAKT_TITLE,
     STR_STORY_JAKT,
+    STR_MENU_KEY_RESET,  /* the keys screen (platform/common/menu.c, the web page) */
+    STR_MENU_KEY_PRESS,
+    STR_MENU_KEY_TAKEN,
+    STR_KEY_LEFT,        /* the five actions, in key_action order (menu.h) */
+    STR_KEY_RIGHT,
+    STR_KEY_JUMP,
+    STR_KEY_DOWN,
+    STR_KEY_ATTACK,
+    STR_KEY_SPACE,       /* names of keys without a letter */
+    STR_MENU_PICK,       /* the web page's level picker: "Börja på bana " */
+    STR_MENU_WEB_KEYS,   /* the web page's own keys */
     STR_COUNT
 } string_id;
 

@@ -34,6 +34,10 @@
   #start .menu .item.sel { background: #d8a840; }
   #start .menu .item .arrow { display: inline-block; margin-left: 0.3em; padding: 0 0.45em; border-radius: 6px; }
   #start .menu .item .arrow:hover { background: #f4eedf; }
+  #start .menu .keycols { display: flex; gap: 12px; }
+  #start .menu .keycols > div { flex: 1; }
+  #start .menu .keycols h3 { margin: 0.2em 0; font-weight: normal; font-style: italic; color: #b8323a; font-size: clamp(15px, 1.7vw, 20px); }
+  #start .menu p.warn { text-align: center; color: #b8323a; }
   #start .menu .help { margin: 0.7em 0 0; color: #2f6a72; font-style: italic; font-size: clamp(11px, 1.1vw, 14px); }
   .keys { display: flex; gap: 24px; flex-wrap: wrap; margin-top: 10px; font-size: 14px; }
   kbd { border: 1px solid #2a2420; border-radius: 4px; padding: 1px 6px; font-family: Georgia, serif; font-size: 13px; background: #fbf7ec; }
@@ -87,6 +91,7 @@
 </div>
 <div class="wrap">
   <h1>Midsommarnattens tjuv – Tjärnen 3-1</h1>
+  <p style="font-size:13px;color:#6a5a4a;margin:8px 0 0">Standardtangenterna. Var och en kan välja egna under <i>Tangenter</i> i menyn.</p>
   <div class="keys">
     <div><b>Pappa Lasse</b>: <kbd>A</kbd> <kbd>D</kbd> gå (håll in för att springa), <kbd>W</kbd> hoppa, <kbd>E</kbd> kasta stålnyckeln, <kbd>S</kbd> i luften magplask, <kbd>S</kbd>+<kbd>E</kbd> farfars fickur, <kbd>E</kbd> med Majken på axlarna axelkastet</div>
     <div><b>Majken</b>: <kbd>←</kbd> <kbd>→</kbd> gå (håll in för att springa), <kbd>↑</kbd> hoppa, <kbd>Enter</kbd> slangbella, <kbd>↓</kbd> i spring glidtackling, <kbd>↓</kbd>+<kbd>Enter</kbd> maskrosblås</div>
@@ -597,7 +602,30 @@ function buildLevel() {
 const keys = {}, tapped = {};
 const stage = $('stage');
 // Keys are read from the whole window, so the game keeps working after a click on a button.
-const GAME_KEYS = ['a', 'd', 'w', 'e', 's', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' ', 'enter'];
+// The players' keys (e.key, lower case), chosen on the keys screen and kept in localStorage.
+// The figures read these same objects, so a new key works at once.
+const DEFAULT_KEYS = [{ l: 'a', r: 'd', j: 'w', d: 's', a: 'e' },
+  { l: 'arrowleft', r: 'arrowright', j: 'arrowup', d: 'arrowdown', a: 'enter' }];
+const KEY_ACTIONS = ['l', 'r', 'j', 'd', 'a']; // the order of key_action in menu.h
+const playerKeys = DEFAULT_KEYS.map(k => ({ ...k }));
+try {
+  const saved = JSON.parse(localStorage.getItem('msnt-keys'));
+  const flat = saved && saved.flatMap(k => KEY_ACTIONS.map(a => k[a]));
+  if (flat && flat.length === 10 && flat.every(k => typeof k === 'string' && k) && new Set(flat).size === 10)
+    saved.forEach((k, p) => KEY_ACTIONS.forEach(a => { playerKeys[p][a] = k[a]; }));
+} catch (e) { /* no keys kept: the defaults */ }
+function saveKeys() { localStorage.setItem('msnt-keys', JSON.stringify(playerKeys)); }
+// Shift and Command are never game keys, and neither are the page's own keys.
+const RESERVED_KEYS = ['shift', 'meta', 'control', 'alt', 'altgraph', 'capslock', 'tab', 'escape', 'r', 'f1', 'f2',
+  'm', 'f', 'dead', 'unidentified', 'process', 'os', 'contextmenu'];
+const isGameKey = kk => playerKeys.some(k => KEY_ACTIONS.some(a => k[a] === kk)) || kk === ' ';
+function keyName(kk) {
+  const arrows = { arrowleft: '←', arrowright: '→', arrowup: '↑', arrowdown: '↓' };
+  if (arrows[kk]) return arrows[kk];
+  if (kk === ' ') return str(STR.KEY_SPACE);
+  if (kk.length === 1) return kk.toUpperCase();
+  return kk[0].toUpperCase() + kk.slice(1);
+}
 const overlayShown = () => $('start').style.display !== 'none';
 function resume() {
   if (!core) return;
@@ -615,7 +643,7 @@ function pause() {
 }
 
 // ---------- the title and pause menus: the same choices as platform/common/menu.c ----------
-const menu = { screen: null, from: 'title', sel: 0, items: [] };
+const menu = { screen: null, from: 'title', sel: 0, items: [], binding: null, keyMsg: null };
 let players = +localStorage.getItem('msnt-players') || 0; // 0 two, 1 one as Lasse, 2 one as Majken
 const PLAYER_LABELS = ['PLAYERS_TWO', 'PLAYERS_LASSE', 'PLAYERS_MAJKEN'];
 function menuItems(screen) {
@@ -625,7 +653,7 @@ function menuItems(screen) {
   if (screen === 'pause' && netPlay) return ['resume', 'sound', 'fullscreen', 'keys', 'title'];
   if (screen === 'pause') return ['resume', ...(mode === MODE.PLAY ? ['restart', 'reread'] : []), 'pick', ...settings, 'title'];
   if (screen === 'net') return ['title'];
-  if (screen === 'keys') return ['back'];
+  if (screen === 'keys') return [...Array.from({ length: 10 }, (_, i) => 'bind' + i), 'keyreset', 'back'];
   if (screen === 'ask') return ['no', 'yes'];
   return [];
 }
@@ -656,7 +684,12 @@ function startAtLevel(i) {
   startGame(true);
 }
 function itemLabel(it) {
-  if (it === 'pick') return `Börja på bana ${levelName(pickLevel)}`;
+  if (it === 'pick') return str(STR.MENU_PICK) + levelName(pickLevel);
+  if (it === 'keyreset') return str(STR.MENU_KEY_RESET);
+  if (it.startsWith('bind')) {
+    const i = +it.slice(4), a = KEY_ACTIONS[i % 5];
+    return `${str(STR.KEY_LEFT + i % 5)}: ${menu.binding === it ? '_' : keyName(playerKeys[i < 5 ? 0 : 1][a])}`;
+  }
   if (it === 'net') return mstr('NET');
   if (it === 'title' && (netPlay || menu.screen === 'net')) return mstr('NET_TITLE'); // nothing is saved
   if (it === 'players') return mstr(PLAYER_LABELS[players]);
@@ -667,6 +700,7 @@ function itemLabel(it) {
 function openMenu(screen, selItem) {
   if (screen === 'keys' || screen === 'ask') { if (menu.screen === 'title' || menu.screen === 'pause') menu.from = menu.screen; }
   menu.screen = screen;
+  menu.binding = null; menu.keyMsg = null;
   menu.items = menuItems(screen);
   menu.sel = Math.max(0, menu.items.indexOf(selItem));
   drawMenu();
@@ -681,14 +715,26 @@ function drawMenu() {
     add('p', mstr(netMsg), 'ask');
     if (netPlay) add('p', mstr('NET_HELP'));
   }
+  let cols = null;
   if (menu.screen === 'keys') {
-    for (const id of [STR.KEYS_LASSE, STR.KEYS_MAJKEN]) add('p', str(id));
-    add('p', mstr('SOLO_NOTE'));
-    add('p', 'Esc meny · R börja om banan · M ljud · F helskärm · F1 felsökning', 'help');
+    // the ten keys in two columns, then the moves in words
+    cols = add('div', '', 'keycols');
+    cols.innerHTML = '';
+    for (const id of [STR.NAME_LASSE, STR.NAME_MAJKEN]) {
+      const c = document.createElement('div');
+      const h = document.createElement('h3'); h.textContent = str(id); c.appendChild(h);
+      cols.appendChild(c);
+    }
   }
   if (menu.screen === 'ask') add('p', mstr('NEW_ASK'), 'ask');
   menu.items.forEach((it, i) => {
     const b = add('button', itemLabel(it), 'item' + (i === menu.sel ? ' sel' : ''));
+    if (cols && it.startsWith('bind')) cols.children[+it.slice(4) < 5 ? 0 : 1].appendChild(b);
+    if (cols && it === 'keyreset') {
+      for (const id of [STR.KEYS_LASSE, STR.KEYS_MAJKEN]) el.insertBefore(Object.assign(document.createElement('p'), { textContent: str(id) }), b);
+      el.insertBefore(Object.assign(document.createElement('p'), { textContent: mstr('SOLO_NOTE') }), b);
+      el.insertBefore(Object.assign(document.createElement('p'), { textContent: str(STR.MENU_WEB_KEYS), className: 'help' }), b);
+    }
     // only the highlight moves: rebuilding the buttons here could swallow the click that follows
     b.onmouseenter = () => {
       if (menu.sel === i) return;
@@ -706,7 +752,22 @@ function drawMenu() {
       }
     }
   });
-  add('p', mstr('HELP'), 'help');
+  if (menu.keyMsg !== null) add('p', str(menu.keyMsg), 'warn');
+  else add('p', mstr('HELP'), 'help');
+}
+// The key pressed while a key is chosen on the keys screen: as menu_bind in menu.c. A key in
+// use by another action swaps places with the old one, so no key does two things.
+function bindKey(kk) {
+  const it = menu.binding;
+  if (kk === 'escape') { menu.binding = null; menu.keyMsg = null; drawMenu(); return; }
+  if (RESERVED_KEYS.includes(kk)) { menu.keyMsg = STR.MENU_KEY_TAKEN; drawMenu(); return; }
+  const i = +it.slice(4), p = i < 5 ? 0 : 1, a = KEY_ACTIONS[i % 5], old = playerKeys[p][a];
+  for (const k of playerKeys) for (const b of KEY_ACTIONS) if (k[b] === kk) k[b] = old;
+  playerKeys[p][a] = kk;
+  saveKeys();
+  menu.binding = null; menu.keyMsg = null;
+  if (menu.items[menu.sel + 1] && menu.items[menu.sel + 1].startsWith('bind')) menu.sel++;
+  drawMenu();
 }
 function setPlayers(p) {
   players = (p + 3) % 3;
@@ -721,6 +782,7 @@ function menuKey(k) {
     if (it === 'players') setPlayers(players + (k === 'left' ? -1 : 1));
     else if (it === 'pick') { const n = core._msnt_level_count(); pickLevel = (pickLevel + (k === 'left' ? n - 1 : 1)) % n; }
     else if (it === 'sound') setMuted(!muted);
+    else if (it.startsWith('bind')) { const i = +it.slice(4); menu.sel = menu.items.indexOf('bind' + ((i + 5) % 10)); }
     else return;
   } else if (k === 'back') {
     if (menu.screen === 'keys') return openMenu(menu.from, 'keys');
@@ -729,6 +791,7 @@ function menuKey(k) {
     if (menu.screen === 'net') return showTitle();
     return;
   } else if (k === 'ok') {
+    if (it.startsWith('bind')) { menu.binding = it; menu.keyMsg = STR.MENU_KEY_PRESS; drawMenu(); return; }
     switch (it) {
       case 'continue': return startGame(true);
       case 'new': if (savedProgress()) return openMenu('ask'); return startGame(false);
@@ -743,6 +806,7 @@ function menuKey(k) {
       case 'sound': setMuted(!muted); break;
       case 'fullscreen': toggleFullscreen(); break;
       case 'keys': return openMenu('keys');
+      case 'keyreset': DEFAULT_KEYS.forEach((k, p) => Object.assign(playerKeys[p], k)); saveKeys(); menu.keyMsg = null; break;
       case 'back': return openMenu(menu.from, 'keys');
       case 'title': return showTitle();
     }
@@ -754,7 +818,13 @@ const MENU_KEYS = { arrowup: 'up', w: 'up', arrowdown: 'down', s: 'down', arrowl
 window.addEventListener('keydown', e => {
   if (e.target.closest && e.target.closest('input, textarea, select')) return;
   const kk = e.key.toLowerCase();
-  if (GAME_KEYS.includes(kk) && demo === 'play') e.preventDefault();
+  if (isGameKey(kk) && demo === 'play') e.preventDefault();
+  if (overlayShown() && demo === 'play' && menu.binding !== null) {
+    // the keys screen waits for a key: Esc gives up
+    e.preventDefault();
+    if (!e.repeat) bindKey(kk);
+    return;
+  }
   if (overlayShown() && demo === 'play') {
     if (!core || !menu.screen || e.key === 'F1') return;
     if (e.repeat && MENU_KEYS[kk] !== 'up' && MENU_KEYS[kk] !== 'down') return;
@@ -1032,7 +1102,8 @@ const STUN = { NONE: 0, FALL: 1, SLEEP: 2 };
 const NIGHT_FULL = 600 * SPS;
 // string ids, taken from the core at start (msnt_string_ids in web_api.c, same order)
 const STR_NAMES = ['ALREADY_HAVE', 'CREATURE_SLEEP', 'CREATURE_FALL', 'CREATURE_SCARED', 'PAGE_NEXT', 'TITLE', 'KEYS_LASSE',
-  'KEYS_MAJKEN', 'MENU', 'LEVEL'];
+  'KEYS_MAJKEN', 'MENU', 'LEVEL', 'MENU_KEY_RESET', 'MENU_KEY_PRESS', 'MENU_KEY_TAKEN', 'KEY_LEFT',
+  'KEY_SPACE', 'MENU_PICK', 'MENU_WEB_KEYS', 'NAME_LASSE', 'NAME_MAJKEN'];
 const STR = {};
 // the menu strings, in the order of core/strings.h from STR_MENU_CONTINUE
 const MENU_STR = ['CONTINUE', 'NEW', 'RESUME', 'RESTART', 'REREAD', 'PLAYERS_TWO', 'PLAYERS_LASSE', 'PLAYERS_MAJKEN',
@@ -1307,8 +1378,8 @@ function buildViews(s) {
   $('chars').innerHTML = ''; chars.length = 0; clearViews();
   msgs.forEach(m => m.t.remove()); msgs = []; dawnT = 0;
   moss = makeChar('moss', fx(s[SNAP.OFF_MOSS]), 'core');
-  lasse = makeChar('lasse', fx(s[SNAP.OFF_PLAYERS]), { l: 'a', r: 'd', j: 'w', a: 'e', d: 's' });
-  majken = makeChar('majken', fx(s[SNAP.OFF_PLAYERS + SNAP.PLAYER]), { l: 'arrowleft', r: 'arrowright', j: 'arrowup', a: 'enter', d: 'arrowdown' });
+  lasse = makeChar('lasse', fx(s[SNAP.OFF_PLAYERS]), playerKeys[0]);
+  majken = makeChar('majken', fx(s[SNAP.OFF_PLAYERS + SNAP.PLAYER]), playerKeys[1]);
   lasse.idx = 0; majken.idx = 1;
   syncFromCore(s);
 }
