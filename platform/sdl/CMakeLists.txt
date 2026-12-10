@@ -2,6 +2,9 @@
 add_executable(msnt main.c)
 find_package(SDL2 REQUIRED)
 target_link_libraries(msnt msnt_common msnt_levels SDL2::SDL2)
+if(NOT EMSCRIPTEN)
+    target_link_libraries(msnt msnt_net) # network play over TCP (MSNT_NET=host:port)
+endif()
 
 # Measures what a frame costs to draw (see platform/common/bench.c). Built from the common
 # sources again, with the draw counters on.

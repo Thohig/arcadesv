@@ -13,6 +13,7 @@
 #include "game.h"
 #include "campaign.h"
 #include "bot.h"
+#include "lockstep.h"
 
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
@@ -146,6 +147,57 @@ API void msnt_step(int lasse, int majken)
 }
 
 API uint32_t msnt_hash(void) { return game_hash(&state); }
+
+/* Network play in lockstep (platform/net/lockstep.h). The page moves the bytes through
+   msnt_net_buf(): msnt_net_feed(n) after filling it, msnt_net_take() to empty it. */
+static net_session net;
+static uint8_t net_buf[NET_OUT_MAX];
+static uint32_t fingerprint;
+API uint8_t *msnt_net_buf(void) { return net_buf; }
+API void msnt_net_open(int host, int delay)
+{
+    if (!fingerprint) fingerprint = net_fingerprint();
+    net_init(&net, host, delay, fingerprint);
+}
+API void msnt_net_feed(int count) { net_feed(&net, net_buf, count < NET_OUT_MAX ? count : NET_OUT_MAX); }
+API int msnt_net_take(void) { return net_take(&net, net_buf, NET_OUT_MAX); }
+API int msnt_net_status(void) { return net.status; }
+API int msnt_net_started(void) { return net.started; }
+API int msnt_net_me(void) { return net.me; }
+/* The host starts: a new chase, or one from the bytes in msnt_progress_buffer() (cont). */
+API void msnt_net_host_start(int cont, int host_player, uint32_t seed)
+{
+    net_start st;
+    st.seed = seed;
+    st.cont = (uint8_t)(cont != 0);
+    st.host_player = (uint8_t)(host_player ? PLAYER_MAJKEN : PLAYER_LASSE);
+    memcpy(st.progress, progress_buf, NET_START_BYTES);
+    net_start_game(&net, &st);
+}
+/* Both sides, once started: the same campaign from the same start. */
+API void msnt_net_begin(void)
+{
+    solo = 0;
+    if (net.start.cont) {
+        memcpy(progress_buf, net.start.progress, PROGRESS_BYTES);
+        msnt_continue(net.start.seed);
+    } else {
+        campaign_new(&camp, net.start.seed);
+    }
+}
+/* This machine's keys for a step ahead; 0 if it is as far ahead as it may be. */
+API int msnt_net_local(int keys) { return net_local(&net, (input_t)keys); }
+/* One step, if both players' keys for it are here. */
+API int msnt_net_step(void)
+{
+    input_t in[NUM_PLAYERS];
+    if (!net_ready(&net)) return 0;
+    net_next(&net, in);
+    campaign_step(&camp, in);
+    net_after_step(&net, game_hash(&state));
+    return 1;
+}
+API void msnt_net_bye(void) { net_bye(&net); }
 
 API uint32_t msnt_selftest(uint32_t seed, int32_t steps)
 {

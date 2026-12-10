@@ -16,6 +16,7 @@ extern const test_case WATER_TESTS[];
 extern const test_case RIDE_TESTS[];
 extern const test_case ENCOUNTER_TESTS[];
 extern const test_case TOGETHER_TESTS[];
+extern const test_case NET_TESTS[];
 
 double px(fx v) { return v / 65536.0; }
 double px_per_s(fx v) { return v / 65536.0 * STEPS_PER_SECOND; }
@@ -103,6 +104,7 @@ int main(void)
     n += run(RIDE_TESTS);
     n += run(ENCOUNTER_TESTS);
     n += run(TOGETHER_TESTS);
+    n += run(NET_TESTS);
     printf("\n%d tests, %d failed checks\n", n, test_failures);
     return test_failures ? 1 : 0;
 }

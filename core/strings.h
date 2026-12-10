@@ -93,6 +93,14 @@ typedef enum {
     STR_MENU_HELP,
     STR_MENU_SOLO_NOTE,
     STR_MENU_SHELL_KEYS,
+    STR_MENU_NET,        /* network play (platform/net/) */
+    STR_MENU_NET_HELP,
+    STR_MENU_NET_WAIT,
+    STR_MENU_NET_NONE,
+    STR_MENU_NET_GONE,
+    STR_MENU_NET_OTHER,
+    STR_MENU_NET_DESYNC,
+    STR_MENU_NET_TITLE,
     STR_LEVEL,           /* in the corner of the picture: "Bana" and the level's name */
     STR_SHOULDER_THROW,  /* Lasse throws Majken from his shoulders */
     STR_PIP,             /* the great tit on Mosslurven's head */

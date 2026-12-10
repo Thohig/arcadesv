@@ -50,6 +50,10 @@ endforeach()
 # the campaign lives with the level list it walks through
 add_library(msnt_levels STATIC ${level_sources} assets/levels/levels.c core/campaign.c)
 target_link_libraries(msnt_levels PUBLIC msnt_core)
+# network play in lockstep: the same code on every machine, whatever carries the bytes
+add_library(msnt_net STATIC platform/net/lockstep.c)
+target_include_directories(msnt_net PUBLIC platform/net)
+target_link_libraries(msnt_net PUBLIC msnt_levels)
 
 # ---- tests ----
 if(MSNT_TESTS AND NOT EMSCRIPTEN)
@@ -57,9 +61,9 @@ if(MSNT_TESTS AND NOT EMSCRIPTEN)
     add_executable(core_tests tests/test_main.c tests/test_core.c tests/test_rules.c tests/test_campaign.c
                               tests/test_menu.c platform/common/menu.c
                               tests/test_music.c platform/common/music.c tests/test_water.c
-    tests/test_ride.c tests/test_encounter.c tests/test_together.c)
+    tests/test_ride.c tests/test_encounter.c tests/test_together.c tests/test_net.c)
     target_include_directories(core_tests PRIVATE platform/common)
-    target_link_libraries(core_tests msnt_core msnt_levels)
+    target_link_libraries(core_tests msnt_core msnt_levels msnt_net)
     add_test(NAME core_tests COMMAND core_tests)
     add_executable(msnt_music_wav tools/music_wav.c platform/common/music.c)
     target_include_directories(msnt_music_wav PRIVATE platform/common)

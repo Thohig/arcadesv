@@ -22,6 +22,24 @@
 #include "bot.h"
 #include "sfx.h"
 #include "music.h"
+#ifndef __EMSCRIPTEN__
+#include <errno.h>
+#include <fcntl.h>
+#include <netdb.h>
+#include <unistd.h>
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <netinet/tcp.h>
+#include "lockstep.h"
+/* network play, below at net_connect */
+static struct {
+    int fd, role, begun;
+    net_session s;
+} N = { -1, 0, 0, { 0 } };
+#define NET_ON (N.begun)
+#else
+#define NET_ON 0
+#endif
 
 extern const uint8_t level_tjarnen_3_1[];
 extern const size_t level_tjarnen_3_1_size;
@@ -353,6 +371,8 @@ static void handle_events(void)
             if (G.overlay != OVERLAY_NONE) {
                 int mk = menu_key_of(k);
                 if (mk) choose(menu_key(&G.menu, mk));
+            } else if (NET_ON) {
+                /* over the network nothing may change the chase on one machine only */
             } else if (k == SDL_SCANCODE_ESCAPE) {
                 open_menu(MENU_PAUSE);
             } else if (k == SDL_SCANCODE_R) {
@@ -365,7 +385,7 @@ static void handle_events(void)
                 save_settings();
             }
         }
-        if (e.type == SDL_WINDOWEVENT && e.window.event == SDL_WINDOWEVENT_FOCUS_LOST && G.overlay == OVERLAY_NONE)
+        if (e.type == SDL_WINDOWEVENT && e.window.event == SDL_WINDOWEVENT_FOCUS_LOST && G.overlay == OVERLAY_NONE && !NET_ON)
             open_menu(MENU_PAUSE);
     }
 }
@@ -445,6 +465,142 @@ static void scripted_frames(void)
     take_shot();
 }
 
+/* After each campaign step: start a level's scene, take its events and sounds. */
+static void after_step(int was_playing)
+{
+    if (!in_level()) return;
+    if (!was_playing) {
+        scene_init_level(&G.scene);
+        G.scene.level = G.camp.progress.level;
+    }
+    scene_take_events(&G.scene, &G.camp.game);
+    play_sounds();
+}
+
+/* ---------------------------------------------------------------- network play
+   MSNT_NET=host[:port][/room] plays with someone else through the relay (tools/relay/relay.mjs),
+   in lockstep (platform/net/lockstep.h): a step of keys per 20 ms goes out, and every step both
+   machines' keys are here for is played. Whoever comes first to the room starts a new chase
+   as Lasse. Over the network there is no pause menu, nothing is saved, and Esc and R do nothing. */
+#ifndef __EMSCRIPTEN__
+
+static int net_connect(const char *spec)
+{
+    char host[128], room[32] = "msnt", port[8] = "8661", line[48], *c;
+    struct addrinfo hints, *res, *a;
+    int one = 1;
+    snprintf(host, sizeof host, "%s", spec);
+    if ((c = strchr(host, '/')) != NULL) { snprintf(room, sizeof room, "%s", c + 1); *c = 0; }
+    if ((c = strchr(host, ':')) != NULL) { snprintf(port, sizeof port, "%s", c + 1); *c = 0; }
+    memset(&hints, 0, sizeof hints);
+    hints.ai_socktype = SOCK_STREAM;
+    if (getaddrinfo(host, port, &hints, &res) != 0) return -1;
+    for (a = res; a; a = a->ai_next) {
+        N.fd = socket(a->ai_family, a->ai_socktype, a->ai_protocol);
+        if (N.fd >= 0 && connect(N.fd, a->ai_addr, a->ai_addrlen) == 0) break;
+        if (N.fd >= 0) close(N.fd);
+        N.fd = -1;
+    }
+    freeaddrinfo(res);
+    if (N.fd < 0) return -1;
+    setsockopt(N.fd, IPPROTO_TCP, TCP_NODELAY, &one, sizeof one);
+    snprintf(line, sizeof line, "MSNT %s\n", room);
+    if (write(N.fd, line, strlen(line)) < 0) return -1;
+    fcntl(N.fd, F_SETFL, fcntl(N.fd, F_GETFL) | O_NONBLOCK);
+    printf("Nätspel: väntar på medspelaren i \"%s\" ...\n", room);
+    fflush(stdout);
+    return 0;
+}
+
+static void net_end(string_id why)
+{
+    if (N.fd >= 0) close(N.fd);
+    N.fd = -1;
+    N.begun = 0;
+    printf("Nätspel: %s\n", str_get(why));
+    fflush(stdout);
+    to_title();
+}
+
+/* Bytes in and out, and the start of the chase once both are here. */
+static void net_pump(void)
+{
+    uint8_t buf[NET_OUT_MAX];
+    int n;
+    if (N.fd < 0) return;
+    while ((n = (int)read(N.fd, buf, sizeof buf)) > 0) {
+        int at = 0;
+        if (!N.role) { /* the relay's first byte: 1 came first and hosts, 2 joins */
+            N.role = buf[0];
+            net_init(&N.s, N.role == 1, 3, net_fingerprint());
+            at = 1;
+        }
+        net_feed(&N.s, buf + at, n - at);
+    }
+    if (n == 0 || (n < 0 && errno != EAGAIN && errno != EWOULDBLOCK)) {
+        net_end(N.role ? STR_MENU_NET_GONE : STR_MENU_NET_NONE);
+        return;
+    }
+    if (!N.role) return;
+    if (N.s.status >= NET_DESYNC) {
+        net_end(N.s.status == NET_DESYNC ? STR_MENU_NET_DESYNC : N.s.status == NET_MISMATCH ? STR_MENU_NET_OTHER : STR_MENU_NET_GONE);
+        return;
+    }
+    if (N.role == 1 && N.s.status == NET_START_WAIT && !N.s.started) {
+        net_start st;
+        memset(&st, 0, sizeof st);
+        st.seed = (uint32_t)SDL_GetPerformanceCounter() | 1;
+        st.host_player = PLAYER_LASSE;
+        net_start_game(&N.s, &st);
+    }
+    if (N.s.started && !N.begun) {
+        progress_t p;
+        N.begun = 1;
+        if (N.s.start.cont && progress_unpack(&p, N.s.start.progress) == 0) campaign_continue(&G.camp, &p, N.s.start.seed);
+        else campaign_new(&G.camp, N.s.start.seed);
+        G.menu.players = PLAYERS_TWO;
+        close_menu();
+        printf("Nätspel: du spelar %s\n", N.s.me == PLAYER_LASSE ? "Lasse" : "Majken");
+        fflush(stdout);
+    }
+    while ((n = net_take(&N.s, buf, sizeof buf)) > 0)
+        if (write(N.fd, buf, (size_t)n) < 0) break;
+}
+
+static void net_frame(Uint64 elapsed)
+{
+    const Uint8 *ks = SDL_GetKeyboardState(NULL);
+    input_t keys = (input_t)(read_player(ks, &BINDINGS[0]) | read_player(ks, &BINDINGS[1]));
+    int ticks = 0, n;
+    input_t in[NUM_PLAYERS];
+    G.accumulator += elapsed;
+    while (G.accumulator >= G.step_ticks && ticks < 5) {
+        if (!net_local(&N.s, keys)) { /* the other machine lags behind */
+            G.accumulator = 0;
+            break;
+        }
+        G.accumulator -= G.step_ticks;
+        ticks++;
+    }
+    if (G.accumulator > G.step_ticks * 5) G.accumulator = 0;
+    for (n = 0; n < 8 && net_ready(&N.s); n++) {
+        int was_playing = in_level();
+        net_next(&N.s, in);
+        campaign_step(&G.camp, in);
+        net_after_step(&N.s, game_hash(&G.camp.game));
+        after_step(was_playing);
+    }
+    if (G.camp.mode == CAMP_OVER) {
+        net_bye(&N.s);
+        net_pump();
+        net_end(STR_MENU_NET_TITLE);
+    }
+}
+#else
+static void net_pump(void) {}
+static void net_frame(Uint64 elapsed) { (void)elapsed; }
+#endif
+
 static void frame(void)
 {
     Uint64 now = SDL_GetPerformanceCounter();
@@ -455,8 +611,12 @@ static void frame(void)
     if (ms > 250) ms = 250;
 
     handle_events();
+    net_pump();
 
-    if (G.overlay == OVERLAY_NONE) {
+    if (NET_ON) {
+        net_frame(elapsed);
+        scene_update(&G.scene, ms);
+    } else if (G.overlay == OVERLAY_NONE) {
         input_t in[NUM_PLAYERS];
         read_input(in);
         G.accumulator += elapsed;
@@ -465,14 +625,7 @@ static void frame(void)
             int was_playing = in_level();
             if (steps > 0 && G.menu.players != PLAYERS_TWO) read_input(in); /* the bot decides every step */
             campaign_step(&G.camp, in);
-            if (in_level()) {
-                if (!was_playing) {
-                    scene_init_level(&G.scene);
-                    G.scene.level = G.camp.progress.level;
-                }
-                scene_take_events(&G.scene, &G.camp.game);
-                play_sounds();
-            }
+            after_step(was_playing);
             G.accumulator -= G.step_ticks;
             steps++;
         }
@@ -489,7 +642,7 @@ static void frame(void)
     } else {
         G.accumulator = 0;
     }
-    audio_pump(G.overlay == OVERLAY_NONE, (int32_t)(G.accumulator * MUSIC_RATE / SDL_GetPerformanceFrequency()));
+    audio_pump(G.overlay == OVERLAY_NONE || NET_ON, (int32_t)(G.accumulator * MUSIC_RATE / SDL_GetPerformanceFrequency()));
 
     G.frames++;
     G.fps_ms += ms;
@@ -569,6 +722,12 @@ int main(int argc, char **argv)
     if (A.dev) G.menu.sound = 1;
     load_settings();
     to_title();
+#ifndef __EMSCRIPTEN__
+    if (getenv("MSNT_NET") && net_connect(getenv("MSNT_NET")) != 0) {
+        fprintf(stderr, "Nätspel: kommer inte fram till reläet %s\n", getenv("MSNT_NET"));
+        return 1;
+    }
+#endif
     G.step_ticks = SDL_GetPerformanceFrequency() / STEPS_PER_SECOND;
     G.last = SDL_GetPerformanceCounter();
     G.running = 1;

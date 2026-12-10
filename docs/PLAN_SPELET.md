@@ -203,6 +203,13 @@ Alla är public domain. Göteborgs konstmuseums skarpare foto av Josephsons *Nä
 
 ### Fas E: nätverksspel (kan göras parallellt med fas C och D)
 
+*Påbörjad 2026-12-10, se [NATVERK.md](NATVERK.md):*
+- Låst takt finns i `platform/net/lockstep.c` och har tester.
+- Reläet är byggt i Node utan beroenden (`tools/relay/relay.mjs`). Det visar också spelet på hemnätverket.
+- Webben har fått menyvalet *Spela över nätet*.
+- SDL-skalet kan spela över TCP.
+- Det som återstår: Mac (MacTCP, Open Transport och AppleTalk), en egen kamera per spelare och en sagoboksida när förbindelsen bryts.
+
 - **Låst takt** (beslut 5): varje steg skickar 1 byte knapptryckningar per spelare. Båda sidor kontrollerar `game_hash` var 50:e steg och avbryter med en sagoboksida om de skiljer sig, vilket inte ska kunna hända.
 - **Relä:** ett litet program i Node som tar emot WebSocket med https från webben och vanlig TCP från Macen (MacTCP eller Open Transport). Det skickar bara vidare och räknar ingenting.
 - **AppleTalk mellan två Macar:** medspelare hittas med NBP i en lista i stil med Väljaren, och data går över ADSP.

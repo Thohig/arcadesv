@@ -528,8 +528,11 @@ let players = +localStorage.getItem('msnt-players') || 0; // 0 two, 1 one as Las
 const PLAYER_LABELS = ['PLAYERS_TWO', 'PLAYERS_LASSE', 'PLAYERS_MAJKEN'];
 function menuItems(screen) {
   const settings = ['players', 'sound', 'fullscreen', 'keys'];
-  if (screen === 'title') return [...(savedProgress() ? ['continue'] : []), 'new', 'pick', ...settings];
+  if (screen === 'title') return [...(savedProgress() ? ['continue'] : []), 'new', 'pick', ...(NET_HERE ? ['net'] : []), ...settings];
+  // over the network nothing may change the chase on one machine only
+  if (screen === 'pause' && netPlay) return ['resume', 'sound', 'fullscreen', 'keys', 'title'];
   if (screen === 'pause') return ['resume', ...(mode === MODE.PLAY ? ['restart', 'reread'] : []), 'pick', ...settings, 'title'];
+  if (screen === 'net') return ['title'];
   if (screen === 'keys') return ['back'];
   if (screen === 'ask') return ['no', 'yes'];
   return [];
@@ -548,16 +551,22 @@ function currentLevel() {
   const l = (b[p + 4] << 24 | b[p + 5] << 16 | b[p + 6] << 8 | b[p + 7]) | 0;
   return l >= 0 && l < core._msnt_level_count() ? l : 0;
 }
-function startAtLevel(i) {
-  // a saved chase that starts at the page before level i, with a fresh night
+// A saved chase that starts at the page before level i, with a fresh night, in the progress buffer.
+function levelStart(i) {
   const b = core._msnt_progress_buffer(), v = [i, 0, 0, i, 0, 0, 0];
   core.HEAPU8.set([0x4d, 0x53, 0x4e, 0x53], b);
   v.forEach((x, k) => { for (let j = 0; j < 4; j++) core.HEAPU8[b + 4 + k * 4 + j] = (x >>> (24 - 8 * j)) & 255; });
+  return b;
+}
+function startAtLevel(i) {
+  const b = levelStart(i);
   localStorage.setItem(SAVE_KEY, Array.from(core.HEAPU8.subarray(b, b + 32), x => x.toString(16).padStart(2, '0')).join(''));
   startGame(true);
 }
 function itemLabel(it) {
   if (it === 'pick') return `Börja på bana ${levelName(pickLevel)}`;
+  if (it === 'net') return mstr('NET');
+  if (it === 'title' && (netPlay || menu.screen === 'net')) return mstr('NET_TITLE'); // nothing is saved
   if (it === 'players') return mstr(PLAYER_LABELS[players]);
   if (it === 'sound') return mstr(muted ? 'SOUND_OFF' : 'SOUND_ON');
   return mstr({ continue: 'CONTINUE', new: 'NEW', resume: 'RESUME', restart: 'RESTART', reread: 'REREAD', fullscreen: 'FULLSCREEN',
@@ -575,7 +584,11 @@ function drawMenu() {
   const el = $('start').querySelector('.menu');
   el.innerHTML = '';
   const add = (tag, text, cls) => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; el.appendChild(e); return e; };
-  add('h2', menu.screen === 'pause' ? mstr('PAUSE') : menu.screen === 'keys' ? mstr('KEYS') : str(STR.TITLE));
+  add('h2', menu.screen === 'pause' ? mstr('PAUSE') : menu.screen === 'keys' ? mstr('KEYS') : menu.screen === 'net' ? mstr('NET') : str(STR.TITLE));
+  if (menu.screen === 'net') {
+    add('p', mstr(netMsg), 'ask');
+    if (netPlay) add('p', mstr('NET_HELP'));
+  }
   if (menu.screen === 'keys') {
     for (const id of [STR.KEYS_LASSE, STR.KEYS_MAJKEN]) add('p', str(id));
     add('p', mstr('SOLO_NOTE'));
@@ -621,6 +634,7 @@ function menuKey(k) {
     if (menu.screen === 'keys') return openMenu(menu.from, 'keys');
     if (menu.screen === 'ask') return openMenu(menu.from, 'new');
     if (menu.screen === 'pause') return resume();
+    if (menu.screen === 'net') return showTitle();
     return;
   } else if (k === 'ok') {
     switch (it) {
@@ -628,6 +642,7 @@ function menuKey(k) {
       case 'new': if (savedProgress()) return openMenu('ask'); return startGame(false);
       case 'yes': return startGame(false);
       case 'pick': return startAtLevel(pickLevel);
+      case 'net': return netConnect();
       case 'no': return openMenu(menu.from, 'new');
       case 'resume': return resume();
       case 'restart': core._msnt_restart_level(); savesSeen = core._msnt_saves(); afterSteps(snapshot()); return resume();
@@ -661,7 +676,8 @@ window.addEventListener('keydown', e => {
 });
 window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 // A key let go while the window is in the background would otherwise stay held.
-window.addEventListener('blur', () => { for (const k in keys) delete keys[k]; pause(); });
+// (over the network the chase goes on regardless: no menu in the way when the player comes back)
+window.addEventListener('blur', () => { for (const k in keys) delete keys[k]; if (!netPlay) pause(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 $('start').addEventListener('click', e => {
   if (!core) return;
@@ -929,7 +945,8 @@ const STR = {};
 // the menu strings, in the order of core/strings.h from STR_MENU_CONTINUE
 const MENU_STR = ['CONTINUE', 'NEW', 'RESUME', 'RESTART', 'REREAD', 'PLAYERS_TWO', 'PLAYERS_LASSE', 'PLAYERS_MAJKEN',
   'SOUND_ON', 'SOUND_OFF', 'DETAIL_FULL', 'DETAIL_LOW', 'FULLSCREEN', 'KEYS', 'TITLE', 'QUIT', 'NEW_ASK', 'YES', 'NO',
-  'BACK', 'PAUSE', 'HELP', 'SOLO_NOTE', 'SHELL_KEYS'];
+  'BACK', 'PAUSE', 'HELP', 'SOLO_NOTE', 'SHELL_KEYS', 'NET', 'NET_HELP', 'NET_WAIT', 'NET_NONE', 'NET_GONE', 'NET_OTHER',
+  'NET_DESYNC', 'NET_TITLE'];
 const CREATURE_TYPES = ['vittra', 'groda', 'kraka'];
 
 // Must match platform/web/web_api.c; checked against msnt_layout() at start.
@@ -1028,6 +1045,7 @@ function saveProgress() {
   localStorage.setItem(SAVE_KEY, Array.from(core.HEAPU8.subarray(p, p + 32), b => b.toString(16).padStart(2, '0')).join(''));
 }
 function showTitle() {
+  netStop();
   atTitle = true;
   $('gLevel').textContent = ''; // the level behind the title is only a picture
   $('page').style.display = 'none';
@@ -1049,9 +1067,80 @@ function startGame(cont) {
   // No game key is down when the menu closes: one empty step tells the core so, or a press
   // that comes before the first frame would count as a key still held from the menu.
   core._msnt_step(0, 0);
+  begun();
+}
+function begun() {
   atTitle = false; mode = -1; shownPage = -1;
   resume();
   afterSteps(snapshot());
+}
+
+// ---------- network play: lockstep (platform/net/) through the relay (tools/relay/relay.mjs) ----------
+// The relay serves this page over http on the home network; on GitHub Pages (https) there is none.
+const NET_HERE = location.protocol === 'http:';
+const NET = { HELLO_WAIT: 0, START_WAIT: 1, RUNNING: 2, DESYNC: 3, MISMATCH: 4, GONE: 5, BROKEN: 6 };
+const NET_DELAY = 3; // steps: 60 ms for the keys to cross the network unnoticed
+let netPlay = null, netMsg = 'NET_WAIT';
+function netConnect() {
+  netStop();
+  const room = new URLSearchParams(location.search).get('room') || 'msnt';
+  const ws = new WebSocket(`ws://${location.host}/net?room=${encodeURIComponent(room)}`);
+  ws.binaryType = 'arraybuffer';
+  netPlay = { ws, role: 0, begun: false };
+  netMsg = 'NET_WAIT';
+  ws.onmessage = e => {
+    if (!netPlay || netPlay.ws !== ws) return;
+    let d = new Uint8Array(e.data);
+    if (!netPlay.role) { // the relay's first byte: 1 came first and hosts, 2 joins
+      netPlay.role = d[0];
+      core._msnt_net_open(d[0] === 1 ? 1 : 0, NET_DELAY);
+      d = d.subarray(1);
+    }
+    for (let i = 0; i < d.length; i += 1024) {
+      const c = d.subarray(i, i + 1024);
+      core.HEAPU8.set(c, core._msnt_net_buf());
+      core._msnt_net_feed(c.length);
+    }
+    netPump();
+  };
+  ws.onclose = () => { if (netPlay && netPlay.ws === ws) netFail(netPlay.role ? 'NET_GONE' : 'NET_NONE'); };
+  openMenu('net');
+}
+function netFlush() {
+  const n = core._msnt_net_take();
+  if (n && netPlay.ws.readyState === 1) { const b = core._msnt_net_buf(); netPlay.ws.send(core.HEAPU8.slice(b, b + n)); }
+}
+function netPump() {
+  if (!netPlay || !netPlay.role) return;
+  const st = core._msnt_net_status();
+  if (st >= NET.DESYNC) return netFail(['NET_DESYNC', 'NET_OTHER', 'NET_GONE', 'NET_GONE'][st - NET.DESYNC]);
+  if (netPlay.role === 1 && st === NET.START_WAIT && !core._msnt_net_started()) {
+    // the host chooses: the level in the picker (a new chase from 1-1), and its own figure
+    if (pickLevel > 0) levelStart(pickLevel);
+    seed = (crypto.getRandomValues(new Uint32Array(1))[0] >>> 0) || 1;
+    core._msnt_net_host_start(pickLevel > 0 ? 1 : 0, players === 2 ? 1 : 0, seed);
+  }
+  if (core._msnt_net_started() && !netPlay.begun) {
+    netPlay.begun = true;
+    core._msnt_net_begin();
+    savesSeen = core._msnt_saves();
+    begun();
+  }
+  netFlush();
+}
+function netStop() {
+  if (!netPlay) return;
+  const ws = netPlay.ws;
+  if (netPlay.role) { core._msnt_net_bye(); netFlush(); }
+  netPlay = null;
+  ws.close();
+}
+function netFail(m) {
+  netStop();
+  netMsg = m;
+  atTitle = true;
+  $('page').style.display = 'none';
+  openMenu('net');
 }
 function showPage(n) {
   if (shownPage === n) return;
@@ -1067,8 +1156,9 @@ function showPage(n) {
 // After core steps: follow the campaign's mode, save at checkpoints, start a level's views.
 function afterSteps(s) {
   const m = core._msnt_mode();
-  if (core._msnt_saves() !== savesSeen) { savesSeen = core._msnt_saves(); saveProgress(); }
-  if (m === MODE.OVER) { localStorage.removeItem(SAVE_KEY); mode = m; showTitle(); return; }
+  // a chase over the network is not saved: it would take the place of this machine's own
+  if (core._msnt_saves() !== savesSeen) { savesSeen = core._msnt_saves(); if (!netPlay) saveProgress(); }
+  if (m === MODE.OVER) { if (!netPlay) localStorage.removeItem(SAVE_KEY); mode = m; showTitle(); return; }
   if (m === MODE.PAGE) { showPage(core._msnt_page()); mode = m; return; }
   $('page').style.display = 'none'; shownPage = -1;
   if (!inLevel(mode) || s[SNAP.H.TICK] < prevTick) {
@@ -1147,7 +1237,7 @@ window.addEventListener('keydown', e => {
   if (e.key === 'F1') { debug = !debug; $('dbg').setAttribute('display', debug ? '' : 'none'); e.preventDefault(); }
   if (e.repeat || e.target.closest && e.target.closest('input, textarea, select')) return;
   if (overlayShown()) return;
-  if (kk === 'r' && demo === 'play' && mode === MODE.PLAY) { core._msnt_restart_level(); savesSeen = core._msnt_saves(); afterSteps(snapshot()); }
+  if (kk === 'r' && demo === 'play' && mode === MODE.PLAY && !netPlay) { core._msnt_restart_level(); savesSeen = core._msnt_saves(); afterSteps(snapshot()); }
   if (kk === 'm') setMuted(!muted);
   if (kk === 'f') toggleFullscreen();
 });
@@ -1722,7 +1812,27 @@ function frame(now) {
   const playing = demo === 'play' && !overlayShown();
   let s = null;
   if (demo === 'play') {
-    if (playing) {
+    if (netPlay && netPlay.begun) {
+      // one step of this machine's keys per 20 ms (none while a menu is open: the game goes on),
+      // and every step both machines' keys are here for
+      accumulator += real;
+      let ticks = 0;
+      while (accumulator >= STEP_MS && ticks < 5) {
+        const k = overlayShown() ? 0 : playerInput(lasse.ctrl) | playerInput(majken.ctrl);
+        if (!core._msnt_net_local(k)) { accumulator = 0; break; } // the other machine lags
+        for (const k in tapped) delete tapped[k];
+        accumulator -= STEP_MS; ticks++;
+      }
+      if (ticks === 5) accumulator = 0;
+      for (let n = 0; n < 8 && netPlay && core._msnt_net_step(); n++) {
+        s = snapshot();
+        if (inLevel(mode)) takeEvents(s);
+        afterSteps(s);
+      }
+      netPump();
+    } else if (netPlay) {
+      netPump();
+    } else if (playing) {
       accumulator += real;
       let steps = 0;
       while (accumulator >= STEP_MS && steps < 5 && !atTitle) {
@@ -1821,6 +1931,7 @@ createMsnt().then(m => {
   // from exactly the same pictures.
   window.MSNT_ART = { CHARS, makeChar, pose, chars, TIT_SVG, titPose, HORSE_SVG, horsePose, ENEMY_SVG, PROJ_SVG, NACK_SVG, NACK_MOUTH, BERRY_SVG, soundItemSvg, flowerArt, FLOWERS,
     BG_INFO, setBg, clockFx, buildLevel, platforms, waters, lilies, level: () => LEVEL, freeze: () => { demo = 'capture'; } };
+  window.MSNT_DEBUG = { core: () => core, net: () => netPlay }; // for testing from outside
   setMuted(muted);
   requestAnimationFrame(frame);
   // "Click to play" once the moonlit background is in, so the first picture is complete
