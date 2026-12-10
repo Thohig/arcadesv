@@ -2,16 +2,17 @@
 #include <string.h>
 #include "bot.h"
 
-const bot_persona BOT_EXPERIENCED = { "van", 4, 3, 1, 1, 0, 0 };
-const bot_persona BOT_BEGINNER = { "nybörjare", 12, 20, 0, 1, 8, 0 };
-const bot_persona BOT_GREEDY = { "girig", 6, 8, 2, 1, 0, 0 };
-const bot_persona BOT_CHILD = { "barn", 12, 25, 0, 0, 8, 0 };
-const bot_persona BOT_COMPANION = { "medspelare", 4, 3, 1, 1, 0, 90 };
+const bot_persona BOT_EXPERIENCED = { "van", 4, 3, 1, 1, 0, 0, 0 };
+const bot_persona BOT_BEGINNER = { "nybörjare", 12, 20, 0, 1, 8, 0, 0 };
+const bot_persona BOT_GREEDY = { "girig", 6, 8, 2, 1, 0, 0, 0 };
+const bot_persona BOT_CHILD = { "barn", 12, 25, 0, 0, 8, 0, 0 };
+const bot_persona BOT_COMPANION = { "medspelare", 6, 3, 1, 1, 0, -70, 110 };
 
 #define SEE_AHEAD 160 /* creatures closer than this in front count as a danger */
 #define ATTACK_RANGE 260
 #define JUMP_AT 70 /* jump over a creature this far in front */
 #define PARTNER_LEAD 320 /* wait when this far ahead of the other player */
+#define FOLLOW_SLACK 80 /* a follower walks on when this much further behind than its stop */
 #define PICKUP_RANGE 220
 
 void bot_init(bot_t *b, const bot_persona *persona, int idx, uint32_t seed)
@@ -78,7 +79,15 @@ static input_t decide(bot_t *b, const game_state *s)
     if (p->resting || p->bubble || s->cleared) return 0;
 
     /* stay with the other player, and stop now and then if the persona dawdles */
-    if (!o->resting && me->x - o->b.x > FX(ps->lead ? ps->lead : PARTNER_LEAD)) move = 0;
+    if (ps->lead < 0) {
+        fx gap = me->x - o->b.x;
+        if (o->resting) b->waiting = 0;
+        else if (gap > FX(ps->lead)) b->waiting = 1;
+        else if (gap < FX(ps->lead - FOLLOW_SLACK)) b->waiting = 0;
+        if (b->waiting) move = 0;
+    } else if (!o->resting && me->x - o->b.x > FX(ps->lead ? ps->lead : PARTNER_LEAD)) {
+        move = 0;
+    }
     if (b->dawdle > 0) {
         b->dawdle--;
         move = 0;
@@ -92,6 +101,8 @@ static input_t decide(bot_t *b, const game_state *s)
         fx dx = e->x - me->x;
         if (!e->active || e->gone || s->freeze > 0) continue;
         if (dx < FX(-20) || dx > FX(ATTACK_RANGE)) continue;
+        /* a follower leaves what is in front of the other player to them */
+        if (ps->lead < 0 && !o->resting && e->x > o->b.x) continue;
         /* stunned is harmless only if it lasts until we are past it (about 4 px per step) */
         if (e->stun > FX_INT(dx) / 4 + 15) continue;
         /* one up on a log: safe to walk under, but do not jump into it */
@@ -124,7 +135,7 @@ static input_t decide(bot_t *b, const game_state *s)
                 if (can_attack && b->idx == PLAYER_LASSE) in |= IN_ATTACK;
                 else move = 0;
             }
-        } else if (can_attack && near < FX(ATTACK_RANGE) && near > FX(30)) {
+        } else if (can_attack && near < FX(ps->attack_range ? ps->attack_range : ATTACK_RANGE) && near > FX(30)) {
             in |= IN_ATTACK;
         } else if (b->idx == PLAYER_MAJKEN && ps->attack && me->ground && me->hold > (RUN_HOLD_MS / STEP_MS) &&
                    near < FX(90) && p->cool == 0) {

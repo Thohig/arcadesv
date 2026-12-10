@@ -146,19 +146,21 @@ static void test_companion_waits(void)
 {
     static game_state g;
     bot_t bot;
-    int i, most = 0;
+    int i, most = -10000, gap = 0;
     load_tjarnen(&LV);
     game_init(&g, &LV, 3);
     bot_init(&bot, &BOT_COMPANION, PLAYER_MAJKEN, 3);
+    for (i = 0; i < MAX_CREATURES; i++) g.creatures[i].active = 0; /* only the following is tested */
     for (i = 0; i < 20 * STEPS_PER_SECOND; i++) {
         input_t in[2];
         in[0] = i < 5 * STEPS_PER_SECOND ? IN_RIGHT : 0; /* the person walks a little, then stands */
         in[1] = bot_input(&bot, &g);
         game_step(&g, in);
-        if (FX_INT(g.players[1].b.x - g.players[0].b.x) > most) most = FX_INT(g.players[1].b.x - g.players[0].b.x);
+        gap = FX_INT(g.players[1].b.x - g.players[0].b.x);
+        if (i > 2 * STEPS_PER_SECOND && gap > most) most = gap;
     }
-    CHECK(most < 250); /* jumps and knocks carry it a bit past its 90 px, but it stays in the picture */
-    CHECK(most > 20); /* it does go ahead a little */
+    CHECK(most < 0); /* once under way it keeps behind the person */
+    CHECK(gap > -150 && gap < -20); /* and has caught up, stopping some 40 px behind */
 }
 
 static void test_campaign_dawn(void)
@@ -255,7 +257,7 @@ const test_case CAMPAIGN_TESTS[] = {
     { "a player left outside floats back in a bubble", test_bubble },
     { "pages, level and the end page", test_campaign_flow },
     { "the level's page again, then the level from its start", test_campaign_reread },
-    { "the computer companion waits for the person", test_companion_waits },
+    { "the computer companion follows the person", test_companion_waits },
     { "dawn sends the players back to the region's start", test_campaign_dawn },
     { "both out of horses: the level starts over", test_campaign_lost },
     { "continue from a saved checkpoint", test_campaign_continue },

@@ -94,7 +94,7 @@ Målet är att Tjärnen 3-1 blir en riktig bana i ett riktigt spel.
   - Titeln: Fortsätt jakten, Ny jakt (frågar först om en jakt är sparad), Spelare, Ljud, Detaljnivå, Helskärm, Tangenter och Avsluta.
   - Pausen: Fortsätt, Börja om banan, Läs sidan igen (banan börjar om), samma inställningar och Till titeln.
   - Ett val som skalet inte kan erbjuda visas inte: Mac saknar helskärm (spelet tar redan hela skärmen), SDL saknar ljud och webben detaljnivå och Avsluta.
-  - "Spelare" väljer två personer, eller en person som Lasse eller Majken med datorn (`BOT_COMPANION` i `core/bot.c`) som den andra. Den som spelar ensam styr sin figur med båda tangentuppsättningarna. Datorn är bara en källa till knapptryck, så reglerna är desamma. Valet sparas på webben, men inte än på Mac och i SDL.
+  - "Spelare" väljer två personer, eller en person som Lasse eller Majken med datorn (`BOT_COMPANION` i `core/bot.c`) som den andra. Datorn går strax bakom och lämnar väsen framför personen åt personen. Den som spelar ensam styr sin figur med båda tangentuppsättningarna. Datorn är bara en källa till knapptryck, så reglerna är desamma. Valet sparas på webben, men inte än på Mac och i SDL.
 - Frågorna 10–12 är besvarade 2026-12-10, se PLAN.md: Mosslurven tröttnar efter varje skutt, nyckeln och kottarna träffar väsen på marken, ett väsen tar en dalahäst och nyckeln har ingen gräns för antal kast.
 
 ### Fas B: Tjärnen färdig (den vertikala skivan)

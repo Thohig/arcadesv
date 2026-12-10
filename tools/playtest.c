@@ -189,8 +189,8 @@ int main(int argc, char **argv)
     fprintf(f, "Två datorspelare (core/bot.c) spelar varje bana med %d frön. Spelartyperna är \"van\" (reagerar på 80 ms, "
                "missar sällan ett väsen, anfaller), \"girig\" (plockar allt) och \"nybörjare\" (reagerar på 240 ms, missar "
                "vart femte väsen och stannar ibland) och \"barn\" (som nybörjaren, men missar vart fjärde väsen och anfaller "
-               "aldrig, utan hoppar bara). \"medspelare\" är datorn som spelar med en person: den spelar som den vana men "
-               "väntar när den är 90 px före. Varje körning slutar med nära-fångsten, game over "
+               "aldrig, utan hoppar bara). \"medspelare\" är datorn som spelar med en person: den går strax bakom "
+               "personen, anfaller bara väsen som kommer nära och lämnar dem framför personen åt personen. Varje körning slutar med nära-fångsten, game over "
                "eller gryningen.\n\n", seeds);
     for (l = 0; l < LEVEL_COUNT; l++) {
         level_t lv;

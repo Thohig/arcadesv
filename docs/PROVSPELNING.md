@@ -17,9 +17,9 @@ PLAYTEST_TRACE=1 ./build/msnt_playtest 20 /dev/null   # varje förlorad dalahäs
 | girig | 120 ms | 8 % | ja | alla blommor och smultron den når | nej |
 | nybörjare | 240 ms | 20 % | ja | nej | ja |
 | barn | 240 ms | 25 % | nej, hoppar bara | nej | ja |
-| medspelare | 80 ms | 3 % | ja | smultron när den saknar hästar | väntar när den är 90 px före den andra |
+| medspelare | 120 ms | 3 % | bara väsen inom 110 px, och inget framför personen | smultron när den saknar hästar | går 40–150 px bakom personen |
 
-Medspelaren spelar som den vana, men väntar på personen den spelar med. Rapporten kör den som Majken tillsammans med en nybörjare och med ett barn som Lasse, så att den som spelar ensam syns i siffrorna.
+Medspelaren följer personen den spelar med och lämnar jobbet åt den. Den stannar strax bakom och går vidare när den har hamnat cirka 150 px efter. Väsen framför personen låter den vara, och den anfaller bara det som kommer nära den själv. Om personen ligger och hämtar andan spelar den vidare som vanligt. Rapporten kör den som Majken tillsammans med en nybörjare och med ett barn som Lasse, så att den som spelar ensam syns i siffrorna.
 
 ## Rapporten
 
@@ -61,10 +61,10 @@ Med datorn som Majken (200 frön):
 | | nybörjare + medspelare | barn + medspelare |
 | --- | --- | --- |
 | Klarad | 100 % | 100 % |
-| Förlorade dalahästar | 0,2 | 0,8 |
-| Sorters blommor (av 7) | 6,1 | 5,0 |
+| Förlorade dalahästar | 0,06 | 6,9 |
+| Sorters blommor (av 7) | 6,1 | 5,4 |
 
-Ett barn klarar alltså banan med datorn som medspelare, men bara två av tre gånger med en annan som bara hoppar. Medspelaren tar många av väsena. Om den gör för mycket av jobbet är en designfråga: den kan få vänta längre bakom, eller anfalla mer sällan.
+*Ändrat 2026-12-10:* medspelaren gick förut 90 px före och tog de flesta väsen, så barnet förlorade bara 0,8 hästar. Nu håller den sig bakom och lämnar väsen åt personen. Barnet förlorar då 6,9 hästar, ungefär hälften av vad två barn tappar tillsammans, men det blir aldrig game over: när barnet hämtar andan spelar medspelaren vidare. Med en nybörjare förlorades nästan inga hästar alls. Det kan bero på att Lasse inte längre behöver vänta på en medspelare som står still när väsen närmar sig.
 
 **Frågor till designen:**
 - **Lasse kommer knappt över ett väsen.** Ett väsen träffar den som är mindre än cirka 52 px ovanför dess fötter, och Lasse hoppar 55 px. Den som bara hoppar och aldrig anfaller (typen "barn") förlorar många hästar på marken. När stockarna sänktes blev det svårare för den typen: game over gick från 17 % till 35 %, eftersom den nu också hoppar in i vittrorna på stockarna.

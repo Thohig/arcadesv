@@ -19,13 +19,17 @@ typedef struct {
     int32_t greed; /* 0: ignore pickups, 1: take berries when hurt, 2: take every flower and berry */
     int32_t attack; /* 1: attacks creatures in front, 0: only jumps over them */
     int32_t dawdle_pct; /* chance in percent per second to stop and look around for a moment */
-    int32_t lead; /* waits when this far ahead of the other player; 0: PARTNER_LEAD in bot.c */
+    int32_t lead; /* waits when this far ahead of the other player; 0: PARTNER_LEAD in bot.c.
+                     Below 0 it follows: it stops this far behind the other player, walks on
+                     again when it falls FOLLOW_SLACK further back, and leaves the creatures
+                     in front of the other player to them */
+    int32_t attack_range; /* attacks creatures this close; 0: ATTACK_RANGE in bot.c */
 } bot_persona;
 
 extern const bot_persona BOT_EXPERIENCED; /* "van" */
 extern const bot_persona BOT_BEGINNER; /* "nybörjare" */
 extern const bot_persona BOT_GREEDY; /* "girig" */
-extern const bot_persona BOT_COMPANION; /* "medspelare": plays with one person and stays close */
+extern const bot_persona BOT_COMPANION; /* "medspelare": follows one person and leaves them the work */
 extern const bot_persona BOT_CHILD; /* "barn": slow, often surprised, never attacks, only jumps */
 
 #define BOT_MAX_DELAY 16
@@ -41,6 +45,7 @@ typedef struct {
     int32_t stuck; /* steps without moving forward */
     fx best_x;
     int32_t dawdle; /* steps left standing still */
+    int32_t waiting; /* a follower that has caught up and stands still */
     int32_t jump_hold; /* steps left holding jump */
     int32_t target, target_t; /* the pickup it is going for, and for how long */
     uint32_t skip[(MAX_PICKUPS + 31) / 32]; /* pickups it gave up on */
