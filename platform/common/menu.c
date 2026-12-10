@@ -15,7 +15,6 @@ static void settings(menu_t *m)
     if (m->sound >= 0) add(m, MI_SOUND);
     if (m->low_detail >= 0) add(m, MI_DETAIL);
     if (m->can_fullscreen) add(m, MI_FULLSCREEN);
-    add(m, MI_LANGUAGE);
     add(m, MI_KEYS);
 }
 
@@ -92,10 +91,6 @@ static int change(menu_t *m, int item, int dir)
     case MI_PLAYERS: m->players = (m->players + PLAYERS_COUNT + dir) % PLAYERS_COUNT; return item;
     case MI_SOUND: m->sound = !m->sound; return item;
     case MI_DETAIL: m->low_detail = !m->low_detail; return item;
-    case MI_LANGUAGE:
-        m->language = (m->language + LANG_COUNT + dir) % LANG_COUNT;
-        str_set_language((language)m->language);
-        return item;
     default:
         if (item >= MI_BIND && item < MI_BIND + 2 * KA_COUNT) {
             /* left and right go to the same action of the other figure */
@@ -142,7 +137,6 @@ int menu_key(menu_t *m, int key)
     case MI_PLAYERS:
     case MI_SOUND:
     case MI_DETAIL:
-    case MI_LANGUAGE:
         return change(m, item, 1);
     case MI_KEY_RESET:
         memcpy(m->keys, m->key_defaults, sizeof m->keys);
@@ -241,7 +235,6 @@ const char *menu_label(const menu_t *m, int item)
     case MI_NET: id = STR_MENU_NET; break;
     case MI_NET_HOST: id = STR_MENU_NET_HOST; break;
     case MI_NET_LEAVE: id = STR_MENU_BACK; break;
-    case MI_LANGUAGE: id = STR_MENU_LANGUAGE; break;
     case MI_KEY_RESET: id = STR_MENU_KEY_RESET; break;
     case MI_NET_RELAY: {
         static char buf[64];
@@ -297,7 +290,7 @@ void menu_net_refresh(menu_t *m)
 
 uint32_t menu_sig(const menu_t *m)
 {
-    uint32_t k = (uint32_t)m->binding * 31u + (uint32_t)m->key_msg * 7u + (uint32_t)m->language * 131u;
+    uint32_t k = (uint32_t)m->binding * 31u + (uint32_t)m->key_msg * 7u;
     int i;
     for (i = 0; i < 2 * KA_COUNT; i++) k = k * 2654435761u + (uint32_t)m->keys[i / KA_COUNT][i % KA_COUNT];
     return ((uint32_t)m->screen | (uint32_t)m->sel << 4 | (uint32_t)m->count << 9 | (uint32_t)m->players << 14 |
@@ -319,7 +312,7 @@ void menu_settings_pack(const menu_t *m, int detail_chosen, uint8_t b[MENU_SETTI
     b[5] = (uint8_t)m->players;
     b[6] = m->sound >= 0 ? (uint8_t)m->sound : UNSET;
     b[7] = m->low_detail >= 0 && detail_chosen ? (uint8_t)m->low_detail : UNSET;
-    b[8] = (uint8_t)m->language;
+    b[8] = 0;
     b[9] = 0;
     for (i = 0; i < 2 * KA_COUNT; i++) {
         int code = m->keys[i / KA_COUNT][i % KA_COUNT];
@@ -339,10 +332,6 @@ int menu_settings_unpack(menu_t *m, const uint8_t *b, int n)
     if (b[6] <= 1 && m->sound >= 0) m->sound = b[6];
     if (version >= 2) {
         int keys[2 * KA_COUNT], ok = 1;
-        if (b[8] < LANG_COUNT) {
-            m->language = b[8];
-            str_set_language((language)m->language);
-        }
         for (i = 0; i < 2 * KA_COUNT; i++) {
             keys[i] = b[10 + 2 * i] << 8 | b[11 + 2 * i];
             for (j = 0; j < i; j++)

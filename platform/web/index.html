@@ -90,7 +90,7 @@
 </div>
 <div class="wrap">
   <h1>Midsommarnattens tjuv – Tjärnen 3-1</h1>
-  <p style="font-size:13px;color:#6a5a4a;margin:8px 0 0">Standardtangenterna. Var och en kan välja egna under <i>Tangenter</i> i menyn, och <i>Språk</i> byter till engelska.</p>
+  <p style="font-size:13px;color:#6a5a4a;margin:8px 0 0">Standardtangenterna. Var och en kan välja egna under <i>Tangenter</i> i menyn.</p>
   <div class="keys">
     <div><b>Pappa Lasse</b>: <kbd>A</kbd> <kbd>D</kbd> gå (håll in för att springa), <kbd>W</kbd> hoppa, <kbd>E</kbd> kasta stålnyckeln, <kbd>S</kbd> i luften magplask, <kbd>S</kbd>+<kbd>E</kbd> farfars fickur, <kbd>E</kbd> med Majken på axlarna axelkastet</div>
     <div><b>Majken</b>: <kbd>←</kbd> <kbd>→</kbd> gå (håll in för att springa), <kbd>↑</kbd> hoppa, <kbd>Enter</kbd> slangbella, <kbd>↓</kbd> i spring glidtackling, <kbd>↓</kbd>+<kbd>Enter</kbd> maskrosblås</div>
@@ -534,7 +534,6 @@ function keyName(kk) {
   if (kk.length === 1) return kk.toUpperCase();
   return kk[0].toUpperCase() + kk.slice(1);
 }
-let language = +localStorage.getItem('msnt-lang') || 0; // 0 Swedish, 1 English
 const overlayShown = () => $('start').style.display !== 'none';
 function resume() {
   if (!core) return;
@@ -556,7 +555,7 @@ const menu = { screen: null, from: 'title', sel: 0, items: [], binding: null, ke
 let players = +localStorage.getItem('msnt-players') || 0; // 0 two, 1 one as Lasse, 2 one as Majken
 const PLAYER_LABELS = ['PLAYERS_TWO', 'PLAYERS_LASSE', 'PLAYERS_MAJKEN'];
 function menuItems(screen) {
-  const settings = ['players', 'sound', 'fullscreen', 'language', 'keys'];
+  const settings = ['players', 'sound', 'fullscreen', 'keys'];
   if (screen === 'title') return [...(savedProgress() ? ['continue'] : []), 'new', 'pick', ...(NET_HERE ? ['net'] : []), ...settings];
   // over the network nothing may change the chase on one machine only
   if (screen === 'pause' && netPlay) return ['resume', 'sound', 'fullscreen', 'keys', 'title'];
@@ -594,7 +593,6 @@ function startAtLevel(i) {
 }
 function itemLabel(it) {
   if (it === 'pick') return str(STR.MENU_PICK) + levelName(pickLevel);
-  if (it === 'language') return str(STR.MENU_LANGUAGE);
   if (it === 'keyreset') return str(STR.MENU_KEY_RESET);
   if (it.startsWith('bind')) {
     const i = +it.slice(4), a = KEY_ACTIONS[i % 5];
@@ -679,14 +677,6 @@ function bindKey(kk) {
   if (menu.items[menu.sel + 1] && menu.items[menu.sel + 1].startsWith('bind')) menu.sel++;
   drawMenu();
 }
-function setLanguage(l) {
-  language = (l + 2) % 2;
-  localStorage.setItem('msnt-lang', String(language));
-  core._msnt_language(language);
-  // the page's own words, and a story page already shown
-  if (shownPage >= 0) { const n = shownPage; shownPage = -1; showPage(n); }
-  if (levelShown >= 0 && $('page').style.display === 'none') $('gLevel').textContent = `${str(STR.LEVEL)} ${levelName(levelShown)}`;
-}
 function setPlayers(p) {
   players = (p + 3) % 3;
   localStorage.setItem('msnt-players', String(players));
@@ -700,7 +690,6 @@ function menuKey(k) {
     if (it === 'players') setPlayers(players + (k === 'left' ? -1 : 1));
     else if (it === 'pick') { const n = core._msnt_level_count(); pickLevel = (pickLevel + (k === 'left' ? n - 1 : 1)) % n; }
     else if (it === 'sound') setMuted(!muted);
-    else if (it === 'language') setLanguage(language + (k === 'left' ? -1 : 1));
     else if (it.startsWith('bind')) { const i = +it.slice(4); menu.sel = menu.items.indexOf('bind' + ((i + 5) % 10)); }
     else return;
   } else if (k === 'back') {
@@ -725,7 +714,6 @@ function menuKey(k) {
       case 'sound': setMuted(!muted); break;
       case 'fullscreen': toggleFullscreen(); break;
       case 'keys': return openMenu('keys');
-      case 'language': setLanguage(language + 1); break;
       case 'keyreset': DEFAULT_KEYS.forEach((k, p) => Object.assign(playerKeys[p], k)); saveKeys(); menu.keyMsg = null; break;
       case 'back': return openMenu(menu.from, 'keys');
       case 'title': return showTitle();
@@ -1022,7 +1010,7 @@ const STUN = { NONE: 0, FALL: 1, SLEEP: 2 };
 const NIGHT_FULL = 600 * SPS;
 // string ids, taken from the core at start (msnt_string_ids in web_api.c, same order)
 const STR_NAMES = ['ALREADY_HAVE', 'CREATURE_SLEEP', 'CREATURE_FALL', 'CREATURE_SCARED', 'PAGE_NEXT', 'TITLE', 'KEYS_LASSE',
-  'KEYS_MAJKEN', 'MENU', 'LEVEL', 'MENU_LANGUAGE', 'MENU_KEY_RESET', 'MENU_KEY_PRESS', 'MENU_KEY_TAKEN', 'KEY_LEFT',
+  'KEYS_MAJKEN', 'MENU', 'LEVEL', 'MENU_KEY_RESET', 'MENU_KEY_PRESS', 'MENU_KEY_TAKEN', 'KEY_LEFT',
   'KEY_SPACE', 'MENU_PICK', 'MENU_WEB_KEYS', 'NAME_LASSE', 'NAME_MAJKEN'];
 const STR = {};
 // the menu strings, in the order of core/strings.h from STR_MENU_CONTINUE
@@ -2018,7 +2006,6 @@ createMsnt().then(m => {
   core = m;
   checkLayout();
   { const p = core._msnt_string_ids() >> 2; STR_NAMES.forEach((n, i) => { STR[n] = core.HEAP32[p + i]; }); }
-  core._msnt_language(language);
   core._msnt_init(1);
   setBg('manskensnatt');
   buildGui(); loadLevelGeometry(snapshot()); reset();

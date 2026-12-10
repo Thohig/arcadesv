@@ -115,7 +115,7 @@ API void msnt_players(int players, uint32_t seed)
    order of core/strings.h. */
 static const int32_t string_ids[] = { STR_ALREADY_HAVE, STR_CREATURE_SLEEP, STR_CREATURE_FALL, STR_CREATURE_SCARED,
                                       STR_PAGE_NEXT, STR_TITLE, STR_KEYS_LASSE, STR_KEYS_MAJKEN, STR_MENU_CONTINUE,
-                                      STR_LEVEL, STR_MENU_LANGUAGE, STR_MENU_KEY_RESET, STR_MENU_KEY_PRESS,
+                                      STR_LEVEL, STR_MENU_KEY_RESET, STR_MENU_KEY_PRESS,
                                       STR_MENU_KEY_TAKEN, STR_KEY_LEFT, STR_KEY_SPACE, STR_MENU_PICK,
                                       STR_MENU_WEB_KEYS, STR_NAME_LASSE, STR_NAME_MAJKEN };
 API const int32_t *msnt_string_ids(void) { return string_ids; }
@@ -218,8 +218,6 @@ API uint32_t msnt_selftest_level(int level, uint32_t seed, int32_t steps)
 }
 
 API const char *msnt_string(int id) { return str_get((string_id)id); }
-/* 0 Swedish (the default), 1 English: every string from now on. */
-API void msnt_language(int lang) { str_set_language((language)lang); }
 
 /* Offsets and strides, so the page can check that its SNAP constants match this build. */
 API const int32_t *msnt_layout(void)

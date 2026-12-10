@@ -5,9 +5,9 @@
  * scene.c draws it.
  *
  *   title: Fortsätt jakten, Ny jakt (asks first if a chase is saved), Spelare, Ljud,
- *          Detaljnivå, Helskärm, Språk, Tangenter, Avsluta
+ *          Detaljnivå, Helskärm, Tangenter, Avsluta
  *   pause: Fortsätt, Börja om banan, Läs sidan igen, Spelare, Ljud, Detaljnivå, Helskärm,
- *          Språk, Tangenter, Till titeln, Avsluta
+ *          Tangenter, Till titeln, Avsluta
  *   keys:  the five keys of each figure (two columns), Standardtangenter, Tillbaka. Choosing a
  *          key waits for the next key pressed: the shell passes it to menu_bind, or -1 if it
  *          may not be a game key (Shift, Command, Esc, R, F1, F2, M, F). A key already used by
@@ -47,7 +47,6 @@ typedef enum {
     MI_NET_HOST, /* net: wait for another Mac to join (AppleTalk) */
     MI_NET_RELAY, /* net: connect to the relay at the address typed in */
     MI_NET_LEAVE, /* net: back to the title (returned, so the shell stops looking) */
-    MI_LANGUAGE, /* Swedish or English */
     MI_KEY_RESET, /* keys: back to the shell's default keys */
     MI_NET_PEER, /* net: play with the Mac found first; MI_NET_PEER + i for the others */
     MI_BIND = MI_NET_PEER + 4, /* keys: MI_BIND + player * KA_COUNT + action */
@@ -92,7 +91,6 @@ typedef struct {
     const char *(*key_name)(int code); /* the shell's name for a key (UTF-8) */
     int binding; /* the MI_BIND item waiting for a key, or 0 */
     int key_msg; /* string_id shown on the keys screen, or 0 */
-    int language; /* language (core/strings.h); the menu calls str_set_language */
 } menu_t;
 
 void menu_open(menu_t *m, int screen);
@@ -114,16 +112,16 @@ void menu_set_default_keys(menu_t *m, const int keys[2][KA_COUNT]);
 
 /*
  * The settings kept between runs (the web page keeps the same in localStorage): "MSNV",
- * version, players, sound, detail and language, one byte each, a zero byte, and the ten keys
+ * version, players, sound and detail, one byte each, two zero bytes, and the ten keys
  * (Lasse's five, then Majken's, in key_action order) as big-endian 16-bit shell key codes. A
  * setting the shell does not offer, or a detail level nobody chose by hand, is stored as 0xFF
- * and left alone when read back. Version 1 files (8 bytes, no language or keys) still load.
+ * and left alone when read back. Version 1 files (8 bytes, no keys) still load.
  */
 #define MENU_SETTINGS_BYTES 32
 #define MENU_SETTINGS_V1_BYTES 8
 void menu_settings_pack(const menu_t *m, int detail_chosen, uint8_t b[MENU_SETTINGS_BYTES]);
 /* `n`: bytes in `b`. -1 if `b` is not a settings file; otherwise 1 if it held a detail level
-   chosen by hand. Sets the language too (str_set_language). */
+   chosen by hand. */
 int menu_settings_unpack(menu_t *m, const uint8_t *b, int n);
 
 #endif

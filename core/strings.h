@@ -1,7 +1,7 @@
 /*
  * All player-visible text goes through these ids. Tables per language live in strings_<lang>.c
  * (UTF-8). The Mac's bitmap fonts (tools/build_font.py) have ASCII and åäöÅÄÖéÉüÜ×…–←→↑↓·
- * only; tests/test_strings.c checks every table against that list.
+ * only; tests/test_strings.c checks the texts against that list.
  */
 #ifndef MSNT_STRINGS_H
 #define MSNT_STRINGS_H
@@ -120,7 +120,6 @@ typedef enum {
     STR_SHOULDER_THROW,  /* Lasse throws Majken from his shoulders */
     STR_PIP,             /* the great tit on Mosslurven's head */
     STR_HORSE,           /* up on Bäckahästen */
-    STR_MENU_LANGUAGE,   /* "Språk: svenska", in each language's own words */
     STR_MENU_KEY_RESET,  /* the keys screen (platform/common/menu.c, the web page) */
     STR_MENU_KEY_PRESS,
     STR_MENU_KEY_TAKEN,
@@ -135,11 +134,9 @@ typedef enum {
     STR_COUNT
 } string_id;
 
-/* Swedish is the default. A string missing in another language is shown in Swedish. */
-typedef enum { LANG_SV = 0, LANG_EN, LANG_COUNT } language;
+typedef enum { LANG_SV = 0, LANG_COUNT } language;
 
 const char *str_get(string_id id);
-language str_language(void);
 void str_set_language(language lang);
 
 #endif

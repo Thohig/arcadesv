@@ -161,7 +161,7 @@ static void save_progress(void)
     fclose(f);
 }
 
-/* players, sound, detail, language and keys, kept between runs */
+/* players, sound, detail and keys, kept between runs */
 static void load_settings(void)
 {
     uint8_t b[MENU_SETTINGS_BYTES];
@@ -338,7 +338,6 @@ static void choose(int item)
         save_settings();
         break;
     case MI_SOUND:
-    case MI_LANGUAGE:
     case MI_KEY_RESET:
     case MI_BIND:
         save_settings();
@@ -433,8 +432,8 @@ static void handle_events(void)
    MSNT_SHOT_STEPS steps with both players running right (from MSNT_SHOT_X, if set), then saves
    the frame and quits. MSNT_SHOT_LEVEL picks a level from the list (1: Bäcken 3-2, a ride).
    MSNT_SHOT_TOGETHER: Majken starts on Lasse's shoulders and he only walks. MSNT_SHOT_IDLE: nobody moves.
-   MSNT_SHOT_HORSE: Majken starts on Bäckahästen (with MSNT_SHOT_X near it). MSNT_SHOT_LANG=1: in
-   English. MSNT_SHOT_PAGE (-1: the title) with MSNT_SHOT_MENU (a menu_screen) draws a page or a
+   MSNT_SHOT_HORSE: Majken starts on Bäckahästen (with MSNT_SHOT_X near it).
+   MSNT_SHOT_PAGE (-1: the title) with MSNT_SHOT_MENU (a menu_screen) draws a page or a
    menu; MSNT_SHOT_BIND: the keys screen waiting for a key. */
 static int shot_frames(void)
 {
@@ -462,10 +461,6 @@ static void scripted_frames(void)
     G.overlay = OVERLAY_NONE;
     G.seed = 7;
     G.scene.low_detail = getenv("MSNT_LOW") != NULL;
-    if (getenv("MSNT_SHOT_LANG")) { /* 1: English */
-        G.menu.language = atoi(getenv("MSNT_SHOT_LANG"));
-        str_set_language((language)G.menu.language);
-    }
     if (getenv("MSNT_SHOT_PAGE")) {
         int page = atoi(getenv("MSNT_SHOT_PAGE"));
         if (page < 0) to_title();

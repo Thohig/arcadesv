@@ -1,4 +1,4 @@
-/* Swedish texts (UTF-8), the default. strings_en.c has the same ids in English. */
+/* Swedish texts (UTF-8). Add strings_en.c with the same ids for an English version. */
 #include "strings.h"
 
 const char *const STRINGS_SV[STR_COUNT] = {
@@ -135,7 +135,6 @@ const char *const STRINGS_SV[STR_COUNT] = {
     [STR_SHOULDER_THROW] = "Hoppsan, upp!",
     [STR_PIP] = "titi-pyh!",
     [STR_HORSE] = "Bäckahästen! Hoppa av före vattnet!",
-    [STR_MENU_LANGUAGE] = "Språk: svenska",
     [STR_MENU_KEY_RESET] = "Standardtangenter",
     [STR_MENU_KEY_PRESS] = "Tryck på den nya tangenten (Esc ångrar)",
     [STR_MENU_KEY_TAKEN] = "Den tangenten kan inte användas i spelet. Välj en annan (Esc ångrar)",

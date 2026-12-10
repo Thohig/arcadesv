@@ -801,7 +801,6 @@ static void choose(int item)
         save_settings();
         break;
     case MI_SOUND:
-    case MI_LANGUAGE:
     case MI_KEY_RESET:
     case MI_BIND:
         save_settings();

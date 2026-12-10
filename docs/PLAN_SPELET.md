@@ -91,7 +91,7 @@ Målet är att Tjärnen 3-1 blir en riktig bana i ett riktigt spel.
 - Banformatet har en ny sektion `GOAL` med banans sort och `catch_x`. Vatten, rörliga plattformar, springor, stenar och utlösare kommer med fas B, när banorna som behöver dem byggs.
 - Provspelning: två datorspelare (`core/bot.c`) spelar varje bana i CI. Se [PROVSPELNING.md](PROVSPELNING.md), som också tar upp de designfrågor provspelningen har väckt.
 - Menyer (2026-12-10): titeln och pausen (Esc) är menyer med samma val på Mac, i SDL och på webben. Mac och SDL delar koden i `platform/common/menu.c`, och webben har samma val i HTML.
-  - Titeln: Fortsätt jakten, Ny jakt (frågar först om en jakt är sparad), Spelare, Ljud, Detaljnivå, Helskärm, Språk, Tangenter och Avsluta.
+  - Titeln: Fortsätt jakten, Ny jakt (frågar först om en jakt är sparad), Spelare, Ljud, Detaljnivå, Helskärm, Tangenter och Avsluta.
   - Pausen: Fortsätt, Börja om banan, Läs sidan igen (banan börjar om), samma inställningar och Till titeln.
   - Inställningarna sparas mellan körningarna: spelarvalet, ljudet och en detaljnivå som valts för hand. På Mac ligger de i filen "Midsommarnattens tjuv val" i Preferences-mappen, i SDL i `installningar.bin` bredvid framstegen och på webben i `localStorage`. Om ingen har valt detaljnivå mäter Mac-versionen fortfarande farten på första banan och väljer själv.
   - Ett val som skalet inte kan erbjuda visas inte: Mac saknar helskärm (spelet tar redan hela skärmen), SDL saknar ljud och webben detaljnivå och Avsluta.
@@ -224,15 +224,15 @@ Alla är public domain. Göteborgs konstmuseums skarpare foto av Josephsons *Nä
 
 - **Inställningsdialog** för tangenter, med preferensfil och ett alternativ utan numeriskt tangentbord för PowerBook. *Byggt 2026-12-10, se nedan.*
 - **Ghostingtest** av vanliga tangentkombinationer på ADB-tangentbord.
-- **Engelsk text:** strängtabellerna finns redan förberedda för fler språk. *Byggt 2026-12-10, se nedan.*
+- **Engelsk text:** strängtabellerna finns redan förberedda för fler språk. *Beslutat 2026-12-10: spelet är bara på svenska.*
 - **Ljudeffekterna:** de tillfälliga pipen byts mot levande ljud. *Byggt 2026-12-10, se nedan.*
 
 **Läget 2026-12-10, tre putsningar:**
 - **Tangenter:** menyvalet Tangenter visar Lasses och Majkens fem tangenter (vänster, höger, hoppa, ner och attack) i två spalter, och vilka rörelser de ger. Välj en tangent och tryck på den nya. En tangent som redan används byter plats med den gamla, så ingen tangent gör två saker. Shift och Kommando kan aldrig bli speltangenter, och inte heller Esc, R, F1, F2, M och F, som skalen använder själva. Esc ångrar. Standardtangenter återställer A D W S E och piltangenterna med Enter. Det numeriska tangentbordets Enter räknas som Enter på Mac och i SDL, så PowerBook-tangentbordet fungerar som förut.
   - Menyn är gemensam för Mac och SDL (`platform/common/menu.c`, `menu_bind`), och webben gör likadant i HTML. Tangenterna sparas som skalets egna koder: Apples tangentkoder på Mac, SDL:s scancodes och webbläsarens `key` i `localStorage` (`msnt-keys`).
   - På Mac visas tangentens tecken enligt Macens tangentbordslayout (KCHR), så ett svenskt tangentbord visar Å, Ä och Ö.
-  - Inställningsfilen har blivit version 2 med 32 byte: språket och de tio tangenterna har tillkommit. En fil av version 1 läses fortfarande.
-- **Engelska:** `core/strings_en.c` har alla texter på engelska, även sagoboksidorna, och menyvalet *Språk: svenska* / *Language: English* byter språk direkt. Svenska är standard, och valet sparas med inställningarna. En text som saknas på engelska visas på svenska. Mac-typsnitten har bara ASCII och åäöÅÄÖéÉüÜ×…–←→↑↓·, så de engelska texterna har raka apostrofer, och ett test (`tests/test_strings.c`) kontrollerar att alla tecken i båda språken finns i typsnitten. Sidan under spelet på webben är fortfarande på svenska.
+  - Inställningsfilen har blivit version 2 med 32 byte: de tio tangenterna har tillkommit. En fil av version 1 läses fortfarande.
+- **Bara svenska:** en engelsk version byggdes och togs bort igen samma dag; det räcker att spelet är på svenska. Webbsidans sista hårdkodade texter (banvalet och tangentraden) ligger nu i `core/strings_sv.c` som allt annat, och ett test (`tests/test_strings.c`) kontrollerar att alla tecken finns i Mac-typsnitten, som bara har ASCII och åäöÅÄÖéÉüÜ×…–←→↑↓·.
 - **Ljudeffekter:** `platform/common/sfx.c` är en liten synt med upp till sex lager per ljud: fyrkant med valfri pulsbredd, triangel, sågtand, sinus och filtrerat brus, med tonsvep, arpeggio, vibrato och envelope. Allt räknas i heltal, så Mac, webb och SDL får samma bytes. Nyckeln viner iväg och klingar, slangbellan snärtar, magplasket dunsar, fickuret tickar och slår, maskrosen blåses, en stulen klocka ringer, blommorna glittrar, plasket stänker droppar, talgoxen piper "ti-ti-pyh" och bäckahästen gnäggar och frustar. `./build/msnt_sfx_wav ljud.wav` skriver alla ljuden till en WAV-fil att lyssna på. De är upp till 1,1 sekunder och tar cirka 80 kB på Mac.
 - Oprövat på riktig Mac.
 - **Svårighetsbalans:** fler liv för bossarna i tvåspelarläget, och farten i jakten.

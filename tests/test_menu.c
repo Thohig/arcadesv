@@ -91,7 +91,7 @@ static void test_menu_net(void)
 static const int KEYS[2][KA_COUNT] = { { 'a', 'd', 'w', 's', 'e' }, { 300, 301, 302, 303, 304 } };
 
 /* The keys screen: a key is chosen, a key in use swaps places, a reserved key is refused,
-   Esc gives up, and the defaults come back. The keys and the language are kept. */
+   Esc gives up, and the defaults come back. The keys are kept between runs. */
 static void test_menu_keys(void)
 {
     menu_t m, back;
@@ -126,15 +126,12 @@ static void test_menu_keys(void)
     menu_key(&m, MK_OK); /* Esc while waiting gives up, and stays on the keys screen */
     CHECK(menu_key(&m, MK_BACK) == MI_NONE && !m.binding && m.screen == MENU_KEYS);
 
-    /* kept between runs, with the language */
-    m.language = LANG_EN;
+    /* kept between runs */
     menu_settings_pack(&m, 0, b);
     memset(&back, 0, sizeof back);
     menu_set_default_keys(&back, KEYS);
     CHECK(menu_settings_unpack(&back, b, MENU_SETTINGS_BYTES) == 0);
-    CHECK(memcmp(back.keys, m.keys, sizeof m.keys) == 0 && back.language == LANG_EN);
-    CHECK(str_language() == LANG_EN);
-    str_set_language(LANG_SV);
+    CHECK(memcmp(back.keys, m.keys, sizeof m.keys) == 0);
 
     /* a file where one key does two things keeps the defaults; so does a version 1 file */
     b[12] = 0; /* Lasse's right is 'a' too */
@@ -144,10 +141,9 @@ static void test_menu_keys(void)
     menu_settings_unpack(&back, b, MENU_SETTINGS_BYTES);
     CHECK(memcmp(back.keys, KEYS, sizeof KEYS) == 0);
     b[4] = 1;
-    CHECK(menu_settings_unpack(&back, b, MENU_SETTINGS_V1_BYTES) == 0 && back.language == LANG_EN);
+    CHECK(menu_settings_unpack(&back, b, MENU_SETTINGS_V1_BYTES) == 0);
     b[4] = 2;
     CHECK(menu_settings_unpack(&back, b, MENU_SETTINGS_V1_BYTES) == -1); /* too short */
-    str_set_language(LANG_SV);
 
     while (m.items[m.sel] != MI_KEY_RESET) menu_key(&m, MK_DOWN);
     CHECK(menu_key(&m, MK_OK) == MI_KEY_RESET && memcmp(m.keys, KEYS, sizeof KEYS) == 0);
@@ -156,26 +152,8 @@ static void test_menu_keys(void)
     CHECK(menu_key(&m, MK_BACK) == MI_NONE && m.screen == MENU_TITLE && m.items[m.sel] == MI_KEYS);
 }
 
-/* The language setting changes every text at once. */
-static void test_menu_language(void)
-{
-    menu_t m;
-    memset(&m, 0, sizeof m);
-    m.sound = 1;
-    m.low_detail = -1;
-    menu_open(&m, MENU_TITLE);
-    while (m.items[m.sel] != MI_LANGUAGE) menu_key(&m, MK_DOWN);
-    CHECK(strcmp(menu_label(&m, MI_LANGUAGE), "Språk: svenska") == 0);
-    CHECK(menu_key(&m, MK_OK) == MI_LANGUAGE && m.language == LANG_EN);
-    CHECK(strcmp(menu_label(&m, MI_LANGUAGE), "Language: English") == 0);
-    CHECK(strcmp(menu_label(&m, MI_NEW), "New chase") == 0);
-    CHECK(menu_key(&m, MK_LEFT) == MI_LANGUAGE && m.language == LANG_SV);
-    CHECK(strcmp(menu_label(&m, MI_NEW), "Ny jakt") == 0);
-}
-
 const test_case MENU_TESTS[] = {
     { "the keys screen: choose, swap, refuse, reset, keep", test_menu_keys },
-    { "the language setting changes every text", test_menu_language },
     { "the net screen: Macs found, the relay typed in", test_menu_net },
     { "the menu's settings are kept between runs", test_menu_settings },
     { "the players setting goes round its choices", test_menu_players },
