@@ -57,6 +57,7 @@ typedef struct {
     int fps;
     const menu_t *menu; /* drawn when the overlay is not OVERLAY_NONE */
     uint32_t page_shown; /* what scene_draw_page last drew, 0 if something else */
+    int level; /* the level being played, for its name in the corner; -1: none */
 } scene_t;
 
 typedef enum { OVERLAY_NONE = 0, OVERLAY_TITLE, OVERLAY_PAUSE } scene_overlay;

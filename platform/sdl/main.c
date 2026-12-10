@@ -411,6 +411,7 @@ static void scripted_frames(void)
         int l = atoi(getenv("MSNT_SHOT_LEVEL"));
         if (l >= 0 && l < LEVEL_COUNT) level_load(&G.level, LEVELS[l].data, *LEVELS[l].size);
     }
+    G.scene.level = getenv("MSNT_SHOT_LEVEL") ? atoi(getenv("MSNT_SHOT_LEVEL")) : 0;
     game_init(g, &G.level, G.seed);
     if (g->ride && getenv("MSNT_SHOT_X")) g->ride_z = FX(atoi(getenv("MSNT_SHOT_X"))); /* on a ride: this far down */
     else if (getenv("MSNT_SHOT_X")) { /* start further on, MSNT_SHOT_X px into the level */
@@ -452,7 +453,10 @@ static void frame(void)
             if (steps > 0 && G.menu.players != PLAYERS_TWO) read_input(in); /* the bot decides every step */
             campaign_step(&G.camp, in);
             if (in_level()) {
-                if (!was_playing) scene_init_level(&G.scene);
+                if (!was_playing) {
+                    scene_init_level(&G.scene);
+                    G.scene.level = G.camp.progress.level;
+                }
                 scene_take_events(&G.scene, &G.camp.game);
                 play_sounds();
             }

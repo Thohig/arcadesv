@@ -93,6 +93,7 @@ typedef enum {
     STR_MENU_HELP,
     STR_MENU_SOLO_NOTE,
     STR_MENU_SHELL_KEYS,
+    STR_LEVEL,           /* in the corner of the picture: "Bana" and the level's name */
     STR_COUNT
 } string_id;
 

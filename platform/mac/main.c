@@ -756,7 +756,10 @@ int main(void)
                 if (steps > 0 && G.menu.players != PLAYERS_TWO) read_input(in); /* the bot decides every step */
                 campaign_step(&G.camp, in);
                 if (in_level()) {
-                    if (!was_playing) scene_init_level(&G.scene);
+                    if (!was_playing) {
+                    scene_init_level(&G.scene);
+                    G.scene.level = G.camp.progress.level;
+                }
                     scene_take_events(&G.scene, &G.camp.game);
                     play_sounds();
                 }

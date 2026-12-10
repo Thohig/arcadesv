@@ -112,4 +112,5 @@ const char *const STRINGS_SV[STR_COUNT] = {
     [STR_MENU_HELP] = "↑ ↓ välj · ← → ändra · mellanslag eller Enter · Esc tillbaka",
     [STR_MENU_SOLO_NOTE] = "Med en spelare styr datorn den andra, och båda tangentuppsättningarna styr din figur.",
     [STR_MENU_SHELL_KEYS] = "Esc meny · R börja om banan · F1 felsökning · F2 detaljnivå",
+    [STR_LEVEL] = "Bana",
 };

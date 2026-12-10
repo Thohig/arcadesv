@@ -67,6 +67,7 @@ void scene_init(scene_t *sc)
 {
     memset(sc, 0, sizeof *sc);
     sc->full = 1;
+    sc->level = -1;
     scene_palette();
 }
 
@@ -654,6 +655,8 @@ static void draw_ride(scene_t *sc, const game_state *s, surface8 *d)
 }
 
 /* The whole frame of a ride: everything moves, so every row is drawn and changed. */
+static void draw_level_name(const scene_t *sc, surface8 *d);
+
 static void draw_ride_frame(scene_t *sc, const game_state *s, surface8 *d, scene_overlay overlay)
 {
     const int *L = sc->low_detail ? LOW_DETAIL : FULL_DETAIL;
@@ -669,6 +672,7 @@ static void draw_ride_frame(scene_t *sc, const game_state *s, surface8 *d, scene
     draw_ride(sc, s, d);
     draw_texts(sc, d);
     draw_plaques(sc, s, d);
+    draw_level_name(sc, d);
     if (sc->debug) draw_debug(sc, s, d);
     draw_overlay(sc, d, overlay);
     memset(sc->changed, 1, sizeof sc->changed);
@@ -734,6 +738,18 @@ static void draw_hud_message(const game_state *s, surface8 *d)
 {
     string_id m = game_hud_message(s);
     if (m != STR_NONE) s8_text_centered(d, &FONT_MAIN, SCREEN_W / 2, 50, str_get(m), C_CREAM, C_INK);
+}
+
+/* "Bana 3-2", small under Lasse's plaque */
+static void draw_level_name(const scene_t *sc, surface8 *d)
+{
+    char name[8], buf[24];
+    int k;
+    if (sc->level < 0) return;
+    campaign_level_name(sc->level, name);
+    snprintf(buf, sizeof buf, "%s %s", str_get(STR_LEVEL), name);
+    for (k = 0; k < 4; k++) s8_text(d, &FONT_SMALL, 10 + (k == 0) - (k == 1), 38 + (k == 2) - (k == 3), buf, C_INK);
+    s8_text(d, &FONT_SMALL, 10, 38, buf, C_CREAM);
 }
 
 static int wrapped_text(surface8 *d, const font_t *f, int x, int y, int w, const char *p, uint8_t c);
@@ -902,6 +918,7 @@ void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay ove
         d->touched = sc->touched;
     }
     draw_hud_message(s, d);
+    draw_level_name(sc, d);
     if (sc->debug) draw_debug(sc, s, d);
     draw_overlay(sc, d, overlay);
 

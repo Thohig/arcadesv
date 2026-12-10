@@ -73,5 +73,7 @@ int progress_unpack(progress_t *p, const uint8_t in[PROGRESS_BYTES]); /* 0, or -
 
 string_id campaign_page_title(int page);
 string_id campaign_page_text(int page);
+/* A level's name as the player sees it, "3-2": the region and its number in the region. */
+void campaign_level_name(int level, char out[8]);
 
 #endif

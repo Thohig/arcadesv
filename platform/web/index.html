@@ -826,7 +826,8 @@ function buildGui() {
     <g id="gHand"><path d="M0 0 L0 -11" stroke="${F.dark}" stroke-width="2" stroke-linecap="round"/></g><circle r="2" fill="${F.red}"/><rect x="-3" y="-25" width="6" height="5" rx="1.5" fill="${F.gold}"/></g>`;
   g += `<g transform="translate(530,30) scale(0.8)"><path d="M-8 -12 h16 l-2 20 h-12 z" fill="${F.gold}" stroke="${F.dark}" stroke-width="1.2"/><path d="M-6 -4 h12" stroke="${F.red}" stroke-width="2"/><circle cy="11" r="2.6" fill="${F.dark}"/></g>
     <text id="gSounds" x="543" y="36" font-family="Georgia, serif" font-size="16" ${HUD_TEXT}>× 0</text>
-    <text id="gNight" x="596" y="34" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="11" ${HUD_TEXT}>Skymning</text>`;
+    <text id="gNight" x="596" y="34" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="11" ${HUD_TEXT}>Skymning</text>
+    <text id="gLevel" x="16" y="74" font-family="Georgia, serif" font-style="italic" font-size="13" ${HUD_TEXT}></text>`;
   $('gui').innerHTML = g;
 }
 
@@ -847,7 +848,7 @@ const STUN = { NONE: 0, FALL: 1, SLEEP: 2 };
 const NIGHT_FULL = 600 * SPS;
 // string ids, taken from the core at start (msnt_string_ids in web_api.c, same order)
 const STR_NAMES = ['ALREADY_HAVE', 'CREATURE_SLEEP', 'CREATURE_FALL', 'CREATURE_SCARED', 'PAGE_NEXT', 'TITLE', 'KEYS_LASSE',
-  'KEYS_MAJKEN', 'MENU'];
+  'KEYS_MAJKEN', 'MENU', 'LEVEL'];
 const STR = {};
 // the menu strings, in the order of core/strings.h from STR_MENU_CONTINUE
 const MENU_STR = ['CONTINUE', 'NEW', 'RESUME', 'RESTART', 'REREAD', 'PLAYERS_TWO', 'PLAYERS_LASSE', 'PLAYERS_MAJKEN',
@@ -963,6 +964,7 @@ function afterSteps(s) {
 }
 function loadLevelGeometry(s) {
   levelShown = core._msnt_level();
+  $('gLevel').textContent = `${str(STR.LEVEL)} ${levelName(levelShown)}`;
   LEVEL = s[SNAP.H.LENGTH];
   platforms.length = 0;
   for (let i = 0; i < s[SNAP.H.PLATFORMS]; i++) {

@@ -17,6 +17,23 @@ static const string_id PAGE_TEXT[PAGE_COUNT][2] = {
 string_id campaign_page_title(int page) { return page >= 0 && page < PAGE_COUNT ? PAGE_TEXT[page][0] : STR_NONE; }
 string_id campaign_page_text(int page) { return page >= 0 && page < PAGE_COUNT ? PAGE_TEXT[page][1] : STR_NONE; }
 
+void campaign_level_name(int level, char out[8])
+{
+    int k, n = 1, r = level >= 0 && level < LEVEL_COUNT ? (int)LEVELS[level].region : 0;
+    for (k = 0; k < level && k < LEVEL_COUNT; k++)
+        if (LEVELS[k].region == r) n++;
+    out[0] = (char)('0' + r % 10);
+    out[1] = '-';
+    if (n >= 10) {
+        out[2] = (char)('0' + n / 10 % 10);
+        out[3] = (char)('0' + n % 10);
+        out[4] = 0;
+    } else {
+        out[2] = (char)('0' + n);
+        out[3] = 0;
+    }
+}
+
 static void show_page(campaign_t *c, int page)
 {
     c->mode = CAMP_PAGE;
