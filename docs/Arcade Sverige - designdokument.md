@@ -12,6 +12,26 @@ Huvudförslaget är **Arcade Sverige**: ett sidoskrollande arkadspel för Mac OS
 | 2. Arcade Europa – Interrail '96 | Tågluff med kartval mellan städer | Reserv |
 | 3. Arcade Nostalgia | En rymd muspekare inne i en Mac | Reserv |
 
+## Så blev det i spelet (läget 2026-12-11)
+
+Dokumentet nedan är den ursprungliga designen. Under bygget har några beslut ändrats. Det som gäller står i [PLAN_SPELET.md](PLAN_SPELET.md); här är de avvikelser som en läsare av designen behöver känna till.
+
+| Designen säger | I spelet | Varför |
+| --- | --- | --- |
+| En komplett bukett per region ger ett extraliv och öppnar bonusbanan | Alla sju sorter i en bana ger båda alla dalahästar tillbaka. Buketten börjar tom i varje bana. Bonusbanorna öppnas av något annat (se fas D i planen) | Spelet har inga extraliv, bara dalahästar |
+| Tre kast per region med stålnyckeln | Ingen gräns: nyckeln flyger som en bumerang och kommer tillbaka | Besvarat 2026-12-10 |
+| Varje återfunnet ljud lägger till ett instrument | Varje *möte* lägger till ett instrument: klockorna efter jakten 1-2, koskällan efter skogsrået, fiolen efter Näcken, visselpipan efter lyktgubbarna, näverluren efter bergtrollet. Nära-fångsterna ger ljud som räknas i HUD:en | Med ett instrument per ljud var musiken full redan efter Trädgården |
+| Näcken släpper kyrkklockan / den återfunna kyrkklockan ringer mot bergtrollet | Näcken ger en av Mosslurvens små klockor. Kyrkklockan tappar Mosslurven i slutet av Berget 5-1, och den ringer mot trollet i 5-2 | Beslut 2026-12-11: klockan hittas nära där den används |
+| Fickuret visar en enda natt från skymning till gryning | Natten i etapper: varje region äger en sjättedel av urtavlan och har en egen tid (4–8 minuter). Tar tiden slut kallnar spåret och regionen börjar om | Beslut 2026-12-11: den som kom sent till en region kunde fastna där |
+| Banlängd 1–3 minuter | Plattformsbanorna tar 1–2 minuter för vana spelare; regionens tid räcker för alla dess banor | |
+| Irrbloss lockar ut i gungflyn | Irrblossen svävar i en åtta och lyser upp mörkret; gungflyn sjunker under den som står still. Ingen lockning | Skogsrået lockar redan |
+| En gemensam palett för hela spelet | En palett per region: 96 gemensamma färger för figurer och föremål, resten från regionens bilder. Paletten byts bakom sagoboksidan | Beslut 3, 2026-12-09 |
+| 8–12 MB minne | Partitionen är 7 MB; regionernas bilder läses en i taget från resursfilen | Mäts på riktig Mac innan den ändras |
+| 22 kHz 8-bit `snd `-resurser, musik som MOD | Musik och ljudeffekter syntas i heltal (`platform/common/music.c`, `sfx.c`), samma bytes på alla plattformar | Korsspel och liten diskavbild |
+| Svensk och engelsk text | Bara svenska | Beslut 2026-12-10 |
+| CodeWarrior | Retro68 (gcc) | |
+| Relä i molnet | Relä på hemnätverket (`tools/relay/relay.mjs`); GitHub Pages kan inte köra det | |
+
 ## Koncept 1: Arcade Sverige – Midsommarnattens tjuv
 
 Det är midsommaraftonskväll. Medan familjen dansar kring stången smyger Mosslurven, ett ensamt och mossigt skogsväsen, in i huset och stjäl farmors speldosa: en gammal, nött trälåda som gått i arv i generationer och som spelar familjens midsommarvisa. Pappa Lasse och dottern Majken följer spåret av mossa ut i skogen.

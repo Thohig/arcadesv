@@ -4,7 +4,17 @@ Ett 2D-plattformsspel för två spelare på samma tangentbord, för Mac OS 7 på
 
 **Spela testversionen:** https://thohig.github.io/arcadesv/
 
-Spelet har sju banor: Trädgården och jakten över ängen i region 1, Skogen och mötet med skogsrået i region 2, och Tjärnen, Bäcken och mötet med Näcken i region 3. Planen finns i [docs/PLAN.md](docs/PLAN.md), det som återstår i [docs/PLAN_SPELET.md](docs/PLAN_SPELET.md) och designen i [docs/Arcade Sverige - designdokument.md](docs/Arcade%20Sverige%20-%20designdokument.md).
+Spelet har tio banor av planerade 18, i fem regioner:
+
+| Region | Banor |
+| --- | --- |
+| 1. Trädgården | 1-1 Trädgården med Tomten, 1-2 jakten över ängen |
+| 2. Skogen | 2-1 Skogen med skogsrået och glidflykten, 2-2 mötet med skogsrået |
+| 3. Tjärnen | 3-1 Tjärnen, 3-2 färdbanan Bäcken, 3-3 mötet med Näcken |
+| 4. Myren | 4-1 Myren i mörker, 4-2 lyktgubbarnas ringdans |
+| 5. Berget | 5-1 Berget med stenar och grottor (mötet med bergtrollet och gruvvagnen återstår) |
+
+Varje region har en egen bit av natten. Hinner man inte igenom den kallnar spåret, och regionen börjar om. Musiken växer med ett instrument för varje möte. Planen finns i [docs/PLAN.md](docs/PLAN.md), det som återstår i [docs/PLAN_SPELET.md](docs/PLAN_SPELET.md) och designen i [docs/Arcade Sverige - designdokument.md](docs/Arcade%20Sverige%20-%20designdokument.md).
 
 ## Struktur
 
@@ -14,6 +24,9 @@ Spelet har sju banor: Trädgården och jakten över ängen i region 1, Skogen oc
 | `platform/common/` | Ritning till en 8-bitars bildbuffert med palett, som Mac-versionen ska visa. |
 | `platform/sdl/` | Utvecklingsskal för datorn (SDL2). Visar samma 8-bitarsbild som Mac-versionen. |
 | `platform/web/` | Webbversionen: kärnan som WebAssembly (`web_api.c`) och en sida som ritar i prototypens stil. |
+| `platform/mac/` | Mac OS 7.5–9 (Retro68). Regionernas bilder ligger som `'ARTR'`-resurser och läses en region i taget (`art_res.c`). |
+| `platform/net/` | Nätspel i låst takt: AppleTalk mellan Macar, och ett relä (`tools/relay/`) mellan webb och Mac. Se [docs/NATVERK.md](docs/NATVERK.md). |
+| `assets/art/` | Figurerna och bakgrunderna fångade från webbsidans SVG (`tools/capture_art.py`) och kodade till 256 färger (`tools/build_assets.py`). |
 | `assets/backgrounds/` | Prototypens sex förrenderade bakgrunder, sex lager var. |
 | `tools/` | Banverktyg (`build_level.py`), typsnittsverktyg (`build_font.py`), självtest för WebAssembly (`web_selftest.mjs`) och ljud till WAV (`music_wav.c`, `sfx_wav.c`). |
 | `assets/levels/` | Banor i Tiled-format. Se [docs/LEVEL_FORMAT.md](docs/LEVEL_FORMAT.md). |
@@ -78,6 +91,10 @@ Webben och Mac OS 7 kör samma C-kärna, så samma frö och samma knapptryckning
 | Attack | E: stålnyckel | Enter: slangbella |
 | Ner | S i luften: magplask | ↓ i spring: glidtackling |
 | Special | S + E: fickuret | ↓ + Enter: maskrosblås |
+| Axlarna | E kastar upp Majken när hon sitter på hans axlar | hoppa ner på pappas axlar; ↑ hoppar högt därifrån, ↓ tar henne ner |
+| Sten (Berget) | S bredvid en sten lyfter den, E kastar, S ställer ner, S i luften släpper | |
+
+Lyktan i Myren tas av den som går fram till den, och attack ställer ner den; bäraren kan inte kasta eller skjuta. Maskrosfröet i Skogen tas på samma sätt: håll in hopp i luften för att glida, och attack släpper det. Smultron ger tillbaka en dalahäst, och med alla sju sorters blommor får båda alla hästar tillbaka.
 
 På webben fyller spelet hela webbläsarfönstret, och sidan om spelet ligger nedanför. Två datorspelare kan provspela banorna: `./build/msnt_playtest 200 rapport.md`. Se [docs/PROVSPELNING.md](docs/PROVSPELNING.md).
 

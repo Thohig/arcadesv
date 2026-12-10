@@ -124,7 +124,7 @@ Med datorn som Majken (200 frön):
 
 **Frågor till designen:**
 - **Lasse kommer över ett väsen med liten marginal.** Ett väsen träffar den som är mindre än 48 px ovanför dess fötter, och Lasse hoppar 55 px. Den som bara hoppar och aldrig anfaller (typen "barn") förlorar ändå många hästar, mest för att den med flit missar vart fjärde väsen.
-- **Banan är kort för en natt.** De vana spelarna når nära-fångsten på 35 sekunder och använder 6 % av natten. Det är rimligt för en första bana, men natten blir ett hot först när banorna är många fler, eller längre.
+- **Banan är kort för en natt.** De vana spelarna når nära-fångsten på 35 sekunder och använder 6 % av natten. Det är rimligt för en första bana, men natten blir ett hot först när banorna är många fler, eller längre. *Besvarat 2026-12-11 med natten i etapper, se nedan.*
 
 ### Skogen 2-1 och mötet med skogsrået 2-2 (2026-12-10)
 
@@ -142,3 +142,46 @@ I mötet 2-2 klarar alla typer det på 16–17 sekunder utan att förlora någon
 - **Är mötet med skogsrået för kort?** För två personer som först ska komma på att den ena måste smyga bakom henne tar det säkert längre. Om det känns för lätt kan hon få fler träffar, eller börja locka också den som står tillsammans med den andra.
 
 *Ändrat 2026-12-10, glidflykten:* datorspelaren tog först maskrosfröna när den gick förbi dem, och kunde sedan inte anfalla väsen. Då förlorade den vana spelaren 1,5 hästar i stället för 1,0 i Skogen, och nybörjaren med medspelare fastnade i 71 körningar i stället för 28. Nu släpper datorspelaren ett frö direkt, och siffrorna är som före fröna. Den som spelar med datorn som medspelare får alltså glida ensam.
+
+### Myren 4-1 och lyktgubbarnas ringdans 4-2 (2026-12-10)
+
+| 4-1 | van | girig | nybörjare | barn | nybörjare + medspelare | barn + medspelare |
+| --- | --- | --- | --- | --- | --- | --- |
+| Klarad | 98 % | 98 % | 95 % | 65 % | 78 % | 68 % |
+
+Myren är den svåraste regionen hittills. Tuvorna låg först för glest och för nära stränderna, och datorspelarna stod still och väntade på dem tills ingen klarade banan; nu ligger de jämnt över gölen. Irrblossen hängde först lågt över vattnet och knuffade datorspelarna i; nu hänger de över hoppen.
+
+I ringdansen 4-2 klarar alla typer mötet i alla rundor, på 40–85 sekunder. Datorspelarna läser lyktgubbarnas ansikten perfekt, så om det går att följa rätt ljus med ögonen under dansen är oprövat. Mötet bör provspelas av människor.
+
+**Frågor till designen:**
+- **Medspelaren i Myren är svag:** med datorn som medspelare klarar nybörjaren 78 % och barnet 68 %, sämre än två barn tillsammans i andra regioner.
+
+### Berget 5-1 (2026-12-10, siffrorna rättade 2026-12-11)
+
+| 5-1 | van | girig | nybörjare | barn | nybörjare + medspelare | barn + medspelare |
+| --- | --- | --- | --- | --- | --- | --- |
+| Klarad | 100 % | 100 % | 100 % | 78 % | 98 % | 93 % |
+
+De vana förlorar 3,3 dalahästar per runda. Commiten som byggde Berget skrev 2,3 och 83 %; de siffrorna var från före en sista rättelse av hur en sten ställs ner.
+
+Datorspelarna kom först inte över klipporna och förlorade 5–7 hästar i grottorna. Nu klättrar de i två raka hopp, först upp på stenen och sedan över kanten, stenarna faller där spelarna stod när det började knaka (så det lönar sig att springa), och grottorna har färre väsen.
+
+**Frågor till designen:**
+- **Majken har lite att göra.** Lasse bär stenarna; Majken går mest med. Att knuffa stenar, stå på den Lasse bär och tornpusslet väntar.
+
+### Natten i etapper (2026-12-11)
+
+Varje region har en egen tid för alla sina banor. Provspelningen rapporterar nu "Natten som gick åt" som andel av regionens tid. Summerat över regionens banor:
+
+| Region (tid) | van | girig | nybörjare | barn | nybörjare + medspelare | barn + medspelare |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1. Trädgården (4 min) | 22 % | 23 % | 25 % | 26 % | 26 % | 30 % |
+| 2. Skogen (4 min) | 24 % | 23 % | 24 % | 25 % | 27 % | 33 % |
+| 3. Tjärnen (6 min) | 33 % | 36 % | 41 % | 50 % | 38 % | 42 % |
+| 4. Myren (5 min) | 31 % | 39 % | 45 % | 44 % | 39 % | 40 % |
+| 5. Berget (8 min) | 20 % | 12 % | 16 % | 21 % | 28 % | 44 % |
+
+Datorspelarna är snabbare än människor, så verkliga spelare ligger högre. Tiden ska kännas men inte stoppa; om den blir för snäv för barn kan `REGION_NIGHT_S` i `core/tuning.h` höjas.
+
+**Svårighetskurvan (utvärderingen 2026-12-11):** Skogen 2-1 är svårare för barn (48 %) än Trädgården och Tjärnen, medan mötet med skogsrået efter den är det lättaste i spelet. Myren är svårast, och medspelaren är svagast där.
+

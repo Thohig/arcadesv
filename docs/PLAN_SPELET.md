@@ -4,12 +4,14 @@ Den här planen tar vid där [PLAN.md](PLAN.md) slutar. Den bygger på designdok
 
 ## 1. Var vi står
 
-Läget 2026-12-10. Det som finns, och som fungerar på webben, i SDL och på Mac OS 7.5–9:
+Läget 2026-12-11. Det som finns, och som fungerar på webben, i SDL och på Mac OS 7.5–9 (Mac-versionen är bara byggd, inte prövad på en riktig Mac):
 
-- **Spelkärnan:** en deterministisk C-kärna med fysik, de sex attackerna, vittror, grodor och kråkor, Mosslurvens gummibandsjakt, dalahästar, de sju blommorna, smultron, stulna ljud, fickuret, axlarna och Bäckahästen. Hoppen förlåter lite: Lasse och Majken kan hoppa fyra steg (80 ms) efter att de har gått över en kant, och ett hopp som trycks upp till fyra steg före en landning görs när de landar. I långa banor står lyktor (lagret `checkpoints`): de tänds när spelarna passerar dem, och vid game over börjar spelet om vid den senast tända lyktan i stället för vid sidan före banan. Trädgården 1-1 och Tjärnen 3-1 har en lykta var, Skogen 2-1 har två. Idén kommer från trifle-psychotic; hos oss sparas kopian av `game_state` i spelflödet, så spelreglerna och självtestets kontrollsummor är oförändrade.
-- **Spelets ram:** titelmeny, sagoboksidor, banföljd, game over, gryningen och sparade framsteg (fas A).
-- **Sju banor:** Trädgården 1-1 med Tomten, jakten över ängen 1-2, Skogen 2-1 med skogsrået och stigarna som leder fel, mötet med skogsrået 2-2, Tjärnen 3-1, färdbanan Bäcken 3-2 och mötet med Näcken 3-3.
-- **Grafiken:** prototypens figurer, väsen, föremål och skyltar, och tre regioners bakgrunder (skymningen, midsommarnattens ljus och månskenet). På Mac och i SDL är de kvantiserade till 256 färger, med en palett per region.
+- **Spelkärnan:** en deterministisk C-kärna med fysik, de sex attackerna, vittror, grodor, kråkor och irrbloss, Mosslurvens gummibandsjakt, dalahästar, de sju blommorna, smultron, stulna ljud, fickuret, axlarna, Bäckahästen, maskrosfröet, lyktan i mörkret och stenarna som Lasse lyfter. Hoppen förlåter lite: Lasse och Majken kan hoppa fyra steg (80 ms) efter att de har gått över en kant, och ett hopp som trycks upp till fyra steg före en landning görs när de landar. I långa banor står lyktor (lagret `checkpoints`): de tänds när spelarna passerar dem, och vid game over börjar spelet om vid den senast tända lyktan i stället för vid sidan före banan. Trädgården 1-1 och Tjärnen 3-1 har en lykta var; Skogen 2-1, Myren 4-1 och Berget 5-1 har två. Idén kommer från trifle-psychotic; hos oss sparas kopian av `game_state` i spelflödet, så spelreglerna och självtestets kontrollsummor är oförändrade.
+- **Spelets ram:** titelmeny, sagoboksidor, banföljd, game over, natten i etapper och sparade framsteg (fas A).
+- **Natten i etapper** (2026-12-11): varje region har en egen tid och börjar alltid på sin timme; tar tiden slut kallnar spåret och regionen börjar om (se fas A nedan).
+- **Blommorna:** sju sorters midsommarblommor ligger längs banorna, och skrämda väsen tappar ibland en sort som fattas. Med alla sju får båda alla dalahästar tillbaka, och buketten börjar om. Den som hämtar andan tappar en blomma. Buketten börjar tom i varje bana.
+- **Tio banor i fem regioner:** Trädgården 1-1 med Tomten, jakten över ängen 1-2, Skogen 2-1 med skogsrået, stigarna som leder fel och glidflykten, mötet med skogsrået 2-2, Tjärnen 3-1, färdbanan Bäcken 3-2, mötet med Näcken 3-3, Myren 4-1 i mörker, lyktgubbarnas ringdans 4-2 och Berget 5-1 med stenar och grottor.
+- **Grafiken:** prototypens figurer, väsen, föremål och skyltar, och bakgrunder för fem regioner: `skymning` (Trädgården), `midnattsljus` (Skogen), `manskensnatt` (Tjärnen) och `bauerdimma` (Myren och Berget). `bjorkhage` och `gryning` används inte än; Kullen får `gryning`. På Mac och i SDL är de kvantiserade till 256 färger, med en palett per region.
 - **Ljud:** musiken med speldosans visa och syntade ljudeffekter. Musiken växer med mötena (beslut 2026-12-11): klockorna efter jakten 1-2, koskällan efter skogsrået, fiolen stannar efter Näcken, visselpipan efter lyktgubbarna; senare näverluren efter bergtrollet och speldosans melodi i finalen (`gives` i `assets/levels/levels.c`). Det Mosslurven tappar följer regionen, och i slutet av Berget 5-1 tappar han kyrkklockan, som ringer mot bergtrollet i 5-2.
 - **Nätspel:** två Macar över AppleTalk, och Mac och webb via ett relä på hemnätverket ([NATVERK.md](NATVERK.md)).
 - **Menyer:** spelarval (två, eller en med datorn), ljud, detaljnivå, helskärm och egna tangenter. Tomtens tips nämner de tangenter man har valt.
@@ -20,7 +22,7 @@ Det som saknas för att det ska bli ett helt spel:
 - 8 av 18 banor (Bergets möte och färdbana, regionen Kullen, och färdbanorna i Trädgården, Skogen och Myren), 6 bonusbanor och Marans drömbana;
 - finalen;
 - Mosslurvens sista animationer: sorgsen, räcka fram speldosan och dansa;
-- samarbetsrörelserna krypa genom springor och lyfta stenar;
+- samarbetsrörelsen krypa genom springor, och Majkens del i Berget (knuffa stenar och stå på stenen Lasse bär);
 - målningarna på sagoboksidorna;
 - manual och släpp, och prov på riktiga Macar.
 
@@ -69,7 +71,7 @@ Målet är att Tjärnen 3-1 blir en riktig bana i ett riktigt spel.
 - **Bubblan:** en figur som hamnar utanför bild svävar tillbaka efter några sekunder.
 - **Sparade framsteg:** bana, blommor och stulna ljud sparas i en preferensfil på Mac och i `localStorage` på webben.
 - **Sagoboksidan:** en bild med text, i första versionen utan berättarröst.
-- **Banformat version 2:** nya sektioner för:
+- **Nya sektioner i banformatet** (formatet är fortfarande version 1, eftersom okända sektioner hoppas över):
   - banans sort: plattformsbana, färdbana eller möte;
   - var nära-fångsten sker;
   - vatten och rörliga plattformar;
@@ -163,7 +165,7 @@ Varje region får en plattformsbana, ett möte och en sagoboksida, och några av
 - Tomtens tips nämner de tangenter man själv har valt i menyn. I texterna står platshållare som `{L0}` (Lasses tangent för vänster) och `{M4}` (Majkens attack), och skalen fyller i namnen (`menu_expand_keys`, och samma sak på webben).
 - Väsendena kommer först ett i taget, så att den som spelar för första gången hinner lära sig. Se [PROVSPELNING.md](PROVSPELNING.md).
 - Mac och SDL har nu bilder per bana och en palett per region (beslut 3): 96 färger är gemensamma för figurer, föremål och skyltar, och resten tas från regionens egna bilder. Paletten byts när en bana i en annan region kommer, bakom sagoboksidan. Figurerna fångas nu utan regionens färgton, så på Mac ser de likadana ut i alla regioner; i Tjärnen saknar de alltså månskenstonen de hade förut.
-- Bilddatan är 2,5 MB (förut 0,7 MB), så Mac-programmet får 6 MB minne. (Sedan 2026-12-10 laddas bilderna per region, se "Minne på Mac" under avsnitt 4.)
+- Bilddatan var då 2,5 MB och Mac-programmet fick 6 MB minne. Sedan 2026-12-10 laddas bilderna per region och partitionen är 7 MB, se "Minne på Mac" under avsnitt 4.
 - Målningarna nedan är ännu inte med på sagoboksidorna, eftersom de måste laddas ner först.
 - Oprövat på riktig Mac.
 
@@ -182,7 +184,7 @@ Varje region får en plattformsbana, ett möte och en sagoboksida, och några av
 - *Gungflyn:* fyra gölar med tuvor av mossa och ängsull. En tuva sjunker under den som står på den och ger vika efter ungefär 1,6 sekunder, så man måste hålla sig i rörelse.
 - *Irrbloss* svävar i en åtta och lyser upp mörkret runt sig. Över vattnet hänger de ovanför hoppen; ett vid stockarna hänger lågt och går att slåss mot.
 - *Väsendetabellen* (`CREATURE_DEFS`) är byggd, och irrblosset är det första väsendet i den. Vittror, grodor och kråkor flyttades utan att kontrollsummorna ändrades.
-- Två lyktor längs banan, vid 2560 och 3840. Bilderna för region 4 är 0,66 MB och läses från resursfilen på Mac.
+- Två lyktor längs banan, vid 2560 och 3840. Bilderna för region 4 är 0,68 MB och läses från resursfilen på Mac.
 - Provspelning: de vana datorspelarna klarar banan i 98 % av rundorna, "barnen" i cirka 65 %, så Myren är svårare än de tidigare regionerna.
 - *4-2 Lyktgubbarnas ringdans* (`core/ring.c`) är regionens möte, en enda mörk bild. Fem lyktgubbar dansar i ring, och en av dem bär visselpipan Mosslurven lämnade hos dem. Före varje dans klingar och lyser den rätta. Under dansen snurrar ringen och två byter plats genom mitten då och då, allt snabbare. När dansen stannar svävar de stilla i 8 sekunder och spelarna kastar på den de tror på. I lyktans sken grinar de falska, men den som bär lyktan kan inte kasta: en lyser, den andra kastar. De främre träffas stående, de bakre med ett hopp. Tre rätt, och de skingras och tappar visselpipan; ett fel får dem att skratta och dansa igen, och priset är natten. Datorspelarna klarar mötet i alla rundor på 40–85 sekunder, men de läser ansiktena perfekt, så mötet bör provspelas av människor.
 
@@ -193,8 +195,10 @@ Varje region får en plattformsbana, ett möte och en sagoboksida, och några av
   - *Vittrornas grind:* rötterna reser sig så länge något trycker ner hällen framför dem, en spelare eller en sten. Lasse bär dit stenen så att båda kommer igenom.
   - *Grottorna:* i två gångar tål taket inte oväsen. Magplask, en sten som landar hårt och stålnyckeln under taket får det att knaka, och 1,3 sekunder senare faller stenar där spelarna stod. Den som springer undan klarar sig, och en sten i huvudet kostar en dalahäst.
   - *Datorspelarna:* kartan säger var en sten behövs (`goal_x`). Datorspelaren som Lasse hämtar och ställer stenarna, båda klättrar från stenen i två raka hopp, den som kommer först väntar vid grinden och båda springer när taket knakar.
-  - *Provspelning:* de vana klarar banan i alla rundor och förlorar 2,3 dalahästar per runda, "barnen" klarar 83 %. Det är ungefär som Myren. Natten går åt fortare än i tidigare banor (10–19 %), eftersom stenarna tar tid.
-  - Springan som Majken kryper genom väntar tills krypandet finns. Mötet med bergtrollet och gruvvagnen återstår.
+  - *Provspelning (rättad 2026-12-11; siffrorna i commiten var inaktuella):* de vana klarar banan i alla rundor och förlorar 3,3 dalahästar per runda, "barnen" klarar 78 % och "barnen" med datorn som medspelare 93 %. Med natten i etapper använder de 12–44 % av Bergets 8 minuter.
+  - *Majken har lite att göra i Berget:* att knuffa stenar, stå på stenen Lasse bär och tornpusslet står i beslutet men är inte byggt.
+  - *Kyrkklockan:* i slutet av banan tappar Mosslurven kyrkklockan, som ska ringas mot bergtrollet i 5-2.
+  - Springan som Majken kryper genom väntar tills krypandet finns. Mötet med bergtrollet och gruvvagnen återstår. Bilderna för region 5 är 0,64 MB.
 
 **Målningar som förlagor (beslutat 2026-12-10).** Fria målningar från tiden runt 1900 (public domain, på Wikimedia Commons) används på två sätt. I banorna är de förlagor till form och färg i de fem bakgrundslagren, som ritas i prototypens stil. På regionens sagoboksida visas en av dem som den är. Tjärnen har redan sin bakgrund.
 
@@ -300,14 +304,14 @@ Alla är public domain. Göteborgs konstmuseums skarpare foto av Josephsons *Nä
 | Del | Var | Kommentar |
 | --- | --- | --- |
 | Spelflöde, banföljd, liv, bubbla | `core/game.c`, ny `core/flow.c` | Deterministiskt, så att korsspel och repriser fungerar |
-| Banor version 2 | `tools/build_level.py`, `core/level.c`, [LEVEL_FORMAT.md](LEVEL_FORMAT.md) | Nya sektioner. Version 1 läses fortfarande |
+| Nya sektioner i banformatet | `tools/build_level.py`, `core/level.c`, [LEVEL_FORMAT.md](LEVEL_FORMAT.md) | Byggt: formatet är fortfarande version 1, och nya sektioner läggs till efter hand (okända hoppas över) |
 | Färdbanor | ny `core/ride.c` | Rullande kamera, filer, hinder i fast mönster |
 | Möten | ny `core/encounter.c` | Ett litet tillståndsschema per väsen, styrt av banfilens utlösare |
 | Musik | ny `platform/common/music.c` | Tracker i heltal, samma bytes överallt. Takten kommer från kärnan |
 | Sagoboksidor | `platform/common/scene.c`, webbsidan | Helbild med text. Byte av palett sker här |
 | Nya figurer och väsen | webbsidans SVG, `tools/capture` | Samma bildflöde som nu |
 | Små väsen som data | `core/actors.c` | *Byggt 2026-12-10 med Myren:* `CREATURE_DEFS` med rörelse (`MOVE_PATROL`, `MOVE_HOP`, `MOVE_WAVE`, `MOVE_HOVER`) och flaggan `flies`; irrblosset är det första nya väsendet. Beslutat 2026-12-10: byggs när Myren behöver sitt första nya lilla väsen (troligen irrblosset), inte före. En lätt tabell `CREATURE_DEFS` med rörelse (patrull, hopp, våg), reaktion per vapen och en flagga för flygande, som ersätter de utspridda kontrollerna av kråkan i `bot.c`, `horse.c` och `actors.c`. Flytten av vittror, grodor och kråkor görs först, i en egen commit där självtestets kontrollsummor är oförändrade. Möten och stora väsen förblir egna filer. |
-| Stenar och raszoner (Berget) | ny `core/stone.c`, `core/physics.c`, `core/bot.c` | Byggt 2026-12-10 i Berget 5-1 (se ovan); springan väntar på krypandet. Beslutet: Lasse lyfter med S på marken, bär stenen över huvudet, kastar med E och ställer ner med S; S i luften släpper den rakt ner. Majken knuffar stenar, står på dem, också på den Lasse bär. Stenarna är trappsteg som bär uppifrån, och träffar skrämmer väsen. Nya lager `stones` (med `goal_x` som tips till datorspelaren), `plates`, `gates` och `cave` (taket rasar om man stör: magplask, stenkast, nyckeln). Fem pusselidéer: trappsteget, tornet, vittrornas grind, gången som rasar och springan. Varje obligatoriskt pussel ska gå att klara med datorn som den andra spelaren. |
+| Stenar och raszoner (Berget) | ny `core/stone.c`, `core/physics.c`, `core/bot.c` | Byggt 2026-12-10 i Berget 5-1 (se ovan), utom Majkens del (knuffa stenar, stå på den Lasse bär, tornet) och springan, som väntar på krypandet. Beslutet: Lasse lyfter med S på marken, bär stenen över huvudet, kastar med E och ställer ner med S; S i luften släpper den rakt ner. Majken knuffar stenar, står på dem, också på den Lasse bär. Stenarna är trappsteg som bär uppifrån, och träffar skrämmer väsen. Nya lager `stones` (med `goal_x` som tips till datorspelaren), `plates`, `gates` och `cave` (taket rasar om man stör: magplask, stenkast, nyckeln). Fem pusselidéer: trappsteget, tornet, vittrornas grind, gången som rasar och springan. Varje obligatoriskt pussel ska gå att klara med datorn som den andra spelaren. |
 | Spara framsteg | skalen | Preferensfil eller `localStorage`. Kärnan ger bara ut ett litet block med data |
 | Nätverk | ny `platform/net/` och `tools/relay/` | Låst takt. Kärnan behöver bara en logg över knapptryckningar |
 | Tangentval | `platform/common/menu.c`, skalen | Byggt 2026-12-10 som en sida i menyn, inte som en Mac-dialog |
@@ -317,7 +321,7 @@ Alla är public domain. Göteborgs konstmuseums skarpare foto av Josephsons *Nä
 - **Varje regions egna bilder** (himmel, bakgrundslager, mark, stockar, näckrosblad, förgrund och dekor) blir ett eget block, `platform/mac/art_r<plats>.bin`. Mac-bygget lägger blocken i resursfilen som `'ARTR'` 128, 129 och så vidare.
 - **Laddningen:** när banans region byts läser `platform/mac/art_res.c` in den nya regionens block och släpper det förra. Det sker bakom sagoboksidan, eftersom regionen byts där.
 - **SDL och mätprogrammet** har alla block inbyggda (`platform/common/art_regions.c`). Webben ritar i SVG och påverkas inte.
-- **Storlek:** blocken är i dag 1,1 MB (Trädgården), 0,7 MB (Skogen) och 0,7 MB (Tjärnen). Programkoden med de delade bilderna är 1,2 MB, mot cirka 3,7 MB innan. I minnet behövs nu de delade bilderna och den största regionen, inte alla regioner. Nya regioner gör programmet större på disken men inte i minnet.
+- **Storlek (2026-12-11):** blocken är 1,10 MB (Trädgården), 0,70 MB (Skogen), 0,68 MB (Tjärnen), 0,68 MB (Myren) och 0,64 MB (Berget); de delade bilderna 0,78 MB. Programkoden med de delade bilderna är 1,2 MB, mot cirka 3,7 MB innan. I minnet behövs nu de delade bilderna och den största regionen, inte alla regioner. Nya regioner gör programmet större på disken men inte i minnet.
 - **Partitionen** är kvar på 7 MB tills spelet har prövats på en riktig Mac. Efter det kan den troligen sänkas.
 - Oprövat på riktig Mac. Om ett block inte går att läsa ritas regionens bilder inte, men spelet fortsätter.
 

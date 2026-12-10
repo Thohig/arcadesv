@@ -192,7 +192,8 @@ const char *const STRINGS_SV[STR_COUNT] = {
         "blomma. Hämtar båda andan samtidigt börjar banan om, eller vid den senast tända lyktan.\n\n"
         "Plocka midsommarblommorna längs vägen. Skrämda väsen tappar ibland en sort ni saknar. "
         "Med alla sju sorter får ni båda alla dalahästar tillbaka.\n\n"
-        "Stulna ljud som ni hittar tillbaka spelar med i musiken.",
+        "Mosslurven tappar stulna ljud när ni nästan har honom. Och för varje väsen ni möter "
+        "kommer ett nytt instrument in i musiken.",
     [STR_HOWTO_2_TITLE] = "Pappa Lasse",
     [STR_HOWTO_2] =
         "{L0} och {L1} går, och håller han in tangenten springer han. {L2} hoppar.\n\n"
