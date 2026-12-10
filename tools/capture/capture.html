@@ -21,6 +21,7 @@
 (async () => {
 const K = 480 / 460;            // world units (prototype pixels) to Mac pixels: the picture fills the height
 const KG = 640 / 900;           // the GUI plaques keep their size on screen (they lie over the picture)
+const DIM = 'filter:grayscale(1) brightness(0.6)'; // as in the page's GUI
 const BG = 'manskensnatt';      // "Månsken vid tjärnen": the background of region 3
 const log = t => { document.getElementById('log').textContent += t + '\n'; };
 const frame = document.getElementById('game');
@@ -224,9 +225,9 @@ log('captured backgrounds');
   const vb = { x: 0, y: 0, w: 900, h: 64 };
   const setBase = () => {
     g.querySelectorAll('.full').forEach(e => e.setAttribute('opacity', 0));
-    for (let i = 0; i < 7; i++) g.querySelector('#fl' + i).setAttribute('opacity', 0.22);
-    g.querySelector('#gKey').setAttribute('opacity', 1);
-    g.querySelector('#gSling').setAttribute('opacity', 1);
+    for (let i = 0; i < 7; i++) g.querySelector('#fl' + i).setAttribute('style', DIM);
+    g.querySelector('#gKey').removeAttribute('style');
+    g.querySelector('#gSling').removeAttribute('style');
   };
   setBase();
   const base = await raster(g.innerHTML, vb, { tinted: false, scale: KG });
@@ -251,9 +252,9 @@ log('captured backgrounds');
   };
   for (let p = 0; p < 2; p++)
     for (let k = 0; k < 3; k++) await patch(`horse${p}_${k}`, () => g.querySelector(`#h${p}_${k} .full`).setAttribute('opacity', 1));
-  for (let i = 0; i < 7; i++) await patch(`guiflower${i}`, () => g.querySelector('#fl' + i).setAttribute('opacity', 1));
-  await patch('guikey_out', () => g.querySelector('#gKey').setAttribute('opacity', 0.3));
-  await patch('guisling_wait', () => g.querySelector('#gSling').setAttribute('opacity', 0.4));
+  for (let i = 0; i < 7; i++) await patch(`guiflower${i}`, () => g.querySelector('#fl' + i).removeAttribute('style'));
+  await patch('guikey_out', () => g.querySelector('#gKey').setAttribute('style', DIM));
+  await patch('guisling_wait', () => g.querySelector('#gSling').setAttribute('style', DIM));
   manifest.gui = {
     hand: [Math.round(482 * KG), Math.round(29 * KG), Math.round(11 * KG)],
     sounds: [Math.round(543 * KG), Math.round(36 * KG)],

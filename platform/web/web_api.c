@@ -88,6 +88,9 @@ API int msnt_continue(uint32_t seed)
     return campaign_continue(&camp, &p, seed);
 }
 API void msnt_restart_level(void) { campaign_restart_level(&camp); }
+/* The level list, for the title menu's level picker (a help while the game is made). */
+API int msnt_level_count(void) { return LEVEL_COUNT; }
+API int msnt_level_region(int i) { return i >= 0 && i < LEVEL_COUNT ? LEVELS[i].region : 0; }
 API void msnt_reread_page(void) { campaign_reread_page(&camp); }
 
 /* One person: 1 plays Lasse, 2 plays Majken, and the computer (core/bot.c) the other. 0: two. */

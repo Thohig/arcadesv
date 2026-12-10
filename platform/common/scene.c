@@ -444,9 +444,14 @@ static void draw_plaques(scene_t *sc, const game_state *s, surface8 *d)
         if (s->freeze > 0 && (sc->clock_ms / 250) % 2) s8_ring(d, x, y, 14, C_RED);
     }
     snprintf(buf, sizeof buf, "× %d", (int)s->sounds_found);
-    s8_text(d, &FONT_MAIN, ART_GUI_SOUNDS_X - 4, ART_GUI_SOUNDS_Y - FONT_MAIN.ascent, buf, C_DARK);
+    {
+        /* light text with a dark edge: it lies straight on the picture */
+        int x = ART_GUI_SOUNDS_X - 4, y = ART_GUI_SOUNDS_Y - FONT_MAIN.ascent, k;
+        for (k = 0; k < 4; k++) s8_text(d, &FONT_MAIN, x + (k == 0) - (k == 1), y + (k == 2) - (k == 3), buf, C_INK);
+        s8_text(d, &FONT_MAIN, x, y, buf, C_CREAM);
+    }
     s8_text_centered(d, &FONT_SMALL, ART_GUI_NIGHT_X + 3, ART_GUI_NIGHT_Y - FONT_SMALL.ascent + 1, str_get(game_night_label(s)),
-                     C_DARK, C_DARK);
+                     C_CREAM, C_INK);
 }
 
 /* how close Mosslurven is */
@@ -551,6 +556,12 @@ void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay ove
     full = sc->full || band != sc->band;
     memset(sc->changed, full, (size_t)band);
     memset(sc->changed + band, 1, (size_t)(SCREEN_H - band));
+    sig = hud_signature(sc, s);
+    if (sig != sc->hud_sig) {
+        /* the GUI has no plaques under it: clear the sky behind it before it changes */
+        int h = ART_SPRITES[ART_GUI].h < band ? ART_SPRITES[ART_GUI].h : band;
+        memset(sc->touched, 1, (size_t)(h > 0 ? h : 0));
+    }
     f0 = SCREEN_H;
     if (full) {
         f0 = 0;
@@ -603,7 +614,6 @@ void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay ove
     draw_effects(sc, d);
     draw_texts(sc, d);
     S8_STAT_KIND(6);
-    sig = hud_signature(sc, s);
     hud = full || sig != sc->hud_sig || f0 < ART_SPRITES[ART_GUI].h || band < ART_SPRITES[ART_GUI].h;
     if (hud) {
         /* the plaques cover their own rows the same way every frame: not counted as drawn over */

@@ -487,13 +487,30 @@ let players = +localStorage.getItem('msnt-players') || 0; // 0 two, 1 one as Las
 const PLAYER_LABELS = ['PLAYERS_TWO', 'PLAYERS_LASSE', 'PLAYERS_MAJKEN'];
 function menuItems(screen) {
   const settings = ['players', 'sound', 'fullscreen', 'keys'];
-  if (screen === 'title') return [...(savedProgress() ? ['continue'] : []), 'new', ...settings];
+  if (screen === 'title') return [...(savedProgress() ? ['continue'] : []), 'new', 'pick', ...settings];
   if (screen === 'pause') return ['resume', ...(mode === MODE.PLAY ? ['restart', 'reread'] : []), ...settings, 'title'];
   if (screen === 'keys') return ['back'];
   if (screen === 'ask') return ['no', 'yes'];
   return [];
 }
+// The level picker on the title: starts a new chase at any level, while the game is made.
+let pickLevel = 0;
+function levelName(i) {
+  const r = core._msnt_level_region(i);
+  let n = 1;
+  for (let k = 0; k < i; k++) if (core._msnt_level_region(k) === r) n++;
+  return `${r}-${n}`;
+}
+function startAtLevel(i) {
+  // a saved chase that starts at the page before level i, with a fresh night
+  const b = core._msnt_progress_buffer(), v = [i, 0, 0, i, 0, 0, 0];
+  core.HEAPU8.set([0x4d, 0x53, 0x4e, 0x53], b);
+  v.forEach((x, k) => { for (let j = 0; j < 4; j++) core.HEAPU8[b + 4 + k * 4 + j] = (x >>> (24 - 8 * j)) & 255; });
+  localStorage.setItem(SAVE_KEY, Array.from(core.HEAPU8.subarray(b, b + 32), x => x.toString(16).padStart(2, '0')).join(''));
+  startGame(true);
+}
 function itemLabel(it) {
+  if (it === 'pick') return `Börja på bana ${levelName(pickLevel)}  ‹ ›`;
   if (it === 'players') return mstr(PLAYER_LABELS[players]);
   if (it === 'sound') return mstr(muted ? 'SOUND_OFF' : 'SOUND_ON');
   return mstr({ continue: 'CONTINUE', new: 'NEW', resume: 'RESUME', restart: 'RESTART', reread: 'REREAD', fullscreen: 'FULLSCREEN',
@@ -536,6 +553,7 @@ function menuKey(k) {
   else if (k === 'down') menu.sel = (menu.sel + 1) % menu.items.length;
   else if (k === 'left' || k === 'right') {
     if (it === 'players') setPlayers(players + (k === 'left' ? -1 : 1));
+    else if (it === 'pick') { const n = core._msnt_level_count(); pickLevel = (pickLevel + (k === 'left' ? n - 1 : 1)) % n; }
     else if (it === 'sound') setMuted(!muted);
     else return;
   } else if (k === 'back') {
@@ -548,6 +566,7 @@ function menuKey(k) {
       case 'continue': return startGame(true);
       case 'new': if (savedProgress()) return openMenu('ask'); return startGame(false);
       case 'yes': return startGame(false);
+      case 'pick': return startAtLevel(pickLevel);
       case 'no': return openMenu(menu.from, 'new');
       case 'resume': return resume();
       case 'restart': core._msnt_restart_level(); savesSeen = core._msnt_saves(); afterSteps(snapshot()); return resume();
@@ -728,7 +747,7 @@ function dalaHorse(sc, flip) {
     <path d="M44 31 q2 6 4 7" stroke="#fff" stroke-width="1.6" fill="none"/></g>`;
 }
 function heart(id, x, y, flip) {
-  return `<g id="${id}" transform="translate(${x},${y})"><g transform="scale(${flip ? -0.36 : 0.36},0.36) translate(-31,-58)"><path d="${DALA}" fill="none" stroke="${F.dark}" stroke-width="3" stroke-dasharray="4 4" opacity="0.5"/></g><g class="full">${dalaHorse(0.36, flip)}</g></g>`;
+  return `<g id="${id}" transform="translate(${x},${y})"><g transform="scale(${flip ? -0.36 : 0.36},0.36) translate(-31,-58)"><path d="${DALA}" fill="none" stroke="${F.cream}" stroke-width="3" stroke-dasharray="4 4"/></g><g class="full">${dalaHorse(0.36, flip)}</g></g>`;
 }
 // seven midsummer flowers
 const FLOWERS = [
@@ -772,27 +791,28 @@ function medallion(x, y, inner) {
 }
 const lasseFace = (x, y) => `<g transform="translate(${x},${y})"><circle r="13" fill="#efc09a" stroke="${INK}" stroke-width="1.2"/><path d="M-9 4 Q-6 18 2 18 Q11 17 11 4 Q4 9 -2 7 Z" fill="#8a4a2a" stroke="${INK}" stroke-width="1"/><ellipse cx="8" cy="2" rx="4" ry="3.4" fill="#e09a80" stroke="${INK}" stroke-width="0.9"/><circle cx="2" cy="-3" r="1.6" fill="${INK}"/><path d="M-15 -4 Q-13 -15 0 -15 Q11 -15 14 -7 L22 -6 Q19 -3 13 -4 Q0 -7 -15 -4 Z" fill="#3f6f9e" stroke="${INK}" stroke-width="1.1"/></g>`;
 const majkenFace = (x, y) => `<g transform="translate(${x},${y})"><path d="M-12 0 q-6 10 -2 18 M12 0 q6 10 2 18" stroke="#9a6a3a" stroke-width="4" fill="none" stroke-linecap="round"/><circle r="12" fill="#efc09a" stroke="${INK}" stroke-width="1.2"/><path d="M-12 1 Q-13 -13 0 -13 Q13 -13 12 1 Q4 -6 0 -4 Q-4 -6 -12 1 Z" fill="#9a6a3a" stroke="${INK}" stroke-width="1"/><circle cx="-8" cy="-12" r="2.6" fill="${F.pink}"/><circle cx="-2" cy="-14" r="2.6" fill="${F.gold}"/><circle cx="4" cy="-14" r="2.6" fill="#9cc4e8"/><circle cx="9" cy="-11" r="2.4" fill="#fff"/><circle cx="-4" cy="1" r="1.4" fill="${INK}"/><circle cx="4" cy="1" r="1.4" fill="${INK}"/><path d="M-3 6 q3 3 6 0" stroke="${INK}" stroke-width="0.9" fill="none"/><circle cx="-7" cy="5" r="2" fill="${F.pink}" opacity="0.6"/><circle cx="7" cy="5" r="2" fill="${F.pink}" opacity="0.6"/></g>`;
-function plaque(x, y, w, h) {
-  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h / 2}" fill="${F.cream}" opacity="0.93" stroke="${F.red}" stroke-width="2.4"/>
-    <rect x="${x + 4}" y="${y + 4}" width="${w - 8}" height="${h - 8}" rx="${(h - 8) / 2}" fill="none" stroke="${F.teal}" stroke-width="0.9"/>`;
-}
+// The GUI lies straight on the picture, without plaques. What is not there is grey, not
+// see-through: the Mac draws pixels either fully or not at all.
+const DIM = 'filter:grayscale(1) brightness(0.6)';
+function dim(el, on) { if (on) el.setAttribute('style', DIM); else el.removeAttribute('style'); }
+const HUD_TEXT = `fill="${F.cream}" stroke="${INK}" stroke-width="3" stroke-linejoin="round" paint-order="stroke"`;
 function buildGui() {
-  let g = plaque(8, 8, 222, 42) + plaque(670, 8, 222, 42) + plaque(272, 6, 356, 46);
+  let g = '';
   g += `<g transform="translate(33,29) scale(0.85)">${lasseFace(0, 0)}</g>`;
   g += heart('h0_0', 74, 43) + heart('h0_1', 104, 43) + heart('h0_2', 134, 43);
   g += `<g id="gKey" transform="translate(172,26) rotate(-30) scale(0.62)"><rect x="-3" y="-4" width="6" height="26" rx="2" fill="#9aa4b0" stroke="${INK}" stroke-width="1.4"/><circle cx="0" cy="-9" r="7" fill="none" stroke="${INK}" stroke-width="3.8"/><circle cx="0" cy="-9" r="7" fill="none" stroke="#c4ccd6" stroke-width="1.8"/></g>`;
   g += tulip(208, 36, 0.55, F.red);
   g += `<g transform="translate(867,29) scale(0.85)">${majkenFace(0, 0)}</g>`;
   g += heart('h1_0', 826, 43, true) + heart('h1_1', 796, 43, true) + heart('h1_2', 766, 43, true);
-  g += `<g id="gSling" transform="translate(730,30) scale(0.7)"><path d="M0 18 V2 M0 2 L-8 -12 M0 2 L8 -12" stroke="#8a5a32" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M-8 -12 Q0 -2 8 -12" stroke="${F.dark}" stroke-width="1.2" fill="none"/></g>`;
+  g += `<g id="gSling" transform="translate(730,30) scale(0.7)"><path d="M0 18 V2 M0 2 L-8 -12 M0 2 L8 -12" stroke="#8a5a32" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M-8 -12 Q0 -2 8 -12" stroke="${F.cream}" stroke-width="1.2" fill="none"/></g>`;
   g += tulip(692, 36, 0.55, F.red);
   FLOWERS.forEach(([id], i) => { g += `<g id="fl${i}" transform="translate(${292 + i * 25},46)">${flowerArt(id)}</g>`; });
   g += `<g transform="translate(482,29)"><circle r="19" fill="${F.gold}"/><circle r="16.5" fill="#c99a30"/><circle r="14.5" fill="#fbf3dc"/>
     <circle cx="-7" cy="-5" r="2.6" fill="#2f4a7a" opacity="0.6"/><circle cx="-6.4" cy="-5.6" r="2.3" fill="#fbf3dc"/><circle cx="7" cy="-5" r="2.8" fill="${F.gold}"/>
     <g id="gHand"><path d="M0 0 L0 -11" stroke="${F.dark}" stroke-width="2" stroke-linecap="round"/></g><circle r="2" fill="${F.red}"/><rect x="-3" y="-25" width="6" height="5" rx="1.5" fill="${F.gold}"/></g>`;
   g += `<g transform="translate(530,30) scale(0.8)"><path d="M-8 -12 h16 l-2 20 h-12 z" fill="${F.gold}" stroke="${F.dark}" stroke-width="1.2"/><path d="M-6 -4 h12" stroke="${F.red}" stroke-width="2"/><circle cy="11" r="2.6" fill="${F.dark}"/></g>
-    <text id="gSounds" x="543" y="36" font-family="Georgia, serif" font-size="16" fill="${F.dark}">× 0</text>
-    <text id="gNight" x="596" y="34" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="11" fill="${F.dark}">Skymning</text>`;
+    <text id="gSounds" x="543" y="36" font-family="Georgia, serif" font-size="16" ${HUD_TEXT}>× 0</text>
+    <text id="gNight" x="596" y="34" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="11" ${HUD_TEXT}>Skymning</text>`;
   $('gui').innerHTML = g;
 }
 
@@ -1266,15 +1286,15 @@ function updateGui(s) {
   if (demo !== 'play' || !s) return;
   setHearts(0, lasse.hp); setHearts(1, majken.hp);
   const got = s[SNAP.H.FLOWERS];
-  FLOWERS.forEach((_, i) => $('fl' + i).setAttribute('opacity', (got >> i) & 1 ? 1 : 0.22));
+  FLOWERS.forEach((_, i) => dim($('fl' + i), !((got >> i) & 1)));
   $('gSounds').textContent = '× ' + s[SNAP.H.SOUNDS];
   const night = s[SNAP.H.NIGHT] / NIGHT_FULL * 100;
   $('gHand').setAttribute('transform', `rotate(${(-90 + night / 100 * 180).toFixed(1)})`);
   $('gNight').textContent = str(s[SNAP.H.NIGHT_LABEL]);
   let keyOut = false;
   for (let i = 0; i < SNAP.MAX_PROJ; i++) { const o = SNAP.OFF_PROJ + i * SNAP.PROJ; if (s[o] && s[o + 1] === PROJ.KEY) keyOut = true; }
-  $('gKey').setAttribute('opacity', keyOut ? 0.3 : 1);
-  $('gSling').setAttribute('opacity', (majken.cool || 0) > 0.3 ? 0.4 : 1);
+  dim($('gKey'), keyOut);
+  dim($('gSling'), (majken.cool || 0) > 0.3);
   $('hudM').textContent = str(s[SNAP.H.HUD_MESSAGE]);
   $('dbg').textContent = `steg ${s[SNAP.H.TICK]}  frö ${seed}  hash ${(s[SNAP.H.HASH] >>> 0).toString(16).padStart(8, '0')}`;
 }
