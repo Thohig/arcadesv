@@ -100,9 +100,13 @@ static void test_campaign_flow(void)
     int saves;
     campaign_new(&C, 42);
     CHECK(C.mode == CAMP_PAGE && C.page == PAGE_INTRO);
-    campaign_step(&C, jump); /* too soon: a page stays a moment */
+    campaign_step(&C, jump); /* still held from the menu: let go first */
     CHECK(C.mode == CAMP_PAGE && C.page == PAGE_INTRO);
-    turn_page();
+    campaign_step(&C, none);
+    campaign_step(&C, jump); /* the first page, from the menu: turns at once */
+    CHECK(C.mode == CAMP_PAGE && C.page == LEVELS[0].page);
+    campaign_step(&C, none);
+    campaign_step(&C, jump); /* a page that came from play: too soon, it stays a moment */
     CHECK(C.mode == CAMP_PAGE && C.page == LEVELS[0].page);
     turn_page();
     CHECK(C.mode == CAMP_PLAY);
@@ -222,7 +226,12 @@ static void test_campaign_continue(void)
     p.region_sounds = 1;
     CHECK(campaign_continue(&C, &p, 9) == 0);
     CHECK(C.mode == CAMP_PAGE && C.page == LEVELS[0].page);
-    turn_page();
+    {
+        input_t none[2] = { 0, 0 }, attack[2] = { IN_ATTACK, 0 };
+        campaign_step(&C, none);
+        campaign_step(&C, attack); /* from the menu: the first press turns it */
+        campaign_step(&C, none);
+    }
     CHECK(C.mode == CAMP_PLAY && C.game.night == NIGHT_PERCENT(40) + 1 && C.game.sounds_found == 3);
 
     {

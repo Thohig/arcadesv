@@ -32,6 +32,8 @@
   #start .menu p.ask { text-align: center; }
   #start .menu .item { display: block; width: 100%; margin: 2px 0; padding: 3px 16px; border: 0; border-radius: 8px; background: none; color: #2a2420; font: inherit; font-size: clamp(15px, 1.7vw, 20px); cursor: pointer; }
   #start .menu .item.sel { background: #d8a840; }
+  #start .menu .item .arrow { display: inline-block; margin-left: 0.3em; padding: 0 0.45em; border-radius: 6px; }
+  #start .menu .item .arrow:hover { background: #f4eedf; }
   #start .menu .help { margin: 0.7em 0 0; color: #2f6a72; font-style: italic; font-size: clamp(11px, 1.1vw, 14px); }
   .keys { display: flex; gap: 24px; flex-wrap: wrap; margin-top: 10px; font-size: 14px; }
   kbd { border: 1px solid #2a2420; border-radius: 4px; padding: 1px 6px; font-family: Georgia, serif; font-size: 13px; background: #fbf7ec; }
@@ -512,7 +514,7 @@ function startAtLevel(i) {
   startGame(true);
 }
 function itemLabel(it) {
-  if (it === 'pick') return `Börja på bana ${levelName(pickLevel)}  ‹ ›`;
+  if (it === 'pick') return `Börja på bana ${levelName(pickLevel)}`;
   if (it === 'players') return mstr(PLAYER_LABELS[players]);
   if (it === 'sound') return mstr(muted ? 'SOUND_OFF' : 'SOUND_ON');
   return mstr({ continue: 'CONTINUE', new: 'NEW', resume: 'RESUME', restart: 'RESTART', reread: 'REREAD', fullscreen: 'FULLSCREEN',
@@ -541,6 +543,15 @@ function drawMenu() {
     const b = add('button', itemLabel(it), 'item' + (i === menu.sel ? ' sel' : ''));
     b.onmouseenter = () => { if (menu.sel !== i) { menu.sel = i; drawMenu(); } };
     b.onclick = e => { e.stopPropagation(); menu.sel = i; menuKey('ok'); };
+    if (it === 'pick') {
+      // ‹ and › change the level with the mouse too; a click on the words starts it
+      for (const [ch, k] of [['‹', 'left'], ['›', 'right']]) {
+        const a = document.createElement('span');
+        a.className = 'arrow'; a.textContent = ch;
+        a.onclick = e => { e.stopPropagation(); menu.sel = i; menuKey(k); };
+        b.appendChild(a);
+      }
+    }
   });
   add('p', mstr('HELP'), 'help');
 }
@@ -919,6 +930,9 @@ function startGame(cont) {
   savesSeen = core._msnt_saves();
   if (!h) saveProgress();
   core._msnt_players(players, seed ^ 0x5eed);
+  // No game key is down when the menu closes: one empty step tells the core so, or a press
+  // that comes before the first frame would count as a key still held from the menu.
+  core._msnt_step(0, 0);
   atTitle = false; mode = -1; shownPage = -1;
   resume();
   afterSteps(snapshot());

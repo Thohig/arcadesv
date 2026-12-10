@@ -58,16 +58,26 @@ static void start_level(campaign_t *c)
 
 static void reset(campaign_t *c, uint32_t seed)
 {
+    int k;
     memset(c, 0, sizeof *c);
     c->seed = seed;
     c->level_loaded = -1;
+    /* a key still held from the menu must be let go before it turns a page */
+    for (k = 0; k < NUM_PLAYERS; k++) c->prev[k] = IN_JUMP | IN_ATTACK;
+}
+
+/* The first page comes from the menu, not from play: no wait before it can be turned. */
+static void first_page(campaign_t *c, int page)
+{
+    show_page(c, page);
+    c->t = PAGE_MIN_TICKS;
 }
 
 void campaign_new(campaign_t *c, uint32_t seed)
 {
     reset(c, seed);
     checkpoint(c);
-    show_page(c, PAGE_INTRO);
+    first_page(c, PAGE_INTRO);
 }
 
 int campaign_continue(campaign_t *c, const progress_t *saved, uint32_t seed)
@@ -81,7 +91,7 @@ int campaign_continue(campaign_t *c, const progress_t *saved, uint32_t seed)
     }
     reset(c, seed);
     c->progress = *p;
-    show_page(c, LEVELS[p->level].page);
+    first_page(c, LEVELS[p->level].page);
     return 0;
 }
 
