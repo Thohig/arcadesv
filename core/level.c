@@ -100,6 +100,17 @@ int level_load(level_t *out, const uint8_t *data, size_t size)
                 out->lilies[k].beat = rd_i16(&sec) % 3;
                 if (out->lilies[k].beat < 0) out->lilies[k].beat = 0;
             }
+        } else if (tag == TAG('R', 'I', 'D', 'E')) {
+            n = rd_u16(&sec);
+            if (n > MAX_OBSTACLES) return -4;
+            out->obstacle_count = n;
+            for (k = 0; k < n; k++) {
+                out->obstacles[k].z = rd_i16(&sec);
+                out->obstacles[k].lane = rd_i16(&sec);
+                out->obstacles[k].type = rd_i16(&sec);
+                if (out->obstacles[k].lane < 0 || out->obstacles[k].lane >= RIDE_LANES) out->obstacles[k].lane = 1;
+                if (out->obstacles[k].type < 0 || out->obstacles[k].type >= RIDE_KINDS) out->obstacles[k].type = RIDE_ROCK;
+            }
         } else if (tag == TAG('P', 'I', 'C', 'K')) {
             n = rd_u16(&sec);
             if (n > MAX_PICKUPS) return -4;

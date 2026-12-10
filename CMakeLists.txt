@@ -23,6 +23,7 @@ add_library(msnt_core STATIC
     core/physics.c
     core/actors.c
     core/game.c
+    core/ride.c
     core/bot.c
     core/level.c
     core/strings.c
@@ -30,7 +31,7 @@ add_library(msnt_core STATIC
 target_include_directories(msnt_core PUBLIC core)
 
 # ---- levels: Tiled maps converted at build time and linked in as C arrays ----
-set(MSNT_LEVELS tjarnen_3_1)
+set(MSNT_LEVELS tjarnen_3_1 tjarnen_3_2)
 set(level_sources)
 foreach(lvl ${MSNT_LEVELS})
     set(src ${CMAKE_SOURCE_DIR}/assets/levels/${lvl}.tmx)
@@ -53,7 +54,8 @@ if(MSNT_TESTS AND NOT EMSCRIPTEN)
     enable_testing()
     add_executable(core_tests tests/test_main.c tests/test_core.c tests/test_rules.c tests/test_campaign.c
                               tests/test_menu.c platform/common/menu.c
-                              tests/test_music.c platform/common/music.c tests/test_water.c)
+                              tests/test_music.c platform/common/music.c tests/test_water.c
+    tests/test_ride.c)
     target_include_directories(core_tests PRIVATE platform/common)
     target_link_libraries(core_tests msnt_core msnt_levels)
     add_test(NAME core_tests COMMAND core_tests)

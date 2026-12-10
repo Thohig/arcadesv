@@ -13,6 +13,7 @@ extern const test_case CAMPAIGN_TESTS[];
 extern const test_case MENU_TESTS[];
 extern const test_case MUSIC_TESTS[];
 extern const test_case WATER_TESTS[];
+extern const test_case RIDE_TESTS[];
 
 double px(fx v) { return v / 65536.0; }
 double px_per_s(fx v) { return v / 65536.0 * STEPS_PER_SECOND; }
@@ -97,6 +98,7 @@ int main(void)
     n += run(MENU_TESTS);
     n += run(MUSIC_TESTS);
     n += run(WATER_TESTS);
+    n += run(RIDE_TESTS);
     printf("\n%d tests, %d failed checks\n", n, test_failures);
     return test_failures ? 1 : 0;
 }

@@ -22,11 +22,12 @@
 #endif
 
 enum {
-    SNAP_VERSION = 3,
+    SNAP_VERSION = 4,
     /* header */
     SNAP_H_TICK = 0, SNAP_H_CAMERA, SNAP_H_NIGHT, SNAP_H_FREEZE, SNAP_H_FLOWERS, SNAP_H_SOUNDS, SNAP_H_DAWN,
     SNAP_H_EVENTS, SNAP_H_LENGTH, SNAP_H_GROUND, SNAP_H_PLATFORMS, SNAP_H_NIGHT_LABEL, SNAP_H_HUD_MESSAGE,
-    SNAP_H_NIGHT_PERCENT, SNAP_H_HASH, SNAP_H_WATERS, SNAP_H_LILIES, SNAP_HEADER = 18,
+    SNAP_H_NIGHT_PERCENT, SNAP_H_HASH, SNAP_H_WATERS, SNAP_H_LILIES, SNAP_H_RIDE, SNAP_H_RIDE_Z, SNAP_H_RIDE_END, SNAP_H_MOSS_LX,
+    SNAP_H_OBSTACLES, SNAP_HEADER = 24,
     /* players: x y vx vy dir ground horses hurt cool attack blow slide pound landed hold bubble resting */
     SNAP_PLAYER = 18,
     /* moss: x y vx vy dir ground slip scare escaped landed wait ending */
@@ -47,6 +48,10 @@ enum {
     SNAP_WATER = 2,
     /* lily pads: x w depth trembles */
     SNAP_LILY = 4,
+    /* rafts on a ride: lane lx h duck crash crash_type crashes bells */
+    SNAP_RAFT = 8,
+    /* things in the stream: z lane type gone */
+    SNAP_OBST = 4,
 
     OFF_PLAYERS = SNAP_HEADER,
     OFF_MOSS = OFF_PLAYERS + NUM_PLAYERS * SNAP_PLAYER,
@@ -58,7 +63,9 @@ enum {
     OFF_PLATFORMS = OFF_EVENTS + MAX_EVENTS * SNAP_EVENT,
     OFF_WATERS = OFF_PLATFORMS + MAX_PLATFORMS * SNAP_PLATFORM,
     OFF_LILIES = OFF_WATERS + MAX_WATERS * SNAP_WATER,
-    SNAP_SIZE = OFF_LILIES + MAX_LILIES * SNAP_LILY
+    OFF_RAFTS = OFF_LILIES + MAX_LILIES * SNAP_LILY,
+    OFF_OBST = OFF_RAFTS + NUM_PLAYERS * SNAP_RAFT,
+    SNAP_SIZE = OFF_OBST + MAX_OBSTACLES * SNAP_OBST
 };
 
 static campaign_t camp;
@@ -144,6 +151,12 @@ API uint32_t msnt_selftest(uint32_t seed, int32_t steps)
     if (level_load(&lv, LEVELS[0].data, *LEVELS[0].size) != 0) return 0;
     return game_selftest(&lv, seed, steps);
 }
+API uint32_t msnt_selftest_level(int level, uint32_t seed, int32_t steps)
+{
+    static level_t lv;
+    if (level < 0 || level >= LEVEL_COUNT || level_load(&lv, LEVELS[level].data, *LEVELS[level].size) != 0) return 0;
+    return game_selftest(&lv, seed, steps);
+}
 
 API const char *msnt_string(int id) { return str_get((string_id)id); }
 
@@ -152,7 +165,7 @@ API const int32_t *msnt_layout(void)
 {
     int32_t v[] = { SNAP_VERSION, SNAP_SIZE, OFF_PLAYERS, SNAP_PLAYER, OFF_MOSS, SNAP_MOSS, OFF_CREATURES,
                     SNAP_CREATURE, OFF_PROJ, SNAP_PROJ, OFF_SOUNDS, SNAP_SOUND, OFF_PICKUPS, SNAP_PICKUP,
-                    OFF_EVENTS, OFF_PLATFORMS, OFF_WATERS, OFF_LILIES };
+                    OFF_EVENTS, OFF_PLATFORMS, OFF_WATERS, OFF_LILIES, OFF_RAFTS, OFF_OBST };
     memcpy(layout, v, sizeof v);
     return layout;
 }
@@ -186,6 +199,22 @@ API const int32_t *msnt_snapshot(void)
     snap[SNAP_H_HUD_MESSAGE] = game_hud_message(s);
     snap[SNAP_H_NIGHT_PERCENT] = game_night_percent(s);
     snap[SNAP_H_HASH] = (int32_t)game_hash(s);
+    snap[SNAP_H_RIDE] = s->ride;
+    snap[SNAP_H_RIDE_Z] = s->ride_z;
+    snap[SNAP_H_RIDE_END] = s->ride_end;
+    snap[SNAP_H_MOSS_LX] = s->ride_moss_lx;
+    snap[SNAP_H_OBSTACLES] = s->obstacle_count;
+    for (i = 0; i < NUM_PLAYERS; i++) {
+        const raft_t *r = &s->rafts[i];
+        o = snap + OFF_RAFTS + i * SNAP_RAFT;
+        o[0] = r->lane; o[1] = r->lx; o[2] = r->h; o[3] = r->duck; o[4] = r->crash; o[5] = r->crash_type;
+        o[6] = r->crashes; o[7] = r->bells;
+    }
+    for (i = 0; i < s->obstacle_count; i++) {
+        const obstacle_t *b = &s->obstacles[i];
+        o = snap + OFF_OBST + i * SNAP_OBST;
+        o[0] = b->z; o[1] = b->lane; o[2] = b->type; o[3] = b->gone;
+    }
 
     for (i = 0; i < NUM_PLAYERS; i++) {
         const player_t *p = &s->players[i];

@@ -372,7 +372,7 @@ static void handle_events(void)
 
 /* For checking the picture without a person at the keyboard: MSNT_SHOT=file.bmp plays
    MSNT_SHOT_STEPS steps with both players running right (from MSNT_SHOT_X, if set), then saves
-   the frame and quits. */
+   the frame and quits. MSNT_SHOT_LEVEL picks a level from the list (1: Bäcken 3-2, a ride). */
 static int shot_frames(void)
 {
     const char *n = getenv("MSNT_SHOT_STEPS");
@@ -407,8 +407,13 @@ static void scripted_frames(void)
         take_shot();
         return;
     }
+    if (getenv("MSNT_SHOT_LEVEL")) { /* another level of the list, by index */
+        int l = atoi(getenv("MSNT_SHOT_LEVEL"));
+        if (l >= 0 && l < LEVEL_COUNT) level_load(&G.level, LEVELS[l].data, *LEVELS[l].size);
+    }
     game_init(g, &G.level, G.seed);
-    if (getenv("MSNT_SHOT_X")) { /* start further on, MSNT_SHOT_X px into the level */
+    if (g->ride && getenv("MSNT_SHOT_X")) g->ride_z = FX(atoi(getenv("MSNT_SHOT_X"))); /* on a ride: this far down */
+    else if (getenv("MSNT_SHOT_X")) { /* start further on, MSNT_SHOT_X px into the level */
         int k;
         for (k = 0; k < NUM_PLAYERS; k++) g->players[k].b.x = FX(atoi(getenv("MSNT_SHOT_X")) + k * 30);
     }

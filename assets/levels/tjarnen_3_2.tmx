@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Bäcken 3-2, a ride: x is the distance down the stream, y / 40 the lane (0 left, 1 middle, 2 right).
+     A log lies across the whole stream; its lane does not matter. -->
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="600" height="6" tilewidth="20" tileheight="20" infinite="0" nextlayerid="3" nextobjectid="47">
+ <properties>
+  <property name="length" type="int" value="12000"/>
+  <property name="ground_y" type="int" value="380"/>
+  <property name="region" type="int" value="3"/>
+  <property name="background" type="int" value="4"/>
+  <property name="kind" value="ride"/>
+ </properties>
+ <objectgroup id="1" name="ride">
+  <object id="10" type="rock" x="1400" y="40"><point/></object>
+  <object id="11" type="rock" x="2000" y="0"><point/></object>
+  <object id="12" type="rock" x="2000" y="80"><point/></object>
+  <object id="13" type="bell" x="2600" y="40"><point/></object>
+  <object id="14" type="branch" x="3000" y="40"><point/></object>
+  <object id="15" type="whirl" x="3500" y="0"><point/></object>
+  <object id="16" type="whirl" x="3500" y="40"><point/></object>
+  <object id="17" type="bell" x="4100" y="0"><point/></object>
+  <object id="18" type="log" x="4400" y="40"><point/></object>
+  <object id="19" type="rock" x="4900" y="0"><point/></object>
+  <object id="20" type="rock" x="5100" y="40"><point/></object>
+  <object id="21" type="rock" x="5300" y="80"><point/></object>
+  <object id="22" type="branch" x="5700" y="0"><point/></object>
+  <object id="23" type="branch" x="5700" y="40"><point/></object>
+  <object id="24" type="branch" x="5700" y="80"><point/></object>
+  <object id="25" type="whirl" x="6200" y="80"><point/></object>
+  <object id="26" type="rock" x="6200" y="40"><point/></object>
+  <object id="27" type="bell" x="6550" y="80"><point/></object>
+  <object id="28" type="log" x="6900" y="40"><point/></object>
+  <object id="29" type="whirl" x="7300" y="40"><point/></object>
+  <object id="30" type="branch" x="7300" y="0"><point/></object>
+  <object id="31" type="branch" x="7300" y="80"><point/></object>
+  <object id="32" type="bell" x="7800" y="40"><point/></object>
+  <object id="33" type="rock" x="8200" y="0"><point/></object>
+  <object id="34" type="rock" x="8200" y="40"><point/></object>
+  <object id="35" type="branch" x="8500" y="80"><point/></object>
+  <object id="36" type="log" x="8900" y="40"><point/></object>
+  <object id="37" type="log" x="9150" y="40"><point/></object>
+  <object id="38" type="whirl" x="9600" y="0"><point/></object>
+  <object id="39" type="whirl" x="9600" y="80"><point/></object>
+  <object id="40" type="bell" x="9950" y="40"><point/></object>
+  <object id="41" type="rock" x="10300" y="40"><point/></object>
+  <object id="42" type="branch" x="10550" y="40"><point/></object>
+  <object id="43" type="rock" x="10800" y="40"><point/></object>
+  <object id="44" type="whirl" x="11200" y="0"><point/></object>
+  <object id="45" type="whirl" x="11200" y="40"><point/></object>
+  <object id="46" type="bell" x="11400" y="80"><point/></object>
+ </objectgroup>
+</map>

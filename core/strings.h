@@ -53,6 +53,13 @@ typedef enum {
     STR_STORY_DAWN,
     STR_STORY_END_TITLE,   /* the end of what is made so far */
     STR_STORY_END,
+    STR_RIDE_ROCK,       /* the gags when a raft crashes on a ride */
+    STR_RIDE_BRANCH,
+    STR_RIDE_WHIRL,
+    STR_RIDE_LOG,
+    STR_RIDE_END,        /* Mosslurven goes ashore at the end of a ride */
+    STR_STORY_BACKEN_TITLE,
+    STR_STORY_BACKEN,
     /* menus (platform/common/menu.c and the web page, which relies on this order) */
     STR_MENU_CONTINUE,
     STR_MENU_NEW,

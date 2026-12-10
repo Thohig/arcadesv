@@ -11,8 +11,11 @@
  * The palette comes with the art (tools/build_assets.py, one per region). The few colours the
  * scene draws itself (text, overlays, effects) are looked up in it once.
  */
-enum { K_INK, K_CREAM, K_RED, K_DARK, K_TEAL, K_GOLD, K_SKY, K_WATER, K_FOAM, K_COUNT };
-static const uint32_t WANT[K_COUNT] = { 0x2a2420, 0xf4ead0, 0xc4374a, 0x3a2a22, 0x4f8f9a, 0xe0b040, 0x0e1a36, 0x264656, 0xa8c8d0 };
+enum { K_INK, K_CREAM, K_RED, K_DARK, K_TEAL, K_GOLD, K_SKY, K_WATER, K_FOAM,
+       K_ROCK, K_ROCK_HI, K_LEAF, K_LEAF_DARK, K_BANK, K_WOOD, K_WOOD_END, K_DEEP, K_REED, K_MOSSG, K_COUNT };
+static const uint32_t WANT[K_COUNT] = { 0x2a2420, 0xf4ead0, 0xc4374a, 0x3a2a22, 0x4f8f9a, 0xe0b040, 0x0e1a36, 0x264656, 0xa8c8d0,
+                                        0x7d838c, 0xa9b0b8, 0x5f8f4a, 0x3f6a35, 0x24392c, 0x7a5032, 0xc89a62, 0x14283c,
+                                        0x4f7d4a, 0x7a8a6a };
 static uint8_t COL[K_COUNT];
 static uint8_t sky_top;
 static int palette_ready;
@@ -101,6 +104,12 @@ void scene_take_events(scene_t *sc, const game_state *s)
         const game_event *e = &s->events[i];
         switch (e->type) {
         case EV_TEXT:
+            if (s->ride) {
+                /* over the raft (x is its place sideways); see ride_proj */
+                fx x = FX(306) + fx_mul(fx_mul(e->x, FX(240) / 390), FX(17) / 10);
+                add_text(sc, str_get((string_id)e->id), "", fx_clamp(x, FX(150), FX(463)), FX(226 - 26 * e->arg));
+                break;
+            }
             add_text(sc, str_get((string_id)e->id), e->arg ? str_get(STR_ALREADY_HAVE) : "", e->x, e->y);
             break;
         case EV_SHAKE:
@@ -402,6 +411,228 @@ static void draw_texts(scene_t *sc, surface8 *d)
     }
 }
 
+/* ---------------------------------------------------------------- the ride, from behind */
+
+static void draw_plaques(scene_t *sc, const game_state *s, surface8 *d);
+static void draw_overlay(const scene_t *sc, surface8 *d, scene_overlay o);
+static void draw_debug(scene_t *sc, const game_state *s, surface8 *d);
+
+/*
+ * A point d units down the stream from the rafts and lx sideways is drawn at k times its size,
+ * k = F / (F + BACK + d), the same picture as the web page (platform/web/index.html, RIDE).
+ * Everything is drawn with the plain shapes of render8 and redrawn every frame.
+ */
+#define R_HORIZON 226
+#define R_BOTTOM 470
+#define R_F 240
+#define R_BACK 150
+#define R_CX 306
+#define R_BANK 205
+#define R_SEE 1600
+#define R_RAISE 120 /* the background lies this much higher than in a platform level */
+#define R_STEP 90 /* ripples and reeds this far apart */
+
+typedef struct {
+    int x, y;
+    fx k;
+} rproj;
+
+static rproj ride_proj(int32_t d, fx lx)
+{
+    rproj p;
+    if (d < 1 - R_BACK) d = 1 - R_BACK;
+    p.k = FX(R_F) / (R_F + R_BACK + d);
+    p.x = sx(FX(R_CX) + fx_mul(fx_mul(lx, p.k), FX(17) / 10));
+    p.y = sy(FX(R_HORIZON) + (R_BOTTOM - R_HORIZON) * p.k);
+    return p;
+}
+
+/* a size of v world units, d down the stream, in pixels */
+static int rk(fx k, int v) { return wscale(FX_INT(k * v)); }
+
+/* an ellipse with an ink edge */
+static void inked_ellipse(surface8 *d, int x, int y, int rx, int ry, uint8_t c)
+{
+    s8_ellipse(d, x, y, rx + 1, ry + 1, C_INK);
+    s8_ellipse(d, x, y, rx, ry, c);
+}
+
+static void ride_stream(surface8 *d, const game_state *s)
+{
+    rproj far = ride_proj(R_SEE, 0), near = ride_proj(-R_BACK, 0);
+    int fw = rk(far.k, R_BANK * 17 / 10), nw = rk(near.k, R_BANK * 17 / 10);
+    int32_t z = FX_INT(s->ride_z), dd;
+    s8_rect(d, 0, far.y - 4, SCREEN_W, SCREEN_H - far.y + 4, COL[K_BANK]);
+    s8_triangle(d, far.x - fw, far.y, far.x + fw, far.y, near.x + nw, near.y, COL[K_DEEP]);
+    s8_triangle(d, far.x - fw, far.y, near.x + nw, near.y, near.x - nw, near.y, COL[K_DEEP]);
+    s8_line(d, far.x - fw, far.y, near.x - nw, near.y, C_INK);
+    s8_line(d, far.x + fw, far.y, near.x + nw, near.y, C_INK);
+    for (dd = R_STEP - z % R_STEP - R_BACK; dd < R_SEE; dd += R_STEP) {
+        int32_t row = (z + dd) / R_STEP, i;
+        static const int LX[4] = { -150, -60, 30, 120 };
+        for (i = 0; i < 4; i++) {
+            rproj q = ride_proj(dd, FX(LX[i] + (row * 37) % 50));
+            int w = rk(q.k, 18);
+            if (dd < R_SEE - 300 || (row + i) % 2) s8_hline(d, q.x - w, q.x + w, q.y, dd > 700 ? COL[K_WATER] : C_FOAM);
+        }
+        {
+            /* reeds on one bank or the other */
+            int side = row % 2 ? 1 : -1;
+            rproj b = ride_proj(dd, FX(side * (R_BANK + 20)));
+            uint8_t c = COL[K_REED];
+            s8_line(d, b.x, b.y, b.x - rk(b.k, 6), b.y - rk(b.k, 60), c);
+            s8_line(d, b.x, b.y, b.x + rk(b.k, 4), b.y - rk(b.k, 70), c);
+            s8_line(d, b.x, b.y, b.x + rk(b.k, 12), b.y - rk(b.k, 48), c);
+        }
+    }
+}
+
+static void ride_draw_thing(surface8 *d, const obstacle_t *o, rproj p, int ms, int i)
+{
+    fx k = p.k;
+    int x = p.x, y = p.y;
+    switch (o->type) {
+    case RIDE_ROCK:
+        s8_ellipse(d, x, y + rk(k, 4), rk(k, 56), rk(k, 10) + 1, C_FOAM);
+        inked_ellipse(d, x, y - rk(k, 18), rk(k, 46), rk(k, 26), COL[K_ROCK]);
+        s8_ellipse(d, x - rk(k, 14), y - rk(k, 30), rk(k, 14), rk(k, 5), COL[K_ROCK_HI]);
+        s8_ellipse(d, x + rk(k, 8), y - rk(k, 40), rk(k, 16), rk(k, 4), COL[K_LEAF]);
+        s8_rect(d, x - rk(k, 60), y + rk(k, 4) + 1, rk(k, 120), rk(k, 20), COL[K_DEEP]); /* the rock's foot in the water */
+        break;
+    case RIDE_BRANCH: {
+        int top = y - rk(k, 172), j;
+        s8_round_rect(d, x - rk(k, 124), top - rk(k, 10), rk(k, 248), rk(k, 20), rk(k, 9), C_INK);
+        s8_round_rect(d, x - rk(k, 120), top - rk(k, 8), rk(k, 240), rk(k, 16), rk(k, 8), COL[K_WOOD]);
+        for (j = 0; j < 6; j++) {
+            int mx = x + rk(k, -80 + j * 34), len = rk(k, 40 + (j * 23) % 30);
+            s8_line(d, mx, top, mx, top + len, COL[K_MOSSG]);
+            s8_line(d, mx + 1, top, mx + 1, top + len, COL[K_LEAF]);
+        }
+        break;
+    }
+    case RIDE_WHIRL: {
+        int j;
+        inked_ellipse(d, x, y, rk(k, 84), rk(k, 22), COL[K_DEEP]);
+        for (j = 0; j < 6; j++) {
+            int a = ms * 140 / 1000 * 256 / 360 + j * 43, r = j % 2 ? 58 : 32;
+            int px = x + wave(a + 64, rk(k, r)), py = y + wave(a, rk(k, r * 26 / 100));
+            s8_hline(d, px - rk(k, 10), px + rk(k, 10), py, C_FOAM);
+        }
+        break;
+    }
+    case RIDE_LOG:
+        s8_ellipse(d, x, y + rk(k, 6), rk(k, 340), rk(k, 10) + 1, C_FOAM);
+        s8_round_rect(d, x - rk(k, 332), y - rk(k, 36), rk(k, 664), rk(k, 42), rk(k, 20), C_INK);
+        s8_round_rect(d, x - rk(k, 330), y - rk(k, 34), rk(k, 660), rk(k, 38), rk(k, 19), COL[K_WOOD]);
+        s8_hline(d, x - rk(k, 300), x + rk(k, 120), y - rk(k, 24), C_DARK);
+        s8_hline(d, x - rk(k, 200), x + rk(k, 260), y - rk(k, 10), C_DARK);
+        inked_ellipse(d, x + rk(k, 330), y - rk(k, 15), rk(k, 12), rk(k, 19), COL[K_WOOD_END]);
+        break;
+    case RIDE_BELL: {
+        int by = y - rk(k, 26) + wave(ms * 4 * 256 / 6283 + i * 40, rk(k, 4));
+        s8_ellipse(d, x, y + rk(k, 2), rk(k, 26), rk(k, 6) + 1, C_FOAM);
+        s8_triangle(d, x, by - rk(k, 22), x - rk(k, 17), by + rk(k, 18), x + rk(k, 17), by + rk(k, 18), C_INK);
+        inked_ellipse(d, x, by - rk(k, 4), rk(k, 13), rk(k, 18), C_GOLD);
+        s8_disc(d, x, by + rk(k, 16), rk(k, 5), COL[K_DARK]);
+        break;
+    }
+    default:
+        break;
+    }
+}
+
+static void ride_leaf(surface8 *d, rproj p, int lift)
+{
+    fx k = p.k;
+    s8_ellipse(d, p.x, p.y + rk(k, 8), rk(k, 74), rk(k, 14), COL[K_DEEP]); /* its shadow */
+    inked_ellipse(d, p.x, p.y + rk(k, 10) - lift, rk(k, 72), rk(k, 16), COL[K_LEAF]);
+    s8_triangle(d, p.x, p.y + rk(k, 10) - lift, p.x - rk(k, 8), p.y - rk(k, 7) - lift, p.x + rk(k, 12), p.y - rk(k, 7) - lift,
+                COL[K_DEEP]);
+    s8_hline(d, p.x - rk(k, 44), p.x + rk(k, 46), p.y + rk(k, 14) - lift, COL[K_LEAF_DARK]);
+}
+
+/* Mosslurven far ahead: too small for his pictures, so a few shapes */
+static void ride_moss(surface8 *d, rproj p)
+{
+    fx k = p.k;
+    int y = p.y - rk(k, 4);
+    ride_leaf(d, p, 0);
+    s8_triangle(d, p.x - rk(k, 30), y - rk(k, 70), p.x - rk(k, 12), y - rk(k, 100), p.x - rk(k, 4), y - rk(k, 74), C_INK);
+    s8_triangle(d, p.x + rk(k, 30), y - rk(k, 70), p.x + rk(k, 12), y - rk(k, 100), p.x + rk(k, 4), y - rk(k, 74), C_INK);
+    inked_ellipse(d, p.x, y - rk(k, 34), rk(k, 30), rk(k, 36), COL[K_MOSSG]);
+    inked_ellipse(d, p.x, y - rk(k, 78), rk(k, 22), rk(k, 18), COL[K_MOSSG]);
+    s8_disc(d, p.x - rk(k, 8), y - rk(k, 80), 1, C_INK);
+    s8_disc(d, p.x + rk(k, 8), y - rk(k, 80), 1, C_INK);
+}
+
+static void ride_player(scene_t *sc, surface8 *d, const game_state *s, int k)
+{
+    const raft_t *r = &s->rafts[k];
+    const char_art *a = &CHAR_ART[k == PLAYER_LASSE ? CHAR_LASSE : CHAR_MAJKEN];
+    rproj p = ride_proj(0, r->lx);
+    int lift = wscale(FX_INT(fx_mul(fx_mul(r->h, p.k), FX(17) / 10))), pose, flip = k == PLAYER_MAJKEN;
+    if (r->crash > 0) {
+        /* the gag: the leaf spins, and the rider with it */
+        flip = (r->crash / 6) % 2;
+        pose = POSE_HURT;
+    } else if (r->h > 0) {
+        pose = r->vh > 0 ? POSE_UP : POSE_DOWN;
+    } else if (r->duck) {
+        pose = POSE_SLIDE;
+    } else {
+        pose = POSE_IDLE0 + (sc->clock_ms % 2618) * 4 / 2618;
+    }
+    ride_leaf(d, p, lift);
+    sprite(d, a->first + pose, p.x, p.y - lift + wscale(4), flip);
+}
+
+static void draw_ride(scene_t *sc, const game_state *s, surface8 *d)
+{
+    int32_t z = FX_INT(s->ride_z), moss_d = s->level_length - z + 60, i, k;
+    int ms = sc->clock_ms, moss_drawn = 0, rafts_drawn = 0;
+    if (moss_d > RIDE_MOSS_AHEAD) moss_d = RIDE_MOSS_AHEAD;
+    ride_stream(d, s);
+    /* far to near: the list is sorted by z */
+    for (i = s->obstacle_count; i >= -1; i--) {
+        const obstacle_t *o = i >= 0 && i < s->obstacle_count ? &s->obstacles[i] : 0;
+        int32_t dd = o ? o->z - z : -1000;
+        if (!moss_drawn && dd <= moss_d && s->ride_end < 60) {
+            ride_moss(d, ride_proj(moss_d, s->ride_moss_lx));
+            moss_drawn = 1;
+        }
+        if (!rafts_drawn && dd <= 0) {
+            for (k = 0; k < NUM_PLAYERS; k++) ride_player(sc, d, s, k);
+            rafts_drawn = 1;
+        }
+        if (!o || o->gone || dd < -60 || dd > R_SEE) continue;
+        ride_draw_thing(d, o, ride_proj(dd, o->type == RIDE_LOG ? 0 : ride_lane_x(o->lane)), ms, i);
+    }
+}
+
+/* The whole frame of a ride: everything moves, so every row is drawn and changed. */
+static void draw_ride_frame(scene_t *sc, const game_state *s, surface8 *d, scene_overlay overlay)
+{
+    const int *L = sc->low_detail ? LOW_DETAIL : FULL_DETAIL;
+    int n = sc->low_detail ? 1 : 3, i, top = -wscale(R_RAISE) + shake_dy, horizon = ride_proj(R_SEE, 0).y;
+    d->touched = 0;
+    s8_clip(d, 0, 0, SCREEN_W, horizon);
+    s8_rect(d, 0, 0, SCREEN_W, horizon, sky_top);
+    for (i = 0; i < n; i++) {
+        sprite(d, L[i], shake_dx, top, 0);
+        if (parallax(L[i]) >= 0) sprite(d, L[i], shake_dx + ART_BG_PERIOD, top, 0);
+    }
+    s8_clip(d, 0, 0, d->w, d->h);
+    draw_ride(sc, s, d);
+    draw_texts(sc, d);
+    draw_plaques(sc, s, d);
+    if (sc->debug) draw_debug(sc, s, d);
+    draw_overlay(sc, d, overlay);
+    memset(sc->changed, 1, sizeof sc->changed);
+    memset(sc->touched, 1, sizeof sc->touched);
+    sc->full = 1; /* the next platform frame starts from scratch */
+    sc->page_shown = 0;
+}
+
 /* ---------------------------------------------------------------- the allmoge HUD */
 
 /* Everything the plaques show, to tell whether they need drawing again. */
@@ -549,6 +780,10 @@ void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay ove
         }
     }
     s8_clip(d, 0, 0, d->w, d->h);
+    if (s->ride) {
+        draw_ride_frame(sc, s, d, overlay);
+        return;
+    }
     S8_STAT_KIND(0);
     /* the flat sky above the pictures: only the rows something covered last frame */
     top = sy(0) - shake_dy;

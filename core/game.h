@@ -24,6 +24,7 @@
 #define MAX_EVENTS 48
 #define MAX_WATERS 4
 #define MAX_LILIES 32
+#define MAX_OBSTACLES 128
 
 typedef struct {
     int32_t x, y, w;
@@ -41,6 +42,24 @@ typedef struct {
     int32_t x, w, beat;
     int32_t depth;
 } lily_t;
+
+/* Something in the stream of a ride, at distance z down it, in lane 0..2 (RIDE_LOG: all). */
+typedef enum { RIDE_ROCK = 0, RIDE_BRANCH, RIDE_WHIRL, RIDE_LOG, RIDE_BELL, RIDE_KINDS } ride_thing;
+typedef struct {
+    int32_t z, lane, type;
+    int32_t gone; /* a bell that was taken */
+} obstacle_t;
+
+/* A player's raft (a big lily leaf) on a ride. */
+typedef struct {
+    int32_t lane; /* the lane it steers for */
+    fx lx; /* where it is sideways: 0 is the middle lane */
+    fx h, vh; /* height of a hop, up is positive */
+    int32_t duck; /* ducking (down held) */
+    int32_t crash; /* steps left of a crash's gag */
+    int32_t crash_type; /* what it crashed into */
+    int32_t crashes, bells;
+} raft_t;
 
 /* Shared by players and Mosslurven: position is the feet, y grows downward. */
 typedef struct {
@@ -165,6 +184,16 @@ typedef struct {
     int32_t lily_count;
     lily_t lilies[MAX_LILIES];
 
+    /* a ride (LEVEL_RIDE): the stream carries both rafts forward together */
+    int32_t ride;
+    fx ride_z;
+    int32_t ride_end; /* steps since the end of the stream */
+    raft_t rafts[NUM_PLAYERS];
+    fx ride_moss_lx;
+    int32_t ride_moss_lane;
+    int32_t obstacle_count;
+    obstacle_t obstacles[MAX_OBSTACLES];
+
     int32_t tick;
     rng_t rng;
 
@@ -218,6 +247,8 @@ typedef struct {
     water_t waters[MAX_WATERS];
     int32_t lily_count;
     lily_t lilies[MAX_LILIES];
+    int32_t obstacle_count;
+    obstacle_t obstacles[MAX_OBSTACLES];
 } level_t;
 
 /* level.c: parse a binary level. Returns 0 on success. */
@@ -254,6 +285,11 @@ int32_t lily_depth(int32_t tick, int32_t beat);
 int lily_trembles(int32_t tick, int32_t beat);
 void lilies_step(game_state *s);
 int body_wading(const game_state *s, const body_t *b); /* Mosslurven in the water */
+
+/* ride.c: the ride levels */
+void ride_init(game_state *s, const level_t *lv);
+void ride_step(game_state *s, const input_t in[NUM_PLAYERS]);
+fx ride_lane_x(int32_t lane); /* the middle of a lane, sideways */
 
 /* actors.c */
 void players_step(game_state *s, const input_t in[NUM_PLAYERS]);

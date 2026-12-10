@@ -121,6 +121,8 @@ Näckrosbladen finns: Tjärnen 3-1 har en sjö (x 1850–2240) i stället för s
 
 Finputsen av Tjärnen 3-1 (2026-12-10): banan är 5 400 px med en andra sjö, väsen träffar inte längre den som precis hoppar över dem, och Mosslurven vadar långsamt genom sjöarna så att spelarna hinner ikapp. Vid sjöarna krusas vattnet när ett blad går under. Se [PROVSPELNING.md](PROVSPELNING.md).
 
+Bäcken 3-2, den första färdbanan (2026-12-10), finns i `core/ride.c`. Bäcken bär båda flottarna framåt, och bilden ser nerför den bakifrån. Var och en har sin egen flotte och byter fil, hoppar och duckar själv. En sten eller en stock hoppar man över, under en gren duckar man, och runt en virvel styr man. En krasch kostar 2 % av natten och visar en gag, men aldrig en dalahäst, så färdbanan går inte att förlora. Klockor på vattnet är stulna ljud. Bäcken är 12 000 enheter lång, 40 sekunder. Webben ritar den med perspektiv. Mac och SDL ritar den med enkla former och figurernas vanliga bilder, och ritar om hela bilden varje gång (oprövat på riktig Mac, och kanske för tungt för en 601). Datorspelaren kan åka den, och på webben finns ett banval på titelmenyn.
+
 ### Fas C: de andra regionerna, en i taget
 
 Varje region får en plattformsbana, ett möte och en sagoboksida, och några av dem en färdbana. Regionerna görs i spelordning, men efter Tjärnen.

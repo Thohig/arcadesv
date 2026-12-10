@@ -13,6 +13,8 @@ CREATURE_TYPES = {"vittra": 0, "groda": 1, "kraka": 2}
 PICKUP_TYPES = {"flower": 0, "berry": 1}
 LEVEL_KINDS = {"platform": 0, "ride": 1, "encounter": 2}
 SPAWN_NAMES = ["lasse", "majken", "mosslurven"]
+RIDE_TYPES = {"rock": 0, "branch": 1, "whirl": 2, "log": 3, "bell": 4}
+RIDE_LANE_ROWS = 40  # in a ride map, lane k is the row at y = 40 * k
 
 
 def props(elem):
@@ -56,6 +58,7 @@ def parse(path):
         "pickups": [],
         "waters": [],
         "lilies": [],
+        "ride": [],
     }
     for group in root.findall("objectgroup"):
         name = group.get("name")
@@ -73,6 +76,15 @@ def parse(path):
                 if not 0 <= beat <= 2:
                     fail(f"lily pad beat {beat} is not 0, 1 or 2")
                 level["lilies"].append((num(o.get("x")), num(o.get("width")), beat))
+        elif name == "ride":
+            for o in objs:
+                t = obj_type(o)
+                if t not in RIDE_TYPES:
+                    fail(f"unknown ride thing '{t}'")
+                lane = num(o.get("y")) // RIDE_LANE_ROWS
+                if not 0 <= lane <= 2:
+                    fail(f"ride thing at y {o.get('y')} is not in lane 0, 1 or 2")
+                level["ride"].append((num(o.get("x")), lane, RIDE_TYPES[t]))
         elif name == "spawns":
             for o in objs:
                 level["spawns"][o.get("name")] = num(o.get("x"))
@@ -91,7 +103,11 @@ def parse(path):
                 level["pickups"].append((PICKUP_TYPES[t], flower, num(o.get("x")), num(o.get("y"))))
     for s in SPAWN_NAMES:
         if s not in level["spawns"]:
-            fail(f"spawn '{s}' missing")
+            if level["kind"] == LEVEL_KINDS["ride"]:
+                level["spawns"][s] = 0  # a ride has no places to stand
+            else:
+                fail(f"spawn '{s}' missing")
+    level["ride"].sort()
     return level
 
 
@@ -125,6 +141,9 @@ def encode(level):
     if level["lilies"]:
         sections.append(section("LILY", struct.pack(">H", len(level["lilies"]))
                                 + b"".join(struct.pack(">3h", *l) for l in level["lilies"])))
+    if level["ride"]:
+        sections.append(section("RIDE", struct.pack(">H", len(level["ride"]))
+                                + b"".join(struct.pack(">3h", *r) for r in level["ride"])))
     return b"MSNT" + struct.pack(">HH", 1, len(sections)) + b"".join(sections)
 
 

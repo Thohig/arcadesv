@@ -23,7 +23,16 @@ void bot_init(bot_t *b, const bot_persona *persona, int idx, uint32_t seed)
     b->last_danger = -1;
     b->target = -1;
     b->ignore_x = -100000;
-    rng_seed(&b->rng, seed * 2654435761u + (uint32_t)idx + 1u);
+    {
+        /* mixed well, so that two players with seeds next to each other do not think alike */
+        uint32_t h = seed * 2654435761u + (uint32_t)idx * 0x9e3779b9u + 1u;
+        h ^= h >> 16;
+        h *= 0x85ebca6bu;
+        h ^= h >> 13;
+        h *= 0xc2b2ae35u;
+        h ^= h >> 16;
+        rng_seed(&b->rng, h);
+    }
 }
 
 static fx absx(fx v) { return v < 0 ? -v : v; }
@@ -315,15 +324,105 @@ static input_t decide(bot_t *b, const game_state *s)
     return in;
 }
 
+/* ---------------------------------------------------------------- rides */
+
+#define RIDE_LOOK 700 /* how far down the stream it plans its lane */
+#define RIDE_HOP_AT 90 /* hops when a rock or log is this close (after its reaction time) */
+#define RIDE_DUCK_AT 110
+
+/* How bad lane `lane` is for what comes within RIDE_LOOK after z (whole units). */
+static int32_t lane_cost(const bot_t *b, const game_state *s, int32_t z, int lane)
+{
+    int32_t cost = 0;
+    int i;
+    for (i = 0; i < s->obstacle_count; i++) {
+        const obstacle_t *o = &s->obstacles[i];
+        int32_t d = o->z - z, near;
+        if (o->gone || o->lane != lane || o->type == RIDE_LOG) continue;
+        if (o->type == RIDE_WHIRL ? d + RIDE_WHIRL_LEN < 0 : d < 0) continue;
+        if (d > RIDE_LOOK) break;
+        if (o->z == b->ignore_x && o->type != RIDE_WHIRL) continue; /* overlooked; a whirlpool is seen */
+        near = RIDE_LOOK - (d > 0 ? d : 0); /* nearer counts more */
+        if (o->type == RIDE_WHIRL) cost += 1000 + near;
+        else if (o->type == RIDE_BELL) cost -= 200 + near / 4;
+        else cost += 150 + near / 4; /* a rock or a branch can be hopped or ducked, but why risk it */
+    }
+    return cost;
+}
+
+static input_t ride_decide(bot_t *b, const game_state *s)
+{
+    const raft_t *r = &s->rafts[b->idx];
+    int32_t delay = b->persona->reaction < 1 ? 1 : b->persona->reaction;
+    /* it acts `delay` steps from now: plan for where the stream will be then */
+    int32_t z = FX_INT(s->ride_z + RIDE_SPEED * delay);
+    int32_t best = r->lane, best_cost = 0, i, lane, planned = r->lane, hop_pending = 0;
+    input_t in = 0;
+    int my_lane = FX_INT(r->lx + FX(RIDE_LANE_W * 3 / 2)) / RIDE_LANE_W;
+    if (delay > BOT_MAX_DELAY) delay = BOT_MAX_DELAY;
+    /* the keys it already decided on that still wait out its reaction time */
+    for (i = 0; i < delay; i++) {
+        input_t q = b->queue[(b->head + BOT_MAX_DELAY - delay + i) % BOT_MAX_DELAY];
+        if ((q & IN_LEFT) && planned > 0) planned--;
+        if ((q & IN_RIGHT) && planned < RIDE_LANES - 1) planned++;
+        if (q & IN_JUMP) hop_pending = 1;
+    }
+    if (r->crash > 0) return 0;
+    /* a newly seen danger may be overlooked */
+    for (i = 0; i < s->obstacle_count; i++) {
+        const obstacle_t *o = &s->obstacles[i];
+        if (o->z < z || o->gone || o->type == RIDE_BELL) continue;
+        if (o->z > z + RIDE_LOOK) break;
+        if (i != b->last_danger) {
+            b->last_danger = i;
+            if (rng_chance(&b->rng, (uint32_t)b->persona->miss_pct, 100)) b->ignore_x = o->z;
+        }
+        break;
+    }
+    for (lane = 0; lane < RIDE_LANES; lane++) {
+        int32_t c = lane_cost(b, s, z, lane) + 40 * (lane > planned ? lane - planned : planned - lane), m;
+        /* on the way it passes the lanes between */
+        for (m = planned + (lane > planned ? 1 : -1); lane != planned && m != lane; m += lane > planned ? 1 : -1)
+            c += lane_cost(b, s, z, m) / 2;
+        if (lane == 0 || c < best_cost) { best = lane; best_cost = c; }
+    }
+    /* steer: one press per lane, let go in between */
+    if (best != planned && !b->hop) {
+        in |= best < planned ? IN_LEFT : IN_RIGHT;
+        b->hop = 1;
+    } else {
+        b->hop = 0;
+    }
+    /* hop over a rock or log, duck under a branch, in the lane it is in */
+    for (i = 0; i < s->obstacle_count; i++) {
+        const obstacle_t *o = &s->obstacles[i];
+        int32_t d = o->z - z;
+        if (d < -20 || o->gone || o->z == b->ignore_x) continue;
+        if (d > RIDE_DUCK_AT) break;
+        /* anything in the lanes it is in or passes through on the way to `planned` */
+        if (o->type != RIDE_LOG && (o->lane < (my_lane < planned ? my_lane : planned) ||
+                                    o->lane > (my_lane > planned ? my_lane : planned)))
+            continue;
+        if ((o->type == RIDE_ROCK || o->type == RIDE_LOG) && d > 15 && d < RIDE_HOP_AT && r->h == 0 && !hop_pending && !b->jump_hold) {
+            in |= IN_JUMP;
+            b->jump_hold = 1;
+        }
+        if (o->type == RIDE_BRANCH && d >= -20) in |= IN_DOWN;
+    }
+    if (!(in & IN_JUMP)) b->jump_hold = 0;
+    return in;
+}
+
 input_t bot_input(bot_t *b, const game_state *s)
 {
     int delay = b->persona->reaction;
-    input_t now = decide(b, s), out;
+    input_t now = s->ride ? ride_decide(b, s) : decide(b, s), out;
     if (delay < 1) delay = 1;
     if (delay > BOT_MAX_DELAY) delay = BOT_MAX_DELAY;
     /* what it decided `delay` steps ago; holding a direction is not delayed, reacting is */
     out = b->queue[(b->head + BOT_MAX_DELAY - delay) % BOT_MAX_DELAY];
     b->queue[b->head] = now;
     b->head = (b->head + 1) % BOT_MAX_DELAY;
+    if (s->ride) return out; /* on a raft every key is a reaction */
     return (input_t)((out & (IN_JUMP | IN_ATTACK | IN_DOWN)) | (now & (IN_LEFT | IN_RIGHT)));
 }

@@ -16,6 +16,9 @@ Banan är en karta utan rutor. Allt ligger i objektlager, och koordinaterna är 
 | `pickups` | punkt med typ `flower` (egenskap `flower` 0–6) eller `berry` | Blommor och smultron. |
 | `water` | rektangel | Vatten i stället för mark, från `x` till `x + width`. Ytan ligger 4 under `ground_y`. Den som ramlar i hamnar på stranden före vattnet och förlorar en dalahäst. Mosslurven vadar. |
 | `lilies` | rektangel med egenskap `beat` (0–2) | Ett näckrosblad på vattnet, från `x` till `x + width`. Det går under en gång per takt, på sitt slag (se `core/tuning.h`). |
+| `ride` | punkt med typ `rock`, `branch`, `whirl`, `log` eller `bell` | Bara i en färdbana (`kind` = `ride`). `x` är avståndet nerför bäcken och `y / 40` filen: 0 vänster, 40 mitten, 80 höger. En sten (`rock`) hoppar man över, under en gren (`branch`) duckar man, och runt en virvel (`whirl`, 260 lång) styr man. En stock (`log`) ligger över hela bäcken. En klocka (`bell`) är ett stulet ljud. |
+
+En färdbana behöver inga `spawns`, och `length` är bäckens längd.
 
 ## Binärt format (version 1)
 
@@ -38,5 +41,6 @@ sektion: u32 tagg, u32 längd i byte, sedan innehållet
 | `PICK` | u16 antal, sedan sort (0 blomma, 1 smultron), blomma (0–6), x, y |
 | `WATR` | u16 antal, sedan x0, x1 per vatten |
 | `LILY` | u16 antal, sedan x, w, slag (0–2) per näckrosblad |
+| `RIDE` | u16 antal, sedan z, fil (0–2), sort (0 sten, 1 gren, 2 virvel, 3 stock, 4 klocka), sorterade efter z |
 
 Okända sektioner hoppas över. Då kan nya verktyg lägga till data utan att äldre spel slutar fungera. Banornas ordning, region och sagoboksida står i `assets/levels/levels.c`.

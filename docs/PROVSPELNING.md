@@ -28,7 +28,8 @@ För varje bana och spelartyp visar rapporten:
 - tiden till nära-fångsten och hur mycket av natten som gick åt;
 - förlorade dalahästar, hur ofta en figur fick hämta andan, och en karta längs banan över var hästarna gick förlorade;
 - "Nästan!", stulna ljud, blommor och smultron;
-- körningar som fastnade (5 sekunder utan framsteg), och fröna för de körningar som inte klarade banan.
+- körningar som fastnade (5 sekunder utan framsteg), och fröna för de körningar som inte klarade banan;
+- på en färdbana: krascher per körning och var längs bäcken de hände.
 
 ## I CI
 
@@ -48,13 +49,26 @@ Den giriga datorspelaren plockar nu alla sju blommor i varje körning. Innan kom
 
 | | van | girig | nybörjare | barn |
 | --- | --- | --- | --- | --- |
-| Klarad | 100 % | 100 % | 100 % | 64 % |
-| Game over | 0 % | 0 % | 0 % | 36 % |
+| Klarad | 100 % | 100 % | 100 % | 62 % |
+| Game over | 0 % | 0 % | 0 % | 39 % |
 | Tid till nära-fångsten | 35 s | 37 s | 40 s | 57 s |
-| Förlorade dalahästar | 0,4 | 0,5 | 1,1 | 16,5 |
-| "Nästan!" | 4,8 | 2,5 | 2,1 | 0,1 |
-| Sorters blommor (av 7) | 6,2 | 7,0 | 6,3 | 5,1 |
-| Hel bukett | 35 % | 100 % | 44 % | 2 % |
+| Förlorade dalahästar | 0,4 | 0,6 | 1,0 | 16,4 |
+| "Nästan!" | 4,8 | 2,4 | 2,0 | 0,2 |
+| Sorters blommor (av 7) | 6,1 | 7,0 | 6,2 | 5,2 |
+| Hel bukett | 32 % | 100 % | 32 % | 2 % |
+
+Siffrorna flyttade sig lite 2026-12-10, när datorspelarnas slumptal fick bättre frön. Innan tänkte Lasse och Majken ibland likadant, eftersom deras frön låg intill varandra.
+
+**Läget i Bäcken 3-2, färdbanan (200 frön per typ):**
+
+| | van | girig | nybörjare | barn | nybörjare + medspelare | barn + medspelare |
+| --- | --- | --- | --- | --- | --- | --- |
+| Klarad | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % |
+| Krascher | 0,8 | 2,0 | 4,4 | 5,3 | 2,7 | 3,1 |
+| Natten som gick åt | 8 % | 11 % | 16 % | 17 % | 12 % | 13 % |
+| Stulna ljud (av 6) | 6,0 | 6,0 | 6,0 | 6,0 | 6,0 | 6,0 |
+
+Färdbanan går inte att förlora: en krasch kostar 2 % av natten. Alla tar alla sex klockor, eftersom två flottar täcker två av tre filer. Klockorna kan behöva ligga svårare till.
 
 Med datorn som Majken (200 frön):
 

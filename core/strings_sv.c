@@ -64,6 +64,17 @@ const char *const STRINGS_SV[STR_COUNT] = {
     [STR_STORY_END] =
         "Mer av natten är inte skriven än. Skogen, myren, berget och Mosslurvens kulle väntar.\n\n"
         "Tack för att ni spelade!",
+    [STR_RIDE_ROCK] = "Pang! Flotten snurrar som en snurra",
+    [STR_RIDE_BRANCH] = "Rakt i en mossig gren … pfft!",
+    [STR_RIDE_WHIRL] = "Runt, runt, runt …",
+    [STR_RIDE_LOG] = "Bom! Över stocken – fast baklänges",
+    [STR_RIDE_END] = "Han klev i land! Efter honom!",
+    [STR_STORY_BACKEN_TITLE] = "Bäcken",
+    [STR_STORY_BACKEN] =
+        "Där tjärnen tog slut rann en bäck ut i skogen, och Mosslurven satte sig på ett stort "
+        "näckrosblad och lät strömmen ta honom.\n\n"
+        "Lasse och Majken tog var sitt blad efter. Akta stenarna, grenarna och virvlarna – "
+        "och plocka upp ljuden som flyter förbi!",
     [STR_MENU_CONTINUE] = "Fortsätt jakten",
     [STR_MENU_NEW] = "Ny jakt",
     [STR_MENU_RESUME] = "Fortsätt",

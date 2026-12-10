@@ -49,6 +49,7 @@
     </defs>
     <image id="skyimg" href="" x="0" y="0" width="1800" height="460"/><g id="bg0"><image class="bgl0" href="" x="0" y="0" width="1800" height="460"/><image class="bgl0" href="" x="1800" y="0" width="1800" height="460"/></g><g id="bg1"><image class="bgl1" href="" x="0" y="0" width="1800" height="460"/><image class="bgl1" href="" x="1800" y="0" width="1800" height="460"/></g><g id="bg2"><image class="bgl2" href="" x="0" y="0" width="1800" height="460"/><image class="bgl2" href="" x="1800" y="0" width="1800" height="460"/></g><g id="bg3"><image class="bgl3" href="" x="0" y="0" width="1800" height="460"/><image class="bgl3" href="" x="1800" y="0" width="1800" height="460"/></g><g id="bg4"><image class="bgl4" href="" x="0" y="0" width="1800" height="460"/><image class="bgl4" href="" x="1800" y="0" width="1800" height="460"/></g><g id="far"></g><g id="near"></g>
     <g id="mist"><ellipse cx="300" cy="350" rx="500" ry="14" fill="#f4eedf" opacity="0.4"/><ellipse cx="900" cy="362" rx="600" ry="10" fill="#f4eedf" opacity="0.35"/></g>
+    <g id="ride" display="none"><g id="rideStream"></g><g id="rideThings"></g><g id="rideRafts"></g></g>
     <g id="world">
       <g id="ground"></g>
       <g id="platforms"></g>
@@ -687,15 +688,16 @@ function pose(c, dt) {
   c.blink -= dt; const closing = c.blink < 0.12;
   if (c.blink < 0) c.blink = 2.5 + Math.random() * 3;
   if (c.parts.eye) c.parts.eye.style.opacity = closing ? 0.15 : 1;
-  const scale = d.scale;
+  const scale = d.scale * (c.k || 1);
   c.g.setAttribute('transform', `translate(${c.x.toFixed(1)},${c.y.toFixed(1)}) scale(${scale})`);
   c.parts.flip.setAttribute('transform', `scale(${c.dir},1)`);
   c.parts.shadow.setAttribute('rx', (30 * (c.ground ? 1 : 0.6)).toFixed(1));
 }
 
-function msg(x, y, text) {
+function msg(x, y, text, light) {
   const t = document.createElementNS(NS, 'text');
   t.setAttribute('font-family', 'Georgia, serif'); t.setAttribute('font-style', 'italic'); t.setAttribute('font-size', '22'); t.setAttribute('fill', INK); t.setAttribute('text-anchor', 'middle');
+  if (light) { t.setAttribute('fill', '#f4eedf'); t.setAttribute('stroke', INK); t.setAttribute('stroke-width', 4); t.setAttribute('paint-order', 'stroke'); }
   t.textContent = text; $('fx').appendChild(t); msgs.push({ t, x, y, life: 1.6 });
 }
 
@@ -843,10 +845,11 @@ const CREATURE_TYPES = ['vittra', 'groda', 'kraka'];
 
 // Must match platform/web/web_api.c; checked against msnt_layout() at start.
 const SNAP = {
-  VERSION: 3,
+  VERSION: 4,
   H: { TICK: 0, CAMERA: 1, NIGHT: 2, FREEZE: 3, FLOWERS: 4, SOUNDS: 5, DAWN: 6, EVENTS: 7, LENGTH: 8, GROUND: 9,
-       PLATFORMS: 10, NIGHT_LABEL: 11, HUD_MESSAGE: 12, NIGHT_PERCENT: 13, HASH: 14, WATERS: 15, LILIES: 16 },
-  HEADER: 18, PLAYER: 18, MOSS: 12, CREATURE: 10, PROJ: 10, SOUND: 6, PICKUP: 6, EVENT: 6, PLATFORM: 4, WATER: 2, LILY: 4,
+       PLATFORMS: 10, NIGHT_LABEL: 11, HUD_MESSAGE: 12, NIGHT_PERCENT: 13, HASH: 14, WATERS: 15, LILIES: 16,
+       RIDE: 17, RIDE_Z: 18, RIDE_END: 19, MOSS_LX: 20, OBSTACLES: 21 },
+  HEADER: 24, RAFT: 8, OBST: 4, MAX_OBST: 128, PLAYER: 18, MOSS: 12, CREATURE: 10, PROJ: 10, SOUND: 6, PICKUP: 6, EVENT: 6, PLATFORM: 4, WATER: 2, LILY: 4,
   MAX_CREATURES: 64, MAX_PROJ: 32, MAX_SOUNDS: 32, MAX_PICKUPS: 64, MAX_EVENTS: 48, MAX_PLATFORMS: 64, MAX_WATERS: 4,
   MAX_LILIES: 32
 };
@@ -860,7 +863,9 @@ SNAP.OFF_EVENTS = SNAP.OFF_PICKUPS + SNAP.MAX_PICKUPS * SNAP.PICKUP;
 SNAP.OFF_PLATFORMS = SNAP.OFF_EVENTS + SNAP.MAX_EVENTS * SNAP.EVENT;
 SNAP.OFF_WATERS = SNAP.OFF_PLATFORMS + SNAP.MAX_PLATFORMS * SNAP.PLATFORM;
 SNAP.OFF_LILIES = SNAP.OFF_WATERS + SNAP.MAX_WATERS * SNAP.WATER;
-SNAP.SIZE = SNAP.OFF_LILIES + SNAP.MAX_LILIES * SNAP.LILY;
+SNAP.OFF_RAFTS = SNAP.OFF_LILIES + SNAP.MAX_LILIES * SNAP.LILY;
+SNAP.OFF_OBST = SNAP.OFF_RAFTS + 2 * SNAP.RAFT;
+SNAP.SIZE = SNAP.OFF_OBST + SNAP.MAX_OBST * SNAP.OBST;
 
 let core = null; // the WebAssembly module
 function snapshot() {
@@ -875,7 +880,7 @@ function checkLayout() {
   const p = core._msnt_layout() >> 2, L = core.HEAP32;
   const want = [SNAP.VERSION, SNAP.SIZE, SNAP.OFF_PLAYERS, SNAP.PLAYER, SNAP.OFF_MOSS, SNAP.MOSS, SNAP.OFF_CREATURES,
     SNAP.CREATURE, SNAP.OFF_PROJ, SNAP.PROJ, SNAP.OFF_SOUNDS, SNAP.SOUND, SNAP.OFF_PICKUPS, SNAP.PICKUP,
-    SNAP.OFF_EVENTS, SNAP.OFF_PLATFORMS, SNAP.OFF_WATERS, SNAP.OFF_LILIES];
+    SNAP.OFF_EVENTS, SNAP.OFF_PLATFORMS, SNAP.OFF_WATERS, SNAP.OFF_LILIES, SNAP.OFF_RAFTS, SNAP.OFF_OBST];
   want.forEach((v, i) => { if (L[p + i] !== v) throw new Error('snapshot layout mismatch at ' + i); });
 }
 
@@ -959,6 +964,7 @@ function loadLevelGeometry(s) {
     lilies.push({ x: s[o], w: s[o + 1] });
   }
   buildLevel();
+  buildRide(s);
 }
 
 function clearViews() {
@@ -1138,7 +1144,8 @@ function takeEvents(s) {
   const n = s[SNAP.H.EVENTS];
   for (let i = 0; i < n; i++) {
     const o = SNAP.OFF_EVENTS + i * SNAP.EVENT, type = s[o], id = s[o + 1], arg = s[o + 2], x = fx(s[o + 3]), y = fx(s[o + 4]);
-    if (type === EV.TEXT) msg(x, y, str(id) + (arg ? str(STR.ALREADY_HAVE) : ''));
+    if (type === EV.TEXT && riding) { const p = rideProj(0, x); msg(Math.max(150, Math.min(463, p.x)), p.y - 150 - 26 * arg, str(id), true); }
+    else if (type === EV.TEXT) msg(x, y, str(id) + (arg ? str(STR.ALREADY_HAVE) : ''));
     else if (type === EV.SHAKE) shake = arg;
     else if (type === EV.SHOCKWAVE) shockwaveFx(x, y);
     else if (type === EV.WATCH) clockFx(x, y);
@@ -1219,6 +1226,7 @@ function syncFromCore(s) {
   moss.scareT = s[SNAP.OFF_MOSS + 7] / SPS;
   freeze = s[SNAP.H.FREEZE] / SPS;
   camX = fx(s[SNAP.H.CAMERA]);
+  if (riding) syncRide(s);
 
   // small creatures
   for (let i = 0; i < SNAP.MAX_CREATURES; i++) {
@@ -1297,6 +1305,112 @@ function updateGui(s) {
   dim($('gSling'), (majken.cool || 0) > 0.3);
   $('hudM').textContent = str(s[SNAP.H.HUD_MESSAGE]);
   $('dbg').textContent = `steg ${s[SNAP.H.TICK]}  frö ${seed}  hash ${(s[SNAP.H.HASH] >>> 0).toString(16).padStart(8, '0')}`;
+}
+
+// ---------- the ride (färdbana): the stream seen from behind ----------
+// A point d units down the stream from the rafts and lx units sideways is drawn at k times its
+// size: k = F / (F + BACK + d). The rafts (d = 0) are near the bottom, the horizon far up.
+const RIDE = { HORIZON: 226, BOTTOM: 470, F: 240, BACK: 150, CX: 613 / 2, SIDE: 1.7, BANK: 205, SEE: 1600 };
+const RIDE_TYPES = ['rock', 'branch', 'whirl', 'log', 'bell'];
+const RIDE_LANE_W = 100, RIDE_MOSS_AHEAD = 650;
+let riding = false, rideViews = [], rideZ = 0;
+function rideProj(d, lx) {
+  const k = RIDE.F / (RIDE.F + RIDE.BACK + d);
+  return { x: RIDE.CX + lx * k * RIDE.SIDE, y: RIDE.HORIZON + (RIDE.BOTTOM - RIDE.HORIZON) * k, k };
+}
+// the things in the stream, drawn at k = 1 with the water line at 0,0
+const RIDE_SVG = {
+  rock: `<ellipse cx="0" cy="4" rx="56" ry="10" fill="#cfe2ea" opacity="0.5"/>
+    <path d="M-46 6 C-50 -22 -24 -50 4 -46 C30 -44 52 -20 46 6 Z" fill="#7d838c" stroke="${INK}" stroke-width="3"/>
+    <path d="M-30 -18 C-24 -34 -6 -40 8 -36" stroke="#a9b0b8" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <path d="M-12 -45 C2 -52 22 -44 30 -34 C18 -38 2 -40 -12 -45 Z" fill="#5f8f4a"/>`,
+  branch: `<path d="M-120 -168 C-60 -178 40 -158 120 -172" stroke="#5a3e2a" stroke-width="16" fill="none" stroke-linecap="round"/>
+    <path d="M-120 -168 C-60 -178 40 -158 120 -172" stroke="${INK}" stroke-width="2" fill="none" opacity="0.6"/>
+    <path d="M-80 -170 q-4 30 2 52 M-46 -172 q5 34 -2 64 M-10 -168 q-6 26 0 44 M26 -166 q6 36 -2 70 M62 -168 q-4 24 2 40 M94 -170 q4 30 -2 50" stroke="#6f9a52" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <path d="M-100 -176 l-10 -12 M70 -170 l14 -14" stroke="#5a3e2a" stroke-width="6" stroke-linecap="round"/>`,
+  whirl: `<ellipse cx="0" cy="0" rx="84" ry="22" fill="#14283c" stroke="#7fa6b8" stroke-width="2.5"/>
+    <g data-spin><ellipse cx="0" cy="0" rx="58" ry="14" fill="none" stroke="#a8c8d4" stroke-width="2.5" stroke-dasharray="30 18"/>
+    <ellipse cx="0" cy="0" rx="32" ry="8" fill="none" stroke="#cfe2ea" stroke-width="2" stroke-dasharray="16 10"/></g>`,
+  log: `<ellipse cx="0" cy="6" rx="340" ry="10" fill="#cfe2ea" opacity="0.45"/>
+    <rect x="-330" y="-34" width="660" height="38" rx="19" fill="#7a5032" stroke="${INK}" stroke-width="3"/>
+    <path d="M-300 -24 H120 M-200 -10 H260" stroke="#5a3a22" stroke-width="3"/>
+    <ellipse cx="330" cy="-15" rx="12" ry="19" fill="#c89a62" stroke="${INK}" stroke-width="3"/>
+    <path d="M-160 -34 q30 -10 70 0 M140 -34 q20 -8 50 0" fill="#5f8f4a"/>`,
+  bell: `<ellipse cx="0" cy="2" rx="26" ry="6" fill="#cfe2ea" opacity="0.5"/>
+    <g data-bob><path d="M-16 -8 C-18 -30 -10 -46 0 -46 C10 -46 18 -30 16 -8 Z" fill="#e0b040" stroke="${INK}" stroke-width="2.5"/>
+    <circle cx="0" cy="-5" r="5" fill="#c08a20" stroke="${INK}" stroke-width="2"/><path d="M-6 -36 q4 -6 10 -4" stroke="#fbe6a0" stroke-width="3" fill="none"/>
+    <path d="M24 -40 l4 -8 l4 8 l8 4 l-8 4 l-4 8 l-4 -8 l-8 -4 Z" fill="#fbf3dc"/></g>`,
+};
+const RAFT_SVG = `<ellipse cx="0" cy="8" rx="74" ry="14" fill="#0c1a28" opacity="0.35"/>
+  <path d="M0 -2 C-50 -2 -78 6 -72 16 C-64 28 64 28 72 16 C78 6 50 -2 14 -2 L4 10 Z" fill="#5f8f4a" stroke="${INK}" stroke-width="3"/>
+  <path d="M-48 10 Q-20 4 0 14 Q24 4 50 10" stroke="#3f6a35" stroke-width="2" fill="none"/>`;
+function buildRide(s) {
+  riding = !!s[SNAP.H.RIDE];
+  $('ride').setAttribute('display', riding ? '' : 'none');
+  for (const id of ['ground', 'platforms', 'lilies', 'waterfront', 'fg', 'mist', 'bg3', 'bg4', 'items', 'enemies'])
+    $(id).style.display = riding ? 'none' : '';
+  for (const id of ['bg0', 'bg1', 'bg2']) $(id).style.translate = riding ? '0 -120px' : '';
+  $('skyimg').style.translate = riding ? '0 -60px' : '';
+  $('rideThings').innerHTML = ''; $('rideRafts').innerHTML = ''; rideViews = [];
+  if (!riding) return;
+  // far things first, so the near ones are drawn over them
+  const n = s[SNAP.H.OBSTACLES];
+  for (let i = n - 1; i >= 0; i--) {
+    const o = SNAP.OFF_OBST + i * SNAP.OBST, type = RIDE_TYPES[s[o + 2]];
+    const g = svgGroup('rideThings', RIDE_SVG[type]);
+    rideViews[i] = { g, z: s[o], lane: s[o + 1], type, spin: g.querySelector('[data-spin]'), bob: g.querySelector('[data-bob]') };
+  }
+  rideViews.moss = svgGroup('rideRafts', RAFT_SVG);
+  rideViews.rafts = [svgGroup('rideRafts', RAFT_SVG), svgGroup('rideRafts', RAFT_SVG)];
+}
+function rideStream(z) {
+  // the banks and the water, with ripples that come towards the rafts
+  const far = rideProj(RIDE.SEE, 0), near = rideProj(-RIDE.BACK, 0), w = RIDE.BANK * RIDE.SIDE;
+  let g = `<rect x="-400" y="${RIDE.HORIZON - 4}" width="1400" height="300" fill="#24392c"/>
+    <path d="M${far.x - w * far.k} ${far.y} L${far.x + w * far.k} ${far.y} L${near.x + w * near.k} ${near.y} L${near.x - w * near.k} ${near.y} Z" fill="#1d3a50"/>
+    <path d="M${far.x - w * far.k} ${far.y} L${near.x - w * near.k} ${near.y} M${far.x + w * far.k} ${far.y} L${near.x + w * near.k} ${near.y}" stroke="${INK}" stroke-width="2"/>`;
+  const STEP = 90;
+  for (let d = STEP - (z % STEP) - RIDE.BACK; d < RIDE.SEE; d += STEP) {
+    const p = rideProj(d, 0), op = Math.min(0.5, (RIDE.SEE - d) / 1200);
+    for (const lx of [-150, -60, 30, 120]) {
+      const q = rideProj(d, lx + ((Math.floor((z + d) / STEP) * 37) % 50));
+      g += `<path d="M${(q.x - 18 * q.k).toFixed(1)} ${q.y.toFixed(1)} q${(18 * q.k).toFixed(1)} ${(-5 * q.k).toFixed(1)} ${(36 * q.k).toFixed(1)} 0" stroke="#7fa6b8" stroke-width="${(2.5 * q.k).toFixed(2)}" fill="none" opacity="${op.toFixed(2)}"/>`;
+    }
+    // reeds and stones on the banks
+    const side = Math.floor((z + d) / STEP) % 2 ? 1 : -1, b = rideProj(d, side * (RIDE.BANK + 20));
+    g += `<path d="M${b.x.toFixed(1)} ${b.y.toFixed(1)} l${(-6 * b.k).toFixed(1)} ${(-60 * b.k).toFixed(1)} M${b.x.toFixed(1)} ${b.y.toFixed(1)} l${(4 * b.k).toFixed(1)} ${(-70 * b.k).toFixed(1)} M${b.x.toFixed(1)} ${b.y.toFixed(1)} l${(12 * b.k).toFixed(1)} ${(-48 * b.k).toFixed(1)}" stroke="#4f7d4a" stroke-width="${(4 * b.k).toFixed(2)}" opacity="${Math.min(1, op * 2).toFixed(2)}"/>`;
+  }
+  $('rideStream').innerHTML = g;
+}
+function syncRide(s) {
+  const z = fx(s[SNAP.H.RIDE_Z]), t = s[SNAP.H.TICK] / SPS;
+  rideZ = z;
+  rideStream(z);
+  rideViews.forEach((v, i) => {
+    const o = SNAP.OFF_OBST + i * SNAP.OBST, d = v.z - z;
+    if (s[o + 3] || d < -60 || d > RIDE.SEE) { v.g.setAttribute('display', 'none'); return; }
+    const p = rideProj(d, v.type === 'log' ? 0 : (v.lane - 1) * RIDE_LANE_W);
+    v.g.setAttribute('display', '');
+    v.g.setAttribute('transform', `translate(${p.x.toFixed(1)},${p.y.toFixed(1)}) scale(${p.k.toFixed(3)})`);
+    v.g.setAttribute('opacity', Math.min(1, (RIDE.SEE - d) / 300, d < 0 ? 1 + d / 60 : 1).toFixed(2));
+    if (v.spin) v.spin.setAttribute('transform', `rotate(${(t * 140 % 360).toFixed(0)}) scale(1,0.3)`);
+    if (v.bob) v.bob.setAttribute('transform', `translate(0,${(Math.sin(t * 4 + i) * 4).toFixed(1)})`);
+  });
+  // Mosslurven ahead on his leaf, then the players on theirs
+  const end = s[SNAP.H.LENGTH], mossD = Math.min(RIDE_MOSS_AHEAD, end - z + 60);
+  const mp = rideProj(mossD, fx(s[SNAP.H.MOSS_LX]));
+  rideViews.moss.setAttribute('transform', `translate(${mp.x.toFixed(1)},${mp.y.toFixed(1)}) scale(${mp.k.toFixed(3)})`);
+  moss.x = mp.x; moss.y = mp.y; moss.k = mp.k * 1.2; moss.vx = 0; moss.vy = 0; moss.ground = true; moss.dir = 1;
+  moss.g.style.display = s[SNAP.H.RIDE_END] > 60 ? 'none' : '';
+  [lasse, majken].forEach((c, i) => {
+    const o = SNAP.OFF_RAFTS + i * SNAP.RAFT, lx = fx(s[o + 1]), h = fx(s[o + 2]), duck = s[o + 3], crash = s[o + 4];
+    const p = rideProj(0, lx), lift = h * p.k * RIDE.SIDE;
+    const spin = crash ? Math.sin(crash * 0.5) * 25 : 0;
+    rideViews.rafts[i].setAttribute('transform', `translate(${p.x.toFixed(1)},${(p.y - lift).toFixed(1)}) rotate(${spin.toFixed(1)}) scale(${p.k.toFixed(3)})`);
+    c.x = p.x; c.y = p.y - lift + 2; c.k = p.k * 1.35; c.vx = crash ? 300 : 0; c.vy = h > 0 ? -1 : 0; c.ground = h === 0;
+    c.dir = crash ? (Math.floor(crash / 6) % 2 ? -1 : 1) : (i ? -1 : 1);
+    c.slideT = duck ? 0.3 : 0; c.pound = false; c.attackT = 0; c.blowT = 0;
+  });
 }
 
 // ---------- loop: fixed 20 ms steps in the core, drawing at the screen's rate ----------

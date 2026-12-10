@@ -61,6 +61,11 @@ void game_init_carry(game_state *s, const level_t *lv, uint32_t seed, const carr
         e->t = rng_range(&s->rng, 0, 6 * STEPS_PER_SECOND);
     }
 
+    if (lv->kind == LEVEL_RIDE) {
+        ride_init(s, lv);
+        return; /* no creatures or pickups on the stream */
+    }
+
     n = lv->pickup_count > MAX_PICKUPS ? MAX_PICKUPS : lv->pickup_count;
     for (i = 0; i < n; i++) {
         pickup_t *p = &s->pickups[i];
@@ -95,13 +100,17 @@ void game_step(game_state *s, const input_t in[NUM_PLAYERS])
     s->event_count = 0;
     s->tick++;
 
-    lilies_step(s);
-    players_step(s, in);
-    if (s->freeze <= 0) {
-        moss_step(s);
+    if (s->ride) {
+        ride_step(s, in);
     } else {
-        s->freeze--;
-        s->moss.b.vx = 0;
+        lilies_step(s);
+        players_step(s, in);
+        if (s->freeze <= 0) {
+            moss_step(s);
+        } else {
+            s->freeze--;
+            s->moss.b.vx = 0;
+        }
     }
 
     if (!s->dawn) {
@@ -115,6 +124,7 @@ void game_step(game_state *s, const input_t in[NUM_PLAYERS])
     if (s->moss.scare_cool > 0) s->moss.scare_cool--;
     if (s->moss.scare > 0) s->moss.scare--;
 
+    if (s->ride) return;
     creatures_step(s);
     projectiles_step(s);
     pickups_step(s);
@@ -181,7 +191,9 @@ string_id game_night_label(const game_state *s)
 string_id game_hud_message(const game_state *s)
 {
     fx lead = fx_max(s->players[0].b.x, s->players[1].b.x);
-    fx near = FX_ONE - fx_div(s->moss.b.x - lead, FX(MOSS_FAR));
+    fx near;
+    if (s->ride) return STR_NONE;
+    near = FX_ONE - fx_div(s->moss.b.x - lead, FX(MOSS_FAR));
     if (near > FX_FRAC(6, 10)) return STR_HUD_VERY_NEAR;
     if (near > FX_FRAC(2, 10)) return STR_HUD_BELLS;
     return STR_NONE;

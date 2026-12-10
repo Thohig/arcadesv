@@ -28,7 +28,7 @@ static const char *const OUTCOME[OUT_COUNT] = { "klarad", "game over", "gryning"
 typedef struct {
     int runs, outcome[OUT_COUNT];
     long clear_steps, night_steps;
-    int horses_lost, rests, almost, sounds, flowers, bouquets, berries, stuck;
+    int horses_lost, rests, almost, sounds, flowers, bouquets, berries, stuck, crashes;
     int hurt_at[MAX_BUCKETS];
     double closest;
     uint32_t bad_seeds[MAX_BAD];
@@ -84,6 +84,11 @@ static void run(const level_t *lv, const bot_persona *ps, const bot_persona *par
         for (i = 0; i < S.event_count; i++) {
             const game_event *e = &S.events[i];
             if (e->type != EV_TEXT) continue;
+            if (e->id >= STR_RIDE_ROCK && e->id <= STR_RIDE_LOG) {
+                int b = FX_INT(S.ride_z) / BUCKET;
+                st->crashes++;
+                if (b >= 0 && b < MAX_BUCKETS) st->hurt_at[b]++;
+            }
             if (e->id == STR_ALMOST) st->almost++;
             if (e->id >= STR_FLOWER_0 && e->id <= STR_FLOWER_6) kinds |= 1 << (e->id - STR_FLOWER_0);
             if (e->id == STR_ALL_FLOWERS) bouquet = 1;
@@ -104,7 +109,7 @@ static void run(const level_t *lv, const bot_persona *ps, const bot_persona *par
                 if (d < st->closest) st->closest = d;
             }
         }
-        {
+        if (!S.ride) {
             fx lead = fx_max(S.players[0].b.x, S.players[1].b.x);
             if (lead > best + FX(20)) {
                 best = lead;
@@ -145,6 +150,16 @@ static void report(FILE *f, const char *level_name, const level_t *lv, const bot
         fprintf(f, "| Tid till nära-fångsten | %.1f s |\n",
                 st->clear_steps / (double)st->outcome[OUT_CLEAR] / STEPS_PER_SECOND);
     fprintf(f, "| Natten som gick åt | %.1f %% |\n", st->night_steps * 100.0 / st->runs / NIGHT_FULL);
+    if (lv->kind == LEVEL_RIDE) {
+        fprintf(f, "| Krascher per körning | %.2f |\n", st->crashes / (double)st->runs);
+        fprintf(f, "| Stulna ljud per körning | %.2f |\n", st->sounds / (double)st->runs);
+        if (st->bad_count) {
+            fprintf(f, "| Frön som inte klarade banan | ");
+            for (i = 0; i < st->bad_count; i++) fprintf(f, "%s%u", i ? ", " : "", (unsigned)st->bad_seeds[i]);
+            fprintf(f, " |\n");
+        }
+        fprintf(f, "\nKrascher längs bäcken (%d enheter per stapel):\n\n```\n", BUCKET);
+    } else {
     fprintf(f, "| Förlorade dalahästar per körning | %.2f |\n", st->horses_lost / (double)st->runs);
     fprintf(f, "| Hämtade andan per körning | %.2f |\n", st->rests / (double)st->runs);
     fprintf(f, "| \"Nästan!\" per körning | %.2f |\n", st->almost / (double)st->runs);
@@ -160,6 +175,7 @@ static void report(FILE *f, const char *level_name, const level_t *lv, const bot
         fprintf(f, " |\n");
     }
     fprintf(f, "\nFörlorade dalahästar längs banan (%d px per stapel):\n\n```\n", BUCKET);
+    }
     for (i = 0; i < buckets && i < MAX_BUCKETS; i++)
         if (st->hurt_at[i] > top) top = st->hurt_at[i];
     for (i = 0; i < buckets && i < MAX_BUCKETS; i++) {

@@ -109,14 +109,24 @@ static void test_campaign_flow(void)
     CHECK(C.game.level_length == C.level.length);
     campaign_step(&C, none);
 
-    /* the level is done: the last level leads to the end page, then back to the title */
+    /* the level is done: on to the next level's page, which is saved */
     C.game.night = NIGHT_PERCENT(30);
     C.game.sounds_found = 4;
     C.game.cleared = 1;
     saves = C.saves;
     campaign_step(&C, none);
-    CHECK(C.mode == CAMP_PAGE && C.page == PAGE_END);
+    CHECK(C.mode == CAMP_PAGE && C.page == LEVELS[1].page && C.progress.level == 1);
     CHECK(C.progress.night == NIGHT_PERCENT(30) + 1 && C.progress.sounds == 4); /* + the step itself */
+    CHECK(C.saves == saves + 1);
+    turn_page();
+    CHECK(C.mode == CAMP_PLAY && C.game.ride && C.game.night == NIGHT_PERCENT(30) + 2); /* + one step of the ride */
+
+    /* the last level leads to the end page, then back to the title */
+    C.progress.level = LEVEL_COUNT - 1;
+    C.game.cleared = 1;
+    saves = C.saves;
+    campaign_step(&C, none);
+    CHECK(C.mode == CAMP_PAGE && C.page == PAGE_END);
     CHECK(C.saves == saves); /* nothing new to continue from */
     turn_page();
     CHECK(C.mode == CAMP_OVER);

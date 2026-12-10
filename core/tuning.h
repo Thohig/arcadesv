@@ -194,6 +194,24 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define CATCH_VANISH_TICKS TICKS(1200) /* then he is gone in the mist */
 #define CLEAR_TICKS TICKS(3000) /* the level is done this long after the near-capture */
 
+/* ---- the ride (färdbana): a raft each, carried down a stream, seen from behind ----
+   Distances along the stream are world units ("z"), like x in a platform level. The lanes lie
+   RIDE_LANE_W apart, the middle one at 0. */
+#define RIDE_LANES 3
+#define RIDE_LANE_W 100
+#define RIDE_SPEED VEL(320) /* the stream carries the rafts this fast */
+#define RIDE_STEER VEL(560) /* sideways, while changing lane */
+#define RIDE_HOP VEL(330)
+#define RIDE_GRAVITY ACC(1100) /* a hop lasts 0.6 s, about 190 units of stream */
+#define RIDE_CLEAR 14 /* a raft this high goes over a rock or a log */
+#define RIDE_HIT_HALF 60 /* something in a lane hits a raft this close to the lane's middle */
+#define RIDE_WHIRL_LEN 260 /* a whirlpool is this long: a hop comes down in it */
+#define RIDE_CRASH_TICKS TICKS(1400) /* the gag: the raft spins and cannot be steered */
+#define RIDE_CRASH_NIGHT NIGHT_PERCENT(2) /* what a crash costs */
+#define RIDE_SEE 1600 /* how far down the stream the picture reaches */
+#define RIDE_MOSS_AHEAD 650 /* Mosslurven on his own leaf, this far ahead */
+#define RIDE_END_TICKS TICKS(2500) /* the level is done this long after the end of the stream */
+
 /* ---- the bubble that brings back a player left outside the picture ---- */
 #define BUBBLE_DELAY TICKS(2000)
 #define BUBBLE_MARGIN 40 /* this far outside the view counts as outside */
