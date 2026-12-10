@@ -548,7 +548,12 @@ function drawMenu() {
   if (menu.screen === 'ask') add('p', mstr('NEW_ASK'), 'ask');
   menu.items.forEach((it, i) => {
     const b = add('button', itemLabel(it), 'item' + (i === menu.sel ? ' sel' : ''));
-    b.onmouseenter = () => { if (menu.sel !== i) { menu.sel = i; drawMenu(); } };
+    // only the highlight moves: rebuilding the buttons here could swallow the click that follows
+    b.onmouseenter = () => {
+      if (menu.sel === i) return;
+      menu.sel = i;
+      el.querySelectorAll('.item').forEach((x, k) => x.classList.toggle('sel', k === i));
+    };
     b.onclick = e => { e.stopPropagation(); menu.sel = i; menuKey('ok'); };
     if (it === 'pick') {
       // ‹ and › change the level with the mouse too; a click on the words starts it
@@ -922,6 +927,7 @@ function saveProgress() {
 }
 function showTitle() {
   atTitle = true;
+  $('gLevel').textContent = ''; // the level behind the title is only a picture
   $('page').style.display = 'none';
   openMenu('title');
 }
@@ -953,6 +959,7 @@ function showPage(n) {
   $('page').querySelector('.text').innerHTML = '';
   for (const t of paras) { const el = document.createElement('p'); el.textContent = t; $('page').querySelector('.text').appendChild(el); }
   $('page').querySelector('.next').textContent = str(STR.PAGE_NEXT);
+  $('gLevel').textContent = `${str(STR.LEVEL)} ${levelName(currentLevel())}`; // the level the page leads to
   $('page').style.display = 'flex';
 }
 // After core steps: follow the campaign's mode, save at checkpoints, start a level's views.
