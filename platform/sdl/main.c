@@ -20,6 +20,8 @@
 #include "scene.h"
 #include "menu.h"
 #include "bot.h"
+#include "sfx.h"
+#include "music.h"
 
 extern const uint8_t level_tjarnen_3_1[];
 extern const size_t level_tjarnen_3_1_size;
@@ -137,6 +139,92 @@ static void save_settings(void)
     fclose(f);
 }
 
+/* ---------------------------------------------------------------- sound
+   The music and the effects, mixed here and queued to SDL a little ahead. */
+#define AUDIO_FILL 2048 /* samples kept queued: about 0.18 s */
+#define MAX_PLAYING 4
+
+static struct {
+    SDL_AudioDeviceID dev;
+    music_t music;
+    uint8_t *sfx[SFX_COUNT];
+    int sfx_len[SFX_COUNT];
+    struct { int id, pos; } playing[MAX_PLAYING];
+} A;
+
+static void audio_init(void)
+{
+    SDL_AudioSpec want, have;
+    int i;
+    if (SDL_InitSubSystem(SDL_INIT_AUDIO) != 0) return;
+    SDL_zero(want);
+    want.freq = MUSIC_RATE;
+    want.format = AUDIO_U8;
+    want.channels = 1;
+    want.samples = 512;
+    A.dev = SDL_OpenAudioDevice(NULL, 0, &want, &have, 0);
+    if (!A.dev) return;
+    for (i = 0; i < SFX_COUNT; i++) {
+        A.sfx_len[i] = sfx_length(i);
+        A.sfx[i] = (uint8_t *)malloc((size_t)A.sfx_len[i] + 1);
+        if (A.sfx[i]) sfx_render(i, A.sfx[i]);
+    }
+    for (i = 0; i < MAX_PLAYING; i++) A.playing[i].id = -1;
+    music_init(&A.music);
+    SDL_PauseAudioDevice(A.dev, 0);
+}
+
+static void play_sfx(int id)
+{
+    int i, slot = 0;
+    if (!A.dev || id < 0 || id >= SFX_COUNT || !A.sfx[id]) return;
+    for (i = 0; i < MAX_PLAYING; i++) {
+        if (A.playing[i].id < 0) {
+            slot = i;
+            break;
+        }
+        if (A.playing[i].pos > A.playing[slot].pos) slot = i; /* else the one furthest along */
+    }
+    A.playing[slot].id = id;
+    A.playing[slot].pos = 0;
+}
+
+static void play_sounds(void)
+{
+    int i;
+    for (i = 0; i < G.camp.game.event_count; i++)
+        if (G.camp.game.events[i].type == EV_SOUND) play_sfx(G.camp.game.events[i].id);
+}
+
+static int in_level(void);
+
+/* `running`: a level is being stepped; `since`: samples since its last step */
+static void audio_pump(int running, int32_t since)
+{
+    Uint32 queued;
+    if (!A.dev) return;
+    A.music.paused = G.overlay == OVERLAY_PAUSE && in_level();
+    queued = SDL_GetQueuedAudioSize(A.dev);
+    while (queued < AUDIO_FILL) {
+        uint8_t chunk[256];
+        int i, k;
+        music_track(&A.music, &G.camp, running, (int32_t)queued + since);
+        music_render(&A.music, chunk, sizeof chunk);
+        for (k = 0; k < MAX_PLAYING; k++) {
+            int id = A.playing[k].id;
+            if (id < 0) continue;
+            for (i = 0; i < (int)sizeof chunk && A.playing[k].pos < A.sfx_len[id]; i++) {
+                int v = chunk[i] + A.sfx[id][A.playing[k].pos++] - 128;
+                chunk[i] = (uint8_t)(v < 0 ? 0 : v > 255 ? 255 : v);
+            }
+            if (A.playing[k].pos >= A.sfx_len[id]) A.playing[k].id = -1;
+        }
+        if (!G.menu.sound) memset(chunk, 128, sizeof chunk);
+        SDL_QueueAudio(A.dev, chunk, sizeof chunk);
+        queued += sizeof chunk;
+    }
+}
+
 static int in_level(void) { return G.camp.mode == CAMP_PLAY || G.camp.mode == CAMP_DAWN || G.camp.mode == CAMP_LOST; }
 
 static void open_menu(int screen)
@@ -203,6 +291,7 @@ static void choose(int item)
         G.scene.low_detail = G.menu.low_detail;
         save_settings();
         break;
+    case MI_SOUND: save_settings(); break;
     case MI_FULLSCREEN:
         G.fullscreen = !G.fullscreen;
         SDL_SetWindowFullscreen(G.window, G.fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
@@ -355,6 +444,7 @@ static void frame(void)
             if (in_level()) {
                 if (!was_playing) scene_init_level(&G.scene);
                 scene_take_events(&G.scene, &G.camp.game);
+                play_sounds();
             }
             G.accumulator -= G.step_ticks;
             steps++;
@@ -372,6 +462,7 @@ static void frame(void)
     } else {
         G.accumulator = 0;
     }
+    audio_pump(G.overlay == OVERLAY_NONE, (int32_t)(G.accumulator * MUSIC_RATE / SDL_GetPerformanceFrequency()));
 
     G.frames++;
     G.fps_ms += ms;
@@ -423,7 +514,7 @@ int main(int argc, char **argv)
     s8_init(&G.surface, G.pixels, SCREEN_W, SCREEN_W, SCREEN_H);
     scene_init(&G.scene);
     G.scene.menu = &G.menu;
-    G.menu.sound = -1; /* the SDL shell has no sound yet */
+    G.menu.sound = -1; /* until the sound has started, below */
 #ifdef __EMSCRIPTEN__
     G.menu.can_quit = 0;
 #else
@@ -447,6 +538,8 @@ int main(int argc, char **argv)
         SDL_Quit();
         return 0;
     }
+    audio_init();
+    if (A.dev) G.menu.sound = 1;
     load_settings();
     to_title();
     G.step_ticks = SDL_GetPerformanceFrequency() / STEPS_PER_SECOND;

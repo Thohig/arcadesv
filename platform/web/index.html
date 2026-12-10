@@ -965,6 +965,38 @@ function playSfx(id, x) {
   src.onended = () => { playingSfx--; };
   src.start();
 }
+// ---------- music: rendered by the C core (platform/common/music.c), queued a little ahead ----------
+const MUSIC_CHUNK = 1024, MUSIC_AHEAD = 0.25;
+let musicGain = null, musicAt = 0, musicLast = 0;
+function pumpMusic() {
+  if (!audio || !core || audio.state !== 'running') return;
+  if (!musicGain) { musicGain = audio.createGain(); musicGain.gain.value = 0.55; musicGain.connect(master); }
+  const rate = core._msnt_sfx_rate(), now = audio.currentTime;
+  if (musicAt < now + 0.02) musicAt = now + 0.06; // the first time, or after the tab slept
+  const running = demo === 'play' && !overlayShown() && !atTitle && inLevel(mode);
+  const paused = demo === 'play' && menu.screen === 'pause' && inLevel(mode);
+  const latency = audio.outputLatency || audio.baseLatency || 0;
+  while (musicAt < now + MUSIC_AHEAD) {
+    // the first sample is heard at musicAt; the core's last step was `accumulator` ms ago
+    const ahead = Math.round((musicAt - now + latency) * rate + (running ? accumulator : 0) * rate / 1000);
+    const p = core._msnt_music(MUSIC_CHUNK, running ? 1 : 0, ahead, paused ? 1 : 0);
+    const src = core.HEAPU8.subarray(p, p + MUSIC_CHUNK);
+    const buf = audio.createBuffer(1, MUSIC_CHUNK * 2, rate * 2), d = buf.getChannelData(0);
+    // doubled with linear interpolation, like the effects, carrying on from the last chunk
+    let prev = musicLast;
+    for (let i = 0; i < MUSIC_CHUNK; i++) {
+      const a = (src[i] - 128) / 128;
+      d[2 * i] = (prev + a) / 2; d[2 * i + 1] = a; prev = a;
+    }
+    musicLast = prev;
+    const node = audio.createBufferSource();
+    node.buffer = buf;
+    node.connect(musicGain);
+    node.start(musicAt);
+    musicAt += MUSIC_CHUNK / rate;
+  }
+}
+
 function setMuted(m) {
   muted = m;
   localStorage.setItem('msnt-mute', m ? '1' : '0');
@@ -1167,6 +1199,7 @@ function frame(now) {
     }
     if (!s) s = snapshot();
     syncFromCore(s);
+    pumpMusic();
     for (const v of views.pickups) if (v) v.t += dt;
   } else {
     for (const c of chars) demoMove(c, dt);

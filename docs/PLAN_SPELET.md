@@ -115,6 +115,8 @@ Det här är designdokumentets milstolpe 3: en hel region som visar hur hela spe
 
 **Klart när:** fem personer har spelat hela Tjärnen och tycker att jakten och attackerna är roliga.
 
+**Läget 2026-12-10:** musiksystemet är byggt, se [MUSIK.md](MUSIK.md). Det är en tracker med fem kanaler i `platform/common/music.c`, som spelar på Mac, på webben och i SDL. Speldosans visa är skriven, och klockan, visselpipan och koskällan läggs till när stulna ljud återfinns. Takten räknas i kärnans steg (`MUSIC_STEPS_PER_ROW`). Näckens fiol kommer med näckrosbladen.
+
 ### Fas C: de andra regionerna, en i taget
 
 Varje region får en plattformsbana, ett möte och en sagoboksida, och några av dem en färdbana. Regionerna görs i spelordning, men efter Tjärnen.

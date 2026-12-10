@@ -18,6 +18,12 @@
 #define ACC(px_per_s2) FX_FRAC((px_per_s2), STEPS_PER_SECOND * STEPS_PER_SECOND)
 #define TICKS(ms) (((ms) + STEP_MS / 2) / STEP_MS)
 
+/* ---- the music's beat, counted in game steps so the rules can follow it ----
+   A row is an eighth note; the tune is in 3/4, six rows to the bar, 100 beats a minute. In a
+   level the music's row is the level's tick / MUSIC_STEPS_PER_ROW (platform/common/music.c). */
+#define MUSIC_STEPS_PER_ROW 15
+#define MUSIC_ROWS_PER_BAR 6
+
 /* ---- world ---- */
 #define VIEW_W 900 /* prototype view width in world units: the camera centres this */
 #define VIEW_SEEN_W 613 /* the narrowest picture of any version: the Mac's 640x480, filled in height */

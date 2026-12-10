@@ -1,6 +1,6 @@
 # The web version: the core as WebAssembly (core.js + core.wasm) and the page drawn in the
 # prototype's style. Everything the page needs is gathered in ${CMAKE_BINARY_DIR}/site.
-add_executable(msnt_web web_api.c ${CMAKE_SOURCE_DIR}/platform/common/sfx.c)
+add_executable(msnt_web web_api.c ${CMAKE_SOURCE_DIR}/platform/common/sfx.c ${CMAKE_SOURCE_DIR}/platform/common/music.c)
 target_include_directories(msnt_web PRIVATE ${CMAKE_SOURCE_DIR}/platform/common)
 target_link_libraries(msnt_web msnt_core msnt_levels)
 set_target_properties(msnt_web PROPERTIES OUTPUT_NAME core RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/site)
@@ -11,7 +11,7 @@ target_link_options(msnt_web PRIVATE
     -sINITIAL_MEMORY=4MB
     -sALLOW_MEMORY_GROWTH=0
     -sEXPORTED_RUNTIME_METHODS=HEAP32,HEAPU8,UTF8ToString
-    -sEXPORTED_FUNCTIONS=_msnt_init,_msnt_new,_msnt_continue,_msnt_restart_level,_msnt_reread_page,_msnt_players,_msnt_string_ids,_msnt_mode,_msnt_page,_msnt_page_title,_msnt_page_text,_msnt_level,_msnt_saves,_msnt_progress,_msnt_progress_buffer,_msnt_step,_msnt_snapshot,_msnt_hash,_msnt_selftest,_msnt_string,_msnt_layout,_msnt_sfx_count,_msnt_sfx_rate,_msnt_sfx_length,_msnt_sfx)
+    -sEXPORTED_FUNCTIONS=_msnt_init,_msnt_new,_msnt_continue,_msnt_restart_level,_msnt_reread_page,_msnt_players,_msnt_string_ids,_msnt_mode,_msnt_page,_msnt_page_title,_msnt_page_text,_msnt_level,_msnt_saves,_msnt_progress,_msnt_progress_buffer,_msnt_step,_msnt_snapshot,_msnt_hash,_msnt_selftest,_msnt_string,_msnt_layout,_msnt_sfx_count,_msnt_sfx_rate,_msnt_sfx_length,_msnt_sfx,_msnt_music)
 
 # Copied on every build, so edits to the page or the backgrounds always reach site/.
 add_custom_target(msnt_web_site ALL

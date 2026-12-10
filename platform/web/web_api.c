@@ -228,6 +228,7 @@ API const int32_t *msnt_snapshot(void)
 /* The same bytes the Mac plays: 8-bit offset binary at SFX_RATE. The page turns them into
    Web Audio buffers once at start. */
 #include "sfx.h"
+#include "music.h"
 
 static uint8_t sfx_buffer[16384];
 
@@ -247,4 +248,28 @@ API const uint8_t *msnt_sfx(int id)
     if (n <= 0 || n > (int)sizeof sfx_buffer) return sfx_buffer;
     sfx_render(id, sfx_buffer);
     return sfx_buffer;
+}
+
+/* ---------------------------------------------------------------- music (music.h) */
+
+static music_t music;
+static uint8_t music_buffer[4096];
+static int music_ready;
+
+/*
+ * Renders `n` samples of the music (at msnt_sfx_rate()). `running`: the page is stepping a
+ * level; `ahead`: samples until the first of them is heard, counted from the core's last step;
+ * `paused`: the pause menu is open in a level.
+ */
+API const uint8_t *msnt_music(int n, int running, int ahead, int paused)
+{
+    if (!music_ready) {
+        music_init(&music);
+        music_ready = 1;
+    }
+    if (n > (int)sizeof music_buffer) n = (int)sizeof music_buffer;
+    music.paused = paused;
+    music_track(&music, &camp, running, ahead);
+    music_render(&music, music_buffer, n);
+    return music_buffer;
 }

@@ -1,0 +1,57 @@
+# Musiken
+
+Musiken räknas fram av `platform/common/music.c`, en liten tracker med fem kanaler. Den blandas till 8 bitar mono i 11 kHz, Mac-ljudets eget format, och samma kod ger samma byte på Mac, på webben och i SDL. Ett test kontrollerar det, även på PowerPC.
+
+## Låten
+
+Familjens midsommarvisa från speldosan är en egen melodi i folkviseton, i D-dur och 3/4-takt. Den har 32 takter i formen A1 A2 B A2 och tar knappt en minut innan den börjar om.
+
+| Kanal | Instrument | Hörs |
+| --- | --- | --- |
+| 1 | Speldosan, melodin | alltid |
+| 2 | Speldosan, låga tänder: bas och ackord | alltid |
+| 3 | Klockan: ackordets grundton varannan takt | när ett stulet ljud är återfunnet |
+| 4 | Visselpipan: löpningar i A-delarna, melodin en oktav upp i B | efter två ljud |
+| 5 | Koskällan på första och tredje slaget | efter tre ljud |
+
+En kanal som slås på tonas in under ungefär en sekund. Instrumenten är syntetiserade med heltal när spelet startar, så de kostar inget utrymme på disk.
+
+## Att ändra låten
+
+Noterna står överst i `music.c`, en textsträng per kanal och en åttondel per ord:
+
+```
+a4 . d5 . f#5 . | a5 . . . f#5 g5 |
+```
+
+- `a4`, `f#5`: en ton. Bara korsförtecken används, och oktaven räknas som i MIDI, där a4 är 440 Hz.
+- `.`: tonen fortsätter.
+- `-`: tonen slutar. Visselpipan håller sin ton tills den får ett streck.
+- `x`: instrumentets egen ton, för koskällan.
+- `|`: markerar takter och läses inte.
+
+En takt har sex ord. Alla kanaler måste vara lika långa. Efter en ändring:
+
+```
+cmake --build build && ./build/msnt_music_wav musik.wav   # lyssna
+./build/core_tests                                          # skriver den nya kontrollsumman
+```
+
+Testet "the music sounds the same everywhere" skriver ut låtens nya kontrollsumma. Den läggs in i `tests/test_music.c`.
+
+## Takten och kärnan
+
+En rad är `MUSIC_STEPS_PER_ROW` = 15 spelsteg (0,3 s, alltså 100 slag i minuten), och står i `core/tuning.h`. På en bana är musikens rad banans steg delat med 15, så det som spelas följer kärnan. Näckrosbladen i Tjärnen ska kunna röra sig i takt utan att kärnan behöver höra ljudet.
+
+- Skalen anropar `music_track` varje bildruta med hur långt fram ljudet ligger: det som redan är köat, och tiden sedan det senaste steget.
+- En liten skillnad jämnas ut genom att låtens klocka flyttas en sampling i taget, så att en rad kommer en sampling tidigare eller senare. Tonerna själva ändras inte, så det hörs inte.
+- En stor skillnad, till exempel när en bana börjar eller börjar om, gör att låten hoppar dit, med alla toner som fortfarande ska klinga.
+- På sagoboksidor och i menyer spelar musiken vidare av sig själv. I pausmenyn står den still.
+
+## Skalen
+
+- **Mac:** en egen ljudkanal med `SndPlayDoubleBuffer`. Avbrottsrutinen kopierar bara från en ring som huvudloopen fyller cirka 0,18 s framåt.
+- **Webben:** WebAssembly räknar fram 1 024 samplingar åt gången, och sidan köar dem i Web Audio cirka 0,25 s framåt.
+- **SDL:** musik och effekter blandas och köas med `SDL_QueueAudio`. SDL-versionen har därmed också ljud.
+
+"Ljud" i menyerna slår av och på både musik och effekter.

@@ -1,0 +1,476 @@
+/* The music: see music.h. */
+#include <string.h>
+#include "music.h"
+#include "tuning.h"
+
+/* ---------------------------------------------------------------- the song */
+
+/*
+ * One string per channel, one token per row (an eighth note; a bar of 3/4 is six rows):
+ *   c5, f#4 ...  a note (sharps only)    .  the note goes on    -  the note stops
+ *   x            the instrument's own pitch
+ * `|` only marks the bars. The song is A1 A2 B A2, 32 bars.
+ */
+#define A_START "a4 . d5 . f#5 . | a5 . . . f#5 g5 | a5 . g5 . f#5 . | e5 . . . . . | g5 . f#5 . e5 . | f#5 . d5 . b4 . | "
+#define A1_END "b4 . c#5 . d5 . | e5 . . . . . | "
+#define A2_END "a4 . e5 . c#5 . | d5 . . . . . | "
+#define B_PART "b5 . a5 . g5 . | f#5 . . . e5 d5 | e5 . f#5 . g5 . | a5 . . . . . | b5 . a5 . g5 . | f#5 . e5 . d5 . | e5 . g5 . c#5 . | d5 . . . . . | "
+
+/* the low tines, one chord a bar: D D D A G D, then A A or A D */
+#define LD "d3 . f#4 . a4 . | "
+#define LA "a2 . c#4 . e4 . | "
+#define LG "g2 . b3 . d4 . | "
+#define LOW_A1 LD LD LD LA LG LD LA LA
+#define LOW_A2 LD LD LD LA LG LD LA LD
+#define LOW_B LG LD LA LD LG LD LA LD
+
+/* the bell rings the chord's root every other bar */
+#define BELL_A "d6 . . . . . | . . . . . . | d6 . . . . . | . . . . . . | g5 . . . . . | . . . . . . | a5 . . . . . | . . . . . . | "
+#define BELL_B "g5 . . . . . | . . . . . . | a5 . . . . . | . . . . . . | g5 . . . . . | . . . . . . | a5 . . . . . | d6 . . . . . | "
+
+/* the whistle: a run into the next phrase in the A parts, the tune an octave up in B */
+#define REST ". . . . . . | "
+#define W_A1 REST REST REST ". . c#6 d6 e6 - | " REST REST REST ". . a5 b5 c#6 - | "
+#define W_A2 REST REST REST ". . c#6 d6 e6 - | " REST REST REST ". . d6 e6 f#6 - | "
+#define W_B "b6 . a6 . g6 . | f#6 . . . e6 d6 | e6 . f#6 . g6 . | a6 . . . . - | b6 . a6 . g6 . | f#6 . e6 . d6 - | " REST REST
+
+/* the cowbell on the first and third beat */
+#define COW "x . . . x . | "
+#define COW_END "x . . . . . | "
+#define COW_8 COW COW COW COW COW COW COW COW_END
+
+static const char *const SONG[MUSIC_CHANNELS] = {
+    A_START A1_END A_START A2_END B_PART A_START A2_END,
+    LOW_A1 LOW_A2 LOW_B LOW_A2,
+    BELL_A BELL_A BELL_B BELL_A,
+    W_A1 W_A2 W_B W_A2,
+    COW_8 COW_8 COW_8 COW_8,
+};
+
+enum { I_TINE, I_TINE_LOW, I_BELL, I_WHISTLE, I_COWBELL, INSTRUMENTS };
+
+/* which instrument each channel plays, how loud (0..64), and the found sounds it needs */
+static const int8_t CHANNEL_INSTRUMENT[MUSIC_CHANNELS] = { I_TINE, I_TINE_LOW, I_BELL, I_WHISTLE, I_COWBELL };
+static const int8_t CHANNEL_VOLUME[MUSIC_CHANNELS] = { 64, 44, 34, 30, 30 };
+static const int8_t CHANNEL_NEEDS[MUSIC_CHANNELS] = { 0, 0, 1, 2, 3 };
+
+#define MAX_ROWS 256
+#define NOTE_OFF (-1)
+#define NOTE_HOLD 0
+#define NOTE_SELF 127
+
+static int8_t grid[MUSIC_CHANNELS][MAX_ROWS];
+static int32_t rows;
+static int32_t built;
+
+/* a note name such as "f#5" as a MIDI note number, or NOTE_HOLD if it is not one */
+static int parse_note(const char *t, int len)
+{
+    static const int8_t LETTER[7] = { 9, 11, 0, 2, 4, 5, 7 }; /* a b c d e f g */
+    int n, i = 1;
+    if (len == 1 && t[0] == 'x') return NOTE_SELF;
+    if (t[0] < 'a' || t[0] > 'g') return NOTE_HOLD;
+    n = LETTER[t[0] - 'a'];
+    if (i < len && t[i] == '#') {
+        n++;
+        i++;
+    }
+    if (i >= len || t[i] < '0' || t[i] > '8') return NOTE_HOLD;
+    return n + 12 * (t[i] - '0' + 1);
+}
+
+static void parse_song(void)
+{
+    int c;
+    rows = 0;
+    for (c = 0; c < MUSIC_CHANNELS; c++) {
+        const char *p = SONG[c];
+        int r = 0;
+        while (*p) {
+            const char *t;
+            int len;
+            while (*p == ' ' || *p == '|') p++;
+            if (!*p) break;
+            t = p;
+            while (*p && *p != ' ' && *p != '|') p++;
+            len = (int)(p - t);
+            if (r >= MAX_ROWS) break;
+            if (len == 1 && t[0] == '.') grid[c][r] = NOTE_HOLD;
+            else if (len == 1 && t[0] == '-') grid[c][r] = NOTE_OFF;
+            else grid[c][r] = (int8_t)parse_note(t, len);
+            r++;
+        }
+        if (r > rows) rows = r;
+    }
+}
+
+/* ---------------------------------------------------------------- the instruments */
+
+/* a quarter of a sine, 0..32767 */
+static const int16_t QUARTER_SINE[257] = {
+    0, 201, 402, 603, 804, 1005, 1206, 1407, 1608, 1809, 2009, 2210, 2410, 2611, 2811, 3012, 3212, 3412, 3612, 3811, 4011,
+    4210, 4410, 4609, 4808, 5007, 5205, 5404, 5602, 5800, 5998, 6195, 6393, 6590, 6786, 6983, 7179, 7375, 7571, 7767, 7962,
+    8157, 8351, 8545, 8739, 8933, 9126, 9319, 9512, 9704, 9896, 10087, 10278, 10469, 10659, 10849, 11039, 11228, 11417,
+    11605, 11793, 11980, 12167, 12353, 12539, 12725, 12910, 13094, 13279, 13462, 13645, 13828, 14010, 14191, 14372, 14553,
+    14732, 14912, 15090, 15269, 15446, 15623, 15800, 15976, 16151, 16325, 16499, 16673, 16846, 17018, 17189, 17360, 17530,
+    17700, 17869, 18037, 18204, 18371, 18537, 18703, 18868, 19032, 19195, 19357, 19519, 19680, 19841, 20000, 20159, 20317,
+    20475, 20631, 20787, 20942, 21096, 21250, 21403, 21554, 21705, 21856, 22005, 22154, 22301, 22448, 22594, 22739, 22884,
+    23027, 23170, 23311, 23452, 23592, 23731, 23870, 24007, 24143, 24279, 24413, 24547, 24680, 24811, 24942, 25072, 25201,
+    25329, 25456, 25582, 25708, 25832, 25955, 26077, 26198, 26319, 26438, 26556, 26674, 26790, 26905, 27019, 27133, 27245,
+    27356, 27466, 27575, 27683, 27790, 27896, 28001, 28105, 28208, 28310, 28411, 28510, 28609, 28706, 28803, 28898, 28992,
+    29085, 29177, 29268, 29358, 29447, 29534, 29621, 29706, 29791, 29874, 29956, 30037, 30117, 30195, 30273, 30349, 30424,
+    30498, 30571, 30643, 30714, 30783, 30852, 30919, 30985, 31050, 31113, 31176, 31237, 31297, 31356, 31414, 31470, 31526,
+    31580, 31633, 31685, 31736, 31785, 31833, 31880, 31926, 31971, 32014, 32057, 32098, 32137, 32176, 32213, 32250, 32285,
+    32318, 32351, 32382, 32412, 32441, 32469, 32495, 32521, 32545, 32567, 32589, 32609, 32628, 32646, 32663, 32678, 32692,
+    32705, 32717, 32728, 32737, 32745, 32752, 32757, 32761, 32765, 32766, 32767,
+};
+
+/* sine of a phase where 65536 is a whole turn, -32767..32767 */
+static int32_t isin(uint32_t phase)
+{
+    uint32_t p = phase & 0xFFFF, q = p & 0x3FFF;
+    int32_t i, f, v;
+    if (p & 0x4000) q = 0x4000 - q; /* the falling half of a half turn */
+    i = (int32_t)(q >> 6);
+    f = (int32_t)(q & 63);
+    v = i >= 256 ? QUARTER_SINE[256] : QUARTER_SINE[i] + (((QUARTER_SINE[i + 1] - QUARTER_SINE[i]) * f) >> 6);
+    return p & 0x8000 ? -v : v;
+}
+
+/* 2^(k/12) in 16.16 */
+static const int32_t SEMITONE[12] = { 65536, 69433, 73562, 77936, 82570, 87480, 92682, 98193, 104032, 110218, 116772, 123715 };
+
+/* 2^(d/12) in 16.16, for d from -60 to 60 */
+static uint32_t pitch_ratio(int d)
+{
+    int oct = (d + 120) / 12 - 10, semi = (d + 120) % 12;
+    uint32_t r = (uint32_t)SEMITONE[semi];
+    return oct >= 0 ? r << oct : r >> -oct;
+}
+
+/* a note's frequency in 16.16 Hz (A4, note 69, is 440 Hz) */
+static uint32_t note_hz(int note) { return (uint32_t)(((uint64_t)440 * pitch_ratio(note - 69))); }
+
+typedef struct {
+    int8_t *data;
+    int32_t len, loop_start, loop_len; /* loop_len 0: played once */
+    int32_t note; /* the note the samples are at */
+} instrument;
+
+static instrument inst[INSTRUMENTS];
+
+/* one partial: a frequency ratio (16.16) to the base, a loudness (0..256) and how quickly it
+   fades (the time in ms to fall to about a third) */
+typedef struct {
+    int32_t ratio, amp, tau_ms;
+} partial;
+
+#define MAX_PARTIALS 8
+
+/* the per-sample fade for a time constant, as a 0.32 fraction: 1 - 1/t + 1/(2 t^2) */
+static uint32_t decay_factor(int32_t tau_ms)
+{
+    uint64_t t = (uint64_t)tau_ms * MUSIC_RATE / 1000;
+    if (t < 2) t = 2;
+    return (uint32_t)(0xFFFFFFFFu - (((uint64_t)1 << 32) / t) + (((uint64_t)1 << 31) / (t * t)));
+}
+
+/*
+ * Adds up decaying sine partials. With out == 0 it only returns the loudest point, so the
+ * second pass can scale the instrument to fill the 8 bits.
+ */
+static int32_t synth(int8_t *out, int32_t len, int32_t base_note, const partial *pp, int np, int32_t attack,
+                     int32_t noise_amp, int32_t noise_len, int32_t peak, int32_t loop_from)
+{
+    uint32_t phase[MAX_PARTIALS], step[MAX_PARTIALS], decay[MAX_PARTIALS], env[MAX_PARTIALS];
+    uint32_t hz = note_hz(base_note), rnd = 0x2545F491u;
+    int32_t i, k, most = 1, smooth = 0;
+    for (k = 0; k < np; k++) {
+        phase[k] = 0;
+        step[k] = (uint32_t)(((uint64_t)hz * (uint32_t)pp[k].ratio / MUSIC_RATE) >> 0);
+        decay[k] = pp[k].tau_ms > 0 ? decay_factor(pp[k].tau_ms) : 0xFFFFFFFFu;
+        env[k] = (uint32_t)pp[k].amp << 22; /* amp 256 -> 2^30 */
+    }
+    for (i = 0; i < len; i++) {
+        int64_t v = 0;
+        int32_t s;
+        for (k = 0; k < np; k++) {
+            v += (int64_t)isin(phase[k] >> 16) * (int32_t)(env[k] >> 14); /* 2^15 * 2^16 */
+            phase[k] += step[k];
+            /* a sustained instrument stops fading where its loop begins */
+            if (loop_from <= 0 || i < loop_from) env[k] = (uint32_t)(((uint64_t)env[k] * decay[k]) >> 32);
+        }
+        s = (int32_t)(v >> 16); /* about +-32767 per full partial */
+        if (i < noise_len) {
+            /* a breath or a knock at the start, smoothed a little */
+            rnd ^= rnd << 13;
+            rnd ^= rnd >> 17;
+            rnd ^= rnd << 5;
+            smooth += (((int32_t)(rnd & 0xFFFF) - 32768) - smooth) / 3;
+            s += smooth * noise_amp / 256 * (noise_len - i) / noise_len;
+        }
+        if (i < attack) s = s * i / attack;
+        if (!out) {
+            if (s > most) most = s;
+            if (-s > most) most = -s;
+        } else {
+            int32_t o = s * 112 / peak;
+            out[i] = (int8_t)(o > 127 ? 127 : o < -127 ? -127 : o);
+        }
+    }
+    return most;
+}
+
+static int8_t tine[14000], tine_low[17000], bell[24000], whistle[4600], cowbell[5600];
+
+static void make(int id, int8_t *buf, int32_t len, int32_t note, const partial *pp, int np, int32_t attack,
+                 int32_t noise_amp, int32_t noise_len, int32_t loop_from)
+{
+    int32_t peak = synth(0, len, note, pp, np, attack, noise_amp, noise_len, 1, loop_from);
+    synth(buf, len, note, pp, np, attack, noise_amp, noise_len, peak, loop_from);
+    inst[id].data = buf;
+    inst[id].len = len;
+    inst[id].note = note;
+    inst[id].loop_start = 0;
+    inst[id].loop_len = 0;
+}
+
+#define R(x) ((int32_t)((x) * 65536.0 + 0.5)) /* folded by the compiler: no floats at run time */
+
+static void build_instruments(void)
+{
+    /* a music box tine: the tone, a quick metallic ping a little above the fifth octave */
+    static const partial P_TINE[] = { { R(1.0), 256, 700 }, { R(2.0), 40, 250 }, { R(5.4), 90, 60 } };
+    /* the bell: hum, strike note, minor third, fifth, octave and some inharmonic shimmer */
+    static const partial P_BELL[] = { { R(0.5), 90, 1600 }, { R(1.0), 256, 1100 }, { R(1.19), 120, 800 }, { R(1.5), 70, 600 },
+                                    { R(2.0), 110, 500 }, { R(2.74), 60, 250 }, { R(4.07), 40, 120 } };
+    /* a wooden whistle: almost a pure tone */
+    static const partial P_WHISTLE[] = { { R(1.0), 256, 0 }, { R(2.0), 18, 0 }, { R(3.0), 8, 0 } };
+    /* a cowbell: a clonk of close, out of tune partials */
+    static const partial P_COW[] = { { R(1.0), 256, 220 }, { R(1.47), 190, 170 }, { R(2.09), 110, 110 }, { R(2.56), 80, 70 } };
+    int32_t loop_from = 600, best = 0, i;
+    uint32_t err_best = 0xFFFFFFFFu, step;
+
+    make(I_TINE, tine, sizeof tine, 81, P_TINE, 3, 12, 0, 0, 0);
+    make(I_TINE_LOW, tine_low, sizeof tine_low, 57, P_TINE, 3, 20, 0, 0, 0);
+    make(I_BELL, bell, sizeof bell, 84, P_BELL, 7, 10, 30, 40, 0);
+    make(I_COWBELL, cowbell, sizeof cowbell, 72, P_COW, 4, 8, 80, 60, 0);
+
+    /* the whistle holds its note: loop a stretch that ends where a period does */
+    step = (uint32_t)((uint64_t)note_hz(89) * 65536 / MUSIC_RATE); /* 0.32 turns per sample */
+    for (i = 1500; i <= (int32_t)sizeof whistle - loop_from; i++) {
+        uint32_t frac = step * (uint32_t)i, err = frac < 0x80000000u ? frac : 0u - frac;
+        if (err < err_best) {
+            err_best = err;
+            best = i;
+        }
+    }
+    make(I_WHISTLE, whistle, loop_from + best, 89, P_WHISTLE, 3, 260, 50, 500, loop_from);
+    inst[I_WHISTLE].loop_start = loop_from;
+    inst[I_WHISTLE].loop_len = best;
+}
+
+/* ---------------------------------------------------------------- playing */
+
+#define RELEASE 160 /* samples a stopped note takes to fall silent */
+#define FADE_EVERY 48 /* samples per step of a channel fading in or out */
+#define NUDGE_EVERY 16
+#define NUDGE_ABOVE 300 /* samples off before the clock is pulled */
+#define JUMP_ABOVE 1500 /* samples off before it jumps */
+
+static int32_t row_start(int32_t r) { return (int32_t)((int64_t)r * MUSIC_STEPS_PER_ROW * MUSIC_RATE / STEPS_PER_SECOND); }
+
+int32_t music_length(void) { return row_start(rows); }
+
+static void start_note(music_t *m, int c, int note)
+{
+    const instrument *in = &inst[(int)CHANNEL_INSTRUMENT[c]];
+    music_voice *v = &m->voice[c];
+    v->sample = CHANNEL_INSTRUMENT[c];
+    v->phase = 0;
+    v->step = note == NOTE_SELF ? 65536u : pitch_ratio(note - in->note);
+    v->release = -1;
+}
+
+static void play_row(music_t *m, int32_t r)
+{
+    int c;
+    for (c = 0; c < MUSIC_CHANNELS; c++) {
+        int e = grid[c][r];
+        if (e == NOTE_OFF) {
+            if (m->voice[c].sample >= 0 && m->voice[c].release < 0) m->voice[c].release = 0;
+        } else if (e != NOTE_HOLD) {
+            start_note(m, c, e);
+        }
+    }
+}
+
+/* wraps a voice's position into its loop, or ends it; 0 when it has ended */
+static int settle(music_voice *v)
+{
+    const instrument *in;
+    uint32_t end;
+    if (v->sample < 0) return 0;
+    in = &inst[v->sample];
+    end = (uint32_t)in->len << 16;
+    if (v->phase >= end) {
+        if (!in->loop_len) {
+            v->sample = -1;
+            return 0;
+        }
+        v->phase = (uint32_t)in->loop_start * 65536u +
+                   (v->phase - (uint32_t)in->loop_start * 65536u) % ((uint32_t)in->loop_len * 65536u);
+    }
+    if (v->release >= RELEASE) {
+        v->sample = -1;
+        return 0;
+    }
+    return 1;
+}
+
+void music_init(music_t *m)
+{
+    int c;
+    if (!built) {
+        parse_song();
+        build_instruments();
+        built = 1;
+    }
+    memset(m, 0, sizeof *m);
+    for (c = 0; c < MUSIC_CHANNELS; c++) {
+        m->voice[c].sample = -1;
+        m->gain[c] = m->target[c] = CHANNEL_NEEDS[c] == 0 ? 256 : 0;
+    }
+}
+
+void music_set_found(music_t *m, int32_t sounds_found, int now)
+{
+    int c;
+    for (c = 0; c < MUSIC_CHANNELS; c++) {
+        m->target[c] = sounds_found >= CHANNEL_NEEDS[c] ? 256 : 0;
+        if (now) m->gain[c] = m->target[c];
+    }
+}
+
+void music_render(music_t *m, uint8_t *out, int32_t n)
+{
+    int32_t i, len = music_length();
+    if (m->paused) {
+        memset(out, 128, (size_t)n);
+        return;
+    }
+    for (i = 0; i < n; i++) {
+        int32_t sum = 0, o;
+        int c;
+        if (m->pos >= len) {
+            m->pos -= len;
+            m->row = 0;
+            m->row_pos = 0;
+        }
+        while (m->pos >= m->row_pos && m->row < rows) {
+            play_row(m, m->row);
+            m->row++;
+            m->row_pos = m->row < rows ? row_start(m->row) : 0x7FFFFFFF;
+        }
+        for (c = 0; c < MUSIC_CHANNELS; c++) {
+            music_voice *v = &m->voice[c];
+            if (settle(v) && m->gain[c]) {
+                const instrument *in = &inst[v->sample];
+                int32_t k = (int32_t)(v->phase >> 16), f = (int32_t)(v->phase & 0xFFFF), a = in->data[k], b;
+                if (k + 1 < in->len) b = in->data[k + 1];
+                else b = in->loop_len ? in->data[in->loop_start] : 0;
+                a += ((b - a) * f) >> 16;
+                a = a * CHANNEL_VOLUME[c] * m->gain[c] >> 8; /* +-8128 at most */
+                if (v->release >= 0) a = a * (RELEASE - v->release) / RELEASE;
+                sum += a;
+            }
+            if (v->sample >= 0) {
+                v->phase += v->step;
+                if (v->release >= 0) v->release++;
+            }
+        }
+        o = (sum * 5) >> 9;
+        out[i] = (uint8_t)(128 + (o > 127 ? 127 : o < -127 ? -127 : o));
+
+        m->count++;
+        if (m->count % FADE_EVERY == 0)
+            for (c = 0; c < MUSIC_CHANNELS; c++)
+                if (m->gain[c] != m->target[c]) m->gain[c] += m->gain[c] < m->target[c] ? 1 : -1;
+        m->pos++;
+        /* pulled towards the core's clock: a row comes a sample sooner or later; the notes
+           themselves are untouched, so nothing is heard */
+        if (m->nudge && m->count % NUDGE_EVERY == 0 && m->pos > 1 && m->pos < len - 1) m->pos += m->nudge;
+    }
+}
+
+void music_seek(music_t *m, int32_t pos)
+{
+    int32_t len = music_length(), c;
+    pos %= len;
+    if (pos < 0) pos += len;
+    m->pos = pos;
+    /* the next row to start: the first that starts at or after pos */
+    m->row = (int32_t)((int64_t)pos * STEPS_PER_SECOND / ((int64_t)MUSIC_STEPS_PER_ROW * MUSIC_RATE));
+    while (m->row < rows && row_start(m->row) < pos) m->row++;
+    while (m->row > 0 && row_start(m->row - 1) >= pos) m->row--;
+    m->row_pos = m->row < rows ? row_start(m->row) : 0x7FFFFFFF;
+    m->nudge = 0;
+    for (c = 0; c < MUSIC_CHANNELS; c++) {
+        music_voice *v = &m->voice[c];
+        int32_t k, off = 0, back;
+        int stopped = 0;
+        m->gain[c] = m->target[c];
+        v->sample = -1;
+        /* the latest note or stop before pos, looking back up to a whole round */
+        for (k = 1; k <= rows; k++) {
+            int32_t r = m->row - k, at;
+            int e;
+            if (r < 0) r += rows;
+            e = grid[c][r];
+            if (e == NOTE_HOLD) continue;
+            at = row_start(r) - (m->row - k < 0 ? len : 0);
+            if (e == NOTE_OFF) {
+                if (!stopped) off = at; /* the latest stop: before a wrap it is below 0 */
+                stopped = 1;
+                continue;
+            }
+            /* a note: it has sounded since `at`, and was stopped at `off` if that came after */
+            start_note(m, (int)c, e);
+            back = pos - at;
+            {
+                const instrument *in = &inst[v->sample];
+                uint64_t ph = (uint64_t)back * v->step, end = (uint64_t)in->len << 16;
+                if (ph >= end) {
+                    if (in->loop_len)
+                        ph = ((uint64_t)in->loop_start << 16) +
+                             (ph - ((uint64_t)in->loop_start << 16)) % ((uint64_t)in->loop_len << 16);
+                    else
+                        v->sample = -1; /* it has rung out */
+                }
+                v->phase = (uint32_t)ph;
+            }
+            if (stopped && v->sample >= 0) v->release = pos - off;
+            settle(v);
+            break;
+        }
+    }
+}
+
+void music_follow(music_t *m, int32_t step, int32_t ahead)
+{
+    int32_t len = music_length(), want, diff;
+    want = (int32_t)(((int64_t)step * MUSIC_RATE / STEPS_PER_SECOND + ahead) % len);
+    diff = want - m->pos;
+    if (diff > len / 2) diff -= len;
+    if (diff < -len / 2) diff += len;
+    if (diff > JUMP_ABOVE || diff < -JUMP_ABOVE) music_seek(m, want);
+    else m->nudge = diff > NUDGE_ABOVE ? 1 : diff < -NUDGE_ABOVE ? -1 : 0;
+}
+
+void music_track(music_t *m, const campaign_t *c, int running, int32_t ahead)
+{
+    int level = c->mode == CAMP_PLAY || c->mode == CAMP_DAWN || c->mode == CAMP_LOST;
+    music_set_found(m, level ? c->game.sounds_found : c->progress.sounds, 0);
+    if (running && level) music_follow(m, c->game.tick, ahead);
+    else m->nudge = 0;
+}

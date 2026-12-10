@@ -1,0 +1,96 @@
+#include <string.h>
+#include "test.h"
+#include "music.h"
+
+static uint8_t straight[MUSIC_RATE * 130], cut[4096];
+
+static uint32_t fnv(const uint8_t *p, int32_t n)
+{
+    uint32_t h = 2166136261u;
+    while (n-- > 0) h = (h ^ *p++) * 16777619u;
+    return h;
+}
+
+/* The song sounds, fills the 8 bits without clipping all the time, and is the same everywhere. */
+static void test_music_renders(void)
+{
+    static music_t m;
+    int32_t len, i, lo = 255, hi = 0, clipped = 0;
+    music_init(&m);
+    len = music_length();
+    CHECK(len > MUSIC_RATE * 50 && len < (int32_t)sizeof straight);
+    music_set_found(&m, 3, 1);
+    music_render(&m, straight, len);
+    for (i = 0; i < len; i++) {
+        if (straight[i] < lo) lo = straight[i];
+        if (straight[i] > hi) hi = straight[i];
+        if (straight[i] == 1 || straight[i] == 255) clipped++;
+    }
+    CHECK(hi - lo > 150); /* it is not quiet */
+    CHECK(clipped < len / 1000); /* and rarely too loud */
+    printf("  music: %d samples, %d..%d, %d clipped, checksum %08x\n", (int)len, (int)lo, (int)hi, (int)clipped,
+           (unsigned)fnv(straight, len));
+    CHECK(fnv(straight, len) == 0xb27714dfu); /* the same bytes on every machine */
+}
+
+/* Jumping into the song gives the same sound as playing up to there. */
+static void test_music_seek(void)
+{
+    static music_t m;
+    static const int32_t AT[] = { 1, 3338, 50000, 123456, 200000, 333333, 400000, 612345 };
+    int k;
+    music_init(&m);
+    music_set_found(&m, 3, 1);
+    /* the second round, where the notes ringing over from the first are there too */
+    music_render(&m, straight, music_length());
+    music_render(&m, straight, music_length());
+    for (k = 0; k < (int)(sizeof AT / sizeof AT[0]); k++) {
+        int32_t at = AT[k] % (music_length() - (int32_t)sizeof cut);
+        music_init(&m);
+        music_set_found(&m, 3, 1);
+        music_seek(&m, at);
+        music_render(&m, cut, sizeof cut);
+        if (memcmp(cut, straight + at, sizeof cut) != 0) printf("  differs after a jump to %d\n", (int)at);
+        CHECK(memcmp(cut, straight + at, sizeof cut) == 0);
+    }
+}
+
+/* Following the core: a level start jumps there, and a small lag is pulled in unheard. */
+static void test_music_follow(void)
+{
+    static music_t m;
+    int32_t i, want;
+    music_init(&m);
+    music_render(&m, cut, 2000);
+    music_follow(&m, 0, 0); /* a level begins */
+    CHECK(m.pos == 0);
+    /* the core is 20 ms ahead of what is heard: within a second the song has caught up */
+    for (i = 0; i < 50; i++) {
+        music_follow(&m, i + 1, 0);
+        music_render(&m, cut, MUSIC_RATE / STEPS_PER_SECOND);
+    }
+    want = (int32_t)((int64_t)51 * MUSIC_RATE / STEPS_PER_SECOND);
+    CHECK(m.pos - want < 320 && want - m.pos < 320);
+}
+
+/* Each found sound turns on one more channel, faded in. */
+static void test_music_layers(void)
+{
+    static music_t m;
+    music_init(&m);
+    CHECK(m.gain[0] == 256 && m.gain[2] == 0 && m.gain[3] == 0);
+    music_set_found(&m, 1, 0);
+    CHECK(m.gain[2] == 0 && m.target[2] == 256 && m.target[3] == 0);
+    music_render(&m, straight, MUSIC_RATE * 2);
+    CHECK(m.gain[2] == 256 && m.gain[3] == 0);
+    music_set_found(&m, 2, 1);
+    CHECK(m.gain[3] == 256 && m.gain[4] == 0);
+}
+
+const test_case MUSIC_TESTS[] = {
+    { "the music sounds the same everywhere", test_music_renders },
+    { "jumping into the music sounds as playing up to there", test_music_seek },
+    { "the music follows the core's clock", test_music_follow },
+    { "found sounds turn on the music's channels", test_music_layers },
+    { 0, 0 }
+};

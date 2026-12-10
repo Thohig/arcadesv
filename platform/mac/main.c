@@ -36,6 +36,7 @@
 #include "menu.h"
 #include "bot.h"
 #include "sfx.h"
+#include "music.h"
 
 /* Not in Retro68's Multiversal headers, but exported by InterfaceLib or defined by Apple. */
 typedef struct { unsigned long hi, lo; } msnt_wide;
@@ -166,11 +167,95 @@ static void sound_play(int id)
     SndDoImmediate(ch, &c);
 }
 
+/*
+ * The music plays through its own channel with a Sound Manager double buffer. Its callback
+ * runs at interrupt time, so it only copies: the main loop renders the music into a ring
+ * a little ahead (music_pump), and the callback takes the next MUSIC_DB_FRAMES from it.
+ */
+static int in_level(void);
+
+#define MUSIC_RING 8192 /* a power of two */
+#define MUSIC_DB_FRAMES 512
+#define MUSIC_FILL 2048 /* samples kept in the ring: about 0.18 s */
+
+static music_t music;
+static uint8_t music_ring[MUSIC_RING];
+static volatile unsigned long ring_write, ring_read; /* samples written and taken, ever */
+static SndChannelPtr music_chan;
+static SndDoubleBufferHeader music_dbh;
+static SndDoubleBackUPP music_back_upp;
+
+static pascal void music_back(SndChannelPtr chan, SndDoubleBufferPtr db)
+{
+    unsigned long avail = ring_write - ring_read, r = ring_read;
+    long i;
+    (void)chan;
+    for (i = 0; i < MUSIC_DB_FRAMES; i++)
+        db->dbSoundData[i] = (unsigned long)i < avail ? music_ring[(r + (unsigned long)i) & (MUSIC_RING - 1)] : 128;
+    ring_read = r + (avail < MUSIC_DB_FRAMES ? avail : MUSIC_DB_FRAMES);
+    db->dbNumFrames = MUSIC_DB_FRAMES;
+    db->dbFlags |= dbBufferReady;
+}
+
+/* Keeps the ring filled. `running`: a level is being stepped; `since_us`: time since the last step. */
+static void music_pump(int running, unsigned long since_us)
+{
+    unsigned long queued = ring_write - ring_read;
+    if (!music_chan) return;
+    music.paused = G.overlay == OVERLAY_PAUSE && in_level();
+    while (queued < MUSIC_FILL) {
+        uint8_t chunk[256];
+        unsigned long w = ring_write;
+        int32_t ahead = (int32_t)(queued + MUSIC_DB_FRAMES + since_us * MUSIC_RATE / 1000000UL);
+        int i;
+        music_track(&music, &G.camp, running, ahead);
+        music_render(&music, chunk, sizeof chunk);
+        if (!G.menu.sound) memset(chunk, 128, sizeof chunk);
+        for (i = 0; i < (int)sizeof chunk; i++) music_ring[(w + (unsigned long)i) & (MUSIC_RING - 1)] = chunk[i];
+        ring_write = w + sizeof chunk;
+        queued += sizeof chunk;
+    }
+}
+
+static void music_start(void)
+{
+    int i;
+    music_init(&music);
+    if (SndNewChannel(&music_chan, sampledSynth, initMono, NULL) != noErr) {
+        music_chan = NULL;
+        return;
+    }
+    music_back_upp = NewSndDoubleBackUPP(music_back);
+    music_dbh.dbhNumChannels = 1;
+    music_dbh.dbhSampleSize = 8;
+    music_dbh.dbhCompressionID = 0;
+    music_dbh.dbhPacketSize = 0;
+    music_dbh.dbhSampleRate = rate11khz;
+    music_dbh.dbhDoubleBack = music_back_upp;
+    for (i = 0; i < 2; i++) {
+        SndDoubleBufferPtr db = (SndDoubleBufferPtr)NewPtrClear(sizeof(SndDoubleBuffer) + MUSIC_DB_FRAMES);
+        if (!db) {
+            SndDisposeChannel(music_chan, true);
+            music_chan = NULL;
+            return;
+        }
+        music_dbh.dbhBufferPtr[i] = db;
+    }
+    music_pump(0, 0);
+    music_back(music_chan, music_dbh.dbhBufferPtr[0]);
+    music_back(music_chan, music_dbh.dbhBufferPtr[1]);
+    if (SndPlayDoubleBuffer(music_chan, &music_dbh) != noErr) {
+        SndDisposeChannel(music_chan, true);
+        music_chan = NULL;
+    }
+}
+
 static void sound_quit(void)
 {
     int i;
     for (i = 0; i < SOUND_CHANNELS; i++)
         if (channels[i]) SndDisposeChannel(channels[i], true);
+    if (music_chan) SndDisposeChannel(music_chan, true);
 }
 
 /* ---------------------------------------------------------------- screen */
@@ -643,6 +728,7 @@ int main(void)
     G.menu.sound = 1;
     G.menu.can_quit = 1;
     load_settings();
+    music_start();
     HideCursor();
 
     to_title();
@@ -690,6 +776,7 @@ int main(void)
         } else {
             acc = 0;
         }
+        music_pump(G.overlay == OVERLAY_NONE, acc);
 
         fps_frames++;
         fps_us += elapsed;
