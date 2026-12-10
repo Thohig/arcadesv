@@ -6,7 +6,7 @@ Banor ritas i [Tiled](https://www.mapeditor.org/) och sparas som `.tmx` i `asset
 
 Banan är en karta utan rutor. Allt ligger i objektlager, och koordinaterna är prototypens pixlar (världsenheter). y växer nedåt och marken ligger på `ground_y`.
 
-**Kartans egenskaper:** `length` (banlängd), `ground_y`, `region` (1–6) och `background` (id: 1 `skymning`, 2 `midnattsljus`, 3 `gryning`, 4 `manskensnatt`, 5 `bauerdimma`, 6 `bjorkhage`, prototypens sex uppsättningar i `assets/backgrounds/`). Valfria: `kind` (`platform`, `ride`, `encounter`, `chase` eller `skogsra`, standard `platform`) och `catch_x`, platsen där Mosslurven väntar och nära-fångsten sker (standard: 150 före `length`).
+**Kartans egenskaper:** `length` (banlängd), `ground_y`, `region` (1–6) och `background` (id: 1 `skymning`, 2 `midnattsljus`, 3 `gryning`, 4 `manskensnatt`, 5 `bauerdimma`, 6 `bjorkhage`, prototypens sex uppsättningar i `assets/backgrounds/`). Valfria: `kind` (`platform`, `ride`, `encounter`, `chase` eller `skogsra`, standard `platform`; `bonus` är reserverat för bonusbanorna, se [PLAN_SPELET.md](PLAN_SPELET.md), fas D) och `catch_x`, platsen där Mosslurven väntar och nära-fångsten sker (standard: 150 före `length`).
 
 | Objektlager | Objekt | Betydelse |
 | --- | --- | --- |

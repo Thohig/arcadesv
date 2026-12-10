@@ -216,10 +216,21 @@ Alla är public domain. Göteborgs konstmuseums skarpare foto av Josephsons *Nä
 ### Fas D: finalen och extramaterialet
 
 - **Finalen:** spelarna väljer en av tre gåvor (designdokumentet lånar Hugos repval). Fel gåva ger en rolig scen och ett nytt försök. Rätt gåva är speldosans melodi, spelad på de återfunna ljuden. Den leder till försoningen och midsommarfesten där Mosslurven dansar.
-- **Bonusbanor:** en per region, som öppnas med en hel bukett av de sju blommorna.
-- **Maran:** står spelarna stilla för länge rider hon in dem i en baklängesvärld.
+- **Bonusbanor:** en per region, som öppnas med en hel bukett av de sju blommorna. Formen är beslutad 2026-12-10:
+  - *Formen:* en skärm som loopar (ut till höger, in till vänster), 613 enheter bred som mötena, med stillastående kamera. 60 sekunder med ett timglas. Man samlar midsommarsmultron som kommer i omgångar om sju. Väsen tar inga dalahästar; den som träffas tappar sina tre senaste smultron. Man kan inte förlora.
+  - *Vinsten:* var tionde smultron ger en dalahäst, och en hel omgång ger en extra ton, en liten stämma i musiken som sparas. En öppnad bonusbana kan spelas om från titelmenyn.
+  - *Regionerna:* Trädgården: midsommarstången snurrar och kransarna är plattformar, Tomtens katt jagar. Skogen: maskrosfrön driver förbi, man glider upp i grantopparna i uppvindar. Tjärnen: näckrosbladen sjunker i dubbel takt. Myren: mörker, irrbloss visar smultronen men hälften leder ut i gungflyn. Berget: stenar rasar i takt, Lasse bygger trappor medan Majken plockar. Kullen: de stulna sakernas högar, en spark ger regn av smultron men väcker en vittra.
+  - *Spelflödet:* bonusbanorna ligger i en egen tabell `BONUS_LEVELS[6]`, inte i `LEVELS`, så att gamla sparfiler inte behöver flyttas. En bana som klaras med en hel bukett (`game_state.bouquet`) leder till regionens bonussida och bonusbanan före nästa bana, i ett nytt läge `CAMP_BONUS`. Natten står still där, och gryning och game over finns inte.
+  - *Sparandet:* sparblocket växer från 32 till 40 byte (version 3) med en mask för öppnade och klarade bonusbanor och antalet extra toner. Mac och webben måste fortfarande läsa gamla block om 32 byte.
+  - *Loopen:* x räknas modulo bredden för figurer, väsen och skott, och avståndskontrollerna i loopläget räknar avståndet runt kanten. Det som står nära en kant ritas två gånger. Billigt på en 601, eftersom bakgrunden inte skrollar.
+- **Maran:** står spelarna stilla för länge rider hon in dem i en baklängesvärld. Beslutat 2026-12-10: i drömmen jagar Mosslurven spelarna.
+  - *Banan:* den bana man nyss klarade, speglad när den laddas (x blir längden minus x), så att man springer åt vänster tillbaka till början. Inget nytt baninnehåll behövs.
+  - *Jakten:* Mosslurven, större och mörkare, jagar med jaktkoden från ängen (`chase.c`) och gummibandet vänt, så att han håller sig strax bakom. Den som blir tagen vaknar, och spelet går vidare utan förlust. Den som når början hittar något fint, till exempel en drömblomma eller en extra ton.
+  - *Musiken:* speldosans visa baklänges; `music.c` stegar raderna bakifrån.
+  - *Utlösaren:* båda spelarnas tangenter släppta och båda på marken i 20 sekunder, bara i plattformsbanor och högst en gång per region (en bit i sparfilen). Efter 12 sekunder hörs hovar, bilden mörknar i kanterna och Marans skugga syns; en knapptryckning avbryter. Den som väntar på den andra spelaren utlöser inget, och pausen stoppar räkningen.
+  - *Nytt att rita:* Maran som en mörk ryttare, och en mörkare palett för Mosslurven. Arbetet är medelstort; tyngdkraft upp och ner och att spola tiden bakåt valdes bort.
 - **Färdbanorna som väntat:** trädgården, skogen och myren.
-- **Tävlingsläge:** den som plockar flest blommor på en bana vinner sagoboksidan.
+- **Tävlingsläge:** den som plockar flest blommor på en bana vinner sagoboksidan. Det passar bäst i bonusbanorna, där båda har samma skärm och samma tid och räkningen syns: den som har flest smultron vinner.
 - **Lasse kastar upp Majken** (axelkastet).
 
 **Klart när:** spelet har ett slut, alla banor finns och de sex bonusbanorna går att nå.
@@ -277,6 +288,8 @@ Alla är public domain. Göteborgs konstmuseums skarpare foto av Josephsons *Nä
 | Musik | ny `platform/common/music.c` | Tracker i heltal, samma bytes överallt. Takten kommer från kärnan |
 | Sagoboksidor | `platform/common/scene.c`, webbsidan | Helbild med text. Byte av palett sker här |
 | Nya figurer och väsen | webbsidans SVG, `tools/capture` | Samma bildflöde som nu |
+| Små väsen som data | `core/actors.c` | Beslutat 2026-12-10: byggs när Myren behöver sitt första nya lilla väsen (troligen irrblosset), inte före. En lätt tabell `CREATURE_DEFS` med rörelse (patrull, hopp, våg), reaktion per vapen och en flagga för flygande, som ersätter de utspridda kontrollerna av kråkan i `bot.c`, `horse.c` och `actors.c`. Flytten av vittror, grodor och kråkor görs först, i en egen commit där självtestets kontrollsummor är oförändrade. Möten och stora väsen förblir egna filer. |
+| Stenar och raszoner (Berget) | ny `core/stone.c`, `core/physics.c`, `core/bot.c` | Beslutat 2026-12-10: byggs när Berget görs. Lasse lyfter med S på marken, bär stenen över huvudet, kastar med E och ställer ner med S; S i luften släpper den rakt ner. Majken knuffar stenar, står på dem, också på den Lasse bär. Stenarna är trappsteg som bär uppifrån, och träffar skrämmer väsen. Nya lager `stones` (med `goal_x` som tips till datorspelaren), `plates`, `gates` och `cave` (taket rasar om man stör: magplask, stenkast, nyckeln). Fem pusselidéer: trappsteget, tornet, vittrornas grind, gången som rasar och springan. Varje obligatoriskt pussel ska gå att klara med datorn som den andra spelaren. |
 | Spara framsteg | skalen | Preferensfil eller `localStorage`. Kärnan ger bara ut ett litet block med data |
 | Nätverk | ny `platform/net/` och `tools/relay/` | Låst takt. Kärnan behöver bara en logg över knapptryckningar |
 | Tangentval | `platform/common/menu.c`, skalen | Byggt 2026-12-10 som en sida i menyn, inte som en Mac-dialog |
