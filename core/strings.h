@@ -1,4 +1,8 @@
-/* All player-visible text goes through these ids. Tables per language live in strings_<lang>.c (UTF-8). */
+/*
+ * All player-visible text goes through these ids. Tables per language live in strings_<lang>.c
+ * (UTF-8). The Mac's bitmap fonts (tools/build_font.py) have ASCII and åäöÅÄÖéÉüÜ×…–←→↑↓·
+ * only; tests/test_strings.c checks every table against that list.
+ */
 #ifndef MSNT_STRINGS_H
 #define MSNT_STRINGS_H
 
@@ -116,12 +120,26 @@ typedef enum {
     STR_SHOULDER_THROW,  /* Lasse throws Majken from his shoulders */
     STR_PIP,             /* the great tit on Mosslurven's head */
     STR_HORSE,           /* up on Bäckahästen */
+    STR_MENU_LANGUAGE,   /* "Språk: svenska", in each language's own words */
+    STR_MENU_KEY_RESET,  /* the keys screen (platform/common/menu.c, the web page) */
+    STR_MENU_KEY_PRESS,
+    STR_MENU_KEY_TAKEN,
+    STR_KEY_LEFT,        /* the five actions, in key_action order (menu.h) */
+    STR_KEY_RIGHT,
+    STR_KEY_JUMP,
+    STR_KEY_DOWN,
+    STR_KEY_ATTACK,
+    STR_KEY_SPACE,       /* names of keys without a letter */
+    STR_MENU_PICK,       /* the web page's level picker: "Börja på bana " */
+    STR_MENU_WEB_KEYS,   /* the web page's own keys */
     STR_COUNT
 } string_id;
 
-typedef enum { LANG_SV = 0, LANG_COUNT } language;
+/* Swedish is the default. A string missing in another language is shown in Swedish. */
+typedef enum { LANG_SV = 0, LANG_EN, LANG_COUNT } language;
 
 const char *str_get(string_id id);
+language str_language(void);
 void str_set_language(language lang);
 
 #endif

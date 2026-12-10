@@ -29,7 +29,8 @@ add_library(msnt_core STATIC
     core/bot.c
     core/level.c
     core/strings.c
-    core/strings_sv.c)
+    core/strings_sv.c
+    core/strings_en.c)
 target_include_directories(msnt_core PUBLIC core)
 
 # ---- levels: Tiled maps converted at build time and linked in as C arrays ----
@@ -61,13 +62,17 @@ if(MSNT_TESTS AND NOT EMSCRIPTEN)
     add_executable(core_tests tests/test_main.c tests/test_core.c tests/test_rules.c tests/test_campaign.c
                               tests/test_menu.c platform/common/menu.c
                               tests/test_music.c platform/common/music.c tests/test_water.c
-    tests/test_ride.c tests/test_encounter.c tests/test_together.c tests/test_net.c)
+    tests/test_ride.c tests/test_encounter.c tests/test_together.c tests/test_net.c
+    tests/test_strings.c platform/common/font_data.c platform/common/font_small.c platform/common/sfx.c)
     target_include_directories(core_tests PRIVATE platform/common)
     target_link_libraries(core_tests msnt_core msnt_levels msnt_net)
     add_test(NAME core_tests COMMAND core_tests)
     add_executable(msnt_music_wav tools/music_wav.c platform/common/music.c)
     target_include_directories(msnt_music_wav PRIVATE platform/common)
     target_link_libraries(msnt_music_wav msnt_core msnt_levels)
+    add_executable(msnt_sfx_wav tools/sfx_wav.c platform/common/sfx.c)
+    target_include_directories(msnt_sfx_wav PRIVATE platform/common)
+    target_link_libraries(msnt_sfx_wav msnt_core m)
     add_executable(msnt_playtest tools/playtest.c)
     target_link_libraries(msnt_playtest msnt_core msnt_levels)
     add_executable(core_selftest tests/selftest.c)

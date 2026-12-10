@@ -37,6 +37,7 @@
 #include "render8.h"
 #include "scene.h"
 #include "menu.h"
+#include "strings.h"
 #include "bot.h"
 #include "sfx.h"
 #include "music.h"
@@ -61,30 +62,83 @@ enum {
     K_LEFT = 0x7B, K_RIGHT = 0x7C, K_DOWN = 0x7D, K_UP = 0x7E, K_NONE = 0xFF
 };
 
-typedef struct {
-    uint8_t left, right, jump, down, attack, attack2;
-} key_binding;
-
-/* Shift and Command are never game keys (see the design document). */
-static const key_binding BINDINGS[NUM_PLAYERS] = {
-    { K_A, K_D, K_W, K_S, K_E, K_NONE },
-    { K_LEFT, K_RIGHT, K_UP, K_DOWN, K_RETURN, K_KP_ENTER },
+/* The default keys; the player can choose others on the keys screen (menu.h), and they are
+   kept with the settings as Apple key codes. Shift and Command are never game keys (see the
+   design document), and neither are the keys the shell itself uses (Esc, R, F1, F2, M, F). */
+static const int DEFAULT_KEYS[2][KA_COUNT] = {
+    { K_A, K_D, K_W, K_S, K_E },
+    { K_LEFT, K_RIGHT, K_UP, K_DOWN, K_RETURN },
 };
+
+static int key_allowed(int code, int modifiers)
+{
+    if (modifiers & (cmdKey | shiftKey)) return 0;
+    switch (code) {
+    case K_ESCAPE: case K_R: case K_F1: case K_F2: case 0x2E /* M */: case 0x03 /* F */:
+    case 0x36: case 0x37: case 0x38: case 0x39: case 0x3A: case 0x3B: case 0x3C: case 0x3D: case 0x3E:
+        return 0; /* Command, Shift, Caps Lock, Option and Control */
+    default:
+        return code >= 0 && code < 0x80;
+    }
+}
+
+/* The key's name on the keys screen: the character it gives on this Mac's keyboard layout
+   (KCHR), so a Swedish keyboard shows Å, Ä and Ö. */
+static const char *key_name(int code)
+{
+    static const struct { uint8_t code; const char *name; } NAMES[] = {
+        { K_LEFT, "←" }, { K_RIGHT, "→" }, { K_UP, "↑" }, { K_DOWN, "↓" }, { K_RETURN, "Enter" },
+        { K_KP_ENTER, "Enter (num)" }, { 0x30, "Tab" }, { 0x33, "Delete" }, { 0x47, "Clear" },
+        { 0x41, "Num ." }, { 0x43, "Num *" }, { 0x45, "Num +" }, { 0x4B, "Num /" }, { 0x4E, "Num -" },
+        { 0x51, "Num =" }, { 0x52, "Num 0" }, { 0x53, "Num 1" }, { 0x54, "Num 2" }, { 0x55, "Num 3" },
+        { 0x56, "Num 4" }, { 0x57, "Num 5" }, { 0x58, "Num 6" }, { 0x59, "Num 7" }, { 0x5B, "Num 8" },
+        { 0x5C, "Num 9" }, { 0x63, "F3" }, { 0x76, "F4" }, { 0x60, "F5" }, { 0x61, "F6" }, { 0x62, "F7" },
+        { 0x64, "F8" }, { 0x65, "F9" }, { 0x6D, "F10" }, { 0x67, "F11" }, { 0x6F, "F12" }, { 0x69, "F13" },
+        { 0x6B, "F14" }, { 0x71, "F15" }, { 0x72, "Help" }, { 0x73, "Home" }, { 0x74, "Page Up" },
+        { 0x75, "Del" }, { 0x77, "End" }, { 0x79, "Page Down" },
+    };
+    /* Mac Roman letters the fonts have, upper case, in UTF-8 */
+    static const struct { uint8_t mac; const char *utf8; } ROMAN[] = {
+        { 0x80, "Ä" }, { 0x81, "Å" }, { 0x83, "É" }, { 0x85, "Ö" }, { 0x86, "Ü" }, { 0x8A, "Ä" },
+        { 0x8C, "Å" }, { 0x8E, "É" }, { 0x9A, "Ö" }, { 0x9F, "Ü" },
+    };
+    static char buf[16];
+    unsigned i;
+    uint32_t state = 0;
+    Ptr kchr;
+    unsigned ch;
+    if (code == K_SPACE) return str_get(STR_KEY_SPACE);
+    for (i = 0; i < sizeof NAMES / sizeof NAMES[0]; i++)
+        if (NAMES[i].code == code) return NAMES[i].name;
+    kchr = (Ptr)GetScriptManagerVariable(smKCHRCache);
+    ch = kchr ? (unsigned)(KeyTranslate(kchr, (uint16_t)code, &state) & 0xFF) : 0;
+    if (ch > 32 && ch < 127) {
+        buf[0] = (char)(ch >= 'a' && ch <= 'z' ? ch - 32 : ch);
+        buf[1] = 0;
+        return buf;
+    }
+    for (i = 0; i < sizeof ROMAN / sizeof ROMAN[0]; i++)
+        if (ROMAN[i].mac == ch) return ROMAN[i].utf8;
+    snprintf(buf, sizeof buf, "#%d", code);
+    return buf;
+}
 
 static int key_down(const unsigned char *km, int code)
 {
-    if (code == K_NONE) return 0;
+    if (code < 0 || code >= 0x80) return 0;
+    if (code == K_RETURN && ((km[K_KP_ENTER >> 3] >> (K_KP_ENTER & 7)) & 1)) return 1; /* the keypad's Enter too */
     return (km[code >> 3] >> (code & 7)) & 1;
 }
 
-static input_t read_player(const unsigned char *km, const key_binding *b)
+/* One player's keys (menu_t.keys[player]) as the core's input bits. */
+static input_t read_player(const unsigned char *km, const int *k)
 {
     input_t in = 0;
-    if (key_down(km, b->left)) in |= IN_LEFT;
-    if (key_down(km, b->right)) in |= IN_RIGHT;
-    if (key_down(km, b->jump)) in |= IN_JUMP;
-    if (key_down(km, b->down)) in |= IN_DOWN;
-    if (key_down(km, b->attack) || key_down(km, b->attack2)) in |= IN_ATTACK;
+    if (key_down(km, k[KA_LEFT])) in |= IN_LEFT;
+    if (key_down(km, k[KA_RIGHT])) in |= IN_RIGHT;
+    if (key_down(km, k[KA_JUMP])) in |= IN_JUMP;
+    if (key_down(km, k[KA_DOWN])) in |= IN_DOWN;
+    if (key_down(km, k[KA_ATTACK])) in |= IN_ATTACK;
     return in;
 }
 
@@ -464,6 +518,19 @@ static int read_pref(ConstStr255Param name, void *b, long size)
     return e == noErr && n == size ? 0 : -1;
 }
 
+/* Reads at most `size` bytes; returns how many, or -1. */
+static long read_pref_upto(ConstStr255Param name, void *b, long size)
+{
+    FSSpec spec;
+    short ref;
+    long n = size;
+    OSErr e;
+    if (pref_spec(&spec, name) != 0 || FSpOpenDF(&spec, fsRdPerm, &ref) != noErr) return -1;
+    e = FSRead(ref, &n, b);
+    FSClose(ref);
+    return e == noErr || e == eofErr ? n : -1;
+}
+
 static void write_pref(ConstStr255Param name, const void *b, long size)
 {
     FSSpec spec;
@@ -494,8 +561,9 @@ static void save_progress(void)
 static void load_settings(void)
 {
     uint8_t b[MENU_SETTINGS_BYTES];
-    if (read_pref("\pMidsommarnattens tjuv val", b, sizeof b) != 0) return;
-    if (menu_settings_unpack(&G.menu, b) > 0) {
+    long n = read_pref_upto("\pMidsommarnattens tjuv val", b, sizeof b);
+    if (n <= 0) return;
+    if (menu_settings_unpack(&G.menu, b, (int)n) > 0) {
         G.scene.low_detail = G.menu.low_detail;
         G.detail_decided = 1;
     }
@@ -533,8 +601,8 @@ static void close_menu(void)
     G.menu.screen = MENU_CLOSED;
     G.overlay = OVERLAY_NONE;
     /* the key that chose the item must not also jump or turn the page */
-    G.held[0] = read_player(km, &BINDINGS[0]);
-    G.held[1] = read_player(km, &BINDINGS[1]);
+    G.held[0] = read_player(km, G.menu.keys[0]);
+    G.held[1] = read_player(km, G.menu.keys[1]);
 }
 
 static void to_title(void) { open_menu(MENU_TITLE); }
@@ -684,8 +752,8 @@ static input_t net_keys(void)
     input_t a, b;
     if (G.overlay != OVERLAY_NONE) return 0;
     GetKeys((void *)km);
-    a = read_player(km, &BINDINGS[0]);
-    b = read_player(km, &BINDINGS[1]);
+    a = read_player(km, G.menu.keys[0]);
+    b = read_player(km, G.menu.keys[1]);
     G.held[0] &= a;
     G.held[1] &= b;
     return (input_t)((a & ~G.held[0]) | (b & ~G.held[1]));
@@ -732,7 +800,12 @@ static void choose(int item)
         start_bot();
         save_settings();
         break;
-    case MI_SOUND: save_settings(); break;
+    case MI_SOUND:
+    case MI_LANGUAGE:
+    case MI_KEY_RESET:
+    case MI_BIND:
+        save_settings();
+        break;
     case MI_DETAIL:
         /* by hand: the automatic choice no longer applies */
         G.scene.low_detail = G.menu.low_detail;
@@ -767,8 +840,8 @@ static void read_input(input_t in[NUM_PLAYERS])
     uint8_t km[16];
     int k;
     GetKeys((void *)km);
-    in[0] = read_player(km, &BINDINGS[0]);
-    in[1] = read_player(km, &BINDINGS[1]);
+    in[0] = read_player(km, G.menu.keys[0]);
+    in[1] = read_player(km, G.menu.keys[1]);
     for (k = 0; k < NUM_PLAYERS; k++) {
         G.held[k] &= in[k];
         in[k] &= (input_t)~G.held[k];
@@ -787,10 +860,16 @@ static void play_sounds(void)
         if (G.camp.game.events[i].type == EV_SOUND && G.menu.sound) sound_play(G.camp.game.events[i].id);
 }
 
-static void handle_key(int code, int command)
+static void handle_key(int code, int modifiers)
 {
-    if (command && code == K_Q) {
+    if ((modifiers & cmdKey) && code == K_Q) {
         G.running = 0;
+        return;
+    }
+    if (G.overlay != OVERLAY_NONE && G.menu.binding) {
+        /* the keys screen waits for a key: Esc gives up */
+        if (code == K_ESCAPE) menu_key(&G.menu, MK_BACK);
+        else choose(menu_bind(&G.menu, key_allowed(code, modifiers) ? code : -1));
         return;
     }
     if (G.overlay != OVERLAY_NONE) {
@@ -820,7 +899,7 @@ static void handle_events(void)
             /* the relay's address is typed on the net screen */
             if (G.overlay != OVERLAY_NONE && !(ev.modifiers & cmdKey) && menu_type(&G.menu, (int)(ev.message & charCodeMask)))
                 break;
-            handle_key((int)((ev.message & keyCodeMask) >> 8), (ev.modifiers & cmdKey) != 0);
+            handle_key((int)((ev.message & keyCodeMask) >> 8), ev.modifiers);
             break;
         case updateEvt:
             BeginUpdate((WindowPtr)ev.message);
@@ -894,6 +973,8 @@ int main(void)
     G.menu.sound = 1;
     G.menu.can_quit = 1;
     G.menu.can_net = 1;
+    G.menu.key_name = key_name;
+    menu_set_default_keys(&G.menu, DEFAULT_KEYS);
     load_settings();
     load_relay();
     music_start();

@@ -19,6 +19,7 @@
 #include "render8.h"
 #include "scene.h"
 #include "menu.h"
+#include "strings.h"
 #include "bot.h"
 #include "sfx.h"
 #include "music.h"
@@ -46,37 +47,51 @@ extern const size_t level_tjarnen_3_1_size;
 
 /* ---------------------------------------------------------------- key bindings */
 
-#define MAX_KEYS_PER_ACTION 2
-
-typedef struct {
-    SDL_Scancode left[MAX_KEYS_PER_ACTION], right[MAX_KEYS_PER_ACTION], jump[MAX_KEYS_PER_ACTION],
-        down[MAX_KEYS_PER_ACTION], attack[MAX_KEYS_PER_ACTION];
-} key_binding;
-
-/* Shift and Command are never game keys (see the design document). */
-static key_binding BINDINGS[NUM_PLAYERS] = {
-    { { SDL_SCANCODE_A }, { SDL_SCANCODE_D }, { SDL_SCANCODE_W }, { SDL_SCANCODE_S }, { SDL_SCANCODE_E } },
-    { { SDL_SCANCODE_LEFT }, { SDL_SCANCODE_RIGHT }, { SDL_SCANCODE_UP }, { SDL_SCANCODE_DOWN },
-      { SDL_SCANCODE_RETURN, SDL_SCANCODE_KP_ENTER } },
+/* The default keys; the player can choose others on the keys screen (menu.h), and they are
+   kept with the settings as SDL scancodes. Shift and Command are never game keys (see the
+   design document), and the keys the shell itself uses (Esc, R, F1, F2, M, F) are not either. */
+static const int DEFAULT_KEYS[2][KA_COUNT] = {
+    { SDL_SCANCODE_A, SDL_SCANCODE_D, SDL_SCANCODE_W, SDL_SCANCODE_S, SDL_SCANCODE_E },
+    { SDL_SCANCODE_LEFT, SDL_SCANCODE_RIGHT, SDL_SCANCODE_UP, SDL_SCANCODE_DOWN, SDL_SCANCODE_RETURN },
 };
 
-static int any_down(const Uint8 *ks, const SDL_Scancode *codes)
+static int key_allowed(SDL_Scancode k)
 {
-    int i;
-    for (i = 0; i < MAX_KEYS_PER_ACTION; i++)
-        if (codes[i] != SDL_SCANCODE_UNKNOWN && ks[codes[i]]) return 1;
-    return 0;
+    switch (k) {
+    case SDL_SCANCODE_LSHIFT: case SDL_SCANCODE_RSHIFT: case SDL_SCANCODE_LGUI: case SDL_SCANCODE_RGUI:
+    case SDL_SCANCODE_LCTRL: case SDL_SCANCODE_RCTRL: case SDL_SCANCODE_LALT: case SDL_SCANCODE_RALT:
+    case SDL_SCANCODE_CAPSLOCK: case SDL_SCANCODE_ESCAPE: case SDL_SCANCODE_R: case SDL_SCANCODE_F1:
+    case SDL_SCANCODE_F2: case SDL_SCANCODE_M: case SDL_SCANCODE_F: case SDL_SCANCODE_UNKNOWN:
+        return 0;
+    default:
+        return k > 0 && k < SDL_NUM_SCANCODES;
+    }
 }
 
-static input_t read_player(const Uint8 *ks, const key_binding *b)
+/* The key's name on the keys screen, as on the keyboard of this layout. */
+static const char *key_name(int code)
 {
-    input_t in = 0;
-    if (any_down(ks, b->left)) in |= IN_LEFT;
-    if (any_down(ks, b->right)) in |= IN_RIGHT;
-    if (any_down(ks, b->jump)) in |= IN_JUMP;
-    if (any_down(ks, b->down)) in |= IN_DOWN;
-    if (any_down(ks, b->attack)) in |= IN_ATTACK;
-    return in;
+    static char buf[32];
+    const char *n;
+    switch (code) {
+    case SDL_SCANCODE_LEFT: return "←";
+    case SDL_SCANCODE_RIGHT: return "→";
+    case SDL_SCANCODE_UP: return "↑";
+    case SDL_SCANCODE_DOWN: return "↓";
+    case SDL_SCANCODE_RETURN: return "Enter";
+    case SDL_SCANCODE_SPACE: return str_get(STR_KEY_SPACE);
+    default: break;
+    }
+    n = SDL_GetKeyName(SDL_GetKeyFromScancode((SDL_Scancode)code));
+    snprintf(buf, sizeof buf, "%s", n && *n ? n : "?");
+    return buf;
+}
+
+static int down(const Uint8 *ks, int code)
+{
+    if (code <= 0 || code >= SDL_NUM_SCANCODES) return 0;
+    if (code == SDL_SCANCODE_RETURN && ks[SDL_SCANCODE_KP_ENTER]) return 1; /* the keypad's Enter too */
+    return ks[code] != 0;
 }
 
 /* ---------------------------------------------------------------- state */
@@ -108,6 +123,19 @@ static struct {
     uint32_t seed;
 } G;
 
+/* This player's keys as the core's input bits. */
+static input_t read_player(const Uint8 *ks, int p)
+{
+    const int *k = G.menu.keys[p];
+    input_t in = 0;
+    if (down(ks, k[KA_LEFT])) in |= IN_LEFT;
+    if (down(ks, k[KA_RIGHT])) in |= IN_RIGHT;
+    if (down(ks, k[KA_JUMP])) in |= IN_JUMP;
+    if (down(ks, k[KA_DOWN])) in |= IN_DOWN;
+    if (down(ks, k[KA_ATTACK])) in |= IN_ATTACK;
+    return in;
+}
+
 /* ---------------------------------------------------------------- saved progress */
 
 static int load_progress(progress_t *p)
@@ -133,16 +161,16 @@ static void save_progress(void)
     fclose(f);
 }
 
-/* players, sound and detail, kept between runs */
+/* players, sound, detail, language and keys, kept between runs */
 static void load_settings(void)
 {
     uint8_t b[MENU_SETTINGS_BYTES];
     FILE *f = G.settings_path[0] ? fopen(G.settings_path, "rb") : 0;
-    int ok;
+    int n;
     if (!f) return;
-    ok = fread(b, 1, sizeof b, f) == sizeof b;
+    n = (int)fread(b, 1, sizeof b, f);
     fclose(f);
-    if (ok && menu_settings_unpack(&G.menu, b) > 0) G.scene.low_detail = G.menu.low_detail;
+    if (menu_settings_unpack(&G.menu, b, n) > 0) G.scene.low_detail = G.menu.low_detail;
 }
 
 static void save_settings(void)
@@ -261,8 +289,8 @@ static void close_menu(void)
     G.menu.screen = MENU_CLOSED;
     G.overlay = OVERLAY_NONE;
     /* the key that chose the item must not also jump or turn the page */
-    G.held[0] = read_player(ks, &BINDINGS[0]);
-    G.held[1] = read_player(ks, &BINDINGS[1]);
+    G.held[0] = read_player(ks, 0);
+    G.held[1] = read_player(ks, 1);
 }
 
 static void to_title(void) { open_menu(MENU_TITLE); }
@@ -309,7 +337,12 @@ static void choose(int item)
         G.scene.low_detail = G.menu.low_detail;
         save_settings();
         break;
-    case MI_SOUND: save_settings(); break;
+    case MI_SOUND:
+    case MI_LANGUAGE:
+    case MI_KEY_RESET:
+    case MI_BIND:
+        save_settings();
+        break;
     case MI_FULLSCREEN:
         G.fullscreen = !G.fullscreen;
         SDL_SetWindowFullscreen(G.window, G.fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
@@ -338,8 +371,8 @@ static void read_input(input_t in[NUM_PLAYERS])
 {
     const Uint8 *ks = SDL_GetKeyboardState(NULL);
     int k;
-    in[0] = read_player(ks, &BINDINGS[0]);
-    in[1] = read_player(ks, &BINDINGS[1]);
+    in[0] = read_player(ks, 0);
+    in[1] = read_player(ks, 1);
     for (k = 0; k < NUM_PLAYERS; k++) {
         G.held[k] &= in[k];
         in[k] &= (input_t)~G.held[k];
@@ -368,6 +401,12 @@ static void handle_events(void)
         if (e.type == SDL_QUIT) G.running = 0;
         if (e.type == SDL_KEYDOWN && !e.key.repeat) {
             SDL_Scancode k = e.key.keysym.scancode;
+            if (G.overlay != OVERLAY_NONE && G.menu.binding) {
+                /* the keys screen waits for a key: Esc gives up */
+                if (k == SDL_SCANCODE_ESCAPE) menu_key(&G.menu, MK_BACK);
+                else choose(menu_bind(&G.menu, key_allowed(k) ? (int)k : -1));
+                continue;
+            }
             if (G.overlay != OVERLAY_NONE) {
                 int mk = menu_key_of(k);
                 if (mk) choose(menu_key(&G.menu, mk));
@@ -394,7 +433,9 @@ static void handle_events(void)
    MSNT_SHOT_STEPS steps with both players running right (from MSNT_SHOT_X, if set), then saves
    the frame and quits. MSNT_SHOT_LEVEL picks a level from the list (1: Bäcken 3-2, a ride).
    MSNT_SHOT_TOGETHER: Majken starts on Lasse's shoulders and he only walks. MSNT_SHOT_IDLE: nobody moves.
-   MSNT_SHOT_HORSE: Majken starts on Bäckahästen (with MSNT_SHOT_X near it). */
+   MSNT_SHOT_HORSE: Majken starts on Bäckahästen (with MSNT_SHOT_X near it). MSNT_SHOT_LANG=1: in
+   English. MSNT_SHOT_PAGE (-1: the title) with MSNT_SHOT_MENU (a menu_screen) draws a page or a
+   menu; MSNT_SHOT_BIND: the keys screen waiting for a key. */
 static int shot_frames(void)
 {
     const char *n = getenv("MSNT_SHOT_STEPS");
@@ -421,10 +462,18 @@ static void scripted_frames(void)
     G.overlay = OVERLAY_NONE;
     G.seed = 7;
     G.scene.low_detail = getenv("MSNT_LOW") != NULL;
+    if (getenv("MSNT_SHOT_LANG")) { /* 1: English */
+        G.menu.language = atoi(getenv("MSNT_SHOT_LANG"));
+        str_set_language((language)G.menu.language);
+    }
     if (getenv("MSNT_SHOT_PAGE")) {
         int page = atoi(getenv("MSNT_SHOT_PAGE"));
         if (page < 0) to_title();
         if (getenv("MSNT_SHOT_MENU")) open_menu(atoi(getenv("MSNT_SHOT_MENU")));
+        if (G.menu.screen == MENU_KEYS && getenv("MSNT_SHOT_BIND")) { /* waiting for a key */
+            G.menu.sel = 2;
+            menu_key(&G.menu, MK_OK);
+        }
         if (G.menu.screen == MENU_NET) { /* the Mac's net screen, with two Macs found */
             strcpy(G.menu.net_peer[0], "Kalles Mac");
             strcpy(G.menu.net_peer[1], "Skolans Performa");
@@ -580,7 +629,7 @@ static void net_pump(void)
 static void net_frame(Uint64 elapsed)
 {
     const Uint8 *ks = SDL_GetKeyboardState(NULL);
-    input_t keys = (input_t)(read_player(ks, &BINDINGS[0]) | read_player(ks, &BINDINGS[1]));
+    input_t keys = (input_t)(read_player(ks, 0) | read_player(ks, 1));
     int ticks = 0, n;
     input_t in[NUM_PLAYERS];
     G.accumulator += elapsed;
@@ -706,6 +755,8 @@ int main(int argc, char **argv)
     scene_init(&G.scene);
     G.scene.menu = &G.menu;
     G.menu.sound = -1; /* until the sound has started, below */
+    G.menu.key_name = key_name;
+    menu_set_default_keys(&G.menu, DEFAULT_KEYS);
 #ifdef __EMSCRIPTEN__
     G.menu.can_quit = 0;
 #else

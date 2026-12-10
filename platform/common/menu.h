@@ -5,9 +5,13 @@
  * scene.c draws it.
  *
  *   title: Fortsätt jakten, Ny jakt (asks first if a chase is saved), Spelare, Ljud,
- *          Detaljnivå, Helskärm, Tangenter, Avsluta
+ *          Detaljnivå, Helskärm, Språk, Tangenter, Avsluta
  *   pause: Fortsätt, Börja om banan, Läs sidan igen, Spelare, Ljud, Detaljnivå, Helskärm,
- *          Tangenter, Till titeln, Avsluta
+ *          Språk, Tangenter, Till titeln, Avsluta
+ *   keys:  the five keys of each figure (two columns), Standardtangenter, Tillbaka. Choosing a
+ *          key waits for the next key pressed: the shell passes it to menu_bind, or -1 if it
+ *          may not be a game key (Shift, Command, Esc, R, F1, F2, M, F). A key already used by
+ *          another action swaps places with the old key, so no key does two things.
  *
  *   net:   Vänta på en medspelare (AppleTalk), Spela med <namn> for each Mac found,
  *          Relä: <adress> (typed in), Tillbaka. Only in shells that can play over the network.
@@ -43,15 +47,21 @@ typedef enum {
     MI_NET_HOST, /* net: wait for another Mac to join (AppleTalk) */
     MI_NET_RELAY, /* net: connect to the relay at the address typed in */
     MI_NET_LEAVE, /* net: back to the title (returned, so the shell stops looking) */
+    MI_LANGUAGE, /* Swedish or English */
+    MI_KEY_RESET, /* keys: back to the shell's default keys */
     MI_NET_PEER, /* net: play with the Mac found first; MI_NET_PEER + i for the others */
-    MI_COUNT = MI_NET_PEER + 4
+    MI_BIND = MI_NET_PEER + 4, /* keys: MI_BIND + player * KA_COUNT + action */
+    MI_COUNT = MI_BIND + 10
 } menu_item;
+
+/* What a key does, in the order of the keys screen. */
+typedef enum { KA_LEFT = 0, KA_RIGHT, KA_JUMP, KA_DOWN, KA_ATTACK, KA_COUNT } key_action;
 
 typedef enum { MK_UP = 1, MK_DOWN, MK_LEFT, MK_RIGHT, MK_OK, MK_BACK } menu_keycode;
 
 typedef enum { PLAYERS_TWO = 0, PLAYERS_LASSE, PLAYERS_MAJKEN, PLAYERS_COUNT } players_mode;
 
-#define MENU_MAX_ITEMS 12
+#define MENU_MAX_ITEMS 16
 #define MENU_NET_PEERS 4
 #define MENU_NAME_MAX 32
 #define MENU_RELAY_MAX 22 /* "255.255.255.255:65535" */
@@ -76,6 +86,13 @@ typedef struct {
     char net_peer[MENU_NET_PEERS][MENU_NAME_MAX];
     char net_relay[MENU_RELAY_MAX + 1]; /* typed on the net screen; kept with the settings by the shell */
     uint32_t net_rev; /* the shell counts it up when the peers or the message change */
+    /* the keys: the shell's own key codes, set by the shell before menu_settings_unpack */
+    int keys[2][KA_COUNT];
+    int key_defaults[2][KA_COUNT];
+    const char *(*key_name)(int code); /* the shell's name for a key (UTF-8) */
+    int binding; /* the MI_BIND item waiting for a key, or 0 */
+    int key_msg; /* string_id shown on the keys screen, or 0 */
+    int language; /* language (core/strings.h); the menu calls str_set_language */
 } menu_t;
 
 void menu_open(menu_t *m, int screen);
@@ -89,15 +106,24 @@ int menu_type(menu_t *m, int ch);
 /* The net screen again, after the peers changed, keeping the chosen item. */
 void menu_net_refresh(menu_t *m);
 uint32_t menu_sig(const menu_t *m); /* changes whenever the menu looks different */
+/* The key pressed while a key is chosen on the keys screen (m->binding), or -1 for a key that
+   may not be a game key. Returns MI_BIND if the key was taken (the shell saves the settings). */
+int menu_bind(menu_t *m, int code);
+/* The shell's default keys, as keys and as key_defaults. */
+void menu_set_default_keys(menu_t *m, const int keys[2][KA_COUNT]);
 
 /*
  * The settings kept between runs (the web page keeps the same in localStorage): "MSNV",
- * version, players, sound and detail, one byte each. A setting the shell does not offer, or
- * a detail level nobody chose by hand, is stored as 0xFF and left alone when read back.
+ * version, players, sound, detail and language, one byte each, a zero byte, and the ten keys
+ * (Lasse's five, then Majken's, in key_action order) as big-endian 16-bit shell key codes. A
+ * setting the shell does not offer, or a detail level nobody chose by hand, is stored as 0xFF
+ * and left alone when read back. Version 1 files (8 bytes, no language or keys) still load.
  */
-#define MENU_SETTINGS_BYTES 8
+#define MENU_SETTINGS_BYTES 32
+#define MENU_SETTINGS_V1_BYTES 8
 void menu_settings_pack(const menu_t *m, int detail_chosen, uint8_t b[MENU_SETTINGS_BYTES]);
-/* -1 if `b` is not a settings file; otherwise 1 if it held a detail level chosen by hand */
-int menu_settings_unpack(menu_t *m, const uint8_t b[MENU_SETTINGS_BYTES]);
+/* `n`: bytes in `b`. -1 if `b` is not a settings file; otherwise 1 if it held a detail level
+   chosen by hand. Sets the language too (str_set_language). */
+int menu_settings_unpack(menu_t *m, const uint8_t *b, int n);
 
 #endif
