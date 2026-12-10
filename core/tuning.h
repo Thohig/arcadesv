@@ -291,15 +291,15 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define CHASE_TROT VEL(165) /* slower than both running: they come close again */
 #define CHASE_WALK VEL(110)
 #define CHASE_STUMBLE_TICKS TICKS(1400) /* down after a hit */
-#define CHASE_THROW_TICKS { TICKS(2600), TICKS(2100), TICKS(1700) } /* by hits so far */
-#define CHASE_FIRST_THROW TICKS(3500)
+#define CHASE_THROW_TICKS { TICKS(3800), TICKS(3200), TICKS(2700) } /* by hits so far */
+#define CHASE_FIRST_THROW TICKS(4500)
 #define CHASE_THROW_VX_MIN VEL(-520)
 #define CHASE_THROW_VY VEL(-300)
 #define CHASE_FLIGHT TICKS(950) /* about how long a throw flies to the ground */
 #define CHASE_POSE_TICKS TICKS(300)
 #define MOSSBALL_GRAVITY ACC(700)
-#define MOSSBALL_HIT_DX 20
-#define MOSSBALL_HIT_DY 34
+#define MOSSBALL_HIT_DX 16
+#define MOSSBALL_HIT_DY 28
 #define MOSSBALL_LIFE TICKS(1600) /* it lies on the ground a moment, then falls apart */
 
 /* ---- the bubble that brings back a player left outside the picture ---- */

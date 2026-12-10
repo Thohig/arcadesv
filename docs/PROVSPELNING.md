@@ -60,11 +60,12 @@ Första gången klarade barnet ensamt banan bara i 15 % av körningarna: det fö
 
 | | van | girig | nybörjare | barn | nybörjare + medspelare | barn + medspelare |
 | --- | --- | --- | --- | --- | --- | --- |
-| Klarad | 100 % | 100 % | 96 % | 76 % | 100 % | 100 % |
-| Tid till skogen | 24 s | 25 s | 25 s | 26 s | 27 s | 27 s |
-| Förlorade dalahästar | 5,2 | 5,6 | 4,4 | 6,7 | 3,9 | 5,1 |
+| Klarad | 100 % | 100 % | 100 % | 89 % | 100 % | 100 % |
+| Tid till skogen | 23 s | 23 s | 24 s | 25 s | 26 s | 27 s |
+| Förlorade dalahästar | 1,5 | 1,7 | 3,2 | 6,2 | 3,1 | 4,3 |
+| Stulna ljud | 2,9 | 2,6 | 1,2 | 0 | 0,1 | 0 |
 
-Mosstussarna kostar även de vana spelarna fem hästar. Datorspelaren väjer inte för tussarna, så en människa klarar sig troligen bättre, men det är värt att pröva om Mosslurven ska kasta glesare.
+Först kostade mosstussarna även de vana spelarna fem hästar per körning. Datorspelaren väjer inte för dem, och de siktar dit man är på väg. Nu kastar Mosslurven glesare (var 3,8 s, sedan 3,2 och 2,7 s efter varje träff, mot 2,6, 2,1 och 1,7 s), det första kastet kommer efter 4,5 s, och tussen träffar en något mindre yta (16 × 28 px mot 20 × 34). De vana förlorar nu 1,5 hästar, och eftersom de springer ikapp oftare träffar de honom också oftare och får tillbaka nästan tre stulna ljud mot 1,5 förut.
 
 **Läget i Tjärnen 3-1 (200 frön per typ), sedan den andra tjärnen kräver att Lasse bär Majken (2026-12-10):**
 
