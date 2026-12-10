@@ -1100,7 +1100,10 @@ int main(void)
         if (scene_palette_serial() != G.palette_serial) palette_apply();
         if (G.overlay == OVERLAY_TITLE) scene_draw_page(&G.scene, &G.surface, -1, G.overlay);
         else if (G.camp.mode == CAMP_PAGE) scene_draw_page(&G.scene, &G.surface, G.camp.page, G.overlay);
-        else scene_draw(&G.scene, &G.camp.game, &G.surface, G.overlay);
+        else {
+            scene_set_lanterns(&G.scene, G.camp.level.check_count, G.camp.level.check_x, G.camp.check_next);
+            scene_draw(&G.scene, &G.camp.game, &G.surface, G.overlay);
+        }
         t2 = now_us();
         if (G.in_front) blit();
 

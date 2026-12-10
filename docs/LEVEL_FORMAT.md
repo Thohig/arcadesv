@@ -20,6 +20,7 @@ Banan är en karta utan rutor. Allt ligger i objektlager, och koordinaterna är 
 | `rade` | punkt | Ett ställe där skogsrået visar sig (Skogen). När den som går först har passerat det med 140 px reser hon sig ur skogen där, bakom spelarna, och sjunger. |
 | `paths` | rektangel | En stig som ser rätt ut men leder fel. Den som följer den förbi rektangelns högra kant, med fötterna inom rektangeln, har gått i ring och står där stigen började, på marken. Webben ritar en vägvisare mot "Kullen" vid början och blommor på stockarna inom den. |
 | `seeds` | punkt | Ett jättelikt maskrosfrö som står i mossan (Skogen). Den som rör vid det med tomma händer bär det i 10 sekunder och glider under det genom att hålla hopp i luften. Där ett frö har tagits växer ett nytt upp efter 3 sekunder. |
+| `checkpoints` | punkt | En lykta längs en lång bana (högst 8). Den tänds när den främsta spelaren passerar den, och tar hästarna slut börjar båda om vid den senast tända lyktan med alla hästar, i stället för vid sidan före banan. Natten som har gått får de inte tillbaka. Bara x används. |
 | `wind` | rektangel med egenskapen `lift` (px/s, standard 80) | En uppvind. Den som glider med fötterna i rektangeln lyfts uppåt mot `lift` px/s, med Majken på axlarna hälften så fort. Webben ritar fjun som stiger i den. |
 | `ride` | punkt med typ `rock`, `branch`, `whirl`, `log` eller `bell` | Bara i en färdbana (`kind` = `ride`). `x` är avståndet nerför bäcken och `y / 40` filen: 0 vänster, 40 mitten, 80 höger. En sten (`rock`) hoppar man över, under en gren (`branch`) duckar man, och runt en virvel (`whirl`, 260 lång) styr man. En stock (`log`) ligger över hela bäcken. En klocka (`bell`) är ett stulet ljud. |
 
@@ -55,6 +56,7 @@ sektion: u32 tagg, u32 längd i byte, sedan innehållet
 | `RADE` | u16 antal, sedan x per ställe där skogsrået visar sig (valfri sektion) |
 | `WRNG` | u16 antal, sedan x0, y0, x1, y1 per stig som leder fel (valfri sektion) |
 | `SEED` | u16 antal, sedan x, y per maskrosfrö (valfri sektion) |
+| `CHKP` | u16 antal, sedan x per lykta, i ordning från vänster (valfri sektion) |
 | `WIND` | u16 antal, sedan x0, y0, x1, y1, lift per uppvind (valfri sektion) |
 | `RIDE` | u16 antal, sedan z, fil (0–2), sort (0 sten, 1 gren, 2 virvel, 3 stock, 4 klocka), sorterade efter z |
 

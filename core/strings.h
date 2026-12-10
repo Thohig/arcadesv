@@ -183,6 +183,8 @@ typedef enum {
     STR_SEED_TAKEN,      /* a giant dandelion seed (Skogen) */
     STR_SEED_GONE,
     STR_SEED_TIP,
+    STR_CHECKPOINT,      /* a lantern lit along a level: where a game over starts again */
+    STR_CHECKPOINT_BACK,
     STR_COUNT
 } string_id;
 

@@ -75,6 +75,8 @@ static void start_level(campaign_t *c)
     /* a different seed for every level and every try, the same on every machine */
     game_init_carry(&c->game, &c->level, c->seed ^ ((uint32_t)p->level * 0x9e3779b9u) ^ ((uint32_t)c->saves << 16),
                     &carry);
+    c->check_next = 0;
+    c->has_check = 0;
     c->mode = CAMP_PLAY;
     c->t = 0;
 }
@@ -126,6 +128,51 @@ static int turned(const campaign_t *c, const input_t in[NUM_PLAYERS])
     return 0;
 }
 
+/* The front player passed the next lantern: the level as it is now is kept, to start again
+   from. Taken before this step's text is added, so it is not shown again then. */
+static void light_lanterns(campaign_t *c)
+{
+    game_state *g = &c->game;
+    fx front = 0;
+    int k, lit = 0;
+    if (g->cleared || g->lost || g->dawn) return;
+    for (k = 0; k < NUM_PLAYERS; k++)
+        if (!g->players[k].resting && !g->players[k].bubble && g->players[k].b.x > front) front = g->players[k].b.x;
+    while (c->check_next < c->level.check_count && front >= FX(c->level.check_x[c->check_next])) {
+        c->check_next++;
+        lit = 1;
+    }
+    if (!lit) return;
+    memcpy(&c->check, g, sizeof c->check);
+    c->check.event_count = 0;
+    c->has_check = 1;
+    game_emit(g, EV_TEXT, STR_CHECKPOINT, 0, FX(c->level.check_x[c->check_next - 1]), FX(g->ground_y - 150));
+    game_emit(g, EV_SOUND, SFX_PIP, 0, FX(c->level.check_x[c->check_next - 1]), FX(g->ground_y));
+}
+
+/* Back at the last lantern after a game over: both with all their horses, blinking a moment,
+   and the night as late as it is now. */
+static void back_to_lantern(campaign_t *c)
+{
+    game_state *g = &c->game;
+    int32_t night = g->night;
+    int k;
+    memcpy(g, &c->check, sizeof *g);
+    if (night > g->night) g->night = night;
+    for (k = 0; k < NUM_PLAYERS; k++) {
+        player_t *p = &g->players[k];
+        p->horses = MAX_HORSES;
+        p->resting = 0;
+        p->bubble = 0;
+        p->hurt = HURT_TICKS;
+    }
+    g->lost = 0;
+    g->event_count = 0;
+    game_emit(g, EV_TEXT, STR_CHECKPOINT_BACK, 0, FX(c->level.check_x[c->check_next - 1]), FX(g->ground_y - 150));
+    c->mode = CAMP_PLAY;
+    c->t = 0;
+}
+
 void campaign_step(campaign_t *c, const input_t in[NUM_PLAYERS])
 {
     progress_t *p = &c->progress;
@@ -140,6 +187,7 @@ void campaign_step(campaign_t *c, const input_t in[NUM_PLAYERS])
         break;
     case CAMP_PLAY:
         game_step(&c->game, in);
+        light_lanterns(c);
         if (c->game.cleared) {
             p->night = c->game.night;
             p->sounds = c->game.sounds_found;
@@ -161,9 +209,13 @@ void campaign_step(campaign_t *c, const input_t in[NUM_PLAYERS])
     case CAMP_LOST:
         game_step(&c->game, in);
         if (c->t >= DAWN_TICKS) {
-            /* back to the page before the level, with the night and sounds as they were then */
             c->saves++;
-            show_page(c, LEVELS[p->level].page);
+            if (c->has_check) {
+                back_to_lantern(c); /* a lantern was lit: from there */
+            } else {
+                /* back to the page before the level, with the night and sounds as they were then */
+                show_page(c, LEVELS[p->level].page);
+            }
         }
         break;
     case CAMP_DAWN:

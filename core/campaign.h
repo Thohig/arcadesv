@@ -9,6 +9,10 @@
  *
  *   page (story) --turn--> level --near-capture--> next level's page ... --> the end page
  *                            \--dawn--> dawn page --> the region's first level again
+ *
+ * Inside a long level the lanterns of the map's "checkpoints" layer light up as the players pass
+ * them: a game over then starts again at the last one lit, as the level was then, instead of
+ * from the page before the level. The night that went meanwhile is not given back.
  */
 #ifndef MSNT_CAMPAIGN_H
 #define MSNT_CAMPAIGN_H
@@ -52,6 +56,9 @@ typedef struct {
     progress_t progress;
     level_t level;
     game_state game; /* the level being played (valid in CAMP_PLAY and CAMP_DAWN) */
+    int32_t check_next; /* the next lantern of the level to light; those before it are lit */
+    int32_t has_check; /* `check` holds the level as it was at the last lantern */
+    game_state check;
 } campaign_t;
 
 extern const level_info LEVELS[];

@@ -501,6 +501,11 @@ static void scripted_frames(void)
     scene_set_level(&G.scene, getenv("MSNT_SHOT_LEVEL") ? atoi(getenv("MSNT_SHOT_LEVEL")) : 0);
     set_palette();
     game_init(g, &G.level, G.seed);
+    { /* the lanterns behind the start are lit, as if the players had passed them */
+        int lit = 0, from = getenv("MSNT_SHOT_X") ? atoi(getenv("MSNT_SHOT_X")) : 0;
+        while (lit < G.level.check_count && G.level.check_x[lit] <= from + 200) lit++;
+        scene_set_lanterns(&G.scene, G.level.check_count, G.level.check_x, lit);
+    }
     if (g->ride && getenv("MSNT_SHOT_X")) g->ride_z = FX(atoi(getenv("MSNT_SHOT_X"))); /* on a ride: this far down */
     else if (getenv("MSNT_SHOT_X")) { /* start further on, MSNT_SHOT_X px into the level */
         int k;
@@ -726,7 +731,10 @@ static void frame(void)
     if (scene_palette_serial() != G.palette_serial) set_palette();
     if (G.overlay == OVERLAY_TITLE) scene_draw_page(&G.scene, &G.surface, -1, G.overlay);
     else if (G.camp.mode == CAMP_PAGE) scene_draw_page(&G.scene, &G.surface, G.camp.page, G.overlay);
-    else scene_draw(&G.scene, &G.camp.game, &G.surface, G.overlay);
+    else {
+        scene_set_lanterns(&G.scene, G.camp.level.check_count, G.camp.level.check_x, G.camp.check_next);
+        scene_draw(&G.scene, &G.camp.game, &G.surface, G.overlay);
+    }
     present();
 }
 

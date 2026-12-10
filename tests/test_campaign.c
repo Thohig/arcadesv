@@ -273,6 +273,42 @@ static void test_campaign_deterministic(void)
     CHECK(game_hash(&a.game) == game_hash(&b.game));
 }
 
+/* Trädgården 1-1 has a lantern half way: passing it lights it, and a game over after that
+   starts again there, with all the horses and the night as late as it got. */
+static void test_campaign_lantern(void)
+{
+    input_t none[2] = { 0, 0 };
+    int i, k, ev = 0;
+    campaign_new(&C, 13);
+    turn_page();
+    turn_page();
+    CHECK(C.mode == CAMP_PLAY && C.level.check_count == 1 && C.level.check_x[0] == 2900);
+    CHECK(C.check_next == 0 && !C.has_check);
+    for (k = 0; k < NUM_PLAYERS; k++) C.game.players[k].b.x = FX(2950 + k * 30);
+    campaign_step(&C, none);
+    CHECK(C.check_next == 1 && C.has_check);
+    for (i = 0; i < C.game.event_count; i++)
+        if (C.game.events[i].type == EV_TEXT && C.game.events[i].id == STR_CHECKPOINT) ev = 1;
+    CHECK(ev);
+    /* the lantern is lit only once */
+    campaign_step(&C, none);
+    CHECK(C.check_next == 1);
+    C.game.night = NIGHT_PERCENT(40);
+    C.game.players[0].horses = 0;
+    C.game.lost = 1;
+    campaign_step(&C, none);
+    CHECK(C.mode == CAMP_LOST);
+    for (i = 0; i < 3 * STEPS_PER_SECOND; i++) campaign_step(&C, none);
+    CHECK(C.mode == CAMP_PLAY && !C.game.lost);
+    CHECK(C.game.players[0].b.x >= FX(2900) && C.game.players[0].b.x < FX(3100));
+    CHECK(C.game.players[0].horses == MAX_HORSES && C.game.players[1].horses == MAX_HORSES);
+    CHECK(C.game.night >= NIGHT_PERCENT(40)); /* the night is not given back */
+    CHECK(C.progress.level == 0);
+    /* R plays the level from its start again: the lantern goes out */
+    campaign_restart_level(&C);
+    CHECK(C.check_next == 0 && !C.has_check && C.game.players[0].b.x < FX(500));
+}
+
 const test_case CAMPAIGN_TESTS[] = {
     { "a level's goal section and catch point", test_level_goal },
     { "the near-capture ends the level", test_near_capture },
@@ -283,6 +319,7 @@ const test_case CAMPAIGN_TESTS[] = {
     { "the computer companion follows the person", test_companion_waits },
     { "dawn sends the players back to the region's start", test_campaign_dawn },
     { "both out of horses: the level starts over", test_campaign_lost },
+    { "a lantern passed: a game over starts again there", test_campaign_lantern },
     { "continue from a saved checkpoint", test_campaign_continue },
     { "two campaigns with the same input stay identical", test_campaign_deterministic },
     { 0, 0 }

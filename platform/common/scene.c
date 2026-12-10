@@ -663,6 +663,45 @@ static void draw_seeds(scene_t *sc, surface8 *d, const game_state *s)
     }
 }
 
+void scene_set_lanterns(scene_t *sc, int count, const int32_t *x, int lit)
+{
+    int i;
+    if (count > MAX_CHECKPOINTS) count = MAX_CHECKPOINTS;
+    sc->lantern_count = count;
+    sc->lanterns_lit = lit;
+    for (i = 0; i < count; i++) sc->lantern_x[i] = x[i];
+}
+
+/* A lantern on a birch pole: dark until the players pass it, then a warm light that flickers. */
+static void draw_lanterns(scene_t *sc, surface8 *d, const game_state *s)
+{
+    int i;
+    for (i = 0; i < sc->lantern_count; i++) {
+        int x = sx(FX(sc->lantern_x[i])), y0 = sy(FX(s->ground_y)), top = sy(FX(s->ground_y - 100));
+        int lx = x + wscale(14), ly = top + wscale(8), w = wscale(14), h = wscale(20);
+        if (x < -40 || x > SCREEN_W + 40) continue;
+        s8_rect(d, x - 2, top, 5, y0 - top, C_CREAM);
+        s8_frame(d, x - 2, top, 5, y0 - top, C_INK);
+        s8_hline(d, x - 2, x + 2, top + 30, C_INK);
+        s8_hline(d, x - 2, x + 2, top + 58, C_INK);
+        s8_rect(d, x, top, lx - x + 1, 3, C_INK);
+        s8_line(d, lx, top + 2, lx, ly, C_INK);
+        if (i < sc->lanterns_lit) {
+            if (!sc->low_detail) {
+                int r = wscale(22) + (int)(sc->clock_ms / 140 % 2);
+                s8_ring(d, lx, ly + h / 2, r, C_GOLD);
+                s8_ring(d, lx, ly + h / 2, r - 5, C_GOLD);
+            }
+            s8_round_rect(d, lx - w / 2, ly, w, h, 3, C_GOLD);
+            s8_rect(d, lx - 2, ly + 5, 5, h - 10, C_CREAM);
+        } else {
+            s8_round_rect(d, lx - w / 2, ly, w, h, 3, C_DARK);
+        }
+        s8_frame(d, lx - w / 2, ly, w, h, C_INK);
+        s8_rect(d, lx - w / 2 - 1, ly - 2, w + 2, 3, C_INK);
+    }
+}
+
 /* The seed over the hands of the one carrying it. */
 static void draw_carried_seed(scene_t *sc, surface8 *d, const player_t *p, int idx)
 {
@@ -1179,6 +1218,7 @@ void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay ove
     draw_tomte(d, s);
     draw_rade(d, s);
     draw_seeds(sc, d, s);
+    draw_lanterns(sc, d, s);
     draw_items(d, s);
     for (i = 0; i < MAX_CREATURES; i++)
         if (s->creatures[i].active) draw_creature(d, &s->creatures[i], frozen);

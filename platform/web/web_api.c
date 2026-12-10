@@ -147,6 +147,9 @@ API int msnt_seed(int i, int k)
     if (i < 0 || i >= camp.level.seed_count) return 0;
     return k == 0 ? camp.level.seeds[i].x : camp.level.seeds[i].y;
 }
+API int msnt_lantern_count(void) { return camp.level.check_count; }
+API int msnt_lantern(int i) { return i >= 0 && i < camp.level.check_count ? camp.level.check_x[i] : 0; }
+API int msnt_lanterns_lit(void) { return camp.check_next; } /* the first this many are lit */
 API int msnt_wind_count(void) { return camp.level.wind_count; }
 API int msnt_wind(int i, int k)
 {

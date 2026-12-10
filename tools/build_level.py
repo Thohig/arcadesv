@@ -63,6 +63,7 @@ def parse(path):
         "tomte": [],
         "rade": [],
         "seeds": [],
+        "checkpoints": [],
         "wind": [],
         "wrong": [],
     }
@@ -102,6 +103,12 @@ def parse(path):
             for o in objs:
                 level["rade"].append(num(o.get("x")))
             level["rade"].sort()
+        elif name == "checkpoints":
+            for o in objs:
+                level["checkpoints"].append(num(o.get("x")))
+            level["checkpoints"].sort()
+            if len(level["checkpoints"]) > 8:
+                fail("more than 8 checkpoints")
         elif name == "seeds":
             for o in objs:
                 level["seeds"].append((num(o.get("x")), num(o.get("y"))))
@@ -173,6 +180,9 @@ def encode(level):
     if level["rade"]:
         sections.append(section("RADE", struct.pack(">H", len(level["rade"]))
                                 + b"".join(struct.pack(">h", x) for x in level["rade"])))
+    if level["checkpoints"]:
+        sections.append(section("CHKP", struct.pack(">H", len(level["checkpoints"]))
+                                + b"".join(struct.pack(">h", x) for x in level["checkpoints"])))
     if level["seeds"]:
         sections.append(section("SEED", struct.pack(">H", len(level["seeds"]))
                                 + b"".join(struct.pack(">2h", *d) for d in level["seeds"])))

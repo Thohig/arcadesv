@@ -67,6 +67,7 @@
       <g id="tomte"></g>
       <g id="rade"></g>
       <g id="seeds"></g>
+      <g id="lanterns"></g>
       <g id="enemies"></g>
       <g id="chars"></g>
       <g id="carried"></g>
@@ -1419,6 +1420,8 @@ function loadLevelGeometry(s) {
     waters.push({ x0: s[o], x1: s[o + 1] });
   }
   seedSpots.length = 0; winds.length = 0; seedSpotViews = null;
+  lanternXs.length = 0; lanternViews = null;
+  for (let i = 0; i < core._msnt_lantern_count(); i++) lanternXs.push(core._msnt_lantern(i));
   for (let i = 0; i < core._msnt_seed_count(); i++) seedSpots.push({ x: core._msnt_seed(i, 0), y: core._msnt_seed(i, 1) });
   for (let i = 0; i < core._msnt_wind_count(); i++)
     winds.push({ x0: core._msnt_wind(i, 0), y0: core._msnt_wind(i, 1), x1: core._msnt_wind(i, 2), y1: core._msnt_wind(i, 3), lift: core._msnt_wind(i, 4) });
@@ -1837,6 +1840,37 @@ const BIG_SEED_SVG = (() => {
     + `${rays}<circle cx="0" cy="-58" r="2.6" fill="#e8e0c8" stroke="${INK}" stroke-width="0.8"/></g>`;
 })();
 const SEED_HAND_Y = [108, 80]; // where the hands hold the stalk, over Lasse's and Majken's feet
+// The lanterns along a long level: dark until the players pass them, then lit. A game over
+// starts again at the last one lit (campaign.c).
+const lanternXs = [];
+let lanternViews = null;
+function syncLanterns() {
+  if (!lanternViews) {
+    $('lanterns').innerHTML = '';
+    lanternViews = lanternXs.map(x => {
+      const g = svgGroup('lanterns', `<g>
+        <rect x="-2.5" y="-100" width="5" height="100" fill="#f3ead2" stroke="#2a2030" stroke-width="1"/>
+        <path d="M-2.5 -70h5M-2.5 -42h5" stroke="#2a2030" stroke-width="1.2"/>
+        <path d="M0 -99h14v8" fill="none" stroke="#2a2030" stroke-width="2.5"/>
+        <circle class="glow" cx="14" cy="-82" r="24" fill="#f5c542" opacity="0.3"/>
+        <rect x="6" y="-94" width="16" height="3" fill="#2a2030"/>
+        <rect class="box" x="7" y="-92" width="14" height="20" rx="3" fill="#3a3346" stroke="#2a2030" stroke-width="1.2"/>
+        <rect class="flame" x="12" y="-87" width="4" height="10" rx="2" fill="#fff4c8"/>
+      </g>`);
+      g.setAttribute('transform', `translate(${x},${GROUND})`);
+      return { g, glow: g.querySelector('.glow'), box: g.querySelector('.box'), flame: g.querySelector('.flame') };
+    });
+  }
+  const lit = core._msnt_lanterns_lit(), t = performance.now() / 1000;
+  lanternViews.forEach((v, i) => {
+    const on = i < lit;
+    v.glow.style.display = on ? '' : 'none';
+    v.flame.style.display = on ? '' : 'none';
+    v.box.setAttribute('fill', on ? '#f5c542' : '#3a3346');
+    if (on) v.glow.setAttribute('opacity', (0.3 + Math.sin(t * 9 + i) * 0.06).toFixed(2));
+  });
+}
+
 let seedSpotViews = null;
 function syncSeeds(s) {
   const mask = s[SNAP.H.SEEDS], t = performance.now() / 1000;
@@ -2067,6 +2101,7 @@ function syncFromCore(s) {
   syncTomte(s);
   syncRade(s);
   syncSeeds(s);
+  syncLanterns();
   // the chase: he throws moss back over his shoulder
   if (s[SNAP.H.CHASE] >= 0 && (s[SNAP.H.CHASE] & 8)) moss.attackT = 0.2;
 

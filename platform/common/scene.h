@@ -63,6 +63,9 @@ typedef struct {
     /* network play: this machine's own picture (game_view_target), eased step by step */
     int view_on;
     fx view_x;
+    /* the lanterns along the level (scene_set_lanterns); the first `lanterns_lit` are lit */
+    int lantern_count, lanterns_lit;
+    int lantern_x[MAX_CHECKPOINTS];
 } scene_t;
 
 typedef enum { OVERLAY_NONE = 0, OVERLAY_TITLE, OVERLAY_PAUSE } scene_overlay;
@@ -77,6 +80,8 @@ void scene_take_events(scene_t *sc, const game_state *s);
 /* Advance presentation timers by real time. */
 void scene_update(scene_t *sc, int ms);
 void scene_draw(scene_t *sc, const game_state *s, surface8 *dst, scene_overlay overlay);
+/* The level's lanterns (level_t.check_x) and how many are lit (campaign_t.check_next). */
+void scene_set_lanterns(scene_t *sc, int count, const int32_t *x, int lit);
 void scene_invalidate(scene_t *sc); /* the next scene_draw draws every row */
 /* A story page (campaign.h), or with page -1 only its picture (behind the title). Draws only
    when the page or overlay changes; `changed` says what to copy. */

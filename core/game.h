@@ -30,6 +30,7 @@
 #define MAX_WRONG_PATHS 8
 #define MAX_SEED_SPOTS 8
 #define MAX_WINDS 8
+#define MAX_CHECKPOINTS 8
 
 typedef struct {
     int32_t x, y, w;
@@ -376,6 +377,8 @@ typedef struct {
     seed_spot_t seeds[MAX_SEED_SPOTS];
     int32_t wind_count;
     wind_t winds[MAX_WINDS];
+    int32_t check_count; /* lanterns along the level: where a game over starts again (campaign.c) */
+    int32_t check_x[MAX_CHECKPOINTS];
 } level_t;
 
 /* level.c: parse a binary level. Returns 0 on success. */

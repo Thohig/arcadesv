@@ -136,6 +136,11 @@ int level_load(level_t *out, const uint8_t *data, size_t size)
                 out->wrongs[k].x1 = rd_i16(&sec);
                 out->wrongs[k].y1 = rd_i16(&sec);
             }
+        } else if (tag == TAG('C', 'H', 'K', 'P')) {
+            n = rd_u16(&sec);
+            if (n > MAX_CHECKPOINTS) return -4;
+            out->check_count = n;
+            for (k = 0; k < n; k++) out->check_x[k] = rd_i16(&sec);
         } else if (tag == TAG('S', 'E', 'E', 'D')) {
             n = rd_u16(&sec);
             if (n > MAX_SEED_SPOTS) return -4;

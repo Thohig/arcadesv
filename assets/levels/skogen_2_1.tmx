@@ -6,7 +6,7 @@
      each stop of the "rade" layer and draws away the one who has strayed from the other.
      Twice a giant dandelion seed stands by an updraft ("seeds" and "wind"): who takes it and
      glides into the wind is lifted to the treetops, where a berry and a flower wait. -->
-<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="290" height="23" tilewidth="20" tileheight="20" infinite="0" nextlayerid="10" nextobjectid="80">
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="290" height="23" tilewidth="20" tileheight="20" infinite="0" nextlayerid="11" nextobjectid="80">
  <properties>
   <property name="length" type="int" value="5800"/>
   <property name="ground_y" type="int" value="380"/>
@@ -88,5 +88,10 @@
  <objectgroup id="9" name="wind">
   <object id="72" x="2000" y="110" width="120" height="280"><properties><property name="lift" type="int" value="130"/></properties></object>
   <object id="73" x="3600" y="110" width="120" height="280"><properties><property name="lift" type="int" value="130"/></properties></object>
+ </objectgroup>
+ <!-- lanterns after the first treetop and before the last wrong path: a game over starts again there -->
+ <objectgroup id="10" name="checkpoints">
+  <object id="900" x="2500" y="380"><point/></object>
+  <object id="901" x="4400" y="380"><point/></object>
  </objectgroup>
 </map>
