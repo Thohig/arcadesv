@@ -6,7 +6,7 @@ Banor ritas i [Tiled](https://www.mapeditor.org/) och sparas som `.tmx` i `asset
 
 Banan är en karta utan rutor. Allt ligger i objektlager, och koordinaterna är prototypens pixlar (världsenheter). y växer nedåt och marken ligger på `ground_y`.
 
-**Kartans egenskaper:** `length` (banlängd), `ground_y`, `region` (1–6) och `background` (id: 1 `skymning`, 2 `midnattsljus`, 3 `gryning`, 4 `manskensnatt`, 5 `bauerdimma`, 6 `bjorkhage`, prototypens sex uppsättningar i `assets/backgrounds/`). Valfria: `kind` (`platform`, `ride`, `encounter`, `chase` eller `skogsra`, standard `platform`; `bonus` är reserverat för bonusbanorna, se [PLAN_SPELET.md](PLAN_SPELET.md), fas D) `catch_x`, platsen där Mosslurven väntar och nära-fångsten sker (standard: 150 före `length`), och `dark` (1: banan ligger i mörker, Myren; den kräver ett lager `lantern`).
+**Kartans egenskaper:** `length` (banlängd), `ground_y`, `region` (1–6) och `background` (id: 1 `skymning`, 2 `midnattsljus`, 3 `gryning`, 4 `manskensnatt`, 5 `bauerdimma`, 6 `bjorkhage`, prototypens sex uppsättningar i `assets/backgrounds/`). Valfria: `kind` (`platform`, `ride`, `encounter`, `chase`, `skogsra` eller `ringdans`, standard `platform`; `bonus` är reserverat för bonusbanorna, se [PLAN_SPELET.md](PLAN_SPELET.md), fas D) `catch_x`, platsen där Mosslurven väntar och nära-fångsten sker (standard: 150 före `length`), och `dark` (1: banan ligger i mörker, Myren; den kräver ett lager `lantern`).
 
 | Objektlager | Objekt | Betydelse |
 | --- | --- | --- |
@@ -29,6 +29,8 @@ En färdbana behöver inga `spawns`, och `length` är bäckens längd.
 
 I ett möte med skogsrået (`kind` = `skogsra`) är banan en enda bild, som mötet med Näcken. Hon står på platserna i `RADE_SPOTS` (`core/tuning.h`) och behöver inga lager i kartan.
 
+I lyktgubbarnas ringdans (`kind` = `ringdans`, Myren) är banan en enda mörk bild. Fem lyktgubbar dansar i en ring runt `RING_CX` (`core/tuning.h`); banan behöver bara `spawns`, `dark` och lagret `lantern`.
+
 I en jakt (`kind` = `chase`) springer Mosslurven från sitt startläge mot skogen vid `catch_x` och kastar mosstussar bakåt. Tre träffar med nyckeln eller kottarna får honom att snubbla och tappa ett stulet ljud. Banan är klarad när han når skogen.
 
 ## Binärt format (version 1)
@@ -45,7 +47,7 @@ sektion: u32 tagg, u32 längd i byte, sedan innehållet
 | Tagg | Innehåll |
 | --- | --- |
 | `META` | length, ground_y, region, background |
-| `GOAL` | kind (0 plattformsbana, 1 färdbana, 2 möte med Näcken, 3 jakt, 4 möte med skogsrået), catch_x (0: 150 före length). Saknas sektionen gäller standardvärdena. |
+| `GOAL` | kind (0 plattformsbana, 1 färdbana, 2 möte med Näcken, 3 jakt, 4 möte med skogsrået, 5 lyktgubbarnas ringdans), catch_x (0: 150 före length). Saknas sektionen gäller standardvärdena. |
 | `SPWN` | x för lasse, majken, mosslurven |
 | `HRSE` | x där Bäckahästen betar (valfri sektion) |
 | `PLAT` | u16 antal, sedan x, y, w per stock |

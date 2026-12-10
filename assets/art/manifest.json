@@ -1872,6 +1872,36 @@
    "kind": "item"
   },
   {
+   "name": "lyktgubbe0",
+   "w": 45,
+   "h": 63,
+   "ox": 22,
+   "oy": 27,
+   "kind": "creature",
+   "who": "lyktgubbe",
+   "frame": 0
+  },
+  {
+   "name": "lyktgubbe1",
+   "w": 45,
+   "h": 63,
+   "ox": 22,
+   "oy": 27,
+   "kind": "creature",
+   "who": "lyktgubbe",
+   "frame": 1
+  },
+  {
+   "name": "lyktgubbe2",
+   "w": 45,
+   "h": 80,
+   "ox": 22,
+   "oy": 44,
+   "kind": "creature",
+   "who": "lyktgubbe",
+   "frame": 2
+  },
+  {
    "name": "sky_r1",
    "w": 640,
    "h": 480,
@@ -3655,6 +3685,48 @@
    "parallax": 1.25
   },
   {
+   "name": "ground_l8",
+   "w": 1893,
+   "h": 227,
+   "ox": 417,
+   "oy": -254,
+   "kind": "ground",
+   "level": 8
+  },
+  {
+   "name": "fg0_l8",
+   "w": 64,
+   "h": 6,
+   "ox": -191,
+   "oy": -474,
+   "kind": "fg",
+   "level": 8,
+   "index": 0,
+   "parallax": 1.25
+  },
+  {
+   "name": "fg1_l8",
+   "w": 94,
+   "h": 43,
+   "ox": -781,
+   "oy": -437,
+   "kind": "fg",
+   "level": 8,
+   "index": 1,
+   "parallax": 1.25
+  },
+  {
+   "name": "fg2_l8",
+   "w": 129,
+   "h": 65,
+   "ox": -1326,
+   "oy": -415,
+   "kind": "fg",
+   "level": 8,
+   "index": 2,
+   "parallax": 1.25
+  },
+  {
    "name": "gui",
    "w": 640,
    "h": 46,
@@ -3855,6 +3927,11 @@
    "index": 7,
    "region": 4,
    "kind": 0
+  },
+  {
+   "index": 8,
+   "region": 4,
+   "kind": 5
   }
  ],
  "regions": [

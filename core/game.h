@@ -27,6 +27,7 @@
 #define MAX_OBSTACLES 128
 #define MAX_TOMTE_STOPS 12
 #define MAX_RADE_STOPS 8
+#define RING_LIGHTS 5 /* lantern men in the ring dance */
 #define MAX_WRONG_PATHS 8
 #define MAX_SEED_SPOTS 8
 #define MAX_WINDS 8
@@ -109,6 +110,20 @@ typedef struct {
    map's "rade" layer and sings: the player nearest her is drawn to her. In the meeting (2-2) she
    stands in the clearing; only steel in her hollow back counts. `face` is the way her front
    looks; her back is to the other side. */
+/* Lyktgubbarnas ringdans (Myren 4-2, core/ring.c) */
+typedef enum { RING_NONE = 0, RING_SHOW, RING_DANCE, RING_STOP, RING_RIGHT, RING_WRONG, RING_GIVEN } ring_phase;
+typedef struct {
+    int32_t meet;
+    int32_t phase, t; /* ring_phase, steps in it */
+    int32_t hits; /* the right one hit, so far */
+    int32_t right; /* which lantern man carries the whistle */
+    int32_t picked; /* the one just hit (RING_RIGHT, RING_WRONG), or -1 */
+    fx base; /* the ring's turn, 256 a round */
+    int32_t slot[RING_LIGHTS]; /* each lantern man's place on the ring */
+    int32_t swap_a, swap_b, swap_t, next_swap; /* two changing places, or -1 */
+    int32_t laugh_cool;
+} ring_t;
+
 typedef enum { RADE_AWAY = 0, RADE_RISE, RADE_SING, RADE_TURN, RADE_LISTEN, RADE_FLEE, RADE_HURT, RADE_GIVEN, RADE_GONE } rade_phase;
 typedef struct {
     int32_t count; /* stops in a level; 0: none (and not the meeting) */
@@ -325,6 +340,7 @@ typedef struct {
     tomte_t tomte;
     chase_t chase;
     rade_t rade;
+    ring_t ring;
     int32_t wrong_count;
     wrong_path_t wrongs[MAX_WRONG_PATHS];
     int32_t seed_count;
@@ -365,7 +381,7 @@ typedef struct {
 } game_state;
 
 /* Level data as loaded by level.c (see docs/LEVEL_FORMAT.md). */
-typedef enum { LEVEL_PLATFORM = 0, LEVEL_RIDE = 1, LEVEL_ENCOUNTER = 2, LEVEL_CHASE = 3, LEVEL_RADE = 4 } level_kind;
+typedef enum { LEVEL_PLATFORM = 0, LEVEL_RIDE = 1, LEVEL_ENCOUNTER = 2, LEVEL_CHASE = 3, LEVEL_RADE = 4, LEVEL_RING = 5 } level_kind;
 typedef struct {
     int32_t type;
     int32_t x, y;
@@ -479,6 +495,12 @@ int rade_lure(const game_state *s, int idx);
 int rade_hit(game_state *s, fx x, fx y, int owner);
 void wrong_paths_step(game_state *s, const fx old_x[NUM_PLAYERS]);
 int rade_meeting(const game_state *s); /* the meeting: one picture, like Näcken's */
+void ring_init(game_state *s, const level_t *lv);
+void ring_step(game_state *s);
+int ring_hit(game_state *s, fx x, fx y, int owner); /* steel or a cone at x, y: 1 if it met a lantern man */
+void ring_light(const game_state *s, int i, fx *x, fx *y); /* where lantern man i is */
+int ring_revealed(const game_state *s, int i); /* in the lantern's light: his face shows */
+int ring_meeting(const game_state *s);
 
 /* bog.c: the dark and the lantern (Myren) */
 void lantern_init(game_state *s, const level_t *lv);

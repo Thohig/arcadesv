@@ -147,6 +147,27 @@ API int msnt_seed(int i, int k)
     if (i < 0 || i >= camp.level.seed_count) return 0;
     return k == 0 ? camp.level.seeds[i].x : camp.level.seeds[i].y;
 }
+/* Lyktgubbarnas ringdans (Myren 4-2): -1 if none, else phase + 8 * hits + 64 * (picked + 1) */
+API int msnt_ring_state(void)
+{
+    const ring_t *r = &state.ring;
+    return r->meet ? r->phase + 8 * r->hits + 64 * (r->picked + 1) : -1;
+}
+/* lantern man i: k 0 x, 1 y (16.16); 2 his face: 0 hidden, 1 grins (a false one in the
+   lantern's light), 2 the right one shows (ringing before the dance, in the lantern's light,
+   just picked or giving) */
+API int msnt_ring_light(int i, int k)
+{
+    const ring_t *r = &state.ring;
+    fx x, y;
+    if (!r->meet || i < 0 || i >= RING_LIGHTS) return 0;
+    ring_light(&state, i, &x, &y);
+    if (k == 0) return x;
+    if (k == 1) return y;
+    if (i == r->right && (r->phase == RING_SHOW || r->phase == RING_RIGHT || r->phase == RING_GIVEN || ring_revealed(&state, i)))
+        return 2;
+    return ring_revealed(&state, i) || (r->phase == RING_WRONG && i == r->picked) ? 1 : 0;
+}
 /* 1 if lily pad i is a quaking moss mat (Myren) */
 API int msnt_lily_soft(int i) { return i >= 0 && i < state.lily_count && state.lilies[i].beat == LILY_SOFT; }
 API int msnt_lantern_count(void) { return camp.level.check_count; }

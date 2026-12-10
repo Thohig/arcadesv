@@ -172,7 +172,108 @@ static void test_wisp(void)
     CHECK(e->stun > 0);
 }
 
+static void ring(uint32_t seed)
+{
+    int k = first_level_of(4) + 1;
+    CHECK(level_load(&L, LEVELS[k].data, *LEVELS[k].size) == 0);
+    game_init(&S, &L, seed);
+}
+
+static void run_to(int32_t phase)
+{
+    int n = 0;
+    while (S.ring.phase != phase && n++ < 2000) step_n(&S, 0, 0, 1);
+}
+
+/* the ring dance: one picture in the dark, five lantern men, all within reach */
+static void test_ring_level(void)
+{
+    int i, n;
+    ring(1);
+    CHECK(L.kind == LEVEL_RING && L.dark && LEVELS[first_level_of(4) + 1].page == PAGE_RING);
+    CHECK(S.ring.meet && S.ring.phase == RING_SHOW && S.ring.right >= 0 && S.ring.right < RING_LIGHTS && S.moss.escaped);
+    CHECK(S.lantern_holder == -1);
+    /* through the show and the dance, every lantern man stays in the picture at hand height */
+    for (n = 0; n < 1200; n++) {
+        step_n(&S, 0, 0, 1);
+        for (i = 0; i < RING_LIGHTS; i++) {
+            fx x, y;
+            ring_light(&S, i, &x, &y);
+            if (x < FX(120) || x > FX(540) || y < FX(L.ground_y - 110) || y > FX(L.ground_y - 2)) {
+                CHECK(0);
+                return;
+            }
+        }
+    }
+    /* the places stay a permutation through the swaps */
+    {
+        int seen = 0;
+        for (i = 0; i < RING_LIGHTS; i++) seen |= 1 << S.ring.slot[i];
+        CHECK(seen == (1 << RING_LIGHTS) - 1);
+    }
+}
+
+/* only while they hover still does a pick count; a wrong one laughs and the dance starts again */
+static void test_ring_picks(void)
+{
+    fx x, y;
+    int wrong;
+    ring(2);
+    ring_light(&S, S.ring.right, &x, &y);
+    CHECK(ring_hit(&S, x, y, PLAYER_LASSE) && S.ring.hits == 0 && S.ring.phase == RING_SHOW);
+    CHECK(!ring_hit(&S, FX(10), FX(100), PLAYER_LASSE));
+    run_to(RING_STOP);
+    CHECK(S.ring.phase == RING_STOP && game_hud_message(&S) == STR_RING_TIP);
+    wrong = (S.ring.right + 1) % RING_LIGHTS;
+    ring_light(&S, wrong, &x, &y);
+    CHECK(ring_hit(&S, x, y, PLAYER_MAJKEN) && S.ring.phase == RING_WRONG && S.ring.hits == 0 && S.ring.picked == wrong);
+    run_to(RING_STOP);
+    ring_light(&S, S.ring.right, &x, &y);
+    CHECK(ring_hit(&S, x, y, PLAYER_MAJKEN) && S.ring.phase == RING_RIGHT && S.ring.hits == 1);
+    /* a dance nobody picks in starts again */
+    run_to(RING_STOP);
+    step_n(&S, 0, 0, RING_STOP_TICKS + 1);
+    CHECK(S.ring.phase == RING_SHOW || S.ring.phase == RING_DANCE);
+}
+
+/* the right one three times: they scatter, the whistle is found and the level is done */
+static void test_ring_given(void)
+{
+    int k, n = 0;
+    ring(3);
+    for (k = 0; k < RING_HITS; k++) {
+        fx x, y;
+        run_to(RING_STOP);
+        ring_light(&S, S.ring.right, &x, &y);
+        CHECK(ring_hit(&S, x, y, PLAYER_LASSE));
+    }
+    CHECK(S.ring.phase == RING_GIVEN && S.ring.hits == RING_HITS);
+    for (k = 0; k < MAX_SOUND_ITEMS; k++)
+        if (S.sound_items[k].active) CHECK(S.sound_items[k].kind == SOUND_WHISTLE);
+    while (!S.cleared && n++ < 400) step_n(&S, 0, 0, 1);
+    CHECK(S.cleared && S.sounds_found == 1);
+}
+
+/* the lantern shows a face only close to its bearer */
+static void test_ring_lantern(void)
+{
+    int i, shown = 0;
+    fx x, y;
+    ring(4);
+    CHECK(!ring_revealed(&S, 0));
+    run_to(RING_STOP);
+    S.lantern_holder = PLAYER_LASSE;
+    ring_light(&S, 2, &x, &y);
+    S.players[0].b.x = x;
+    for (i = 0; i < RING_LIGHTS; i++) shown += ring_revealed(&S, i);
+    CHECK(ring_revealed(&S, 2) && shown <= 2);
+}
+
 const test_case BOG_TESTS[] = {
+    { "Myren 4-2: the ring dance stays in the picture", test_ring_level },
+    { "the ring dance: picks count only when they stop", test_ring_picks },
+    { "the ring dance: three right picks give the whistle", test_ring_given },
+    { "the ring dance: the lantern shows faces close by", test_ring_lantern },
     { "Myren 4-1: dark, a lantern, moss mats and will-o'-wisps", test_bog_level },
     { "a moss mat sinks under a foot and gives way", test_moss_mat },
     { "a moss mat holds long enough to hop across", test_moss_mat_crossing },

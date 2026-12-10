@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Myren 4-2, lyktgubbarnas ringdans: one dark picture out on the bog. Five lantern men dance
+     in a ring round RING_CX (core/tuning.h); the one with the whistle rings before each dance.
+     The lantern stands by the players: in its light the false ones grin. -->
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="31" height="23" tilewidth="20" tileheight="20" infinite="0" nextlayerid="4" nextobjectid="6">
+ <properties>
+  <property name="length" type="int" value="613"/>
+  <property name="ground_y" type="int" value="380"/>
+  <property name="region" type="int" value="4"/>
+  <property name="background" type="int" value="5"/>
+  <property name="kind" value="ringdans"/>
+  <property name="dark" type="int" value="1"/>
+ </properties>
+ <objectgroup id="1" name="spawns">
+  <object id="1" name="lasse" x="95" y="380"><point/></object>
+  <object id="2" name="majken" x="50" y="380"><point/></object>
+  <object id="3" name="mosslurven" x="0" y="380"><point/></object>
+ </objectgroup>
+ <objectgroup id="2" name="lantern">
+  <object id="4" x="140" y="380"><point/></object>
+ </objectgroup>
+</map>

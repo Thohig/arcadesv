@@ -752,6 +752,24 @@ static void draw_hand_lantern(scene_t *sc, surface8 *d, const game_state *s)
     sprite(d, ART_HANDLANTERN, x, y, 0);
 }
 
+/* Lyktgubbarnas ringdans: the five lantern men, each with the face the web page shows */
+static void draw_ring(scene_t *sc, surface8 *d, const game_state *s)
+{
+    const ring_t *r = &s->ring;
+    int i;
+    if (!r->meet) return;
+    for (i = 0; i < RING_LIGHTS; i++) {
+        fx x, y;
+        int face = 0, bob = (int)((sc->clock_ms / 120 + (uint32_t)i * 5) % 8);
+        ring_light(s, i, &x, &y);
+        if (i == r->right && (r->phase == RING_SHOW || r->phase == RING_RIGHT || r->phase == RING_GIVEN || ring_revealed(s, i)))
+            face = 2;
+        else if (ring_revealed(s, i) || (r->phase == RING_WRONG && i == r->picked))
+            face = 1;
+        sprite(d, ART_LYKTGUBBE0 + face, sx(x), sy(y) + (bob < 4 ? bob : 8 - bob) / 2, 0);
+    }
+}
+
 /* Myren: the night lies over everything as a dither of ink, but for round holes of light at
    the lantern, at the lanterns lit along the way and round each will-o'-wisp. Row by row, the
    spans between the holes are dithered. */
@@ -768,6 +786,11 @@ static void draw_darkness(scene_t *sc, surface8 *d, const game_state *s)
     if (s->lantern_holder >= -1) { cx[n] = sx(lx); cy[n] = sy(ly - FX(8)); r[n++] = wscale(140); }
     for (i = 0; i < sc->lantern_count && i < sc->lanterns_lit && n < MAX_LIGHTS; i++) {
         cx[n] = sx(FX(sc->lantern_x[i] + 14)); cy[n] = sy(FX(s->ground_y - 82)); r[n++] = wscale(100);
+    }
+    for (i = 0; i < RING_LIGHTS && s->ring.meet && n < MAX_LIGHTS; i++) {
+        fx x, y;
+        ring_light(s, i, &x, &y);
+        cx[n] = sx(x); cy[n] = sy(y - FX(4)); r[n++] = wscale(40);
     }
     for (i = 0; i < MAX_CREATURES && n < MAX_LIGHTS; i++) {
         const creature_t *e = &s->creatures[i];
@@ -1300,6 +1323,7 @@ void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay ove
     draw_rade(d, s);
     draw_seeds(sc, d, s);
     draw_lanterns(sc, d, s);
+    draw_ring(sc, d, s);
     draw_items(d, s);
     for (i = 0; i < MAX_CREATURES; i++)
         if (s->creatures[i].active) draw_creature(d, &s->creatures[i], frozen);

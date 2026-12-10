@@ -243,6 +243,20 @@ const char *const STRINGS_SV[STR_COUNT] = {
         "sjunker man.\n\n"
         "Ute över vattnet dansade små ljus. De var vackra, men Majken mindes vad mormor brukade "
         "säga: följ aldrig ett irrbloss.",
+    [STR_STORY_RING_TITLE] = "Lyktgubbarna",
+    [STR_STORY_RING] =
+        "Mitt ute på myren dansade lyktgubbarna i ring. De var fem, små och krokiga, och var och "
+        "en bar sitt eget ljus. Ur ett av ljusen hördes en visselpipa, den som Mosslurven hade "
+        "tagit från vallflickan.\n\n"
+        "– Håll ögonen på det som klingar, viskade Majken. De byter plats när de dansar.\n\n"
+        "– Och i lyktans sken syns det vilka som ljuger, sa pappa.",
+    [STR_RING_SHOW] = "Lyktgubbarna dansar. Följ ljuset som klingar!",
+    [STR_RING_ON] = "Ingen valde. De dansar igen …",
+    [STR_RING_LAUGH] = "De skrattar och dansar vidare …",
+    [STR_RING_WRONG] = "Fel ljus! Lyktgubbarna skrattar.",
+    [STR_RING_RIGHT] = "Rätt ljus! Det klingar.",
+    [STR_RING_GIVES] = "Lyktgubbarna skingras och tappar visselpipan!",
+    [STR_RING_TIP] = "Bär lyktan nära: de falska ljusen grinar. Den andra kastar på det rätta.",
     [STR_STORY_RADET_TITLE] = "Skogsrået",
     [STR_STORY_RADET] =
         "I en glänta stod hon: en vacker kvinna med långt hår, som log och sjöng. Bakom henne "

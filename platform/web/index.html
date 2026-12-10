@@ -73,12 +73,12 @@
       <g id="carried"></g>
       <g id="proj"></g>
       <g id="berries"></g>
-      <g id="fx"></g>
       <g id="waterfront"></g>
       <g id="dark" display="none"><defs><radialGradient id="hole"><stop offset="0" stop-color="#000"/><stop offset="0.55" stop-color="#000"/><stop offset="1" stop-color="#fff"/></radialGradient>
         <mask id="darkMask" maskUnits="userSpaceOnUse" x="-2000" y="-1000" width="12000" height="2400"><rect x="-2000" y="-1000" width="12000" height="2400" fill="#fff"/><g id="darkHoles"></g></mask></defs>
         <rect x="-2000" y="-1000" width="12000" height="2400" fill="#050a18" opacity="0.84" mask="url(#darkMask)"/></g>
       <g id="handLantern"></g>
+      <g id="fx"></g>
     </g>
     <g id="fg"></g>
     
@@ -1893,6 +1893,43 @@ const HAND_LANTERN_SVG = `<g><path d="M0 -14 V-22" stroke="#2a2030" stroke-width
   <rect x="-5" y="-13" width="10" height="13" rx="2" fill="#f5c542" stroke="#2a2030" stroke-width="1.2"/><rect x="-1.5" y="-10" width="3" height="7" rx="1.5" fill="#fff4c8"/><rect x="-6" y="0" width="12" height="2.5" fill="#2a2030"/></g>`;
 const LANTERN_HAND_Y = [52, 40]; // where the lantern hangs below the hand, over Lasse's and Majken's feet
 let handLanternEl = null;
+// Lyktgubbarnas ringdans: a little hooded man floating under his own light. face 0: the light
+// alone; 1: he grins (a false one, in the lantern's light); 2: the right one, golden, with the
+// whistle ringing over him.
+function lyktgubbeSvg(face) {
+  const glow = face === 2 ? '#f5c542' : '#bfe8d0', head = face === 2 ? '#ffe9a0' : '#d8f4e4';
+  const mouth = face === 1 ? `<path d="M-6 -2 Q0 6 6 -2 Z" fill="#2a2030"/><path d="M-4 -1 v2 M-1 0 v2.5 M2 0 v2.5 M5 -1 v2" stroke="#f4eedf" stroke-width="1"/>`
+    : `<path d="M-3 0 Q0 2 3 0" stroke="#2a2030" stroke-width="1" fill="none"/>`;
+  const eyes = face === 1 ? `<path d="M-6 -7 l4 2 M6 -7 l-4 2" stroke="#2a2030" stroke-width="1.3"/>` : '';
+  const whistle = face === 2 ? `<g transform="translate(0,-26)"><rect x="-7" y="-3" width="12" height="6" rx="3" fill="#c9a24a" stroke="${INK}" stroke-width="0.8"/><circle cx="5" cy="0" r="3.4" fill="#c9a24a" stroke="${INK}" stroke-width="0.8"/><path d="M-12 -8 q-3 -4 0 -7 M10 -9 q3 -4 0 -7" stroke="#f5c542" stroke-width="1.2" fill="none"/></g>` : '';
+  return `<g><circle data-glow="1" cx="0" cy="-4" r="22" fill="${glow}" opacity="0.3"/>
+    <path d="M-8 4 Q-12 22 -6 32 Q0 26 2 34 Q6 26 10 32 Q12 20 8 4 Z" fill="#3a3346" stroke="${INK}" stroke-width="1" opacity="0.85"/>
+    <path d="M-10 -6 Q-10 -20 0 -24 Q10 -20 10 -6 Z" fill="#3a3346" stroke="${INK}" stroke-width="1"/>
+    <circle cx="0" cy="-4" r="9" fill="${head}" stroke="#4a7a6a" stroke-width="1"/>
+    <circle cx="-3" cy="-6" r="1.2" fill="#2a2030"/><circle cx="3" cy="-6" r="1.2" fill="#2a2030"/>${eyes}${mouth}${whistle}</g>`;
+}
+let ringViews = null;
+function syncRing() {
+  const st = core._msnt_ring_state();
+  if (st < 0) { if (ringViews) { ringViews.forEach(v => v.g.remove()); ringViews = null; } return []; }
+  if (!ringViews || !ringViews[0].g.isConnected) {
+    ringViews = [0, 1, 2, 3, 4].map(() => {
+      const g = svgGroup('enemies', [0, 1, 2].map(f => `<g data-f="${f}">${lyktgubbeSvg(f)}</g>`).join(''));
+      return { g, faces: [...g.querySelectorAll('[data-f]')] };
+    });
+  }
+  const phase = st & 7, t = performance.now() / 1000, out = [];
+  ringViews.forEach((v, i) => {
+    const x = fx(core._msnt_ring_light(i, 0)), y = fx(core._msnt_ring_light(i, 1)), face = core._msnt_ring_light(i, 2);
+    const bob = Math.sin(t * 3 + i * 1.3) * 2;
+    v.g.setAttribute('transform', `translate(${x.toFixed(1)},${(y + bob).toFixed(1)})`);
+    v.faces.forEach((f, k) => f.style.display = k === face ? '' : 'none');
+    v.g.setAttribute('opacity', phase === 6 && face !== 2 ? 0.35 : 1);
+    out.push({ x, y });
+  });
+  return out;
+}
+let ringLights = [];
 function syncDark(s) {
   const st = s[SNAP.H.LANTERN];
   $('dark').setAttribute('display', st ? '' : 'none');
@@ -1911,6 +1948,7 @@ function syncDark(s) {
   let h = `<circle cx="${x.toFixed(0)}" cy="${(y - 8).toFixed(0)}" r="${(170 * flick).toFixed(0)}" fill="url(#hole)"/>`;
   const lit = core._msnt_lanterns_lit();
   lanternXs.forEach((lx, i) => { if (i < lit) h += `<circle cx="${lx + 14}" cy="${GROUND - 82}" r="120" fill="url(#hole)"/>`; });
+  ringLights.forEach(p => { h += `<circle cx="${p.x.toFixed(0)}" cy="${(p.y - 4).toFixed(0)}" r="48" fill="url(#hole)"/>`; });
   for (let i = 0; i < SNAP.MAX_CREATURES; i++) {
     const o = SNAP.OFF_CREATURES + i * SNAP.CREATURE;
     if (s[o] && CREATURE_TYPES[s[o + 1]] === 'irrbloss')
@@ -2148,6 +2186,7 @@ function syncFromCore(s) {
   syncHorse(s);
   syncTomte(s);
   syncRade(s);
+  ringLights = syncRing();
   syncSeeds(s);
   syncLanterns();
   syncDark(s);
@@ -2468,7 +2507,7 @@ createMsnt().then(m => {
   buildGui(); loadLevelGeometry(snapshot()); reset();
   // For tools/capture_art.py: the art builders, so the Mac and desktop versions can be drawn
   // from exactly the same pictures.
-  window.MSNT_ART = { CHARS, makeChar, pose, chars, TIT_SVG, titPose, HORSE_SVG, horsePose, TOMTE_SVG, tomtePose, RADE_SVG, RADE_BACK_SVG, radePose, BIG_SEED_SVG, HAND_LANTERN_SVG, ENEMY_SVG, PROJ_SVG, NACK_SVG, NACK_MOUTH, BERRY_SVG, soundItemSvg, flowerArt, FLOWERS,
+  window.MSNT_ART = { CHARS, makeChar, pose, chars, TIT_SVG, titPose, HORSE_SVG, horsePose, TOMTE_SVG, tomtePose, RADE_SVG, RADE_BACK_SVG, radePose, BIG_SEED_SVG, HAND_LANTERN_SVG, lyktgubbeSvg, ENEMY_SVG, PROJ_SVG, NACK_SVG, NACK_MOUTH, BERRY_SVG, soundItemSvg, flowerArt, FLOWERS,
     BG_INFO, setBg, clockFx, buildLevel, platforms, waters, lilies, level: () => LEVEL, freeze: () => { demo = 'capture'; },
     // level i's geometry and decor (drawn again with the page's Math.random), and its region, kind and background
     showLevel: i => { core._msnt_show_level(i); loadLevelGeometry(snapshot()); return { region: REGION, kind: LEVEL_KIND, bg: BG_NAMES[core._msnt_background()] }; },

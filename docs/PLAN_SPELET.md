@@ -17,7 +17,7 @@ Läget 2026-12-10. Det som finns, och som fungerar på webben, i SDL och på Mac
 
 Det som saknas för att det ska bli ett helt spel:
 
-- 10 av 18 banor (Myrens möte, regionerna Berget och Kullen, och Trädgårdens och Skogens färdbanor), 6 bonusbanor och Marans drömbana;
+- 9 av 18 banor (regionerna Berget och Kullen, och Trädgårdens och Skogens färdbanor), 6 bonusbanor och Marans drömbana;
 - finalen;
 - Mosslurvens sista animationer: sorgsen, räcka fram speldosan och dansa;
 - samarbetsrörelserna krypa genom springor och lyfta stenar;
@@ -177,13 +177,14 @@ Varje region får en plattformsbana, ett möte och en sagoboksida, och några av
 - *Glidflykten (2026-12-10):* två gånger i 2-1 står ett jättelikt maskrosfrö vid en uppvind (`core/seed.c`). Den som tar det bär det med båda händerna i 10 sekunder och kan inte kasta, skjuta eller blåsa; anfall släpper det, och en knuff blåser bort det. Att hålla hopp i luften glider: fallet går högst 60 px/s (100 px/s för Lasse med Majken på axlarna), och uppvinden lyfter en upp till trädtopparna, där ett smultron och en blomma väntar. Det är frivilligt, och datorspelaren släpper fröet direkt. Skogens färdbana under fröet väntar fortfarande; den blir en variant av `core/ride.c` och kan återanvända fröets bilder.
 - Oprövat på riktig Mac.
 
-**Myren, region 4, bana 4-1 (2026-12-10).** Banan kommer efter Tjärnen. Mötet 4-2, lyktgubbarnas ringdans, återstår.
+**Myren, region 4 (2026-12-10).** Två banor ligger efter Tjärnen: 4-1 över myren och 4-2, lyktgubbarnas ringdans.
 - *Mörkret och lyktan* (`core/bog.c`): banan ligger i mörker, och lyktan står vid starten. Den som bär den har bara en hand fri, och anfall ställer ner den. En knuff får bäraren att tappa den.
 - *Gungflyn:* fyra gölar med tuvor av mossa och ängsull. En tuva sjunker under den som står på den och ger vika efter ungefär 1,6 sekunder, så man måste hålla sig i rörelse.
 - *Irrbloss* svävar i en åtta och lyser upp mörkret runt sig. Över vattnet hänger de ovanför hoppen; ett vid stockarna hänger lågt och går att slåss mot.
 - *Väsendetabellen* (`CREATURE_DEFS`) är byggd, och irrblosset är det första väsendet i den. Vittror, grodor och kråkor flyttades utan att kontrollsummorna ändrades.
 - Två lyktor längs banan, vid 2560 och 3840. Bilderna för region 4 är 0,66 MB och läses från resursfilen på Mac.
 - Provspelning: de vana datorspelarna klarar banan i 98 % av rundorna, "barnen" i cirka 65 %, så Myren är svårare än de tidigare regionerna.
+- *4-2 Lyktgubbarnas ringdans* (`core/ring.c`) är regionens möte, en enda mörk bild. Fem lyktgubbar dansar i ring, och en av dem bär visselpipan Mosslurven lämnade hos dem. Före varje dans klingar och lyser den rätta. Under dansen snurrar ringen och två byter plats genom mitten då och då, allt snabbare. När dansen stannar svävar de stilla i 8 sekunder och spelarna kastar på den de tror på. I lyktans sken grinar de falska, men den som bär lyktan kan inte kasta: en lyser, den andra kastar. De främre träffas stående, de bakre med ett hopp. Tre rätt, och de skingras och tappar visselpipan; ett fel får dem att skratta och dansa igen, och priset är natten. Datorspelarna klarar mötet i alla rundor på 40–85 sekunder, men de läser ansiktena perfekt, så mötet bör provspelas av människor.
 
 **Målningar som förlagor (beslutat 2026-12-10).** Fria målningar från tiden runt 1900 (public domain, på Wikimedia Commons) används på två sätt. I banorna är de förlagor till form och färg i de fem bakgrundslagren, som ritas i prototypens stil. På regionens sagoboksida visas en av dem som den är. Tjärnen har redan sin bakgrund.
 

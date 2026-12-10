@@ -280,6 +280,9 @@ log('captured the seed');
 // the lantern carried over the bog (Myren), its handle at 0,-22; dark when it is not lit
 await capture('handlantern', A.HAND_LANTERN_SVG, { x: -30, y: -45, w: 60, h: 60 }, 0, 0, { kind: 'item' });
 log('captured the hand lantern');
+// the lantern men of the ring dance (Myren 4-2): the light alone, grinning, and the right one
+for (let f = 0; f < 3; f++) await capture(`lyktgubbe${f}`, A.lyktgubbeSvg(f), { x: -30, y: -50, w: 60, h: 90 }, 0, 0, { kind: 'creature', who: 'lyktgubbe', frame: f });
+log('captured the lantern men');
 
 // ---------------------------------------------------------------- the levels and the regions
 // Each level gets its own ground, logs, lily pads and foreground; each region its sky and five

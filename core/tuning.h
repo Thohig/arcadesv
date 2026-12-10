@@ -368,6 +368,27 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define RADE_GIVE_TICKS TICKS(4000) /* the level is done this long after the third hit */
 #define RADE_LAUGH_COOL TICKS(2500)
 
+/* Lyktgubbarnas ringdans (core/ring.c) */
+#define RING_HITS 3
+#define RING_CX 330 /* the ring's middle, and the height of the lanterns they hold */
+#define RING_CY 338 /* a cone hits the front ones standing, the back ones with a jump */
+#define RING_RX FX(165) /* its half width and half depth (front lower) */
+#define RING_RY FX(22)
+#define RING_SHOW_TICKS TICKS(2500) /* the right one rings and glows */
+#define RING_DANCE_TICKS { TICKS(6000), TICKS(7000), TICKS(8000) } /* by hits so far */
+#define RING_SPIN { FX_FRAC(400, 1000), FX_FRAC(550, 1000), FX_FRAC(700, 1000) } /* turn a step */
+#define RING_SWAP_EVERY { TICKS(1600), TICKS(1200), TICKS(900) }
+#define RING_SWAP_TICKS { TICKS(800), TICKS(650), TICKS(500) }
+#define RING_SWAP_LIFT 34 /* one goes over the other */
+#define RING_STOP_TICKS TICKS(8000) /* they hover still, to be picked */
+#define RING_PICK_TICKS TICKS(1600) /* after a pick, before they show again */
+#define RING_GIVE_TICKS TICKS(4000)
+#define RING_HIT_RADIUS 28
+#define RING_SEE 45 /* the lantern shows a face within this of its bearer */
+#define RING_LAUGH_COOL TICKS(2500)
+#define RING_BOT_LOOK TICKS(1400) /* a bot with the lantern stays this long under each */
+#define RING_BOT_THROW 110 /* a bot throws from this far off */
+
 /* ---- the paths that lead wrong, Skogen ---- */
 #define WRONG_HOP VEL(200) /* back where the path began, with a little hop */
 

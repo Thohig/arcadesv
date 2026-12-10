@@ -354,6 +354,60 @@ static int rade_help(bot_t *b, const game_state *s, const player_t *p, input_t *
     return 1;
 }
 
+/* Lyktgubbarnas ringdans: one carries the lantern and, when the dance stops, walks under the
+   lantern men one after another; the other waits by them, and when the lantern shows the
+   right one, throws at it. Neither knows more than a player sees: while they dance the bot
+   does not follow the right one, it only reads faces in the lantern's light. */
+static input_t ring_decide(bot_t *b, const game_state *s, const player_t *p)
+{
+    const ring_t *r = &s->ring;
+    const body_t *me = &p->b;
+    int i, holder = s->lantern_holder, right = -1;
+    fx target = FX(RING_CX), lx[RING_LIGHTS], ly[RING_LIGHTS], dx;
+    input_t in = 0;
+    if (p->riding) return (s->tick & 1) ? IN_JUMP : 0; /* off his shoulders: each needs a place of its own */
+    for (i = 0; i < RING_LIGHTS; i++) ring_light(s, i, &lx[i], &ly[i]);
+    if (holder < 0) {
+        /* the lantern lies: the nearer one takes it */
+        const body_t *o = &s->players[1 - b->idx].b;
+        if (holder == -1 && absx(s->lantern_x - me->x) <= absx(s->lantern_x - o->x)) target = s->lantern_x;
+        else target = s->lantern_x + FX(b->idx ? -70 : 70);
+    } else if (holder == b->idx) {
+        if (r->phase == RING_STOP) {
+            /* under each in turn, from the left */
+            int order[RING_LIGHTS], k, n = (int)(r->t / RING_BOT_LOOK) % RING_LIGHTS;
+            for (i = 0; i < RING_LIGHTS; i++) order[i] = i;
+            for (i = 1; i < RING_LIGHTS; i++)
+                for (k = i; k > 0 && lx[order[k - 1]] > lx[order[k]]; k--) { int t = order[k]; order[k] = order[k - 1]; order[k - 1] = t; }
+            target = lx[order[n]];
+        }
+    } else {
+        for (i = 0; i < RING_LIGHTS; i++)
+            if (ring_revealed(s, i) && i == r->right) right = i;
+        if (r->phase == RING_STOP && right >= 0) {
+            /* stand off a little and face it */
+            int side = me->x < lx[right] ? -1 : 1;
+            target = lx[right] + side * FX(RING_BOT_THROW);
+            if (absx(target - me->x) < FX(24) || !me->ground) {
+                int to = lx[right] > me->x ? 1 : -1;
+                fx hand = me->y - FX(b->idx == PLAYER_LASSE ? KEY_THROW_Y : CONE_HAND_Y);
+                if (me->dir != to) return to > 0 ? IN_RIGHT : IN_LEFT;
+                /* a high one: jump, and throw at the top of the jump */
+                if (me->ground && hand - ly[right] > FX(14)) return IN_JUMP;
+                if (absx(hand - ly[right]) <= FX(16) && p->cool == 0 && !p->attack && cones_out(s, b->idx) < 1) in |= IN_ATTACK;
+                if (!me->ground) in |= IN_JUMP;
+                return in;
+            }
+        } else {
+            target = FX(RING_CX) + FX(b->idx ? -60 : 60);
+        }
+    }
+    dx = target - me->x;
+    if (dx > FX(10)) in |= IN_RIGHT;
+    else if (dx < FX(-10)) in |= IN_LEFT;
+    return in;
+}
+
 static input_t decide(bot_t *b, const game_state *s)
 {
     const bot_persona *ps = b->persona;
@@ -367,6 +421,7 @@ static input_t decide(bot_t *b, const game_state *s)
     if (p->resting || p->bubble || s->cleared) return 0;
     if (s->encounter && s->water_count >= 2) return encounter_decide(b, s, p);
     if (s->rade.meet) return rade_decide(b, s, p);
+    if (s->ring.meet) return ring_decide(b, s, p);
     if (rade_help(b, s, p, &in)) return in;
     if (p->horse) {
         /* on Bäckahästen: off before the water, allowing for the reaction time */

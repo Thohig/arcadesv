@@ -214,6 +214,9 @@ enum {
     ART_BIGSEED0,
     ART_BIGSEED1,
     ART_HANDLANTERN,
+    ART_LYKTGUBBE0,
+    ART_LYKTGUBBE1,
+    ART_LYKTGUBBE2,
     ART_GUI,
     ART_HORSE0_0,
     ART_HORSE0_1,
@@ -402,6 +405,10 @@ enum {
     ART_FG7_L7,
     ART_FG8_L7,
     ART_FG9_L7,
+    ART_GROUND_L8,
+    ART_FG0_L8,
+    ART_FG1_L8,
+    ART_FG2_L8,
     ART_COUNT
 };
 
@@ -474,7 +481,7 @@ typedef struct {
 } art_level;
 
 #define ART_REGIONS 4
-#define ART_LEVELS 8
+#define ART_LEVELS 9
 #define ART_FIXED_COLOURS 96
 #define ART_BG_LAYERS 5
 #define ART_BG_PERIOD 1878
