@@ -56,19 +56,44 @@ static void build_palette(void)
     palette_ready = 1;
 }
 
-/* Level `level`'s pictures, and its region's backgrounds and palette. */
+/* The region whose own pictures are at hand (art_region_open), or -1. */
+static art_region_pixels region_px;
+static int region_px_slot = -1;
+
+/* Where an art picture's run-length codes are: 0, or -1 if its region's are not at hand. */
+static int art_codes(const art_sprite *a, const uint8_t **data, const uint32_t **rows)
+{
+    if (a->region < 0) {
+        *data = ART_DATA;
+        *rows = ART_ROWS + a->row;
+        return 0;
+    }
+    if (a->region != region_px_slot) return -1;
+    *data = region_px.data;
+    *rows = region_px.rows + a->row;
+    return 0;
+}
+
+/* Level `level`'s pictures, and its region's backgrounds and palette. A new region's
+   pictures are fetched here (from disk on a Mac): the shells change level behind a page. */
 static void select_level(int level)
 {
     const uint8_t *p;
+    const uint32_t *rows;
     if (!palette_ready) build_palette();
     LV = &ART_LEVEL[level >= 0 && level < ART_LEVELS ? level : 0];
     if (LV->region == region_slot) return;
     region_slot = LV->region;
     RG = &ART_REGION[region_slot];
     palette_serial++;
+    region_px_slot = art_region_open(region_slot, &region_px) == 0 ? region_slot : -1;
     /* the colour of the sky's top row fills the screen above the pictures */
     /* first code of the row: literal or fill, short (1 byte) or long (3 bytes) */
-    p = ART_DATA + ART_ROWS[ART_SPRITES[RG->sky].row];
+    if (art_codes(&ART_SPRITES[RG->sky], &p, &rows) != 0) {
+        sky_top = COL[K_SKY];
+        return;
+    }
+    p += rows[0];
     sky_top = p[0] < 0x80 ? COL[K_SKY] : (p[0] & 0x3F) ? p[1] : p[3];
 }
 
@@ -211,8 +236,7 @@ static void sprite(surface8 *d, int id, int x, int y, int flip)
     sp.h = a->h;
     sp.ox = a->ox;
     sp.oy = a->oy;
-    sp.data = ART_DATA;
-    sp.rows = ART_ROWS + a->row;
+    if (art_codes(a, &sp.data, &sp.rows) != 0) return;
     s8_sprite(d, &sp, x, y, flip);
 }
 
@@ -224,8 +248,7 @@ static void sprite_mono(surface8 *d, int id, int x, int y, int flip, uint8_t c)
     sp.h = a->h;
     sp.ox = a->ox;
     sp.oy = a->oy;
-    sp.data = ART_DATA;
-    sp.rows = ART_ROWS + a->row;
+    if (art_codes(a, &sp.data, &sp.rows) != 0) return;
     s8_sprite_mono(d, &sp, x, y, flip, c);
 }
 

@@ -9,7 +9,8 @@ typedef struct {
     int16_t w, h;
     int16_t ox, oy; /* pixel of the anchor (the thing's position) */
     int16_t solid; /* rows from here down are opaque across the whole width (h: none) */
-    uint32_t row; /* first entry in ART_ROWS */
+    int16_t region; /* slot in ART_REGION whose block holds it, or -1: shared (ART_DATA) */
+    uint32_t row; /* first entry in ART_ROWS, or in its region's rows */
 } art_sprite;
 
 enum {
@@ -210,6 +211,22 @@ enum {
     ART_RADE_BACK1,
     ART_BIGSEED0,
     ART_BIGSEED1,
+    ART_GUI,
+    ART_HORSE0_0,
+    ART_HORSE0_1,
+    ART_HORSE0_2,
+    ART_HORSE1_0,
+    ART_HORSE1_1,
+    ART_HORSE1_2,
+    ART_GUIFLOWER0,
+    ART_GUIFLOWER1,
+    ART_GUIFLOWER2,
+    ART_GUIFLOWER3,
+    ART_GUIFLOWER4,
+    ART_GUIFLOWER5,
+    ART_GUIFLOWER6,
+    ART_GUIKEY_OUT,
+    ART_GUISLING_WAIT,
     ART_SKY_R1,
     ART_BG0_R1,
     ART_BG1_R1,
@@ -338,22 +355,6 @@ enum {
     ART_GROUND_L6,
     ART_FG0_L6,
     ART_FG1_L6,
-    ART_GUI,
-    ART_HORSE0_0,
-    ART_HORSE0_1,
-    ART_HORSE0_2,
-    ART_HORSE1_0,
-    ART_HORSE1_1,
-    ART_HORSE1_2,
-    ART_GUIFLOWER0,
-    ART_GUIFLOWER1,
-    ART_GUIFLOWER2,
-    ART_GUIFLOWER3,
-    ART_GUIFLOWER4,
-    ART_GUIFLOWER5,
-    ART_GUIFLOWER6,
-    ART_GUIKEY_OUT,
-    ART_GUISLING_WAIT,
     ART_COUNT
 };
 
@@ -458,5 +459,16 @@ extern const uint8_t ART_DATA[];
 extern const art_region ART_REGION[ART_REGIONS];
 extern const art_level ART_LEVEL[ART_LEVELS];
 extern const rgb8 ART_PALETTES[ART_REGIONS][256];
+
+/* A region's own pictures: row offsets into its codes, as ART_ROWS into ART_DATA. */
+typedef struct {
+    const uint32_t *rows;
+    const uint8_t *data;
+} art_region_pixels;
+
+/* Makes region slot's pictures available, and lets the region before go. 0, or -1 if
+   they could not be had (then that region's pictures are not drawn). Built in
+   (art_regions.c) or read from the Mac's resource fork (platform/mac/art_res.c). */
+int art_region_open(int slot, art_region_pixels *out);
 
 #endif

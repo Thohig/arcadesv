@@ -1,5 +1,5 @@
 # Desktop development shell. It shows the 8-bit frame that the Mac version will draw.
-add_executable(msnt main.c)
+add_executable(msnt main.c ${CMAKE_SOURCE_DIR}/platform/common/art_regions.c) # every region's pictures built in
 find_package(SDL2 REQUIRED)
 target_link_libraries(msnt msnt_common msnt_levels SDL2::SDL2)
 if(NOT EMSCRIPTEN)
@@ -10,7 +10,7 @@ endif()
 # sources again, with the draw counters on.
 set(COMMON ${CMAKE_SOURCE_DIR}/platform/common)
 add_executable(msnt_bench ${COMMON}/bench.c ${COMMON}/render8.c ${COMMON}/scene.c ${COMMON}/menu.c ${COMMON}/font_data.c
-    ${COMMON}/font_small.c ${COMMON}/art_data.c)
+    ${COMMON}/font_small.c ${COMMON}/art_data.c ${COMMON}/art_regions.c)
 target_include_directories(msnt_bench PRIVATE ${COMMON})
 target_compile_definitions(msnt_bench PRIVATE MSNT_STATS)
 target_link_libraries(msnt_bench msnt_core msnt_levels)

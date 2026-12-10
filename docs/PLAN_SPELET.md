@@ -22,7 +22,6 @@ Det som saknas för att det ska bli ett helt spel:
 - Mosslurvens sista animationer: sorgsen, räcka fram speldosan och dansa;
 - samarbetsrörelserna krypa genom springor och lyfta stenar;
 - målningarna på sagoboksidorna;
-- att bilderna laddas region för region på Mac, i stället för att allt ligger i programmet;
 - manual och släpp, och prov på riktiga Macar.
 
 ## 2. Beslut som behövs innan arbetet börjar
@@ -164,7 +163,7 @@ Varje region får en plattformsbana, ett möte och en sagoboksida, och några av
 - Tomtens tips nämner de tangenter man själv har valt i menyn. I texterna står platshållare som `{L0}` (Lasses tangent för vänster) och `{M4}` (Majkens attack), och skalen fyller i namnen (`menu_expand_keys`, och samma sak på webben).
 - Väsendena kommer först ett i taget, så att den som spelar för första gången hinner lära sig. Se [PROVSPELNING.md](PROVSPELNING.md).
 - Mac och SDL har nu bilder per bana och en palett per region (beslut 3): 96 färger är gemensamma för figurer, föremål och skyltar, och resten tas från regionens egna bilder. Paletten byts när en bana i en annan region kommer, bakom sagoboksidan. Figurerna fångas nu utan regionens färgton, så på Mac ser de likadana ut i alla regioner; i Tjärnen saknar de alltså månskenstonen de hade förut.
-- Bilddatan är 2,5 MB (förut 0,7 MB), så Mac-programmet får 6 MB minne. Med fler regioner måste bilderna laddas per region i stället för att alla ligger i programmet.
+- Bilddatan är 2,5 MB (förut 0,7 MB), så Mac-programmet får 6 MB minne. (Sedan 2026-12-10 laddas bilderna per region, se "Minne på Mac" under avsnitt 4.)
 - Målningarna nedan är ännu inte med på sagoboksidorna, eftersom de måste laddas ner först.
 - Oprövat på riktig Mac.
 
@@ -174,7 +173,7 @@ Varje region får en plattformsbana, ett möte och en sagoboksida, och några av
 - *2-2 Mötet med skogsrået* är en bild, som mötet med Näcken. Hon vänder sig mot den som är närmast och lockar den, och stål mot hennes framsida får henne bara att skratta. Bara en träff i den ihåliga ryggen räknas: den ena håller hennes blick medan den andra smyger bakom henne. Då och då vänder hon sig om och lyssnar mot skogen, och då kan också den som spelar ensam med datorn träffa henne. Efter varje träff är hon borta en stund och vänder sig fortare. Efter tre träffar flyr hon och tappar koskällan.
 - Skogsrået är ritad i prototypens stil: framifrån en ung kvinna med långt ljust hår, krans och mossgrön klänning, och längs ryggen syns kanten av hålet; bakifrån en öppen stubbe med två lysande ögon, och en kosvans under fållen. Hon sjunger med ett eget ljud (`SFX_SING`), och noter svävar över den hon lockar.
 - Datorspelaren håller emot när den lockas, går för att ta den andra i handen och ställer sig i mötet på andra sidan om henne än den andra spelaren.
-- Bilddatan är 3,2 MB, och Mac-programmet får 7 MB minne. Laddning per region behövs innan nästa region.
+- Bilddatan är 3,2 MB. Sedan 2026-12-10 ligger bara de delade bilderna i programmet, och en region i taget läses från resursfilen (se "Minne på Mac" under avsnitt 4).
 - *Glidflykten (2026-12-10):* två gånger i 2-1 står ett jättelikt maskrosfrö vid en uppvind (`core/seed.c`). Den som tar det bär det med båda händerna i 10 sekunder och kan inte kasta, skjuta eller blåsa; anfall släpper det, och en knuff blåser bort det. Att hålla hopp i luften glider: fallet går högst 60 px/s (100 px/s för Lasse med Majken på axlarna), och uppvinden lyfter en upp till trädtopparna, där ett smultron och en blomma väntar. Det är frivilligt, och datorspelaren släpper fröet direkt. Skogens färdbana under fröet väntar fortfarande; den blir en variant av `core/ride.c` och kan återanvända fröets bilder.
 - Oprövat på riktig Mac.
 
@@ -294,7 +293,14 @@ Alla är public domain. Göteborgs konstmuseums skarpare foto av Josephsons *Nä
 | Nätverk | ny `platform/net/` och `tools/relay/` | Låst takt. Kärnan behöver bara en logg över knapptryckningar |
 | Tangentval | `platform/common/menu.c`, skalen | Byggt 2026-12-10 som en sida i menyn, inte som en Mac-dialog |
 
-**Minne på Mac:** en region i taget laddas från resursfilen, i stället för att all grafik byggs in i programmet som nu. Bilddatan för Trädgården och Tjärnen är 2,5 MB, varav 0,7 MB är figurerna som alla regioner delar, och programmet får 6 MB minne. Med sex regioner blir det för mycket att ha allt inne samtidigt i en partition på 8 MB.
+**Minne på Mac:** *byggt 2026-12-10.* `tools/build_assets.py` delar bilddatan i två delar:
+- **De delade bilderna** (figurer, väsen, föremål, skyltar och HUD:en, 0,76 MB) byggs in i programmet som förut.
+- **Varje regions egna bilder** (himmel, bakgrundslager, mark, stockar, näckrosblad, förgrund och dekor) blir ett eget block, `platform/mac/art_r<plats>.bin`. Mac-bygget lägger blocken i resursfilen som `'ARTR'` 128, 129 och så vidare.
+- **Laddningen:** när banans region byts läser `platform/mac/art_res.c` in den nya regionens block och släpper det förra. Det sker bakom sagoboksidan, eftersom regionen byts där.
+- **SDL och mätprogrammet** har alla block inbyggda (`platform/common/art_regions.c`). Webben ritar i SVG och påverkas inte.
+- **Storlek:** blocken är i dag 1,1 MB (Trädgården), 0,7 MB (Skogen) och 0,7 MB (Tjärnen). Programkoden med de delade bilderna är 1,2 MB, mot cirka 3,7 MB innan. I minnet behövs nu de delade bilderna och den största regionen, inte alla regioner. Nya regioner gör programmet större på disken men inte i minnet.
+- **Partitionen** är kvar på 7 MB tills spelet har prövats på en riktig Mac. Efter det kan den troligen sänkas.
+- Oprövat på riktig Mac. Om ett block inte går att läsa ritas regionens bilder inte, men spelet fortsätter.
 
 ## 5. Ungefärlig storlek
 
