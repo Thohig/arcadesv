@@ -136,6 +136,26 @@ int level_load(level_t *out, const uint8_t *data, size_t size)
                 out->wrongs[k].x1 = rd_i16(&sec);
                 out->wrongs[k].y1 = rd_i16(&sec);
             }
+        } else if (tag == TAG('S', 'E', 'E', 'D')) {
+            n = rd_u16(&sec);
+            if (n > MAX_SEED_SPOTS) return -4;
+            out->seed_count = n;
+            for (k = 0; k < n; k++) {
+                out->seeds[k].x = rd_i16(&sec);
+                out->seeds[k].y = rd_i16(&sec);
+                out->seeds[k].regrow = 0;
+            }
+        } else if (tag == TAG('W', 'I', 'N', 'D')) {
+            n = rd_u16(&sec);
+            if (n > MAX_WINDS) return -4;
+            out->wind_count = n;
+            for (k = 0; k < n; k++) {
+                out->winds[k].x0 = rd_i16(&sec);
+                out->winds[k].y0 = rd_i16(&sec);
+                out->winds[k].x1 = rd_i16(&sec);
+                out->winds[k].y1 = rd_i16(&sec);
+                out->winds[k].lift = rd_i16(&sec);
+            }
         } else if (tag == TAG('P', 'I', 'C', 'K')) {
             n = rd_u16(&sec);
             if (n > MAX_PICKUPS) return -4;

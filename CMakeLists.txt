@@ -27,6 +27,7 @@ add_library(msnt_core STATIC
     core/encounter.c
     core/tomte.c
     core/rade.c
+    core/seed.c
     core/chase.c
     core/horse.c
     core/bot.c

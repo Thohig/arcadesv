@@ -23,14 +23,14 @@
 #endif
 
 enum {
-    SNAP_VERSION = 9,
+    SNAP_VERSION = 10,
     /* header */
     SNAP_H_TICK = 0, SNAP_H_CAMERA, SNAP_H_NIGHT, SNAP_H_FREEZE, SNAP_H_FLOWERS, SNAP_H_SOUNDS, SNAP_H_DAWN,
     SNAP_H_EVENTS, SNAP_H_LENGTH, SNAP_H_GROUND, SNAP_H_PLATFORMS, SNAP_H_NIGHT_LABEL, SNAP_H_HUD_MESSAGE,
     SNAP_H_NIGHT_PERCENT, SNAP_H_HASH, SNAP_H_WATERS, SNAP_H_LILIES, SNAP_H_RIDE, SNAP_H_RIDE_Z, SNAP_H_RIDE_END, SNAP_H_MOSS_LX,
     SNAP_H_OBSTACLES, SNAP_H_NACK, SNAP_H_NACK_T, SNAP_H_HORSE, SNAP_H_HORSE_X, SNAP_H_HORSE_Y, SNAP_H_HORSE_T,
     SNAP_H_TOMTE, SNAP_H_TOMTE_X, SNAP_H_TOMTE_T, SNAP_H_CHASE, SNAP_H_RADE, SNAP_H_RADE_X, SNAP_H_RADE_T,
-    SNAP_H_RADE_INFO,
+    SNAP_H_RADE_INFO, SNAP_H_SEEDS,
     SNAP_HEADER = 40,
     /* players: x y vx vy dir ground horses hurt cool attack blow slide pound landed hold bubble resting */
     SNAP_PLAYER = 18,
@@ -139,6 +139,21 @@ API int msnt_wrong(int i, int k)
     if (i < 0 || i >= camp.level.wrong_count) return 0;
     w = &camp.level.wrongs[i];
     return k == 0 ? w->x0 : k == 1 ? w->y0 : k == 2 ? w->x1 : w->y1;
+}
+/* The giant dandelion seeds and the updrafts (Skogen): k picks x, y (and x1, y1, lift). */
+API int msnt_seed_count(void) { return camp.level.seed_count; }
+API int msnt_seed(int i, int k)
+{
+    if (i < 0 || i >= camp.level.seed_count) return 0;
+    return k == 0 ? camp.level.seeds[i].x : camp.level.seeds[i].y;
+}
+API int msnt_wind_count(void) { return camp.level.wind_count; }
+API int msnt_wind(int i, int k)
+{
+    const wind_t *w;
+    if (i < 0 || i >= camp.level.wind_count) return 0;
+    w = &camp.level.winds[i];
+    return k == 0 ? w->x0 : k == 1 ? w->y0 : k == 2 ? w->x1 : k == 3 ? w->y1 : w->lift;
 }
 /* For tools/capture_art.py: level i on screen as it starts, so its pictures can be drawn. */
 API int msnt_show_level(int i)
@@ -308,6 +323,10 @@ API const int32_t *msnt_snapshot(void)
     snap[SNAP_H_RADE_X] = s->rade.x;
     snap[SNAP_H_RADE_T] = s->rade.t;
     snap[SNAP_H_RADE_INFO] = (s->rade.face > 0) + 2 * (s->rade.victim + 1) + 8 * s->rade.meet;
+    /* the giant dandelion seeds standing now: bit i for spot i */
+    snap[SNAP_H_SEEDS] = 0;
+    for (i = 0; i < s->seed_count; i++)
+        if (s->seeds[i].regrow == 0) snap[SNAP_H_SEEDS] |= 1 << i;
     for (i = 0; i < NUM_PLAYERS; i++) {
         const raft_t *r = &s->rafts[i];
         o = snap + OFF_RAFTS + i * SNAP_RAFT;
@@ -327,7 +346,8 @@ API const int32_t *msnt_snapshot(void)
         o[6] = p->horses; o[7] = p->hurt; o[8] = p->cool; o[9] = p->attack; o[10] = p->blow;
         o[11] = p->slide; o[12] = p->pound; o[13] = p->b.landed; o[14] = p->b.hold; o[15] = p->bubble;
         o[16] = p->resting;
-        o[17] = p->riding | (p->wading << 1) | (p->b.coast << 2) | (p->horse << 3); /* together, and on the horse */
+        /* together, on the horse, carrying a giant dandelion seed and gliding under it */
+        o[17] = p->riding | (p->wading << 1) | (p->b.coast << 2) | (p->horse << 3) | ((p->seed > 0) << 4) | ((p->b.glide > 0) << 5);
     }
     o = snap + OFF_MOSS;
     body(o, &s->moss.b);

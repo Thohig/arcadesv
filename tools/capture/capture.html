@@ -131,6 +131,17 @@ for (const type of ['lasse', 'majken', 'moss']) {
     for (let i = 0; i < 4; i++) await shot('peek' + i, { hideT: 1, t: i * (TAU / 1.7) / 4 });
     for (let i = 0; i < 6; i++) await shot('sink' + i, { sinkT: (i + 1) * 0.5 / 6 });
   }
+  if (type !== 'moss') {
+    // gliding under the giant dandelion seed (Skogen): hanging from the stalk, the legs dangling
+    for (let i = 0; i < 2; i++) {
+      Object.assign(c, { x: 0, y: 0, vx: 0, vy: 40, dir: 1, ground: false, attackT: 0, blowT: 0, slideT: 0, pound: false,
+        hurtT: 0, scareT: 0, slipT: 0, hideT: 0, sinkT: 0, squash: 0, t: 0.3 + i * 0.63, phase: 0, blink: 5, seed: true, glide: true });
+      A.pose(c, 0);
+      c.g.style.opacity = 1;
+      await capture(`${type}_hang${i}`, c.g.outerHTML, vb, 0, 0, { kind: 'creature', who: 'hang' });
+    }
+    c.seed = c.glide = false;
+  }
   c.g.remove();
   log('captured ' + type);
 }
@@ -262,6 +273,10 @@ log('captured Tomten');
   for (let i = 0; i < 2; i++) await pose('rade_back' + i, A.RADE_BACK_SVG, 'back', i * 0.1);
 }
 log('captured Skogsrået');
+// the giant dandelion seed, its foot at 0,0 (in the hands, or in the moss); two pictures as it sways
+for (let i = 0; i < 2; i++)
+  await capture('bigseed' + i, `<g transform="rotate(${i ? 5 : -5})">${A.BIG_SEED_SVG}</g>`, { x: -45, y: -95, w: 90, h: 105 }, 0, 0, { kind: 'item' });
+log('captured the seed');
 
 // ---------------------------------------------------------------- the levels and the regions
 // Each level gets its own ground, logs, lily pads and foreground; each region its sky and five

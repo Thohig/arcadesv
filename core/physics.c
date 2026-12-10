@@ -24,6 +24,17 @@ void body_init(body_t *b, int32_t type, fx x, fx y)
     b->coast = 0;
     b->coyote = 0;
     b->jbuf = 0;
+    b->glide = 0;
+}
+
+int in_wind(const game_state *s, const body_t *b)
+{
+    int i;
+    for (i = 0; i < s->wind_count; i++) {
+        const wind_t *w = &s->winds[i];
+        if (b->x > FX(w->x0) && b->x < FX(w->x1) && b->y > FX(w->y0) && b->y < FX(w->y1)) return i;
+    }
+    return -1;
 }
 
 static int over_platform(const platform_t *p, fx x)
@@ -144,7 +155,23 @@ int body_step(game_state *s, body_t *b, int move, int want_jump)
         game_emit(s, EV_SOUND, SFX_JUMP, b->type, b->x, b->y);
     }
 
-    b->vy += GRAVITY;
+    if (b->glide && !b->ground) {
+        /* under the seed: an updraft lifts, otherwise a slow fall; going up from a jump it
+           only starts once the jump has turned */
+        int w = in_wind(s, b), heavy = b->glide > 1;
+        if (w >= 0) {
+            fx lift = VEL(s->winds[w].lift);
+            b->vy = fx_approach(b->vy, heavy ? -lift / 2 : -lift, WIND_ACC);
+        } else if (b->vy >= 0) {
+            b->vy += GLIDE_GRAVITY;
+            if (b->vy > (heavy ? GLIDE_FALL_CARRY : GLIDE_FALL)) b->vy = heavy ? GLIDE_FALL_CARRY : GLIDE_FALL;
+        } else {
+            b->vy += GRAVITY;
+        }
+        b->vx = fx_clamp(b->vx, -GLIDE_SPEED, GLIDE_SPEED);
+    } else {
+        b->vy += GRAVITY;
+    }
     old_y = b->y;
     b->x += b->vx;
     b->y += b->vy;

@@ -63,6 +63,17 @@
    press is kept, so holding the key does not add to it. */
 #define JUMP_BUFFER_STEPS 4
 
+/* ---- the giant dandelion seed (Skogen): gliding under it, and the updrafts ---- */
+#define SEED_CARRY_TICKS TICKS(10000) /* then it blows away */
+#define SEED_REGROW_TICKS TICKS(3000) /* a new one opens where one was taken */
+#define SEED_TAKE_DX 24 /* feet this close to its stalk, sideways */
+#define SEED_TAKE_DY 70 /* and at most this far above its foot */
+#define GLIDE_GRAVITY ACC(300) /* falling under it, instead of GRAVITY */
+#define GLIDE_FALL VEL(60) /* the fastest it falls: 1.2 px a step */
+#define GLIDE_FALL_CARRY VEL(100) /* Lasse with Majken on his shoulders falls faster */
+#define GLIDE_SPEED VEL(150) /* the fastest it goes sideways */
+#define WIND_ACC ACC(500) /* an updraft turns the fall into a rise this fast */
+
 /* ---- characters ---- */
 typedef enum { CHAR_LASSE = 0, CHAR_MAJKEN = 1, CHAR_MOSS = 2, CHAR_COUNT } char_type;
 

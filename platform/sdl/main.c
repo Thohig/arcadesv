@@ -444,6 +444,7 @@ static void handle_events(void)
    the frame and quits. MSNT_SHOT_LEVEL picks a level from the list (1: Bäcken 3-2, a ride).
    MSNT_SHOT_TOGETHER: Majken starts on Lasse's shoulders and he only walks. MSNT_SHOT_IDLE: nobody moves.
    MSNT_SHOT_HORSE: Majken starts on Bäckahästen (with MSNT_SHOT_X near it).
+   MSNT_SHOT_GLIDE=x: once Lasse has a giant dandelion seed he glides, going right up to x.
    MSNT_SHOT_PAGE (-1: the title) with MSNT_SHOT_MENU (a menu_screen) draws a page or a
    menu; MSNT_SHOT_BIND: the keys screen waiting for a key; MSNT_SHOT_HOWTO: a page of Så spelar man. */
 static int shot_frames(void)
@@ -520,6 +521,8 @@ static void scripted_frames(void)
         if (getenv("MSNT_SHOT_TOGETHER")) { in[0] = IN_RIGHT; in[1] = 0; }
         if (getenv("MSNT_SHOT_IDLE")) in[0] = in[1] = 0; /* nobody moves: Mosslurven hides */
         if (getenv("MSNT_SHOT_HORSE")) in[1] = 0;
+        if (getenv("MSNT_SHOT_GLIDE") && g->players[0].seed > 0) /* up the updraft under the seed */
+            in[0] = IN_JUMP | (g->players[0].b.x < FX(atoi(getenv("MSNT_SHOT_GLIDE"))) ? IN_RIGHT : 0);
         game_step(g, in);
         scene_take_events(&G.scene, g);
         scene_update(&G.scene, 20);

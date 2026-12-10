@@ -364,6 +364,7 @@ static const char_art CHAR_ART[CHAR_COUNT] = {
 
 typedef struct {
     int pound, slide, attack, blow, hurt, scared, riding;
+    int hang; /* Lasse or Majken under a giant dandelion seed in the air */
     int flee, hide, sink; /* Mosslurven: steps of leaping away, of hiding, of sinking away */
 } pose_flags;
 
@@ -402,6 +403,10 @@ static void draw_character(scene_t *sc, surface8 *d, const body_t *b, pose_flags
     if (f.hurt) {
         if ((f.hurt * 12 / STEPS_PER_SECOND) % 2) return; /* blinks while hurt */
         pose = POSE_HURT;
+    }
+    if (f.hang && !f.hurt && !b->ground && b->type != CHAR_MOSS) { /* hanging from the stalk, legs dangling */
+        sprite(d, (b->type == CHAR_LASSE ? ART_LASSE_HANG0 : ART_MAJKEN_HANG0) + (sc->clock_ms / 320) % 2, sx(b->x), sy(b->y), b->dir < 0);
+        return;
     }
     sprite(d, a->first + pose, sx(b->x), sy(b->y), b->dir < 0);
 }
@@ -635,6 +640,35 @@ static void draw_rade(surface8 *d, const game_state *s)
             sprite(d, ART_NOTE, sx(b->x) + wave(s->tick * 3 + i * 90, wscale(10)), sy(b->y) - wscale(120 + k * 30 / 50), 0);
         }
     }
+}
+
+/* The giant dandelion seeds (Skogen) standing in the moss, and fluff rising in the updrafts
+   (not in low detail). */
+static void draw_seeds(scene_t *sc, surface8 *d, const game_state *s)
+{
+    int i, k;
+    for (i = 0; i < s->seed_count; i++)
+        if (s->seeds[i].regrow == 0)
+            sprite(d, ART_BIGSEED0 + (sc->clock_ms / 700 + i) % 2, sx(FX(s->seeds[i].x)), sy(FX(s->seeds[i].y + 4)), 0);
+    if (sc->low_detail) return;
+    for (i = 0; i < s->wind_count; i++) {
+        const wind_t *w = &s->winds[i];
+        int h = w->y1 - w->y0, wdt = w->x1 - w->x0;
+        for (k = 0; k < 10; k++) {
+            int speed = 60 + (k * 37) % 50; /* px a second */
+            int up = (int)(((int64_t)sc->clock_ms * speed / 1000 + k * 53) % h);
+            int x = w->x0 + 8 + (k * 41) % (wdt - 16) + wave((int32_t)(sc->clock_ms / 16 + k * 40), 6);
+            s8_disc(d, sx(FX(x)), sy(FX(w->y1 - up)), 2, C_CREAM);
+        }
+    }
+}
+
+/* The seed over the hands of the one carrying it. */
+static void draw_carried_seed(scene_t *sc, surface8 *d, const player_t *p, int idx)
+{
+    static const int HAND_Y[NUM_PLAYERS] = { 108, 80 }; /* as SEED_HAND_Y in index.html */
+    if (p->seed <= 0 || p->resting) return;
+    sprite(d, ART_BIGSEED0 + (sc->clock_ms / 450 + idx) % 2, sx(p->b.x) + p->b.dir * 2, sy(p->b.y - FX(HAND_Y[idx])), 0);
 }
 
 static void draw_effects(scene_t *sc, surface8 *d)
@@ -1144,6 +1178,7 @@ void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay ove
     draw_nack(d, s);
     draw_tomte(d, s);
     draw_rade(d, s);
+    draw_seeds(sc, d, s);
     draw_items(d, s);
     for (i = 0; i < MAX_CREATURES; i++)
         if (s->creatures[i].active) draw_creature(d, &s->creatures[i], frozen);
@@ -1166,6 +1201,7 @@ void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay ove
         f.hurt = p->hurt;
         f.scared = 0;
         f.riding = p->riding || p->horse;
+        f.hang = p->b.glide > 0 || (p->seed > 0 && !p->riding && !p->horse);
         if (p->resting) continue; /* catching its breath, out of the picture */
         if (p->horse) { /* astride: the legs go behind the horse */
             body_t b = p->b;
@@ -1174,6 +1210,7 @@ void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay ove
         } else {
             draw_character(sc, d, &p->b, f, ms);
         }
+        draw_carried_seed(sc, d, p, i);
         if (p->bubble) { /* floating back from outside the picture */
             int bx = sx(p->b.x), by = sy(p->b.y - FX(38)), r = wscale(46);
             s8_ring(d, bx, by, r, C_CREAM);

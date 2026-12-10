@@ -62,6 +62,8 @@ def parse(path):
         "ride": [],
         "tomte": [],
         "rade": [],
+        "seeds": [],
+        "wind": [],
         "wrong": [],
     }
     for group in root.findall("objectgroup"):
@@ -100,6 +102,17 @@ def parse(path):
             for o in objs:
                 level["rade"].append(num(o.get("x")))
             level["rade"].sort()
+        elif name == "seeds":
+            for o in objs:
+                level["seeds"].append((num(o.get("x")), num(o.get("y"))))
+            level["seeds"].sort()
+        elif name == "wind":
+            for o in objs:
+                x, y = num(o.get("x")), num(o.get("y"))
+                lift = int(props(o).get("lift", 80))
+                if not 0 < lift <= 400:
+                    fail(f"wind lift {lift} is not 1..400 px/s")
+                level["wind"].append((x, y, x + num(o.get("width")), y + num(o.get("height")), lift))
         elif name == "paths":
             for o in objs:
                 x, y = num(o.get("x")), num(o.get("y"))
@@ -160,6 +173,12 @@ def encode(level):
     if level["rade"]:
         sections.append(section("RADE", struct.pack(">H", len(level["rade"]))
                                 + b"".join(struct.pack(">h", x) for x in level["rade"])))
+    if level["seeds"]:
+        sections.append(section("SEED", struct.pack(">H", len(level["seeds"]))
+                                + b"".join(struct.pack(">2h", *d) for d in level["seeds"])))
+    if level["wind"]:
+        sections.append(section("WIND", struct.pack(">H", len(level["wind"]))
+                                + b"".join(struct.pack(">5h", *w) for w in level["wind"])))
     if level["wrong"]:
         sections.append(section("WRNG", struct.pack(">H", len(level["wrong"]))
                                 + b"".join(struct.pack(">4h", *w) for w in level["wrong"])))

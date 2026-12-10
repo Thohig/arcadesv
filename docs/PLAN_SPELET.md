@@ -175,7 +175,8 @@ Varje region får en plattformsbana, ett möte och en sagoboksida, och några av
 - Skogsrået är ritad i prototypens stil: framifrån en ung kvinna med långt ljust hår, krans och mossgrön klänning, och längs ryggen syns kanten av hålet; bakifrån en öppen stubbe med två lysande ögon, och en kosvans under fållen. Hon sjunger med ett eget ljud (`SFX_SING`), och noter svävar över den hon lockar.
 - Datorspelaren håller emot när den lockas, går för att ta den andra i handen och ställer sig i mötet på andra sidan om henne än den andra spelaren.
 - Bilddatan är 3,2 MB, och Mac-programmet får 7 MB minne. Laddning per region behövs innan nästa region.
-- Glidflykten under maskrosfröet väntar, som Skogens färdbana. Oprövat på riktig Mac.
+- *Glidflykten (2026-12-10):* två gånger i 2-1 står ett jättelikt maskrosfrö vid en uppvind (`core/seed.c`). Den som tar det bär det med båda händerna i 10 sekunder och kan inte kasta, skjuta eller blåsa; anfall släpper det, och en knuff blåser bort det. Att hålla hopp i luften glider: fallet går högst 60 px/s (100 px/s för Lasse med Majken på axlarna), och uppvinden lyfter en upp till trädtopparna, där ett smultron och en blomma väntar. Det är frivilligt, och datorspelaren släpper fröet direkt. Skogens färdbana under fröet väntar fortfarande; den blir en variant av `core/ride.c` och kan återanvända fröets bilder.
+- Oprövat på riktig Mac.
 
 **Målningar som förlagor (beslutat 2026-12-10).** Fria målningar från tiden runt 1900 (public domain, på Wikimedia Commons) används på två sätt. I banorna är de förlagor till form och färg i de fem bakgrundslagren, som ritas i prototypens stil. På regionens sagoboksida visas en av dem som den är. Tjärnen har redan sin bakgrund.
 

@@ -38,6 +38,8 @@ static void test_forest_levels(void)
     CHECK(LEVELS[first_level_of(2)].page == PAGE_SKOGEN && LEVELS[first_level_of(2) + 1].page == PAGE_RADET);
     CHECK(L.rade_count == 3 && S.rade.count == 3 && S.rade.phase == RADE_AWAY && !S.rade.meet);
     CHECK(L.wrong_count == 3 && S.wrong_count == 3 && S.wrongs[0].x0 == 1300 && S.wrongs[0].x1 == 1900);
+    CHECK(L.seed_count == 2 && S.seed_count == 2 && S.seeds[0].x == 1960 && S.seeds[0].y == 380);
+    CHECK(L.wind_count == 2 && S.winds[0].x0 == 2000 && S.winds[0].y0 == 110 && S.winds[0].x1 == 2120 && S.winds[0].lift == 130);
     forest(1, 1);
     CHECK(L.kind == LEVEL_RADE && S.rade.meet && S.rade.phase == RADE_SING && S.moss.escaped);
     CHECK(game_hud_message(&S) == STR_RADE_MEET_TIP);
@@ -217,6 +219,149 @@ static void test_forest_bots(void)
         }
 }
 
+/* ---------------------------------------------------------------- the giant dandelion seed */
+
+static int projectiles_out(void)
+{
+    int i, n = 0;
+    for (i = 0; i < MAX_PROJECTILES; i++) n += S.projectiles[i].active;
+    return n;
+}
+
+/* a flat level with one seed just right of Lasse, and nobody else about */
+static void seed_ground(void)
+{
+    int i;
+    flat_level(&L);
+    game_init(&S, &L, 1);
+    for (i = 0; i < MAX_CREATURES; i++) S.creatures[i].active = 0;
+    S.seed_count = 1;
+    S.seeds[0].x = px(S.players[0].b.x) + 30;
+    S.seeds[0].y = L.ground_y;
+    S.seeds[0].regrow = 0;
+}
+
+/* Lasse jumps (holding jump `hold` steps, or until he lands) and falls back; the fastest fall
+   on the way, and the steps in the air */
+static fx fall_after_jump(int hold, int steps, int *air)
+{
+    fx most = 0;
+    int i, landed = 0;
+    *air = 0;
+    for (i = 0; i < steps; i++) {
+        if (i > 0 && S.players[0].b.ground) landed = 1;
+        step_n(&S, i < hold && !landed ? IN_JUMP : 0, 0, 1);
+        if (S.players[0].b.vy > most) most = S.players[0].b.vy;
+        if (!S.players[0].b.ground) (*air)++;
+    }
+    return most;
+}
+
+static void test_seed_take_and_glide(void)
+{
+    int air_glide, air_plain;
+    fx fall;
+    seed_ground();
+    step_n(&S, IN_RIGHT, 0, 20);
+    CHECK(S.players[0].seed > 0 && S.seeds[0].regrow > 0);
+    CHECK(S.players[1].seed == 0);
+    step_n(&S, 0, 0, 10);
+    /* holding jump: the fall never goes over GLIDE_FALL, and the jump lasts much longer */
+    fall = fall_after_jump(200, 200, &air_glide);
+    CHECK(fall <= GLIDE_FALL);
+    CHECK(S.players[0].b.ground);
+    fall = fall_after_jump(1, 200, &air_plain); /* let go of jump at once: an ordinary jump */
+    CHECK(fall > GLIDE_FALL * 3);
+    CHECK(air_glide > air_plain * 3 / 2);
+    /* without a seed holding jump changes nothing */
+    S.players[0].seed = 0;
+    S.seeds[0].regrow = SEED_REGROW_TICKS; /* (he stands by it) */
+    fall = fall_after_jump(200, 200, &air_glide);
+    CHECK(air_glide <= air_plain + 1 && fall > GLIDE_FALL * 3);
+    /* the seed opens again after a while, and runs out after SEED_CARRY_TICKS */
+    step_n(&S, 0, 0, SEED_REGROW_TICKS);
+    CHECK(S.seeds[0].regrow == 0 || S.players[0].seed > 0);
+    S.players[0].seed = 5;
+    S.players[0].b.x += FX(200); /* away from the seed, or he takes the new one */
+    step_n(&S, 0, 0, 4);
+    CHECK(S.players[0].seed == 1);
+    step_n(&S, 0, 0, 1);
+    CHECK(S.players[0].seed == 0 && said(STR_SEED_GONE));
+}
+
+/* In 2-1: take the seed, glide up the updraft and over onto the treetop with the berry. */
+static void test_seed_treetop(void)
+{
+    int i, up = 0;
+    forest(0, 1);
+    S.players[0].b.x = FX(1900);
+    S.players[1].b.x = FX(1870);
+    for (i = 0; i < 600 && !(S.players[0].b.ground && S.players[0].b.y == FX(160)); i++) {
+        fx x = S.players[0].b.x;
+        input_t k = 0;
+        if (S.players[0].seed == 0) k = IN_RIGHT; /* to the seed */
+        else if (!up && S.players[0].b.y > FX(130)) /* into the wind, gliding, and keep in it */
+            k = IN_JUMP | (x < FX(2040) ? IN_RIGHT : x > FX(2070) ? IN_LEFT : 0);
+        else {
+            up = 1;
+            k = IN_RIGHT | (x < FX(2150) ? IN_JUMP : 0); /* over the treetop, then down onto it */
+        }
+        step_n(&S, k, 0, 1);
+    }
+    CHECK(S.players[0].b.ground && S.players[0].b.y == FX(160));
+    CHECK(px(S.players[0].b.x) > 2100 && px(S.players[0].b.x) < 2240);
+}
+
+static void test_seed_wind(void)
+{
+    int i;
+    fx top = FX(1000);
+    seed_ground();
+    S.wind_count = 1;
+    S.winds[0].x0 = px(S.players[0].b.x) - 40;
+    S.winds[0].x1 = px(S.players[0].b.x) + 40;
+    S.winds[0].y0 = 120;
+    S.winds[0].y1 = L.ground_y + 10;
+    S.winds[0].lift = 80;
+    S.players[0].seed = SEED_CARRY_TICKS;
+    /* gliding in the updraft lifts him to its top, far over a jump's height */
+    for (i = 0; i < 300; i++) {
+        step_n(&S, IN_JUMP, 0, 1);
+        if (S.players[0].b.y < top) top = S.players[0].b.y;
+    }
+    CHECK(px(top) < 140);
+    CHECK(px(S.players[0].b.y) > 100 && px(S.players[0].b.y) < 150); /* hovers at the top */
+    /* letting go of jump: down he comes */
+    step_n(&S, 0, 0, 100);
+    CHECK(S.players[0].b.ground);
+    /* with Majken on his shoulders it lifts half as fast */
+    S.players[1].riding = 1;
+    S.players[1].seed = SEED_CARRY_TICKS;
+    S.players[0].seed = 0;
+    top = S.players[0].b.y;
+    step_n(&S, IN_JUMP, 0, 60);
+    CHECK(S.players[0].b.glide == 2 && S.players[0].b.vy >= -VEL(40) - FX_ONE / 8);
+    CHECK(S.players[0].b.y < top);
+}
+
+static void test_seed_hands(void)
+{
+    seed_ground();
+    S.players[0].seed = SEED_CARRY_TICKS;
+    step_n(&S, IN_ATTACK, 0, 1); /* attack lets go, and throws nothing */
+    CHECK(S.players[0].seed == 0 && projectiles_out() == 0);
+    CHECK(said(STR_SEED_GONE));
+    step_n(&S, 0, 0, 30);
+    step_n(&S, IN_ATTACK, 0, 1); /* empty hands throw again */
+    CHECK(projectiles_out() == 1);
+    /* a knock blows it away */
+    S.players[1].seed = SEED_CARRY_TICKS;
+    player_hurt(&S, 1, S.players[1].b.x + FX(10));
+    CHECK(S.players[1].seed == 0);
+    /* nobody can take a seed while hurt, and Mosslurven glides never */
+    CHECK(S.moss.b.glide == 0);
+}
+
 const test_case FOREST_TESTS[] = {
     { "Skogen's levels load", test_forest_levels },
     { "a path that leads wrong goes in a ring", test_wrong_path },
@@ -227,5 +372,9 @@ const test_case FOREST_TESTS[] = {
     { "the meeting: she listens to the forest", test_rade_listens },
     { "an old save goes on where it was", test_old_save },
     { "the computer gets through Skogen", test_forest_bots },
+    { "a giant dandelion seed: taking it and gliding", test_seed_take_and_glide },
+    { "an updraft lifts the one gliding", test_seed_wind },
+    { "2-1: up to the treetop under the seed", test_seed_treetop },
+    { "both hands on the seed's stalk", test_seed_hands },
     { 0, 0 }
 };

@@ -3,8 +3,10 @@
      towards a sign that points up "to the hill"; they look right and lead wrong: whoever follows
      one past its end (a box in the "paths" layer) has walked in a ring and is back where it
      began. The moss on the ground shows the way. Skogsrået shows herself behind the players at
-     each stop of the "rade" layer and draws away the one who has strayed from the other. -->
-<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="290" height="23" tilewidth="20" tileheight="20" infinite="0" nextlayerid="8" nextobjectid="80">
+     each stop of the "rade" layer and draws away the one who has strayed from the other.
+     Twice a giant dandelion seed stands by an updraft ("seeds" and "wind"): who takes it and
+     glides into the wind is lifted to the treetops, where a berry and a flower wait. -->
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="290" height="23" tilewidth="20" tileheight="20" infinite="0" nextlayerid="10" nextobjectid="80">
  <properties>
   <property name="length" type="int" value="5800"/>
   <property name="ground_y" type="int" value="380"/>
@@ -28,6 +30,9 @@
   <object id="14" x="4700" y="284" width="120" height="20"/>
   <object id="15" x="4860" y="240" width="200" height="20"/>
   <object id="16" x="5300" y="326" width="180" height="20"/>
+  <object id="17" x="2100" y="160" width="140" height="20"/>
+  <object id="18" x="3700" y="160" width="140" height="20"/>
+  <object id="19" x="3880" y="150" width="150" height="20"/>
  </objectgroup>
  <objectgroup id="2" name="spawns">
   <object id="20" name="lasse" x="140" y="380"><point/></object>
@@ -60,10 +65,12 @@
   <object id="42" type="kraka" x="5380" y="226"><point/></object>
  </objectgroup>
  <objectgroup id="6" name="pickups">
+  <object id="57" type="berry" x="2170" y="160"><point/></object>
+  <object id="58" type="berry" x="3770" y="160"><point/></object>
   <object id="50" type="flower" x="680" y="326"><properties><property name="flower" type="int" value="2"/></properties><point/></object>
   <object id="51" type="flower" x="2000" y="380"><properties><property name="flower" type="int" value="0"/></properties><point/></object>
   <object id="52" type="flower" x="2680" y="320"><properties><property name="flower" type="int" value="4"/></properties><point/></object>
-  <object id="53" type="flower" x="3620" y="380"><properties><property name="flower" type="int" value="1"/></properties><point/></object>
+  <object id="53" type="flower" x="3960" y="150"><properties><property name="flower" type="int" value="1"/></properties><point/></object>
   <object id="54" type="flower" x="4290" y="318"><properties><property name="flower" type="int" value="6"/></properties><point/></object>
   <object id="55" type="flower" x="5120" y="380"><properties><property name="flower" type="int" value="3"/></properties><point/></object>
   <object id="56" type="flower" x="5400" y="326"><properties><property name="flower" type="int" value="5"/></properties><point/></object>
@@ -73,5 +80,13 @@
   <object id="63" type="berry" x="3400" y="240"><point/></object>
   <object id="64" type="berry" x="3960" y="324"><point/></object>
   <object id="65" type="berry" x="4940" y="240"><point/></object>
+ </objectgroup>
+ <objectgroup id="8" name="seeds">
+  <object id="70" x="1960" y="380"><point/></object>
+  <object id="71" x="3560" y="380"><point/></object>
+ </objectgroup>
+ <objectgroup id="9" name="wind">
+  <object id="72" x="2000" y="110" width="120" height="280"><properties><property name="lift" type="int" value="130"/></properties></object>
+  <object id="73" x="3600" y="110" width="120" height="280"><properties><property name="lift" type="int" value="130"/></properties></object>
  </objectgroup>
 </map>

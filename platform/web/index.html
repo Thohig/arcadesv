@@ -66,8 +66,10 @@
       <g id="nack"></g>
       <g id="tomte"></g>
       <g id="rade"></g>
+      <g id="seeds"></g>
       <g id="enemies"></g>
       <g id="chars"></g>
+      <g id="carried"></g>
       <g id="proj"></g>
       <g id="berries"></g>
       <g id="fx"></g>
@@ -320,7 +322,7 @@ function makeChar(type, x, ctrl) {
 }
 
 // ---------- level: the platforms come from the core (assets/levels/tjarnen_3_1.tmx) ----------
-const platforms = [], waters = [], lilies = [], wrongPaths = [];
+const platforms = [], waters = [], lilies = [], wrongPaths = [], seedSpots = [], winds = [];
 const WATER_BELOW = 4; // core/tuning.h: the surface lies this far below the ground
 const inWater = (x, pad = 0) => waters.some(w => x > w.x0 - pad && x < w.x1 + pad);
 function rnd(a, b) { return a + Math.random() * (b - a); }
@@ -525,6 +527,14 @@ function buildLevel() {
     // Skogen: the moss on the ground shows the way; where a path leads wrong a sign points up it,
     // "to the hill", and flowers grow along its logs
     for (let x = 300; x < LEVEL - 200; x += rnd(90, 150)) g += mossTuft(x);
+    // the updrafts: fluff rising in them, all the way up to the treetops
+    for (const w of winds)
+      for (let k = 0; k < 12; k++) {
+        const x = rnd(w.x0 + 8, w.x1 - 8), dur = rnd(2.6, 4.6).toFixed(1), at = (-rnd(0, 4.6)).toFixed(1);
+        g += `<g opacity="0"><circle r="2.3" fill="#fbf7ec"/><path d="M0 0 l-3 -4 M0 0 l3 -4 M0 0 v-5" stroke="#fbf7ec" stroke-width="0.8"/>`
+          + `<animateTransform attributeName="transform" type="translate" values="${x.toFixed(1)} ${w.y1}; ${(x + rnd(-16, 16)).toFixed(1)} ${w.y0}" dur="${dur}s" begin="${at}s" repeatCount="indefinite"/>`
+          + `<animate attributeName="opacity" values="0;0.85;0.85;0" dur="${dur}s" begin="${at}s" repeatCount="indefinite"/></g>`;
+      }
     for (const w of wrongPaths) {
       g += signpost(w.x0 - 24, GROUND + 2);
       for (const p of platforms) {
@@ -954,6 +964,11 @@ function pose(c, dt) {
     // thrown high: arms and legs out, like a star
     thF = -40; knF = 10; thB = 30; knB = 10; arF = -150; faF = 10; arB = -110; faB = 10; lean = -10; head = -8;
   }
+  if (c.seed) { arF = -172; faF = -6; arB = -178; faB = -6; } // both hands on the seed's stalk
+  if (c.glide) { // hanging under it, the legs dangling
+    const w = Math.sin(c.t * 5) * 8;
+    thF = -18 + w; knF = 30; thB = 12 - w; knB = 42; lean = 0; head = -6; sx = 1; sy = 1;
+  }
   if (c.attackT > 0) { const q = c.attackT / 0.28; arF = -160 * q + 50 * (1 - q); faF = -10; c.attackT -= dt; }
   if (c.blowT > 0) { arF = -80; faF = -40; arB = -70; faB = -30; head = -8; c.blowT -= dt; }
   if (c.slideT > 0) { thF = -85; knF = 10; thB = -60; knB = 30; lean = -40; bob = 6; arF = -120; arB = -150; c.slideT -= dt; }
@@ -1157,12 +1172,12 @@ const CREATURE_TYPES = ['vittra', 'groda', 'kraka'];
 
 // Must match platform/web/web_api.c; checked against msnt_layout() at start.
 const SNAP = {
-  VERSION: 9,
+  VERSION: 10,
   H: { TICK: 0, CAMERA: 1, NIGHT: 2, FREEZE: 3, FLOWERS: 4, SOUNDS: 5, DAWN: 6, EVENTS: 7, LENGTH: 8, GROUND: 9,
        PLATFORMS: 10, NIGHT_LABEL: 11, HUD_MESSAGE: 12, NIGHT_PERCENT: 13, HASH: 14, WATERS: 15, LILIES: 16,
        RIDE: 17, RIDE_Z: 18, RIDE_END: 19, MOSS_LX: 20, OBSTACLES: 21,
        NACK: 22, NACK_T: 23, HORSE: 24, HORSE_X: 25, HORSE_Y: 26, HORSE_T: 27,
-       TOMTE: 28, TOMTE_X: 29, TOMTE_T: 30, CHASE: 31, RADE: 32, RADE_X: 33, RADE_T: 34, RADE_INFO: 35 },
+       TOMTE: 28, TOMTE_X: 29, TOMTE_T: 30, CHASE: 31, RADE: 32, RADE_X: 33, RADE_T: 34, RADE_INFO: 35, SEEDS: 36 },
   HEADER: 40, RAFT: 8, OBST: 4, MAX_OBST: 128, PLAYER: 18, MOSS: 14, CREATURE: 10, PROJ: 10, SOUND: 6, PICKUP: 6, EVENT: 6, PLATFORM: 4, WATER: 2, LILY: 4,
   MAX_CREATURES: 64, MAX_PROJ: 32, MAX_SOUNDS: 32, MAX_PICKUPS: 64, MAX_EVENTS: 48, MAX_PLATFORMS: 64, MAX_WATERS: 4,
   MAX_LILIES: 32
@@ -1403,6 +1418,10 @@ function loadLevelGeometry(s) {
     const o = SNAP.OFF_WATERS + i * SNAP.WATER;
     waters.push({ x0: s[o], x1: s[o + 1] });
   }
+  seedSpots.length = 0; winds.length = 0; seedSpotViews = null;
+  for (let i = 0; i < core._msnt_seed_count(); i++) seedSpots.push({ x: core._msnt_seed(i, 0), y: core._msnt_seed(i, 1) });
+  for (let i = 0; i < core._msnt_wind_count(); i++)
+    winds.push({ x0: core._msnt_wind(i, 0), y0: core._msnt_wind(i, 1), x1: core._msnt_wind(i, 2), y1: core._msnt_wind(i, 3), lift: core._msnt_wind(i, 4) });
   wrongPaths.length = 0;
   for (let i = 0; i < core._msnt_wrong_count(); i++) wrongPaths.push({ x0: core._msnt_wrong(i, 0), y0: core._msnt_wrong(i, 1), x1: core._msnt_wrong(i, 2), y1: core._msnt_wrong(i, 3) });
   lilies.length = 0;
@@ -1803,6 +1822,48 @@ function radePose(el, kind, t) {
 const RADE = { AWAY: 0, RISE: 1, SING: 2, TURN: 3, LISTEN: 4, FLEE: 5, HURT: 6, GIVEN: 7, GONE: 8 }, RADE_HITS = 3;
 const RADE_RISE_S = 0.9, RADE_FLEE_S = 1.4, RADE_TURN_S = 0.5; // core/tuning.h
 let radeView = null;
+// The giant dandelion seed (Skogen): the seed below, the beak up to the umbrella of fluff. Its
+// foot is at 0,0: in the hands of the one carrying it, or in the moss where it stands.
+const BIG_SEED_SVG = (() => {
+  let rays = '';
+  for (let i = 0; i < 13; i++) {
+    const a = (-168 + i * 13) * Math.PI / 180, x = Math.cos(a) * 34, y = -58 + Math.sin(a) * 26;
+    const d = `M0 -58 Q${(x * 0.45).toFixed(1)} ${(-62 + (y + 58) * 0.5).toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`;
+    rays += `<path d="${d}" stroke="${INK}" stroke-width="2.6" stroke-opacity="0.35" fill="none"/><path d="${d}" stroke="#f4eedf" stroke-width="1.3" fill="none"/>`
+      + `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.2" fill="#fbf7ec" stroke="${INK}" stroke-width="0.5" stroke-opacity="0.5"/>`;
+  }
+  return `<g><path d="M0 -6 V-58" stroke="${INK}" stroke-width="2.8"/><path d="M0 -6 V-58" stroke="#e8e0c8" stroke-width="1.3"/>`
+    + `<ellipse cx="0" cy="-4" rx="3.2" ry="6.5" fill="#8a5a32" stroke="${INK}" stroke-width="1"/><path d="M-2 -6 l4 -2 M-2 -2 l4 -2" stroke="${INK}" stroke-width="0.5"/>`
+    + `${rays}<circle cx="0" cy="-58" r="2.6" fill="#e8e0c8" stroke="${INK}" stroke-width="0.8"/></g>`;
+})();
+const SEED_HAND_Y = [108, 80]; // where the hands hold the stalk, over Lasse's and Majken's feet
+let seedSpotViews = null;
+function syncSeeds(s) {
+  const mask = s[SNAP.H.SEEDS], t = performance.now() / 1000;
+  if (!seedSpotViews) {
+    $('seeds').innerHTML = '';
+    seedSpotViews = seedSpots.map(p => {
+      const g = svgGroup('seeds', `<g>${BIG_SEED_SVG}</g>`);
+      g.setAttribute('transform', `translate(${p.x},${p.y + 4})`);
+      return { g, k: g.firstChild, grow: 1 };
+    });
+  }
+  // one that was taken opens again: it grows up out of the moss
+  seedSpotViews.forEach((v, i) => {
+    v.grow = (mask >> i) & 1 ? Math.min(1, v.grow + 0.04) : 0;
+    v.g.style.display = v.grow > 0 ? '' : 'none';
+    v.k.setAttribute('transform', `scale(${(1.25 * v.grow).toFixed(3)}) rotate(${(Math.sin(t * 1.3 + i) * 4).toFixed(1)})`);
+  });
+  [lasse, majken].forEach((c, i) => {
+    if (!c.seedEl || !c.seedEl.isConnected) c.seedEl = svgGroup('carried', BIG_SEED_SVG);
+    const show = c.seed && c.g.style.display !== 'none';
+    c.seedEl.style.display = show ? '' : 'none';
+    if (!show) return;
+    const tilt = Math.sin(t * 2.2 + i) * 6 - Math.max(-12, Math.min(12, c.vx * 0.05));
+    c.seedEl.setAttribute('transform', `translate(${(c.x + c.dir * 2).toFixed(1)},${(c.y - SEED_HAND_Y[i]).toFixed(1)}) rotate(${tilt.toFixed(1)})`);
+  });
+}
+
 function syncRade(s) {
   const st = s[SNAP.H.RADE];
   if (st < 0) { if (radeView) { radeView.g.remove(); radeView = null; } return; }
@@ -1975,6 +2036,7 @@ function syncFromCore(s) {
     c.g.style.display = s[o + 16] ? 'none' : ''; // catching its breath, out of the game
     c.riding = !!(s[o + 17] & 1); c.wading = !!(s[o + 17] & 2); c.thrown = !!(s[o + 17] & 4);
     c.onHorse = !!(s[o + 17] & 8);
+    c.seed = !!(s[o + 17] & 16); c.glide = !!(s[o + 17] & 32);
     if (c.onHorse) { c.riding = true; c.y += HORSE_SIT_DY; } // astride, the legs behind the horse
     // on his shoulders she is drawn behind him: his head in front of her lap
     if (i === 1 && (c.g.nextSibling === lasse.g) !== c.riding) {
@@ -2004,6 +2066,7 @@ function syncFromCore(s) {
   syncHorse(s);
   syncTomte(s);
   syncRade(s);
+  syncSeeds(s);
   // the chase: he throws moss back over his shoulder
   if (s[SNAP.H.CHASE] >= 0 && (s[SNAP.H.CHASE] & 8)) moss.attackT = 0.2;
 
@@ -2320,7 +2383,7 @@ createMsnt().then(m => {
   buildGui(); loadLevelGeometry(snapshot()); reset();
   // For tools/capture_art.py: the art builders, so the Mac and desktop versions can be drawn
   // from exactly the same pictures.
-  window.MSNT_ART = { CHARS, makeChar, pose, chars, TIT_SVG, titPose, HORSE_SVG, horsePose, TOMTE_SVG, tomtePose, RADE_SVG, RADE_BACK_SVG, radePose, ENEMY_SVG, PROJ_SVG, NACK_SVG, NACK_MOUTH, BERRY_SVG, soundItemSvg, flowerArt, FLOWERS,
+  window.MSNT_ART = { CHARS, makeChar, pose, chars, TIT_SVG, titPose, HORSE_SVG, horsePose, TOMTE_SVG, tomtePose, RADE_SVG, RADE_BACK_SVG, radePose, BIG_SEED_SVG, ENEMY_SVG, PROJ_SVG, NACK_SVG, NACK_MOUTH, BERRY_SVG, soundItemSvg, flowerArt, FLOWERS,
     BG_INFO, setBg, clockFx, buildLevel, platforms, waters, lilies, level: () => LEVEL, freeze: () => { demo = 'capture'; },
     // level i's geometry and decor (drawn again with the page's Math.random), and its region, kind and background
     showLevel: i => { core._msnt_show_level(i); loadLevelGeometry(snapshot()); return { region: REGION, kind: LEVEL_KIND, bg: BG_NAMES[core._msnt_background()] }; },

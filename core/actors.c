@@ -196,6 +196,7 @@ void player_hurt(game_state *s, int idx, fx from_x)
     p->pound = 0;
     p->slide = 0;
     p->horses--;
+    seed_let_go(s, idx); /* the knock blows the seed away */
     game_emit(s, EV_SOUND, SFX_HURT, idx, p->b.x, p->b.y);
     if (p->horses <= 0) {
         /*
@@ -250,7 +251,17 @@ static int pressed(input_t now, int32_t prev, int bit) { return (now & bit) && !
 
 /* Off the ground's rules (on the horse, on his shoulders, floating, resting): no late jump and
    no saved one, so nothing goes off when she sits down or he lands. */
-static void no_jump_help(player_t *p) { p->b.coyote = p->b.jbuf = 0; }
+static void no_jump_help(player_t *p) { p->b.coyote = p->b.jbuf = p->b.glide = 0; }
+
+/* Both hands on a seed's stalk: no throwing, shooting, blowing, belly flop or slide. Attack
+   lets go of it (and does nothing else that step). */
+static input_t hands(game_state *s, int idx, input_t k)
+{
+    player_t *p = &s->players[idx];
+    if (p->seed <= 0) return k;
+    if (pressed(k, p->prev_input, IN_ATTACK)) seed_let_go(s, idx);
+    return (input_t)(k & ~(IN_ATTACK | IN_DOWN));
+}
 
 /* The shoulder throw: Lasse throws Majken high and far ahead instead of the key. */
 static void shoulder_throw(game_state *s, player_t *l)
@@ -526,7 +537,7 @@ void players_step(game_state *s, const input_t in[NUM_PLAYERS])
         if (i == PLAYER_MAJKEN && p->riding) {
             shoulder_step(s, p, k);
             if (p->cool > 0) p->cool--;
-            majken_actions(s, p, k);
+            majken_actions(s, p, hands(s, i, k));
             if (p->attack > 0) p->attack--;
             if (p->hurt > 0) p->hurt--;
             no_jump_help(p);
@@ -550,6 +561,8 @@ void players_step(game_state *s, const input_t in[NUM_PLAYERS])
             /* a new press is kept a few steps (JUMP_BUFFER_STEPS), so it is made on landing */
             int tap = pressed(k, p->prev_input, IN_JUMP), no_jump = p->slide > 0;
             if (lure || no_jump) p->b.jbuf = 0;
+            /* under a seed, holding jump in the air glides (heavier with her on his shoulders) */
+            p->b.glide = (k & IN_JUMP) && !lure && seed_carried(s, i) ? (carrying ? 2 : 1) : 0;
             if (body_step(s, &p->b, move, ((k & IN_JUMP) || p->b.jbuf > 0) && !no_jump)) p->b.jbuf = 0;
             else if (tap && !no_jump) p->b.jbuf = JUMP_BUFFER_STEPS;
             else if (p->b.jbuf > 0) p->b.jbuf--;
@@ -568,8 +581,8 @@ void players_step(game_state *s, const input_t in[NUM_PLAYERS])
         fell_in(s, i);
 
         if (p->cool > 0) p->cool--;
-        if (i == PLAYER_LASSE) lasse_actions(s, p, k);
-        else majken_actions(s, p, k);
+        if (i == PLAYER_LASSE) lasse_actions(s, p, hands(s, i, k));
+        else majken_actions(s, p, hands(s, i, k));
 
         if (p->attack > 0) p->attack--;
         if (p->blow > 0) p->blow--;

@@ -223,6 +223,9 @@ const char *const STRINGS_SV[STR_COUNT] = {
     [STR_RADE_LISTEN] = "Hon lyssnar mot skogen …",
     [STR_RADE_GIVES] = "Hon flyr in i skogen och tappar koskällan!",
     [STR_WRONG_PATH] = "Stigen gick i ring! Mossan på marken visar vägen.",
+    [STR_SEED_TAKEN] = "Ett jättelikt maskrosfrö!",
+    [STR_SEED_GONE] = "Fröet blåste bort.",
+    [STR_SEED_TIP] = "Håll hopp i luften för att glida under fröet. Uppvinden lyfter. Anfall släpper det.",
     [STR_STORY_SKOGEN_TITLE] = "Skogen",
     [STR_STORY_SKOGEN] =
         "Inne i skogen var natten ljus och lila. Stigarna delade sig hela tiden, och en skylt "

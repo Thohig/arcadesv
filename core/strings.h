@@ -180,6 +180,9 @@ typedef enum {
     STR_STORY_SKOGEN,
     STR_STORY_RADET_TITLE,
     STR_STORY_RADET,
+    STR_SEED_TAKEN,      /* a giant dandelion seed (Skogen) */
+    STR_SEED_GONE,
+    STR_SEED_TIP,
     STR_COUNT
 } string_id;
 

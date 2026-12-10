@@ -611,5 +611,9 @@ input_t bot_input(bot_t *b, const game_state *s)
     b->queue[b->head] = now;
     b->head = (b->head + 1) % BOT_MAX_DELAY;
     if (s->ride) return out; /* on a raft every key is a reaction */
-    return (input_t)((out & (IN_JUMP | IN_ATTACK | IN_DOWN)) | (now & (IN_LEFT | IN_RIGHT)));
+    out = (input_t)((out & (IN_JUMP | IN_ATTACK | IN_DOWN)) | (now & (IN_LEFT | IN_RIGHT)));
+    /* It does not glide: a giant dandelion seed it walks into it lets go of at once (attack),
+       so its hands are free for the creatures. */
+    if (s->players[b->idx].seed > 0) out = (input_t)((out & ~IN_ATTACK) | (s->tick & 1 ? IN_ATTACK : 0));
+    return out;
 }

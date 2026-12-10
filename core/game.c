@@ -66,6 +66,7 @@ void game_init_carry(game_state *s, const level_t *lv, uint32_t seed, const carr
 
     tomte_init(s, lv);
     rade_init(s, lv);
+    seeds_init(s, lv);
     if (lv->kind == LEVEL_ENCOUNTER) encounter_init(s);
     if (lv->kind == LEVEL_CHASE) chase_init(s);
     if (lv->kind == LEVEL_RIDE) {
@@ -133,6 +134,7 @@ void game_step(game_state *s, const input_t in[NUM_PLAYERS])
         lilies_step(s);
         players_step(s, in);
         wrong_paths_step(s, old_x);
+        seeds_step(s);
         if (s->encounter) {
             encounter_step(s);
         } else if (s->freeze <= 0) {
@@ -233,6 +235,7 @@ string_id game_hud_message(const game_state *s)
     if (s->encounter) return s->nack.hits == 0 && s->nack.phase != NACK_HURT ? STR_NACK_TIP : STR_NONE;
     if (s->rade.meet) return s->rade.hits == 0 && s->rade.phase != RADE_HURT ? STR_RADE_MEET_TIP : STR_NONE;
     if (s->rade.count && s->rade.victim >= 0) return STR_RADE_TIP; /* (a state not set up has victim 0) */
+    if (s->players[0].seed > 0 || s->players[1].seed > 0) return STR_SEED_TIP;
     near = FX_ONE - fx_div(s->moss.b.x - lead, FX(MOSS_FAR));
     if (near > FX_FRAC(6, 10)) return STR_HUD_VERY_NEAR;
     if (near > FX_FRAC(2, 10)) return STR_HUD_BELLS;

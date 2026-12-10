@@ -140,3 +140,5 @@ I mötet 2-2 klarar alla typer det på 16–17 sekunder utan att förlora någon
 
 **Frågor till designen:**
 - **Är mötet med skogsrået för kort?** För två personer som först ska komma på att den ena måste smyga bakom henne tar det säkert längre. Om det känns för lätt kan hon få fler träffar, eller börja locka också den som står tillsammans med den andra.
+
+*Ändrat 2026-12-10, glidflykten:* datorspelaren tog först maskrosfröna när den gick förbi dem, och kunde sedan inte anfalla väsen. Då förlorade den vana spelaren 1,5 hästar i stället för 1,0 i Skogen, och nybörjaren med medspelare fastnade i 71 körningar i stället för 28. Nu släpper datorspelaren ett frö direkt, och siffrorna är som före fröna. Den som spelar med datorn som medspelare får alltså glida ensam.

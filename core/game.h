@@ -28,6 +28,8 @@
 #define MAX_TOMTE_STOPS 12
 #define MAX_RADE_STOPS 8
 #define MAX_WRONG_PATHS 8
+#define MAX_SEED_SPOTS 8
+#define MAX_WINDS 8
 
 typedef struct {
     int32_t x, y, w;
@@ -125,6 +127,17 @@ typedef struct {
     int32_t x0, y0, x1, y1;
 } wrong_path_t;
 
+/* Where a giant dandelion seed stands (Skogen), and the steps until a new one has opened. */
+typedef struct {
+    int32_t x, y;
+    int32_t regrow;
+} seed_spot_t;
+
+/* An updraft: a glider with the feet inside the box rises, towards `lift` px/s. */
+typedef struct {
+    int32_t x0, y0, x1, y1, lift;
+} wind_t;
+
 typedef enum { HORSE_GRAZE = 0, HORSE_REAR, HORSE_GALLOP, HORSE_DIVE, HORSE_GONE } horse_state;
 typedef struct {
     int32_t home; /* x where it grazes; 0: no horse in this level */
@@ -146,6 +159,7 @@ typedef struct {
     int32_t coast; /* in the air the speed is kept, not steered (thrown) */
     int32_t coyote; /* players: steps left in which a jump still works after leaving the ground */
     int32_t jbuf; /* players: steps left in which a jump pressed in the air is made on landing */
+    int32_t glide; /* players: gliding under a seed this step (2: Lasse carrying Majken) */
 } body_t;
 
 typedef struct {
@@ -165,6 +179,7 @@ typedef struct {
     int32_t remount; /* Majken: steps until she can sit down on him again */
     int32_t wading; /* Lasse: in deep water, carrying her (or still on his way out) */
     int32_t horse; /* riding Bäckahästen */
+    int32_t seed; /* steps left carrying a giant dandelion seed */
 } player_t;
 
 typedef struct {
@@ -289,6 +304,10 @@ typedef struct {
     rade_t rade;
     int32_t wrong_count;
     wrong_path_t wrongs[MAX_WRONG_PATHS];
+    int32_t seed_count;
+    seed_spot_t seeds[MAX_SEED_SPOTS];
+    int32_t wind_count;
+    wind_t winds[MAX_WINDS];
 
     int32_t tick;
     rng_t rng;
@@ -353,6 +372,10 @@ typedef struct {
     int32_t rade_x[MAX_RADE_STOPS];
     int32_t wrong_count;
     wrong_path_t wrongs[MAX_WRONG_PATHS];
+    int32_t seed_count;
+    seed_spot_t seeds[MAX_SEED_SPOTS];
+    int32_t wind_count;
+    wind_t winds[MAX_WINDS];
 } level_t;
 
 /* level.c: parse a binary level. Returns 0 on success. */
@@ -423,6 +446,13 @@ int rade_lure(const game_state *s, int idx);
 int rade_hit(game_state *s, fx x, fx y, int owner);
 void wrong_paths_step(game_state *s, const fx old_x[NUM_PLAYERS]);
 int rade_meeting(const game_state *s); /* the meeting: one picture, like Näcken's */
+
+/* seed.c: the giant dandelion seeds and the updrafts */
+void seeds_init(game_state *s, const level_t *lv);
+void seeds_step(game_state *s);
+void seed_let_go(game_state *s, int idx);
+int seed_carried(const game_state *s, int idx); /* glides under a seed (Lasse also under hers) */
+int in_wind(const game_state *s, const body_t *b); /* the updraft the feet are in, or -1 */
 
 /* horse.c */
 void horse_init(game_state *s, int32_t home);
