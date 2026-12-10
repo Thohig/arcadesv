@@ -177,6 +177,78 @@ static int cross_water(bot_t *b, const game_state *s, const player_t *p, int mov
     return 1;
 }
 
+/* ---- deep water without pads: Lasse carries Majken over on his shoulders ---- */
+
+#define DEEP_SEE 200 /* gets ready this far before deep water */
+#define DEEP_WAIT 50 /* Lasse waits for her this far before the edge */
+
+/* The deep water (no pads in it) in front of or under x, or -1. */
+static int deep_water_at(const game_state *s, fx x)
+{
+    int w, i;
+    for (w = 0; w < s->water_count; w++) {
+        const water_t *wa = &s->waters[w];
+        if (x < FX(wa->x0 - DEEP_SEE) || x >= FX(wa->x1 + 30)) continue;
+        for (i = 0; i < s->lily_count; i++)
+            if (s->lilies[i].x >= wa->x0 && s->lilies[i].x < wa->x1) break;
+        if (i == s->lily_count) return w;
+    }
+    return -1;
+}
+
+/* Near deep water it decides alone: returns 1 and the keys in *in. */
+static int carry_over(bot_t *b, const game_state *s, const player_t *p, input_t *in)
+{
+    const player_t *l = &s->players[PLAYER_LASSE], *m = &s->players[PLAYER_MAJKEN];
+    int w = deep_water_at(s, p->b.x);
+    fx x0, x1;
+    if (w < 0 || s->encounter) {
+        /* carried somewhere else: down again (every other step, so it is a fresh press) */
+        if (b->idx == PLAYER_MAJKEN && m->riding && !b->jump_hold) {
+            *in = (s->tick & 1) ? IN_DOWN : 0;
+            return 1;
+        }
+        return 0;
+    }
+    x0 = FX(s->waters[w].x0);
+    x1 = FX(s->waters[w].x1);
+    if (b->idx == PLAYER_LASSE) {
+        fx wait = x0 - FX(DEEP_WAIT);
+        if (m->riding || l->wading) *in = IN_RIGHT; /* through, slowly; nothing else */
+        else if (p->b.x >= x1) return 0; /* over: as usual */
+        else if (m->b.x >= x1 && !m->resting) return 0; /* she is over already (thrown?): he falls in, and on */
+        else if (p->b.x < wait - FX(8)) *in = IN_RIGHT;
+        else if (p->b.x > wait + FX(8)) *in = IN_LEFT;
+        else *in = p->b.dir < 0 ? IN_RIGHT : 0; /* waits for her, facing the water */
+        return 1;
+    }
+    /* Majken */
+    if (m->riding) {
+        *in = p->b.x >= x1 + FX(30) && (s->tick & 1) ? IN_DOWN : 0; /* off on the far bank */
+        return 1;
+    }
+    if (p->b.x >= x1) return 0;
+    if (!p->b.ground) {
+        /* steer onto his shoulders */
+        fx dx = l->b.x - p->b.x;
+        *in = dx > FX(4) ? IN_RIGHT : dx < FX(-4) ? IN_LEFT : 0;
+        return 1;
+    }
+    {
+        fx dx = l->b.x - p->b.x;
+        int ready = l->b.ground && fx_abs(l->b.vx) < FX(1) / 8 && !l->resting && !l->bubble && l->hurt <= 0;
+        if (dx > FX(10)) *in = IN_RIGHT;
+        else if (dx < FX(-10)) *in = IN_LEFT;
+        else *in = 0;
+        if (ready && fx_abs(dx) < FX(30) && fx_abs(p->b.vx) < FX(2) && !m->remount) {
+            *in |= IN_JUMP;
+            b->jump_hold = 0;
+        }
+        if (fx_abs(dx) <= FX(10) && fx_abs(p->b.vx) > 0) *in &= (input_t)~(IN_LEFT | IN_RIGHT);
+    }
+    return 1;
+}
+
 /* ---- the meeting with Näcken: out to the islet, then the key in the silence ---- */
 
 static input_t encounter_decide(bot_t *b, const game_state *s, const player_t *p)
@@ -256,6 +328,7 @@ static input_t decide(bot_t *b, const game_state *s)
         b->dawdle = rng_range(&b->rng, STEPS_PER_SECOND / 2, 2 * STEPS_PER_SECOND);
     }
 
+    if (s->water_count && carry_over(b, s, p, &in)) return in;
     if (s->water_count && cross_water(b, s, p, move, &in)) {
         if (b->jump_hold > 0) {
             b->jump_hold--;
@@ -371,6 +444,7 @@ static input_t decide(bot_t *b, const game_state *s)
         if (b->jump_hold > 0) in |= IN_JUMP;
     }
     if ((in & IN_DOWN) && (in & IN_ATTACK)) in &= (input_t)~IN_DOWN; /* never the watch or the dandelion by mistake */
+    if (b->idx == PLAYER_LASSE && o->riding) in &= (input_t)~IN_ATTACK; /* no shoulder throw by mistake */
     return in;
 }
 

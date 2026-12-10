@@ -47,6 +47,7 @@ void game_init_carry(game_state *s, const level_t *lv, uint32_t seed, const carr
         p->horses = MAX_HORSES;
     }
     body_init(&s->moss.b, CHAR_MOSS, FX(lv->spawn_x[2]), FX(lv->ground_y));
+    s->moss.b.wade = MOSS_WADE_DEPTH;
 
     n = lv->creature_count > MAX_CREATURES ? MAX_CREATURES : lv->creature_count;
     for (i = 0; i < n; i++) {

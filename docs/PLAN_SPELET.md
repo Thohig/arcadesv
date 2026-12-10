@@ -19,7 +19,7 @@ Det som saknas för att det ska bli ett helt spel:
 - tre slags banor: färdbanor, möten med regionernas väsen och finalen;
 - musiken, där de stulna ljuden lägger till instrument;
 - Mosslurvens berättande animationer: fly, kika fram, försvinna, sorgsen, räcka fram speldosan och dansa;
-- samarbetsrörelserna: stå på axlarna, kasta upp Majken, krypa genom springor, lyfta stenar och bära över vatten;
+- samarbetsrörelserna krypa genom springor och lyfta stenar (axlarna, axelkastet och att bära över vatten finns sedan 2026-12-10);
 - nätverksspel mellan två Macar och mellan Mac och webb;
 - inställningsdialog för tangenter, engelsk text, manual och släpp.
 
@@ -111,7 +111,15 @@ Det här är designdokumentets milstolpe 3: en hel region som visar hur hela spe
 - **Tjärnen 3-3, möte med Näcken:** kasta stål i vattnet när fiolen tystnar. Näcken släpper då en stulen klocka.
 - **Bäckahästen:** går att rida men vill ner i vattnet, så man måste hoppa av i tid. Den används här och i Myrens färdbana.
 - **Mosslurvens berättande animationer** (fly, kika fram, försvinna) och talgoxen som pipande ledtråd.
-- **Samarbete:** Majken på Lasses axlar, och Lasse som bär Majken över vatten.
+- **Samarbete:** Majken på Lasses axlar, och Lasse som bär Majken över vatten. *Byggt 2026-12-10:*
+  - Majken som landar på Lasses huvud sätter sig på hans axlar. Han går lite tyngre och hoppar lägre med henne.
+  - Från axlarna hoppar hon med ↑ ungefär 165 px högt, mot 70 px annars. ↓ tar henne ner.
+  - Hon kan skjuta kottar uppifrån, men inte blåsa maskros.
+  - Lasses E med henne på axlarna är **axelkastet**: hon flyger cirka 185 px högt och 270 px fram och kan inte styra förrän hon landar. Mosslurven skuttar undan om hon kommer nära.
+  - Med henne på axlarna vadar Lasse genom djupt vatten, långsamt. Hoppar hon av mitt i vattnet vadar han ut, men hon faller i.
+  - Slås Lasse, hamnar i en bubbla eller hämtar andan, ramlar hon av.
+  - I Tjärnen 3-1 har den andra tjärnen (3960–4260) inga näckrosblad längre: där måste Lasse bära Majken. Blomma 7 ligger på en hög stock (148 px upp) som bara nås från axlarna eller med axelkastet.
+  - Datorspelaren klarar det: Lasse väntar vid stranden, Majken hoppar upp, och hon hoppar ner på andra sidan.
 
 **Klart när:** fem personer har spelat hela Tjärnen och tycker att jakten och attackerna är roliga.
 

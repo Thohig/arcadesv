@@ -56,7 +56,7 @@ if(MSNT_TESTS AND NOT EMSCRIPTEN)
     add_executable(core_tests tests/test_main.c tests/test_core.c tests/test_rules.c tests/test_campaign.c
                               tests/test_menu.c platform/common/menu.c
                               tests/test_music.c platform/common/music.c tests/test_water.c
-    tests/test_ride.c tests/test_encounter.c)
+    tests/test_ride.c tests/test_encounter.c tests/test_together.c)
     target_include_directories(core_tests PRIVATE platform/common)
     target_link_libraries(core_tests msnt_core msnt_levels)
     add_test(NAME core_tests COMMAND core_tests)

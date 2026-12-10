@@ -299,7 +299,7 @@ static const char_art CHAR_ART[CHAR_COUNT] = {
 };
 
 typedef struct {
-    int pound, slide, attack, blow, hurt, scared;
+    int pound, slide, attack, blow, hurt, scared, riding;
 } pose_flags;
 
 /* Like the prototype's pose(), but choosing one of the captured poses. */
@@ -311,7 +311,9 @@ static void draw_character(scene_t *sc, surface8 *d, const body_t *b, pose_flags
     int s256 = sp <= lo ? 0 : sp >= a->run ? 256 : (sp - lo) * 256 / (a->run - lo);
     int pose;
     int32_t *phase = &sc->phase[b->type];
-    if (!b->ground) {
+    if (f.riding) {
+        pose = POSE_IDLE0 + (sc->clock_ms % 2618) * 4 / 2618; /* on his shoulders, behind his head */
+    } else if (!b->ground) {
         pose = b->vy < 0 ? POSE_UP : POSE_DOWN;
     } else if (sp < 6) {
         pose = POSE_IDLE0 + (sc->clock_ms % 2618) * 4 / 2618; /* breathing, sin(2.4 t) */
@@ -763,7 +765,7 @@ static void draw_menu(surface8 *d, const menu_t *m)
     int w = m->screen == MENU_KEYS ? 600 : 440, x = (SCREEN_W - w) / 2, h, y, i, body = 0;
     string_id head = m->screen == MENU_PAUSE ? STR_MENU_PAUSE : m->screen == MENU_KEYS ? STR_MENU_KEYS : STR_TITLE;
     s8_dither_rect(d, 0, 0, SCREEN_W, SCREEN_H, C_INK);
-    if (m->screen == MENU_KEYS) body = 4 * f->line_height + 20;
+    if (m->screen == MENU_KEYS) body = 6 * f->line_height + 20;
     if (m->screen == MENU_ASK_NEW) body = 2 * f->line_height + 10;
     h = 24 + 30 + body + m->count * lh + 40;
     y = (SCREEN_H - h) / 2;
@@ -895,6 +897,7 @@ void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay ove
         f.blow = p->blow > 0;
         f.hurt = p->hurt;
         f.scared = 0;
+        f.riding = p->riding;
         if (p->resting) continue; /* catching its breath, out of the picture */
         draw_character(sc, d, &p->b, f, ms);
         if (p->bubble) { /* floating back from outside the picture */

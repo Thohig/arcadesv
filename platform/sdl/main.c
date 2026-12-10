@@ -372,7 +372,8 @@ static void handle_events(void)
 
 /* For checking the picture without a person at the keyboard: MSNT_SHOT=file.bmp plays
    MSNT_SHOT_STEPS steps with both players running right (from MSNT_SHOT_X, if set), then saves
-   the frame and quits. MSNT_SHOT_LEVEL picks a level from the list (1: Bäcken 3-2, a ride). */
+   the frame and quits. MSNT_SHOT_LEVEL picks a level from the list (1: Bäcken 3-2, a ride).
+   MSNT_SHOT_TOGETHER: Majken starts on Lasse's shoulders and he only walks. */
 static int shot_frames(void)
 {
     const char *n = getenv("MSNT_SHOT_STEPS");
@@ -418,10 +419,12 @@ static void scripted_frames(void)
         int k;
         for (k = 0; k < NUM_PLAYERS; k++) g->players[k].b.x = FX(atoi(getenv("MSNT_SHOT_X")) + k * 30);
     }
+    if (getenv("MSNT_SHOT_TOGETHER")) g->players[PLAYER_MAJKEN].riding = 1;
     for (i = 0; i < n; i++) {
         input_t in[NUM_PLAYERS];
         in[0] = IN_RIGHT | ((i % 60) == 30 ? IN_JUMP : 0) | ((i % 90) == 10 ? IN_ATTACK : 0);
         in[1] = IN_RIGHT | ((i % 70) == 20 ? IN_JUMP : 0);
+        if (getenv("MSNT_SHOT_TOGETHER")) { in[0] = IN_RIGHT; in[1] = 0; }
         game_step(g, in);
         scene_take_events(&G.scene, g);
         scene_update(&G.scene, 20);

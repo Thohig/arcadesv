@@ -1,0 +1,216 @@
+/* Together: Majken on Lasse's shoulders, the shoulder throw and the wade through deep water. */
+#include <string.h>
+#include "test.h"
+#include "bot.h"
+
+static level_t L;
+static game_state S;
+
+static player_t *lasse(void) { return &S.players[PLAYER_LASSE]; }
+static player_t *majken(void) { return &S.players[PLAYER_MAJKEN]; }
+
+/* a flat level, both standing at 300 side by side; with deep water from 600 to 900 if asked */
+static void setup(int water)
+{
+    flat_level(&L);
+    if (water) {
+        L.water_count = 1;
+        L.waters[0].x0 = 600;
+        L.waters[0].x1 = 900;
+    }
+    game_init(&S, &L, 1);
+    S.moss.b.x = FX(3900); /* out of the way */
+    lasse()->b.x = FX(300);
+    majken()->b.x = FX(300);
+}
+
+/* Majken jumps straight up beside him and comes down on him: she sits on his shoulders. */
+static void climb_on(void)
+{
+    int i;
+    step_n(&S, 0, IN_JUMP, 1);
+    for (i = 0; i < 2 * STEPS_PER_SECOND && !majken()->riding; i++) step_n(&S, 0, 0, 1);
+}
+
+static void test_climb_on(void)
+{
+    int i;
+    setup(0);
+    climb_on();
+    CHECK(majken()->riding);
+    CHECK(majken()->b.y == lasse()->b.y - FX(SHOULDER_Y));
+    /* he walks off with her */
+    for (i = 0; i < STEPS_PER_SECOND; i++) step_n(&S, IN_RIGHT, 0, 1);
+    CHECK(majken()->riding);
+    CHECK(lasse()->b.x > FX(360));
+    CHECK(fx_abs(majken()->b.x - lasse()->b.x) <= FX(SHOULDER_BACK));
+    /* and jumps with her, a little lower than alone */
+    step_n(&S, IN_JUMP, 0, 1);
+    CHECK(majken()->riding && !lasse()->b.ground);
+    CHECK(majken()->b.y == lasse()->b.y - FX(SHOULDER_Y));
+}
+
+/* Walking past him she does not climb on: only coming down on him from above. */
+static void test_no_climb_from_the_side(void)
+{
+    int i;
+    setup(0);
+    majken()->b.x = FX(200);
+    for (i = 0; i < 2 * STEPS_PER_SECOND; i++) step_n(&S, 0, IN_RIGHT, 1);
+    CHECK(!majken()->riding);
+    CHECK(majken()->b.x > FX(400));
+}
+
+static double peak_of_jump(void)
+{
+    fx top = majken()->b.y;
+    int i;
+    for (i = 0; i < 2 * STEPS_PER_SECOND; i++) {
+        step_n(&S, 0, 0, 1);
+        if (majken()->b.y < top) top = majken()->b.y;
+    }
+    return px(FX(L.ground_y) - top);
+}
+
+/* From his shoulders she jumps much higher than from the ground. */
+static void test_jump_from_shoulders(void)
+{
+    double alone, from_shoulders;
+    setup(0);
+    lasse()->b.x = FX(600); /* away from him */
+    step_n(&S, 0, IN_JUMP, 1);
+    alone = peak_of_jump();
+    setup(0);
+    lasse()->b.x = FX(600); /* not under her this time */
+    climb_on();
+    CHECK(!majken()->riding); /* he was not there */
+    setup(0);
+    climb_on();
+    step_n(&S, 0, IN_JUMP, 1);
+    CHECK(!majken()->riding);
+    from_shoulders = peak_of_jump();
+    printf("       Majken jumps %.0f px alone, %.0f px from his shoulders\n", alone, from_shoulders);
+    CHECK(from_shoulders > alone + 70);
+    CHECK(majken()->riding); /* straight up and down: back on his shoulders */
+}
+
+/* ↓ takes her down beside him; she can also shoot from up there. */
+static void test_get_down_and_shoot(void)
+{
+    setup(0);
+    climb_on();
+    step_n(&S, 0, IN_ATTACK, 1);
+    CHECK(majken()->riding);
+    CHECK(count_projectiles(&S, PROJ_CONE) == 1);
+    step_n(&S, 0, 0, 1);
+    step_n(&S, 0, IN_DOWN, 1);
+    CHECK(!majken()->riding);
+    step_n(&S, 0, 0, STEPS_PER_SECOND);
+    CHECK(majken()->b.ground && majken()->b.y == FX(L.ground_y));
+    CHECK(!majken()->riding);
+}
+
+/* E with her on his shoulders: the shoulder throw, high and far, instead of the key. */
+static void test_shoulder_throw(void)
+{
+    int i;
+    double top;
+    setup(0);
+    climb_on();
+    step_n(&S, IN_ATTACK, 0, 1);
+    CHECK(!majken()->riding);
+    CHECK(count_projectiles(&S, PROJ_KEY) == 0);
+    top = 0;
+    for (i = 0; i < 3 * STEPS_PER_SECOND && !(majken()->b.ground && i > 2); i++) {
+        step_n(&S, 0, IN_LEFT, 1); /* she cannot steer back in the air */
+        if (px(FX(L.ground_y) - majken()->b.y) > top) top = px(FX(L.ground_y) - majken()->b.y);
+    }
+    printf("       the shoulder throw: %.0f px high, %.0f px ahead\n", top, px(majken()->b.x - lasse()->b.x));
+    CHECK(top > 140);
+    CHECK(majken()->b.x - lasse()->b.x > FX(200));
+}
+
+/* He is knocked: she falls off. */
+static void test_falls_off_when_he_is_hurt(void)
+{
+    setup(0);
+    climb_on();
+    player_hurt(&S, PLAYER_LASSE, lasse()->b.x + FX(10));
+    step_n(&S, 0, 0, 1);
+    CHECK(!majken()->riding);
+    CHECK(majken()->horses == MAX_HORSES);
+}
+
+/* Alone he falls into deep water; with her on his shoulders he wades through it. */
+static void test_carry_over_water(void)
+{
+    int i;
+    setup(1);
+    lasse()->b.x = FX(560);
+    for (i = 0; i < STEPS_PER_SECOND; i++) step_n(&S, IN_RIGHT, 0, 1);
+    CHECK(lasse()->horses == MAX_HORSES - 1); /* fell in */
+
+    setup(1);
+    lasse()->b.x = majken()->b.x = FX(560);
+    climb_on();
+    CHECK(majken()->riding);
+    for (i = 0; i < 6 * STEPS_PER_SECOND && lasse()->b.x < FX(950); i++) {
+        step_n(&S, IN_RIGHT, 0, 1);
+        if (over_water(&S, lasse()->b.x) >= 0 && lasse()->b.ground)
+            CHECK(lasse()->b.y == FX(L.ground_y + WATER_BELOW + LASSE_WADE_DEPTH));
+    }
+    CHECK(lasse()->b.x >= FX(950));
+    CHECK(lasse()->horses == MAX_HORSES && majken()->horses == MAX_HORSES);
+    CHECK(lasse()->b.y == FX(L.ground_y)); /* up on the far bank */
+    CHECK(i > 3 * STEPS_PER_SECOND); /* slowly through the water */
+}
+
+/* She jumps off in the middle of the water: he wades on and out, but she falls in. */
+static void test_left_in_the_water(void)
+{
+    int i;
+    setup(1);
+    lasse()->b.x = majken()->b.x = FX(560);
+    climb_on();
+    for (i = 0; i < 2 * STEPS_PER_SECOND; i++) step_n(&S, IN_RIGHT, 0, 1);
+    CHECK(over_water(&S, lasse()->b.x) >= 0);
+    step_n(&S, 0, IN_DOWN, 1);
+    for (i = 0; i < 6 * STEPS_PER_SECOND; i++) step_n(&S, IN_RIGHT, 0, 1);
+    CHECK(lasse()->horses == MAX_HORSES);
+    CHECK(lasse()->b.x > FX(900));
+    CHECK(majken()->horses == MAX_HORSES - 1);
+}
+
+/* Two computer players at deep water: he waits, she climbs on, he wades over, she gets down. */
+static void test_bots_carry_over(void)
+{
+    bot_t bl, bm;
+    int i, rode = 0;
+    setup(1);
+    lasse()->b.x = FX(300);
+    majken()->b.x = FX(200);
+    bot_init(&bl, &BOT_EXPERIENCED, PLAYER_LASSE, 3);
+    bot_init(&bm, &BOT_COMPANION, PLAYER_MAJKEN, 4);
+    for (i = 0; i < 30 * STEPS_PER_SECOND && !(lasse()->b.x > FX(1000) && majken()->b.x > FX(950)); i++) {
+        input_t a = bot_input(&bl, &S), b = bot_input(&bm, &S);
+        step_n(&S, a, b, 1);
+        if (majken()->riding) rode = 1;
+    }
+    CHECK(rode);
+    CHECK(lasse()->b.x > FX(1000) && majken()->b.x > FX(950));
+    CHECK(!majken()->riding);
+    CHECK(lasse()->horses == MAX_HORSES && majken()->horses == MAX_HORSES);
+}
+
+const test_case TOGETHER_TESTS[] = {
+    { "two computer players carry each other over deep water", test_bots_carry_over },
+    { "Majken jumps onto Lasse's shoulders and rides along", test_climb_on },
+    { "walking past him she does not climb on", test_no_climb_from_the_side },
+    { "from his shoulders she jumps much higher", test_jump_from_shoulders },
+    { "down from his shoulders, and shooting from up there", test_get_down_and_shoot },
+    { "the shoulder throw sends her high and far", test_shoulder_throw },
+    { "she falls off when he is knocked", test_falls_off_when_he_is_hurt },
+    { "he carries her over deep water", test_carry_over_water },
+    { "left in the water: he wades out, she falls in", test_left_in_the_water },
+    { 0, 0 }
+};

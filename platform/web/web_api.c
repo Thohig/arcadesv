@@ -227,6 +227,7 @@ API const int32_t *msnt_snapshot(void)
         o[6] = p->horses; o[7] = p->hurt; o[8] = p->cool; o[9] = p->attack; o[10] = p->blow;
         o[11] = p->slide; o[12] = p->pound; o[13] = p->b.landed; o[14] = p->b.hold; o[15] = p->bubble;
         o[16] = p->resting;
+        o[17] = p->riding | (p->wading << 1) | (p->b.coast << 2); /* together */
     }
     o = snap + OFF_MOSS;
     body(o, &s->moss.b);

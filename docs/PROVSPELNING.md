@@ -45,17 +45,19 @@ Testjobbet kör 200 frön per spelartyp och lägger rapporten på körningens sa
 
 Den giriga datorspelaren plockar nu alla sju blommor i varje körning. Innan kom ingen åt mer än fyra. Den skjuter först ner vittran från stocken med ett hopp och ett kast.
 
-**Läget i Tjärnen 3-1 (200 frön per typ):**
+**Läget i Tjärnen 3-1 (200 frön per typ), sedan den andra tjärnen kräver att Lasse bär Majken (2026-12-10):**
 
-| | van | girig | nybörjare | barn |
-| --- | --- | --- | --- | --- |
-| Klarad | 100 % | 100 % | 100 % | 62 % |
-| Game over | 0 % | 0 % | 0 % | 39 % |
-| Tid till nära-fångsten | 35 s | 37 s | 40 s | 57 s |
-| Förlorade dalahästar | 0,4 | 0,6 | 1,0 | 16,4 |
-| "Nästan!" | 4,8 | 2,4 | 2,0 | 0,2 |
-| Sorters blommor (av 7) | 6,1 | 7,0 | 6,2 | 5,2 |
-| Hel bukett | 32 % | 100 % | 32 % | 2 % |
+| | van | girig | nybörjare | barn | nybörjare + medspelare | barn + medspelare |
+| --- | --- | --- | --- | --- | --- | --- |
+| Klarad | 100 % | 100 % | 100 % | 57 % | 100 % | 100 % |
+| Game over | 0 % | 0 % | 0 % | 44 % | 0 % | 1 % |
+| Tid till nära-fångsten | 36 s | 38 s | 42 s | 58 s | 42 s | 54 s |
+| Förlorade dalahästar | 0,3 | 0,6 | 1,2 | 16,7 | 0,8 | 8,4 |
+| "Nästan!" | 4,4 | 2,8 | 2,2 | 0,1 | 0,1 | 0,0 |
+| Sorters blommor (av 7) | 5,4 | 6,6 | 5,9 | 4,5 | 6,0 | 4,5 |
+| Hel bukett | 13 % | 59 % | 21 % | 0 % | 33 % | 0 % |
+
+Datorspelaren går inte upp på axlarna för att nå blomman på den höga stocken. Därför tar den giriga inte längre alla sju blommor. Innan förändringen klarade barnet banan i 62 % av körningarna; väntan vid stranden kostar lite.
 
 Siffrorna flyttade sig lite 2026-12-10, när datorspelarnas slumptal fick bättre frön. Innan tänkte Lasse och Majken ibland likadant, eftersom deras frön låg intill varandra.
 

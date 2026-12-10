@@ -394,6 +394,7 @@ static void test_moss_cannot_be_caught(void)
         input_t in[2] = { IN_RIGHT, IN_RIGHT };
         int i, greedy = seed % 2, prev_window = 0;
         load_tjarnen(&LV);
+        LV.water_count = 1; /* random keys do not carry Majken over the deep tarn */
         game_init(&S, &LV, seed);
         rng_seed(&r, seed * 7919);
         for (i = 0; i < 150 * STEPS_PER_SECOND && !S.moss.escaped; i++) {

@@ -80,6 +80,8 @@ typedef struct {
     int32_t hold; /* steps a direction has been held */
     int32_t type; /* char_type */
     int32_t landed; /* set on the step the body lands, with the landing speed (fx) */
+    int32_t wade; /* over water it wades this many px under the surface (0: it falls in) */
+    int32_t coast; /* in the air the speed is kept, not steered (thrown) */
 } body_t;
 
 typedef struct {
@@ -95,6 +97,9 @@ typedef struct {
     int32_t outside; /* steps outside the picture */
     int32_t bubble; /* floating back to the other player */
     int32_t resting; /* out of horses: steps left catching one's breath, out of the game */
+    int32_t riding; /* Majken: sitting on Lasse's shoulders */
+    int32_t remount; /* Majken: steps until she can sit down on him again */
+    int32_t wading; /* Lasse: in deep water, carrying her (or still on his way out) */
 } player_t;
 
 typedef struct {

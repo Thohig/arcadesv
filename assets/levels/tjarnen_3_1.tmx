@@ -18,6 +18,7 @@
   <object id="10" x="3400" y="322" width="200" height="20"/>
   <object id="60" x="3720" y="326" width="160" height="20"/>
   <object id="61" x="4330" y="324" width="180" height="20"/>
+  <object id="73" x="3560" y="232" width="90" height="20"/>
  </objectgroup>
  <objectgroup id="2" name="spawns">
   <object id="11" name="lasse" x="140" y="380"><point/></object>
@@ -56,9 +57,6 @@
   <object id="52" x="1970" y="384" width="60" height="8"><properties><property name="beat" type="int" value="2"/></properties></object>
   <object id="53" x="2060" y="384" width="60" height="8"><properties><property name="beat" type="int" value="1"/></properties></object>
   <object id="54" x="2150" y="384" width="60" height="8"><properties><property name="beat" type="int" value="0"/></properties></object>
-  <object id="68" x="3990" y="384" width="60" height="8"><properties><property name="beat" type="int" value="1"/></properties></object>
-  <object id="69" x="4080" y="384" width="60" height="8"><properties><property name="beat" type="int" value="0"/></properties></object>
-  <object id="70" x="4170" y="384" width="60" height="8"><properties><property name="beat" type="int" value="2"/></properties></object>
  </objectgroup>
  <objectgroup id="4" name="pickups">
   <object id="31" type="flower" x="620" y="380"><properties><property name="flower" type="int" value="0"/></properties><point/></object>
@@ -67,7 +65,7 @@
   <object id="34" type="flower" x="1680" y="334"><properties><property name="flower" type="int" value="3"/></properties><point/></object>
   <object id="35" type="flower" x="2550" y="380"><properties><property name="flower" type="int" value="4"/></properties><point/></object>
   <object id="36" type="flower" x="2800" y="322"><properties><property name="flower" type="int" value="5"/></properties><point/></object>
-  <object id="37" type="flower" x="3600" y="380"><properties><property name="flower" type="int" value="6"/></properties><point/></object>
+  <object id="37" type="flower" x="3605" y="232"><properties><property name="flower" type="int" value="6"/></properties><point/></object>
   <object id="38" type="berry" x="576" y="320"><point/></object>
   <object id="39" type="berry" x="1190" y="336"><point/></object>
   <object id="40" type="berry" x="1676" y="334"><point/></object>

@@ -163,13 +163,11 @@ enum {
     ART_LOG8,
     ART_LOG9,
     ART_LOG10,
+    ART_LOG11,
     ART_LILY0,
     ART_LILY1,
     ART_LILY2,
     ART_LILY3,
-    ART_LILY4,
-    ART_LILY5,
-    ART_LILY6,
     ART_GROUND,
     ART_FG0,
     ART_FG1,
@@ -240,9 +238,9 @@ enum {
     POSE_SCAREUP = 30,
 };
 
-#define ART_LOG_COUNT 11
+#define ART_LOG_COUNT 12
 #define ART_FG_COUNT 8
-#define ART_LILY_COUNT 7
+#define ART_LILY_COUNT 4
 #define ART_BG_LAYERS 5
 #define ART_BG_PERIOD 1878
 #define ART_LASSE_STRIDE 34

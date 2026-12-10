@@ -76,6 +76,22 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define MOSS_RUN 240
 #define MOSS_JUMP 330
 
+/* ---- together: Majken on Lasse's shoulders (designdokumentet: samarbete) ---- */
+#define SHOULDER_Y 76 /* her feet above his while she sits on his shoulders (drawn behind his head) */
+#define SHOULDER_BACK 4 /* and this far behind his middle */
+#define MOUNT_TOP 118 /* falling onto him between these heights above his feet: he lifts her up */
+#define MOUNT_LOW 40
+#define MOUNT_DX 22 /* this close to his middle */
+#define REMOUNT_TICKS TICKS(500) /* after getting off, before she can sit down again */
+#define SHOULDER_JUMP VEL(430) /* her jump from his shoulders: about 95 px above them */
+#define GET_OFF_HOP VEL(150)
+#define GET_OFF_VX VEL(90)
+#define SHOULDER_THROW_VX VEL(250) /* the shoulder throw: high and far, about 260 px ahead */
+#define SHOULDER_THROW_VY VEL(470)
+#define CARRY_JUMP_MUL FX_FRAC(85, 100) /* Lasse jumps lower with her on his shoulders */
+#define LASSE_WADE_DEPTH 22 /* with her on his shoulders he wades through deep water */
+#define LASSE_WADE_SPEED VEL(80)
+
 /* ---- lives ---- */
 #define MAX_HORSES 3
 #define HURT_TICKS TICKS(900)

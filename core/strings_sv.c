@@ -36,8 +36,8 @@ const char *const STRINGS_SV[STR_COUNT] = {
     [STR_NAME_MOSS] = "Mosslurven",
     [STR_TITLE] = "Midsommarnattens tjuv",
     [STR_PRESS_START] = "Tryck på mellanslag för att spela",
-    [STR_KEYS_LASSE] = "Pappa Lasse: A D gå, W hoppa, E nyckel, S i luften magplask, S+E fickur",
-    [STR_KEYS_MAJKEN] = "Majken: ← → gå, ↑ hoppa, Enter slangbella, ↓ glid, ↓+Enter maskros",
+    [STR_KEYS_LASSE] = "Pappa Lasse: A D gå, W hoppa, E nyckel, S i luften magplask, S+E fickur, E med Majken på axlarna kastar henne",
+    [STR_KEYS_MAJKEN] = "Majken: ← → gå, ↑ hoppa, Enter slangbella, ↓ glid, ↓+Enter maskros. Hoppa ner på Lasse: upp på axlarna, ↑ högt hopp, ↓ ner",
     [STR_PAUSED] = "Paus – tryck Esc",
     [STR_CATCH_MAJKEN] = "Majken fick tag i svansen … men bara en mosstofs!",
     [STR_CATCH_LASSE] = "Han kröp genom en springa – för trång för pappa!",
@@ -113,4 +113,5 @@ const char *const STRINGS_SV[STR_COUNT] = {
     [STR_MENU_SOLO_NOTE] = "Med en spelare styr datorn den andra, och båda tangentuppsättningarna styr din figur.",
     [STR_MENU_SHELL_KEYS] = "Esc meny · R börja om banan · F1 felsökning · F2 detaljnivå",
     [STR_LEVEL] = "Bana",
+    [STR_SHOULDER_THROW] = "Hoppsan, upp!",
 };

@@ -20,6 +20,8 @@ void body_init(body_t *b, int32_t type, fx x, fx y)
     b->hold = 0;
     b->type = type;
     b->landed = 0;
+    b->wade = 0;
+    b->coast = 0;
 }
 
 static int over_platform(const platform_t *p, fx x)
@@ -100,15 +102,15 @@ void lilies_step(game_state *s)
 }
 
 /* move: -1, 0 or 1. Running starts when a direction has been held for RUN_HOLD_MS. */
-/* Where the ground carries a body at its x: over water only Mosslurven, who wades, and nobody
-   else (a very low floor). */
+/* Where the ground carries a body at its x: over water only one that wades (Mosslurven, and
+   Lasse with Majken on his shoulders), and nobody else (a very low floor). */
 static fx floor_at(const game_state *s, const body_t *b)
 {
     if (over_water(s, b->x) < 0) return FX(s->ground_y);
-    return b->type == CHAR_MOSS ? FX(s->ground_y + WATER_BELOW + MOSS_WADE_DEPTH) : FX(30000);
+    return b->wade ? FX(s->ground_y + WATER_BELOW + b->wade) : FX(30000);
 }
 
-int body_wading(const game_state *s, const body_t *b) { return b->type == CHAR_MOSS && over_water(s, b->x) >= 0; }
+int body_wading(const game_state *s, const body_t *b) { return b->wade && over_water(s, b->x) >= 0; }
 
 void body_step(game_state *s, body_t *b, int move, int want_jump)
 {
@@ -122,7 +124,9 @@ void body_step(game_state *s, body_t *b, int move, int want_jump)
         b->hold++;
         b->dir = move;
         target = (b->hold * STEP_MS > RUN_HOLD_MS) ? t->run_max : t->walk_max;
-        b->vx = fx_approach(b->vx, target * move, b->ground ? ACCEL_GROUND : ACCEL_AIR);
+        if (!(b->coast && !b->ground)) b->vx = fx_approach(b->vx, target * move, b->ground ? ACCEL_GROUND : ACCEL_AIR);
+    } else if (b->coast && !b->ground) {
+        b->hold = 0;
     } else {
         b->hold = 0;
         b->vx = fx_approach(b->vx, 0, b->ground ? DECEL_GROUND : DECEL_AIR);
@@ -168,6 +172,7 @@ void body_step(game_state *s, body_t *b, int move, int want_jump)
 
     if (landed) {
         if (!b->ground) b->landed = b->vy > 0 ? b->vy : 1;
+        b->coast = 0;
         b->vy = 0;
         b->ground = 1;
     } else if (b->ground && b->vy > LEAVE_GROUND_SPEED) {

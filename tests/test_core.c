@@ -171,7 +171,9 @@ static void test_level_load(void)
     CHECK(LV.length == 5400);
     CHECK(LV.ground_y == 380);
     CHECK(LV.spawn_x[0] == 140 && LV.spawn_x[1] == 80 && LV.spawn_x[2] == 420);
-    CHECK(LV.platform_count == 11);
+    CHECK(LV.platform_count == 12);
+    /* and one high up, with a flower: only from Lasse's shoulders */
+    CHECK(LV.ground_y - LV.platforms[11].y > 120 && LV.ground_y - LV.platforms[11].y < 160);
     for (i = 0; i < 11 && i < LV.platform_count; i++) {
         CHECK(LV.platforms[i].x == proto[i][0] && LV.platforms[i].y == proto[i][1] && LV.platforms[i].w == proto[i][2]);
         CHECK(LV.ground_y - LV.platforms[i].y <= 62); /* Majken reaches every log, Lasse those 45 px up */
@@ -188,7 +190,7 @@ static void test_level_load(void)
     CHECK(on_logs > 0);
     /* the water with its lily pads, going under one after the other */
     CHECK(LV.water_count == 2 && LV.waters[0].x0 == 1850 && LV.waters[0].x1 == 2240);
-    CHECK(LV.lily_count == 7 && LV.lilies[0].beat == 0 && LV.lilies[1].beat == 2 && LV.lilies[2].beat == 1);
+    CHECK(LV.lily_count == 4 && LV.lilies[0].beat == 0 && LV.lilies[1].beat == 2 && LV.lilies[2].beat == 1);
     for (i = 0; i + 1 < LV.lily_count; i++) /* in each tarn the next pad goes under two beats later */
         if (LV.lilies[i + 1].x - LV.lilies[i].x < 120) CHECK((LV.lilies[i + 1].beat - LV.lilies[i].beat + 3) % 3 == 2);
     for (i = 0; i < LV.creature_count; i++) {
