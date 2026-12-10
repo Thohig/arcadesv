@@ -482,6 +482,7 @@ function resume() {
 }
 function pause() {
   if (demo !== 'play' || overlayShown() || !core) return;
+  pickLevel = currentLevel(); // the picker starts at the level being played
   openMenu('pause');
 }
 
@@ -492,7 +493,7 @@ const PLAYER_LABELS = ['PLAYERS_TWO', 'PLAYERS_LASSE', 'PLAYERS_MAJKEN'];
 function menuItems(screen) {
   const settings = ['players', 'sound', 'fullscreen', 'keys'];
   if (screen === 'title') return [...(savedProgress() ? ['continue'] : []), 'new', 'pick', ...settings];
-  if (screen === 'pause') return ['resume', ...(mode === MODE.PLAY ? ['restart', 'reread'] : []), ...settings, 'title'];
+  if (screen === 'pause') return ['resume', ...(mode === MODE.PLAY ? ['restart', 'reread'] : []), 'pick', ...settings, 'title'];
   if (screen === 'keys') return ['back'];
   if (screen === 'ask') return ['no', 'yes'];
   return [];
@@ -504,6 +505,12 @@ function levelName(i) {
   let n = 1;
   for (let k = 0; k < i; k++) if (core._msnt_level_region(k) === r) n++;
   return `${r}-${n}`;
+}
+// The level of the chase going on: the first number of the progress bytes.
+function currentLevel() {
+  const p = core._msnt_progress(), b = core.HEAPU8;
+  const l = (b[p + 4] << 24 | b[p + 5] << 16 | b[p + 6] << 8 | b[p + 7]) | 0;
+  return l >= 0 && l < core._msnt_level_count() ? l : 0;
 }
 function startAtLevel(i) {
   // a saved chase that starts at the page before level i, with a fresh night
