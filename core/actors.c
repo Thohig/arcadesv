@@ -115,6 +115,56 @@ void creature_scare(game_state *s, creature_t *e)
     if (rng_chance(&s->rng, SCARE_FLOWER_CHANCE, 100)) drop_flower(s, e->x);
 }
 
+const creature_def CREATURE_DEFS[CREATURE_KINDS] = {
+    [CREATURE_VITTRA] = { MOVE_PATROL, 0 },
+    [CREATURE_FROG] = { MOVE_HOP, 0 },
+    [CREATURE_CROW] = { MOVE_WAVE, 1 },
+};
+
+static void move_patrol(game_state *s, creature_t *e)
+{
+    fx centre, limit;
+    e->x += VITTRA_SPEED * e->dir;
+    if (e->platform >= 0) {
+        const platform_t *p = &s->platforms[e->platform];
+        centre = FX(p->x) + FX(p->w) / 2;
+        limit = FX(p->w) / 2 - FX(10);
+    } else {
+        centre = e->home_x;
+        limit = FX(VITTRA_GROUND_RANGE);
+    }
+    if (fx_abs(e->x - centre) > limit) {
+        e->dir = -e->dir;
+        e->x += FX(2) * e->dir;
+    }
+}
+
+static void move_hop(game_state *s, creature_t *e)
+{
+    e->vy += GRAVITY;
+    e->x += e->vx;
+    e->y += e->vy;
+    if (e->y >= e->base_y) {
+        e->y = e->base_y;
+        e->vx = 0;
+        e->vy = 0;
+        if (++e->hop > FROG_HOP_TICKS) {
+            e->hop = 0;
+            if (fx_abs(e->x - e->home_x) > FX(FROG_RANGE)) e->dir = e->x > e->home_x ? -1 : 1;
+            else if (rng_chance(&s->rng, 1, 2)) e->dir = -e->dir;
+            e->vx = FROG_HOP_VX * e->dir;
+            e->vy = -FROG_HOP_VY;
+        }
+    }
+}
+
+static void move_wave(creature_t *e)
+{
+    e->x += CROW_SPEED * e->dir;
+    e->y = e->base_y + CROW_AMPLITUDE * fx_sin(CROW_ANGLE_STEP * e->t);
+    if (fx_abs(e->x - e->home_x) > FX(CROW_RANGE)) e->dir = -e->dir;
+}
+
 void creatures_step(game_state *s)
 {
     int i, k;
@@ -132,41 +182,13 @@ void creatures_step(game_state *s)
             /* the pocket watch holds everything still */
         } else if (e->stun > 0) {
             if (--e->stun == 0) e->stun_kind = STUN_NONE;
-        } else if (e->type == CREATURE_VITTRA) {
-            fx centre, limit;
-            e->x += VITTRA_SPEED * e->dir;
-            if (e->platform >= 0) {
-                const platform_t *p = &s->platforms[e->platform];
-                centre = FX(p->x) + FX(p->w) / 2;
-                limit = FX(p->w) / 2 - FX(10);
-            } else {
-                centre = e->home_x;
-                limit = FX(VITTRA_GROUND_RANGE);
+        } else {
+            switch (CREATURE_DEFS[e->type].move) {
+            case MOVE_PATROL: move_patrol(s, e); break;
+            case MOVE_HOP: move_hop(s, e); break;
+            case MOVE_WAVE: move_wave(e); break;
+            default: break;
             }
-            if (fx_abs(e->x - centre) > limit) {
-                e->dir = -e->dir;
-                e->x += FX(2) * e->dir;
-            }
-        } else if (e->type == CREATURE_FROG) {
-            e->vy += GRAVITY;
-            e->x += e->vx;
-            e->y += e->vy;
-            if (e->y >= e->base_y) {
-                e->y = e->base_y;
-                e->vx = 0;
-                e->vy = 0;
-                if (++e->hop > FROG_HOP_TICKS) {
-                    e->hop = 0;
-                    if (fx_abs(e->x - e->home_x) > FX(FROG_RANGE)) e->dir = e->x > e->home_x ? -1 : 1;
-                    else if (rng_chance(&s->rng, 1, 2)) e->dir = -e->dir;
-                    e->vx = FROG_HOP_VX * e->dir;
-                    e->vy = -FROG_HOP_VY;
-                }
-            }
-        } else if (e->type == CREATURE_CROW) {
-            e->x += CROW_SPEED * e->dir;
-            e->y = e->base_y + CROW_AMPLITUDE * fx_sin(CROW_ANGLE_STEP * e->t);
-            if (fx_abs(e->x - e->home_x) > FX(CROW_RANGE)) e->dir = -e->dir;
         }
 
         /* Touching a player. */
@@ -847,7 +869,7 @@ void projectiles_step(game_state *s)
                 creature_t *e = &s->creatures[j];
                 if (near_creature(e, p->x, p->y, CONE_HIT_RADIUS)) {
                     creature_stun(s, e, STUN_FALL);
-                    if (e->type == CREATURE_CROW) creature_scare(s, e);
+                    if (CREATURE_FLIES(e)) creature_scare(s, e);
                     done = 1;
                 }
             }

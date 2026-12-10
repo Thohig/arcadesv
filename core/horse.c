@@ -86,7 +86,7 @@ void horse_step(game_state *s)
         /* it runs straight through the small creatures: they scatter */
         for (i = 0; i < MAX_CREATURES; i++) {
             creature_t *e = &s->creatures[i];
-            if (e->active && !e->gone && e->type != CREATURE_CROW && fx_abs(e->x - h->x) < FX(HORSE_SCARE_DX) &&
+            if (e->active && !e->gone && !CREATURE_FLIES(e) && fx_abs(e->x - h->x) < FX(HORSE_SCARE_DX) &&
                 fx_abs(e->y - h->y) < FX(30))
                 creature_scare(s, e);
         }

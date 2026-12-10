@@ -200,6 +200,24 @@ typedef struct {
 } moss_t;
 
 typedef enum { CREATURE_VITTRA = 0, CREATURE_FROG = 1, CREATURE_CROW = 2, CREATURE_KINDS } creature_type;
+
+/* How the small creatures move, and what they are (actors.c, CREATURE_DEFS). A new small
+   creature is a row in the table and, if it moves in a new way, one more `move`. The meetings
+   and the big creatures (Näcken, skogsrået, Tomten) are files of their own. */
+typedef enum {
+    MOVE_PATROL = 0, /* to and fro along its log, or VITTRA_GROUND_RANGE on the ground */
+    MOVE_HOP, /* hops now and then, back towards home when too far */
+    MOVE_WAVE /* flies to and fro in a wave around its height */
+} creature_move;
+
+typedef struct {
+    int32_t move; /* creature_move */
+    int32_t flies; /* in the air: a horse runs under it, a cone also knocks it away, and the
+                      computer player looks out for it at head height */
+} creature_def;
+
+extern const creature_def CREATURE_DEFS[CREATURE_KINDS];
+#define CREATURE_FLIES(e) (CREATURE_DEFS[(e)->type].flies)
 typedef enum { STUN_NONE = 0, STUN_FALL = 1, STUN_SLEEP = 2 } stun_kind;
 
 typedef struct {

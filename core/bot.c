@@ -49,7 +49,7 @@ static int guarded(const game_state *s, const pickup_t *f)
     int i;
     for (i = 0; i < MAX_CREATURES; i++) {
         const creature_t *e = &s->creatures[i];
-        if (e->active && !e->gone && e->stun <= 0 && e->type != CREATURE_CROW && absx(e->x - f->x) < FX(90) &&
+        if (e->active && !e->gone && e->stun <= 0 && !CREATURE_FLIES(e) && absx(e->x - f->x) < FX(90) &&
             absx(e->y - f->y) < FX(20))
             return 1;
     }
@@ -411,13 +411,13 @@ static input_t decide(bot_t *b, const game_state *s)
         /* stunned is harmless only if it lasts until we are past it (about 4 px per step) */
         if (e->stun > FX_INT(dx) / 4 + 15) continue;
         /* one up on a log: safe to walk under, but do not jump into it */
-        if (e->type != CREATURE_CROW && e->y < me->y - FX(40)) {
+        if (!CREATURE_FLIES(e) && e->y < me->y - FX(40)) {
             if (dx > FX(-70) && dx < FX(110)) no_jump = 1;
             if (guard < 0 && dx > FX(30) && e->stun <= 0 && wanted_near(s, p, e)) guard = i;
             continue;
         }
-        if (!in_the_way(e, me->y) && e->type != CREATURE_CROW) continue;
-        if (e->type == CREATURE_CROW && absx(e->y - me->y) > FX(110)) continue;
+        if (!in_the_way(e, me->y) && !CREATURE_FLIES(e)) continue;
+        if (CREATURE_FLIES(e) && absx(e->y - me->y) > FX(110)) continue;
         if (dx < near) {
             near = dx;
             danger = i;
@@ -434,7 +434,7 @@ static input_t decide(bot_t *b, const game_state *s)
         int can_attack = ps->attack && p->cool == 0 && !p->attack;
         if (b->idx == PLAYER_MAJKEN && cones_out(s, b->idx) >= CONE_MAX) can_attack = 0;
         if (b->idx == PLAYER_LASSE && cones_out(s, b->idx) >= 1) can_attack = 0; /* the key is out */
-        if (e->type == CREATURE_CROW) {
+        if (CREATURE_FLIES(e)) {
             /* a crow low in front: Lasse throws the key up at it, Majken waits for it to rise */
             if (in_the_way(e, me->y) && near < FX(120)) {
                 if (can_attack && b->idx == PLAYER_LASSE) in |= IN_ATTACK;
