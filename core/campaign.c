@@ -4,7 +4,7 @@
 
 #define PAGE_MIN_TICKS TICKS(600) /* a page stays at least this long, so it is not skipped by mistake */
 #define DAWN_TICKS TICKS(3000)
-#define PROGRESS_VERSION 1 /* 0: before Trädgården (see progress_unpack) */
+#define PROGRESS_VERSION 2 /* 0: before Trädgården, 1: before Skogen (see progress_unpack) */
 
 static const string_id PAGE_TEXT[PAGE_COUNT][2] = {
     { STR_STORY_INTRO_TITLE, STR_STORY_INTRO },
@@ -15,6 +15,8 @@ static const string_id PAGE_TEXT[PAGE_COUNT][2] = {
     { STR_STORY_NACKEN_TITLE, STR_STORY_NACKEN },
     { STR_STORY_TRADGARDEN_TITLE, STR_STORY_TRADGARDEN },
     { STR_STORY_JAKT_TITLE, STR_STORY_JAKT },
+    { STR_STORY_SKOGEN_TITLE, STR_STORY_SKOGEN },
+    { STR_STORY_RADET_TITLE, STR_STORY_RADET },
 };
 
 string_id campaign_page_title(int page) { return page >= 0 && page < PAGE_COUNT ? PAGE_TEXT[page][0] : STR_NONE; }
@@ -228,6 +230,15 @@ int progress_unpack(progress_t *p, const uint8_t in[PROGRESS_BYTES])
         while (k < LEVEL_COUNT && LEVELS[k].region != 3) k++;
         p->level += k;
         p->region_level += k;
+    } else if (v[6] == 1) {
+        /* saved before Skogen came between Trädgården and Tjärnen: the levels from Tjärnen on
+           moved up by Skogen's */
+        int32_t first = 0, n = 0, k;
+        while (first < LEVEL_COUNT && LEVELS[first].region != 2) first++;
+        for (k = 0; k < LEVEL_COUNT; k++)
+            if (LEVELS[k].region == 2) n++;
+        if (p->level >= first) p->level += n;
+        if (p->region_level >= first) p->region_level += n;
     }
     if (p->level < 0 || p->level >= LEVEL_COUNT || p->region_level < 0 || p->region_level > p->level) return -1;
     return 0;

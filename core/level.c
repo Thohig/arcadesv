@@ -121,6 +121,21 @@ int level_load(level_t *out, const uint8_t *data, size_t size)
                 out->tomte_x[k] = rd_i16(&sec);
                 out->tomte_tip[k] = rd_i16(&sec);
             }
+        } else if (tag == TAG('R', 'A', 'D', 'E')) {
+            n = rd_u16(&sec);
+            if (n > MAX_RADE_STOPS) return -4;
+            out->rade_count = n;
+            for (k = 0; k < n; k++) out->rade_x[k] = rd_i16(&sec);
+        } else if (tag == TAG('W', 'R', 'N', 'G')) {
+            n = rd_u16(&sec);
+            if (n > MAX_WRONG_PATHS) return -4;
+            out->wrong_count = n;
+            for (k = 0; k < n; k++) {
+                out->wrongs[k].x0 = rd_i16(&sec);
+                out->wrongs[k].y0 = rd_i16(&sec);
+                out->wrongs[k].x1 = rd_i16(&sec);
+                out->wrongs[k].y1 = rd_i16(&sec);
+            }
         } else if (tag == TAG('P', 'I', 'C', 'K')) {
             n = rd_u16(&sec);
             if (n > MAX_PICKUPS) return -4;

@@ -4,7 +4,7 @@ Ett 2D-plattformsspel för två spelare på samma tangentbord, för Mac OS 7 på
 
 **Spela testversionen:** https://thohig.github.io/arcadesv/
 
-Spelet har fem banor: Trädgården och jakten över ängen i region 1, och Tjärnen, Bäcken och mötet med Näcken i region 3. Planen finns i [docs/PLAN.md](docs/PLAN.md), det som återstår i [docs/PLAN_SPELET.md](docs/PLAN_SPELET.md) och designen i [docs/Arcade Sverige - designdokument.md](docs/Arcade%20Sverige%20-%20designdokument.md).
+Spelet har sju banor: Trädgården och jakten över ängen i region 1, Skogen och mötet med skogsrået i region 2, och Tjärnen, Bäcken och mötet med Näcken i region 3. Planen finns i [docs/PLAN.md](docs/PLAN.md), det som återstår i [docs/PLAN_SPELET.md](docs/PLAN_SPELET.md) och designen i [docs/Arcade Sverige - designdokument.md](docs/Arcade%20Sverige%20-%20designdokument.md).
 
 ## Struktur
 

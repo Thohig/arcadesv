@@ -65,6 +65,7 @@ void game_init_carry(game_state *s, const level_t *lv, uint32_t seed, const carr
     }
 
     tomte_init(s, lv);
+    rade_init(s, lv);
     if (lv->kind == LEVEL_ENCOUNTER) encounter_init(s);
     if (lv->kind == LEVEL_CHASE) chase_init(s);
     if (lv->kind == LEVEL_RIDE) {
@@ -111,7 +112,7 @@ fx game_seen_left(const game_state *s) { return game_seen_left_of(s->camera_x); 
 fx game_view_target(const game_state *s, int me)
 {
     fx own, pull, target;
-    if (!s->split || s->encounter || s->ride || me < 0 || me >= NUM_PLAYERS) return s->camera_x;
+    if (!s->split || s->encounter || s->rade.meet || s->ride || me < 0 || me >= NUM_PLAYERS) return s->camera_x;
     own = s->players[me].b.x;
     pull = fx_clamp((s->players[1 - me].b.x - own) / 5, -FX(SPLIT_VIEW_PULL), FX(SPLIT_VIEW_PULL));
     target = own + pull + FX(CAMERA_LEAD) - FX(VIEW_W / 2);
@@ -126,14 +127,19 @@ void game_step(game_state *s, const input_t in[NUM_PLAYERS])
     if (s->ride) {
         ride_step(s, in);
     } else {
+        fx old_x[NUM_PLAYERS];
+        int k;
+        for (k = 0; k < NUM_PLAYERS; k++) old_x[k] = s->players[k].b.x;
         lilies_step(s);
         players_step(s, in);
+        wrong_paths_step(s, old_x);
         if (s->encounter) {
             encounter_step(s);
         } else if (s->freeze <= 0) {
             horse_step(s);
             if (s->chase.on) chase_step(s);
-            else moss_step(s);
+            else if (!s->rade.meet) moss_step(s);
+            rade_step(s);
         } else {
             s->freeze--;
             s->moss.b.vx = 0;
@@ -157,7 +163,7 @@ void game_step(game_state *s, const input_t in[NUM_PLAYERS])
     projectiles_step(s);
     pickups_step(s);
     sound_items_step(s);
-    if (!s->encounter) camera_step(s); /* the meeting is one picture */
+    if (!s->encounter && !s->rade.meet) camera_step(s); /* a meeting is one picture */
 }
 
 uint32_t game_hash(const game_state *s)
@@ -225,6 +231,8 @@ string_id game_hud_message(const game_state *s)
     if (s->ride) return STR_NONE;
     if (s->chase.on) return s->chase.hits == 0 && !s->moss.ending && s->chase.running ? STR_CHASE_TIP : STR_NONE;
     if (s->encounter) return s->nack.hits == 0 && s->nack.phase != NACK_HURT ? STR_NACK_TIP : STR_NONE;
+    if (s->rade.meet) return s->rade.hits == 0 && s->rade.phase != RADE_HURT ? STR_RADE_MEET_TIP : STR_NONE;
+    if (s->rade.count && s->rade.victim >= 0) return STR_RADE_TIP; /* (a state not set up has victim 0) */
     near = FX_ONE - fx_div(s->moss.b.x - lead, FX(MOSS_FAR));
     if (near > FX_FRAC(6, 10)) return STR_HUD_VERY_NEAR;
     if (near > FX_FRAC(2, 10)) return STR_HUD_BELLS;

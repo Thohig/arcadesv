@@ -299,6 +299,58 @@ static input_t encounter_decide(bot_t *b, const game_state *s, const player_t *p
     return in;
 }
 
+/* Skogsrået's meeting: one holds her eyes, the other goes round behind her and throws at her
+   hollow back; whoever she draws holds back. A bot takes the side of her the other player is
+   not on, so with a person it does the part the person leaves. */
+static input_t rade_decide(bot_t *b, const game_state *s, const player_t *p)
+{
+    const rade_t *r = &s->rade;
+    const body_t *me = &p->b;
+    const player_t *o = &s->players[1 - b->idx];
+    int side = me->x < r->x ? -1 : 1, want, to_her = r->x > me->x ? 1 : -1, can;
+    fx spot, dx;
+    input_t in = 0;
+    if (r->victim == b->idx) return side < 0 ? IN_LEFT : IN_RIGHT; /* hold back */
+    if (r->phase == RADE_HURT || r->phase == RADE_GIVEN || r->phase == RADE_TURN) return 0;
+    if (r->phase == RADE_LISTEN || o->resting || o->bubble) want = -r->face; /* her back is free */
+    else want = o->b.x < r->x ? 1 : -1;
+    spot = fx_clamp(r->x + want * FX(want == -r->face ? 110 : 160), FX(30), FX(s->level_length - 30));
+    dx = spot - me->x;
+    if (dx > FX(12)) in |= IN_RIGHT;
+    else if (dx < FX(-12)) in |= IN_LEFT;
+    else if (me->dir != to_her) in |= to_her > 0 ? IN_RIGHT : IN_LEFT; /* turn to face her */
+    /* every persona throws here, as at Näcken: the meeting cannot be done without */
+    can = p->cool == 0 && !p->attack &&
+          cones_out(s, b->idx) < (b->idx == PLAYER_MAJKEN ? CONE_MAX : 1);
+    if (can && side == -r->face && me->dir == to_her && absx(r->x - me->x) < FX(200) &&
+        (r->phase == RADE_SING || r->phase == RADE_LISTEN || r->phase == RADE_RISE))
+        in |= IN_ATTACK;
+    if (b->idx == PLAYER_LASSE && o->riding) in &= (input_t)~IN_ATTACK;
+    return in;
+}
+
+/* In a level: whoever Skogsrået draws holds back, and the other goes to take their hand, or
+   throws at her on the way. 0 if she draws nobody. */
+static int rade_help(bot_t *b, const game_state *s, const player_t *p, input_t *in)
+{
+    const rade_t *r = &s->rade;
+    const body_t *me = &p->b;
+    const body_t *o = &s->players[1 - b->idx].b;
+    int to_her = r->x > me->x ? 1 : -1;
+    if (r->victim < 0) return 0;
+    if (r->victim == b->idx) {
+        *in = r->x > me->x ? IN_LEFT : IN_RIGHT;
+        return 1;
+    }
+    if (absx(o->x - me->x) > FX(600)) return 0;
+    *in = o->x < me->x ? IN_LEFT : IN_RIGHT;
+    if (b->persona->attack && p->cool == 0 && !p->attack && me->dir == to_her && absx(r->x - me->x) < FX(220) &&
+        cones_out(s, b->idx) < (b->idx == PLAYER_MAJKEN ? CONE_MAX : 1))
+        *in |= IN_ATTACK;
+    if (b->idx == PLAYER_LASSE && s->players[PLAYER_MAJKEN].riding) *in &= (input_t)~IN_ATTACK;
+    return 1;
+}
+
 static input_t decide(bot_t *b, const game_state *s)
 {
     const bot_persona *ps = b->persona;
@@ -311,6 +363,8 @@ static input_t decide(bot_t *b, const game_state *s)
 
     if (p->resting || p->bubble || s->cleared) return 0;
     if (s->encounter && s->water_count >= 2) return encounter_decide(b, s, p);
+    if (s->rade.meet) return rade_decide(b, s, p);
+    if (rade_help(b, s, p, &in)) return in;
     if (p->horse) {
         /* on Bäckahästen: off before the water, allowing for the reaction time */
         fx edge = FX(30000), soon = me->x + HORSE_SPEED * ps->reaction;

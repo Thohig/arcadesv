@@ -163,6 +163,23 @@ typedef enum {
     STR_HOWTO_3,
     STR_HOWTO_4_TITLE,
     STR_HOWTO_4,
+    STR_RADE_SING,       /* Skogsrået (core/rade.c) */
+    STR_RADE_LURE_LASSE,
+    STR_RADE_LURE_MAJKEN,
+    STR_RADE_HAND,
+    STR_RADE_HAS,
+    STR_RADE_TURNED,
+    STR_RADE_TIP,
+    STR_RADE_MEET_TIP,
+    STR_RADE_LAUGH,
+    STR_RADE_HIT,
+    STR_RADE_LISTEN,
+    STR_RADE_GIVES,
+    STR_WRONG_PATH,      /* a path that leads wrong (Skogen) */
+    STR_STORY_SKOGEN_TITLE,
+    STR_STORY_SKOGEN,
+    STR_STORY_RADET_TITLE,
+    STR_STORY_RADET,
     STR_COUNT
 } string_id;
 

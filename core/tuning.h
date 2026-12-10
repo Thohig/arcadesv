@@ -302,6 +302,44 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define MOSSBALL_HIT_DY 28
 #define MOSSBALL_LIFE TICKS(1600) /* it lies on the ground a moment, then falls apart */
 
+/* ---- Skogsrået, Skogen (rade.c) ----
+   In 2-1 she shows herself behind the leading player at each stop and sings; the player nearest
+   her walks to her, slowly, and can do nothing else. The other one frees them by the hand, or
+   steel or a cone makes her turn: her back is hollow like a rotten stump, and she flees.
+   Reaching her costs a dalahäst. */
+#define RADE_SHOW 140 /* she shows herself when the leading player is this far past her stop */
+#define RADE_REST TICKS(4000) /* at least this long between two stops */
+#define RADE_RISE_TICKS TICKS(900) /* out of the trees, before she sings */
+#define RADE_SING_TICKS TICKS(9000) /* in a level she gives up after this */
+#define RADE_REACH 330 /* she draws a player this close */
+#define RADE_LURE_SPEED VEL(55) /* the one she draws walks this fast to her */
+#define RADE_RESIST_SPEED VEL(22) /* holding the other way, this fast */
+#define RADE_TOUCH 26 /* this close, she has them: a dalahäst */
+#define RADE_HAND_DX 34 /* the other player this close takes the hand: free */
+#define RADE_HAND_DY 60
+#define RADE_FREE_TICKS TICKS(3000) /* freed, a player cannot be drawn again this long */
+#define RADE_HIT_Y 70 /* her body's middle above her feet */
+#define RADE_HIT_RADIUS 40
+#define RADE_FLEE_TICKS TICKS(1400)
+#define RADE_FLEE_SPEED VEL(150)
+#define RADE_TURN_TICKS TICKS(500)
+#define RADE_PUSH VEL(260) /* she has them: thrown back from her */
+/* the meeting (2-2): one picture as wide as the Mac's. She looks at the nearest player and draws
+   them; only steel or a cone in her back counts. Now and then she turns to listen to the
+   forest, back to the players. Three hits in her back, and she flees and drops what she took.
+   The tables are for 0, 1 and 2 hits so far. */
+#define RADE_HITS 3
+#define RADE_SPOTS { 330, 220, 430 } /* where she stands, by hits so far */
+#define RADE_LOOK_TICKS { TICKS(1600), TICKS(1000), TICKS(700) } /* she turns to the nearest player at most this often */
+#define RADE_LISTEN_EVERY { TICKS(7000), TICKS(6500), TICKS(6000) }
+#define RADE_LISTEN_TICKS { TICKS(3000), TICKS(2600), TICKS(2200) }
+#define RADE_HURT_TICKS TICKS(3000) /* into the trees and out by the next spot */
+#define RADE_GIVE_TICKS TICKS(4000) /* the level is done this long after the third hit */
+#define RADE_LAUGH_COOL TICKS(2500)
+
+/* ---- the paths that lead wrong, Skogen ---- */
+#define WRONG_HOP VEL(200) /* back where the path began, with a little hop */
+
 /* ---- the bubble that brings back a player left outside the picture ---- */
 #define BUBBLE_DELAY TICKS(2000)
 #define BUBBLE_MARGIN 40 /* this far outside the view counts as outside */

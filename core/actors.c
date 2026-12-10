@@ -76,7 +76,7 @@ void creature_stun(game_state *s, creature_t *e, int kind)
     game_emit(s, EV_SOUND, SFX_STUN, kind, e->x, e->y);
 }
 
-static void drop_flower(game_state *s, fx x)
+void drop_flower(game_state *s, fx x)
 {
     int missing[FLOWER_KINDS], n = 0, f, i;
     for (f = 0; f < FLOWER_KINDS; f++) {
@@ -479,6 +479,13 @@ void players_step(game_state *s, const input_t in[NUM_PLAYERS])
         player_t *p = &s->players[i];
         input_t k = in[i];
         int move = ((k & IN_RIGHT) ? 1 : 0) - ((k & IN_LEFT) ? 1 : 0);
+        int lure = rade_lure(s, i), resist = 0;
+        if (lure) {
+            /* Skogsrået draws them to her: they walk, and can only hold back a little */
+            resist = (lure > 0 ? (k & IN_LEFT) : (k & IN_RIGHT)) != 0;
+            k = 0;
+            move = lure;
+        }
         if (p->resting) {
             /* invisible, carried along with the other player until it is back */
             const body_t *o = &s->players[1 - i].b;
@@ -534,6 +541,11 @@ void players_step(game_state *s, const input_t in[NUM_PLAYERS])
             fx old_x = p->b.x;
             body_step(s, &p->b, move, (k & IN_JUMP) && !(p->slide > 0));
             rubber_band(s, i, old_x);
+            if (lure) {
+                /* body_step has already added one step of speed: take it off, so this is the pace */
+                fx most = (resist ? RADE_RESIST_SPEED : RADE_LURE_SPEED) - ACCEL_GROUND;
+                p->b.vx = fx_clamp(p->b.vx, -most, most);
+            }
             if (carrying && p->b.vy == top + GRAVITY) p->b.vy = fx_mul(top, CARRY_JUMP_MUL) + GRAVITY; /* just jumped */
             if (i == PLAYER_LASSE && p->b.ground && body_wading(s, &p->b))
                 p->b.vx = fx_clamp(p->b.vx, -LASSE_WADE_SPEED, LASSE_WADE_SPEED);
@@ -798,6 +810,7 @@ void projectiles_step(game_state *s)
             for (j = 0; j < MAX_CREATURES; j++)
                 if (near_creature(&s->creatures[j], p->x, p->y, KEY_HIT_RADIUS)) creature_scare(s, &s->creatures[j]);
             if (near_moss(s, p->x, p->y, MOSS_KEY_RADIUS)) moss_scare(s);
+            if (p->t <= KEY_RETURN_TICKS && rade_hit(s, p->x, p->y, p->owner)) p->t = KEY_RETURN_TICKS; /* it comes back */
             if (p->t > KEY_MAX_TICKS) done = 1;
         } else if (p->type == PROJ_CONE) {
             p->vy += CONE_GRAVITY;
@@ -815,6 +828,7 @@ void projectiles_step(game_state *s)
                 moss_scare(s);
                 done = 1;
             }
+            if (!done && rade_hit(s, p->x, p->y, p->owner)) done = 1;
             for (j = 0; j < MAX_PROJECTILES && !done; j++) {
                 projectile_t *n = &s->projectiles[j];
                 if (n->active && (n->type == PROJ_NOTE || n->type == PROJ_MOSS) && fx_within(n->x - p->x, n->y - p->y, FX(NOTE_CONE_RADIUS))) {

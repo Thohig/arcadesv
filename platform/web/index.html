@@ -65,6 +65,7 @@
       <g id="items"></g>
       <g id="nack"></g>
       <g id="tomte"></g>
+      <g id="rade"></g>
       <g id="enemies"></g>
       <g id="chars"></g>
       <g id="proj"></g>
@@ -319,7 +320,7 @@ function makeChar(type, x, ctrl) {
 }
 
 // ---------- level: the platforms come from the core (assets/levels/tjarnen_3_1.tmx) ----------
-const platforms = [], waters = [], lilies = [];
+const platforms = [], waters = [], lilies = [], wrongPaths = [];
 const WATER_BELOW = 4; // core/tuning.h: the surface lies this far below the ground
 const inWater = (x, pad = 0) => waters.some(w => x > w.x0 - pad && x < w.x1 + pad);
 function rnd(a, b) { return a + Math.random() * (b - a); }
@@ -460,6 +461,13 @@ function hayRack(x, y, w) {
   o += `<path d="M${x + 2} ${y + 9} H${x + w - 2}" stroke="#8a6a30" stroke-width="1" opacity="0.6"/>`;
   return `<g>${o}</g>`;
 }
+// Skogen: a weathered signpost pointing up a path of logs, "to the hill" (it leads wrong)
+function signpost(x, base) {
+  return `<g><path d="M${x} ${base} V${base - 70}" stroke="#6a4a2e" stroke-width="5"/><path d="M${x} ${base} V${base - 70}" stroke="${INK}" stroke-width="0.8" opacity="0.6"/>
+    <g transform="translate(${x},${base - 62}) rotate(-24)"><path d="M-4 -9 H40 L50 0 L40 9 H-4 Z" fill="#b89868" stroke="${INK}" stroke-width="1.3"/>
+    <text x="21" y="3.5" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="9.5" fill="${INK}">Kullen</text></g>
+    <path d="M${x - 6} ${base - 40} q3 -4 6 -1 q3 -3 6 1" fill="#6f8a3c" stroke="${INK}" stroke-width="0.6"/></g>`;
+}
 // a tuft of moss on the grass: Mosslurven's trail, as Tomten shows them
 function mossTuft(x) {
   return `<path d="M${x - 7} ${GROUND + 1} q1 -6 6 -6 q3 -5 7 -1 q5 0 4 7 Z" fill="#6f8a3c" stroke="${INK}" stroke-width="0.9"/>`;
@@ -511,6 +519,19 @@ function buildLevel() {
     if (LEVEL_KIND !== 3) {
       for (let x = 340; x < LEVEL - 200; x += rnd(90, 150)) g += mossTuft(x);
       g = `${cottage(-330, GROUND + 2, 1.6, false)}${maypole(170)}${g}`;
+    }
+  }
+  if (REGION === 2 && LEVEL_KIND === 0) {
+    // Skogen: the moss on the ground shows the way; where a path leads wrong a sign points up it,
+    // "to the hill", and flowers grow along its logs
+    for (let x = 300; x < LEVEL - 200; x += rnd(90, 150)) g += mossTuft(x);
+    for (const w of wrongPaths) {
+      g += signpost(w.x0 - 24, GROUND + 2);
+      for (const p of platforms) {
+        if (p.x < w.x0 - 4 || p.x + p.w > w.x1 + 4) continue;
+        for (let x = p.x + 10; x < p.x + p.w - 6; x += rnd(12, 22))
+          g += `<circle cx="${x.toFixed(1)}" cy="${(p.y - rnd(3, 7)).toFixed(1)}" r="${rnd(2, 3).toFixed(1)}" fill="${['#e0788a', '#f4eedf', '#e0b040', '#c8a0e0'][Math.floor(rnd(0, 4))]}" stroke="${INK}" stroke-width="0.5"/>`;
+      }
     }
   }
   for (let x = 0; x < LEVEL + 600; x += rnd(120, 220)) {
@@ -676,7 +697,7 @@ function currentLevel() {
 }
 // A saved chase that starts at the page before level i, with a fresh night, in the progress buffer.
 function levelStart(i) {
-  const b = core._msnt_progress_buffer(), v = [i, 0, 0, i, 0, 0, 1]; // the last: the version (core/campaign.c)
+  const b = core._msnt_progress_buffer(), v = [i, 0, 0, i, 0, 0, 2]; // the last: the version (core/campaign.c)
   core.HEAPU8.set([0x4d, 0x53, 0x4e, 0x53], b);
   v.forEach((x, k) => { for (let j = 0; j < 4; j++) core.HEAPU8[b + 4 + k * 4 + j] = (x >>> (24 - 8 * j)) & 255; });
   return b;
@@ -1136,13 +1157,13 @@ const CREATURE_TYPES = ['vittra', 'groda', 'kraka'];
 
 // Must match platform/web/web_api.c; checked against msnt_layout() at start.
 const SNAP = {
-  VERSION: 8,
+  VERSION: 9,
   H: { TICK: 0, CAMERA: 1, NIGHT: 2, FREEZE: 3, FLOWERS: 4, SOUNDS: 5, DAWN: 6, EVENTS: 7, LENGTH: 8, GROUND: 9,
        PLATFORMS: 10, NIGHT_LABEL: 11, HUD_MESSAGE: 12, NIGHT_PERCENT: 13, HASH: 14, WATERS: 15, LILIES: 16,
        RIDE: 17, RIDE_Z: 18, RIDE_END: 19, MOSS_LX: 20, OBSTACLES: 21,
        NACK: 22, NACK_T: 23, HORSE: 24, HORSE_X: 25, HORSE_Y: 26, HORSE_T: 27,
-       TOMTE: 28, TOMTE_X: 29, TOMTE_T: 30, CHASE: 31 },
-  HEADER: 32, RAFT: 8, OBST: 4, MAX_OBST: 128, PLAYER: 18, MOSS: 14, CREATURE: 10, PROJ: 10, SOUND: 6, PICKUP: 6, EVENT: 6, PLATFORM: 4, WATER: 2, LILY: 4,
+       TOMTE: 28, TOMTE_X: 29, TOMTE_T: 30, CHASE: 31, RADE: 32, RADE_X: 33, RADE_T: 34, RADE_INFO: 35 },
+  HEADER: 40, RAFT: 8, OBST: 4, MAX_OBST: 128, PLAYER: 18, MOSS: 14, CREATURE: 10, PROJ: 10, SOUND: 6, PICKUP: 6, EVENT: 6, PLATFORM: 4, WATER: 2, LILY: 4,
   MAX_CREATURES: 64, MAX_PROJ: 32, MAX_SOUNDS: 32, MAX_PICKUPS: 64, MAX_EVENTS: 48, MAX_PLATFORMS: 64, MAX_WATERS: 4,
   MAX_LILIES: 32
 };
@@ -1382,6 +1403,8 @@ function loadLevelGeometry(s) {
     const o = SNAP.OFF_WATERS + i * SNAP.WATER;
     waters.push({ x0: s[o], x1: s[o + 1] });
   }
+  wrongPaths.length = 0;
+  for (let i = 0; i < core._msnt_wrong_count(); i++) wrongPaths.push({ x0: core._msnt_wrong(i, 0), y0: core._msnt_wrong(i, 1), x1: core._msnt_wrong(i, 2), y1: core._msnt_wrong(i, 3) });
   lilies.length = 0;
   for (let i = 0; i < s[SNAP.H.LILIES]; i++) {
     const o = SNAP.OFF_LILIES + i * SNAP.LILY;
@@ -1714,6 +1737,112 @@ function syncTomte(s) {
   tomteView.g.setAttribute('transform', `translate(${x.toFixed(1)},${GROUND})`);
 }
 
+// ---------- Skogsrået (Skogen, region 2) ----------
+// The forest's woman: from the front a fair young woman in a dress of moss, singing, with long
+// pale hair and a wreath; her back is hollow like a rotten stump, and a cow's tail shows under
+// her hem. Drawn facing left; the hollow shows along her back. RADE_BACK_SVG is her seen from
+// behind, fleeing: the whole back an open stump.
+const RD = { skin: '#f0dcc8', hair: '#e2cf8e', hairD: '#c8b070', dress: '#6f8a5a', dressD: '#55704a', bark: '#7a5a3a', hollow: '#2a1e18', moss: '#4f6a3a', tail: '#8a6a4a', lip: '#b05a68' };
+const radeWreath = (cx, cy) => [[-8, 2, '#f4eedf'], [-3, -1, '#e0788a'], [3, -1, '#7aa0d8'], [8, 2, '#f4eedf'], [0, -2, '#e0b040']]
+  .map(([dx, dy, c]) => `<circle cx="${cx + dx}" cy="${cy + dy}" r="2.3" fill="${c}" stroke="${INK}" stroke-width="0.5"/>`).join('');
+const RADE_SVG = `<g data-r>
+  <g data-t><path d="M10 -20 q16 2 20 16 q2 8 -2 10" stroke="${RD.tail}" stroke-width="3.2" fill="none" stroke-linecap="round"/><path d="M26 4 q7 -3 9 4 q-4 7 -11 2 z" fill="#4a3424" stroke="${INK}" stroke-width="0.8"/></g>
+  <path data-hb d="M0 -120 Q28 -116 26 -84 Q24 -54 32 -24 Q22 -22 14 -30 Q10 -62 -2 -94 Z" fill="${RD.hair}" stroke="${INK}" stroke-width="1.2"/>
+  <path d="M-12 -86 Q-16 -60 -21 -32 Q-27 -12 -32 0 L24 0 Q17 -12 15 -32 Q11 -60 11 -86 Q0 -92 -12 -86 Z" fill="${RD.dress}" stroke="${INK}" stroke-width="1.6"/>
+  <path d="M-21 -32 Q-6 -26 15 -32 M-18 -54 Q-4 -50 13 -54" stroke="${RD.dressD}" stroke-width="1.2" fill="none"/>
+  <path d="M-32 0 q4 -7 8 0 q4 -6 8 0 q4 -7 8 0 q4 -6 8 0 q4 -7 8 0 q4 -6 8 0 q4 -7 8 0" fill="${RD.moss}" stroke="${INK}" stroke-width="0.9"/>
+  <path d="M9 -82 Q18 -58 16 -32 Q14 -18 20 -6 Q11 -10 7 -32 Q4 -58 9 -82 Z" fill="${RD.hollow}"/>
+  <path d="M9 -82 Q18 -58 16 -32 Q14 -18 20 -6" fill="none" stroke="${RD.bark}" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M13 -66 l3 1 M15 -48 l3 1 M15 -28 l3 2" stroke="${INK}" stroke-width="0.8"/>
+  <path d="M-15 -64 Q-2 -59 13 -64" stroke="#e8dcc0" stroke-width="3" fill="none"/>${radeWreath(-1, -64).replace(/r="2.3"/g, 'r="1.6"')}
+  <path d="M-4 -94 L-3 -85" stroke="${RD.skin}" stroke-width="5"/>
+  <g data-a><path d="M-6 -82 Q-20 -76 -32 -80" stroke="${RD.skin}" stroke-width="4.5" fill="none" stroke-linecap="round"/><path d="M-6 -82 Q-20 -76 -32 -80" stroke="${INK}" stroke-width="0.6" fill="none" opacity="0.5"/>
+    <g data-h><path d="M-32 -80 q-6 -3 -9 1 q1 4 6 3" fill="${RD.skin}" stroke="${INK}" stroke-width="0.8"/></g></g>
+  <g data-l display="none"><path d="M-2 -82 Q-16 -86 -14 -100" stroke="${RD.skin}" stroke-width="4.5" fill="none" stroke-linecap="round"/><circle cx="-14" cy="-101" r="3" fill="${RD.skin}" stroke="${INK}" stroke-width="0.8"/></g>
+  <g data-hd>
+    <ellipse cx="-4" cy="-104" rx="10" ry="12" fill="${RD.skin}" stroke="${INK}" stroke-width="1.2"/>
+    <path d="M7 -112 Q2 -121 -9 -117 Q-16 -112 -14 -101 Q-8 -112 3 -110 Z" fill="${RD.hair}" stroke="${INK}" stroke-width="1"/>
+    <path d="M-14 -102 Q-19 -86 -15 -70" stroke="${RD.hair}" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <g data-e><path d="M-12 -106 q2 1.6 4 0 M-5 -106 q2 1.6 4 0" stroke="${INK}" stroke-width="1" fill="none"/></g>
+    <g data-o display="none"><ellipse cx="-10" cy="-106" rx="1.3" ry="1.7" fill="${INK}"/><ellipse cx="-3" cy="-106" rx="1.3" ry="1.7" fill="${INK}"/></g>
+    <ellipse data-m cx="-8" cy="-97.5" rx="1.7" ry="2.2" fill="${RD.lip}"/>
+    <circle cx="-12.5" cy="-101" r="2" fill="#e8a0a0" opacity="0.6"/>
+    ${radeWreath(-3, -116)}
+  </g>
+</g>`;
+const RADE_BACK_SVG = `<g data-r>
+  <g data-t><path d="M2 -16 q14 0 16 12 q2 8 -2 10" stroke="${RD.tail}" stroke-width="3.2" fill="none" stroke-linecap="round"/><path d="M14 4 q7 -3 9 4 q-4 7 -11 2 z" fill="#4a3424" stroke="${INK}" stroke-width="0.8"/></g>
+  <path d="M-16 -86 Q-20 -60 -25 -32 Q-30 -12 -34 0 L32 0 Q26 -12 23 -32 Q18 -60 16 -86 Q0 -92 -16 -86 Z" fill="${RD.dress}" stroke="${INK}" stroke-width="1.6"/>
+  <path d="M-34 0 q4 -7 8 0 q4 -6 8 0 q4 -7 8 0 q4 -6 8 0 q4 -7 8 0 q4 -6 8 0 q4 -7 8 0 q4 -6 8 0" fill="${RD.moss}" stroke="${INK}" stroke-width="0.9"/>
+  <path d="M0 -84 Q17 -82 17 -52 Q17 -20 0 -14 Q-17 -20 -17 -52 Q-17 -82 0 -84 Z" fill="${RD.bark}" stroke="${INK}" stroke-width="1.6"/>
+  <path d="M0 -78 Q12 -76 12 -52 Q12 -26 0 -20 Q-12 -26 -12 -52 Q-12 -76 0 -78 Z" fill="${RD.hollow}"/>
+  <path d="M-12 -60 q4 2 2 8 M10 -40 q-4 2 -2 8 M-6 -30 q4 -1 6 2" stroke="#4a3424" stroke-width="1.2" fill="none"/>
+  <circle cx="-3" cy="-48" r="1.3" fill="#c8d870"/><circle cx="2" cy="-48" r="1.3" fill="#c8d870"/>
+  <path d="M-14 -66 q-5 -4 -2 -9 q4 2 2 9 M15 -36 q5 -3 3 -8 q-5 1 -3 8" fill="${RD.moss}" stroke="${INK}" stroke-width="0.6"/>
+  <path d="M10 -76 q4 -6 8 -2 z" fill="#c44a3a" stroke="${INK}" stroke-width="0.6"/><path d="M13 -77 v4" stroke="#e8dcc0" stroke-width="1.4"/>
+  <path data-hb d="M-10 -116 Q-22 -100 -24 -70 Q-26 -50 -30 -36 Q-20 -44 -17 -66 Q-14 -90 -4 -104 Z M10 -116 Q22 -100 24 -70 Q26 -50 30 -36 Q20 -44 17 -66 Q14 -90 4 -104 Z" fill="${RD.hair}" stroke="${INK}" stroke-width="1.1"/>
+  <g data-a><path d="M-14 -82 Q-28 -92 -26 -108" stroke="${RD.skin}" stroke-width="4.5" fill="none" stroke-linecap="round"/><path d="M14 -82 Q28 -92 26 -108" stroke="${RD.skin}" stroke-width="4.5" fill="none" stroke-linecap="round"/></g>
+  <path d="M-4 -94 L-4 -86 M4 -94 L4 -86" stroke="${RD.skin}" stroke-width="4"/>
+  <g data-hd><ellipse cx="0" cy="-106" rx="11" ry="12" fill="${RD.hair}" stroke="${INK}" stroke-width="1.2"/><path d="M0 -118 V-96" stroke="${RD.hairD}" stroke-width="1.2"/>${radeWreath(0, -117)}</g>
+</g>`;
+// sing: hair and hand sway; listen: a hand to her ear, eyes open, looking the other way
+function radePose(el, kind, t) {
+  const q = k => el.querySelector(`[data-${k}]`), sway = Math.sin(t * 2.2);
+  if (q('hb')) q('hb').setAttribute('transform', `rotate(${(sway * 3).toFixed(1)} 4 -110)`);
+  if (q('t')) q('t').setAttribute('transform', `rotate(${(Math.sin(t * 3.1) * 10).toFixed(1)} 10 -18)`);
+  if (kind === 'back') { q('a').setAttribute('transform', `rotate(${(Math.sin(t * 16) * 6).toFixed(1)} 0 -84)`); return; }
+  const listen = kind === 'listen';
+  q('a').setAttribute('display', listen ? 'none' : '');
+  q('l').setAttribute('display', listen ? '' : 'none');
+  q('h').setAttribute('transform', `rotate(${(Math.sin(t * 5) * 25).toFixed(1)} -34 -79)`); // beckoning
+  q('hd').setAttribute('transform', `rotate(${(listen ? 8 : sway * 4).toFixed(1)} -4 -92)`);
+  q('e').setAttribute('display', listen ? 'none' : '');
+  q('o').setAttribute('display', listen ? '' : 'none');
+  q('m').setAttribute('ry', listen ? 0.8 : (1.6 + Math.abs(Math.sin(t * 3)) * 1.2).toFixed(2));
+}
+const RADE = { AWAY: 0, RISE: 1, SING: 2, TURN: 3, LISTEN: 4, FLEE: 5, HURT: 6, GIVEN: 7, GONE: 8 }, RADE_HITS = 3;
+const RADE_RISE_S = 0.9, RADE_FLEE_S = 1.4, RADE_TURN_S = 0.5; // core/tuning.h
+let radeView = null;
+function syncRade(s) {
+  const st = s[SNAP.H.RADE];
+  if (st < 0) { if (radeView) { radeView.g.remove(); radeView = null; } return; }
+  if (!radeView || !radeView.g.isConnected) {
+    const g = svgGroup('rade', `<g data-mist><ellipse cx="0" cy="-6" rx="46" ry="12" fill="#f4eedf" opacity="0.55"/><ellipse cx="-10" cy="-40" rx="30" ry="22" fill="#f4eedf" opacity="0.35"/></g>
+      <g data-f>${RADE_SVG}</g><g data-k>${RADE_BACK_SVG}</g><g data-n></g>
+      <g data-hits>${[0, 1, 2].map(i => `<circle cx="${(i - 1) * 16}" cy="-150" r="5" fill="#f4eedf" stroke="${INK}" stroke-width="1"/>`).join('')}</g>`);
+    radeView = { g, f: g.querySelector('[data-f]'), k: g.querySelector('[data-k]'), mist: g.querySelector('[data-mist]'), n: g.querySelector('[data-n]'),
+      hits: [...g.querySelectorAll('[data-hits] circle')], hitsG: g.querySelector('[data-hits]') };
+  }
+  const v = radeView, phase = st & 15, hits = st >> 4, info = s[SNAP.H.RADE_INFO], face = info & 1 ? 1 : -1;
+  const victim = ((info >> 1) & 3) - 1, meet = !!(info & 8), x = fx(s[SNAP.H.RADE_X]), t = s[SNAP.H.RADE_T] / SPS, tick = s[SNAP.H.TICK] / SPS;
+  let show = true, back = false, alpha = 1, flip = face > 0 ? -1 : 1, kind = 'sing', mist = 0;
+  if (phase === RADE.AWAY || phase === RADE.GONE) show = false;
+  else if (phase === RADE.RISE) { alpha = Math.min(1, t / RADE_RISE_S); mist = 1 - alpha * 0.5; }
+  else if (phase === RADE.TURN) flip *= Math.cos(Math.min(1, t / RADE_TURN_S) * Math.PI) || 0.05; // she turns round
+  else if (phase === RADE.LISTEN) kind = 'listen';
+  else if (phase === RADE.FLEE || phase === RADE.HURT || phase === RADE.GIVEN) {
+    back = true; alpha = Math.max(0, 1 - Math.max(0, t - RADE_FLEE_S * 0.6) / (RADE_FLEE_S * 0.5));
+    if (phase === RADE.GIVEN) alpha = Math.max(0, 1 - t / 3);
+  }
+  v.g.style.display = show ? '' : 'none';
+  if (!show) return;
+  v.f.style.display = back ? 'none' : '';
+  v.k.style.display = back ? '' : 'none';
+  radePose(back ? v.k.firstChild : v.f.firstChild, back ? 'back' : kind, tick);
+  (back ? v.k : v.f).setAttribute('transform', `scale(${back ? 1 : flip.toFixed(3)},1)`);
+  (back ? v.k : v.f).setAttribute('opacity', alpha.toFixed(2));
+  v.mist.setAttribute('opacity', mist.toFixed(2));
+  v.hitsG.style.display = meet ? '' : 'none';
+  v.hits.forEach((c, i) => c.setAttribute('fill', i < hits ? '#c4ccd6' : '#33404c'));
+  // notes float from her song over the head of the one she draws
+  if (phase === RADE.SING && victim >= 0 && chars[victim]) {
+    const c = chars[victim], ph = tick * 1.6;
+    v.n.innerHTML = [0, 1].map(i => { const k = (ph + i * 0.5) % 1, nx = c.x - x + Math.sin((ph + i) * 3) * 10, ny = c.y - 120 - k * 30;
+      return `<g transform="translate(${nx.toFixed(1)},${ny.toFixed(1)})" opacity="${(1 - k).toFixed(2)}"><ellipse cx="0" cy="0" rx="3.6" ry="2.6" fill="${INK}" transform="rotate(-20)"/><path d="M3 -1 V-14 q4 2 6 6" stroke="${INK}" stroke-width="1.3" fill="none"/></g>`; }).join('');
+  } else v.n.innerHTML = '';
+  v.g.setAttribute('transform', `translate(${x.toFixed(1)},${GROUND})`);
+}
+
 let horseView = null;
 function syncHorse(s) {
   const st = s[SNAP.H.HORSE];
@@ -1874,6 +2003,7 @@ function syncFromCore(s) {
   syncNack(s);
   syncHorse(s);
   syncTomte(s);
+  syncRade(s);
   // the chase: he throws moss back over his shoulder
   if (s[SNAP.H.CHASE] >= 0 && (s[SNAP.H.CHASE] & 8)) moss.attackT = 0.2;
 
@@ -2190,7 +2320,7 @@ createMsnt().then(m => {
   buildGui(); loadLevelGeometry(snapshot()); reset();
   // For tools/capture_art.py: the art builders, so the Mac and desktop versions can be drawn
   // from exactly the same pictures.
-  window.MSNT_ART = { CHARS, makeChar, pose, chars, TIT_SVG, titPose, HORSE_SVG, horsePose, TOMTE_SVG, tomtePose, ENEMY_SVG, PROJ_SVG, NACK_SVG, NACK_MOUTH, BERRY_SVG, soundItemSvg, flowerArt, FLOWERS,
+  window.MSNT_ART = { CHARS, makeChar, pose, chars, TIT_SVG, titPose, HORSE_SVG, horsePose, TOMTE_SVG, tomtePose, RADE_SVG, RADE_BACK_SVG, radePose, ENEMY_SVG, PROJ_SVG, NACK_SVG, NACK_MOUTH, BERRY_SVG, soundItemSvg, flowerArt, FLOWERS,
     BG_INFO, setBg, clockFx, buildLevel, platforms, waters, lilies, level: () => LEVEL, freeze: () => { demo = 'capture'; },
     // level i's geometry and decor (drawn again with the page's Math.random), and its region, kind and background
     showLevel: i => { core._msnt_show_level(i); loadLevelGeometry(snapshot()); return { region: REGION, kind: LEVEL_KIND, bg: BG_NAMES[core._msnt_background()] }; },

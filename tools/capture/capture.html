@@ -246,6 +246,23 @@ log('captured Näcken');
 for (let i = 0; i < 4; i++) await capture(`mossball${i}`, `<g transform="rotate(${i * 90})">${A.PROJ_SVG[4]}</g>`, ivb, 0, 0, { kind: 'item' });
 log('captured Tomten');
 
+// ---------------------------------------------------------------- Skogsrået (Skogen)
+{
+  const rvb = { x: -56, y: -135, w: 112, h: 150 };
+  const pose = async (name, svg, kind, t) => {
+    const g = doc.createElementNS(NS, 'g');
+    g.innerHTML = svg;
+    A.radePose(g.firstChild, kind, t);
+    await capture(name, g.innerHTML, rvb, 0, 0, { kind: 'creature', who: 'rade' });
+  };
+  // singing, facing left: her hair and beckoning hand sway over four pictures
+  for (let i = 0; i < 4; i++) await pose('rade_sing' + i, A.RADE_SVG, 'sing', i * 0.71);
+  await pose('rade_listen', A.RADE_SVG, 'listen', 0.7);
+  // fleeing, seen from behind: the hollow back, the arms shaking
+  for (let i = 0; i < 2; i++) await pose('rade_back' + i, A.RADE_BACK_SVG, 'back', i * 0.1);
+}
+log('captured Skogsrået');
+
 // ---------------------------------------------------------------- the levels and the regions
 // Each level gets its own ground, logs, lily pads and foreground; each region its sky and five
 // background layers (and the two merged ones for slow Macs), tinted like the web page.

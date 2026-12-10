@@ -50,6 +50,7 @@ static const int8_t ARPS[][ARP_NOTES + 1] = {
     { 4, 12, 7, 12, 7 }, /* 4: stars round a stunned head */
     { 3, 0, 7, 12 }, /* 5: an open fifth up */
     { 4, 12, 19, 24, 19 }, /* 6: sparkles */
+    { 6, 0, 3, 7, 12, 7, 3 }, /* 7: Skogsrået's song, up and down in minor */
 };
 
 /* 2^(s/12) in 16.16 for s = -12..24 */
@@ -140,6 +141,10 @@ static const sfx_def DEFS[SFX_COUNT] = {
         { 0, 650, 525, 310, W_SAW, 26, 40, E_LINEAR, C_OUT, 0, 11, 40, 0 },
         { 0, 650, 1500, 900, W_NOISE, 20, 60, E_LINEAR, C_LINEAR, 60, 0, 0, 0 },
         { 560, 90, 200, 120, W_NOISE, 34, 2, E_PLUCK, C_LINEAR, 40, 0, 0, 0 } } },
+    /* SFX_SING: Skogsrået sings between the trees, soft and wavering */
+    { { { 0, 1100, 659, 659, W_SINE, 46, 90, E_NOTES, C_LINEAR, 0, 6, 9, 7 },
+        { 40, 1060, 1319, 1319, W_SINE, 12, 120, E_NOTES, C_LINEAR, 0, 6, 9, 7 },
+        { 0, 1100, 330, 330, W_TRIANGLE, 16, 250, E_LINEAR, C_LINEAR, 0, 0, 0, 0 } } },
 };
 
 static int32_t samples(int32_t ms) { return ms * SFX_RATE / 1000; }

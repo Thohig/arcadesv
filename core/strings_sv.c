@@ -210,4 +210,28 @@ const char *const STRINGS_SV[STR_COUNT] = {
         "AppleTalk-nät hittar varandra. Webben behöver ett relä på en dator i hemnätverket: "
         "node tools/relay/relay.mjs, och sedan öppnar båda adressen det skriver ut. En Mac "
         "spelar mot reläet om man skriver in dess adress.",
+    [STR_RADE_SING] = "Någon sjunger mellan träden …",
+    [STR_RADE_LURE_LASSE] = "Pappa går som i drömmar mot henne …",
+    [STR_RADE_LURE_MAJKEN] = "Majken går som i drömmar mot henne …",
+    [STR_RADE_HAND] = "Ett tag i handen – vaken igen!",
+    [STR_RADE_HAS] = "Hon skrattar och är borta. Hon tog en dalahäst!",
+    [STR_RADE_TURNED] = "Hon vände sig om – ryggen är ihålig!",
+    [STR_RADE_TIP] = "Skogsrået lockar! Ta den andra i handen, eller kasta stål på henne.",
+    [STR_RADE_MEET_TIP] = "Bara ryggen är ihålig. En håller hennes blick, den andra smyger bakom henne.",
+    [STR_RADE_LAUGH] = "Hon ser det komma och skrattar …",
+    [STR_RADE_HIT] = "Ihålig som en murken stubbe!",
+    [STR_RADE_LISTEN] = "Hon lyssnar mot skogen …",
+    [STR_RADE_GIVES] = "Hon flyr in i skogen och tappar koskällan!",
+    [STR_WRONG_PATH] = "Stigen gick i ring! Mossan på marken visar vägen.",
+    [STR_STORY_SKOGEN_TITLE] = "Skogen",
+    [STR_STORY_SKOGEN] =
+        "Inne i skogen var natten ljus och lila. Stigarna delade sig hela tiden, och en skylt "
+        "pekade uppför, mot kullen. Men tussarna av mossa låg kvar på marken.\n\n"
+        "Mellan granarna sjöng någon, så vackert att man ville gå dit och aldrig sluta lyssna.",
+    [STR_STORY_RADET_TITLE] = "Skogsrået",
+    [STR_STORY_RADET] =
+        "I en glänta stod hon: en vacker kvinna med långt hår, som log och sjöng. Bakom henne "
+        "hängde en koskälla i en gren – Mosslurvens.\n\n"
+        "– Se henne inte i ögonen, sa pappa. Ett skogsrå är vackert bara framifrån. Ryggen "
+        "är ihålig som en murken stubbe, och den vill hon aldrig visa. Stål i ryggen, så flyr hon.",
 };

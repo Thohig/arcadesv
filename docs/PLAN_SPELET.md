@@ -8,8 +8,8 @@ Läget 2026-12-10. Det som finns, och som fungerar på webben, i SDL och på Mac
 
 - **Spelkärnan:** en deterministisk C-kärna med fysik, de sex attackerna, vittror, grodor och kråkor, Mosslurvens gummibandsjakt, dalahästar, de sju blommorna, smultron, stulna ljud, fickuret, axlarna och Bäckahästen.
 - **Spelets ram:** titelmeny, sagoboksidor, banföljd, game over, gryningen och sparade framsteg (fas A).
-- **Fem banor:** Trädgården 1-1 med Tomten, jakten över ängen 1-2, Tjärnen 3-1, färdbanan Bäcken 3-2 och mötet med Näcken 3-3.
-- **Grafiken:** prototypens figurer, väsen, föremål och skyltar, och två regioners bakgrunder (skymningen och månskenet). På Mac och i SDL är de kvantiserade till 256 färger, med en palett per region.
+- **Sju banor:** Trädgården 1-1 med Tomten, jakten över ängen 1-2, Skogen 2-1 med skogsrået och stigarna som leder fel, mötet med skogsrået 2-2, Tjärnen 3-1, färdbanan Bäcken 3-2 och mötet med Näcken 3-3.
+- **Grafiken:** prototypens figurer, väsen, föremål och skyltar, och tre regioners bakgrunder (skymningen, midsommarnattens ljus och månskenet). På Mac och i SDL är de kvantiserade till 256 färger, med en palett per region.
 - **Ljud:** musiken med speldosans visa, där de stulna ljuden lägger till instrument, och syntade ljudeffekter.
 - **Nätspel:** två Macar över AppleTalk, och Mac och webb via ett relä på hemnätverket ([NATVERK.md](NATVERK.md)).
 - **Menyer:** spelarval (två, eller en med datorn), ljud, detaljnivå, helskärm och egna tangenter. Tomtens tips nämner de tangenter man har valt.
@@ -17,7 +17,7 @@ Läget 2026-12-10. Det som finns, och som fungerar på webben, i SDL och på Mac
 
 Det som saknas för att det ska bli ett helt spel:
 
-- 13 av 18 banor (regionerna Skogen, Myren, Berget och Kullen, och Trädgårdens färdbana), 6 bonusbanor och Marans drömbana;
+- 11 av 18 banor (regionerna Myren, Berget och Kullen, och Trädgårdens och Skogens färdbanor), 6 bonusbanor och Marans drömbana;
 - finalen;
 - Mosslurvens sista animationer: sorgsen, räcka fram speldosan och dansa;
 - samarbetsrörelserna krypa genom springor och lyfta stenar;
@@ -167,6 +167,15 @@ Varje region får en plattformsbana, ett möte och en sagoboksida, och några av
 - Bilddatan är 2,5 MB (förut 0,7 MB), så Mac-programmet får 6 MB minne. Med fler regioner måste bilderna laddas per region i stället för att alla ligger i programmet.
 - Målningarna nedan är ännu inte med på sagoboksidorna, eftersom de måste laddas ner först.
 - Oprövat på riktig Mac.
+
+**Skogen, region 2 (2026-12-10).** Två banor ligger mellan Trädgården och Tjärnen. Gamla sparade spel flyttas så att de fortsätter där de var (sparfilens version 2).
+- *2-1 Skogen* (`core/rade.c`) går genom granskogen i midsommarnattens ljus (bakgrunden `midnattsljus`). Tre stigar av stockar klättrar uppåt med smultron och blommor, och vid var och en pekar en skylt mot "Kullen". Den som följer en sådan stig till slutet har gått i ring och står där den började. Mossan på marken visar rätt väg. Den som hoppar ner i tid får behålla bären.
+- Skogsrået visar sig tre gånger, bakom den som går först, och sjunger. Den av spelarna som har kommit ifrån den andra (minst 110 px) och är närmast henne går som i drömmar mot henne och kan varken hoppa eller anfalla; att hålla åt andra hållet saktar bara ner. Den andra tar hen i handen, eller träffar rået med nyckeln eller en kotte. Då vänder hon sig om, ryggen är ihålig som en murken stubbe, och hon flyr och tappar en blomma. Når den lockade fram till henne kostar det en dalahäst. Tillsammans är de säkra.
+- *2-2 Mötet med skogsrået* är en bild, som mötet med Näcken. Hon vänder sig mot den som är närmast och lockar den, och stål mot hennes framsida får henne bara att skratta. Bara en träff i den ihåliga ryggen räknas: den ena håller hennes blick medan den andra smyger bakom henne. Då och då vänder hon sig om och lyssnar mot skogen, och då kan också den som spelar ensam med datorn träffa henne. Efter varje träff är hon borta en stund och vänder sig fortare. Efter tre träffar flyr hon och tappar koskällan.
+- Skogsrået är ritad i prototypens stil: framifrån en ung kvinna med långt ljust hår, krans och mossgrön klänning, och längs ryggen syns kanten av hålet; bakifrån en öppen stubbe med två lysande ögon, och en kosvans under fållen. Hon sjunger med ett eget ljud (`SFX_SING`), och noter svävar över den hon lockar.
+- Datorspelaren håller emot när den lockas, går för att ta den andra i handen och ställer sig i mötet på andra sidan om henne än den andra spelaren.
+- Bilddatan är 3,2 MB, och Mac-programmet får 7 MB minne. Laddning per region behövs innan nästa region.
+- Glidflykten under maskrosfröet väntar, som Skogens färdbana. Oprövat på riktig Mac.
 
 **Målningar som förlagor (beslutat 2026-12-10).** Fria målningar från tiden runt 1900 (public domain, på Wikimedia Commons) används på två sätt. I banorna är de förlagor till form och färg i de fem bakgrundslagren, som ritas i prototypens stil. På regionens sagoboksida visas en av dem som den är. Tjärnen har redan sin bakgrund.
 

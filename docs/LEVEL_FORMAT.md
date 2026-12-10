@@ -6,7 +6,7 @@ Banor ritas i [Tiled](https://www.mapeditor.org/) och sparas som `.tmx` i `asset
 
 Banan är en karta utan rutor. Allt ligger i objektlager, och koordinaterna är prototypens pixlar (världsenheter). y växer nedåt och marken ligger på `ground_y`.
 
-**Kartans egenskaper:** `length` (banlängd), `ground_y`, `region` (1–6) och `background` (id: 1 `skymning`, 2 `midnattsljus`, 3 `gryning`, 4 `manskensnatt`, 5 `bauerdimma`, 6 `bjorkhage`, prototypens sex uppsättningar i `assets/backgrounds/`). Valfria: `kind` (`platform`, `ride`, `encounter` eller `chase`, standard `platform`) och `catch_x`, platsen där Mosslurven väntar och nära-fångsten sker (standard: 150 före `length`).
+**Kartans egenskaper:** `length` (banlängd), `ground_y`, `region` (1–6) och `background` (id: 1 `skymning`, 2 `midnattsljus`, 3 `gryning`, 4 `manskensnatt`, 5 `bauerdimma`, 6 `bjorkhage`, prototypens sex uppsättningar i `assets/backgrounds/`). Valfria: `kind` (`platform`, `ride`, `encounter`, `chase` eller `skogsra`, standard `platform`) och `catch_x`, platsen där Mosslurven väntar och nära-fångsten sker (standard: 150 före `length`).
 
 | Objektlager | Objekt | Betydelse |
 | --- | --- | --- |
@@ -17,9 +17,13 @@ Banan är en karta utan rutor. Allt ligger i objektlager, och koordinaterna är 
 | `water` | rektangel | Vatten i stället för mark, från `x` till `x + width`. Ytan ligger 4 under `ground_y`. Den som ramlar i hamnar på stranden före vattnet och förlorar en dalahäst. Mosslurven vadar. |
 | `lilies` | rektangel med egenskap `beat` (0–2) | Ett näckrosblad på vattnet, från `x` till `x + width`. Det går under en gång per takt, på sitt slag (se `core/tuning.h`). |
 | `tomte` | punkt med egenskap `tip` (0–8) | Ett ställe där Tomten står och ger ett tips (`STR_TOMTE_0` och framåt). Tipsen nämner tangenterna med platshållare, `{L0}`–`{L4}` för Lasse och `{M0}`–`{M4}` för Majken i ordningen vänster, höger, hoppa, ner och attack, så att de stämmer med tangenterna man har valt. Han står vid det första. När den som går först har passerat honom travar han vidare till nästa. |
+| `rade` | punkt | Ett ställe där skogsrået visar sig (Skogen). När den som går först har passerat det med 140 px reser hon sig ur skogen där, bakom spelarna, och sjunger. |
+| `paths` | rektangel | En stig som ser rätt ut men leder fel. Den som följer den förbi rektangelns högra kant, med fötterna inom rektangeln, har gått i ring och står där stigen började, på marken. Webben ritar en vägvisare mot "Kullen" vid början och blommor på stockarna inom den. |
 | `ride` | punkt med typ `rock`, `branch`, `whirl`, `log` eller `bell` | Bara i en färdbana (`kind` = `ride`). `x` är avståndet nerför bäcken och `y / 40` filen: 0 vänster, 40 mitten, 80 höger. En sten (`rock`) hoppar man över, under en gren (`branch`) duckar man, och runt en virvel (`whirl`, 260 lång) styr man. En stock (`log`) ligger över hela bäcken. En klocka (`bell`) är ett stulet ljud. |
 
 En färdbana behöver inga `spawns`, och `length` är bäckens längd.
+
+I ett möte med skogsrået (`kind` = `skogsra`) är banan en enda bild, som mötet med Näcken. Hon står på platserna i `RADE_SPOTS` (`core/tuning.h`) och behöver inga lager i kartan.
 
 I en jakt (`kind` = `chase`) springer Mosslurven från sitt startläge mot skogen vid `catch_x` och kastar mosstussar bakåt. Tre träffar med nyckeln eller kottarna får honom att snubbla och tappa ett stulet ljud. Banan är klarad när han når skogen.
 
@@ -37,7 +41,7 @@ sektion: u32 tagg, u32 längd i byte, sedan innehållet
 | Tagg | Innehåll |
 | --- | --- |
 | `META` | length, ground_y, region, background |
-| `GOAL` | kind (0 plattformsbana, 1 färdbana, 2 möte, 3 jakt), catch_x (0: 150 före length). Saknas sektionen gäller standardvärdena. |
+| `GOAL` | kind (0 plattformsbana, 1 färdbana, 2 möte med Näcken, 3 jakt, 4 möte med skogsrået), catch_x (0: 150 före length). Saknas sektionen gäller standardvärdena. |
 | `SPWN` | x för lasse, majken, mosslurven |
 | `HRSE` | x där Bäckahästen betar (valfri sektion) |
 | `PLAT` | u16 antal, sedan x, y, w per stock |
@@ -46,6 +50,8 @@ sektion: u32 tagg, u32 längd i byte, sedan innehållet
 | `WATR` | u16 antal, sedan x0, x1 per vatten |
 | `LILY` | u16 antal, sedan x, w, slag (0–2) per näckrosblad |
 | `TOMT` | u16 antal, sedan x, tips per ställe där Tomten står (valfri sektion) |
+| `RADE` | u16 antal, sedan x per ställe där skogsrået visar sig (valfri sektion) |
+| `WRNG` | u16 antal, sedan x0, y0, x1, y1 per stig som leder fel (valfri sektion) |
 | `RIDE` | u16 antal, sedan z, fil (0–2), sort (0 sten, 1 gren, 2 virvel, 3 stock, 4 klocka), sorterade efter z |
 
 Okända sektioner hoppas över. Då kan nya verktyg lägga till data utan att äldre spel slutar fungera. Banornas ordning, region och sagoboksida står i `assets/levels/levels.c`.

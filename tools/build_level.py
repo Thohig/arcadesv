@@ -11,7 +11,7 @@ import xml.etree.ElementTree as ET
 
 CREATURE_TYPES = {"vittra": 0, "groda": 1, "kraka": 2}
 PICKUP_TYPES = {"flower": 0, "berry": 1}
-LEVEL_KINDS = {"platform": 0, "ride": 1, "encounter": 2, "chase": 3}
+LEVEL_KINDS = {"platform": 0, "ride": 1, "encounter": 2, "chase": 3, "skogsra": 4}
 TOMTE_TIPS = 9  # STR_TOMTE_0 .. in core/strings.h
 SPAWN_NAMES = ["lasse", "majken", "mosslurven"]
 RIDE_TYPES = {"rock": 0, "branch": 1, "whirl": 2, "log": 3, "bell": 4}
@@ -61,6 +61,8 @@ def parse(path):
         "lilies": [],
         "ride": [],
         "tomte": [],
+        "rade": [],
+        "wrong": [],
     }
     for group in root.findall("objectgroup"):
         name = group.get("name")
@@ -94,6 +96,14 @@ def parse(path):
                     fail(f"tomte tip {tip} is not 0..{TOMTE_TIPS - 1}")
                 level["tomte"].append((num(o.get("x")), tip))
             level["tomte"].sort()
+        elif name == "rade":
+            for o in objs:
+                level["rade"].append(num(o.get("x")))
+            level["rade"].sort()
+        elif name == "paths":
+            for o in objs:
+                x, y = num(o.get("x")), num(o.get("y"))
+                level["wrong"].append((x, y, x + num(o.get("width")), y + num(o.get("height"))))
         elif name == "spawns":
             for o in objs:
                 level["spawns"][o.get("name")] = num(o.get("x"))
@@ -147,6 +157,12 @@ def encode(level):
     if level["tomte"]:
         sections.append(section("TOMT", struct.pack(">H", len(level["tomte"]))
                                 + b"".join(struct.pack(">2h", *t) for t in level["tomte"])))
+    if level["rade"]:
+        sections.append(section("RADE", struct.pack(">H", len(level["rade"]))
+                                + b"".join(struct.pack(">h", x) for x in level["rade"])))
+    if level["wrong"]:
+        sections.append(section("WRNG", struct.pack(">H", len(level["wrong"]))
+                                + b"".join(struct.pack(">4h", *w) for w in level["wrong"])))
     if "backahast" in level["spawns"]:
         sections.append(section("HRSE", struct.pack(">h", level["spawns"]["backahast"])))
     if level["waters"]:

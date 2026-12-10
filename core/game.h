@@ -26,6 +26,8 @@
 #define MAX_LILIES 32
 #define MAX_OBSTACLES 128
 #define MAX_TOMTE_STOPS 12
+#define MAX_RADE_STOPS 8
+#define MAX_WRONG_PATHS 8
 
 typedef struct {
     int32_t x, y, w;
@@ -96,6 +98,32 @@ typedef struct {
     int32_t running; /* he has set off */
     int32_t pose; /* steps of throwing pose */
 } chase_t;
+
+/* Skogsrået (rade.c, Skogen). In 2-1 she shows herself behind the players at the stops of the
+   map's "rade" layer and sings: the player nearest her is drawn to her. In the meeting (2-2) she
+   stands in the clearing; only steel in her hollow back counts. `face` is the way her front
+   looks; her back is to the other side. */
+typedef enum { RADE_AWAY = 0, RADE_RISE, RADE_SING, RADE_TURN, RADE_LISTEN, RADE_FLEE, RADE_HURT, RADE_GIVEN, RADE_GONE } rade_phase;
+typedef struct {
+    int32_t count; /* stops in a level; 0: none (and not the meeting) */
+    int32_t meet; /* the meeting with her, one picture */
+    int32_t stop; /* the stop she waits at or stands by */
+    int32_t phase, t; /* rade_phase, steps in it */
+    fx x;
+    int32_t face; /* -1 left, 1 right */
+    int32_t victim; /* the player she draws to her, or -1 */
+    int32_t free_t[NUM_PLAYERS]; /* steps a player cannot be drawn again (taken by the hand) */
+    int32_t hits; /* the meeting: steel in her back */
+    int32_t listen_t; /* the meeting: steps until she turns to listen to the forest */
+    int32_t laugh_cool; /* steps until she laughs at steel again */
+    int32_t stop_x[MAX_RADE_STOPS];
+} rade_t;
+
+/* A path that looks right and leads wrong (Skogen): whoever follows it past x1 with the feet
+   between y0 and y1 has walked in a ring and is back at x0 on the ground. */
+typedef struct {
+    int32_t x0, y0, x1, y1;
+} wrong_path_t;
 
 typedef enum { HORSE_GRAZE = 0, HORSE_REAR, HORSE_GALLOP, HORSE_DIVE, HORSE_GONE } horse_state;
 typedef struct {
@@ -218,7 +246,7 @@ typedef enum {
 typedef enum {
     SFX_JUMP = 0, SFX_THROW, SFX_SHOOT, SFX_POUND, SFX_WATCH, SFX_BLOW, SFX_SLIDE,
     SFX_STUN, SFX_SCARE, SFX_HURT, SFX_ALMOST, SFX_FLOWER, SFX_BERRY, SFX_SOUND_FOUND,
-    SFX_ALL_FLOWERS, SFX_SPLASH, SFX_PIP, SFX_NEIGH, SFX_COUNT
+    SFX_ALL_FLOWERS, SFX_SPLASH, SFX_PIP, SFX_NEIGH, SFX_SING, SFX_COUNT
 } sound_effect;
 
 typedef struct {
@@ -256,6 +284,9 @@ typedef struct {
 
     tomte_t tomte;
     chase_t chase;
+    rade_t rade;
+    int32_t wrong_count;
+    wrong_path_t wrongs[MAX_WRONG_PATHS];
 
     int32_t tick;
     rng_t rng;
@@ -284,7 +315,7 @@ typedef struct {
 } game_state;
 
 /* Level data as loaded by level.c (see docs/LEVEL_FORMAT.md). */
-typedef enum { LEVEL_PLATFORM = 0, LEVEL_RIDE = 1, LEVEL_ENCOUNTER = 2, LEVEL_CHASE = 3 } level_kind;
+typedef enum { LEVEL_PLATFORM = 0, LEVEL_RIDE = 1, LEVEL_ENCOUNTER = 2, LEVEL_CHASE = 3, LEVEL_RADE = 4 } level_kind;
 typedef struct {
     int32_t type;
     int32_t x, y;
@@ -316,6 +347,10 @@ typedef struct {
     obstacle_t obstacles[MAX_OBSTACLES];
     int32_t tomte_count;
     int32_t tomte_x[MAX_TOMTE_STOPS], tomte_tip[MAX_TOMTE_STOPS];
+    int32_t rade_count;
+    int32_t rade_x[MAX_RADE_STOPS];
+    int32_t wrong_count;
+    wrong_path_t wrongs[MAX_WRONG_PATHS];
 } level_t;
 
 /* level.c: parse a binary level. Returns 0 on success. */
@@ -376,6 +411,16 @@ void chase_init(game_state *s);
 void chase_step(game_state *s);
 void chase_hit(game_state *s); /* a key or a cone hit Mosslurven */
 
+/* rade.c: Skogsrået, and the paths that lead wrong */
+void rade_init(game_state *s, const level_t *lv);
+void rade_step(game_state *s);
+/* the way a player she draws to her must walk (-1, 1), or 0 if she does not */
+int rade_lure(const game_state *s, int idx);
+/* steel or a cone at x, y from player `owner`; returns 1 if it hit her (the projectile is spent) */
+int rade_hit(game_state *s, fx x, fx y, int owner);
+void wrong_paths_step(game_state *s, const fx old_x[NUM_PLAYERS]);
+int rade_meeting(const game_state *s); /* the meeting: one picture, like Näcken's */
+
 /* horse.c */
 void horse_init(game_state *s, int32_t home);
 void horse_step(game_state *s);
@@ -398,6 +443,7 @@ void player_hurt(game_state *s, int idx, fx from_x);
 void player_landed(game_state *s, player_t *p);
 int count_projectiles(const game_state *s, int type);
 void drop_sound_item(game_state *s, fx x, fx y);
+void drop_flower(game_state *s, fx x);
 projectile_t *new_projectile(game_state *s, int type, int owner, fx x, fx y, fx vx, fx vy); /* or 0 */
 
 #endif

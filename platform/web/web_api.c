@@ -23,14 +23,15 @@
 #endif
 
 enum {
-    SNAP_VERSION = 8,
+    SNAP_VERSION = 9,
     /* header */
     SNAP_H_TICK = 0, SNAP_H_CAMERA, SNAP_H_NIGHT, SNAP_H_FREEZE, SNAP_H_FLOWERS, SNAP_H_SOUNDS, SNAP_H_DAWN,
     SNAP_H_EVENTS, SNAP_H_LENGTH, SNAP_H_GROUND, SNAP_H_PLATFORMS, SNAP_H_NIGHT_LABEL, SNAP_H_HUD_MESSAGE,
     SNAP_H_NIGHT_PERCENT, SNAP_H_HASH, SNAP_H_WATERS, SNAP_H_LILIES, SNAP_H_RIDE, SNAP_H_RIDE_Z, SNAP_H_RIDE_END, SNAP_H_MOSS_LX,
     SNAP_H_OBSTACLES, SNAP_H_NACK, SNAP_H_NACK_T, SNAP_H_HORSE, SNAP_H_HORSE_X, SNAP_H_HORSE_Y, SNAP_H_HORSE_T,
-    SNAP_H_TOMTE, SNAP_H_TOMTE_X, SNAP_H_TOMTE_T, SNAP_H_CHASE,
-    SNAP_HEADER = 32,
+    SNAP_H_TOMTE, SNAP_H_TOMTE_X, SNAP_H_TOMTE_T, SNAP_H_CHASE, SNAP_H_RADE, SNAP_H_RADE_X, SNAP_H_RADE_T,
+    SNAP_H_RADE_INFO,
+    SNAP_HEADER = 40,
     /* players: x y vx vy dir ground horses hurt cool attack blow slide pound landed hold bubble resting */
     SNAP_PLAYER = 18,
     /* moss: x y vx vy dir ground slip scare escaped landed wait ending */
@@ -130,6 +131,15 @@ API int msnt_level(void) { return camp.level_loaded; }
 API int msnt_background(void) { return camp.level.background; }
 API int msnt_region(void) { return camp.level.region; }
 API int msnt_level_kind(void) { return camp.level.kind; }
+/* the paths that lead wrong in the loaded level: x0, y0, x1, y1 of path i */
+API int msnt_wrong_count(void) { return camp.level.wrong_count; }
+API int msnt_wrong(int i, int k)
+{
+    const wrong_path_t *w;
+    if (i < 0 || i >= camp.level.wrong_count) return 0;
+    w = &camp.level.wrongs[i];
+    return k == 0 ? w->x0 : k == 1 ? w->y0 : k == 2 ? w->x1 : w->y1;
+}
 /* For tools/capture_art.py: level i on screen as it starts, so its pictures can be drawn. */
 API int msnt_show_level(int i)
 {
@@ -292,6 +302,12 @@ API const int32_t *msnt_snapshot(void)
     snap[SNAP_H_TOMTE_X] = s->tomte.x;
     snap[SNAP_H_TOMTE_T] = s->tomte.t;
     snap[SNAP_H_CHASE] = s->chase.on ? s->chase.hits + (s->chase.pose ? 8 : 0) + (s->chase.stumble ? 16 : 0) : -1;
+    /* Skogsrået: -1 none, else phase + 16 * hits; info: 1 facing right, + 2 * (the one she
+       draws + 1), + 8 in the meeting */
+    snap[SNAP_H_RADE] = s->rade.count || s->rade.meet ? s->rade.phase + 16 * s->rade.hits : -1;
+    snap[SNAP_H_RADE_X] = s->rade.x;
+    snap[SNAP_H_RADE_T] = s->rade.t;
+    snap[SNAP_H_RADE_INFO] = (s->rade.face > 0) + 2 * (s->rade.victim + 1) + 8 * s->rade.meet;
     for (i = 0; i < NUM_PLAYERS; i++) {
         const raft_t *r = &s->rafts[i];
         o = snap + OFF_RAFTS + i * SNAP_RAFT;

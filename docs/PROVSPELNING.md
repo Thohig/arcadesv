@@ -125,3 +125,18 @@ Med datorn som Majken (200 frön):
 **Frågor till designen:**
 - **Lasse kommer över ett väsen med liten marginal.** Ett väsen träffar den som är mindre än 48 px ovanför dess fötter, och Lasse hoppar 55 px. Den som bara hoppar och aldrig anfaller (typen "barn") förlorar ändå många hästar, mest för att den med flit missar vart fjärde väsen.
 - **Banan är kort för en natt.** De vana spelarna når nära-fångsten på 35 sekunder och använder 6 % av natten. Det är rimligt för en första bana, men natten blir ett hot först när banorna är många fler, eller längre.
+
+### Skogen 2-1 och mötet med skogsrået 2-2 (2026-12-10)
+
+| 2-1 | van | girig | nybörjare | barn | nybörjare + medspelare | barn + medspelare |
+| --- | --- | --- | --- | --- | --- | --- |
+| Klarad | 100 % | 100 % | 100 % | 50 % | 100 % | 100 % |
+| Tid | 41 s | 38 s | 40 s | 52 s | 48 s | 63 s |
+| Förlorade dalahästar | 1,0 | 1,8 | 1,8 | 10,4 | 0,2 | 6,2 |
+
+Barnet klarar Skogen ungefär lika ofta som Trädgården och Tjärnen. Datorspelaren klättrar aldrig upp på stigarna som leder fel och går därför aldrig i ring. Den som lockas håller emot, och den andra kommer för att ta den i handen, så skogsrået tar sällan en dalahäst.
+
+I mötet 2-2 klarar alla typer det på 16–17 sekunder utan att förlora någon häst, också två barn, som kastar här precis som hos Näcken. Datorspelarna ställer sig var sin sida om henne, så den som står bakom henne alltid har ryggen fri. Det går fortare än mötet med Näcken (34 s), eftersom två datorspelare samarbetar perfekt.
+
+**Frågor till designen:**
+- **Är mötet med skogsrået för kort?** För två personer som först ska komma på att den ena måste smyga bakom henne tar det säkert längre. Om det känns för lätt kan hon få fler träffar, eller börja locka också den som står tillsammans med den andra.

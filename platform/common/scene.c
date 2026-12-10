@@ -216,6 +216,19 @@ static void sprite(surface8 *d, int id, int x, int y, int flip)
     s8_sprite(d, &sp, x, y, flip);
 }
 
+static void sprite_mono(surface8 *d, int id, int x, int y, int flip, uint8_t c)
+{
+    s8_sprite_t sp;
+    const art_sprite *a = &ART_SPRITES[id];
+    sp.w = a->w;
+    sp.h = a->h;
+    sp.ox = a->ox;
+    sp.oy = a->oy;
+    sp.data = ART_DATA;
+    sp.rows = ART_ROWS + a->row;
+    s8_sprite_mono(d, &sp, x, y, flip, c);
+}
+
 /* ---------------------------------------------------------------- background and level */
 
 /* The first screen row from which sprite `id`, drawn at (x, y), hides everything behind it
@@ -568,6 +581,59 @@ static void draw_nack(surface8 *d, const game_state *s)
         int mx = x + wscale((i - 1) * 16), my = y - wscale(122);
         s8_disc(d, mx, my, 5, C_CREAM);
         s8_disc(d, mx, my, 3, i < s->nack.hits ? C_FOAM : C_DARK);
+    }
+}
+
+/* Skogsrået in Skogen: she rises out of the mist (a pale shape first), sings with her hair and
+   hand swaying, listens to the forest, and flees seen from behind, flickering away. Notes float
+   over the one she draws. In the meeting three marks over her head count the hits. She is
+   captured facing left. */
+static void draw_rade(surface8 *d, const game_state *s)
+{
+    const rade_t *r = &s->rade;
+    int x = sx(r->x), y = sy(FX(s->ground_y)), flip = r->face > 0, id, i;
+    if (!r->count && !r->meet) return;
+    switch (r->phase) {
+    case RADE_RISE:
+        if (r->t < RADE_RISE_TICKS / 2) {
+            sprite_mono(d, ART_RADE_SING0, x, y, flip, C_CREAM);
+            return;
+        }
+        id = ART_RADE_SING0;
+        break;
+    case RADE_SING:
+        id = ART_RADE_SING0 + (s->tick / 18) % 4;
+        break;
+    case RADE_TURN:
+        id = ART_RADE_SING0;
+        if (r->t >= RADE_TURN_TICKS / 2) flip = !flip;
+        break;
+    case RADE_LISTEN:
+        id = ART_RADE_LISTEN;
+        break;
+    case RADE_FLEE:
+    case RADE_HURT:
+    case RADE_GIVEN:
+        if (r->t > RADE_FLEE_TICKS || (r->t > RADE_FLEE_TICKS * 3 / 4 && (r->t & 2))) return;
+        id = ART_RADE_BACK0 + (r->t / 4) % 2;
+        flip = 0;
+        break;
+    default:
+        return;
+    }
+    sprite(d, id, x, y, flip);
+    if (r->meet)
+        for (i = 0; i < RADE_HITS; i++) {
+            int mx = x + wscale((i - 1) * 16), my = y - wscale(150);
+            s8_disc(d, mx, my, 5, C_CREAM);
+            s8_disc(d, mx, my, 3, i < r->hits ? C_FOAM : C_DARK);
+        }
+    if (r->phase == RADE_SING && r->victim >= 0) {
+        const body_t *b = &s->players[r->victim].b;
+        for (i = 0; i < 2; i++) {
+            int k = (s->tick + i * 25) % 50; /* two notes rising, one after the other */
+            sprite(d, ART_NOTE, sx(b->x) + wave(s->tick * 3 + i * 90, wscale(10)), sy(b->y) - wscale(120 + k * 30 / 50), 0);
+        }
     }
 }
 
@@ -1077,6 +1143,7 @@ void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay ove
     S8_STAT_KIND(3);
     draw_nack(d, s);
     draw_tomte(d, s);
+    draw_rade(d, s);
     draw_items(d, s);
     for (i = 0; i < MAX_CREATURES; i++)
         if (s->creatures[i].active) draw_creature(d, &s->creatures[i], frozen);
