@@ -166,7 +166,7 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 
 /* ---- Lasse: grandfather's pocket watch ---- */
 #define WATCH_FREEZE_TICKS TICKS(3000)
-#define WATCH_NIGHT_COST 8 /* percent */
+#define WATCH_NIGHT_COST 8 /* percent of the region's night */
 #define WATCH_COOLDOWN TICKS(1000)
 
 /* ---- Majken: slingshot ---- */
@@ -274,7 +274,7 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define RIDE_HIT_HALF 60 /* something in a lane hits a raft this close to the lane's middle */
 #define RIDE_WHIRL_LEN 260 /* a whirlpool is this long: a hop comes down in it */
 #define RIDE_CRASH_TICKS TICKS(1400) /* the gag: the raft spins and cannot be steered */
-#define RIDE_CRASH_NIGHT NIGHT_PERCENT(2) /* what a crash costs */
+#define RIDE_CRASH_NIGHT 2 /* what a crash costs: percent of the region's night */
 #define RIDE_SEE 1600 /* how far down the stream the picture reaches */
 #define RIDE_MOSS_AHEAD 650 /* Mosslurven on his own leaf, this far ahead */
 #define RIDE_END_TICKS TICKS(2500) /* the level is done this long after the end of the stream */
@@ -436,8 +436,15 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define FLOWER_KINDS 7
 
 /* ---- night ---- */
-/* The prototype adds dt/6 percent per second of play: 100 % after 600 s. Stored in steps. */
-#define NIGHT_FULL (600 * STEPS_PER_SECOND)
+/* The night in stages (decided 2026-12-11): each region owns a sixth of the clock face and has a
+   time of its own, REGION_NIGHT_S seconds for all its levels. A region always starts at its hour:
+   time saved is not carried on, and nobody comes to a region too late to get through it. When a
+   region's time runs out the trail goes cold, and the region starts over. Stored in steps: the
+   steps gone of this region's night, out of game_state.night_full. */
+#define REGION_NIGHT_S { 240, 240, 360, 300, 480, 360 }
+#define NIGHT_REGIONS 6
+#define NIGHT_FULL (240 * STEPS_PER_SECOND) /* the first region's: levels without a region use it */
+#define NIGHT_OF(s, p) ((s)->night_full / 100 * (p)) /* p percent of a region's night */
 #define NIGHT_PERCENT(p) ((p) * NIGHT_FULL / 100)
 
 /* ---- camera ---- */

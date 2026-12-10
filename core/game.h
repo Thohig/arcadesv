@@ -404,7 +404,9 @@ typedef struct {
 
     int32_t flowers; /* bitmask of FLOWER_* picked */
     int32_t sounds_found;
-    int32_t night; /* steps, NIGHT_FULL is dawn */
+    int32_t night; /* steps gone of this region's night; night_full: the trail goes cold */
+    int32_t night_full; /* this region's night in steps (REGION_NIGHT_S) */
+    int32_t night_region; /* 1..6: which sixth of the clock face */
     int32_t freeze; /* steps left of the pocket watch */
     int32_t dawn; /* the night ran out */
     int32_t catch_x; /* where Mosslurven waits at the end of the level */
@@ -493,7 +495,10 @@ void game_init_carry(game_state *s, const level_t *level, uint32_t seed, const c
 void game_step(game_state *s, const input_t in[NUM_PLAYERS]);
 uint32_t game_hash(const game_state *s);
 uint32_t game_selftest(const level_t *level, uint32_t seed, int32_t steps);
-int game_night_percent(const game_state *s);
+int game_night_percent(const game_state *s); /* of the whole night, for the clock face */
+int game_night_permille(const game_state *s);
+int game_region_night_percent(const game_state *s); /* of this region's night */
+int32_t region_night_full(int region); /* a region's night in steps */
 string_id game_night_label(const game_state *s);
 string_id game_hud_message(const game_state *s);
 void game_emit(game_state *s, int32_t type, int32_t id, int32_t arg, fx x, fx y);

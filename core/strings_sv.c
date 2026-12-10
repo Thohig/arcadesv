@@ -20,7 +20,8 @@ const char *const STRINGS_SV[STR_COUNT] = {
     [STR_NIGHT_MIDNIGHT] = "Midnatt",
     [STR_NIGHT_LATE] = "Sen natt",
     [STR_NIGHT_DAWN] = "Snart gryning",
-    [STR_DAWN_CAME] = "Gryningen kom … Försök igen!",
+    [STR_NIGHT_HURRY] = "Spåret kallnar",
+    [STR_DAWN_CAME] = "Spåret kallnade … Försök igen!",
     [STR_CREATURE_SLEEP] = "zzz",
     [STR_CREATURE_FALL] = "* * *",
     [STR_CREATURE_SCARED] = "Iiih!",
@@ -57,10 +58,11 @@ const char *const STRINGS_SV[STR_COUNT] = {
         "Skogen öppnade sig mot en tjärn, och månen låg i vattnet. Långt bort, bortom vattnet, "
         "hördes en fiol. Längs stranden låg fallna stockar, och vittrorna var vakna.\n\n"
         "Någonstans framför dem klingade de stulna klockorna, och i leran syntes Mosslurvens spår.",
-    [STR_STORY_DAWN_TITLE] = "Gryningen kom",
+    [STR_STORY_DAWN_TITLE] = "Spåret kallnade",
     [STR_STORY_DAWN] =
-        "Solen steg över granarna, och spåret av mossa bleknade bort. Men sagor kan läsas om: "
-        "Lasse och Majken börjar om där den här delen av natten började, och natten är lika ung som då.",
+        "Medan de dröjde torkade mossan, och spåret efter Mosslurven bleknade bort. Men sagor kan "
+        "läsas om: Lasse och Majken börjar om där den här delen av natten började, och natten är "
+        "lika ung som då.",
     [STR_STORY_END_TITLE] = "Fortsättning följer …",
     [STR_STORY_END] =
         "Mer av natten är inte skriven än. Bergtrollet och Mosslurvens kulle väntar.\n\n"
@@ -179,9 +181,9 @@ const char *const STRINGS_SV[STR_COUNT] = {
         "Mosslurven har stulit farmors speldosa och midsommarnattens ljud. Pappa Lasse och Majken "
         "följer hans spår av mossa genom natten, region för region. I slutet av varje bana är ni "
         "honom nära, men han slinker undan till nästa.\n\n"
-        "Fickuret högst upp i mitten visar hur mycket av natten som har gått. Kommer gryningen "
-        "innan ni är framme börjar ni om där den här delen av natten började. Spelet sparas "
-        "mellan banorna.",
+        "Fickuret högst upp i mitten visar hur långt natten har kommit. Varje del av resan har sin "
+        "egen bit av natten. Hinner ni inte igenom den kallnar spåret, och ni börjar om där den "
+        "delen började. Spelet sparas mellan banorna.",
     [STR_HOWTO_1_TITLE] = "Dalahästar, blommor och ljud",
     [STR_HOWTO_1] =
         "Dalahästarna vid era namn är era liv. Ett väsen som når er tar en häst, och ett smultron "

@@ -1174,7 +1174,6 @@ const MODE = { PAGE: 0, PLAY: 1, DAWN: 2, OVER: 3, LOST: 4 };
 const inLevel = m => m === MODE.PLAY || m === MODE.DAWN || m === MODE.LOST;
 const PROJ = { KEY: 0, CONE: 1, SEED: 2, NOTE: 3, MOSS: 4 };
 const STUN = { NONE: 0, FALL: 1, SLEEP: 2 };
-const NIGHT_FULL = 600 * SPS;
 // string ids, taken from the core at start (msnt_string_ids in web_api.c, same order)
 const STR_NAMES = ['ALREADY_HAVE', 'CREATURE_SLEEP', 'CREATURE_FALL', 'CREATURE_SCARED', 'PAGE_NEXT', 'TITLE', 'KEYS_LASSE',
   'KEYS_MAJKEN', 'MENU', 'LEVEL', 'MENU_KEY_RESET', 'MENU_KEY_PRESS', 'MENU_KEY_TAKEN', 'KEY_LEFT',
@@ -2373,7 +2372,7 @@ function updateGui(s) {
   const got = s[SNAP.H.FLOWERS];
   FLOWERS.forEach((_, i) => dim($('fl' + i), !((got >> i) & 1)));
   $('gSounds').textContent = '× ' + s[SNAP.H.SOUNDS];
-  const night = s[SNAP.H.NIGHT] / NIGHT_FULL * 100;
+  const night = s[SNAP.H.NIGHT] / 10; // percent of the whole night: each region its sixth
   $('gHand').setAttribute('transform', `rotate(${(-90 + night / 100 * 180).toFixed(1)})`);
   $('gNight').textContent = str(s[SNAP.H.NIGHT_LABEL]);
   let keyOut = false;

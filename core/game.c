@@ -27,6 +27,8 @@ void game_init_carry(game_state *s, const level_t *lv, uint32_t seed, const carr
     s->level_length = lv->length;
     s->ground_y = lv->ground_y;
     s->catch_x = lv->catch_x > 0 ? lv->catch_x : lv->length - CATCH_BEFORE_END;
+    s->night_region = lv->region >= 1 && lv->region <= NIGHT_REGIONS ? lv->region : 1;
+    s->night_full = region_night_full(s->night_region);
     if (carry) {
         s->night = carry->night;
         s->sounds_found = carry->sounds;
@@ -156,8 +158,8 @@ void game_step(game_state *s, const input_t in[NUM_PLAYERS])
     }
 
     if (!s->dawn) {
-        if (s->night < NIGHT_FULL) s->night++;
-        if (s->night >= NIGHT_FULL) {
+        if (s->night < s->night_full) s->night++;
+        if (s->night >= s->night_full) {
             s->dawn = 1;
             game_emit(s, EV_TEXT, STR_DAWN_CAME, 0, s->camera_x + FX(VIEW_W / 2), FX(160));
             game_emit(s, EV_DAWN, 0, 0, 0, 0);
@@ -218,11 +220,36 @@ uint32_t game_selftest(const level_t *level, uint32_t seed, int32_t steps)
     return game_hash(&st);
 }
 
-int game_night_percent(const game_state *s) { return (int)((int64_t)s->night * 100 / NIGHT_FULL); }
+int32_t region_night_full(int region)
+{
+    static const int16_t seconds[NIGHT_REGIONS] = REGION_NIGHT_S;
+    if (region < 1 || region > NIGHT_REGIONS) region = 1;
+    return seconds[region - 1] * STEPS_PER_SECOND;
+}
+
+int game_region_night_percent(const game_state *s)
+{
+    int32_t n;
+    if (s->night_full <= 0) return 0; /* no level yet */
+    n = s->night < s->night_full ? s->night : s->night_full;
+    return (int)((int64_t)n * 100 / s->night_full);
+}
+
+/* The clock face: region r runs from (r - 1) / 6 to r / 6 of the night. */
+int game_night_permille(const game_state *s)
+{
+    int32_t n;
+    if (s->night_full <= 0) return 0; /* no level yet */
+    n = s->night < s->night_full ? s->night : s->night_full;
+    return (int)(((int64_t)(s->night_region - 1) * s->night_full + n) * 1000 / ((int64_t)NIGHT_REGIONS * s->night_full));
+}
+
+int game_night_percent(const game_state *s) { return game_night_permille(s) / 10; }
 
 string_id game_night_label(const game_state *s)
 {
     int n = game_night_percent(s);
+    if (game_region_night_percent(s) >= 75) return STR_NIGHT_HURRY; /* this region's time is nearly out */
     if (n < 25) return STR_NIGHT_DUSK;
     if (n < 50) return STR_NIGHT_MIDNIGHT;
     if (n < 75) return STR_NIGHT_LATE;

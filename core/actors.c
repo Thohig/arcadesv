@@ -329,8 +329,8 @@ static void lasse_actions(game_state *s, player_t *p, input_t in)
         shoulder_throw(s, p);
     } else if (attack && (in & IN_DOWN) && p->b.ground && p->cool <= 0) {
         s->freeze = WATCH_FREEZE_TICKS;
-        s->night += NIGHT_PERCENT(WATCH_NIGHT_COST);
-        if (s->night > NIGHT_FULL) s->night = NIGHT_FULL;
+        s->night += NIGHT_OF(s, WATCH_NIGHT_COST);
+        if (s->night > s->night_full) s->night = s->night_full;
         p->cool = WATCH_COOLDOWN;
         game_emit(s, EV_TEXT, STR_WATCH, 0, p->b.x, p->b.y - FX(150));
         game_emit(s, EV_WATCH, 0, 0, p->b.x, p->b.y - FX(170));

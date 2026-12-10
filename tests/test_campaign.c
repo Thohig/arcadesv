@@ -129,6 +129,15 @@ static void test_campaign_flow(void)
     turn_page();
     CHECK(C.mode == CAMP_PLAY && C.game.chase.on && C.game.night == NIGHT_PERCENT(30) + 2); /* + one step of the chase */
 
+    /* the last level of Trädgården is done: Skogen starts at its own hour, with its own night */
+    C.game.night = NIGHT_PERCENT(90);
+    C.game.cleared = 1;
+    campaign_step(&C, none);
+    CHECK(C.progress.level == 2 && LEVELS[2].region == 2 && C.progress.night == 0);
+    turn_page();
+    CHECK(C.mode == CAMP_PLAY && C.game.night_region == 2 && C.game.night == 1);
+    CHECK(game_night_percent(&C.game) == 16); /* a sixth of the way through the night */
+
     /* the last level leads to the end page, then back to the title */
     C.progress.level = LEVEL_COUNT - 1;
     C.game.cleared = 1;
@@ -224,12 +233,13 @@ static void test_campaign_continue(void)
 {
     progress_t p, bad;
     memset(&p, 0, sizeof p);
+    p.level = 1; /* the second level of Trädgården: its night goes on */
     p.night = NIGHT_PERCENT(40);
     p.sounds = 3;
     p.region_night = NIGHT_PERCENT(10);
     p.region_sounds = 1;
     CHECK(campaign_continue(&C, &p, 9) == 0);
-    CHECK(C.mode == CAMP_PAGE && C.page == LEVELS[0].page);
+    CHECK(C.mode == CAMP_PAGE && C.page == LEVELS[1].page && C.progress.region_night == 0);
     {
         input_t none[2] = { 0, 0 }, attack[2] = { IN_ATTACK, 0 };
         campaign_step(&C, none);

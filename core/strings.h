@@ -25,6 +25,7 @@ typedef enum {
     STR_NIGHT_MIDNIGHT,
     STR_NIGHT_LATE,
     STR_NIGHT_DAWN,
+    STR_NIGHT_HURRY,
     STR_DAWN_CAME,       /* the night ran out */
     STR_CREATURE_SLEEP,
     STR_CREATURE_FALL,

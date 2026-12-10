@@ -27,7 +27,7 @@ static const char *const OUTCOME[OUT_COUNT] = { "klarad", "game over", "gryning"
 
 typedef struct {
     int runs, outcome[OUT_COUNT];
-    long clear_steps, night_steps;
+    long clear_steps, night_steps, night_full;
     int horses_lost, rests, almost, sounds, flowers, bouquets, berries, stuck, crashes;
     int hurt_at[MAX_BUCKETS];
     double closest;
@@ -70,7 +70,7 @@ static void run(const level_t *lv, const bot_persona *ps, const bot_persona *par
         bot_init(&bot[k], k == PLAYER_MAJKEN && partner ? partner : ps, k, seed);
         prev_horses[k] = S.players[k].horses;
     }
-    for (step = 0; step < NIGHT_FULL + STEPS_PER_SECOND; step++) {
+    for (step = 0; step < S.night_full + STEPS_PER_SECOND; step++) {
         input_t in[NUM_PLAYERS];
         int i, prev_berries = 0, berries = 0;
         for (i = 0; i < MAX_PICKUPS; i++)
@@ -126,6 +126,7 @@ static void run(const level_t *lv, const bot_persona *ps, const bot_persona *par
     st->runs++;
     st->outcome[outcome]++;
     st->night_steps += S.night;
+    st->night_full = S.night_full;
     if (outcome == OUT_CLEAR) st->clear_steps += step;
     else if (st->bad_count < MAX_BAD) st->bad_seeds[st->bad_count++] = seed;
     st->sounds += S.sounds_found;
@@ -149,7 +150,8 @@ static void report(FILE *f, const char *level_name, const level_t *lv, const bot
     if (st->outcome[OUT_CLEAR])
         fprintf(f, "| Tid till nära-fångsten | %.1f s |\n",
                 st->clear_steps / (double)st->outcome[OUT_CLEAR] / STEPS_PER_SECOND);
-    fprintf(f, "| Natten som gick åt | %.1f %% |\n", st->night_steps * 100.0 / st->runs / NIGHT_FULL);
+    fprintf(f, "| Natten som gick åt | %.1f %% av regionens %ld s |\n", st->night_steps * 100.0 / st->runs / st->night_full,
+            st->night_full / STEPS_PER_SECOND);
     if (lv->kind == LEVEL_RIDE) {
         fprintf(f, "| Krascher per körning | %.2f |\n", st->crashes / (double)st->runs);
         fprintf(f, "| Stulna ljud per körning | %.2f |\n", st->sounds / (double)st->runs);

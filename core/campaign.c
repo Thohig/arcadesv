@@ -54,6 +54,7 @@ static void checkpoint(campaign_t *c)
 {
     progress_t *p = &c->progress;
     if (p->level == 0 || LEVELS[p->level].region != LEVELS[p->level - 1].region) {
+        p->night = 0; /* a region starts at its hour of the night */
         p->region_level = p->level;
         p->region_night = p->night;
         p->region_sounds = p->sounds;
@@ -111,7 +112,7 @@ void campaign_new(campaign_t *c, uint32_t seed)
 int campaign_continue(campaign_t *c, const progress_t *saved, uint32_t seed)
 {
     const progress_t *p = saved;
-    if (!p || p->level < 0 || p->level >= LEVEL_COUNT || p->night < 0 || p->night >= NIGHT_FULL || p->sounds < 0 ||
+    if (!p || p->level < 0 || p->level >= LEVEL_COUNT || p->night < 0 || p->sounds < 0 ||
         p->region_level < 0 || p->region_level > p->level || p->region_night < 0 || p->region_night > p->night ||
         p->region_sounds < 0 || p->region_sounds > p->sounds) {
         campaign_new(c, seed);
@@ -119,6 +120,10 @@ int campaign_continue(campaign_t *c, const progress_t *saved, uint32_t seed)
     }
     reset(c, seed);
     c->progress = *p;
+    /* a region starts at its hour of the night (saves from before the night in stages kept the
+       whole night's steps) */
+    c->progress.region_night = 0;
+    if (p->region_level == p->level || p->night >= region_night_full(LEVELS[p->level].region)) c->progress.night = 0;
     first_page(c, LEVELS[p->level].page);
     return 0;
 }

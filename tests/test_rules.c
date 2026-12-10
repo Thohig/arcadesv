@@ -461,13 +461,18 @@ static void test_moss_cannot_be_caught(void)
     CHECK(almost > 60); /* he tires after his leaps, so the players do come close in the middle too */
 }
 
+/* The night in stages: Trädgården (region 1) has 240 s, the first sixth of the clock face. At
+   three quarters of them the clock says the trail is going cold; at the end it is cold. */
 static void test_night_and_dawn(void)
 {
     fresh();
-    step_n(&S, 0, 0, 150 * STEPS_PER_SECOND);
-    CHECK(game_night_percent(&S) == 25);
-    CHECK(game_night_label(&S) == STR_NIGHT_MIDNIGHT);
-    step_n(&S, 0, 0, 450 * STEPS_PER_SECOND - 1);
+    CHECK(S.night_region == 1 && S.night_full == 240 * STEPS_PER_SECOND);
+    step_n(&S, 0, 0, 60 * STEPS_PER_SECOND);
+    CHECK(game_region_night_percent(&S) == 25 && game_night_percent(&S) == 4);
+    CHECK(game_night_label(&S) == STR_NIGHT_DUSK);
+    step_n(&S, 0, 0, 120 * STEPS_PER_SECOND);
+    CHECK(game_night_label(&S) == STR_NIGHT_HURRY);
+    step_n(&S, 0, 0, 60 * STEPS_PER_SECOND - 1);
     CHECK(!S.dawn);
     step_n(&S, 0, 0, 1);
     CHECK(S.dawn);
@@ -497,6 +502,6 @@ const test_case RULE_TESTS[] = {
     { "Mosslurven: Nastan!", test_moss_almost },
     { "Mosslurven is scared by steel", test_moss_scared_by_steel },
     { "Mosslurven can never be caught", test_moss_cannot_be_caught },
-    { "the night runs out after ten minutes", test_night_and_dawn },
+    { "each region has its own part of the night", test_night_and_dawn },
     { 0, 0 }
 };
