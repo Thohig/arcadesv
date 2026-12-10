@@ -103,14 +103,28 @@ static void test_cross_on_pads(void)
         }
 }
 
-/* Mosslurven wades: the water does not stop him. */
+/* Mosslurven wades: waist deep and slowly, and up on the far bank again. */
 static void test_moss_wades(void)
 {
+    int t;
+    fx deepest = 0, fastest = 0;
     lake();
-    S.moss.b.x = FX(500);
+    S.moss.b.x = FX(370);
     S.moss.b.y = FX(L.ground_y);
-    step_n(&S, 0, 0, 20);
-    CHECK(S.moss.b.y == FX(L.ground_y));
+    S.players[0].b.x = FX(300); /* close enough that he goes on, not so close that he leaps */
+    S.players[1].b.x = FX(280);
+    for (t = 0; t < 12 * STEPS_PER_SECOND && S.moss.b.x < FX(760); t++) {
+        S.players[0].b.x = S.moss.b.x - FX(MOSS_RUN_DIST + 20);
+        S.players[1].b.x = S.players[0].b.x - FX(20);
+        step_n(&S, 0, 0, 1);
+        if (S.moss.b.ground && over_water(&S, S.moss.b.x) >= 0) {
+            if (S.moss.b.y > deepest) deepest = S.moss.b.y;
+            if (S.moss.b.vx > fastest) fastest = S.moss.b.vx;
+        }
+    }
+    CHECK(deepest == FX(L.ground_y + WATER_BELOW + MOSS_WADE_DEPTH));
+    CHECK(fastest <= MOSS_WADE_SPEED);
+    CHECK(S.moss.b.x >= FX(760) && S.moss.b.y == FX(L.ground_y)); /* out on the far bank */
 }
 
 const test_case WATER_TESTS[] = {

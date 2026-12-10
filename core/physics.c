@@ -95,10 +95,20 @@ void lilies_step(game_state *s)
 }
 
 /* move: -1, 0 or 1. Running starts when a direction has been held for RUN_HOLD_MS. */
+/* Where the ground carries a body at its x: over water only Mosslurven, who wades, and nobody
+   else (a very low floor). */
+static fx floor_at(const game_state *s, const body_t *b)
+{
+    if (over_water(s, b->x) < 0) return FX(s->ground_y);
+    return b->type == CHAR_MOSS ? FX(s->ground_y + WATER_BELOW + MOSS_WADE_DEPTH) : FX(30000);
+}
+
+int body_wading(const game_state *s, const body_t *b) { return b->type == CHAR_MOSS && over_water(s, b->x) >= 0; }
+
 void body_step(game_state *s, body_t *b, int move, int want_jump)
 {
     const char_tuning *t = body_tuning(b);
-    fx old_y, ground = FX(s->ground_y);
+    fx old_y, ground;
     int landed = 0, i;
 
     b->landed = 0;
@@ -124,11 +134,13 @@ void body_step(game_state *s, body_t *b, int move, int want_jump)
     b->x += b->vx;
     b->y += b->vy;
     b->x = fx_clamp(b->x, FX(LEFT_LIMIT), FX(s->level_length + PLAYER_RIGHT_SLACK));
+    ground = floor_at(s, b);
 
     /* Logs only carry from above: land if we were above the top last step and are at or below it now. */
     if (b->vy >= 0) {
-        /* the ground carries everywhere but over water, where only Mosslurven wades */
-        if (b->y >= ground && (b->type == CHAR_MOSS || over_water(s, b->x) < 0)) {
+        /* the ground carries everywhere but over water, where only Mosslurven wades (and he
+           steps up on the bank again) */
+        if (b->y >= ground) {
             b->y = ground;
             landed = 1;
         }
@@ -158,6 +170,6 @@ void body_step(game_state *s, body_t *b, int move, int want_jump)
     }
 
     /* Walked off the end of a log, or off the bank, or a pad went under. */
-    if (b->ground && (b->y < ground || (b->type != CHAR_MOSS && over_water(s, b->x) >= 0)) && !body_on_platform(s, b))
+    if (b->ground && b->y < ground && !body_on_platform(s, b))
         b->ground = 0;
 }

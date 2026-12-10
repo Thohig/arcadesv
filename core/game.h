@@ -253,6 +253,7 @@ int over_water(const game_state *s, fx x);
 int32_t lily_depth(int32_t tick, int32_t beat);
 int lily_trembles(int32_t tick, int32_t beat);
 void lilies_step(game_state *s);
+int body_wading(const game_state *s, const body_t *b); /* Mosslurven in the water */
 
 /* actors.c */
 void players_step(game_state *s, const input_t in[NUM_PLAYERS]);

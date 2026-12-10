@@ -119,6 +119,8 @@ Det här är designdokumentets milstolpe 3: en hel region som visar hur hela spe
 
 Näckrosbladen finns: Tjärnen 3-1 har en sjö (x 1850–2240) i stället för stocken vid 2000, med fyra blad som går under på sina slag medan Näckens fiol spelar. Den som ramlar i hamnar på stranden före sjön och förlorar en dalahäst. Mosslurven vadar. Banformatet har fått lagren `water` och `lilies` ([LEVEL_FORMAT.md](LEVEL_FORMAT.md)), och datorspelaren hoppar i takt. Bladen ritas på webben, i SDL och på Mac (oprövat på riktig Mac).
 
+Finputsen av Tjärnen 3-1 (2026-12-10): banan är 5 400 px med en andra sjö, väsen träffar inte längre den som precis hoppar över dem, och Mosslurven vadar långsamt genom sjöarna så att spelarna hinner ikapp. Vid sjöarna krusas vattnet när ett blad går under. Se [PROVSPELNING.md](PROVSPELNING.md).
+
 ### Fas C: de andra regionerna, en i taget
 
 Varje region får en plattformsbana, ett möte och en sagoboksida, och några av dem en färdbana. Regionerna görs i spelordning, men efter Tjärnen.

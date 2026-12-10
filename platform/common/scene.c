@@ -246,6 +246,13 @@ static void draw_lilies(surface8 *d, const game_state *s)
         const lily_t *l = &s->lilies[i];
         int dx = lily_trembles(s->tick, l->beat) ? ((s->tick & 2) ? 1 : -1) : 0;
         sprite(d, ART_LILY0 + i % ART_LILY_COUNT, sx(FX(l->x)) + dx, sy(FX(s->ground_y + WATER_BELOW + l->depth)), 0);
+        if (l->depth > LILY_SOLID_DEPTH) {
+            /* rings spreading on the water while it is under */
+            int y = sy(FX(s->ground_y + WATER_BELOW + 3)), out = wscale(4 + l->depth * 14 / LILY_DEPTH);
+            int x0 = sx(FX(l->x)), x1 = sx(FX(l->x + l->w));
+            s8_hline(d, x0 - out - wscale(10), x0 - out, y, C_FOAM);
+            s8_hline(d, x1 + out, x1 + out + wscale(10), y, C_FOAM);
+        }
     }
 }
 

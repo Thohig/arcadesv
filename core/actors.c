@@ -562,6 +562,8 @@ void moss_step(game_state *s)
     body_step(s, &m->b, move, jump);
     if (m->b.landed && !m->slip && !m->tired) m->tired = MOSS_TIRED_TICKS; /* every jump tires him too */
     if (move == 1 && !m->slip) m->b.vx = fx_min(m->b.vx, target);
+    /* wading through the tarn is slow, unless he leaps away */
+    if (!m->slip && m->b.ground && body_wading(s, &m->b)) m->b.vx = fx_min(m->b.vx, MOSS_WADE_SPEED);
 
     if (m->b.x > FX(s->level_length + MOSS_END_SLACK)) {
         if (!m->escaped) game_emit(s, EV_TEXT, STR_ESCAPED, 0, m->b.x - FX(100), FX(200));

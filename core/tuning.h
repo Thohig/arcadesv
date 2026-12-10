@@ -148,7 +148,7 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define SCARE_FLOWER_CHANCE 60 /* percent */
 #define CREATURE_REMOVE_Y 560
 #define TOUCH_DX 22
-#define TOUCH_DY 34
+#define TOUCH_DY 30 /* feet 48 px above a creature clear it; Lasse jumps 55 */
 #define VITTRA_SPEED VEL(40)
 #define VITTRA_GROUND_RANGE 90
 #define FROG_HOP_TICKS TICKS(1400)
@@ -184,6 +184,8 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define MOSS_SCARE_HOP VEL(300)
 #define MOSS_HIT_Y 60 /* his body centre above the feet */
 #define MOSS_KEY_RADIUS 50
+#define MOSS_WADE_DEPTH 20 /* in the water he wades this far below the surface */
+#define MOSS_WADE_SPEED VEL(70) /* and slowly: slower than the players walk */
 
 /* ---- the end of a level: the near-capture ---- */
 #define CATCH_BEFORE_END 150 /* default catch point: this far before the level length */

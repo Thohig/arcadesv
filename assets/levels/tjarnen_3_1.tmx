@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="210" height="23" tilewidth="20" tileheight="20" infinite="0" nextlayerid="7" nextobjectid="999">
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="270" height="23" tilewidth="20" tileheight="20" infinite="0" nextlayerid="7" nextobjectid="999">
  <properties>
-  <property name="length" type="int" value="4200"/>
+  <property name="length" type="int" value="5400"/>
   <property name="ground_y" type="int" value="380"/>
   <property name="region" type="int" value="3"/>
   <property name="background" type="int" value="4"/>
@@ -16,6 +16,8 @@
   <object id="8" x="2700" y="322" width="220" height="20"/>
   <object id="9" x="3050" y="320" width="160" height="20"/>
   <object id="10" x="3400" y="322" width="200" height="20"/>
+  <object id="60" x="3720" y="326" width="160" height="20"/>
+  <object id="61" x="4330" y="324" width="180" height="20"/>
  </objectgroup>
  <objectgroup id="2" name="spawns">
   <object id="11" name="lasse" x="140" y="380"><point/></object>
@@ -31,23 +33,32 @@
   <object id="20" type="vittra" x="2595" y="380"><point/></object>
   <object id="21" type="kraka" x="2892" y="257"><point/></object>
   <object id="22" type="vittra" x="3236" y="380"><point/></object>
-  <object id="23" type="vittra" x="3656" y="380"><point/></object>
-  <object id="24" type="groda" x="3935" y="380"><point/></object>
+  <object id="23" type="vittra" x="4856" y="380"><point/></object>
+  <object id="24" type="groda" x="5135" y="380"><point/></object>
   <object id="25" type="vittra" x="600" y="320"><point/></object>
   <object id="26" type="vittra" x="830" y="318"><point/></object>
   <object id="27" type="vittra" x="1480" y="320"><point/></object>
   <object id="28" type="vittra" x="2810" y="322"><point/></object>
   <object id="29" type="vittra" x="3130" y="320"><point/></object>
   <object id="30" type="vittra" x="3500" y="322"><point/></object>
+  <object id="62" type="vittra" x="3640" y="380"><point/></object>
+  <object id="63" type="vittra" x="3800" y="326"><point/></object>
+  <object id="64" type="kraka" x="4100" y="232"><point/></object>
+  <object id="65" type="vittra" x="4430" y="324"><point/></object>
+  <object id="66" type="groda" x="4620" y="380"><point/></object>
  </objectgroup>
  <objectgroup id="5" name="water">
   <object id="50" x="1850" y="380" width="390" height="40"/>
+  <object id="67" x="3960" y="380" width="300" height="40"/>
  </objectgroup>
  <objectgroup id="6" name="lilies">
   <object id="51" x="1880" y="384" width="60" height="8"><properties><property name="beat" type="int" value="0"/></properties></object>
   <object id="52" x="1970" y="384" width="60" height="8"><properties><property name="beat" type="int" value="2"/></properties></object>
   <object id="53" x="2060" y="384" width="60" height="8"><properties><property name="beat" type="int" value="1"/></properties></object>
   <object id="54" x="2150" y="384" width="60" height="8"><properties><property name="beat" type="int" value="0"/></properties></object>
+  <object id="68" x="3990" y="384" width="60" height="8"><properties><property name="beat" type="int" value="1"/></properties></object>
+  <object id="69" x="4080" y="384" width="60" height="8"><properties><property name="beat" type="int" value="0"/></properties></object>
+  <object id="70" x="4170" y="384" width="60" height="8"><properties><property name="beat" type="int" value="2"/></properties></object>
  </objectgroup>
  <objectgroup id="4" name="pickups">
   <object id="31" type="flower" x="620" y="380"><properties><property name="flower" type="int" value="0"/></properties><point/></object>
@@ -66,6 +77,8 @@
   <object id="44" type="berry" x="1600" y="380"><point/></object>
   <object id="45" type="berry" x="2300" y="380"><point/></object>
   <object id="46" type="berry" x="3000" y="380"><point/></object>
-  <object id="47" type="berry" x="3700" y="380"><point/></object>
+  <object id="71" type="berry" x="3790" y="326"><point/></object>
+  <object id="72" type="berry" x="4420" y="324"><point/></object>
+  <object id="47" type="berry" x="4900" y="380"><point/></object>
  </objectgroup>
 </map>
