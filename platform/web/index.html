@@ -876,7 +876,9 @@ function openMenu(screen, selItem) {
 const TS = { GONE: 0, HIDE: 1, JUMP: 2, FLEE: 3, WALK: 4, DANCE: 5, IDLE: 6, KNOCK: 7 };
 const TITLE_BASE = 600; // the world x of the camera at rest: in level 1-1, past its first steps
 let titleMs = 0, titleKnocks = 0, showMoss = null, bigMoss = null;
-function titlePlaying() { return overlayShown() && menu.screen === 'splash'; }
+// on the first screen and on behind the title menu: the browser lets the page make a sound only
+// after a key, so his knocks are heard from the menu on
+function titlePlaying() { return overlayShown() && (menu.screen === 'splash' || menu.screen === 'title'); }
 function titleStep(real) {
   const on = titlePlaying();
   for (const c of [lasse, majken, moss]) if (c) c.g.style.display = on ? 'none' : '';
@@ -1060,6 +1062,10 @@ function menuKey(k) {
 }
 const MENU_KEYS = { arrowup: 'up', w: 'up', arrowdown: 'down', s: 'down', arrowleft: 'left', a: 'left', arrowright: 'right',
   d: 'right', ' ': 'ok', enter: 'ok', e: 'ok', escape: 'back' };
+// the first key or click wakes the sound, so the title play is heard from the menu on (a
+// browser lets a page make sound only after the player has done something)
+window.addEventListener('keydown', () => audioStart(), { capture: true });
+window.addEventListener('pointerdown', () => audioStart(), { capture: true });
 window.addEventListener('keydown', e => {
   if (e.target.closest && e.target.closest('input, textarea, select')) return;
   const kk = e.key.toLowerCase();
@@ -1786,8 +1792,8 @@ function playSfx(id, x) {
   gain.gain.value = g / 256;
   gain.connect(master);
   let out = gain;
-  if (audio.createStereoPanner) {
-    // a little to the left or right, after where it happens on screen
+  if (audio.createStereoPanner && x !== undefined) {
+    // a little to the left or right, after where it happens on screen (in the middle without x)
     const pan = audio.createStereoPanner();
     pan.pan.value = Math.max(-0.6, Math.min(0.6, (x - camX - Math.min(camX, SEEN_INSET) - SEEN_W / 2) / 400));
     pan.connect(gain);
