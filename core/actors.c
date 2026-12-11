@@ -264,6 +264,7 @@ void player_hurt(game_state *s, int idx, fx from_x)
     p->pound = 0;
     p->slide = 0;
     if (s->bonus.on) return; /* a bonus level takes no horses (bonus_hurt took the strawberries) */
+    if (s->kulle.on) return; /* on the top no one is to lose: a knock only pushes */
     if (s->scroll) { /* the dawn chase cannot be lost: a knock costs a little of the night */
         s->night += NIGHT_OF(s, DAWN_HURT_NIGHT);
         if (s->night > s->night_full) s->night = s->night_full;
@@ -728,6 +729,11 @@ void moss_scare(game_state *s)
     moss_t *m = &s->moss;
     if (s->chase.on) {
         chase_hit(s);
+        return;
+    }
+    if (s->kulle.on) { /* steel or a cone in his pile: out he comes, away from the nearest */
+        int who = fx_abs(s->players[0].b.x - m->b.x) <= fx_abs(s->players[1].b.x - m->b.x) ? 0 : 1;
+        kulle_flush(s, who);
         return;
     }
     if (m->scare_cool > 0) return;

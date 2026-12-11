@@ -390,6 +390,7 @@ typedef struct {
     int pound, slide, attack, blow, hurt, scared, riding, crawl;
     int hang; /* Lasse or Majken under a giant dandelion seed in the air */
     int flee, hide, sink; /* Mosslurven: steps of leaping away, of hiding, of sinking away */
+    int sit; /* Mosslurven: sitting down, tired (6-3) */
 } pose_flags;
 
 /* Like the prototype's pose(), but choosing one of the captured poses. */
@@ -414,7 +415,8 @@ static void draw_character(scene_t *sc, surface8 *d, const body_t *b, pose_flags
         pose = (s256 > 128 ? POSE_RUN0 : POSE_WALK0) + ((*phase >> 13) & 7);
     }
     if (b->type == CHAR_MOSS) {
-        if (f.sink) pose = POSE_SINK0 + (f.sink * 6 / MOSS_SINK_TICKS > 5 ? 5 : f.sink * 6 / MOSS_SINK_TICKS);
+        if (f.sit) pose = POSE_SIT;
+        else if (f.sink) pose = POSE_SINK0 + (f.sink * 6 / MOSS_SINK_TICKS > 5 ? 5 : f.sink * 6 / MOSS_SINK_TICKS);
         else if (f.hide && f.hide < MOSS_HIDE_IN) pose = POSE_HIDE0 + f.hide * 4 / MOSS_HIDE_IN;
         else if (f.hide) pose = POSE_PEEK0 + (sc->clock_ms % 3696) * 4 / 3696; /* sin(1.7 t) */
         else if (f.flee) pose = POSE_FLEE0 + (int)(((*phase & 0xFFFF) * 6) >> 16);
@@ -444,7 +446,7 @@ static void draw_character(scene_t *sc, surface8 *d, const body_t *b, pose_flags
  * the moss when he hides (and pips, giving him away), and flies off when he sinks away. As on
  * the web (titStep in index.html), in world px.
  */
-static void draw_tit(scene_t *sc, surface8 *d, const moss_t *m, int ms)
+static void draw_tit(scene_t *sc, surface8 *d, const moss_t *m, int pile_x, int ms)
 {
     int mx = FX_INT(m->b.x), my = FX_INT(m->b.y), dir = m->b.dir < 0 ? -1 : 1;
     int tx, ty, perch = 1, dx, dy, dist, v, flying, id, hop = 0;
@@ -455,7 +457,13 @@ static void draw_tit(scene_t *sc, surface8 *d, const moss_t *m, int ms)
         sc->tit_dir = 1;
         sc->tit_away_ms = 0;
     }
-    if (m->escaped || m->sink > MOSS_SINK_TICKS * 3 / 5) {
+    if (m->escaped && pile_x >= 0) {
+        /* hidden in a pile on the top of Kullen: the tit sits on it, and pips now and then */
+        sc->tit_away_ms = 0;
+        tx = pile_x;
+        ty = FX_INT(m->b.y) - 66;
+        if (sc->clock_ms % 2900 < 300) sc->tit_pip_ms = 120;
+    } else if (m->escaped || m->sink > MOSS_SINK_TICKS * 3 / 5) {
         /* away over the trees */
         if (sc->tit_away_ms > 1500) return;
         sc->tit_away_ms += ms;
@@ -830,6 +838,8 @@ static void draw_ring(scene_t *sc, surface8 *d, const game_state *s)
 static void draw_berget_back(surface8 *d, const game_state *s)
 {
     int i, ph = (int)(s->tick / 6 % 4), swing = ph == 1 ? 1 : ph == 3 ? -1 : 0; /* a played sound swings */
+    if (s->kulle.on) /* the top of Kullen: the piles round his nest, behind him */
+        for (i = 0; i < KULLE_PILES; i++) sprite(d, ART_NESTPILE0 + (i == 1), sx(FX(kulle_pile_x(i))), sy(FX(s->ground_y)), 0);
     for (i = 0; i < s->cave_count; i++) {
         const cave_t *c = &s->caves[i];
         int x0 = sx(FX(c->x0)), x1 = sx(FX(c->x1)), y0 = sy(FX(c->roof)), y1 = sy(FX(s->ground_y));
@@ -1625,9 +1635,10 @@ void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay ove
     f.flee = s->moss.slip;
     f.hide = s->moss.hide;
     f.sink = s->moss.sink;
+    f.sit = s->kulle.on && s->kulle.phase == KULLE_SIT;
     f.attack = s->chase.pose; /* the chase: throwing moss back */
     if (!s->moss.escaped) draw_character(sc, d, &s->moss.b, f, ms);
-    draw_tit(sc, d, &s->moss, ms);
+    draw_tit(sc, d, &s->moss, s->kulle.on && s->kulle.phase <= KULLE_PEEK ? kulle_pile_x(s->kulle.pile) : -1, ms);
     memset(&f, 0, sizeof f);
     for (i = NUM_PLAYERS - 1; i >= 0; i--) {
         const player_t *p = &s->players[i];

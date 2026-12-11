@@ -19,7 +19,7 @@ Läget 2026-12-11. Det som finns, och som fungerar på webben, i SDL och på Mac
 
 Det som saknas för att det ska bli ett helt spel:
 
-- 4 av 18 banor (6-3 Mot soluppgången, och färdbanorna i Trädgården, Skogen och Myren; planen för dem står i [PLAN_BANOR.md](PLAN_BANOR.md)); mötet med bergtrollet 5-2, gruvvagnen 5-3, Kullen 6-1 och Gryningsjakten 6-2 är byggda 2026-12-11, 5 av 6 bonusbanor (Trädgårdens finns) och Marans drömbana;
+- 3 av 18 banor (färdbanorna i Trädgården, Skogen och Myren; planen för dem står i [PLAN_BANOR.md](PLAN_BANOR.md)); mötet med bergtrollet 5-2, gruvvagnen 5-3 och hela Kullen (6-1, 6-2 och 6-3) är byggda 2026-12-11, 5 av 6 bonusbanor (Trädgårdens finns) och Marans drömbana;
 - finalen;
 - Mosslurvens sista animationer: sorgsen, räcka fram speldosan och dansa;
 - målningarna på sagoboksidorna;

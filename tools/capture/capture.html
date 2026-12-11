@@ -108,7 +108,7 @@ for (const type of ['lasse', 'majken', 'moss']) {
   const vb = { x: -160, y: -260, w: 320, h: 330 };
   const shot = async (name, o) => {
     Object.assign(c, { x: 0, y: 0, vx: 0, vy: 0, dir: 1, ground: true, attackT: 0, blowT: 0, slideT: 0, pound: false,
-      hurtT: 0, scareT: 0, slipT: 0, hideT: 0, sinkT: 0, squash: 0, t: 0, phase: 0, blink: 5 }, o);
+      hurtT: 0, scareT: 0, slipT: 0, hideT: 0, sinkT: 0, sitT: 0, squash: 0, t: 0, phase: 0, blink: 5 }, o);
     A.pose(c, 0);
     c.g.style.opacity = 1;
     await capture(`${type}_${name}`, c.g.outerHTML, vb, 0, 0, { kind: 'char', who: type, pose: name });
@@ -130,6 +130,7 @@ for (const type of ['lasse', 'majken', 'moss']) {
     for (let i = 0; i < 4; i++) await shot('hide' + i, { hideT: (i + 1) * 0.34 / 4 });
     for (let i = 0; i < 4; i++) await shot('peek' + i, { hideT: 1, t: i * (TAU / 1.7) / 4 });
     for (let i = 0; i < 6; i++) await shot('sink' + i, { sinkT: (i + 1) * 0.5 / 6 });
+    await shot('sit', { sitT: 1 });
   }
   if (type !== 'moss') {
     // gliding under the giant dandelion seed (Skogen): hanging from the stalk, the legs dangling
@@ -338,6 +339,7 @@ for (let k = 0; k < 2; k++)
   const tile = `<path d="M0 -70 L78 -70 L78 0${teeth} L0 0 Z" fill="#605d57"/><path d="M0 -70 L78 -70 M78 0${teeth}" fill="none" stroke="#2a2420" stroke-width="1.5"/>`;
   await capture('caveroof', tile, { x: 0, y: -70, w: 78, h: 86 }, 0, 0, { kind: 'item' });
 }
+for (let k = 0; k < 2; k++) await capture('nestpile' + k, A.nestPileSvg(k === 1), { x: -76, y: -90, w: 152, h: 94 }, 0, 0, { kind: 'item' });
 await capture('junkshelf', A.junkShelfSvg(78), { x: 0, y: -26, w: 78, h: 44 }, 0, 0, { kind: 'item' });
 for (let k = 0; k < 4; k++) await capture('junkfall' + k, A.JUNK[k], { x: -14, y: -14, w: 28, h: 24 }, 0, 0, { kind: 'item' });
 log('captured Berget');

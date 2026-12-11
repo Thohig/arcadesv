@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Kullen 6-3, Mot soluppgången: one picture on the top of the hill. Mosslurven hides in the
+     piles of stolen things round his nest (KULLE_PILE_X in core/tuning.h); core/kulle.c. -->
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="31" height="23" tilewidth="20" tileheight="20" infinite="0" nextlayerid="2" nextobjectid="4">
+ <properties>
+  <property name="length" type="int" value="613"/>
+  <property name="ground_y" type="int" value="380"/>
+  <property name="region" type="int" value="6"/>
+  <property name="background" type="int" value="3"/>
+  <property name="kind" value="kulle"/>
+ </properties>
+ <objectgroup id="1" name="spawns">
+  <object id="1" name="lasse" x="100" y="380"><point/></object>
+  <object id="2" name="majken" x="50" y="380"><point/></object>
+  <object id="3" name="mosslurven" x="340" y="380"><point/></object>
+ </objectgroup>
+</map>

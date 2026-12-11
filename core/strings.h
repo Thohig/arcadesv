@@ -246,6 +246,11 @@ typedef enum {
     STR_DAWN_SHOVE,      /* the dawn light at the picture's edge pushes one along */
     STR_DAWN_FLOWER,     /* ... and a flower falls */
     STR_DAWN_CHASE_TIP,
+    STR_KULLE_OUT,       /* 6-3: frightened out of his pile */
+    STR_KULLE_SIT,       /* ... the third time: he sits down */
+    STR_KULLE_TIP,
+    STR_STORY_SOLUPPGANG_TITLE,
+    STR_STORY_SOLUPPGANG,
     STR_STORY_GRYNING_TITLE,
     STR_STORY_GRYNING,
     STR_COUNT

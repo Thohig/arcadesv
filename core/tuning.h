@@ -337,6 +337,20 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define DAWN_SHOVE_TICKS TICKS(2500) /* at most one flower this often */
 #define DAWN_HURT_NIGHT 1 /* a knock costs this percent of the night instead of a horse */
 #define DAWN_TROT VEL(125) /* on the hill he carries his heavy piles: slower than they run */
+/* Mot soluppgången (6-3, kulle.c): the piles round his nest on the top, in the one picture */
+#define KULLE_PILES 3
+#define KULLE_PILE_X { 170, 340, 520 }
+#define KULLE_FIRST_PILE 1 /* the nest in the middle */
+#define KULLE_FLUSH_R 56 /* standing this close to his pile ... */
+#define KULLE_FLUSH_TICKS TICKS(600) /* ... this long frightens him out (passing by does not) */
+#define KULLE_HIDE_TICKS TICKS(2600) /* hidden, between peeks */
+#define KULLE_PEEK_TICKS TICKS(1200)
+#define KULLE_RUN_SPEED VEL(240) /* faster than both: the one behind does not catch him */
+#define KULLE_CATCH_R 40
+#define KULLE_FROM_GRACE TICKS(500) /* the first moment of a dash nobody stops him */
+#define KULLE_SLIP_TICKS TICKS(900) /* a leap free after "almost" */
+#define KULLE_HITS 3
+#define KULLE_SIT_TICKS TICKS(5000) /* sitting, tired, as the sun comes up, until the level is done */
 #define MOSSBALL_GRAVITY ACC(700)
 #define MOSSBALL_HIT_DX 16
 #define MOSSBALL_HIT_DY 28

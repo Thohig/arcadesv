@@ -1164,6 +1164,16 @@
    "pose": "sink5"
   },
   {
+   "name": "moss_sit",
+   "w": 110,
+   "h": 127,
+   "ox": 65,
+   "oy": 122,
+   "kind": "char",
+   "who": "moss",
+   "pose": "sit"
+  },
+  {
    "name": "tit_sit",
    "w": 34,
    "h": 22,
@@ -2215,6 +2225,22 @@
    "h": 89,
    "ox": 0,
    "oy": 73,
+   "kind": "item"
+  },
+  {
+   "name": "nestpile0",
+   "w": 113,
+   "h": 71,
+   "ox": 56,
+   "oy": 67,
+   "kind": "item"
+  },
+  {
+   "name": "nestpile1",
+   "w": 145,
+   "h": 83,
+   "ox": 72,
+   "oy": 79,
    "kind": "item"
   },
   {
@@ -4839,62 +4865,20 @@
    "parallax": 1.25
   },
   {
-   "name": "log0_l14",
-   "w": 103,
-   "h": 58,
-   "ox": 4,
-   "oy": 9,
-   "kind": "log",
-   "level": 14,
-   "index": 0
-  },
-  {
-   "name": "log1_l14",
-   "w": 103,
-   "h": 58,
-   "ox": 4,
-   "oy": 9,
-   "kind": "log",
-   "level": 14,
-   "index": 1
-  },
-  {
    "name": "ground_l14",
    "w": 1893,
-   "h": 366,
+   "h": 227,
    "ox": 417,
-   "oy": -115,
+   "oy": -254,
    "kind": "ground",
    "level": 14
   },
   {
-   "name": "far_l14",
-   "w": 2279,
-   "h": 211,
-   "ox": 417,
-   "oy": -269,
-   "kind": "deco",
-   "level": 14,
-   "parallax": 0.3,
-   "layer": "far"
-  },
-  {
-   "name": "near_l14",
-   "w": 1281,
-   "h": 208,
-   "ox": 138,
-   "oy": -188,
-   "kind": "deco",
-   "level": 14,
-   "parallax": 0.6,
-   "layer": "near"
-  },
-  {
    "name": "fg0_l14",
-   "w": 106,
-   "h": 60,
-   "ox": -154,
-   "oy": -420,
+   "w": 55,
+   "h": 6,
+   "ox": -185,
+   "oy": -474,
    "kind": "fg",
    "level": 14,
    "index": 0,
@@ -4902,12 +4886,85 @@
   },
   {
    "name": "fg1_l14",
-   "w": 88,
-   "h": 52,
-   "ox": -895,
-   "oy": -428,
+   "w": 51,
+   "h": 6,
+   "ox": -1007,
+   "oy": -474,
    "kind": "fg",
    "level": 14,
+   "index": 1,
+   "parallax": 1.25
+  },
+  {
+   "name": "log0_l15",
+   "w": 103,
+   "h": 58,
+   "ox": 4,
+   "oy": 9,
+   "kind": "log",
+   "level": 15,
+   "index": 0
+  },
+  {
+   "name": "log1_l15",
+   "w": 103,
+   "h": 58,
+   "ox": 4,
+   "oy": 9,
+   "kind": "log",
+   "level": 15,
+   "index": 1
+  },
+  {
+   "name": "ground_l15",
+   "w": 1893,
+   "h": 366,
+   "ox": 417,
+   "oy": -115,
+   "kind": "ground",
+   "level": 15
+  },
+  {
+   "name": "far_l15",
+   "w": 2279,
+   "h": 213,
+   "ox": 417,
+   "oy": -267,
+   "kind": "deco",
+   "level": 15,
+   "parallax": 0.3,
+   "layer": "far"
+  },
+  {
+   "name": "near_l15",
+   "w": 1597,
+   "h": 180,
+   "ox": 131,
+   "oy": -214,
+   "kind": "deco",
+   "level": 15,
+   "parallax": 0.6,
+   "layer": "near"
+  },
+  {
+   "name": "fg0_l15",
+   "w": 48,
+   "h": 3,
+   "ox": -197,
+   "oy": -477,
+   "kind": "fg",
+   "level": 15,
+   "index": 0,
+   "parallax": 1.25
+  },
+  {
+   "name": "fg1_l15",
+   "w": 64,
+   "h": 5,
+   "ox": -876,
+   "oy": -475,
+   "kind": "fg",
+   "level": 15,
    "index": 1,
    "parallax": 1.25
   },
@@ -5145,6 +5202,11 @@
   },
   {
    "index": 14,
+   "region": 6,
+   "kind": 8
+  },
+  {
+   "index": 15,
    "region": 1,
    "kind": 6
   }

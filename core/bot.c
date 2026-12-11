@@ -943,6 +943,21 @@ static input_t bonus_decide(bot_t *b, const game_state *s, const player_t *p)
 /* Bergtrollet's meeting: Lasse carries the church bell to the troll and sets it down before it;
    when it roars, whoever is ready rings the bell with the key or a cone. Both jump the boulders,
    run from under the falling rocks and keep off the troll's body. */
+/* Mot soluppgången (6-3): the one nearer his pile goes and stands by it; the other waits by
+   the pile he will dash to. While he runs, both stay where they are. */
+static input_t kulle_decide(bot_t *b, const game_state *s, const player_t *p)
+{
+    const kulle_t *k = &s->kulle;
+    const body_t *me = &p->b, *ob = &s->players[1 - b->idx].b;
+    fx pile = FX(kulle_pile_x(k->pile)), dm = fx_abs(me->x - pile), dob = fx_abs(ob->x - pile);
+    int flusher;
+    (void)b;
+    if (k->phase != KULLE_HIDE && k->phase != KULLE_PEEK) return 0;
+    flusher = s->players[1 - b->idx].resting ? 1 : dm < dob || (dm == dob && b->idx == PLAYER_LASSE);
+    if (flusher) return walk_to(me, pile, FX(20));
+    return walk_to(me, FX(kulle_pile_x(kulle_flee_to(k->pile, ob->x))), FX(8));
+}
+
 static input_t troll_decide(bot_t *b, const game_state *s, const player_t *p)
 {
     const troll_t *t = &s->troll;
@@ -1005,6 +1020,7 @@ static input_t decide(bot_t *b, const game_state *s)
     if (s->rade.meet) return rade_decide(b, s, p);
     if (s->ring.meet) return ring_decide(b, s, p);
     if (s->troll.on) return troll_decide(b, s, p);
+    if (s->kulle.on) return kulle_decide(b, s, p);
     if (rade_help(b, s, p, &in)) return in;
     if (p->horse) {
         /* on Bäckahästen: off before the water, allowing for the reaction time */

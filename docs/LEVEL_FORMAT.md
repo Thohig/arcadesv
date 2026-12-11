@@ -55,7 +55,7 @@ sektion: u32 tagg, u32 längd i byte, sedan innehållet
 | Tagg | Innehåll |
 | --- | --- |
 | `META` | length, ground_y, region, background |
-| `GOAL` | kind (0 plattformsbana, 1 färdbana, 2 möte med Näcken, 3 jakt, 4 möte med skogsrået, 5 lyktgubbarnas ringdans, 6 bonusbana, 7 mötet med bergtrollet), catch_x (0: 150 före length), och för en färdbana med något annat än flottar fordonet (1 gruvvagn). Saknas fordonet är det flottar. Efter fordonet (0 för en jakt) kan farten följa för en jakt där bilden rullar av sig själv, i px/s (egenskapen `scroll`, Gryningsjakten 6-2). Saknas sektionen gäller standardvärdena. |
+| `GOAL` | kind (0 plattformsbana, 1 färdbana, 2 möte med Näcken, 3 jakt, 4 möte med skogsrået, 5 lyktgubbarnas ringdans, 6 bonusbana, 7 mötet med bergtrollet, 8 fångsten på kullens topp), catch_x (0: 150 före length), och för en färdbana med något annat än flottar fordonet (1 gruvvagn). Saknas fordonet är det flottar. Efter fordonet (0 för en jakt) kan farten följa för en jakt där bilden rullar av sig själv, i px/s (egenskapen `scroll`, Gryningsjakten 6-2). Saknas sektionen gäller standardvärdena. |
 | `SPWN` | x för lasse, majken, mosslurven |
 | `HRSE` | x där Bäckahästen betar (valfri sektion) |
 | `PLAT` | u16 antal, sedan x, y, w per stock |

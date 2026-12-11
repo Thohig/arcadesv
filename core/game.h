@@ -250,6 +250,22 @@ typedef struct {
     fx boulder_turn; /* its roll, 256 a turn (for the picture) */
 } troll_t;
 
+/* Mot soluppgången (kulle.c), 6-3: Mosslurven hides in the piles round his nest on the top of
+   Kullen. Frightened out, he dashes to the pile furthest on the other side, into the arms of the
+   one waiting there. Three times almost, and he sits down, tired. */
+typedef enum { KULLE_HIDE = 0, KULLE_PEEK, KULLE_RUN, KULLE_SLIP, KULLE_SIT } kulle_phase;
+typedef struct {
+    int32_t on;
+    int32_t phase, t; /* kulle_phase, steps in it */
+    int32_t pile; /* the pile he is in (or last was) */
+    int32_t target; /* the pile he runs for */
+    int32_t from; /* the player who frightened him out */
+    int32_t catcher; /* the player who almost had him */
+    int32_t hits; /* times almost caught */
+    int32_t peeks;
+    int32_t stand[NUM_PLAYERS]; /* steps each has stood by his pile */
+} kulle_t;
+
 /* Shared by players and Mosslurven: position is the feet, y grows downward. */
 typedef struct {
     fx x, y, vx, vy;
@@ -458,6 +474,7 @@ typedef struct {
     cave_t caves[MAX_CAVES];
     bonus_t bonus;
     troll_t troll;
+    kulle_t kulle;
 
     int32_t tick;
     rng_t rng;
@@ -490,7 +507,7 @@ typedef struct {
 } game_state;
 
 /* Level data as loaded by level.c (see docs/LEVEL_FORMAT.md). */
-typedef enum { LEVEL_PLATFORM = 0, LEVEL_RIDE = 1, LEVEL_ENCOUNTER = 2, LEVEL_CHASE = 3, LEVEL_RADE = 4, LEVEL_RING = 5, LEVEL_BONUS = 6, LEVEL_TROLL = 7 } level_kind;
+typedef enum { LEVEL_PLATFORM = 0, LEVEL_RIDE = 1, LEVEL_ENCOUNTER = 2, LEVEL_CHASE = 3, LEVEL_RADE = 4, LEVEL_RING = 5, LEVEL_BONUS = 6, LEVEL_TROLL = 7, LEVEL_KULLE = 8 } level_kind;
 typedef struct {
     int32_t type;
     int32_t x, y;
@@ -660,6 +677,11 @@ int under_crack(const game_state *s, fx x);
 int crack_between(const game_state *s, fx a, fx b);
 int chime_ring(game_state *s, int idx);
 void chase_dawn(game_state *s);
+void kulle_init(game_state *s);
+void kulle_step(game_state *s);
+void kulle_flush(game_state *s, int who);
+int kulle_flee_to(int at, fx from_x);
+int kulle_pile_x(int i);
 void cave_disturb(game_state *s, fx x, fx y);
 int in_cave(const game_state *s, fx x); /* the cave over x, or -1 */
 void seeds_init(game_state *s, const level_t *lv);

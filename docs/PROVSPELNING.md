@@ -296,3 +296,11 @@ Planens mål var 45–50 s, 2–3 snubbel för de vana och 0–1 för barnen. F�
 
 De andra tretton banornas siffror är oförändrade.
 
+### Mot soluppgången 6-3 (2026-12-11)
+
+Alla sju sorters spelare klarar fångsten på 27,6 s, utan att förlora en häst, och använder 7,7 % av natten. Siffrorna är exakt desamma för alla. Datorspelarna har här samma enkla roller oavsett sort: den som är närmast hans hög ställer sig vid den, och den andra väntar där han kommer att springa. Ingen av dem gör de misstag som människor gör. Första gången står Lasse lite för långt till höger, och då springer Mosslurven åt fel håll. Planen sa 30–60 s och att alla ska klara den.
+
+Med 6-1 och 6-2 använder barnen ungefär halva kullens 6 minuter.
+
+De andra banornas siffror är oförändrade.
+

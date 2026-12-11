@@ -26,6 +26,7 @@ static const string_id PAGE_TEXT[PAGE_COUNT][2] = {
     { STR_STORY_GRUVAN_TITLE, STR_STORY_GRUVAN },
     { STR_STORY_KULLEN_TITLE, STR_STORY_KULLEN },
     { STR_STORY_GRYNING_TITLE, STR_STORY_GRYNING },
+    { STR_STORY_SOLUPPGANG_TITLE, STR_STORY_SOLUPPGANG },
 };
 
 string_id campaign_page_title(int page) { return page >= 0 && page < PAGE_COUNT ? PAGE_TEXT[page][0] : STR_NONE; }

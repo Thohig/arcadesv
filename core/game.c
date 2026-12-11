@@ -76,6 +76,7 @@ void game_init_carry(game_state *s, const level_t *lv, uint32_t seed, const carr
     if (lv->kind == LEVEL_ENCOUNTER) encounter_init(s);
     if (lv->kind == LEVEL_TROLL) troll_init(s);
     if (lv->kind == LEVEL_CHASE) chase_init(s);
+    if (lv->kind == LEVEL_KULLE) kulle_init(s);
     s->scroll = lv->kind == LEVEL_CHASE && lv->scroll > 0 ? VEL(lv->scroll) : 0;
     if (lv->kind == LEVEL_RIDE) {
         ride_init(s, lv);
@@ -160,6 +161,7 @@ void game_step(game_state *s, const input_t in[NUM_PLAYERS])
         } else if (s->freeze <= 0) {
             horse_step(s);
             if (s->chase.on) chase_step(s);
+            else if (s->kulle.on) kulle_step(s);
             else if (!s->rade.meet && !s->ring.meet && !s->bonus.on && !s->troll.on) moss_step(s);
             rade_step(s);
             ring_step(s);
@@ -187,7 +189,7 @@ void game_step(game_state *s, const input_t in[NUM_PLAYERS])
     projectiles_step(s);
     pickups_step(s);
     sound_items_step(s);
-    if (!s->encounter && !s->rade.meet && !s->ring.meet && !s->bonus.on) camera_step(s); /* a meeting is one picture */
+    if (!s->encounter && !s->rade.meet && !s->ring.meet && !s->bonus.on && !s->kulle.on) camera_step(s); /* a meeting is one picture */
     if (s->scroll) chase_dawn(s);
 }
 
@@ -282,6 +284,7 @@ string_id game_hud_message(const game_state *s)
     if (s->chase.on) return s->chase.hits == 0 && !s->moss.ending && s->chase.running ? (s->scroll ? STR_DAWN_CHASE_TIP : STR_CHASE_TIP) : STR_NONE;
     if (s->encounter) return s->nack.hits == 0 && s->nack.phase != NACK_HURT ? STR_NACK_TIP : STR_NONE;
     if (s->rade.meet) return s->rade.hits == 0 && s->rade.phase != RADE_HURT ? STR_RADE_MEET_TIP : STR_NONE;
+    if (s->kulle.on) return s->kulle.hits == 0 && s->kulle.phase != KULLE_RUN ? STR_KULLE_TIP : STR_NONE;
     if (s->troll.on) return s->troll.hits == 0 && s->troll.phase != TROLL_EARS ? STR_TROLL_TIP : STR_NONE;
     if (s->ring.meet) return s->ring.hits == 0 && (s->ring.phase == RING_STOP || s->ring.phase == RING_WRONG) ? STR_RING_TIP : STR_NONE;
     if (s->rade.count && s->rade.victim >= 0) return STR_RADE_TIP; /* (a state not set up has victim 0) */

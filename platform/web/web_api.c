@@ -206,6 +206,17 @@ API int msnt_dawn(void)
     return FX_INT(game_seen_left(&state) + FX(DAWN_EDGE));
 }
 
+/* Mot soluppgången (6-3): k 0 on, 1 phase, 2 the pile he is in, 3 how many piles, 4 pile i's x */
+API int msnt_kulle(int k, int i)
+{
+    const kulle_t *q = &state.kulle;
+    if (k == 0) return q->on;
+    if (k == 1) return q->phase;
+    if (k == 2) return q->pile;
+    if (k == 3) return KULLE_PILES;
+    return i >= 0 && i < KULLE_PILES ? kulle_pile_x(i) : 0;
+}
+
 API int msnt_cart(int k) { return k == 0 ? state.ride_cart : k == 1 ? state.cart_choice : 0; }
 
 /* Bergtrollet (troll.c): k 0 on, 1 phase, 2 steps in it, 3 rings, 4 x (16.16), 5 face, 6 steps

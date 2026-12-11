@@ -131,6 +131,7 @@ enum {
     ART_MOSS_SINK3,
     ART_MOSS_SINK4,
     ART_MOSS_SINK5,
+    ART_MOSS_SIT,
     ART_TIT_SIT,
     ART_TIT_PIP,
     ART_TIT_FLY0,
@@ -254,6 +255,8 @@ enum {
     ART_PLATE0,
     ART_PLATE1,
     ART_CAVEROOF,
+    ART_NESTPILE0,
+    ART_NESTPILE1,
     ART_JUNKSHELF,
     ART_JUNKFALL0,
     ART_JUNKFALL1,
@@ -320,13 +323,13 @@ enum {
     ART_FG4_L1,
     ART_FG5_L1,
     ART_FG6_L1,
-    ART_LOG0_L14,
-    ART_LOG1_L14,
-    ART_GROUND_L14,
-    ART_FAR_L14,
-    ART_NEAR_L14,
-    ART_FG0_L14,
-    ART_FG1_L14,
+    ART_LOG0_L15,
+    ART_LOG1_L15,
+    ART_GROUND_L15,
+    ART_FAR_L15,
+    ART_NEAR_L15,
+    ART_FG0_L15,
+    ART_FG1_L15,
     ART_SKY_R2,
     ART_BG0_R2,
     ART_BG1_R2,
@@ -530,6 +533,9 @@ enum {
     ART_FG7_L13,
     ART_FG8_L13,
     ART_FG9_L13,
+    ART_GROUND_L14,
+    ART_FG0_L14,
+    ART_FG1_L14,
     ART_COUNT
 };
 
@@ -585,6 +591,7 @@ enum {
     POSE_SINK3 = 48,
     POSE_SINK4 = 49,
     POSE_SINK5 = 50,
+    POSE_SIT = 51,
 };
 
 /* A region's backgrounds (bg0..bg4 follow each other) and its palette. */
@@ -602,7 +609,7 @@ typedef struct {
 } art_level;
 
 #define ART_REGIONS 6
-#define ART_LEVELS 15
+#define ART_LEVELS 16
 #define ART_FIXED_COLOURS 96
 #define ART_BG_LAYERS 5
 #define ART_BG_PERIOD 1878

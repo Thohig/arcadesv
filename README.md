@@ -4,7 +4,7 @@ Ett 2D-plattformsspel för två spelare på samma tangentbord, för Mac OS 7 på
 
 **Spela testversionen:** https://thohig.github.io/arcadesv/
 
-Spelet har fjorton banor av planerade 18, i sex regioner:
+Spelet har femton banor av planerade 18, i sex regioner:
 
 | Region | Banor |
 | --- | --- |
@@ -13,7 +13,7 @@ Spelet har fjorton banor av planerade 18, i sex regioner:
 | 3. Tjärnen | 3-1 Tjärnen, 3-2 färdbanan Bäcken, 3-3 mötet med Näcken |
 | 4. Myren | 4-1 Myren i mörker, 4-2 lyktgubbarnas ringdans |
 | 5. Berget | 5-1 Berget med stenar och grottor, 5-2 mötet med bergtrollet, 5-3 gruvvagnen |
-| 6. Kullen | 6-1 Mosslurvens kulle i gryningen, där de återfunna ljuden väcker de stulna sakerna, 6-2 Gryningsjakten upp mot toppen |
+| 6. Kullen | 6-1 Mosslurvens kulle i gryningen, där de återfunna ljuden väcker de stulna sakerna, 6-2 Gryningsjakten upp mot toppen, 6-3 Mot soluppgången, där Mosslurven till sist sätter sig |
 
 Den som klarar en bana med alla sju sorters blommor öppnar regionens bonusbana: en minut med smultron i en bild som loopar. Trädgårdens finns, "Kring midsommarstången", där man klättrar på kransarna och Tomtens katt knuffar bort smultronen. En öppnad bonusbana kan spelas igen från titeln.
 

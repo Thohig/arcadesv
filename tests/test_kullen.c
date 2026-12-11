@@ -170,7 +170,69 @@ static void test_dawn_bots(void)
     CHECK(cleared == 8);
 }
 
+/* 6-3: hidden in the nest; passing by does nothing, standing there frightens him out, away to
+   the far side; whoever waits there almost has him; the third time he sits; nobody loses a horse */
+static void test_kulle(void)
+{
+    int k = first_level_of(6) + 2, i, n;
+    CHECK(level_load(&L, LEVELS[k].data, *LEVELS[k].size) == 0);
+    CHECK(L.kind == LEVEL_KULLE && LEVELS[k].page == PAGE_SOLUPPGANG && LEVELS[k].id == 0x63);
+    game_init(&S, &L, 1);
+    CHECK(S.kulle.on && S.kulle.phase == KULLE_HIDE && S.moss.escaped);
+    CHECK(S.moss.b.x == FX(kulle_pile_x(KULLE_FIRST_PILE)));
+    CHECK(kulle_flee_to(1, FX(100)) == 2 && kulle_flee_to(1, FX(600)) == 0 && kulle_flee_to(2, FX(300)) == 0);
+    /* Majken runs past the nest: he stays */
+    put(PLAYER_MAJKEN, FX(kulle_pile_x(1) - 80));
+    run2(0, IN_RIGHT, 70);
+    CHECK(S.kulle.phase == KULLE_HIDE || S.kulle.phase == KULLE_PEEK);
+    /* Majken waits at the right pile, Lasse stands by the nest from the left */
+    put(PLAYER_MAJKEN, FX(kulle_pile_x(2)));
+    put(PLAYER_LASSE, FX(kulle_pile_x(1) - 30));
+    run2(0, 0, KULLE_FLUSH_TICKS + 2);
+    CHECK(S.kulle.phase == KULLE_RUN && S.kulle.target == 2 && !S.moss.escaped);
+    for (n = 0; n < 200 && S.kulle.phase == KULLE_RUN; n++) run2(0, 0, 1);
+    CHECK(S.kulle.hits == 1 && S.kulle.catcher == PLAYER_MAJKEN && S.kulle.phase == KULLE_SLIP);
+    /* the knock of a thrown moss takes no horse */
+    i = S.players[0].horses;
+    player_hurt(&S, 0, S.players[0].b.x + FX(10));
+    CHECK(S.players[0].horses == i);
+    /* a cone or steel in his pile frightens him too */
+    for (n = 0; n < 400 && S.kulle.phase != KULLE_HIDE; n++) run2(0, 0, 1);
+    CHECK(S.kulle.phase == KULLE_HIDE);
+    moss_scare(&S);
+    CHECK(S.kulle.phase == KULLE_RUN);
+}
+
+/* bots of all kinds bring him to sit, in under a minute, without losing a horse */
+static void test_kulle_bots(void)
+{
+    static const bot_persona *const P[4][2] = {
+        { &BOT_EXPERIENCED, &BOT_EXPERIENCED }, { &BOT_BEGINNER, &BOT_COMPANION },
+        { &BOT_CHILD, &BOT_COMPANION }, { &BOT_HUMAN_CALM, &BOT_HUMAN_EAGER } };
+    int seed, cleared = 0, horses = 1;
+    for (seed = 1; seed <= 8; seed++) {
+        bot_t a, b;
+        int n = 0, k = first_level_of(6) + 2;
+        level_load(&L, LEVELS[k].data, *LEVELS[k].size);
+        game_init(&S, &L, seed);
+        bot_init(&a, P[seed % 4][0], PLAYER_LASSE, seed);
+        bot_init(&b, P[seed % 4][1], PLAYER_MAJKEN, seed + 7);
+        while (n++ < 60 * STEPS_PER_SECOND && !S.cleared && !S.lost) {
+            input_t in[NUM_PLAYERS];
+            in[0] = bot_input(&a, &S);
+            in[1] = bot_input(&b, &S);
+            game_step(&S, in);
+        }
+        cleared += S.cleared;
+        horses &= S.players[0].horses == MAX_HORSES && S.players[1].horses == MAX_HORSES;
+    }
+    CHECK(cleared == 8);
+    CHECK(horses);
+}
+
 const test_case KULLEN_TESTS[] = {
+    { "Mot soluppgången 6-3: frightened out, into the arms of the other", test_kulle },
+    { "bots of all kinds bring Mosslurven to sit", test_kulle_bots },
     { "Gryningsjakten 6-2: the picture moves on, the dawn light pushes", test_dawn_chase },
     { "bots of all kinds get through the dawn chase", test_dawn_bots },
     { "Kullen 6-1: five sound places and a heap", test_kullen_level },

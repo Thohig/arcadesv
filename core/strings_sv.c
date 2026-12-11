@@ -317,6 +317,15 @@ const char *const STRINGS_SV[STR_COUNT] = {
     [STR_DAWN_SHOVE] = "Gryningsljuset knuffar på!",
     [STR_DAWN_FLOWER] = "Gryningsljuset knuffar på, och en blomma föll!",
     [STR_DAWN_CHASE_TIP] = "Han springer mot toppen! Häng med solen och träffa honom med nyckeln eller kottarna.",
+    [STR_KULLE_OUT] = "Ut ur högen!",
+    [STR_KULLE_SIT] = "Han orkar inte mer. Han sätter sig ner …",
+    [STR_KULLE_TIP] = "Den ena står vid högen han gömmer sig i, den andra väntar där han springer!",
+    [STR_STORY_SOLUPPGANG_TITLE] = "Mot soluppgången",
+    [STR_STORY_SOLUPPGANG] =
+        "Högst upp på kullen tog stigen slut. Där låg Mosslurvens bo, av allt han hade tagit: "
+        "kittlar och klockor, pallar och spinnrockar, och mitt i alltihop speldosan.\n\n"
+        "– Nu kan han inte springa längre, viskade Majken.\n\n"
+        "Talgoxen satt på en av högarna och pep. Den visste var han var.",
     [STR_STORY_GRYNING_TITLE] = "Gryningsjakten",
     [STR_STORY_GRYNING] =
         "Högst upp på kullen glimmade något, och där sprang Mosslurven med speldosan under armen. "
