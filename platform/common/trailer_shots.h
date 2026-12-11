@@ -1,0 +1,52 @@
+/*
+ * The trailer's shots, shared by the two ways it is made: tools/trailer.c (the Mac's 8-bit
+ * pictures, and the sound and music for both) and the web page's trailer mode (web_api.c,
+ * filmed by tools/trailer/record.swift in 1920 x 1080). Both play the same shots with the same
+ * computer players from the same deterministic core, so the web's pictures and the sound mixed
+ * from the C side belong together frame for frame.
+ */
+#ifndef MSNT_TRAILER_SHOTS_H
+#define MSNT_TRAILER_SHOTS_H
+
+#include "game.h"
+#include "bot.h"
+
+#define TRAILER_FPS 25 /* the shots' frames are counted at this rate; the web films at twice it */
+
+enum {
+    S_PLAY = 0, /* the computer players play the level */
+    S_STILL, /* nobody moves: the level as it lies */
+    S_MARA, /* Maran comes for the one standing still */
+    S_DREAM, /* in her dream: the level mirrored, the music backwards */
+    S_FINALE, /* the top: the gift */
+    S_FEAST, /* the top: the dance */
+    S_TITLE, /* the title over the feast */
+    S_KNOCK /* the title screen's play: Mosslurven knocks on the glass (titleshow.h) */
+};
+
+#define GIVES_ALL (GIVES_BELL | GIVES_WHISTLE | GIVES_COWBELL | GIVES_CHURCHBELL | GIVES_LUR | GIVES_FIDDLE)
+
+typedef struct {
+    int32_t id; /* level_info.id: region << 4 | place */
+    int32_t x; /* > 0: the players are put here (world units) before the shot is played in */
+    int32_t start; /* game steps played before the shot is filmed */
+    int32_t frames; /* at TRAILER_FPS */
+    int32_t special; /* S_* */
+    int32_t gives; /* the instruments heard */
+    const char *caption; /* over the lower part of the picture, or 0 */
+} trailer_shot_t;
+
+/* version 0 the long trailer (about 70 s), 1 the short one (15 s) */
+int trailer_count(int version);
+const trailer_shot_t *trailer_shot(int version, int s);
+int trailer_level_index(int32_t id); /* the index in LEVELS of a level id */
+
+/* Loads the shot's level into lv, starts g and the two bots as the shot wants, and plays its
+   `start` steps; returns the level's index in LEVELS. The title play (S_KNOCK) needs nothing
+   from the core but its level. */
+int trailer_start(game_state *g, level_t *lv, bot_t bots[NUM_PLAYERS], const trailer_shot_t *sh);
+
+/* The keys of one step of the shot (none while the level only lies there). */
+void trailer_inputs(bot_t bots[NUM_PLAYERS], const game_state *g, const trailer_shot_t *sh, input_t in[NUM_PLAYERS]);
+
+#endif

@@ -809,7 +809,7 @@ function resume() {
   stage.focus({ preventScroll: true });
 }
 function pause() {
-  if (overlayShown() || !core) return;
+  if (overlayShown() || !core || TRAILER) return;
   openMenu('pause');
 }
 
@@ -909,7 +909,8 @@ const TITLE_BASE = 600; // the world x of the camera at rest: in level 1-1, past
 let titleMs = 0, titleKnocks = 0, showMoss = null, bigMoss = null;
 // on the first screen and on behind the title menu: the browser lets the page make a sound only
 // after a key, so his knocks are heard from the menu on
-function titlePlaying() { return overlayShown() && (menu.screen === 'splash' || menu.screen === 'title'); }
+function titlePlaying() { return trailerKnock || (overlayShown() && (menu.screen === 'splash' || menu.screen === 'title')); }
+let trailerKnock = false; // the trailer's shot of Mosslurven at the glass
 function titleStep(real) {
   const on = titlePlaying();
   for (const c of [lasse, majken, moss]) if (c) c.g.style.display = on ? 'none' : '';
@@ -3504,7 +3505,7 @@ function setHearts(i, hp) {
 let guiFlowers = 0, guiPop = -1, guiPopAt = -1e9, levelNameAt = -1e9;
 function updateGui(s) {
   // behind the title screen and the end screen the level is only a picture
-  const card = overlayShown() && (atTitle || menu.screen === 'splash' || menu.screen === 'end');
+  const card = TRAILER || (overlayShown() && (atTitle || menu.screen === 'splash' || menu.screen === 'end'));
   $('gui').style.display = $('hud').style.display = card ? 'none' : '';
   if (!s) return;
   const t = performance.now() / 1000;
@@ -3873,6 +3874,11 @@ function frame(now) {
     pumpMusic();
     for (const v of views.pickups) if (v) v.t += dt;
   }
+  drawFrame(s, dt, now);
+  requestAnimationFrame(frame);
+}
+// everything that is drawn after the core has stepped: the frame loop's, and the trailer's
+function drawFrame(s, dt, now) {
   updateGui(s);
   for (const c of chars) pose(c, dt);
   titStep(dt);
@@ -3894,7 +3900,6 @@ function frame(now) {
   bgSwapStep();
   weatherStep(Math.min(dt, 0.1));
   touchShow();
-  requestAnimationFrame(frame);
 }
 
 // ---------- framing: the same picture as on the Mac, when a Mac may be playing ----------
@@ -3957,6 +3962,67 @@ function setBg(k) {
 }
 
 // ---------- start: load the core, take the level from it, then run ----------
+// ---------- the trailer (?trailer): filmed frame by frame by tools/trailer/record.swift ----------
+// The shots are the C side's (platform/common/trailer_shots.c), played by the same computer
+// players from the same core as tools/trailer.c, which mixes the sound for them. Here nothing runs
+// by itself: the recorder calls MSNT_TRAILER.start(version, shot) and then frame(f) once a picture,
+// one game step (1/50 s) each, and takes a snapshot. No menus, no HUD: a caption instead.
+const TRAILER = new URLSearchParams(location.search).has('trailer');
+const TS_KNOCK = 7, TS_TITLE = 6; // S_KNOCK and S_TITLE in trailer_shots.h
+function trailerMode() {
+  setMuted(true);
+  capturing = true; atTitle = false;
+  $('start').style.display = 'none';
+  $('gui').style.display = 'none'; $('hud').style.display = 'none';
+  const st = document.createElement('style');
+  st.textContent = `#trcap{position:fixed;left:0;right:0;bottom:7%;text-align:center;font:italic 600 4.2vh Georgia,serif;color:#fbf3df;text-shadow:0 .25vh .9vh #0009;opacity:0;transition:none;pointer-events:none}
+#trcard{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.2vh;font-family:Georgia,serif;color:#fbf3df;text-shadow:0 .3vh 1.2vh #000a;background:radial-gradient(ellipse 60% 45% at center,#000a 0%,#0007 55%,#0003 100%);opacity:0;pointer-events:none}
+#trcard h1{margin:0;font:italic 700 11vh Georgia,serif;letter-spacing:.02em}
+#trcard p{margin:0;font:italic 3.6vh Georgia,serif}
+body{cursor:none}`;
+  document.head.appendChild(st);
+  const cap = document.createElement('div'); cap.id = 'trcap'; document.body.appendChild(cap);
+  const card = document.createElement('div'); card.id = 'trcard';
+  card.innerHTML = '<h1>Midsommarnattens tjuv</h1><p>Spela i webbläsaren – thohig.github.io/arcadesv</p><p>Finns även för Mac OS 7</p>';
+  document.body.appendChild(card);
+  let shot = null, simNow = 0;
+  window.MSNT_TRAILER = {
+    count: v => core._msnt_trailer_count(v),
+    // frames at 50 a second, its special and caption
+    info: (v, s) => ({ frames: core._msnt_trailer_info(v, s, 0) * 2, special: core._msnt_trailer_info(v, s, 1),
+      caption: core.UTF8ToString(core._msnt_trailer_caption(v, s)) }),
+    start(v, s) {
+      shot = this.info(v, s);
+      core._msnt_trailer_start(v, s);
+      trailerKnock = shot.special === TS_KNOCK;
+      atTitle = trailerKnock; mode = -1; shownPage = -1; levelShown = -1;
+      afterSteps(snapshot());
+      setBg(trailerKnock ? 'titel' : levelBg()); // (capturing keeps the page from changing it itself)
+      if (trailerKnock) { titleStep(0); titleMs = 12500; }
+      else syncFromCore(snapshot());
+      cap.textContent = shot.caption;
+      return shot;
+    },
+    frame(f) {
+      const dt = 1 / 50;
+      simNow += 20;
+      let s = null;
+      if (!trailerKnock) {
+        core._msnt_trailer_step();
+        s = snapshot();
+        if (inLevel(mode)) takeEvents(s);
+        afterSteps(s);
+        syncFromCore(s);
+      }
+      titleStep(20);
+      for (const v of views.pickups) if (v) v.t += dt;
+      drawFrame(s, dt, simNow);
+      cap.style.opacity = shot.caption && f >= 24 && f < shot.frames - 16 ? 1 : 0;
+      card.style.opacity = shot.special === TS_TITLE ? Math.max(0, Math.min(1, (f - 80) / 25)) : 0;
+    },
+  };
+}
+
 // The build puts a checksum of the core in place of the stamp (platform/web/stamp.cmake), so a
 // browser never pairs this page with an old core from its cache.
 const CORE_STAMP = '@CORE_STAMP@';
@@ -3976,6 +4042,7 @@ createMsnt({ locateFile: f => CORE_STAMP.startsWith('@') ? f : `${f}?v=${CORE_ST
     showLevel: i => { core._msnt_show_level(i); loadLevelGeometry(snapshot()); return { region: REGION, kind: LEVEL_KIND, bg: VEC_BG[REGION] }; }, bgFile,
     levelCount: () => core._msnt_art_level_count(), wreathSvg, bonusPole, trollSvg, TROLL_POSES, BOULDER_SVG, bellStoneSvg };
   window.MSNT_DEBUG = { endScreen: () => showTitle('end'), titleAt: ms => { titleMs = ms; }, core: () => core, net: () => netPlay, startAtLevel, startBonus, finale: (ph, t) => core._msnt_debug_finale(ph, t | 0), place: x => core._msnt_debug_place(x | 0), smooth: on => { smoothMotion = !!on; localStorage.setItem('msnt_smooth', on ? '1' : '0'); } }; // for testing from outside
+  if (TRAILER) { trailerMode(); return; }
   setMuted(muted);
   requestAnimationFrame(frame);
   // "Click to play" once the moonlit background is in, so the first picture is complete

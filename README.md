@@ -87,7 +87,12 @@ Varje push till `main` kör testerna och publicerar webbversionen på GitHub Pag
 tools/trailer/make.sh
 ```
 
-Gör `build/trailer/trailer.mp4` (75 s) och `build/trailer/trailer15.mp4` (15 s) direkt ur spelet. Två vana datorspelare spelar en lista med klipp (`SHOTS` i `tools/trailer.c`), varje bild ritas som i SDL-versionen men utan statusraden, och musiken och ljuden mixas in. Spelet är deterministiskt, så samma bygge ger samma trailer, och den kan göras om efter varje ändring. `tools/trailer/encode.swift` gör MP4-filen med macOS egna AVFoundation, så ffmpeg behövs inte. Det tar ungefär tio sekunder.
+Gör trailern direkt ur spelet, i två versioner med samma klipp (`platform/common/trailer_shots.c`), var och en lång (69 s) och kort (15 s):
+
+- `build/trailer/trailer_webb.mp4` och `trailer_webb15.mp4`: webbens vektorgrafik i 1920×1080 och 50 bilder i sekunden. Webbsidan har ett trailerläge (`index.html?trailer`) som `tools/trailer/record.mjs` filmar bild för bild i en fönsterlös Chromium. Den Chromium som Playwright har lagt i `~/Library/Caches/ms-playwright` används, eller den som `CHROME` pekar på.
+- `build/trailer/trailer.mp4` och `trailer15.mp4`: Macens 8-bitarsbilder i 640×480.
+
+Två vana datorspelare spelar klippen, och `tools/trailer.c` mixar musiken och ljuden till båda. Spelet är deterministiskt, så samma bygge ger samma trailer, och den kan göras om efter varje ändring. MP4-filerna görs med macOS egna AVFoundation, så ffmpeg behövs inte. Det tar några minuter.
 
 ## Korsspel och determinism
 

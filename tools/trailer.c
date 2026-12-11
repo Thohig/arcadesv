@@ -26,58 +26,18 @@
 #include "music.h"
 #include "sfx.h"
 #include "font.h"
+#include "titleshow.h"
+#include "trailer_shots.h"
 
-#define FPS 25
-#define STEPS_PER_FRAME (STEPS_PER_SECOND / FPS)
+/* 25 frames a second for the Mac's pictures; the web's trailer (webb) is filmed at 50 */
+static int FPS = TRAILER_FPS, STEPS_PER_FRAME = STEPS_PER_SECOND / TRAILER_FPS;
 #define OUT_RATE 44100
-#define MAX_FRAMES (FPS * 90)
-#define MAX_SAMPLES (MAX_FRAMES * (SFX_RATE / FPS + 1))
+#define MAX_FRAMES (50 * 90)
+#define MAX_SAMPLES (SFX_RATE * 92) /* 90 s and a little */
 
-enum { S_PLAY = 0, S_STILL, S_MARA, S_DREAM, S_FINALE, S_FEAST, S_TITLE };
-#define GIVES_ALL (GIVES_BELL | GIVES_WHISTLE | GIVES_COWBELL | GIVES_CHURCHBELL | GIVES_LUR | GIVES_FIDDLE)
-
-typedef struct {
-    int32_t id; /* level_info.id: region << 4 | place */
-    int start; /* game steps played before the shot is filmed */
-    int frames;
-    int special; /* S_* */
-    int32_t gives; /* the instruments heard */
-    const char *caption; /* over the lower part of the picture, or 0 */
-} shot_t;
-
-static const shot_t SHOTS[] = {
-    { 0x11, 0, 200, S_STILL, 0, "En midsommarnatt försvann alla ljud …" },
-    { 0x12, 40, 125, S_PLAY, 0, "… och någon tog dem." },
-    { 0x13, 300, 75, S_PLAY, GIVES_BELL, "Genom trädgård, skog, tjärn, myr och berg" },
-    { 0x22, 420, 75, S_PLAY, GIVES_BELL, 0 },
-    { 0x23, 260, 75, S_PLAY, GIVES_BELL | GIVES_COWBELL, 0 },
-    { 0x33, 300, 75, S_PLAY, GIVES_BELL | GIVES_COWBELL | GIVES_FIDDLE, 0 },
-    { 0x42, 300, 75, S_PLAY, GIVES_BELL | GIVES_COWBELL | GIVES_FIDDLE | GIVES_WHISTLE, 0 },
-    { 0x52, 300, 75, S_PLAY, GIVES_BELL | GIVES_COWBELL | GIVES_FIDDLE | GIVES_WHISTLE, 0 },
-    { 0x53, 500, 75, S_PLAY, GIVES_BELL | GIVES_COWBELL | GIVES_FIDDLE | GIVES_WHISTLE | GIVES_LUR, 0 },
-    { 0x43, 200, 100, S_PLAY, GIVES_BELL | GIVES_COWBELL | GIVES_FIDDLE | GIVES_WHISTLE | GIVES_LUR, "Två spelare, ett tangentbord" },
-    { 0x51, 700, 100, S_PLAY, GIVES_BELL | GIVES_COWBELL | GIVES_FIDDLE | GIVES_WHISTLE | GIVES_LUR, "Två spelare, ett tangentbord" },
-    { 0x21, 0, 75, S_MARA, 0, "Stå inte still för länge …" },
-    { 0x21, 40, 100, S_DREAM, 0, 0 },
-    { 0x62, 300, 100, S_PLAY, 0, "I gryningen …" },
-    { 0x63, 0, 225, S_FINALE, 0, "… ingen strid. Bara rätt gåva." },
-    { 0x63, 0, 175, S_FEAST, GIVES_ALL, 0 },
-    { 0, 0, 160, S_TITLE, GIVES_ALL, 0 },
-};
-
-/* the short version, 15 s: one picture of each kind of level, the feast and the title */
-static const shot_t SHORT_SHOTS[] = {
-    { 0x11, 0, 60, S_STILL, 0, "En midsommarnatt försvann alla ljud …" },
-    { 0x23, 260, 40, S_PLAY, GIVES_BELL, 0 },
-    { 0x33, 300, 40, S_PLAY, GIVES_BELL | GIVES_FIDDLE, 0 },
-    { 0x53, 500, 40, S_PLAY, GIVES_BELL | GIVES_FIDDLE | GIVES_LUR, 0 },
-    { 0x43, 200, 40, S_PLAY, GIVES_BELL | GIVES_FIDDLE | GIVES_LUR | GIVES_WHISTLE, 0 },
-    { 0x63, 0, 70, S_FEAST, GIVES_ALL, 0 },
-    { 0, 0, 85, S_TITLE, GIVES_ALL, 0 },
-};
-#define COUNT(a) ((int)(sizeof a / sizeof a[0]))
 
 static uint8_t pixels[SCREEN_W * SCREEN_H], frame[SCREEN_W * SCREEN_H], text_px[SCREEN_W * 40];
+static int audio_only; /* webb: only the sound, for the web's pictures */
 static game_state g;
 static level_t level;
 static scene_t sc;
@@ -89,15 +49,6 @@ static uint8_t *sfx_data[SFX_COUNT];
 static int sfx_len[SFX_COUNT];
 static FILE *video;
 static int frames_written;
-
-static int level_index(int32_t id)
-{
-    int k;
-    for (k = 0; k < LEVEL_COUNT; k++)
-        if (LEVELS[k].id == id) return k;
-    fprintf(stderr, "ingen bana %02x\n", (unsigned)id);
-    exit(1);
-}
 
 static void put32(FILE *f, uint32_t v)
 {
@@ -158,6 +109,10 @@ static void write_frame(const uint8_t *px)
 {
     const rgb8 *pal = scene_palette();
     int i;
+    if (audio_only) {
+        frames_written++;
+        return;
+    }
     for (i = 0; i < 256; i++) {
         fputc(pal[i].r, video);
         fputc(pal[i].g, video);
@@ -187,41 +142,10 @@ static void save_still(const char *dir, int n, const uint8_t *px)
     fclose(f);
 }
 
-/* The level of shot sh, set up as the shot wants it. */
-static void start_shot(const shot_t *sh)
+/* The level of shot sh, set up as the shot wants it (trailer_shots.c), and its music. */
+static void start_shot(const trailer_shot_t *sh)
 {
-    input_t none[NUM_PLAYERS] = { 0, 0 };
-    int which = level_index(sh->id ? sh->id : 0x63), i;
-    if (level_load(&level, LEVELS[which].data, *LEVELS[which].size) != 0) exit(1);
-    if (sh->special == S_DREAM) level_mirror(&level);
-    game_init(&g, &level, 11);
-    if (sh->special == S_DREAM) dream_init(&g);
-    for (i = 0; i < NUM_PLAYERS; i++) bot_init(&bots[i], &BOT_EXPERIENCED, i, 5 + i);
-    if (sh->special == S_FINALE || sh->special == S_FEAST || sh->special == S_TITLE) {
-        g.kulle.phase = KULLE_SIT;
-        g.kulle.t = KULLE_SIT_TICKS - 1;
-        g.moss.escaped = 0;
-        g.moss.b.x = FX(kulle_pile_x(2));
-        g.players[0].b.x = FX(260);
-        g.players[1].b.x = FX(200);
-        game_step(&g, none);
-        if (sh->special != S_FINALE) {
-            g.kulle.phase = KULLE_DANCE;
-            g.kulle.given = GIFT_NOTES;
-            g.kulle.t = sh->special == S_TITLE ? KULLE_GUESTS_IN + 60 : 0;
-            g.moss.b.x = FX(KULLE_POLE_X + 60);
-        }
-    }
-    if (sh->special == S_MARA) {
-        g.mara_ok = 1;
-        g.mara_t = TICKS(9000);
-    }
-    for (i = 0; i < sh->start; i++) {
-        input_t in[NUM_PLAYERS];
-        int k;
-        for (k = 0; k < NUM_PLAYERS; k++) in[k] = sh->special == S_STILL || sh->special == S_MARA ? 0 : bot_input(&bots[k], &g);
-        game_step(&g, in);
-    }
+    int which = trailer_start(&g, &level, bots, sh);
     scene_init(&sc);
     scene_set_level(&sc, which);
     scene_init_level(&sc);
@@ -273,21 +197,24 @@ int main(int argc, char **argv)
 {
     char path[1024];
     surface8 surf;
-    int stills = 0, s, f, i, total = 0, shot_count = COUNT(SHOTS);
-    const shot_t *shots = SHOTS;
+    int stills = 0, s, f, i, total = 0, version = 0, shot_count;
+    int32_t knock_ms = 0;
     static uint8_t chunk[SFX_RATE];
     if (argc < 2) {
-        fprintf(stderr, "användning: msnt_trailer <mapp> [kort] [stills]\n");
+        fprintf(stderr, "användning: msnt_trailer <mapp> [kort] [stills] [webb]\n");
         return 2;
     }
     for (i = 2; i < argc; i++) {
         if (strcmp(argv[i], "stills") == 0) stills = 1;
-        if (strcmp(argv[i], "kort") == 0) {
-            shots = SHORT_SHOTS;
-            shot_count = COUNT(SHORT_SHOTS);
+        if (strcmp(argv[i], "kort") == 0) version = 1;
+        if (strcmp(argv[i], "webb") == 0) { /* the web films a step a frame, and needs only the sound */
+            audio_only = 1;
+            FPS = STEPS_PER_SECOND;
+            STEPS_PER_FRAME = 1;
         }
     }
-    for (s = 0; s < shot_count; s++) total += shots[s].frames;
+    shot_count = trailer_count(version);
+    for (s = 0; s < shot_count; s++) total += trailer_shot(version, s)->frames * FPS / TRAILER_FPS;
     snprintf(path, sizeof path, "%s/frames.bin", argv[1]);
     video = fopen(path, "wb");
     if (!video) {
@@ -302,11 +229,35 @@ int main(int argc, char **argv)
     s8_init(&surf, pixels, SCREEN_W, SCREEN_W, SCREEN_H);
     music_init(&mus);
     for (s = 0; s < shot_count; s++) {
-        const shot_t *sh = &shots[s];
+        const trailer_shot_t *sh = trailer_shot(version, s);
+        int frames = sh->frames * FPS / TRAILER_FPS;
         start_shot(sh);
-        for (f = 0; f < sh->frames; f++) {
+        knock_ms = 12500; /* the title play, from a little before his knocks on the glass */
+        for (f = 0; f < frames; f++) {
             int32_t next = (int32_t)((int64_t)(frames_written + 1) * SFX_RATE / FPS), n = next - sample_at;
-            if (sh->special != S_TITLE) {
+            if (sh->special == S_KNOCK) {
+                /* the play's own sounds; the Mac's picture is the garden as it lies */
+                int32_t ids[8], n2 = title_show_sounds(knock_ms, knock_ms + 1000 / FPS, ids, 8), j;
+                for (j = 0; j < n2; j++) {
+                    g.event_count = 1;
+                    g.events[0].type = EV_SOUND;
+                    g.events[0].id = ids[j];
+                    take_sounds(0);
+                }
+                g.event_count = 0;
+                knock_ms += 1000 / FPS;
+                if (f == 0) {
+                    scene_update(&sc, 1000 / FPS);
+                    scene_draw(&sc, &g, &surf, OVERLAY_NONE);
+                }
+                memcpy(frame, pixels, sizeof frame);
+                if (sh->caption && f >= 12 * FPS / TRAILER_FPS && f < frames - 8 * FPS / TRAILER_FPS) {
+                    surface8 band;
+                    s8_init(&band, frame, SCREEN_W, SCREEN_W, SCREEN_H);
+                    s8_rect(&band, 0, 400, SCREEN_W, 52, 255);
+                    big_text(frame, 410, sh->caption, 2);
+                }
+            } else if (sh->special != S_TITLE) {
                 for (i = 0; i < STEPS_PER_FRAME; i++) {
                     input_t in[NUM_PLAYERS];
                     int k;
@@ -322,7 +273,7 @@ int main(int argc, char **argv)
                 scene_invalidate(&sc); /* every row, since nothing is kept between shots */
                 scene_draw(&sc, &g, &surf, OVERLAY_NONE);
                 memcpy(frame, pixels, sizeof frame);
-                if (sh->caption && f >= 12 && f < sh->frames - 8) {
+                if (sh->caption && f >= 12 * FPS / TRAILER_FPS && f < frames - 8 * FPS / TRAILER_FPS) {
                     surface8 band;
                     s8_init(&band, frame, SCREEN_W, SCREEN_W, SCREEN_H);
                     s8_rect(&band, 0, 400, SCREEN_W, 52, 255);
@@ -338,18 +289,18 @@ int main(int argc, char **argv)
                 for (i = 60 * SCREEN_W; i < 200 * SCREEN_W; i++) frame[i] = (i / SCREEN_W + i) % 2 ? 255 : frame[i];
                 big_text(frame, 80, "Midsommarnattens tjuv", 3);
                 big_text(frame, 140, "Ett plattformsspel för två", 2);
-                if (f > 40) big_text(frame, 168, "Mac OS 7–9 och webbläsaren · thohig.github.io/arcadesv", 1);
+                if (f > 40 * FPS / TRAILER_FPS) big_text(frame, 168, "Mac OS 7–9 och webbläsaren · thohig.github.io/arcadesv", 1);
             }
             write_frame(frame);
             /* the music for this frame, and the frame's sounds already in the mix */
             music_render(&mus, chunk, n);
             for (i = 0; i < n && sample_at + i < MAX_SAMPLES; i++) mix[sample_at + i] += (int32_t)chunk[i] - 128;
             sample_at = next;
-            if (stills && f == sh->frames / 2) save_still(argv[1], s, frame);
+            if (stills && f == frames / 2) save_still(argv[1], s, frame);
         }
         fprintf(stderr, "klipp %d: bana %02x, %d bilder\n", s, (unsigned)sh->id, sh->frames);
     }
-    fclose(video);
+    if (video) fclose(video);
     write_wav(argv[1]);
     printf("%d bilder (%d s) i %s\n", frames_written, frames_written / FPS, argv[1]);
     return 0;
