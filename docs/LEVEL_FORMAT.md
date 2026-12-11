@@ -11,7 +11,7 @@ Banan är en karta utan rutor. Allt ligger i objektlager, och koordinaterna är 
 | Objektlager | Objekt | Betydelse |
 | --- | --- | --- |
 | `platforms` | rektangel | En stock. Bara ovansidan (`y`) bär, från `x` till `x + width`. |
-| `spawns` | punkt med namn `lasse`, `majken` eller `mosslurven` | Startläge. Bara `x` används, och alla startar på marken. En punkt med namnet `backahast` sätter Bäckahästen att beta där (valfritt). |
+| `spawns` | punkt med namn `lasse`, `majken` eller `mosslurven` | Startläge. Bara `x` används, och alla startar på marken. En punkt med namnet `backahast` sätter Bäckahästen att beta där (valfritt). I en plattformsbana med `scroll` (ritten 4-2) bär hästen två, dyker i varje vatten och kommer upp efter det, och efter det sista stannar den före nära-fångsten. |
 | `creatures` | punkt med typ `vittra`, `groda`, `kraka`, `irrbloss` eller `katt` | Ett väsen. En vittra som står på en stock patrullerar den stocken. Ett irrbloss svävar i en åtta runt sin punkt (40 åt sidorna, 14 upp och ner) och lyser upp mörkret runt sig. Tomtens katt (bonusbanor) sitter en stund och springer sedan efter den närmaste spelaren på marken. |
 | `pickups` | punkt med typ `flower` (egenskap `flower` 0–6) eller `berry` | Blommor och smultron. |
 | `water` | rektangel | Vatten i stället för mark, från `x` till `x + width`. Ytan ligger 4 under `ground_y`. Den som ramlar i hamnar på stranden före vattnet och förlorar en dalahäst. Mosslurven vadar. |

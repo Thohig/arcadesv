@@ -1018,6 +1018,47 @@ static int glide_work(bot_t *b, const game_state *s, const player_t *p, input_t 
     return 1;
 }
 
+/* The ride over the bog (Myren 4-2): to the horse while it grazes ahead, and up on its back
+   (behind the one already up); jumping off before the water is the rider's rule in decide. */
+static int horse_work(bot_t *b, const game_state *s, const player_t *p, input_t *in)
+{
+    const horse_t *h = &s->horse;
+    const body_t *me = &p->b;
+    fx target, d;
+    int i;
+    if (!s->scroll || s->chase.on || !h->home || p->horse || p->riding) return 0;
+    if (h->phase == HORSE_DIVE || h->phase == HORSE_GONE) {
+        /* it is under the water: wait where it comes up, past the pool */
+        target = FX(h->home);
+        d = target - me->x;
+        if (d < FX(-300) || d > FX(500) || !me->ground || me->y > FX(s->ground_y)) return 0;
+        for (i = 0; i < s->water_count; i++)
+            if (FX(s->waters[i].x0) > fx_min(me->x, target) && FX(s->waters[i].x0) < fx_max(me->x, target)) return 0;
+        *in = walk_to(me, target - FX(40), FX(10));
+        b->jump_hold = 0;
+        return 1;
+    }
+    if (h->phase != HORSE_GRAZE) return 0;
+    target = h->x - (h->rider >= 0 ? FX(HORSE_SEAT2_BACK) : 0);
+    d = target - me->x;
+    if (d < FX(-300) || d > FX(500)) return 0;
+    for (i = 0; i < s->water_count; i++) /* not across a pool: the usual way over it first */
+        if (FX(s->waters[i].x0) > fx_min(me->x, target) && FX(s->waters[i].x0) < fx_max(me->x, target)) return 0;
+    *in = walk_to(me, target, FX(3));
+    if (me->ground && fx_abs(d) < FX(56)) {
+        if (b->jump_hold) b->jump_hold = 0;
+        else {
+            *in |= IN_JUMP;
+            b->jump_hold = 1;
+        }
+    } else if (!me->ground) {
+        *in |= IN_JUMP; /* held: a higher jump, to come down on its back */
+    } else {
+        b->jump_hold = 0;
+    }
+    return 1;
+}
+
 static input_t kulle_decide(bot_t *b, const game_state *s, const player_t *p)
 {
     const kulle_t *k = &s->kulle;
@@ -1107,6 +1148,7 @@ static input_t decide(bot_t *b, const game_state *s)
     {
         input_t m = 0;
         if (glide_work(b, s, p, &m)) return m;
+        if (horse_work(b, s, p, &m)) return m;
     }
     if (s->stone_count || s->gate_count) {
         input_t m = 0;

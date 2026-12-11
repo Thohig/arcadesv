@@ -296,6 +296,12 @@ Planens mål var 45–50 s, 2–3 snubbel för de vana och 0–1 för barnen. F�
 
 De andra tretton banornas siffror är oförändrade.
 
+### Ritten på bäckahästen 4-2 (2026-12-11)
+
+Alla sju sorters spelare klarar ritten på 44–46 s, utan att förlora en häst. De vana använder 31 % av Myrens natt och barnen 30–33 %, mest för att de ramlar i gölarna. Först gick datorspelarna förbi hästen, eftersom de aldrig hade lärt sig sitta upp. Nu går de fram till den och hoppar upp, och efter en göl väntar de där den kommer upp.
+
+Med 5 minuter använde den lugna och den ivriga människan 73 % av Myrens natt i 4-1, 4-2 och 4-3. Det är mer än två tredjedelar, så Myren har nu 6 minuter (beslut 15). Med 6 minuter använder de 63 % och barnen omkring 65 %. Andelen klarade körningar i 4-1 och 4-3 är oförändrad.
+
 ### Glidflykten 2-2 (2026-12-11)
 
 Alla sju sorters spelare klarar glidflykten. De tar omkring 50 s och plockar 5,8–6,3 av 7 sorters blommor. Natten de använder är 33–35 % av Skogens 240 s: 21 % är banans egen tid, och resten är knuffar från marken, mest efter att kråkorna har slagit ner dem. Barnen använder omkring 60 % av natten i hela Skogen.

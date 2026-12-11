@@ -320,6 +320,15 @@ const char *const STRINGS_SV[STR_COUNT] = {
         "Majken satte sig i kärran, och så bar det av nerför backen, förbi gärdesgårdarna och "
         "hönsen och tvätten som hängde på tork.",
     [STR_GLIDE_SHOVE] = "Vinden blåser på!",
+    [STR_HORSE_SHOVE] = "Skynda efter hästen!",
+    [STR_HORSE_UP] = "Hästen kliver upp ur gölen!",
+    [STR_STORY_HASTEN_TITLE] = "Den vita hästen",
+    [STR_STORY_HASTEN] =
+        "Ute på myren stod en vit häst och betade, blek som dimman. Mosslurven var redan långt "
+        "borta bland tuvorna.\n\n"
+        "– Den springer fortare än vi, sa Majken. Men den vill ner i vattnet.\n\n"
+        "– Då hoppar vi av innan, sa pappa.\n\n"
+        "Och så satt de upp, båda två, och hästen for i väg över myren.",
     [STR_STORY_FROET_TITLE] = "Över trädtopparna",
     [STR_STORY_FROET] =
         "Mosslurven klättrade upp i den högsta granen och hoppade, och ett maskrosfrö stort som ett "

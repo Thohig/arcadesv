@@ -1,22 +1,61 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Myren 4-2, lyktgubbarnas ringdans: one dark picture out on the bog. Five lantern men dance
-     in a ring round RING_CX (core/tuning.h); the one with the whistle rings before each dance.
-     The lantern stands by the players: in its light the false ones grin. -->
-<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="31" height="23" tilewidth="20" tileheight="20" infinite="0" nextlayerid="4" nextobjectid="6">
+<!-- Myren 4-2, Ritten på bäckahästen: across the bog on the pale horse, both on its back, seen
+     from the side. The horse grazes at the start ("backahast"): who lands on its back is up, and
+     it waits a while for the other. It runs faster than anyone, but wants down into every pool:
+     before the water both must jump off, onto the moss mats ("lilies", soft) and over to the far
+     bank, and the horse comes up past the pool to be mounted again. Who stays on falls in: it
+     costs a little of the night, never a horse (as everywhere in a level with `scroll`, which
+     here only carries on one left far behind). After the last pool it stops before the catch. -->
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="320" height="23" tilewidth="20" tileheight="20" infinite="0" nextlayerid="9" nextobjectid="200">
  <properties>
-  <property name="length" type="int" value="613"/>
+  <property name="length" type="int" value="6400"/>
   <property name="ground_y" type="int" value="380"/>
   <property name="region" type="int" value="4"/>
   <property name="background" type="int" value="5"/>
-  <property name="kind" value="ringdans"/>
-  <property name="dark" type="int" value="1"/>
+  <property name="scroll" type="int" value="60"/>
  </properties>
- <objectgroup id="1" name="spawns">
-  <object id="1" name="lasse" x="95" y="380"><point/></object>
-  <object id="2" name="majken" x="50" y="380"><point/></object>
-  <object id="3" name="mosslurven" x="0" y="380"><point/></object>
+ <objectgroup id="2" name="spawns">
+  <object id="1" name="lasse" x="120" y="380"><point/></object>
+  <object id="2" name="majken" x="70" y="380"><point/></object>
+  <object id="3" name="mosslurven" x="800" y="380"><point/></object>
+  <object id="4" name="backahast" x="300" y="380"><point/></object>
  </objectgroup>
- <objectgroup id="2" name="lantern">
-  <object id="4" x="140" y="380"><point/></object>
+ <objectgroup id="4" name="water">
+  <object id="5" x="1200" y="380" width="200" height="40"/>
+  <object id="6" x="2500" y="380" width="230" height="40"/>
+  <object id="7" x="3800" y="380" width="200" height="40"/>
+  <object id="8" x="5000" y="380" width="260" height="40"/>
+ </objectgroup>
+ <objectgroup id="5" name="lilies">
+  <object id="9" x="1230" y="384" width="70" height="8"><properties><property name="soft" type="bool" value="true"/></properties></object>
+  <object id="10" x="1300" y="384" width="70" height="8"><properties><property name="soft" type="bool" value="true"/></properties></object>
+  <object id="11" x="2530" y="384" width="70" height="8"><properties><property name="soft" type="bool" value="true"/></properties></object>
+  <object id="12" x="2630" y="384" width="70" height="8"><properties><property name="soft" type="bool" value="true"/></properties></object>
+  <object id="13" x="3830" y="384" width="70" height="8"><properties><property name="soft" type="bool" value="true"/></properties></object>
+  <object id="14" x="3900" y="384" width="70" height="8"><properties><property name="soft" type="bool" value="true"/></properties></object>
+  <object id="15" x="5030" y="384" width="70" height="8"><properties><property name="soft" type="bool" value="true"/></properties></object>
+  <object id="16" x="5160" y="384" width="70" height="8"><properties><property name="soft" type="bool" value="true"/></properties></object>
+ </objectgroup>
+ <objectgroup id="6" name="creatures">
+  <object id="17" type="irrbloss" x="1300" y="300"><point/></object>
+  <object id="18" type="groda" x="1900" y="380"><point/></object>
+  <object id="19" type="irrbloss" x="2620" y="290"><point/></object>
+  <object id="20" type="groda" x="3300" y="380"><point/></object>
+  <object id="21" type="irrbloss" x="3900" y="300"><point/></object>
+  <object id="22" type="groda" x="4500" y="380"><point/></object>
+  <object id="23" type="irrbloss" x="5130" y="290"><point/></object>
+ </objectgroup>
+ <objectgroup id="7" name="pickups">
+  <object id="24" type="flower" x="800" y="380"><properties><property name="flower" type="int" value="0"/></properties><point/></object>
+  <object id="25" type="flower" x="1700" y="380"><properties><property name="flower" type="int" value="1"/></properties><point/></object>
+  <object id="26" type="flower" x="2300" y="380"><properties><property name="flower" type="int" value="2"/></properties><point/></object>
+  <object id="27" type="flower" x="3100" y="380"><properties><property name="flower" type="int" value="3"/></properties><point/></object>
+  <object id="28" type="flower" x="4400" y="380"><properties><property name="flower" type="int" value="4"/></properties><point/></object>
+  <object id="29" type="flower" x="5500" y="380"><properties><property name="flower" type="int" value="5"/></properties><point/></object>
+  <object id="30" type="flower" x="5800" y="380"><properties><property name="flower" type="int" value="6"/></properties><point/></object>
+  <object id="31" type="berry" x="2000" y="380"><point/></object>
+  <object id="32" type="berry" x="3000" y="380"><point/></object>
+  <object id="33" type="berry" x="4200" y="380"><point/></object>
+  <object id="34" type="berry" x="4800" y="380"><point/></object>
  </objectgroup>
 </map>

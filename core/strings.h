@@ -238,6 +238,10 @@ typedef enum {
     STR_STORY_KARRAN_TITLE,
     STR_STORY_KARRAN,
     STR_GLIDE_SHOVE,     /* the glide: one left behind is carried on by the wind */
+    STR_HORSE_SHOVE,     /* the ride over the bog: one left behind */
+    STR_HORSE_UP,        /* the horse up on the far bank */
+    STR_STORY_HASTEN_TITLE,
+    STR_STORY_HASTEN,
     STR_STORY_FROET_TITLE,
     STR_STORY_FROET,
     STR_CART_SWITCH,     /* the cart takes another track */

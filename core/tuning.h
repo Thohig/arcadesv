@@ -135,6 +135,12 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define HORSE_SCARE_DX 50
 #define HORSE_RETURN_TICKS TICKS(7000)
 #define HORSE_NO_WATER_TICKS TICKS(3000)
+/* the ride over the bog (Myren 4-2): a platform level with `scroll` and the horse */
+#define HORSE_WAIT_TICKS TICKS(2500) /* with one on its back, it waits this long for the other */
+#define HORSE_SEAT2_BACK 34 /* the second rider sits this far behind its middle */
+#define HORSE_UP_BEYOND 70 /* it comes up this far past the far bank of the pool */
+#define HORSE_UP_TICKS TICKS(1500) /* after this long under the water */
+#define HORSE_STOP_BEFORE 260 /* after the last pool it stops this far before the catch */
 
 /* ---- lives ---- */
 #define MAX_HORSES 3
@@ -501,7 +507,7 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
    time saved is not carried on, and nobody comes to a region too late to get through it. When a
    region's time runs out the trail goes cold, and the region starts over. Stored in steps: the
    steps gone of this region's night, out of game_state.night_full. */
-#define REGION_NIGHT_S { 240, 240, 360, 300, 480, 360 }
+#define REGION_NIGHT_S { 240, 240, 360, 360, 480, 360 } /* Myren 6 min since the ride on Bäckahästen (beslut 15) */
 #define NIGHT_REGIONS 6
 #define NIGHT_FULL (240 * STEPS_PER_SECOND) /* the first region's: levels without a region use it */
 #define NIGHT_OF(s, p) ((s)->night_full / 100 * (p)) /* p percent of a region's night */

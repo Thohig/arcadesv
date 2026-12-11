@@ -144,7 +144,7 @@ void chase_dawn(game_state *s)
             p->shoved = DAWN_SHOVE_TICKS;
             if (again || p->b.y < FX(s->ground_y)) continue; /* gliding a little behind is free */
             s->night += NIGHT_OF(s, GLIDE_SHOVE_NIGHT);
-            game_emit(s, EV_TEXT, STR_GLIDE_SHOVE, 0, p->b.x + FX(160), p->b.y - FX(150));
+            game_emit(s, EV_TEXT, s->horse.home ? STR_HORSE_SHOVE : STR_GLIDE_SHOVE, 0, p->b.x + FX(160), p->b.y - FX(150));
             game_emit(s, EV_SOUND, SFX_ALMOST, k, p->b.x, p->b.y);
             continue;
         }

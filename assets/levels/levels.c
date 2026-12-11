@@ -26,6 +26,8 @@ extern const uint8_t level_myren_4_1[];
 extern const size_t level_myren_4_1_size;
 extern const uint8_t level_myren_4_2[];
 extern const size_t level_myren_4_2_size;
+extern const uint8_t level_myren_4_3[];
+extern const size_t level_myren_4_3_size;
 extern const uint8_t level_berget_5_1[];
 extern const size_t level_berget_5_1_size;
 extern const uint8_t level_berget_5_2[];
@@ -52,7 +54,8 @@ const level_info LEVELS[] = {
     { level_tjarnen_3_2, &level_tjarnen_3_2_size, 3, PAGE_BACKEN, 0, 0x32 },
     { level_tjarnen_3_3, &level_tjarnen_3_3_size, 3, PAGE_NACKEN, GIVES_FIDDLE, 0x33 },
     { level_myren_4_1, &level_myren_4_1_size, 4, PAGE_MYREN, 0, 0x41 },
-    { level_myren_4_2, &level_myren_4_2_size, 4, PAGE_RING, GIVES_WHISTLE, 0x42 },
+    { level_myren_4_2, &level_myren_4_2_size, 4, PAGE_HASTEN, 0, 0x43 }, /* the ride on Bäckahästen, added in fas D */
+    { level_myren_4_3, &level_myren_4_3_size, 4, PAGE_RING, GIVES_WHISTLE, 0x42 },
     { level_berget_5_1, &level_berget_5_1_size, 5, PAGE_BERGET, GIVES_CHURCHBELL, 0x51 },
     { level_berget_5_2, &level_berget_5_2_size, 5, PAGE_TROLLET, GIVES_LUR, 0x52 },
     { level_berget_5_3, &level_berget_5_3_size, 5, PAGE_GRUVAN, 0, 0x53 },

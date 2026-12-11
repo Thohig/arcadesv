@@ -6,6 +6,10 @@
  */
 #include "game.h"
 
+/* The ride over the bog (Myren 4-2): a level that moves on by itself, with the horse. There it
+   carries both, dives into every pool, and comes up past it to be mounted again. */
+static int bog_ride(const game_state *s) { return s->scroll && !s->chase.on; }
+
 void horse_init(game_state *s, int32_t home)
 {
     horse_t *h = &s->horse;
@@ -16,6 +20,7 @@ void horse_init(game_state *s, int32_t home)
     h->phase = HORSE_GRAZE;
     h->t = 0;
     h->rider = -1;
+    h->rider2 = -1;
 }
 
 /* The first water ahead of x, or -1. */
@@ -36,7 +41,11 @@ void horse_jump_off(game_state *s, int idx)
     p->b.vy = -fx_mul(body_tuning(&p->b)->jump, HORSE_JUMP_MUL);
     p->b.ground = 0;
     p->b.coast = 1; /* the horse's speed carries it: no steering until it lands */
-    h->rider = -1;
+    if (h->rider2 == idx) h->rider2 = -1;
+    else {
+        h->rider = h->rider2; /* the one behind slides forward */
+        h->rider2 = -1;
+    }
     game_emit(s, EV_SOUND, SFX_JUMP, idx, p->b.x, p->b.y);
 }
 
@@ -50,13 +59,15 @@ static void try_mount(game_state *s)
         player_t *p = &s->players[k];
         if (p->horse || p->riding || p->hurt > 0 || p->bubble || p->resting || p->b.ground || p->b.vy < 0) continue;
         if (k == PLAYER_LASSE && s->players[PLAYER_MAJKEN].riding) continue; /* not with her on his shoulders */
-        if (fx_abs(p->b.x - h->x) > FX(HORSE_MOUNT_DX) || p->b.y < back || p->b.y > back + FX(24)) continue;
+        if (fx_abs(p->b.x - h->x) > FX(HORSE_MOUNT_DX + (h->rider >= 0 ? HORSE_SEAT2_BACK : 0)) || p->b.y < back || p->b.y > back + FX(24)) continue;
         p->horse = 1;
         p->slide = p->pound = 0;
         p->b.coast = 0;
-        h->rider = k;
-        h->phase = HORSE_REAR;
+        if (h->rider >= 0) h->rider2 = k;
+        else h->rider = k;
         h->t = 0;
+        /* over the bog it waits for the other to get up too (a while), elsewhere it is off */
+        if (!bog_ride(s) || h->rider2 >= 0 || s->players[1 - k].resting || s->players[1 - k].bubble) h->phase = HORSE_REAR;
         game_emit(s, EV_SOUND, SFX_NEIGH, 0, h->x, h->y);
         game_emit(s, EV_TEXT, STR_HORSE, 0, h->x, h->y - FX(170));
         return;
@@ -72,6 +83,10 @@ void horse_step(game_state *s)
     switch (h->phase) {
     case HORSE_GRAZE:
         try_mount(s);
+        if (h->rider >= 0 && h->phase == HORSE_GRAZE && h->t >= HORSE_WAIT_TICKS) {
+            h->phase = HORSE_REAR;
+            h->t = 0;
+        }
         break;
     case HORSE_REAR:
         if (h->t >= HORSE_REAR_TICKS) {
@@ -90,17 +105,30 @@ void horse_step(game_state *s)
                 fx_abs(e->y - h->y) < FX(30))
                 creature_scare(s, e);
         }
-        if ((w >= 0 && h->x >= FX(s->waters[w].x0 - HORSE_DIVE_AT)) || (w < 0 && h->t > HORSE_NO_WATER_TICKS)) {
-            /* down into the tarn, and the rider with it */
-            if (h->rider >= 0) {
-                player_t *p = &s->players[h->rider];
+        if (bog_ride(s) && w < 0 && h->x >= FX(s->catch_x - HORSE_STOP_BEFORE)) {
+            /* past the last pool: it stops, and they get down */
+            while (h->rider >= 0) horse_jump_off(s, h->rider);
+            h->vx = 0;
+            h->home = FX_INT(h->x);
+            h->phase = HORSE_STAND; /* and is done */
+            break;
+        }
+        if ((w >= 0 && h->x >= FX(s->waters[w].x0 - HORSE_DIVE_AT)) || (w < 0 && !bog_ride(s) && h->t > HORSE_NO_WATER_TICKS)) {
+            /* down into the tarn, and the riders with it */
+            int k;
+            for (k = 0; k < 2; k++) {
+                int r = k ? h->rider2 : h->rider;
+                player_t *p;
+                if (r < 0) continue;
+                p = &s->players[r];
                 p->horse = 0;
                 p->b.vx = h->vx;
                 p->b.vy = -VEL(60);
                 p->b.ground = 0;
                 p->b.coast = 1;
-                h->rider = -1;
             }
+            h->rider = h->rider2 = -1;
+            if (bog_ride(s) && w >= 0) h->home = s->waters[w].x1 + HORSE_UP_BEYOND; /* up past this pool */
             h->phase = HORSE_DIVE;
             h->t = 0;
             h->vx = HORSE_DIVE_VX;
@@ -120,20 +148,28 @@ void horse_step(game_state *s)
             h->t = 0;
         }
         break;
-    default: /* HORSE_GONE: under the water a while, then back grazing where it was */
-        if (h->t >= HORSE_RETURN_TICKS) horse_init(s, h->home);
+    case HORSE_GONE: /* under the water a while, then back grazing where it was (or past it) */
+        if (h->t >= (bog_ride(s) ? HORSE_UP_TICKS : HORSE_RETURN_TICKS)) {
+            horse_init(s, h->home);
+            if (bog_ride(s)) game_emit(s, EV_TEXT, STR_HORSE_UP, 0, h->x, h->y - FX(170));
+        }
+        break;
+    default: /* HORSE_STAND: over the bog, at the end */
         break;
     }
-    /* the rider sits on its back */
-    if (h->rider >= 0) {
-        body_t *b = &s->players[h->rider].b;
-        b->x = h->x - FX(HORSE_SEAT_BACK);
+    /* the riders sit on its back */
+    for (i = 0; i < 2; i++) {
+        int r = i ? h->rider2 : h->rider;
+        body_t *b;
+        if (r < 0) continue;
+        b = &s->players[r].b;
+        b->x = h->x - FX(i ? HORSE_SEAT2_BACK : HORSE_SEAT_BACK);
         b->y = h->y - FX(HORSE_BACK);
         b->vx = h->vx;
         b->vy = 0;
         b->ground = 1;
         b->landed = 0;
         b->dir = 1;
-        s->players[h->rider].outside = 0;
+        s->players[r].outside = 0;
     }
 }

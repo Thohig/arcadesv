@@ -200,13 +200,14 @@ typedef struct { int32_t x, y, goal_x; } level_stone_t;
 typedef struct { int32_t x, top, crack; } level_gate_t;
 typedef struct { int32_t x0, x1, roof; } level_cave_t;
 
-typedef enum { HORSE_GRAZE = 0, HORSE_REAR, HORSE_GALLOP, HORSE_DIVE, HORSE_GONE } horse_state;
+typedef enum { HORSE_GRAZE = 0, HORSE_REAR, HORSE_GALLOP, HORSE_DIVE, HORSE_GONE, HORSE_STAND } horse_state;
 typedef struct {
     int32_t home; /* x where it grazes; 0: no horse in this level */
     fx x, y, vx, vy;
     int32_t phase; /* horse_state */
     int32_t t; /* steps in this state */
     int32_t rider; /* the player on its back, or -1 */
+    int32_t rider2; /* the ride over the bog (Myren 4-2): the second, behind, or -1 */
 } horse_t;
 
 /* A bonus level (bonus.c): one picture that loops, out to the right and in from the left. An

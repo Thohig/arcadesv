@@ -174,7 +174,7 @@ static void test_wisp(void)
 
 static void ring(uint32_t seed)
 {
-    int k = first_level_of(4) + 1;
+    int k = first_level_of(4) + 2; /* 4-3 since the ride on Bäckahästen */
     CHECK(level_load(&L, LEVELS[k].data, *LEVELS[k].size) == 0);
     game_init(&S, &L, seed);
 }
@@ -190,7 +190,7 @@ static void test_ring_level(void)
 {
     int i, n;
     ring(1);
-    CHECK(L.kind == LEVEL_RING && L.dark && LEVELS[first_level_of(4) + 1].page == PAGE_RING);
+    CHECK(L.kind == LEVEL_RING && L.dark && LEVELS[first_level_of(4) + 1].page == PAGE_HASTEN && LEVELS[first_level_of(4) + 2].page == PAGE_RING);
     CHECK(S.ring.meet && S.ring.phase == RING_SHOW && S.ring.right >= 0 && S.ring.right < RING_LIGHTS && S.moss.escaped);
     CHECK(S.lantern_holder == -1);
     /* through the show and the dance, every lantern man stays in the picture at hand height */
