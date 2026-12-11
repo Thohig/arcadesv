@@ -11,7 +11,7 @@ import xml.etree.ElementTree as ET
 
 CREATURE_TYPES = {"vittra": 0, "groda": 1, "kraka": 2, "irrbloss": 3, "katt": 4}
 PICKUP_TYPES = {"flower": 0, "berry": 1}
-LEVEL_KINDS = {"platform": 0, "ride": 1, "encounter": 2, "chase": 3, "skogsra": 4, "ringdans": 5, "bonus": 6}
+LEVEL_KINDS = {"platform": 0, "ride": 1, "encounter": 2, "chase": 3, "skogsra": 4, "ringdans": 5, "bonus": 6, "troll": 7}
 TOMTE_TIPS = 9  # STR_TOMTE_0 .. in core/strings.h
 SPAWN_NAMES = ["lasse", "majken", "mosslurven"]
 RIDE_TYPES = {"rock": 0, "branch": 1, "whirl": 2, "log": 3, "bell": 4}

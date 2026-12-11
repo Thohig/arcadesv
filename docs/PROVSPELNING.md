@@ -226,3 +226,15 @@ Allt detta är bara knapptryck, så reglerna är desamma, och samma frö ger sam
 | 5-1 Berget | 100 % | 69 s | 4,4 | 14 % |
 
 (Färdbanan Bäcken 3-2 klarar alla.) Myren är svårast även för dem: i 17 % av rundorna är dalahästarna slut för båda. I Berget tar de 69 s mot de vanas 56, mest för att de först måste förstå pusslen.
+
+### Bergtrollet 5-2 (2026-12-11)
+
+Mötet framför Bergaporten. Lasse bär kyrkklockan till trollet och ställer ner den framför det, och när trollet vrålar ringer den som står redo på klockan med nyckeln eller en kotte. Däremellan hoppar båda över stenblocken och springer undan stenarna som trollets stamp fäller.
+
+| 5-2 | van | girig | nybörjare | barn | nybörjare + medspelare | barn + medspelare | lugn + ivrig människa |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Klarad | 100 % | 100 % | 98 % | 98 % | 100 % | 100 % | 100 % |
+| Tid till nära-fångsten | 47 s | 48 s | 48 s | 48 s | 48 s | 48 s | 48 s |
+| Förlorade dalahästar | 2,3 | 3,8 | 6,7 | 6,7 | 4,6 | 4,6 | 4,7 |
+
+Tiden är nästan densamma för alla, eftersom trollet bestämmer takten: det vrålar efter en stamp och ett stenblock, och tre ringningar behövs. Nybörjarna och barnen förlorar många dalahästar men klarar sig nästan alltid; i en första version föll stenarna från lägre höjd och blocken rullade fortare, och då klarade barnen 83 %. Mötet tar ungefär en tiondel av Bergets natt. Siffrorna för de andra banorna är oförändrade.

@@ -46,6 +46,8 @@ Referens: plattformsbanorna tar 31–56 s för de vana (69 s för de människoli
 
 ### 5-2 Bergtrollet (möte)
 
+*Byggd 2026-12-11.* Trollet (`core/troll.c`) gör sina drag i en fast ordning: stampar, rullar ett block och vrålar. Klockan är en sten med flaggan `bell` som kärnan lägger ut. Den ringer när nyckeln eller en kotte träffar den, eller när den landar hårt, så Lasse kan också kasta den mot trollet. Webben ritar trollet i fem ställningar (stå, stampa, rulla, vråla, hålla för öronen). Mac och SDL använder samma bilder. Nya ljud: klockans klang och trollets vrål. Provspelningen ger 47 s för de vana och 98 % för barnen. *Återstår:* näverlurens kanal i musiken (beslut 12); luren finns som ljudföremål och i `GIVES_LUR`, men den hörs inte än. Sagoboksidans målning saknas, som för de andra sidorna.
+
 **1. Idé och väsen.** Bergtrollet står i Bergaporten (Bauers *Bergaporten*, 1918) och vaktar vägen in i berget, där gruvvagnen väntar. Det är stort, långsamt och tål inte klockklang. Kyrkklockan som Mosslurven tappade i 5-1 ligger i början av bilden.
 - **Klockan är tung:** bara Lasse kan bära den, som en sten (`stone.c`), och med den i famnen kan han inte kasta nyckeln. Den ringer när stål eller en kotte träffar den, eller när den ställs ner hårt.
 - **Trollet anfaller:** det stampar så att stenar faller från taket där spelarna står (grottans ras från `stone.c`, men utlöst av trollet), och det rullar stenblock längs marken som man hoppar över, som tonerna hos Näcken.
@@ -207,7 +209,7 @@ Referens: plattformsbanorna tar 31–56 s för de vana (69 s för de människoli
 
 **Fas C (fem banor, så att spelet går att spela igenom):**
 
-1. **Mät färdbanan på Mac.** Lägg till en körning av Bäcken 3-2 i `msnt_bench` och mät den i Infinite Mac och helst på en riktig 601, innan gruvvagnen byggs. Om perspektivet är för tungt ska det ändras innan två färdbanor till bygger på det. Litet arbete.
+1. *Gjort 2026-12-11 i modellen, se PRESTANDA.md; mätningen på en riktig Mac återstår.* **Mät färdbanan på Mac.** Lägg till en körning av Bäcken 3-2 i `msnt_bench` och mät den i Infinite Mac och helst på en riktig 601, innan gruvvagnen byggs. Om perspektivet är för tungt ska det ändras innan två färdbanor till bygger på det. Litet arbete.
 2. **5-2 Bergtrollet.** Kyrkklockan väntar redan i slutet av 5-1, och berättelsen hänger i luften tills den används. Mötet följer ett känt mönster, och klockan återanvänder stenen. Det ger också näverluren till musiken.
 3. **5-3 Gruvvagnen.** Gör om `ride.c` för flera fordon här, med Bäcken som första fall och oförändrade kontrollsummor. Berget blir då en hel region, och fas C:s första region är klar.
 4. **6-1 Kullen.** Den nya regionen: bakgrund, palett och block, och krypandet (beslut 13), som också ger 5-1 sin springa. Allt i 6-2 och 6-3 använder dess bilder, så den måste komma först i regionen.

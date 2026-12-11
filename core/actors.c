@@ -939,7 +939,8 @@ void projectiles_step(game_state *s)
             for (j = 0; j < MAX_CREATURES; j++)
                 if (near_creature(s, &s->creatures[j], p->x, p->y, KEY_HIT_RADIUS)) creature_scare(s, &s->creatures[j]);
             if (near_moss(s, p->x, p->y, MOSS_KEY_RADIUS)) moss_scare(s);
-            if (p->t <= KEY_RETURN_TICKS && (rade_hit(s, p->x, p->y, p->owner) || ring_hit(s, p->x, p->y, p->owner)))
+            if (p->t <= KEY_RETURN_TICKS &&
+                (rade_hit(s, p->x, p->y, p->owner) || ring_hit(s, p->x, p->y, p->owner) || troll_bell_hit(s, p->x, p->y)))
                 p->t = KEY_RETURN_TICKS; /* it comes back */
             if (p->t > KEY_MAX_TICKS) done = 1;
         } else if (p->type == PROJ_CONE) {
@@ -958,7 +959,8 @@ void projectiles_step(game_state *s)
                 moss_scare(s);
                 done = 1;
             }
-            if (!done && (rade_hit(s, p->x, p->y, p->owner) || ring_hit(s, p->x, p->y, p->owner))) done = 1;
+            if (!done && (rade_hit(s, p->x, p->y, p->owner) || ring_hit(s, p->x, p->y, p->owner) || troll_bell_hit(s, p->x, p->y)))
+                done = 1;
             for (j = 0; j < MAX_PROJECTILES && !done; j++) {
                 projectile_t *n = &s->projectiles[j];
                 if (n->active && (n->type == PROJ_NOTE || n->type == PROJ_MOSS) && fx_within(n->x - p->x, n->y - p->y, FX(NOTE_CONE_RADIUS))) {

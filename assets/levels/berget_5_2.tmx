@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Berget 5-2, the meeting with Bergtrollet: one picture before Bergaporten, the gate into the
+     mountain. The troll stands before it (TROLL_HOME_X in core/tuning.h) and the core lays the
+     church bell where Mosslurven dropped it (TROLL_BELL_X). The ledge on the left is a place to
+     wait out a boulder. -->
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="31" height="23" tilewidth="20" tileheight="20" infinite="0" nextlayerid="4" nextobjectid="8">
+ <properties>
+  <property name="length" type="int" value="613"/>
+  <property name="ground_y" type="int" value="380"/>
+  <property name="region" type="int" value="5"/>
+  <property name="background" type="int" value="5"/>
+  <property name="kind" value="troll"/>
+ </properties>
+ <objectgroup id="1" name="platforms">
+  <object id="1" x="20" y="325" width="80" height="20"/>
+ </objectgroup>
+ <objectgroup id="2" name="spawns">
+  <object id="2" name="lasse" x="160" y="380"><point/></object>
+  <object id="3" name="majken" x="60" y="380"><point/></object>
+  <object id="4" name="mosslurven" x="0" y="380"><point/></object>
+ </objectgroup>
+ <objectgroup id="3" name="pickups">
+  <object id="5" type="berry" x="60" y="325"><point/></object>
+ </objectgroup>
+</map>

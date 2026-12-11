@@ -194,10 +194,36 @@ API int msnt_seed(int i, int k)
     return k == 0 ? camp.level.seeds[i].x : camp.level.seeds[i].y;
 }
 /* Berget (stone.c). what 0 stones, 1 gates, 2 plates, 3 caves, 4 + cave: that cave's rocks.
-   i -1 gives the count. Stones: k 0 x, 1 y (16.16), 2 holder (-1 lying). Gates: 0 x, 1 top,
+   i -1 gives the count. Stones: k 0 x, 1 y (16.16), 2 holder (-1 lying), 3 the church bell. Gates: 0 x, 1 top,
    2 open (0..GATE_OPEN_TICKS), 3 plate (-1 a cliff), 4 GATE_OPEN_TICKS. Plates: 0 x0, 1 x1,
    2 pressed (its gate rising or open), 3 its top (the ground, or a ledge). Caves: 0 x0, 1 x1, 2 roof, 3 phase, 4 steps in it.
    Rocks: 0 x, 1 y (16.16), 2 falling. */
+/* Bergtrollet (troll.c): k 0 on, 1 phase, 2 steps in it, 3 rings, 4 x (16.16), 5 face, 6 steps
+   since the bell rang (down from TROLL_RING_SHOW), 7 boulder rolling, 8 its x (16.16), 9 its
+   turn (16.16, 256 a turn), 10 rocks, 15 TROLL_ROCKS, 16 + j rock j's x, 24 + j its y (16.16). */
+API int msnt_troll(int k)
+{
+    const troll_t *t = &state.troll;
+    switch (k) {
+    case 0: return t->on;
+    case 1: return t->phase;
+    case 2: return t->t;
+    case 3: return t->hits;
+    case 4: return t->x;
+    case 5: return t->face;
+    case 6: return t->rang;
+    case 7: return t->boulder;
+    case 8: return t->boulder_x;
+    case 9: return t->boulder_turn;
+    case 10: return t->rocks;
+    case 15: return TROLL_ROCKS;
+    default:
+        if (k >= 16 && k < 16 + TROLL_ROCKS) return t->rock_x[k - 16];
+        if (k >= 24 && k < 24 + TROLL_ROCKS) return t->rock_y[k - 24];
+        return 0;
+    }
+}
+
 API int msnt_berget(int what, int i, int k)
 {
     const game_state *s = &state;
@@ -206,7 +232,7 @@ API int msnt_berget(int what, int i, int k)
         if (i < 0) return s->stone_count;
         if (i >= s->stone_count) return 0;
         st = &s->stones[i];
-        return k == 0 ? st->x : k == 1 ? st->y : st->holder;
+        return k == 0 ? st->x : k == 1 ? st->y : k == 2 ? st->holder : st->bell;
     }
     if (what == 1) {
         const gate_t *g;

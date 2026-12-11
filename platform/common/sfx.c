@@ -145,6 +145,18 @@ static const sfx_def DEFS[SFX_COUNT] = {
     { { { 0, 1100, 659, 659, W_SINE, 46, 90, E_NOTES, C_LINEAR, 0, 6, 9, 7 },
         { 40, 1060, 1319, 1319, W_SINE, 12, 120, E_NOTES, C_LINEAR, 0, 6, 9, 7 },
         { 0, 1100, 330, 330, W_TRIANGLE, 16, 250, E_LINEAR, C_LINEAR, 0, 0, 0, 0 } } },
+    /* SFX_BELL (at most 1.48 s, the web page's buffer): the church bell, a low strike and partials that ring on: the hum, the
+       fundamental, the minor third and the fifth above, and the clang of the clapper */
+    { { { 0, 1450, 196, 196, W_SINE, 40, 2, E_PLUCK, C_LINEAR, 0, 3, 2, 0 },
+        { 0, 1300, 392, 392, W_SINE, 44, 1, E_PLUCK, C_LINEAR, 0, 0, 0, 0 },
+        { 0, 1000, 466, 466, W_SINE, 22, 1, E_PLUCK, C_LINEAR, 0, 0, 0, 0 },
+        { 0, 750, 587, 587, W_SINE, 18, 1, E_PLUCK, C_LINEAR, 0, 0, 0, 0 },
+        { 0, 450, 1046, 1046, W_SINE, 14, 1, E_PLUCK, C_LINEAR, 0, 0, 0, 0 },
+        { 0, 60, 2600, 1800, W_NOISE, 40, 1, E_PLUCK, C_OUT, 90, 0, 0, 0 } } },
+    /* SFX_ROAR: Bergtrollet roars, a deep rumble that rises and falls */
+    { { { 0, 1300, 70, 110, W_SAW, 40, 120, E_HOLD, C_OUT, 0, 9, 30, 0 },
+        { 0, 1300, 140, 220, W_SQUARE, 22, 120, E_HOLD, C_OUT, 80, 9, 30, 0 },
+        { 0, 1300, 500, 260, W_NOISE, 44, 150, E_HOLD, C_LINEAR, 30, 0, 0, 0 } } },
 };
 
 static int32_t samples(int32_t ms) { return ms * SFX_RATE / 1000; }

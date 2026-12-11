@@ -203,6 +203,12 @@ for (const type of ['vittra', 'groda', 'kraka', 'irrbloss']) {
   run.style.display = ''; sit.style.display = 'none';
   await capture('katt_fall', `<g transform="rotate(90 0 -10)">${g.innerHTML}</g>`, evb, 0, 0, { kind: 'creature', who: 'katt', frame: 'fall' });
 }
+// Bergtrollet (5-2), facing left, its feet at 0: one picture per pose; the boulder in four turns,
+// and the church bell as it lies in the meeting, its rim at 0
+for (const pose of A.TROLL_POSES)
+  await capture(`troll_${pose}`, A.trollSvg(pose), { x: -110, y: -215, w: 200, h: 225 }, 0, 0, { kind: 'creature', who: 'troll', frame: pose });
+for (let i = 0; i < 4; i++) await capture(`boulder${i}`, `<g transform="rotate(${i * 22.5})">${A.BOULDER_SVG}</g>`, { x: -22, y: -22, w: 44, h: 44 }, 0, 0, { kind: 'item' });
+await capture('bellstone', A.bellStoneSvg(), { x: -30, y: -50, w: 60, h: 56 }, 0, 0, { kind: 'item' });
 log('captured creatures');
 
 // ---------------------------------------------------------------- items
@@ -212,7 +218,7 @@ for (let i = 0; i < 8; i++) {
   await capture(`cone${i}`, `<g transform="rotate(${i * 45})">${A.PROJ_SVG[1]}</g>`, ivb, 0, 0, { kind: 'item' });
 }
 await capture('seed', A.PROJ_SVG[2], ivb, 0, 0, { kind: 'item' });
-for (let k = 0; k < 4; k++) await capture(`sound${k}`, A.soundItemSvg(k), ivb, 0, 0, { kind: 'item' });
+for (let k = 0; k < 5; k++) await capture(`sound${k}`, A.soundItemSvg(k), ivb, 0, 0, { kind: 'item' });
 // a wreath on the maypole's arm, its top left corner at the platform's
 await capture('wreath', A.wreathSvg(70), { x: -10, y: -10, w: 90, h: 30 }, 0, 0, { kind: 'item' });
 await capture('berry', `<g transform="translate(0,-2)">${A.BERRY_SVG}</g>`, ivb, 0, 0, { kind: 'item' });

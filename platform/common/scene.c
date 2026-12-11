@@ -849,7 +849,12 @@ static void draw_berget(scene_t *sc, surface8 *d, const game_state *s)
         int lift = g->plate < 0 ? 0 : (s->ground_y - g->top + 10) * g->open / GATE_OPEN_TICKS;
         sprite(d, g->plate < 0 ? ART_CLIFF : ART_ROOTS, sx(FX(g->x)), sy(FX(s->ground_y - lift)), 0);
     }
-    for (i = 0; i < s->stone_count; i++) sprite(d, ART_STONE, sx(s->stones[i].x), sy(s->stones[i].y), 0);
+    for (i = 0; i < s->stone_count; i++) {
+        const stone_t *st = &s->stones[i];
+        /* the church bell trembles a while after a ring */
+        int dx = st->bell && s->troll.rang > 0 && st->holder < 0 ? (int)(sc->clock_ms / 50 % 3) - 1 : 0;
+        sprite(d, st->bell ? ART_BELLSTONE : ART_STONE, sx(st->x) + dx, sy(st->y), 0);
+    }
     for (i = 0; i < s->cave_count; i++) {
         const cave_t *c = &s->caves[i];
         int shake = c->phase == CAVE_CREAK ? (int)(sc->clock_ms / 40 % 3) - 1 : 0, x;
@@ -863,6 +868,25 @@ static void draw_berget(scene_t *sc, surface8 *d, const game_state *s)
             if (c->phase == CAVE_FALL && c->rock_y[j] < FX(s->ground_y)) sprite(d, ART_ROCK, sx(FX(c->rock_x[j])), sy(c->rock_y[j]), 0);
         }
     }
+}
+
+/* Bergtrollet (5-2): its pose, the boulder it rolls and the rocks its stamp brings down */
+static void draw_troll(surface8 *d, const game_state *s)
+{
+    static const int POSE[] = { ART_TROLL_STAND, ART_TROLL_STOMP, ART_TROLL_ROLL, ART_TROLL_ROAR, ART_TROLL_EARS };
+    const troll_t *t = &s->troll;
+    int j, pose;
+    if (!t->on) return;
+    pose = t->phase == TROLL_STOMP ? (t->t < TROLL_STOMP_UP ? 1 : 0)
+         : t->phase == TROLL_ROLL ? 2 : t->phase == TROLL_ROAR ? 3 : t->phase == TROLL_EARS ? 4 : 0;
+    if (!(t->phase == TROLL_FLEE && t->x > FX(s->level_length - 60))) { /* gone in through its gate */
+        int bob = t->phase == TROLL_WALK || t->phase == TROLL_FLEE ? (int)((t->t / 6) & 1) : 0;
+        sprite(d, POSE[pose], sx(t->x), sy(FX(s->ground_y)) - bob, t->face > 0);
+    }
+    if (t->boulder) sprite(d, ART_BOULDER0 + (int)((-(t->boulder_turn >> FX_SHIFT) >> 4) & 3), sx(t->boulder_x), sy(FX(s->ground_y - TROLL_BOULDER_R)), 0);
+    if (t->rocks)
+        for (j = 0; j < TROLL_ROCKS; j++)
+            if (t->rock_y[j] < FX(s->ground_y)) sprite(d, ART_ROCK, sx(FX(t->rock_x[j])), sy(t->rock_y[j]), 0);
 }
 
 /* Myren: the night lies over everything as a dither of ink, but for round holes of light at
@@ -1417,6 +1441,7 @@ void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay ove
     draw_nack(d, s);
     draw_tomte(d, s);
     draw_rade(d, s);
+    draw_troll(d, s);
     draw_seeds(sc, d, s);
     draw_lanterns(sc, d, s);
     draw_ring(sc, d, s);

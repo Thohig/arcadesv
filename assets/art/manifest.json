@@ -1372,6 +1372,96 @@
    "frame": "fall"
   },
   {
+   "name": "troll_stand",
+   "w": 122,
+   "h": 213,
+   "ox": 64,
+   "oy": 208,
+   "kind": "creature",
+   "who": "troll",
+   "frame": "stand"
+  },
+  {
+   "name": "troll_stomp",
+   "w": 151,
+   "h": 213,
+   "ox": 85,
+   "oy": 208,
+   "kind": "creature",
+   "who": "troll",
+   "frame": "stomp"
+  },
+  {
+   "name": "troll_roll",
+   "w": 157,
+   "h": 213,
+   "ox": 99,
+   "oy": 208,
+   "kind": "creature",
+   "who": "troll",
+   "frame": "roll"
+  },
+  {
+   "name": "troll_roar",
+   "w": 199,
+   "h": 187,
+   "ox": 112,
+   "oy": 182,
+   "kind": "creature",
+   "who": "troll",
+   "frame": "roar"
+  },
+  {
+   "name": "troll_ears",
+   "w": 119,
+   "h": 213,
+   "ox": 61,
+   "oy": 208,
+   "kind": "creature",
+   "who": "troll",
+   "frame": "ears"
+  },
+  {
+   "name": "boulder0",
+   "w": 38,
+   "h": 38,
+   "ox": 19,
+   "oy": 19,
+   "kind": "item"
+  },
+  {
+   "name": "boulder1",
+   "w": 38,
+   "h": 38,
+   "ox": 19,
+   "oy": 19,
+   "kind": "item"
+  },
+  {
+   "name": "boulder2",
+   "w": 38,
+   "h": 38,
+   "ox": 19,
+   "oy": 19,
+   "kind": "item"
+  },
+  {
+   "name": "boulder3",
+   "w": 38,
+   "h": 38,
+   "ox": 19,
+   "oy": 19,
+   "kind": "item"
+  },
+  {
+   "name": "bellstone",
+   "w": 47,
+   "h": 45,
+   "ox": 23,
+   "oy": 42,
+   "kind": "item"
+  },
+  {
    "name": "key0",
    "w": 18,
    "h": 43,
@@ -1537,6 +1627,14 @@
    "h": 46,
    "ox": 23,
    "oy": 25,
+   "kind": "item"
+  },
+  {
+   "name": "sound4",
+   "w": 41,
+   "h": 25,
+   "ox": 17,
+   "oy": 16,
    "kind": "item"
   },
   {
@@ -4062,61 +4160,29 @@
   },
   {
    "name": "log0_l10",
-   "w": 103,
-   "h": 58,
-   "ox": 4,
-   "oy": 9,
+   "w": 84,
+   "h": 56,
+   "ox": -1,
+   "oy": 19,
    "kind": "log",
    "level": 10,
    "index": 0
   },
   {
-   "name": "log1_l10",
-   "w": 103,
-   "h": 58,
-   "ox": 4,
-   "oy": 9,
-   "kind": "log",
-   "level": 10,
-   "index": 1
-  },
-  {
    "name": "ground_l10",
    "w": 1893,
-   "h": 366,
+   "h": 359,
    "ox": 417,
-   "oy": -115,
+   "oy": -122,
    "kind": "ground",
    "level": 10
   },
   {
-   "name": "far_l10",
-   "w": 2279,
-   "h": 203,
-   "ox": 417,
-   "oy": -277,
-   "kind": "deco",
-   "level": 10,
-   "parallax": 0.3,
-   "layer": "far"
-  },
-  {
-   "name": "near_l10",
-   "w": 1706,
-   "h": 197,
-   "ox": 136,
-   "oy": -198,
-   "kind": "deco",
-   "level": 10,
-   "parallax": 0.6,
-   "layer": "near"
-  },
-  {
    "name": "fg0_l10",
-   "w": 53,
-   "h": 5,
-   "ox": -191,
-   "oy": -475,
+   "w": 65,
+   "h": 6,
+   "ox": -188,
+   "oy": -474,
    "kind": "fg",
    "level": 10,
    "index": 0,
@@ -4124,12 +4190,85 @@
   },
   {
    "name": "fg1_l10",
-   "w": 57,
-   "h": 5,
-   "ox": -944,
-   "oy": -475,
+   "w": 59,
+   "h": 6,
+   "ox": -910,
+   "oy": -474,
    "kind": "fg",
    "level": 10,
+   "index": 1,
+   "parallax": 1.25
+  },
+  {
+   "name": "log0_l11",
+   "w": 103,
+   "h": 58,
+   "ox": 4,
+   "oy": 9,
+   "kind": "log",
+   "level": 11,
+   "index": 0
+  },
+  {
+   "name": "log1_l11",
+   "w": 103,
+   "h": 58,
+   "ox": 4,
+   "oy": 9,
+   "kind": "log",
+   "level": 11,
+   "index": 1
+  },
+  {
+   "name": "ground_l11",
+   "w": 1893,
+   "h": 366,
+   "ox": 417,
+   "oy": -115,
+   "kind": "ground",
+   "level": 11
+  },
+  {
+   "name": "far_l11",
+   "w": 2279,
+   "h": 211,
+   "ox": 417,
+   "oy": -269,
+   "kind": "deco",
+   "level": 11,
+   "parallax": 0.3,
+   "layer": "far"
+  },
+  {
+   "name": "near_l11",
+   "w": 1493,
+   "h": 185,
+   "ox": 125,
+   "oy": -209,
+   "kind": "deco",
+   "level": 11,
+   "parallax": 0.6,
+   "layer": "near"
+  },
+  {
+   "name": "fg0_l11",
+   "w": 85,
+   "h": 42,
+   "ox": -165,
+   "oy": -438,
+   "kind": "fg",
+   "level": 11,
+   "index": 0,
+   "parallax": 1.25
+  },
+  {
+   "name": "fg1_l11",
+   "w": 63,
+   "h": 6,
+   "ox": -978,
+   "oy": -474,
+   "kind": "fg",
+   "level": 11,
    "index": 1,
    "parallax": 1.25
   },
@@ -4347,6 +4486,11 @@
   },
   {
    "index": 10,
+   "region": 5,
+   "kind": 7
+  },
+  {
+   "index": 11,
    "region": 1,
    "kind": 6
   }

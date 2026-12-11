@@ -154,6 +154,16 @@ enum {
     ART_KATT0,
     ART_KATT1,
     ART_KATT_FALL,
+    ART_TROLL_STAND,
+    ART_TROLL_STOMP,
+    ART_TROLL_ROLL,
+    ART_TROLL_ROAR,
+    ART_TROLL_EARS,
+    ART_BOULDER0,
+    ART_BOULDER1,
+    ART_BOULDER2,
+    ART_BOULDER3,
+    ART_BELLSTONE,
     ART_KEY0,
     ART_CONE0,
     ART_KEY1,
@@ -175,6 +185,7 @@ enum {
     ART_SOUND1,
     ART_SOUND2,
     ART_SOUND3,
+    ART_SOUND4,
     ART_WREATH,
     ART_BERRY,
     ART_FLOWER0,
@@ -290,13 +301,13 @@ enum {
     ART_FG4_L1,
     ART_FG5_L1,
     ART_FG6_L1,
-    ART_LOG0_L10,
-    ART_LOG1_L10,
-    ART_GROUND_L10,
-    ART_FAR_L10,
-    ART_NEAR_L10,
-    ART_FG0_L10,
-    ART_FG1_L10,
+    ART_LOG0_L11,
+    ART_LOG1_L11,
+    ART_GROUND_L11,
+    ART_FAR_L11,
+    ART_NEAR_L11,
+    ART_FG0_L11,
+    ART_FG1_L11,
     ART_SKY_R2,
     ART_BG0_R2,
     ART_BG1_R2,
@@ -450,6 +461,10 @@ enum {
     ART_FG6_L9,
     ART_FG7_L9,
     ART_FG8_L9,
+    ART_LOG0_L10,
+    ART_GROUND_L10,
+    ART_FG0_L10,
+    ART_FG1_L10,
     ART_COUNT
 };
 
@@ -522,7 +537,7 @@ typedef struct {
 } art_level;
 
 #define ART_REGIONS 5
-#define ART_LEVELS 11
+#define ART_LEVELS 12
 #define ART_FIXED_COLOURS 96
 #define ART_BG_LAYERS 5
 #define ART_BG_PERIOD 1878

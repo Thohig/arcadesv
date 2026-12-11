@@ -880,6 +880,54 @@ static input_t bonus_decide(bot_t *b, const game_state *s, const player_t *p)
     return on_wreath >= 0 ? (me->dir > 0 ? IN_RIGHT : IN_LEFT) : 0;
 }
 
+/* Bergtrollet's meeting: Lasse carries the church bell to the troll and sets it down before it;
+   when it roars, whoever is ready rings the bell with the key or a cone. Both jump the boulders,
+   run from under the falling rocks and keep off the troll's body. */
+static input_t troll_decide(bot_t *b, const game_state *s, const player_t *p)
+{
+    const troll_t *t = &s->troll;
+    const body_t *me = &p->b;
+    int bi = troll_bell(s), j, placed, can;
+    const stone_t *bell = bi >= 0 ? &s->stones[bi] : 0;
+    fx spot;
+    input_t in = 0;
+    if (t->phase == TROLL_FLEE) return 0;
+    /* a boulder rolling at it: over it */
+    if (t->boulder && me->ground && t->boulder_x > me->x - FX(8) && t->boulder_x - me->x < FX(70)) return IN_JUMP;
+    /* rocks coming down on it: out from under them */
+    if (t->rocks)
+        for (j = 0; j < TROLL_ROCKS; j++)
+            if (t->rock_y[j] < FX(s->ground_y) && absx(FX(t->rock_x[j]) - me->x) < FX(CAVE_ROCK_DX + 16))
+                return FX(t->rock_x[j]) >= me->x ? IN_LEFT : IN_RIGHT;
+    /* the troll's body */
+    if (me->x > t->x - FX(TROLL_W / 2 + 24)) return IN_LEFT;
+    placed = bell && bell->holder < 0 && bell->ground && absx(bell->x - t->x) < FX(TROLL_RING_NEAR - 25);
+    can = bell && p->cool == 0 && !p->attack && cones_out(s, b->idx) < (b->idx == PLAYER_MAJKEN ? CONE_MAX : 1);
+    if (b->idx == PLAYER_LASSE && bell && bell->holder == b->idx) {
+        /* carry it to before the troll, and set it down there (it goes down in front of him) */
+        spot = t->x - FX(TROLL_BOT_PUT + STONE_PUT);
+        if (me->x < spot - FX(10)) return IN_RIGHT;
+        if (me->x > spot + FX(10)) return IN_LEFT;
+        if (me->dir < 0) return IN_RIGHT;
+        return (s->tick & 1) ? IN_DOWN : 0;
+    }
+    if (b->idx == PLAYER_LASSE && bell && !placed && bell->holder < 0 && bell->ground) {
+        /* fetch it */
+        fx dx = bell->x - me->x;
+        if (absx(dx) > FX(STONE_REACH - 4)) return dx > 0 ? IN_RIGHT : IN_LEFT;
+        return (s->tick & 1) ? IN_DOWN : 0;
+    }
+    /* wait before the bell, facing it, and ring it when the troll roars */
+    if (!bell) return 0;
+    spot = bell->x - FX(b->idx == PLAYER_LASSE ? 70 : 130);
+    if (spot < FX(30)) spot = FX(30);
+    if (me->x < spot - FX(12)) in |= IN_RIGHT;
+    else if (me->x > spot + FX(12)) in |= IN_LEFT;
+    else if (me->dir < 0) in |= IN_RIGHT;
+    if (placed && t->phase == TROLL_ROAR && can && me->dir > 0 && absx(bell->x - me->x) < FX(200)) in |= IN_ATTACK;
+    return in;
+}
+
 static input_t decide(bot_t *b, const game_state *s)
 {
     const bot_persona *ps = b->persona;
@@ -896,6 +944,7 @@ static input_t decide(bot_t *b, const game_state *s)
     if (s->encounter && s->water_count >= 2) return encounter_decide(b, s, p);
     if (s->rade.meet) return rade_decide(b, s, p);
     if (s->ring.meet) return ring_decide(b, s, p);
+    if (s->troll.on) return troll_decide(b, s, p);
     if (rade_help(b, s, p, &in)) return in;
     if (p->horse) {
         /* on Bäckahästen: off before the water, allowing for the reaction time */

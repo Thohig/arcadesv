@@ -238,6 +238,8 @@ input_t stone_hands(game_state *s, int idx, input_t k, int32_t prev)
             /* the tower: she stands on it, and he lifts her too (stones_move takes her up) */
             s->stone_lifted = 1;
             game_emit(s, EV_TEXT, STR_STONE_TOWER, idx, p->b.x, p->b.y - FX(200));
+        } else if (st->bell) {
+            game_emit(s, EV_TEXT, STR_BELL_LIFTED, idx, p->b.x, p->b.y - FX(170));
         } else if (!s->stone_lifted) {
             s->stone_lifted = 1;
             game_emit(s, EV_TEXT, STR_STONE_LIFTED, idx, p->b.x, p->b.y - FX(170));
@@ -326,7 +328,9 @@ static void stone_fall(game_state *s, stone_t *st)
         }
     }
     if (landed) {
-        if (st->vy > STONE_LOUD) {
+        if (st->vy > STONE_LOUD && st->bell) {
+            troll_ring(s, st->x); /* the church bell, landing hard */
+        } else if (st->vy > STONE_LOUD) {
             game_emit(s, EV_SOUND, SFX_POUND, 0, st->x, st->y);
             game_emit(s, EV_SHAKE, 2, 0, 0, 0);
             cave_disturb(s, st->x, st->y);

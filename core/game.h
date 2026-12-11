@@ -170,6 +170,7 @@ typedef struct {
     int32_t ground, thrown;
     int32_t holder; /* the player carrying it over his head, or -1 */
     int32_t goal_x; /* where the map wants it (a bot's hint), or 0 */
+    int32_t bell; /* the church bell (troll.c): carried like a stone, and it rings */
 } stone_t;
 typedef struct {
     int32_t x0, x1, gate; /* pressed, it opens gate */
@@ -220,6 +221,27 @@ typedef struct {
     int32_t wreath_count, wreath_first; /* the wreaths are the last platforms */
     fx turn; /* the maypole's turn, 256 a round */
 } bonus_t;
+
+/* Bergtrollet (troll.c), the meeting in Berget 5-2: one picture before Bergaporten. The troll
+   stamps rocks down from the roof and rolls boulders; when it bends down and roars, the church
+   bell rung close to it makes it hold its ears and back off. Three rings and it flees. */
+typedef enum { TROLL_WALK = 0, TROLL_STOMP, TROLL_ROLL, TROLL_ROAR, TROLL_EARS, TROLL_FLEE } troll_phase;
+typedef struct {
+    int32_t on;
+    int32_t phase, t; /* troll_phase, steps in it */
+    int32_t hits; /* rings by its ears */
+    int32_t move; /* how many moves it has made: they come in a fixed order */
+    fx x; /* its feet's middle */
+    int32_t face; /* -1 left, 1 right */
+    int32_t laugh_cool;
+    int32_t rang; /* steps since the bell last rang (for the picture), from TROLL_RING_SHOW down */
+    int32_t rock_x[TROLL_ROCKS];
+    fx rock_y[TROLL_ROCKS], rock_vy[TROLL_ROCKS];
+    int32_t rocks; /* 1 from the stamp until they lie */
+    fx boulder_x; /* the boulder rolling along the ground, while boulder is set */
+    int32_t boulder;
+    fx boulder_turn; /* its roll, 256 a turn (for the picture) */
+} troll_t;
 
 /* Shared by players and Mosslurven: position is the feet, y grows downward. */
 typedef struct {
@@ -323,7 +345,7 @@ typedef struct {
 
 /* The stolen sounds. What Mosslurven drops follows the region (sound_kind_here); the church bell
    is the one he loses at the end of Berget 5-1, to be rung against the mountain troll. */
-typedef enum { SOUND_BELL = 0, SOUND_WHISTLE = 1, SOUND_COWBELL = 2, SOUND_CHURCHBELL = 3, SOUND_KINDS } sound_kind;
+typedef enum { SOUND_BELL = 0, SOUND_WHISTLE = 1, SOUND_COWBELL = 2, SOUND_CHURCHBELL = 3, SOUND_LUR = 4, SOUND_KINDS } sound_kind;
 
 typedef struct {
     int32_t active;
@@ -360,7 +382,7 @@ typedef enum {
 typedef enum {
     SFX_JUMP = 0, SFX_THROW, SFX_SHOOT, SFX_POUND, SFX_WATCH, SFX_BLOW, SFX_SLIDE,
     SFX_STUN, SFX_SCARE, SFX_HURT, SFX_ALMOST, SFX_FLOWER, SFX_BERRY, SFX_SOUND_FOUND,
-    SFX_ALL_FLOWERS, SFX_SPLASH, SFX_PIP, SFX_NEIGH, SFX_SING, SFX_COUNT
+    SFX_ALL_FLOWERS, SFX_SPLASH, SFX_PIP, SFX_NEIGH, SFX_SING, SFX_BELL, SFX_ROAR, SFX_COUNT
 } sound_effect;
 
 typedef struct {
@@ -422,6 +444,7 @@ typedef struct {
     int32_t cave_count;
     cave_t caves[MAX_CAVES];
     bonus_t bonus;
+    troll_t troll;
 
     int32_t tick;
     rng_t rng;
@@ -454,7 +477,7 @@ typedef struct {
 } game_state;
 
 /* Level data as loaded by level.c (see docs/LEVEL_FORMAT.md). */
-typedef enum { LEVEL_PLATFORM = 0, LEVEL_RIDE = 1, LEVEL_ENCOUNTER = 2, LEVEL_CHASE = 3, LEVEL_RADE = 4, LEVEL_RING = 5, LEVEL_BONUS = 6 } level_kind;
+typedef enum { LEVEL_PLATFORM = 0, LEVEL_RIDE = 1, LEVEL_ENCOUNTER = 2, LEVEL_CHASE = 3, LEVEL_RADE = 4, LEVEL_RING = 5, LEVEL_BONUS = 6, LEVEL_TROLL = 7 } level_kind;
 typedef struct {
     int32_t type;
     int32_t x, y;
@@ -603,6 +626,11 @@ void bonus_step(game_state *s); /* before the players move: the wreaths carry wh
 void bonus_berry(game_state *s, int idx, pickup_t *f); /* player idx picked strawberry f */
 void bonus_hurt(game_state *s, int idx); /* a creature touched player idx */
 int32_t bonus_wreath_x(const game_state *s, int i, int32_t ahead); /* wreath i's left edge `ahead` steps from now */
+void troll_init(game_state *s);
+void troll_step(game_state *s);
+void troll_ring(game_state *s, fx x); /* the bell rang at x */
+int troll_bell_hit(game_state *s, fx x, fx y); /* steel or a cone at x, y: rings the bell if it is there */
+int troll_bell(const game_state *s); /* the bell's stone, or -1 */
 fx game_wrap(const game_state *s, fx x); /* in a bonus level x is taken round the loop */
 fx game_dx(const game_state *s, fx a, fx b); /* a - b, the short way round in a bonus level */
 int stone_held(const game_state *s, int idx);

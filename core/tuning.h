@@ -411,6 +411,34 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define RING_BOT_LOOK TICKS(1400) /* a bot with the lantern stays this long under each */
 #define RING_BOT_THROW 110 /* a bot throws from this far off */
 
+/* ---- Bergtrollet, the meeting in Berget 5-2 (troll.c) ---- */
+#define TROLL_HITS 3
+#define TROLL_BELL_X 110 /* where the church bell lies, dropped by Mosslurven in 5-1 */
+#define TROLL_HOME_X 470 /* where the troll stands, before the gate; it backs this way */
+#define TROLL_MIN_X { 280, 330, 380 } /* it walks no further out than this, by hits so far */
+#define TROLL_BACK 50 /* a ring by its ears: it backs this far */
+#define TROLL_W 92 /* its body: who touches it is knocked back */
+#define TROLL_H 190
+#define TROLL_SPEED VEL(28)
+#define TROLL_PUSH VEL(280)
+#define TROLL_WALK_TICKS { TICKS(3400), TICKS(3000), TICKS(2600) } /* between two moves, by hits */
+#define TROLL_STOMP_UP TICKS(700) /* the foot goes up: who runs gets away */
+#define TROLL_STOMP_TICKS TICKS(2400)
+#define TROLL_ROCKS 3
+#define TROLL_ROCK_FALL TICKS(500) /* from the stamp to the rocks */
+#define TROLL_ROLL_UP TICKS(800)
+#define TROLL_ROLL_TICKS TICKS(1600)
+#define TROLL_BOULDER_R 17
+#define TROLL_BOULDER_SPEED { VEL(130), VEL(150), VEL(170) }
+#define TROLL_ROAR_TICKS { TICKS(3600), TICKS(3200), TICKS(2800) } /* bent down, ears free */
+#define TROLL_EARS_TICKS TICKS(2200)
+#define TROLL_RING_NEAR 140 /* the bell rings this close to it: it counts */
+#define TROLL_FLEE_TICKS TICKS(3500) /* the level is done this long after the third ring */
+#define TROLL_LAUGH_COOL TICKS(2500)
+#define TROLL_RING_SHOW TICKS(900) /* the bell swings this long after a ring */
+#define TROLL_BELL_HIT 22 /* steel or a cone this close to the bell's middle rings it */
+#define TROLL_BOT_PUT 95 /* a bot sets the bell down this far before the troll */
+
 /* ---- the paths that lead wrong, Skogen ---- */
 #define WRONG_HOP VEL(200) /* back where the path began, with a little hop */
 

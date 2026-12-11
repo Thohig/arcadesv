@@ -21,7 +21,7 @@
 
 #include "game.h"
 
-typedef enum { PAGE_INTRO = 0, PAGE_TJARNEN, PAGE_DAWN, PAGE_END, PAGE_BACKEN, PAGE_NACKEN, PAGE_TRADGARDEN, PAGE_JAKT, PAGE_SKOGEN, PAGE_RADET, PAGE_MYREN, PAGE_RING, PAGE_BERGET, PAGE_BONUS_TRADGARDEN, PAGE_COUNT } story_page;
+typedef enum { PAGE_INTRO = 0, PAGE_TJARNEN, PAGE_DAWN, PAGE_END, PAGE_BACKEN, PAGE_NACKEN, PAGE_TRADGARDEN, PAGE_JAKT, PAGE_SKOGEN, PAGE_RADET, PAGE_MYREN, PAGE_RING, PAGE_BERGET, PAGE_BONUS_TRADGARDEN, PAGE_TROLLET, PAGE_COUNT } story_page;
 
 /* One entry of the game's level list (assets/levels/levels.c). */
 typedef struct {
@@ -40,6 +40,7 @@ typedef struct {
 #define GIVES_WHISTLE (1 << SOUND_WHISTLE)
 #define GIVES_COWBELL (1 << SOUND_COWBELL)
 #define GIVES_CHURCHBELL (1 << SOUND_CHURCHBELL)
+#define GIVES_LUR (1 << SOUND_LUR) /* näverluren, from Bergtrollet */
 #define GIVES_FIDDLE (1 << 8)
 /* the instruments of every level before `level` */
 int32_t campaign_instruments(int32_t level);

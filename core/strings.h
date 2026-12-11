@@ -219,6 +219,15 @@ typedef enum {
     STR_BONUS_SPARES,    /* the result: "Reservhästar:" and the number */
     STR_STORY_BONUS_TRADGARDEN_TITLE,
     STR_STORY_BONUS_TRADGARDEN,
+    STR_TROLL_ROARS,     /* Bergtrollet bends down and roars */
+    STR_TROLL_EARS,      /* the bell by its ears */
+    STR_TROLL_FAR,       /* the bell rang while it roared, but too far from it */
+    STR_TROLL_LAUGH,     /* the bell rang while it did not roar */
+    STR_TROLL_FLEES,     /* the third ring: it flees and drops the horn */
+    STR_TROLL_TIP,
+    STR_BELL_LIFTED,     /* Lasse lifts the church bell */
+    STR_STORY_TROLLET_TITLE,
+    STR_STORY_TROLLET,
     STR_COUNT
 } string_id;
 

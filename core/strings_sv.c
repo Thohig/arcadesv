@@ -296,6 +296,20 @@ const char *const STRINGS_SV[STR_COUNT] = {
     [STR_RING_RIGHT] = "Rätt ljus! Det visslar.",
     [STR_RING_GIVES] = "Lyktgubbarna skingras och tappar visselpipan!",
     [STR_RING_TIP] = "Bär lyktan nära: de falska ljusen grinar. Den andra träffar det rätta.",
+    [STR_TROLL_ROARS] = "Trollet böjer sig ner och vrålar!",
+    [STR_TROLL_EARS] = "Klockan! Trollet håller för öronen och backar.",
+    [STR_TROLL_FAR] = "För långt bort! Trollet skrattar.",
+    [STR_TROLL_LAUGH] = "Trollet skrattar: det vrålar inte nu.",
+    [STR_TROLL_FLEES] = "Trollet flyr in i berget och tappar näverluren!",
+    [STR_TROLL_TIP] = "Pappa bär klockan nära trollet. När det vrålar: ring på den med nyckeln eller en kotte!",
+    [STR_BELL_LIFTED] = "Pappa lyfter kyrkklockan. Den är tung!",
+    [STR_STORY_TROLLET_TITLE] = "Bergtrollet",
+    [STR_STORY_TROLLET] =
+        "Djupt inne under berget stod en port av sten, och framför den stod ett troll. Det var "
+        "större än ladan hemma, med mossa i håret och en näsa som en rotknöl. Bakom porten väntade "
+        "gruvvagnen, och någonstans där inne sprang Mosslurven.\n\n"
+        "– Troll tål inte klockklang, viskade pappa. Det vet varenda kyrkbacke.\n\n"
+        "Och kyrkklockan som Mosslurven hade tappat låg kvar på stigen bakom dem.",
     [STR_STORY_RADET_TITLE] = "Skogsrået",
     [STR_STORY_RADET] =
         "I en glänta stod hon: en vacker kvinna med långt hår, som log och sjöng. Bakom henne "

@@ -1,0 +1,179 @@
+/* Bergtrollet, the meeting in Berget 5-2 (core/troll.c): the church bell rung by its ears while
+   it roars, the stamp's rocks, the boulders, and the horn it drops. */
+#include <string.h>
+#include "test.h"
+#include "campaign.h"
+#include "bot.h"
+
+static level_t L;
+static game_state S;
+
+static int troll_level(void)
+{
+    int l;
+    for (l = 0; l < LEVEL_COUNT; l++)
+        if (LEVELS[l].id == 0x52) return l;
+    return -1;
+}
+
+static void meeting(uint32_t seed)
+{
+    int l = troll_level();
+    CHECK(l >= 0);
+    CHECK(level_load(&L, LEVELS[l].data, *LEVELS[l].size) == 0);
+    game_init(&S, &L, seed);
+}
+
+static stone_t *bell(void)
+{
+    int i = troll_bell(&S);
+    CHECK(i >= 0);
+    return &S.stones[i < 0 ? 0 : i];
+}
+
+static void test_troll_level(void)
+{
+    int l = troll_level();
+    CHECK(l > 0 && LEVELS[l - 1].id == 0x51); /* right after 5-1, where the bell was dropped */
+    CHECK(LEVELS[l].page == PAGE_TROLLET && LEVELS[l].gives == GIVES_LUR);
+    meeting(1);
+    CHECK(L.kind == LEVEL_TROLL && S.troll.on && S.troll.phase == TROLL_WALK);
+    CHECK(bell()->x == FX(TROLL_BELL_X) && bell()->holder < 0);
+    CHECK(S.moss.escaped);
+}
+
+/* rung by its ears while it roars: it holds them and backs; far off, or not roaring, it laughs */
+static void test_troll_ring(void)
+{
+    fx x;
+    meeting(2);
+    S.troll.phase = TROLL_WALK;
+    troll_ring(&S, S.troll.x - FX(40));
+    CHECK(S.troll.hits == 0);
+    S.troll.phase = TROLL_ROAR;
+    troll_ring(&S, S.troll.x - FX(TROLL_RING_NEAR + 20));
+    CHECK(S.troll.hits == 0 && S.troll.phase == TROLL_ROAR);
+    S.troll.x = FX(TROLL_HOME_X - 100);
+    x = S.troll.x;
+    troll_ring(&S, S.troll.x - FX(60));
+    CHECK(S.troll.hits == 1 && S.troll.phase == TROLL_EARS);
+    step_n(&S, 0, 0, TICKS(1200));
+    CHECK(S.troll.x > x); /* it backed towards its gate */
+}
+
+/* steel or a cone on the bell lying before it rings it; in Lasse's arms it does not */
+static void test_troll_bell_rings(void)
+{
+    stone_t *b;
+    meeting(3);
+    b = bell();
+    S.troll.phase = TROLL_ROAR;
+    S.troll.x = b->x + FX(80);
+    CHECK(troll_bell_hit(&S, b->x + FX(5), b->y - FX(STONE_H / 2)));
+    CHECK(S.troll.hits == 1);
+    CHECK(!troll_bell_hit(&S, b->x + FX(60), b->y - FX(STONE_H / 2)));
+    b->holder = PLAYER_LASSE;
+    CHECK(!troll_bell_hit(&S, b->x, b->y - FX(STONE_H / 2)));
+}
+
+/* the bell landing hard rings: thrown before the roaring troll it counts */
+static void test_troll_bell_thrown(void)
+{
+    stone_t *b;
+    int n = 0;
+    meeting(4);
+    b = bell();
+    b->holder = -1;
+    b->ground = 0;
+    b->x = S.troll.x - FX(70);
+    b->y = FX(S.ground_y - 120);
+    b->vy = 0;
+    S.troll.phase = TROLL_ROAR;
+    S.troll.t = 0;
+    S.players[0].b.x = FX(40);
+    S.players[1].b.x = FX(20);
+    while (!b->ground && n++ < 100) step_n(&S, 0, 0, 1);
+    CHECK(S.troll.hits == 1);
+}
+
+/* the boulder: who stands in its way loses a horse; who jumps over it does not */
+static void test_troll_boulder(void)
+{
+    int h;
+    meeting(5);
+    S.troll.boulder = 1;
+    S.troll.boulder_x = S.players[0].b.x + FX(40);
+    S.troll.phase = TROLL_WALK;
+    S.troll.t = -TICKS(10000); /* it does nothing else meanwhile */
+    h = S.players[0].horses;
+    step_n(&S, 0, 0, TICKS(600));
+    CHECK(S.players[0].horses == h - 1);
+    meeting(5);
+    S.troll.boulder = 1;
+    S.troll.boulder_x = S.players[0].b.x + FX(35); /* it passes under him at the top of the jump */
+    S.troll.t = -TICKS(10000);
+    h = S.players[0].horses;
+    step_n(&S, IN_JUMP, 0, 6);
+    step_n(&S, 0, 0, TICKS(800));
+    CHECK(S.players[0].horses == h);
+}
+
+/* the stamp: rocks come down where the two stood */
+static void test_troll_stomp(void)
+{
+    int j, near = 0;
+    meeting(6);
+    S.troll.phase = TROLL_STOMP;
+    S.troll.t = 0;
+    step_n(&S, 0, 0, TROLL_STOMP_UP + 1);
+    CHECK(S.troll.rocks);
+    for (j = 0; j < TROLL_ROCKS; j++) near |= fx_abs(FX(S.troll.rock_x[j]) - S.players[0].b.x) < FX(12);
+    CHECK(near);
+}
+
+/* the third ring: it flees into the mountain, drops the horn, and the meeting is done */
+static void test_troll_flees(void)
+{
+    int n = 0;
+    meeting(7);
+    S.troll.hits = TROLL_HITS - 1;
+    S.troll.phase = TROLL_ROAR;
+    troll_ring(&S, S.troll.x - FX(40));
+    CHECK(S.troll.phase == TROLL_FLEE);
+    while (!S.cleared && n++ < TROLL_FLEE_TICKS + 10) step_n(&S, 0, 0, 1);
+    CHECK(S.cleared && S.sounds_found == 1);
+}
+
+/* two computer players: Lasse carries the bell to the troll, and they ring it when it roars */
+static void test_troll_bots(void)
+{
+    int seed, done = 0;
+    for (seed = 1; seed <= 4; seed++) {
+        bot_t a, b;
+        int n = 0;
+        meeting((uint32_t)seed);
+        bot_init(&a, &BOT_EXPERIENCED, PLAYER_LASSE, (uint32_t)seed);
+        bot_init(&b, &BOT_EXPERIENCED, PLAYER_MAJKEN, (uint32_t)seed);
+        while (!S.cleared && !S.lost && n++ < TICKS(120000)) {
+            input_t in[NUM_PLAYERS];
+            in[0] = bot_input(&a, &S);
+            in[1] = bot_input(&b, &S);
+            game_step(&S, in);
+        }
+        done += S.cleared;
+        CHECK(n < TICKS(70000)); /* in a minute or so */
+    }
+    CHECK(done == 4);
+}
+
+const test_case TROLL_TESTS[] = {
+    { "the meeting with Bergtrollet", test_troll_level },
+    { "the bell by its ears while it roars", test_troll_ring },
+    { "steel or a cone rings the bell", test_troll_bell_rings },
+    { "the bell landing hard rings", test_troll_bell_thrown },
+    { "the troll's boulder", test_troll_boulder },
+    { "the troll's stamp brings rocks down", test_troll_stomp },
+    { "three rings, and it flees with the horn", test_troll_flees },
+    { "two computer players ring the troll away", test_troll_bots },
+    { 0, 0 },
+};

@@ -6,7 +6,7 @@ Banor ritas i [Tiled](https://www.mapeditor.org/) och sparas som `.tmx` i `asset
 
 Banan är en karta utan rutor. Allt ligger i objektlager, och koordinaterna är prototypens pixlar (världsenheter). y växer nedåt och marken ligger på `ground_y`.
 
-**Kartans egenskaper:** `length` (banlängd), `ground_y`, `region` (1–6) och `background` (id: 1 `skymning`, 2 `midnattsljus`, 3 `gryning`, 4 `manskensnatt`, 5 `bauerdimma`, 6 `bjorkhage`, prototypens sex uppsättningar i `assets/backgrounds/`). Valfria: `kind` (`platform`, `ride`, `encounter`, `chase`, `skogsra`, `ringdans` eller `bonus`, standard `platform`) `catch_x`, platsen där Mosslurven väntar och nära-fångsten sker (standard: 150 före `length`), och `dark` (1: banan ligger i mörker, Myren; den kräver ett lager `lantern`).
+**Kartans egenskaper:** `length` (banlängd), `ground_y`, `region` (1–6) och `background` (id: 1 `skymning`, 2 `midnattsljus`, 3 `gryning`, 4 `manskensnatt`, 5 `bauerdimma`, 6 `bjorkhage`, prototypens sex uppsättningar i `assets/backgrounds/`). Valfria: `kind` (`platform`, `ride`, `encounter`, `chase`, `skogsra`, `ringdans`, `bonus` eller `troll`, standard `platform`) `catch_x`, platsen där Mosslurven väntar och nära-fångsten sker (standard: 150 före `length`), och `dark` (1: banan ligger i mörker, Myren; den kräver ett lager `lantern`).
 
 | Objektlager | Objekt | Betydelse |
 | --- | --- | --- |
@@ -37,6 +37,8 @@ I lyktgubbarnas ringdans (`kind` = `ringdans`, Myren) är banan en enda mörk bi
 
 I en bonusbana (`kind` = `bonus`) är banan en enda bild som loopar: den som går ut till höger kommer in till vänster. Smultronen i lagret `pickups` (typ `berry`) är inte smultronen själva utan platserna där de kan ligga; kärnan lägger ut sju i taget på olika platser. I Trädgården ställer kärnan midsommarstången mitt i bilden och lägger till kransarna. Bonusbanorna listas i `BONUS_LEVELS` i `assets/levels/levels.c`, inte i `LEVELS`.
 
+I mötet med bergtrollet (`kind` = `troll`, Berget 5-2) är banan en enda bild framför Bergaporten. Trollet står vid `TROLL_HOME_X` och kyrkklockan ligger vid `TROLL_BELL_X` (`core/tuning.h`); kärnan lägger ut klockan som en sten. Banan behöver bara `spawns`.
+
 I en jakt (`kind` = `chase`) springer Mosslurven från sitt startläge mot skogen vid `catch_x` och kastar mosstussar bakåt. Tre träffar med nyckeln eller kottarna får honom att snubbla och tappa ett stulet ljud. Banan är klarad när han når skogen.
 
 ## Binärt format (version 1)
@@ -53,7 +55,7 @@ sektion: u32 tagg, u32 längd i byte, sedan innehållet
 | Tagg | Innehåll |
 | --- | --- |
 | `META` | length, ground_y, region, background |
-| `GOAL` | kind (0 plattformsbana, 1 färdbana, 2 möte med Näcken, 3 jakt, 4 möte med skogsrået, 5 lyktgubbarnas ringdans, 6 bonusbana), catch_x (0: 150 före length). Saknas sektionen gäller standardvärdena. |
+| `GOAL` | kind (0 plattformsbana, 1 färdbana, 2 möte med Näcken, 3 jakt, 4 möte med skogsrået, 5 lyktgubbarnas ringdans, 6 bonusbana, 7 mötet med bergtrollet), catch_x (0: 150 före length). Saknas sektionen gäller standardvärdena. |
 | `SPWN` | x för lasse, majken, mosslurven |
 | `HRSE` | x där Bäckahästen betar (valfri sektion) |
 | `PLAT` | u16 antal, sedan x, y, w per stock |
