@@ -434,6 +434,37 @@ static void test_berget_bots(void)
     CHECK(cleared == 6);
 }
 
+/* two human-like bots: they learn the stones and the tower (from the tips, or by trying) and
+   mostly get through */
+static void test_berget_humans(void)
+{
+    int seed, cleared = 0, by_trying = 0;
+    for (seed = 1; seed <= 8; seed++) {
+        bot_t a, b;
+        int n = 0, k = first_level_of(5), knew[2] = { 0, 0 }, j;
+        level_load(&L, LEVELS[k].data, *LEVELS[k].size);
+        game_init(&S, &L, seed);
+        bot_init(&a, &BOT_HUMAN_CALM, PLAYER_LASSE, seed);
+        bot_init(&b, &BOT_HUMAN_EAGER, PLAYER_MAJKEN, seed);
+        CHECK(a.knows == 0 && b.knows == 0);
+        while (n++ < 24000 && !S.cleared && !S.lost) {
+            input_t in[NUM_PLAYERS];
+            in[0] = bot_input(&a, &S);
+            in[1] = bot_input(&b, &S);
+            game_step(&S, in);
+            for (j = 0; j < 2; j++) {
+                const bot_t *bb = j ? &b : &a;
+                if (bb->knows != knew[j] && bb->reading == 0) by_trying++;
+                knew[j] = bb->knows;
+            }
+        }
+        cleared += S.cleared;
+        CHECK(!S.cleared || (a.knows & 3) == 3); /* Lasse cannot have done it without both */
+    }
+    CHECK(cleared >= 6);
+    CHECK(by_trying > 0);
+}
+
 const test_case BERGET_TESTS[] = {
     { "Berget 5-1: stones, cliffs, a gate and two caves", test_berget_level },
     { "a stone: lifted, carried, set down, thrown, dropped", test_stone_lift_carry_throw },
@@ -445,5 +476,6 @@ const test_case BERGET_TESTS[] = {
     { "the tower: Lasse lifts the stone she stands on", test_tower },
     { "the tower: set down with her on it", test_tower_set_down },
     { "two bots get over Berget", test_berget_bots },
+    { "two human-like bots learn Berget and get over it", test_berget_humans },
     { 0, 0 }
 };

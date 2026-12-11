@@ -2,11 +2,18 @@
 #include <string.h>
 #include "bot.h"
 
-const bot_persona BOT_EXPERIENCED = { "van", 4, 3, 1, 1, 0, 0, 0 };
-const bot_persona BOT_BEGINNER = { "nybörjare", 12, 20, 0, 1, 8, 0, 0 };
-const bot_persona BOT_GREEDY = { "girig", 6, 8, 2, 1, 0, 0, 0 };
-const bot_persona BOT_CHILD = { "barn", 12, 25, 0, 0, 8, 0, 0 };
-const bot_persona BOT_COMPANION = { "medspelare", 6, 3, 1, 1, 0, -70, 110 };
+const bot_persona BOT_EXPERIENCED = { "van", 4, 3, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0 };
+const bot_persona BOT_BEGINNER = { "nybörjare", 12, 20, 0, 1, 8, 0, 0, 0, 0, 0, 0, 0 };
+const bot_persona BOT_GREEDY = { "girig", 6, 8, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0 };
+const bot_persona BOT_CHILD = { "barn", 12, 25, 0, 0, 8, 0, 0, 0, 0, 0, 0, 0 };
+const bot_persona BOT_COMPANION = { "medspelare", 6, 3, 1, 1, 0, -70, 110, 0, 0, 0, 0, 0 };
+/* name, reaction, miss %, greed, attack, dawdle %, lead, attack range, human, reaction_hi, aim
+   error, reading s, tries */
+const bot_persona BOT_HUMAN_CALM = { "lugn människa", 9, 10, 1, 1, 6, 0, 0, 1, 15, 8, 2, 2 };
+const bot_persona BOT_HUMAN_EAGER = { "ivrig människa", 7, 16, 2, 1, 2, 0, 0, 1, 13, 14, 4, 3 };
+
+#define KNOW_STONES 1 /* Lasse lifts stones: steps, and the plate at the gate */
+#define KNOW_TOWER 2 /* the stone with Majken on it */
 
 #define SEE_AHEAD 160 /* creatures closer than this in front count as a danger */
 #define ATTACK_RANGE 260
@@ -37,6 +44,57 @@ void bot_init(bot_t *b, const bot_persona *persona, int idx, uint32_t seed)
 }
 
 static fx absx(fx v) { return v < 0 ? -v : v; }
+
+/* ---- human-like players ---- */
+
+/* What a human-like player sees: the picture (the Mac's, the narrowest), a little past its edges. */
+static int sees(const bot_t *b, const game_state *s, fx x)
+{
+    fx left;
+    if (!b->persona->human) return 1;
+    left = game_seen_left(s);
+    return x > left - FX(20) && x < left + FX(VIEW_SEEN_W + 20);
+}
+
+/* Late in the region's night a human-like player gets careless: up to half as much again. */
+static int32_t miss_now(const bot_t *b, const game_state *s)
+{
+    int32_t m = b->persona->miss_pct;
+    if (b->persona->human) m += m * game_region_night_percent(s) / 200;
+    return m;
+}
+
+/* Reading Tomtens tips, and now and then a new mood: how far ahead it lets itself get, and how
+   far off it stops and jumps. */
+static void human_think(bot_t *b, const game_state *s)
+{
+    const bot_persona *ps = b->persona;
+    string_id tip;
+    if (!ps->human) return;
+    {
+        int i;
+        for (i = 0; i < s->stone_count && i < 32; i++)
+            if (sees(b, s, s->stones[i].x)) b->seen_stones |= 1u << i;
+    }
+    tip = game_hud_message(s);
+    if (tip == STR_STONE_TIP || tip == STR_TOWER_TIP) {
+        if ((int32_t)tip != b->read_tip) {
+            b->read_tip = tip;
+            b->reading = 0;
+        }
+        if (++b->reading >= ps->read_s * STEPS_PER_SECOND) b->knows |= tip == STR_STONE_TIP ? KNOW_STONES : KNOW_TOWER;
+    } else {
+        b->reading = 0;
+        b->read_tip = STR_NONE;
+    }
+    if (--b->lead_t <= 0) {
+        b->lead_now = rng_range(&b->rng, 160, 521);
+        b->lead_t = rng_range(&b->rng, 3 * STEPS_PER_SECOND, 7 * STEPS_PER_SECOND + 1);
+        b->aim = rng_range(&b->rng, -ps->aim_err, ps->aim_err + 1);
+    }
+}
+
+static int human_knows(const bot_t *b, int what) { return !b->persona->human || (b->knows & what); }
 
 /* Would this creature touch a player standing at x, y (the touch test in actors.c)? */
 static int in_the_way(const creature_t *e, fx y)
@@ -454,11 +512,12 @@ static int stone_work(bot_t *b, const game_state *s, const player_t *p, input_t 
 {
     const body_t *me = &p->b;
     int i, best = -1;
+    if (!human_knows(b, KNOW_STONES)) return 0;
     for (i = 0; i < s->stone_count; i++) {
         const stone_t *st = &s->stones[i];
         if (st->holder != PLAYER_LASSE) continue;
         if (st->goal_x) {
-            fx stand = FX(st->goal_x - STONE_PUT);
+            fx stand = FX(st->goal_x - STONE_PUT + (b->persona->human ? b->aim / 2 : 0)); /* a person puts it about there */
             *in = walk_to(me, stand, FX(5));
             /* set down only standing still and facing on: ↓ comes after the reaction time,
                and a turn in between would put it behind him */
@@ -478,6 +537,7 @@ static int stone_work(bot_t *b, const game_state *s, const player_t *p, input_t 
         const stone_t *st = &s->stones[i];
         if (!st->goal_x || st->holder >= 0 || !st->ground || fx_abs(st->x - FX(st->goal_x)) <= FX(14)) continue;
         if (FX(st->goal_x) < me->x - FX(300) || st->x < me->x - FX(700) || st->x > me->x + FX(900)) continue;
+        if (!sees(b, s, st->x) && !(b->seen_stones & (1u << i))) continue; /* one passed is remembered */
         if (best < 0 || fx_abs(st->x - me->x) < fx_abs(s->stones[best].x - me->x)) best = i;
     }
     if (best < 0) return 0;
@@ -554,6 +614,7 @@ static int tower_work(bot_t *b, const game_state *s, const player_t *p, input_t 
     const platform_t *ledge;
     fx mid;
     int t = tower_ahead(s, me->x), i, st;
+    if (!human_knows(b, KNOW_TOWER)) return 0;
     if (t < 0) {
         /* up on the ledge already (past the gate's x is not possible from below) */
         for (i = 0; i < s->plate_count && t < 0; i++) {
@@ -663,6 +724,34 @@ static int gate_work(bot_t *b, const game_state *s, const player_t *p, input_t *
     if (me->ground) b->climb = 0;
     if (g < 0) return 0;
     gx = FX(s->gates[g].x);
+    if (b->persona->human) {
+        /* one who has not understood it yet jumps at it, a few times, and then thinks */
+        const plate_t *pl = s->gates[g].plate >= 0 ? &s->plates[s->gates[g].plate] : 0;
+        int need = pl && pl->latch && pl->y < s->ground_y ? KNOW_TOWER : KNOW_STONES;
+        if (!(b->knows & need) && (pl || stone_at_foot(s, g) < 0)) {
+            if (!me->ground) {
+                *in = IN_RIGHT;
+                return 1;
+            }
+            if (b->trying) {
+                b->trying = 0;
+                if (++b->tried >= b->persona->tries) {
+                    b->knows |= need;
+                    b->tried = 0;
+                    b->dawdle = rng_range(&b->rng, STEPS_PER_SECOND, 2 * STEPS_PER_SECOND + 1); /* hm … */
+                    *in = 0;
+                    return 1;
+                }
+            }
+            *in = walk_to(me, gx - FX(40), FX(10));
+            if (!*in && b->dawdle <= 0) {
+                *in = IN_RIGHT | IN_JUMP;
+                b->trying = 1;
+            }
+            if (b->dawdle > 0) b->dawdle--;
+            return 1;
+        }
+    }
     if (s->gates[g].plate >= 0) {
         if (s->players[!b->idx].b.x < me->x - FX(250)) return 0; /* the other one first */
         *in = walk_to(me, gx - FX(70), FX(8));
@@ -698,6 +787,7 @@ static input_t decide(bot_t *b, const game_state *s)
     fx near = FX(30000);
 
     if (p->resting || p->bubble || s->cleared) return 0;
+    human_think(b, s);
     if (s->encounter && s->water_count >= 2) return encounter_decide(b, s, p);
     if (s->rade.meet) return rade_decide(b, s, p);
     if (s->ring.meet) return ring_decide(b, s, p);
@@ -726,7 +816,7 @@ static input_t decide(bot_t *b, const game_state *s)
         else if (gap > FX(ps->lead)) b->waiting = 1;
         else if (gap < FX(ps->lead - FOLLOW_SLACK)) b->waiting = 0;
         if (b->waiting) move = 0;
-    } else if (!o->resting && me->x - o->b.x > FX(ps->lead ? ps->lead : PARTNER_LEAD)) {
+    } else if (!o->resting && me->x - o->b.x > FX(ps->lead ? ps->lead : ps->human ? b->lead_now : PARTNER_LEAD)) {
         move = 0;
     }
     if (b->dawdle > 0) {
@@ -749,7 +839,7 @@ static input_t decide(bot_t *b, const game_state *s)
     for (i = 0; i < MAX_CREATURES; i++) {
         const creature_t *e = &s->creatures[i];
         fx dx = e->x - me->x;
-        if (!e->active || e->gone || s->freeze > 0) continue;
+        if (!e->active || e->gone || s->freeze > 0 || !sees(b, s, e->x)) continue;
         if (dx < FX(-20) || dx > FX(ATTACK_RANGE)) continue;
         /* a follower leaves what is in front of the other player to them */
         if (ps->lead < 0 && !o->resting && e->x > o->b.x) continue;
@@ -769,7 +859,7 @@ static input_t decide(bot_t *b, const game_state *s)
         }
     }
     /* a new danger may be overlooked */
-    if (danger >= 0 && danger != b->last_danger && rng_chance(&b->rng, (uint32_t)ps->miss_pct, 100))
+    if (danger >= 0 && danger != b->last_danger && rng_chance(&b->rng, (uint32_t)miss_now(b, s), 100))
         b->ignore_x = FX_INT(s->creatures[danger].x);
     b->last_danger = danger;
     if (danger >= 0 && FX_INT(s->creatures[danger].x) == b->ignore_x) danger = -1;
@@ -790,7 +880,7 @@ static input_t decide(bot_t *b, const game_state *s)
         } else if (b->idx == PLAYER_MAJKEN && ps->attack && me->ground && me->hold > (RUN_HOLD_MS / STEP_MS) &&
                    near < FX(90) && p->cool == 0) {
             in |= IN_DOWN; /* slide tackle through it */
-        } else if (near < FX(JUMP_AT) && me->ground) {
+        } else if (near < FX(JUMP_AT + (ps->human ? b->aim : 0)) && me->ground) {
             b->jump_hold = 14;
         } else if (b->idx == PLAYER_LASSE && !me->ground && me->vy > 0 && near < FX(SEE_AHEAD)) {
             in |= IN_DOWN; /* belly flop onto it */
@@ -805,7 +895,7 @@ static input_t decide(bot_t *b, const game_state *s)
             const pickup_t *f = &s->pickups[i];
             fx dx = f->x - me->x;
             int want = f->kind == PICKUP_BERRY ? p->horses < MAX_HORSES : ps->greed >= 2 && !(s->flowers & (1 << f->flower));
-            if (!f->active || !want || dx < FX(-60) || dx > FX(PICKUP_RANGE)) continue;
+            if (!f->active || !want || dx < FX(-60) || dx > FX(PICKUP_RANGE) || !sees(b, s, f->x)) continue;
             if (f->y < me->y - FX(reach) || (b->skip[i / 32] & (1u << (i % 32)))) continue;
             if (guarded(s, f)) continue; /* an awake creature next to it */
             target = i;
@@ -966,6 +1056,19 @@ input_t bot_input(bot_t *b, const game_state *s)
     input_t now, out;
     if (b->hands_wait > 0) b->hands_wait--;
     now = s->ride ? ride_decide(b, s) : decide(b, s);
+    if (b->persona->human) {
+        /* its reaction time varies: a new one whenever nothing it decided is still on its way
+           (so no press is lost or made twice), slower late in the night */
+        const bot_persona *ps = b->persona;
+        int i, waiting = 0;
+        for (i = 0; i < BOT_MAX_DELAY; i++)
+            if (b->queue[i] & (IN_JUMP | IN_ATTACK | IN_DOWN)) waiting = 1;
+        if (!b->delay || (!waiting && rng_chance(&b->rng, 1, 8))) {
+            int32_t hi = ps->reaction_hi + (ps->reaction_hi - ps->reaction) * game_region_night_percent(s) / 200;
+            b->delay = rng_range(&b->rng, ps->reaction, hi + 1);
+        }
+        delay = b->delay;
+    }
     if (delay < 1) delay = 1;
     if (delay > BOT_MAX_DELAY) delay = BOT_MAX_DELAY;
     /* what it decided `delay` steps ago; holding a direction is not delayed, reacting is */

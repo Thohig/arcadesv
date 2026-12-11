@@ -200,3 +200,29 @@ Datorspelarna är snabbare än människor, så verkliga spelare ligger högre. T
 
 **Svårighetskurvan (utvärderingen 2026-12-11):** Skogen 2-1 är svårare för barn (48 %) än Trädgården och Tjärnen, medan mötet med skogsrået efter den är det lättaste i spelet. Myren är svårast, och medspelaren är svagast där.
 
+
+### Två människolika spelare (2026-12-11)
+
+Två nya spelartyper i `core/bot.c` spelar tillsammans: "lugn människa" som Lasse och "ivrig människa" som Majken. De ska spela mer som människor än de andra datorspelarna:
+
+- **De ser bara bilden.** Väsen, smultron och stenar utanför Mac-versionens bild (den smalaste) finns inte för dem, men en sten de har gått förbi kommer de ihåg.
+- **Reaktionstiden varierar** från tryck till tryck: 180–300 ms för den lugna och 140–260 ms för den ivriga. Mot slutet av regionens natt blir de långsammare och missar fler väsen, upp till hälften till.
+- **De gör lite fel.** De stannar och hoppar några pixlar fel, och den ivriga mer än den lugna.
+- **De kan inte pusslen i förväg.** De förstår stenarna och tornet först när de har läst Tomtens tips; den lugna läser på 2 sekunder, den ivriga skummar på 4. Annars hoppar de mot klippan eller rötterna några gånger (2 respektive 3), tänker efter en stund och förstår sedan. Med 100 frön i Berget lärde de sig 316 gånger av tipset och 83 gånger genom att försöka.
+- **De har inget fast avstånd till varandra.** Var tredje till sjunde sekund bestämmer var och en på nytt hur långt före den andra den går innan den väntar (160–520 px).
+
+Allt detta är bara knapptryck, så reglerna är desamma, och samma frö ger samma spel. De andra spelartypernas siffror är oförändrade.
+
+| Bana | Klarad | Tid till nära-fångsten | Förlorade dalahästar | Natten som gick åt |
+| --- | --- | --- | --- | --- |
+| 1-1 Trädgården | 100 % | 35 s | 1,4 | 15 % |
+| 1-2 Jakten över ängen | 100 % | 24 s | 2,7 | 10 % |
+| 2-1 Skogen | 100 % | 40 s | 1,7 | 17 % |
+| 2-2 Skogsrået | 100 % | 17 s | 0,1 | 7 % |
+| 3-1 Tjärnen | 100 % | 42 s | 2,1 | 12 % |
+| 3-3 Näcken | 100 % | 36 s | 1,7 | 10 % |
+| 4-1 Myren | 84 % | 50 s | 5,5 | 15 % |
+| 4-2 Lyktgubbarna | 100 % | 89 s | 0,0 | 30 % |
+| 5-1 Berget | 100 % | 69 s | 4,4 | 14 % |
+
+(Färdbanan Bäcken 3-2 klarar alla.) Myren är svårast även för dem: i 17 % av rundorna är dalahästarna slut för båda. I Berget tar de 69 s mot de vanas 56, mest för att de först måste förstå pusslen.

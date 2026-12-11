@@ -24,6 +24,16 @@ typedef struct {
                      again when it falls FOLLOW_SLACK further back, and leaves the creatures
                      in front of the other player to them */
     int32_t attack_range; /* attacks creatures this close; 0: ATTACK_RANGE in bot.c */
+    /* Human-like (0: the others). Such a player only sees the picture, its reaction time varies
+       from press to press (reaction..reaction_hi steps), it stops and jumps a little off
+       (aim_err px), it knows the puzzles only from Tomtens tips, which take it read_s seconds
+       to read, or after `tries` jumps at a cliff that do not get it up, it keeps no fixed
+       distance to the other one, and late in the night it gets slower and more careless. */
+    int32_t human;
+    int32_t reaction_hi;
+    int32_t aim_err;
+    int32_t read_s;
+    int32_t tries;
 } bot_persona;
 
 extern const bot_persona BOT_EXPERIENCED; /* "van" */
@@ -31,6 +41,8 @@ extern const bot_persona BOT_BEGINNER; /* "nybörjare" */
 extern const bot_persona BOT_GREEDY; /* "girig" */
 extern const bot_persona BOT_COMPANION; /* "medspelare": follows one person and leaves them the work */
 extern const bot_persona BOT_CHILD; /* "barn": slow, often surprised, never attacks, only jumps */
+extern const bot_persona BOT_HUMAN_CALM; /* "lugn människa": human-like, careful, reads the tips */
+extern const bot_persona BOT_HUMAN_EAGER; /* "ivrig människa": human-like, rushes, skims the tips */
 
 #define BOT_MAX_DELAY 16
 
@@ -46,6 +58,15 @@ typedef struct {
     fx best_x;
     int32_t climb; /* a cliff (gate + 1) it is jumping up, or 0 */
     int32_t hands_wait; /* steps before it presses ↓ for a stone again */
+    /* human-like players */
+    int32_t delay; /* its reaction time now, in steps */
+    int32_t knows; /* KNOW_ bits: the puzzles it has understood */
+    int32_t reading, read_tip; /* steps it has been reading the tip read_tip */
+    int32_t tried; /* jumps at a cliff that did not get it up */
+    int32_t trying; /* in the air from such a jump */
+    uint32_t seen_stones; /* the stones it has seen: it remembers where they lie */
+    int32_t aim; /* px it is off where it means to stop or jump */
+    int32_t lead_now, lead_t; /* how far ahead it waits for the other one, and for how long more */
     int32_t dawdle; /* steps left standing still */
     int32_t waiting; /* a follower that has caught up and stands still */
     int32_t jump_hold; /* steps left holding jump */

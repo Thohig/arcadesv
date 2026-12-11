@@ -195,6 +195,7 @@ int main(int argc, char **argv)
     static const bot_persona *const PERSONAS[][2] = {
         { &BOT_EXPERIENCED, 0 }, { &BOT_GREEDY, 0 }, { &BOT_BEGINNER, 0 }, { &BOT_CHILD, 0 },
         { &BOT_BEGINNER, &BOT_COMPANION }, { &BOT_CHILD, &BOT_COMPANION },
+        { &BOT_HUMAN_CALM, &BOT_HUMAN_EAGER }, /* two people: one calm, one eager */
     };
     int seeds = argc > 1 ? atoi(argv[1]) : 100, l, p, failed = 0;
     FILE *f = argc > 2 ? fopen(argv[2], "w") : stdout;
@@ -208,7 +209,12 @@ int main(int argc, char **argv)
                "missar sällan ett väsen, anfaller), \"girig\" (plockar allt) och \"nybörjare\" (reagerar på 240 ms, missar "
                "vart femte väsen och stannar ibland) och \"barn\" (som nybörjaren, men missar vart fjärde väsen och anfaller "
                "aldrig, utan hoppar bara). \"medspelare\" är datorn som spelar med en person: den går strax bakom "
-               "personen, anfaller bara väsen som kommer nära och lämnar dem framför personen åt personen. Varje körning slutar med nära-fångsten, game over "
+               "personen, anfaller bara väsen som kommer nära och lämnar dem framför personen åt personen. "
+               "\"lugn människa\" och \"ivrig människa\" spelar som människor: de ser bara bilden, reagerar på 140–360 ms "
+               "olika varje gång, stannar och hoppar lite fel, förstår pusslen först när de har läst Tomtens tips eller "
+               "misslyckats några gånger, väntar ibland på varandra och springer ibland ifrån, och blir slarvigare mot "
+               "slutet av natten. Den lugna läser tipsen och är försiktig; den ivriga skummar dem, plockar allt och "
+               "chansar. Varje körning slutar med nära-fångsten, game over "
                "eller gryningen.\n\n", seeds);
     for (l = 0; l < LEVEL_COUNT; l++) {
         level_t lv;
