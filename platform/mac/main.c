@@ -211,17 +211,30 @@ static void sound_init(void)
     }
 }
 
+/* Sound Manager 3.0 commands (Mac OS 7.5 has them; the headers here do not) */
+enum { msnt_volumeCmd = 46, msnt_rateMultiplierCmd = 86 };
+static sfx_gate gate;
+
 static void sound_play(int id)
 {
     SndCommand c;
     SndChannelPtr ch;
+    int32_t rate, gain;
     if (id < 0 || id >= SFX_COUNT || !sounds[id]) return;
+    if (!gate.rng) sfx_gate_init(&gate, (uint32_t)TickCount() * 2654435761u + 1);
+    gain = sfx_gate_play(&gate, id, (uint32_t)(now_us() / 1000), &rate);
+    if (!gain) return; /* it started only a moment ago */
     ch = channels[next_channel];
     next_channel = (next_channel + 1) % SOUND_CHANNELS;
     if (!ch) return;
     c.cmd = quietCmd; c.param1 = 0; c.param2 = 0;
     SndDoImmediate(ch, &c);
     c.cmd = flushCmd;
+    SndDoImmediate(ch, &c);
+    /* a little higher or lower, and softer on quick repeats (both ignored by an older Sound Manager) */
+    c.cmd = msnt_rateMultiplierCmd; c.param1 = 0; c.param2 = (long)rate;
+    SndDoImmediate(ch, &c);
+    c.cmd = msnt_volumeCmd; c.param1 = 0; c.param2 = (long)gain << 16 | gain;
     SndDoImmediate(ch, &c);
     c.cmd = bufferCmd; c.param1 = 0; c.param2 = (long)sounds[id];
     SndDoImmediate(ch, &c);

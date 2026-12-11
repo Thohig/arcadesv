@@ -642,30 +642,42 @@ API const int32_t *msnt_snapshot(void)
 
 /* ---------------------------------------------------------------- sound effects */
 
-/* The same bytes the Mac plays: 8-bit offset binary at SFX_RATE. The page turns them into
-   Web Audio buffers once at start. */
+/* The effects for the page: 16-bit samples at the rate it asks for (sfx.h), turned into Web
+   Audio buffers once at start. */
 #include "sfx.h"
 #include "music.h"
 
-static uint8_t sfx_buffer[16384];
+static int16_t sfx_buffer[48000 * 2]; /* two seconds at the highest rate */
+static sfx_gate gate;
+static int32_t gate_rate = 65536;
 
 API int msnt_sfx_count(void) { return SFX_COUNT; }
-API int msnt_sfx_rate(void) { return SFX_RATE; }
+API int msnt_sfx_rate(void) { return SFX_RATE; } /* the music's rate */
+API int msnt_sfx_hq_rate(void) { return SFX_HQ_RATE; }
 
-API int msnt_sfx_length(int id)
+API int msnt_sfx_length(int id, int rate)
 {
-    int n = sfx_length(id);
-    return n > (int)sizeof sfx_buffer ? (int)sizeof sfx_buffer : n;
+    int n = sfx_length_at(id, rate);
+    return n > (int)(sizeof sfx_buffer / sizeof sfx_buffer[0]) ? (int)(sizeof sfx_buffer / sizeof sfx_buffer[0]) : n;
 }
 
-/* Renders sound `id` and returns a pointer to msnt_sfx_length(id) samples. */
-API const uint8_t *msnt_sfx(int id)
+/* Renders sound `id` at `rate` and returns a pointer to msnt_sfx_length(id, rate) samples. */
+API const int16_t *msnt_sfx(int id, int rate)
 {
-    int n = sfx_length(id);
-    if (n <= 0 || n > (int)sizeof sfx_buffer) return sfx_buffer;
-    sfx_render(id, sfx_buffer);
+    int n = sfx_length_at(id, rate);
+    if (n <= 0 || n > (int)(sizeof sfx_buffer / sizeof sfx_buffer[0])) return sfx_buffer;
+    sfx_render16(id, rate, sfx_buffer);
     return sfx_buffer;
 }
+
+/* Effect `id` is about to start at `now_ms`: its gain, 0..256 (0: skip it, it just played);
+   msnt_sfx_pitch() then gives its playback speed in 1/65536. Never touches the game. */
+API int msnt_sfx_play(int id, unsigned now_ms, unsigned seed)
+{
+    if (!gate.rng) sfx_gate_init(&gate, seed);
+    return sfx_gate_play(&gate, id, now_ms, &gate_rate);
+}
+API int msnt_sfx_pitch(void) { return gate_rate; }
 
 /* ---------------------------------------------------------------- music (music.h) */
 

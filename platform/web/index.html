@@ -1702,29 +1702,33 @@ function audioStart() {
   master = audio.createGain();
   master.gain.value = muted ? 0 : 0.6;
   master.connect(audio.destination);
-  // 8-bit offset binary at about 11 kHz; doubled with linear interpolation, because some
-  // browsers do not take buffers below 22 kHz.
-  const rate = core._msnt_sfx_rate();
+  // 16-bit, rendered at the page's own output rate (at most 48 kHz), so nothing is resampled
+  const rate = Math.max(22050, Math.min(48000, Math.round(audio.sampleRate || core._msnt_sfx_hq_rate())));
   for (let id = 0; id < core._msnt_sfx_count(); id++) {
-    const n = core._msnt_sfx_length(id), p = core._msnt_sfx(id);
-    const src = core.HEAPU8.subarray(p, p + n), buf = audio.createBuffer(1, Math.max(1, n * 2), rate * 2), d = buf.getChannelData(0);
-    for (let i = 0; i < n; i++) {
-      const a = (src[i] - 128) / 128, b = i + 1 < n ? (src[i + 1] - 128) / 128 : 0;
-      d[2 * i] = a; d[2 * i + 1] = (a + b) / 2;
-    }
+    const n = core._msnt_sfx_length(id, rate), p = core._msnt_sfx(id, rate) >> 1;
+    const src = core.HEAP16.subarray(p, p + n), buf = audio.createBuffer(1, Math.max(1, n), rate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = src[i] / 32768;
     sfxBuffers[id] = buf;
   }
 }
 function playSfx(id, x) {
   if (!audio || muted || !sfxBuffers[id] || playingSfx >= 6) return;
+  // the core decides when (sfx.c): not again right after itself, quick repeats softer, and a
+  // little higher or lower each time. Its random numbers are its own, never the game's.
+  const g = core._msnt_sfx_play(id, Math.floor(performance.now()) >>> 0, (Math.random() * 0xFFFFFFFF) >>> 0);
+  if (g <= 0) return;
   const src = audio.createBufferSource();
   src.buffer = sfxBuffers[id];
-  let out = master;
+  src.playbackRate.value = core._msnt_sfx_pitch() / 65536;
+  const gain = audio.createGain();
+  gain.gain.value = g / 256;
+  gain.connect(master);
+  let out = gain;
   if (audio.createStereoPanner) {
     // a little to the left or right, after where it happens on screen
     const pan = audio.createStereoPanner();
     pan.pan.value = Math.max(-0.6, Math.min(0.6, (x - camX - Math.min(camX, SEEN_INSET) - SEEN_W / 2) / 400));
-    pan.connect(master);
+    pan.connect(gain);
     out = pan;
   }
   src.connect(out);

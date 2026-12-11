@@ -187,16 +187,24 @@ static void save_settings(void)
 }
 
 /* ---------------------------------------------------------------- sound
-   The music and the effects, mixed here and queued to SDL a little ahead. */
-#define AUDIO_FILL 2048 /* samples kept queued: about 0.18 s */
-#define MAX_PLAYING 4
+   The music and the effects, mixed here in 16 bits at SFX_HQ_RATE and queued to SDL a little
+   ahead. The music is rendered at MUSIC_RATE and stretched up with linear interpolation; the
+   effects are rendered at SFX_HQ_RATE and played at the speed and level sfx_gate_play gives. */
+#define AUDIO_RATE SFX_HQ_RATE
+#define AUDIO_FILL 8192 /* samples kept queued: about 0.19 s */
+#define AUDIO_CHUNK 1024
+#define MAX_PLAYING 6
 
 static struct {
     SDL_AudioDeviceID dev;
     music_t music;
-    uint8_t *sfx[SFX_COUNT];
+    uint8_t mchunk[256]; /* music at MUSIC_RATE, and where we are in it */
+    int32_t mpos, mlen; /* 16.16 into mchunk, and how many it holds */
+    int32_t mprev; /* the sample before mchunk[0] */
+    int16_t *sfx[SFX_COUNT];
     int sfx_len[SFX_COUNT];
-    struct { int id, pos; } playing[MAX_PLAYING];
+    sfx_gate gate;
+    struct { int id; uint32_t pos, step; int32_t gain; } playing[MAX_PLAYING]; /* pos, step 16.16 */
 } A;
 
 static void audio_init(void)
@@ -205,26 +213,31 @@ static void audio_init(void)
     int i;
     if (SDL_InitSubSystem(SDL_INIT_AUDIO) != 0) return;
     SDL_zero(want);
-    want.freq = MUSIC_RATE;
-    want.format = AUDIO_U8;
+    want.freq = AUDIO_RATE;
+    want.format = AUDIO_S16SYS;
     want.channels = 1;
-    want.samples = 512;
+    want.samples = 1024;
     A.dev = SDL_OpenAudioDevice(NULL, 0, &want, &have, 0);
     if (!A.dev) return;
     for (i = 0; i < SFX_COUNT; i++) {
-        A.sfx_len[i] = sfx_length(i);
-        A.sfx[i] = (uint8_t *)malloc((size_t)A.sfx_len[i] + 1);
-        if (A.sfx[i]) sfx_render(i, A.sfx[i]);
+        A.sfx_len[i] = sfx_length_at(i, AUDIO_RATE);
+        A.sfx[i] = (int16_t *)malloc(((size_t)A.sfx_len[i] + 1) * sizeof(int16_t));
+        if (A.sfx[i]) sfx_render16(i, AUDIO_RATE, A.sfx[i]);
     }
     for (i = 0; i < MAX_PLAYING; i++) A.playing[i].id = -1;
+    sfx_gate_init(&A.gate, (uint32_t)SDL_GetPerformanceCounter());
     music_init(&A.music);
+    A.mpos = A.mlen = 0;
     SDL_PauseAudioDevice(A.dev, 0);
 }
 
 static void play_sfx(int id)
 {
     int i, slot = 0;
+    int32_t rate, gain;
     if (!A.dev || id < 0 || id >= SFX_COUNT || !A.sfx[id]) return;
+    gain = sfx_gate_play(&A.gate, id, SDL_GetTicks(), &rate);
+    if (!gain) return;
     for (i = 0; i < MAX_PLAYING; i++) {
         if (A.playing[i].id < 0) {
             slot = i;
@@ -234,6 +247,8 @@ static void play_sfx(int id)
     }
     A.playing[slot].id = id;
     A.playing[slot].pos = 0;
+    A.playing[slot].step = (uint32_t)rate;
+    A.playing[slot].gain = gain;
 }
 
 static void play_sounds(void)
@@ -245,30 +260,56 @@ static void play_sounds(void)
 
 static int in_level(void);
 
-/* `running`: a level is being stepped; `since`: samples since its last step */
+/* `running`: a level is being stepped; `since`: samples (at MUSIC_RATE) since its last step */
 static void audio_pump(int running, int32_t since)
 {
+    const uint32_t mstep = (uint32_t)(((uint64_t)MUSIC_RATE << 16) / AUDIO_RATE);
     Uint32 queued;
     if (!A.dev) return;
     A.music.paused = G.overlay == OVERLAY_PAUSE && in_level();
-    queued = SDL_GetQueuedAudioSize(A.dev);
+    queued = SDL_GetQueuedAudioSize(A.dev) / sizeof(int16_t);
     while (queued < AUDIO_FILL) {
-        uint8_t chunk[256];
+        int32_t mix[AUDIO_CHUNK];
+        int16_t out[AUDIO_CHUNK];
         int i, k;
-        music_track(&A.music, &G.camp, running, (int32_t)queued + since);
-        music_render(&A.music, chunk, sizeof chunk);
+        /* the music, stretched from MUSIC_RATE */
+        for (i = 0; i < AUDIO_CHUNK; i++) {
+            int32_t at = A.mpos >> 16, fr = A.mpos & 0xFFFF, a, b;
+            while (at >= A.mlen) {
+                if (A.mlen) A.mprev = (A.mchunk[A.mlen - 1] - 128) * 256;
+                A.mpos -= A.mlen << 16;
+                at -= A.mlen;
+                music_track(&A.music, &G.camp, running, (int32_t)((int64_t)(queued + (Uint32)i) * MUSIC_RATE / AUDIO_RATE) + since);
+                music_render(&A.music, A.mchunk, sizeof A.mchunk);
+                A.mlen = (int32_t)sizeof A.mchunk;
+            }
+            a = at ? (A.mchunk[at - 1] - 128) * 256 : A.mprev;
+            b = (A.mchunk[at] - 128) * 256;
+            mix[i] = a + (int32_t)(((int64_t)(b - a) * fr) >> 16);
+            A.mpos += (int32_t)mstep;
+        }
+        /* the effects, each at its own speed and level */
         for (k = 0; k < MAX_PLAYING; k++) {
             int id = A.playing[k].id;
+            const int16_t *d;
+            uint32_t end;
             if (id < 0) continue;
-            for (i = 0; i < (int)sizeof chunk && A.playing[k].pos < A.sfx_len[id]; i++) {
-                int v = chunk[i] + A.sfx[id][A.playing[k].pos++] - 128;
-                chunk[i] = (uint8_t)(v < 0 ? 0 : v > 255 ? 255 : v);
+            d = A.sfx[id];
+            end = (uint32_t)(A.sfx_len[id] - 1) << 16;
+            for (i = 0; i < AUDIO_CHUNK && A.playing[k].pos < end; i++) {
+                uint32_t p = A.playing[k].pos, at = p >> 16;
+                int32_t v = d[at] + (int32_t)(((int64_t)(d[at + 1] - d[at]) * (int32_t)(p & 0xFFFF)) >> 16);
+                mix[i] += v * A.playing[k].gain >> 8;
+                A.playing[k].pos += A.playing[k].step;
             }
-            if (A.playing[k].pos >= A.sfx_len[id]) A.playing[k].id = -1;
+            if (A.playing[k].pos >= end) A.playing[k].id = -1;
         }
-        if (!G.menu.sound) memset(chunk, 128, sizeof chunk);
-        SDL_QueueAudio(A.dev, chunk, sizeof chunk);
-        queued += sizeof chunk;
+        for (i = 0; i < AUDIO_CHUNK; i++) {
+            int32_t v = G.menu.sound ? mix[i] : 0;
+            out[i] = (int16_t)(v < -32767 ? -32767 : v > 32767 ? 32767 : v);
+        }
+        SDL_QueueAudio(A.dev, out, sizeof out);
+        queued += AUDIO_CHUNK;
     }
 }
 

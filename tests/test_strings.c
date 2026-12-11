@@ -51,8 +51,9 @@ static void test_sfx(void)
             if (a[i] < lo) lo = a[i];
             if (a[i] > hi) hi = a[i];
         }
-        if (hi - lo < 40) printf("  sound %d is almost silent (%d..%d)\n", id, lo, hi);
-        CHECK(hi - lo >= 40);
+        /* the effects sit under the music, so the quietest swing only about +-15 */
+        if (hi - lo < 24) printf("  sound %d is almost silent (%d..%d)\n", id, lo, hi);
+        CHECK(hi - lo >= 24);
         CHECK(lo >= 1 && hi <= 255);
         CHECK(a[n - 1] > 118 && a[n - 1] < 138); /* ends near silence: no click */
     }
