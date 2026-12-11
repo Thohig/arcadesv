@@ -94,7 +94,7 @@ static void test_music_fiddle(void)
 {
     static music_t m;
     static campaign_t c;
-    int32_t len, i, clipped = 0, f = MUSIC_CHANNELS - 1;
+    int32_t len, i, clipped = 0, f = 5; /* the fiddle */
     music_init(&m);
     CHECK(m.gain[f] == 0);
     music_set_fiddle(&m, 1, 1);
@@ -148,14 +148,49 @@ static void test_music_grows_with_meetings(void)
     c.mode = CAMP_PLAY;
     c.level_loaded = after_nack;
     music_track(&m, &c, 0, 0);
-    CHECK(LEVELS[after_nack].region != 3 && m.target[MUSIC_CHANNELS - 1] == 256); /* the fiddle stays */
+    CHECK(LEVELS[after_nack].region != 3 && m.target[5] == 256); /* the fiddle stays */
     c.progress.level = ring + 1;
     music_track(&m, &c, 0, 0);
     CHECK(m.target[3] == 256);
     CHECK(campaign_instruments(LEVEL_COUNT) & GIVES_CHURCHBELL);
 }
 
+/* The horn comes with Bergtrollet's lur, and every voice won is one more hummed note: none sings
+   without voices, more voices sing more, and the song stays the same length and in range. */
+static int32_t loud(const uint8_t *b, int32_t n)
+{
+    int32_t i, sum = 0;
+    for (i = 0; i < n; i++) sum += b[i] > 128 ? b[i] - 128 : 128 - b[i];
+    return sum;
+}
+static void test_music_voices(void)
+{
+    static music_t m;
+    int32_t len, none, few, all;
+    music_init(&m);
+    len = music_length();
+    music_set_found(&m, GIVES_LUR, 1);
+    CHECK(m.gain[6] == 256 && m.gain[7] == 0);
+    music_set_found(&m, 0, 1);
+    music_render(&m, straight, len);
+    none = loud(straight, len);
+    music_init(&m);
+    music_set_voices(&m, 5, 1);
+    CHECK(m.gain[7] == 256);
+    music_render(&m, straight, len);
+    few = loud(straight, len);
+    music_init(&m);
+    music_set_voices(&m, 99, 1);
+    music_render(&m, straight, len);
+    all = loud(straight, len);
+    printf("  voices: loudness %d, 5 voices %d, all %d\n", (int)none, (int)few, (int)all);
+    CHECK(none < few && few < all);
+    music_set_voices(&m, 0, 1);
+    CHECK(m.gain[7] == 0);
+}
+
 const test_case MUSIC_TESTS[] = {
+    { "the horn and the voices won join the music", test_music_voices },
     { "the music sounds the same everywhere", test_music_renders },
     { "jumping into the music sounds as playing up to there", test_music_seek },
     { "the music follows the core's clock", test_music_follow },

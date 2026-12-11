@@ -157,6 +157,59 @@ static const sfx_def DEFS[SFX_COUNT] = {
     { { { 0, 1300, 70, 110, W_SAW, 40, 120, E_HOLD, C_OUT, 0, 9, 30, 0 },
         { 0, 1300, 140, 220, W_SQUARE, 22, 120, E_HOLD, C_OUT, 80, 9, 30, 0 },
         { 0, 1300, 500, 260, W_NOISE, 44, 150, E_HOLD, C_LINEAR, 30, 0, 0, 0 } } },
+    /* SFX_JINGLE: the sleigh bell at its stand, a shaken jingle */
+    { { { 0, 160, 2637, 2637, W_SINE, 36, 1, E_PLUCK, C_LINEAR, 0, 30, 6, 0 },
+        { 70, 160, 3136, 3136, W_SINE, 34, 1, E_PLUCK, C_LINEAR, 0, 30, 6, 0 },
+        { 140, 160, 2794, 2794, W_SINE, 32, 1, E_PLUCK, C_LINEAR, 0, 30, 6, 0 },
+        { 210, 240, 3520, 3520, W_SINE, 30, 1, E_PLUCK, C_LINEAR, 0, 30, 6, 0 },
+        { 0, 420, 4200, 4200, W_NOISE, 18, 2, E_PLUCK, C_LINEAR, 60, 0, 0, 0 } } },
+    /* SFX_COWBELL: the cowbell, clonk, clonk */
+    { { { 0, 420, 560, 560, W_SQUARE, 34, 1, E_PLUCK, C_LINEAR, 90, 0, 0, 0 },
+        { 0, 420, 845, 845, W_TRIANGLE, 30, 1, E_PLUCK, C_LINEAR, 0, 0, 0, 0 },
+        { 300, 480, 560, 560, W_SQUARE, 28, 1, E_PLUCK, C_LINEAR, 90, 0, 0, 0 },
+        { 300, 480, 845, 845, W_TRIANGLE, 24, 1, E_PLUCK, C_LINEAR, 0, 0, 0, 0 } } },
+    /* SFX_FIDDLE: Näcken's fiddle, a bowed chord up */
+    { { { 0, 1000, 587, 587, W_SAW, 34, 40, E_NOTES, C_LINEAR, 0, 6, 10, 1 },
+        { 0, 1000, 294, 294, W_SAW, 16, 90, E_LINEAR, C_LINEAR, 0, 6, 10, 0 } } },
+    /* SFX_WHISTLE: the willow whistle, a quick run up and a breath */
+    { { { 0, 720, 1175, 1175, W_SINE, 46, 12, E_NOTES, C_LINEAR, 0, 7, 8, 5 },
+        { 0, 720, 3000, 3000, W_NOISE, 8, 30, E_LINEAR, C_LINEAR, 60, 0, 0, 0 } } },
+    /* SFX_LUR: the birch-bark horn, a rough call that rises */
+    { { { 0, 1250, 220, 294, W_SQUARE, 32, 120, E_HOLD, C_OUT, 70, 5, 8, 0 },
+        { 0, 1250, 440, 587, W_SAW, 20, 150, E_HOLD, C_OUT, 0, 5, 8, 0 },
+        { 0, 300, 1200, 600, W_NOISE, 14, 20, E_LINEAR, C_LINEAR, 90, 0, 0, 0 } } },
+    /* SFX_SWITCH: the switch is thrown, klonk-klack */
+    { { { 0, 60, 2200, 1500, W_NOISE, 48, 1, E_PLUCK, C_LINEAR, 80, 0, 0, 0 },
+        { 0, 150, 330, 300, W_SQUARE, 34, 1, E_PLUCK, C_LINEAR, 60, 0, 0, 0 },
+        { 130, 60, 2600, 1800, W_NOISE, 40, 1, E_PLUCK, C_LINEAR, 80, 0, 0, 0 },
+        { 130, 150, 260, 240, W_SQUARE, 28, 1, E_PLUCK, C_LINEAR, 60, 0, 0, 0 } } },
+    /* SFX_RAIL: the cart lands on the rails again, clack-clack */
+    { { { 0, 50, 1600, 1000, W_NOISE, 46, 1, E_PLUCK, C_LINEAR, 100, 0, 0, 0 },
+        { 0, 130, 180, 120, W_TRIANGLE, 44, 1, E_PLUCK, C_LINEAR, 0, 0, 0, 0 },
+        { 90, 50, 1600, 1000, W_NOISE, 36, 1, E_PLUCK, C_LINEAR, 100, 0, 0, 0 },
+        { 90, 130, 170, 110, W_TRIANGLE, 34, 1, E_PLUCK, C_LINEAR, 0, 0, 0, 0 } } },
+    /* SFX_CLATTER: the stolen things come down, a rattle of pots, bells and spoons */
+    { { { 0, 520, 3000, 1500, W_NOISE, 38, 2, E_PLUCK, C_OUT, 60, 0, 0, 0 },
+        { 0, 120, 1760, 1700, W_SQUARE, 22, 1, E_PLUCK, C_LINEAR, 40, 0, 0, 0 },
+        { 110, 120, 1319, 1300, W_SQUARE, 20, 1, E_PLUCK, C_LINEAR, 40, 0, 0, 0 },
+        { 230, 150, 2093, 2000, W_TRIANGLE, 26, 1, E_PLUCK, C_LINEAR, 0, 0, 0, 0 },
+        { 340, 170, 988, 980, W_TRIANGLE, 24, 1, E_PLUCK, C_LINEAR, 0, 0, 0, 0 } } },
+    /* SFX_SUNRISE: the sun comes up over Kullen, a soft chord that grows */
+    { { { 0, 1400, 294, 294, W_TRIANGLE, 30, 250, E_HOLD, C_LINEAR, 0, 4, 3, 0 },
+        { 200, 1200, 370, 370, W_TRIANGLE, 24, 250, E_HOLD, C_LINEAR, 0, 4, 3, 0 },
+        { 400, 1000, 440, 440, W_SINE, 24, 250, E_HOLD, C_LINEAR, 0, 0, 0, 0 },
+        { 600, 800, 587, 587, W_SINE, 20, 200, E_HOLD, C_LINEAR, 0, 0, 0, 0 },
+        { 700, 700, 1175, 1175, W_SINE, 10, 200, E_NOTES, C_LINEAR, 0, 0, 0, 6 } } },
+    /* SFX_SNEEZE: Mosslurven sneezes at the bouquet, "a-a-a-TJO!" */
+    { { { 0, 500, 300, 520, W_SQUARE, 22, 60, E_LINEAR, C_IN, 90, 8, 10, 0 },
+        { 0, 500, 600, 1040, W_TRIANGLE, 16, 60, E_LINEAR, C_IN, 0, 8, 10, 0 },
+        { 520, 260, 4000, 1500, W_NOISE, 62, 2, E_PLUCK, C_OUT, 30, 0, 0, 0 },
+        { 520, 180, 700, 300, W_SQUARE, 34, 2, E_PLUCK, C_OUT, 80, 0, 0, 0 } } },
+    /* SFX_TUMBLE: he falls off the little Dala horse, a wobble down, a thump and a clatter */
+    { { { 0, 450, 500, 130, W_SQUARE, 34, 2, E_LINEAR, C_IN, 0, 12, 20, 0 },
+        { 420, 200, 140, 50, W_SINE, 62, 1, E_PLUCK, C_OUT, 0, 0, 0, 0 },
+        { 420, 90, 1500, 700, W_NOISE, 42, 1, E_PLUCK, C_LINEAR, 120, 0, 0, 0 },
+        { 560, 90, 880, 860, W_TRIANGLE, 24, 1, E_PLUCK, C_LINEAR, 0, 0, 0, 0 } } },
 };
 
 static int32_t samples(int32_t ms) { return ms * SFX_RATE / 1000; }

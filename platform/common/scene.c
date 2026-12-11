@@ -1576,11 +1576,37 @@ static void draw_mara(surface8 *d, const game_state *s)
 }
 
 /* The finale's three gifts: on the ground, in a player's hands, or by him in a wrong gift's scene */
+/* The feast on the top (KULLE_DANCE): the maypole in the middle, Näcken playing on his stone,
+   Bergtrollet stamping every other beat, and Tomten, Skogsrået and two lyktgubbar dancing round
+   the pole (kulle_guest), those behind it drawn before it (front 0) and the rest after (1). */
+static void draw_feast(surface8 *d, const game_state *s, int front)
+{
+    static const int RING[4][2] = { { ART_TOMTE_WALK0, 4 }, { ART_RADE_SING0, 4 }, { ART_LYKTGUBBE2, 1 }, { ART_LYKTGUBBE0, 1 } };
+    int i, beat = s->tick / (2 * MUSIC_STEPS_PER_ROW), gy = s->ground_y;
+    if (!s->kulle.on || s->kulle.phase != KULLE_DANCE) return;
+    if (!front) {
+        int32_t x, dir, fr;
+        sprite(d, ART_MAYPOLE, sx(FX(KULLE_POLE_X)), sy(FX(gy)), 0);
+        if (kulle_guest(s, GUEST_NACK, &x, &dir, &fr)) {
+            sprite(d, ART_NACK_STONE, sx(FX(x)), sy(FX(gy - 66)), dir > 0);
+            sprite(d, ART_NACK_GIVEN0 + (s->tick * 978 / 10000) % 4, sx(FX(x)), sy(FX(gy - 66)), dir > 0);
+        }
+        if (kulle_guest(s, GUEST_TROLL, &x, &dir, &fr))
+            sprite(d, s->kulle.t >= KULLE_GUESTS_IN && beat % 2 ? ART_TROLL_STOMP : ART_TROLL_STAND, sx(FX(x)), sy(FX(gy)), dir > 0);
+    }
+    for (i = 0; i < 4; i++) {
+        int32_t x, dir, fr, y = gy - (i >= GUEST_LYKT0 ? 40 : 0);
+        if (!kulle_guest(s, i, &x, &dir, &fr) || fr != front) continue;
+        y -= (s->tick / 4 + i * 3) % 8 < 4 ? (s->tick / 4 + i * 3) % 4 * 2 : (4 - (s->tick / 4 + i * 3) % 4) * 2; /* a hop */
+        sprite(d, RING[i][0] + (RING[i][1] > 1 ? (s->tick * 153 / 1000) % RING[i][1] : 0), sx(FX(x)), sy(FX(y)), dir > 0);
+    }
+}
+
 static void draw_gifts(surface8 *d, const game_state *s)
 {
     const kulle_t *k = &s->kulle;
     int g;
-    if (k->phase < KULLE_SAD) return;
+    if (k->phase < KULLE_SAD || k->phase == KULLE_DANCE) return; /* put away for the feast */
     for (g = 0; g < KULLE_GIFTS; g++) {
         fx x = k->gift_x[g], y = FX(s->ground_y);
         if (k->given == g && k->phase >= KULLE_MELODY) continue; /* in his hands: the tune is being played */
@@ -1831,6 +1857,8 @@ void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay ove
         else if (k->phase == KULLE_GIVE) f.finale = 4;
         else if (k->phase == KULLE_DANCE) f.finale = 5;
         draw_gifts(d, s);
+        draw_feast(d, s, 0);
+        draw_feast(d, s, 1);
     }
     f.attack = s->chase.pose; /* the chase: throwing moss back */
     f.dream = s->dream;
@@ -1940,9 +1968,22 @@ static int wrapped_text(surface8 *d, const font_t *f, int x, int y, int w, const
     return y;
 }
 
+/* The picture of each story page (campaign.h story_page), drawn in the game's style from its own
+   figures (platform/web/index.html pageArt): a region's own, but for the dawn's. */
+static const int16_t PAGE_ART[PAGE_COUNT] = {
+    ART_PAGE0, ART_PAGE1, ART_PAGE2, ART_PAGE3, ART_PAGE4, ART_PAGE5, ART_PAGE6, ART_PAGE7, ART_PAGE8,
+    ART_PAGE9, ART_PAGE10, ART_PAGE11, ART_PAGE12, ART_PAGE13, ART_PAGE14, ART_PAGE15, ART_PAGE16, ART_PAGE17,
+    ART_PAGE18, ART_PAGE19, ART_PAGE20, ART_PAGE21, ART_PAGE22, ART_PAGE23, ART_PAGE24, ART_PAGE25, ART_PAGE26,
+};
+#define PAGE_ART_W 480
+#define PAGE_ART_H 150
+
 void scene_draw_page(scene_t *sc, surface8 *d, int page, scene_overlay overlay)
 {
-    const int px0 = 80, py0 = 70, pw = SCREEN_W - 160, ph = SCREEN_H - 140;
+    /* nearly the whole screen: the text above, the picture under it */
+    const int px0 = 20, py0 = 12, pw = SCREEN_W - 40, ph = SCREEN_H - 24;
+    const int art_y = py0 + ph - 40 - PAGE_ART_H;
+    int text_end;
     uint32_t shown = (uint32_t)(page + 2) | (uint32_t)overlay << 8 | (sc->menu && overlay ? menu_sig(sc->menu) << 10 : 0);
     if (sc->page_shown == shown) {
         memset(sc->changed, 0, sizeof sc->changed);
@@ -1960,9 +2001,11 @@ void scene_draw_page(scene_t *sc, surface8 *d, int page, scene_overlay overlay)
     s8_round_rect(d, px0, py0, pw, ph, 18, C_CREAM);
     s8_round_rect(d, px0 + 8, py0 + 8, pw - 16, 3, 1, C_GOLD);
     s8_round_rect(d, px0 + 8, py0 + ph - 11, pw - 16, 3, 1, C_GOLD);
-    s8_text_centered(d, &FONT_MAIN, SCREEN_W / 2, py0 + 30, str_get(campaign_page_title(page)), C_RED, C_RED);
-    wrapped_text(d, &FONT_MAIN, px0 + 36, py0 + 70, pw - 72, str_get(campaign_page_text(page)), C_DARK);
-    s8_text_centered(d, &FONT_SMALL, SCREEN_W / 2, py0 + ph - 34, str_get(STR_PAGE_NEXT), C_TEAL, C_TEAL);
+    s8_text_centered(d, &FONT_MAIN, SCREEN_W / 2, py0 + 26, str_get(campaign_page_title(page)), C_RED, C_RED);
+    text_end = wrapped_text(d, &FONT_MAIN, px0 + 36, py0 + 56, pw - 72, str_get(campaign_page_text(page)), C_DARK);
+    /* the picture, if the text leaves room for it (it is not drawn when its region is not in) */
+    if (page < PAGE_COUNT && text_end <= art_y) sprite(d, PAGE_ART[page], (SCREEN_W - PAGE_ART_W) / 2, art_y, 0);
+    s8_text_centered(d, &FONT_SMALL, SCREEN_W / 2, py0 + ph - 26, str_get(STR_PAGE_NEXT), C_TEAL, C_TEAL);
 done:
     draw_overlay(sc, d, overlay);
     memset(sc->changed, 1, sizeof sc->changed);

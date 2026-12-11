@@ -41,6 +41,38 @@ static void phase(kulle_t *k, int ph)
 
 int kulle_pile_x(int i) { return PILE[i]; }
 
+int kulle_guest(const game_state *s, int i, int32_t *x, int32_t *dir, int32_t *front)
+{
+    const kulle_t *k = &s->kulle;
+    int32_t home, from, sn, cs, angle;
+    if (!k->on || k->phase != KULLE_DANCE || i < 0 || i >= KULLE_GUESTS) return 0;
+    if (i == GUEST_NACK || i == GUEST_TROLL) {
+        home = i == GUEST_NACK ? KULLE_NACK_X : KULLE_TROLL_X;
+        *dir = i == GUEST_NACK ? 1 : -1;
+        *front = 0;
+    } else {
+        /* the ring: a quarter of a turn apart, going round; seen from the side, those on the near
+           half walk one way in front of the pole and those on the far half the other way */
+        angle = (int32_t)((int64_t)FX(256) * k->t / KULLE_RING_TURN) + FX(64) * i;
+        sn = fx_sin(angle);
+        cs = fx_sin(angle + FX(64));
+        home = KULLE_POLE_X + (int32_t)(((int64_t)cs * KULLE_RING_R) >> 16);
+        *dir = sn > 0 ? -1 : 1;
+        *front = sn > 0;
+    }
+    if (k->t < KULLE_GUESTS_IN) {
+        /* coming in: from the edge nearest their place, the dancers by turns */
+        int left = i == GUEST_NACK || (i != GUEST_TROLL && i % 2 == 0);
+        from = left ? -80 : s->level_length + 80;
+        *x = from + (home - from) * k->t / KULLE_GUESTS_IN;
+        *dir = left ? 1 : -1;
+        *front = 1;
+        return 1;
+    }
+    *x = home;
+    return 1;
+}
+
 int kulle_gift_held(const game_state *s, int idx)
 {
     int g;
@@ -93,7 +125,7 @@ static void gifts_step(game_state *s)
                     k->tries++;
                     phase(k, KULLE_WRONG);
                     game_emit(s, EV_TEXT, held == GIFT_BOUQUET ? STR_FINALE_BOUQUET : STR_FINALE_HORSE, 0, m->b.x, m->b.y - FX(150));
-                    game_emit(s, EV_SOUND, held == GIFT_BOUQUET ? SFX_BLOW : SFX_HURT, -1, m->b.x, m->b.y);
+                    game_emit(s, EV_SOUND, held == GIFT_BOUQUET ? SFX_SNEEZE : SFX_TUMBLE, -1, m->b.x, m->b.y);
                 }
                 return;
             }
@@ -255,7 +287,7 @@ void kulle_step(game_state *s)
                     phase(k, KULLE_SIT);
                     m->b.dir = -m->b.dir; /* he turns to them, and sits down */
                     game_emit(s, EV_TEXT, STR_KULLE_SIT, 0, m->b.x, m->b.y - FX(150));
-                    game_emit(s, EV_SOUND, SFX_ALMOST, 0, m->b.x, m->b.y);
+                    game_emit(s, EV_SOUND, SFX_SUNRISE, 0, m->b.x, m->b.y);
                     return;
                 }
                 phase(k, KULLE_SLIP);
@@ -322,6 +354,7 @@ void kulle_step(game_state *s)
     case KULLE_DANCE:
         body_step(s, &m->b, 0, 0);
         m->b.vx = 0;
+        if (k->t == KULLE_GUESTS_IN) game_emit(s, EV_TEXT, STR_FINALE_GUESTS, 0, FX(KULLE_POLE_X), FX(s->ground_y - 300));
         if (k->t >= KULLE_DANCE_TICKS && !s->cleared) {
             for (i = 0; i < MAX_SOUND_ITEMS; i++)
                 if (s->sound_items[i].active) {

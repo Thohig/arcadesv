@@ -215,7 +215,8 @@ API int msnt_dawn(void)
 }
 
 /* Mot soluppgången (6-3): k 0 on, 1 phase, 2 the pile he is in, 3 how many piles, 4 pile i's x;
-   the finale: 5 gift i's x, 6 who carries gift i (-1: none), 7 the gift given (-1), 8 steps in the phase */
+   the finale: 5 gift i's x, 6 who carries gift i (-1: none), 7 the gift given (-1), 8 steps in the phase;
+   the feast: 9 guest i's x, 10 the way it faces, 11 in front of the pole, 12 the pole's x */
 API int msnt_kulle(int k, int i)
 {
     const kulle_t *q = &state.kulle;
@@ -227,7 +228,31 @@ API int msnt_kulle(int k, int i)
     if (k == 6) return i >= 0 && i < KULLE_GIFTS ? q->gift_holder[i] : -1;
     if (k == 7) return q->given;
     if (k == 8) return q->t;
+    if (k >= 9 && k <= 11) { /* the feast: guest i's x, the way it faces, in front of the pole; -9999 when none */
+        int32_t x, dir, front;
+        if (!kulle_guest(&state, i, &x, &dir, &front)) return -9999;
+        return k == 9 ? x : k == 10 ? dir : front;
+    }
+    if (k == 12) return KULLE_POLE_X;
     return i >= 0 && i < KULLE_PILES ? kulle_pile_x(i) : 0;
+}
+
+/* For testing from the console (MSNT_DEBUG.finale), as MSNT_SHOT_FINALE in the SDL shell: puts
+   the top's finale in phase ph (a kulle_phase from KULLE_SIT), t steps into it. Never called
+   by the game. */
+API void msnt_debug_finale(int ph, int t)
+{
+    kulle_t *k = &state.kulle;
+    if (!k->on || ph < KULLE_SIT) return;
+    k->phase = KULLE_SIT;
+    k->t = KULLE_SIT_TICKS - 1;
+    state.moss.escaped = 0;
+    state.moss.b.x = FX(kulle_pile_x(2));
+    if (ph > KULLE_SAD) {
+        k->phase = ph;
+        k->given = ph >= KULLE_MELODY ? GIFT_NOTES : GIFT_HORSE;
+    }
+    k->t = t;
 }
 
 API int msnt_cart(int k) { return k == 0 ? state.ride_cart : k == 1 ? state.cart_choice : k == 2 ? state.ride_barrow : 0; }

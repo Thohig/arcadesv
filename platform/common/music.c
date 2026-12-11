@@ -48,6 +48,19 @@
 #define COW_END "x . . . . . | "
 #define COW_8 COW COW COW COW COW COW COW COW_END
 
+/* the birch-bark horn from Bergtrollet: a long call at the start of each phrase */
+#define LUR_A "a3 . . . d4 . | . . . . . - | " REST REST "a3 . . . e4 . | . . . . . - | " REST REST
+#define LUR_B "g3 . . . d4 . | . . . . . - | " REST "a3 . . . e4 . | . . . . . - | " REST "d4 . . . a3 . | . . . . . - | "
+
+/* the voices won in the bonus levels and in Maran's dream: a hummed part under the tune, two
+   notes a bar from the chord. Each voice won is one more of its 64 notes (VOICE_ORDER). */
+#define VD "a4 . . . f#4 . | "
+#define VA "e4 . . . c#4 . | "
+#define VG "d4 . . . b3 . | "
+#define VOICE_A1 VD VD VD VA VG VD VA VA
+#define VOICE_A2 VD VD VD VA VG VD VA VD
+#define VOICE_B VG VD VA VD VG VD VA VD
+
 static const char *const SONG[MUSIC_CHANNELS] = {
     A_START A1_END A_START A2_END B_PART A_START A2_END,
     LOW_A1 LOW_A2 LOW_B LOW_A2,
@@ -55,16 +68,20 @@ static const char *const SONG[MUSIC_CHANNELS] = {
     W_A1 W_A2 W_B W_A2,
     COW_8 COW_8 COW_8 COW_8,
     FIDDLE_A1 FIDDLE_A2 FIDDLE_B FIDDLE_A2,
+    LUR_A LUR_A LUR_B LUR_A,
+    VOICE_A1 VOICE_A2 VOICE_B VOICE_A2,
 };
 
-enum { I_TINE, I_TINE_LOW, I_BELL, I_WHISTLE, I_COWBELL, I_FIDDLE, INSTRUMENTS };
+enum { I_TINE, I_TINE_LOW, I_BELL, I_WHISTLE, I_COWBELL, I_FIDDLE, I_LUR, I_VOICE, INSTRUMENTS };
+enum { C_VOICE = 7 }; /* the channel of the voices */
 
 /* which instrument each channel plays, how loud (0..64), and the instrument (GIVES_*) a meeting
    must have given for it to play: 0 always. The fiddle is also heard where Näcken plays. */
 #define NEEDS_FIDDLE GIVES_FIDDLE
-static const int8_t CHANNEL_INSTRUMENT[MUSIC_CHANNELS] = { I_TINE, I_TINE_LOW, I_BELL, I_WHISTLE, I_COWBELL, I_FIDDLE };
-static const int8_t CHANNEL_VOLUME[MUSIC_CHANNELS] = { 64, 44, 34, 30, 30, 30 };
-static const int16_t CHANNEL_NEEDS[MUSIC_CHANNELS] = { 0, 0, GIVES_BELL, GIVES_WHISTLE, GIVES_COWBELL, GIVES_FIDDLE };
+#define NEEDS_VOICES (1 << 12) /* not an instrument: on while voices have been won */
+static const int8_t CHANNEL_INSTRUMENT[MUSIC_CHANNELS] = { I_TINE, I_TINE_LOW, I_BELL, I_WHISTLE, I_COWBELL, I_FIDDLE, I_LUR, I_VOICE };
+static const int8_t CHANNEL_VOLUME[MUSIC_CHANNELS] = { 64, 44, 34, 30, 30, 30, 20, 20 };
+static const int16_t CHANNEL_NEEDS[MUSIC_CHANNELS] = { 0, 0, GIVES_BELL, GIVES_WHISTLE, GIVES_COWBELL, GIVES_FIDDLE, GIVES_LUR, NEEDS_VOICES };
 
 #define MAX_ROWS 256
 #define NOTE_OFF (-1)
@@ -72,6 +89,11 @@ static const int16_t CHANNEL_NEEDS[MUSIC_CHANNELS] = { 0, 0, GIVES_BELL, GIVES_W
 #define NOTE_SELF 127
 
 static int8_t grid[MUSIC_CHANNELS][MAX_ROWS];
+/* the order the hummed part's notes are won in: the rank of the note that starts on a row, or
+   -1. Ranks step through the notes 37 at a time (37 and 64 share no factor), so the first voices
+   are spread over the whole song */
+#define VOICE_NOTES 64
+static int16_t voice_rank[MAX_ROWS];
 static int32_t rows;
 static int32_t built;
 
@@ -113,6 +135,14 @@ static void parse_song(void)
             r++;
         }
         if (r > rows) rows = r;
+    }
+    {
+        int r, n = 0;
+        for (r = 0; r < MAX_ROWS; r++) {
+            int e = grid[C_VOICE][r];
+            voice_rank[r] = -1;
+            if (r < rows && e != NOTE_HOLD && e != NOTE_OFF) voice_rank[r] = (int16_t)(n++ * 37 % VOICE_NOTES);
+        }
     }
 }
 
@@ -233,7 +263,7 @@ static int32_t synth(int8_t *out, int32_t len, int32_t base_note, const partial 
     return most;
 }
 
-static int8_t tine[14000], tine_low[17000], bell[24000], whistle[4600], cowbell[5600], fiddle[5200];
+static int8_t tine[14000], tine_low[17000], bell[24000], whistle[4600], cowbell[5600], fiddle[5200], lur[5200], hum[5200];
 
 /* the length of a loop from `from` on, near `at_least`, that ends where a period of `note` does */
 static int32_t loop_length(int32_t note, int32_t from, int32_t at_least, int32_t room)
@@ -294,6 +324,21 @@ static void build_instruments(void)
     make(I_FIDDLE, fiddle, loop_from + best, 62, P_FIDDLE, 8, 440, 70, 300, loop_from);
     inst[I_FIDDLE].loop_start = loop_from;
     inst[I_FIDDLE].loop_len = best;
+    /* the birch-bark horn: a rough, hollow horn, strong low harmonics and a breath at the start */
+    {
+        static const partial P_LUR[] = { { R(1.0), 256, 0 }, { R(2.0), 200, 0 }, { R(3.0), 150, 0 }, { R(4.0), 80, 0 },
+                                         { R(5.0), 50, 0 }, { R(6.0), 24, 0 } };
+        /* a hummed voice: soft, a little of the octave and the twelfth */
+        static const partial P_HUM[] = { { R(1.0), 256, 0 }, { R(2.0), 50, 0 }, { R(3.0), 20, 0 } };
+        best = loop_length(57, loop_from, 2000, (int32_t)sizeof lur);
+        make(I_LUR, lur, loop_from + best, 57, P_LUR, 6, 500, 90, 500, loop_from);
+        inst[I_LUR].loop_start = loop_from;
+        inst[I_LUR].loop_len = best;
+        best = loop_length(66, loop_from, 2000, (int32_t)sizeof hum);
+        make(I_VOICE, hum, loop_from + best, 66, P_HUM, 3, 590, 0, 0, loop_from);
+        inst[I_VOICE].loop_start = loop_from;
+        inst[I_VOICE].loop_len = best;
+    }
 }
 
 /* ---------------------------------------------------------------- playing */
@@ -319,7 +364,13 @@ static void start_note(music_t *m, int c, int note)
 }
 
 /* The song's row r, or in Maran's dream the rows from the back: the music box's tune backwards */
-static int cell(const music_t *m, int c, int32_t r) { return grid[c][m->reverse ? rows - 1 - r : r]; }
+static int cell(const music_t *m, int c, int32_t r)
+{
+    int32_t at = m->reverse ? rows - 1 - r : r;
+    /* a note of the hummed part not yet won is a rest */
+    if (c == C_VOICE && voice_rank[at] >= m->voices) return NOTE_OFF;
+    return grid[c][at];
+}
 
 static void play_row(music_t *m, int32_t r)
 {
@@ -376,10 +427,17 @@ void music_set_found(music_t *m, int32_t instruments, int now)
 {
     int c;
     for (c = 0; c < MUSIC_CHANNELS; c++) {
-        if (CHANNEL_NEEDS[c] == NEEDS_FIDDLE) continue;
+        if (CHANNEL_NEEDS[c] == NEEDS_FIDDLE || CHANNEL_NEEDS[c] == NEEDS_VOICES) continue;
         m->target[c] = (instruments & CHANNEL_NEEDS[c]) == CHANNEL_NEEDS[c] ? 256 : 0;
         if (now) m->gain[c] = m->target[c];
     }
+}
+
+void music_set_voices(music_t *m, int32_t voices, int now)
+{
+    m->voices = voices;
+    m->target[C_VOICE] = voices > 0 ? 256 : 0;
+    if (now) m->gain[C_VOICE] = m->target[C_VOICE];
 }
 
 void music_set_fiddle(music_t *m, int on, int now)
@@ -527,6 +585,9 @@ void music_track(music_t *m, const campaign_t *c, int running, int32_t ahead)
         gives = GIVES_BELL | GIVES_WHISTLE | GIVES_COWBELL | GIVES_CHURCHBELL | GIVES_LUR | GIVES_FIDDLE;
     if (dream) gives = 0; /* in Maran's dream only the music box, backwards */
     music_set_found(m, gives, 0);
+    /* the voices won hum along, but not in the dream or while only his music box plays on the top */
+    music_set_voices(m, dream || (level && c->game.kulle.on && c->game.kulle.phase >= KULLE_SIT && c->game.kulle.phase < KULLE_MELODY)
+                            ? 0 : c->progress.voices, 0);
     /* Näcken plays along by the water in the tarn's levels; once he is met, the fiddle stays */
     music_set_fiddle(m, (gives & GIVES_FIDDLE) ||
                             (level && !dream && c->level_loaded >= 0 && LEVELS[c->level_loaded].region == 3 &&

@@ -377,6 +377,7 @@ const char *const STRINGS_SV[STR_COUNT] = {
     [STR_FINALE_MELODY] = "Ni spelar speldosans visa på alla ljud ni har hittat …",
     [STR_FINALE_GIVE] = "Mosslurven ler försiktigt och räcker fram speldosan.",
     [STR_FINALE_DANCE] = "Han bjuds in till midsommarfesten, och han dansar!",
+    [STR_FINALE_GUESTS] = "Tomten, skogsrået, Näcken, lyktgubbarna och bergtrollet kommer också!",
     [STR_KULLE_TIP] = "Den ena står vid högen han gömmer sig i, den andra väntar där han springer!",
     [STR_STORY_SOLUPPGANG_TITLE] = "Mot soluppgången",
     [STR_STORY_SOLUPPGANG] =

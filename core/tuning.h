@@ -384,7 +384,15 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define KULLE_WRONG_TICKS TICKS(3600) /* the scene of a wrong gift, then it lies at home again */
 #define KULLE_MELODY_TICKS TICKS(8000) /* the music box's tune on everything found */
 #define KULLE_GIVE_TICKS TICKS(3500) /* he holds out the music box */
-#define KULLE_DANCE_TICKS TICKS(8000) /* the midsummer feast, he dances; then the level is done */
+#define KULLE_DANCE_TICKS TICKS(14000) /* the midsummer feast, he dances; then the level is done */
+/* the feast: a maypole in the middle of the top, the guests come in from the edges and four of
+   them dance round it, a round every four bars; Näcken plays by it and Bergtrollet stamps */
+#define KULLE_POLE_X 306
+#define KULLE_RING_R 110
+#define KULLE_GUESTS_IN TICKS(3000)
+#define KULLE_RING_TURN (24 * MUSIC_STEPS_PER_ROW)
+#define KULLE_NACK_X 70
+#define KULLE_TROLL_X 596
 #define MOSSBALL_GRAVITY ACC(700)
 #define MOSSBALL_HIT_DX 16
 #define MOSSBALL_HIT_DY 28
@@ -469,6 +477,10 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define CAVE_ROCK_HEAD 90
 #define CAVE_LIE_TICKS TICKS(800)
 #define CAVE_REST_TICKS TICKS(3000) /* still again this long after */
+/* in a bonus level the roofs fall in time: on the first beat of every fourth bar (a bar is six
+   rows of the music), after creaking for a bar */
+#define CAVE_BEAT_BAR (6 * MUSIC_STEPS_PER_ROW)
+#define CAVE_BEAT_TICKS (4 * CAVE_BEAT_BAR)
 #define RING_BOT_LOOK TICKS(1400) /* a bot with the lantern stays this long under each */
 #define RING_BOT_THROW 110 /* a bot throws from this far off */
 

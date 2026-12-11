@@ -309,7 +309,32 @@ static void test_bonus_round_wither(void)
     CHECK(S.bonus.rounds == 0 && S.bonus.left == BONUS_ROUND && S.bonus.round_t > BONUS_ROUND_TICKS - 5);
 }
 
+/* Berget's bonus: the roofs come down on the beat, whatever the players do, and a stomp under
+   one does not bring it down early */
+static void test_bonus_rocks_beat(void)
+{
+    int k, i, falls = 0, off_beat = 0;
+    CHECK(level_load(&L, BONUS_LEVELS[4].data, *BONUS_LEVELS[4].size) == 0);
+    game_init(&S, &L, 2);
+    CHECK(S.cave_count > 0);
+    no_creatures();
+    cave_disturb(&S, FX((S.caves[0].x0 + S.caves[0].x1) / 2), FX(S.ground_y - 10));
+    CHECK(S.caves[0].phase == CAVE_STILL);
+    for (k = 0; k < 3 * CAVE_BEAT_TICKS; k++) {
+        int32_t was[MAX_CAVES];
+        for (i = 0; i < S.cave_count; i++) was[i] = S.caves[i].phase;
+        game_step(&S, (input_t[2]){ 0, 0 });
+        for (i = 0; i < S.cave_count; i++)
+            if (was[i] == CAVE_CREAK && S.caves[i].phase == CAVE_FALL) {
+                falls++;
+                if ((S.tick - 1 + i * CAVE_BEAT_BAR) % CAVE_BEAT_TICKS != 0 && (S.tick + i * CAVE_BEAT_BAR) % CAVE_BEAT_TICKS != 0) off_beat++;
+            }
+    }
+    CHECK(falls >= 2 * S.cave_count && off_beat == 0);
+}
+
 const test_case BONUS_TESTS[] = {
+    { "Berget's bonus: the roofs fall on the beat", test_bonus_rocks_beat },
     { "the other regions' bonus levels", test_region_bonus },
     { "Tjärnen's bonus: the pads on twice the beat", test_bonus_lilies },
     { "a round not picked in time withers", test_bonus_round_wither },

@@ -296,6 +296,12 @@ Planens mål var 45–50 s, 2–3 snubbel för de vana och 0–1 för barnen. F�
 
 De andra tretton banornas siffror är oförändrade.
 
+### Festen i 6-3 (2026-12-11)
+
+Festen i finalen varar nu 14 s i stället för 8, med midsommarstången och gästerna. Därför tar 6-3 sex sekunder längre: 55,7–60,1 s. Andra banors siffror är oförändrade.
+
+Bergets bonusbana, där taken nu rasar i takt, ger datorspelarna 7,2 smultron per körning mot förut 8,2.
+
 ### Finalen i 6-3 (2026-12-11)
 
 I 6-3 räknar provspelningen nu fram till festens slut, så tiden till nära-fångsten blev längre:

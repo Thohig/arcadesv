@@ -14,6 +14,8 @@ Familjens midsommarvisa från speldosan är en egen melodi i folkviseton, i D-du
 | 4 | Visselpipan: löpningar i A-delarna, melodin en oktav upp i B | efter lyktgubbarnas ringdans 4-3 |
 | 5 | Koskällan på första och tredje slaget | efter mötet med skogsrået 2-3 |
 | 6 | Näckens fiol: ett stråkdrag på varje slag, ackordets grundton och sedan två av dess toner | i Tjärnens banor (region 3) där Näcken spelar, och i alla banor efter mötet med Näcken 3-3 |
+| 7 | Näverluren: ett långt rop i början av varje fras | efter mötet med bergtrollet 5-2 |
+| 8 | Stämmorna: en nynnad stämma under melodin, två toner i takten ur ackordet | en ton till för varje stämma man har vunnit i bonusbanorna och drömmen |
 
 Musiken växer med mötena, inte med antalet ljud man hittat (beslut 2026-12-11): varje bana har fältet `gives` i `assets/levels/levels.c`, och `campaign_instruments` slår ihop det som alla banor före den nuvarande gav. Näverluren efter bergtrollet och speldosans melodi i finalen kommer senare. En kanal som slås på tonas in under ungefär en sekund. Instrumenten är syntetiserade med heltal när spelet startar, så de kostar inget utrymme på disk.
 
@@ -24,10 +26,9 @@ Några ställen spelar musiken på sitt eget sätt (`music_track`):
 - **Finalen:** när notbladet ges spelas visan på alla instrument, ända tills banan är klar.
 - **Marans dröm:** bara speldosan, och raderna spelas bakifrån, så att visan går baklänges (`music_t.reverse`). När drömmen börjar och slutar hoppar låten från där den är.
 
-Det som inte är gjort än:
+**Stämmorna** (`progress_t.voices`, 2026-12-11): den nynnade stämman har 64 toner. Varje vunnen stämma slår på en ton till, i en ordning som sprider de första över hela låten (tonerna tas 37 i taget, `voice_rank` i `music.c`). En ton som inte är vunnen är en paus. Med 64 stämmor eller fler hörs hela stämman. Den tystnar i drömmen och medan bara speldosan spelar på toppen.
 
-- Näverluren efter bergtrollet 5-2 har ingen kanal.
-- De extra stämmorna från bonusbanorna och drömmen (`progress_t.voices`) sparas men hörs inte.
+Med alla kanaler på, och alla stämmor, klipps 0,26 % av samplingarna. Utan luren och stämmorna är det 0,03 %.
 
 ## Att ändra låten
 

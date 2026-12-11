@@ -1866,6 +1866,256 @@
    "kind": "item"
   },
   {
+   "name": "page0",
+   "w": 480,
+   "h": 150,
+   "ox": 0,
+   "oy": 0,
+   "kind": "page",
+   "region": 1
+  },
+  {
+   "name": "page1",
+   "w": 480,
+   "h": 150,
+   "ox": 0,
+   "oy": 0,
+   "kind": "page",
+   "region": 3
+  },
+  {
+   "name": "page2",
+   "w": 480,
+   "h": 150,
+   "ox": 0,
+   "oy": 0,
+   "kind": "item"
+  },
+  {
+   "name": "page3",
+   "w": 480,
+   "h": 150,
+   "ox": 0,
+   "oy": 0,
+   "kind": "page",
+   "region": 6
+  },
+  {
+   "name": "page4",
+   "w": 480,
+   "h": 150,
+   "ox": 0,
+   "oy": 0,
+   "kind": "page",
+   "region": 3
+  },
+  {
+   "name": "page5",
+   "w": 480,
+   "h": 150,
+   "ox": 0,
+   "oy": 0,
+   "kind": "page",
+   "region": 3
+  },
+  {
+   "name": "page6",
+   "w": 480,
+   "h": 150,
+   "ox": 0,
+   "oy": 0,
+   "kind": "page",
+   "region": 1
+  },
+  {
+   "name": "page7",
+   "w": 480,
+   "h": 150,
+   "ox": 0,
+   "oy": 0,
+   "kind": "page",
+   "region": 1
+  },
+  {
+   "name": "page8",
+   "w": 480,
+   "h": 150,
+   "ox": 0,
+   "oy": 0,
+   "kind": "page",
+   "region": 2
+  },
+  {
+   "name": "page9",
+   "w": 480,
+   "h": 150,
+   "ox": 0,
+   "oy": 0,
+   "kind": "page",
+   "region": 2
+  },
+  {
+   "name": "page10",
+   "w": 480,
+   "h": 150,
+   "ox": 0,
+   "oy": 0,
+   "kind": "page",
+   "region": 4
+  },
+  {
+   "name": "page11",
+   "w": 480,
+   "h": 150,
+   "ox": 0,
+   "oy": 0,
+   "kind": "page",
+   "region": 4
+  },
+  {
+   "name": "page12",
+   "w": 480,
+   "h": 150,
+   "ox": 0,
+   "oy": 0,
+   "kind": "page",
+   "region": 5
+  },
+  {
+   "name": "page13",
+   "w": 480,
+   "h": 150,
+   "ox": 0,
+   "oy": 0,
+   "kind": "page",
+   "region": 1
+  },
+  {
+   "name": "page14",
+   "w": 480,
+   "h": 150,
+   "ox": 0,
+   "oy": 0,
+   "kind": "page",
+   "region": 5
+  },
+  {
+   "name": "page15",
+   "w": 480,
+   "h": 150,
+   "ox": 0,
+   "oy": 0,
+   "kind": "page",
+   "region": 5
+  },
+  {
+   "name": "page16",
+   "w": 480,
+   "h": 150,
+   "ox": 0,
+   "oy": 0,
+   "kind": "page",
+   "region": 6
+  },
+  {
+   "name": "page17",
+   "w": 480,
+   "h": 150,
+   "ox": 0,
+   "oy": 0,
+   "kind": "page",
+   "region": 6
+  },
+  {
+   "name": "page18",
+   "w": 480,
+   "h": 150,
+   "ox": 0,
+   "oy": 0,
+   "kind": "page",
+   "region": 6
+  },
+  {
+   "name": "page19",
+   "w": 480,
+   "h": 150,
+   "ox": 0,
+   "oy": 0,
+   "kind": "page",
+   "region": 1
+  },
+  {
+   "name": "page20",
+   "w": 480,
+   "h": 150,
+   "ox": 0,
+   "oy": 0,
+   "kind": "page",
+   "region": 2
+  },
+  {
+   "name": "page21",
+   "w": 480,
+   "h": 150,
+   "ox": 0,
+   "oy": 0,
+   "kind": "page",
+   "region": 4
+  },
+  {
+   "name": "page22",
+   "w": 480,
+   "h": 150,
+   "ox": 0,
+   "oy": 0,
+   "kind": "page",
+   "region": 2
+  },
+  {
+   "name": "page23",
+   "w": 480,
+   "h": 150,
+   "ox": 0,
+   "oy": 0,
+   "kind": "page",
+   "region": 3
+  },
+  {
+   "name": "page24",
+   "w": 480,
+   "h": 150,
+   "ox": 0,
+   "oy": 0,
+   "kind": "page",
+   "region": 4
+  },
+  {
+   "name": "page25",
+   "w": 480,
+   "h": 150,
+   "ox": 0,
+   "oy": 0,
+   "kind": "page",
+   "region": 5
+  },
+  {
+   "name": "page26",
+   "w": 480,
+   "h": 150,
+   "ox": 0,
+   "oy": 0,
+   "kind": "page",
+   "region": 6
+  },
+  {
+   "name": "maypole",
+   "w": 167,
+   "h": 269,
+   "ox": 83,
+   "oy": 267,
+   "kind": "item"
+  },
+  {
    "name": "nack_stone",
    "w": 136,
    "h": 75,

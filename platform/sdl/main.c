@@ -504,6 +504,7 @@ static void scripted_frames(void)
             menu_net_refresh(&G.menu);
             G.menu.sel = G.menu.count - 2;
         }
+        if (getenv("MSNT_SHOT_LEVEL")) scene_set_level(&G.scene, atoi(getenv("MSNT_SHOT_LEVEL"))); /* the region the page leads into */
         scene_draw_page(&G.scene, &G.surface, page, G.overlay);
         take_shot();
         return;
@@ -535,6 +536,7 @@ static void scripted_frames(void)
             g->kulle.phase = ph;
             g->kulle.t = 0;
             g->kulle.given = ph >= KULLE_MELODY ? GIFT_NOTES : GIFT_HORSE;
+            if (getenv("MSNT_SHOT_FINALE_T")) g->kulle.t = atoi(getenv("MSNT_SHOT_FINALE_T")); /* steps into the phase */
         }
         if (ph == KULLE_SAD) g->kulle.gift_holder[GIFT_NOTES] = PLAYER_MAJKEN;
     }

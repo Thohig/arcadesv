@@ -145,6 +145,7 @@ static void raft_step(game_state *s, int k, input_t in)
         if (r->h <= 0) {
             r->h = 0;
             r->vh = 0;
+            if (s->ride_cart && k == PLAYER_LASSE) game_emit(s, EV_SOUND, SFX_RAIL, k, r->lx, 0);
         }
     }
 }
@@ -162,7 +163,7 @@ static void cart_meet(game_state *s, fx z0, fx z1)
             int to = 1 + s->cart_choice;
             if (to != lane) {
                 game_emit(s, EV_TEXT, STR_CART_SWITCH, PLAYER_MAJKEN, ride_lane_x(to), 0);
-                game_emit(s, EV_SOUND, SFX_SLIDE, PLAYER_MAJKEN, ride_lane_x(to), 0);
+                game_emit(s, EV_SOUND, SFX_SWITCH, PLAYER_MAJKEN, ride_lane_x(to), 0);
             }
             for (k = 0; k < NUM_PLAYERS; k++) s->rafts[k].lane = to;
             lane = to;

@@ -48,7 +48,7 @@ OUT_REGION_BIN = os.path.join(ROOT, "platform", "mac", "art_r{}.bin")
 ALPHA_MIN = 128
 IMPORTANT = {"char", "creature", "item", "gui", "log", "lily"}  # weighed more when choosing colours
 WEIGHT = 8
-REGION_KINDS = {"sky", "bg", "bgmerge", "ground", "log", "lily", "fg", "deco"}  # a region's own pictures
+REGION_KINDS = {"sky", "bg", "bgmerge", "ground", "log", "lily", "fg", "deco", "page"}  # a region's own pictures (and its story pages')
 FIXED = 96  # palette entries shared by every region
 
 # Poses captured for every character, in capture order; scene.c uses these offsets.

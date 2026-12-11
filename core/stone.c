@@ -24,6 +24,7 @@
  * that falls on a player costs a dalahäst. Then it is still again for a while.
  */
 #include "game.h"
+#include "campaign.h"
 
 void stones_init(game_state *s, const level_t *lv)
 {
@@ -151,6 +152,18 @@ int under_crack(const game_state *s, fx x)
  * ground, by it) plays the sound the two have brought back: its gate rises for good, and the
  * instrument is heard in the music from then on. 1 if one was played (the ↓ is used up).
  */
+static int32_t chime_sound(int32_t gives)
+{
+    switch (gives) {
+    case GIVES_BELL: return SFX_JINGLE;
+    case GIVES_COWBELL: return SFX_COWBELL;
+    case GIVES_FIDDLE: return SFX_FIDDLE;
+    case GIVES_WHISTLE: return SFX_WHISTLE;
+    case GIVES_LUR: return SFX_LUR;
+    default: return SFX_SOUND_FOUND;
+    }
+}
+
 int chime_ring(game_state *s, int idx)
 {
     const body_t *b = &s->players[idx].b;
@@ -161,7 +174,7 @@ int chime_ring(game_state *s, int idx)
         if (!pl->chime || pl->rung || b->x < FX(pl->x0) || b->x > FX(pl->x1) || fx_abs(b->y - FX(pl->y)) > FX_ONE) continue;
         pl->rung = 1;
         s->chimes |= pl->chime;
-        game_emit(s, EV_SOUND, SFX_SOUND_FOUND, idx, b->x, b->y);
+        game_emit(s, EV_SOUND, chime_sound(pl->chime), idx, b->x, b->y);
         game_emit(s, EV_TEXT, STR_CHIME_RUNG, 0, FX((pl->x0 + pl->x1) / 2), b->y - FX(150));
         return 1;
     }
@@ -178,12 +191,10 @@ int crack_between(const game_state *s, fx a, fx b)
     return 0;
 }
 
-void cave_disturb(game_state *s, fx x, fx y)
+static void cave_creak(game_state *s, cave_t *c, fx x)
 {
-    int i, j;
-    for (i = 0; i < s->cave_count; i++) {
-        cave_t *c = &s->caves[i];
-        if (x < FX(c->x0) || x > FX(c->x1) || y < FX(c->roof) || c->phase != CAVE_STILL) continue;
+    int j;
+    {
         c->phase = CAVE_CREAK;
         c->t = 0;
         /* where the rocks will come down: spread along the tunnel, and over where the two
@@ -198,7 +209,20 @@ void cave_disturb(game_state *s, fx x, fx y)
         }
         game_emit(s, EV_TEXT, STR_CAVE_CREAK, 0, x, FX(c->roof + 40));
         game_emit(s, EV_SHAKE, 3, 0, 0, 0);
-        game_emit(s, EV_SOUND, SFX_POUND, 0, x, FX(c->roof));
+        game_emit(s, EV_SOUND, s->night_region == 6 ? SFX_CLATTER : SFX_POUND, 0, x, FX(c->roof));
+    }
+}
+
+/* Noise under a roof: a stomp, a landing stone, the steel key flying. In Berget's bonus
+   level the roof does not listen: it comes down in time with the music (caves_step). */
+void cave_disturb(game_state *s, fx x, fx y)
+{
+    int i;
+    if (s->bonus.on && s->night_region == 5) return;
+    for (i = 0; i < s->cave_count; i++) {
+        cave_t *c = &s->caves[i];
+        if (x < FX(c->x0) || x > FX(c->x1) || y < FX(c->roof) || c->phase != CAVE_STILL) continue;
+        cave_creak(s, c, x);
     }
 }
 
@@ -470,12 +494,19 @@ static void plates_gates_step(game_state *s)
 static void caves_step(game_state *s)
 {
     int i, j, k;
+    int beat = s->bonus.on && s->night_region == 5;
     for (i = 0; i < s->cave_count; i++) {
         cave_t *c = &s->caves[i];
         c->t++;
+        /* in a bonus level the roof creaks for a bar and comes down on the first beat of every
+           CAVE_BEAT_TICKS, the next cave a bar later (Berget's: on Kullen the stolen things still fall
+   at a noise) */
+        if (beat && c->phase == CAVE_STILL &&
+            (s->tick + i * CAVE_BEAT_BAR) % CAVE_BEAT_TICKS == CAVE_BEAT_TICKS - CAVE_BEAT_BAR)
+            cave_creak(s, c, FX((c->x0 + c->x1) / 2));
         switch (c->phase) {
         case CAVE_CREAK:
-            if (c->t >= CAVE_CREAK_TICKS) {
+            if (beat ? (s->tick + i * CAVE_BEAT_BAR) % CAVE_BEAT_TICKS == 0 : c->t >= CAVE_CREAK_TICKS) {
                 for (j = 0; j < CAVE_ROCKS; j++) {
                     c->rock_y[j] = FX(c->roof) - FX(rng_range(&s->rng, 0, 80));
                     c->rock_vy[j] = 0;
@@ -501,7 +532,7 @@ static void caves_step(game_state *s)
                 }
                 if (c->rock_y[j] >= FX(s->ground_y)) {
                     c->rock_y[j] = FX(s->ground_y);
-                    game_emit(s, EV_SOUND, SFX_POUND, 0, FX(c->rock_x[j]), c->rock_y[j]);
+                    game_emit(s, EV_SOUND, s->night_region == 6 ? SFX_CLATTER : SFX_POUND, 0, FX(c->rock_x[j]), c->rock_y[j]);
                 }
             }
             if (!falling && c->t > CAVE_LIE_TICKS) {

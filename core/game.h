@@ -258,6 +258,8 @@ typedef struct {
 typedef enum { KULLE_HIDE = 0, KULLE_PEEK, KULLE_RUN, KULLE_SLIP, KULLE_SIT,
                KULLE_SAD, KULLE_WRONG, KULLE_MELODY, KULLE_GIVE, KULLE_DANCE } kulle_phase; /* from SAD: the finale */
 enum { GIFT_BOUQUET = 0, GIFT_HORSE, GIFT_NOTES, KULLE_GIFTS }; /* the three gifts; only the tune is right */
+/* the guests at the feast: four dance in the ring, Näcken plays and Bergtrollet stamps */
+enum { GUEST_TOMTE = 0, GUEST_RADE, GUEST_LYKT0, GUEST_LYKT1, GUEST_NACK, GUEST_TROLL, KULLE_GUESTS };
 typedef struct {
     int32_t on;
     int32_t phase, t; /* kulle_phase, steps in it */
@@ -417,7 +419,9 @@ typedef enum {
 typedef enum {
     SFX_JUMP = 0, SFX_THROW, SFX_SHOOT, SFX_POUND, SFX_WATCH, SFX_BLOW, SFX_SLIDE,
     SFX_STUN, SFX_SCARE, SFX_HURT, SFX_ALMOST, SFX_FLOWER, SFX_BERRY, SFX_SOUND_FOUND,
-    SFX_ALL_FLOWERS, SFX_SPLASH, SFX_PIP, SFX_NEIGH, SFX_SING, SFX_BELL, SFX_ROAR, SFX_COUNT
+    SFX_ALL_FLOWERS, SFX_SPLASH, SFX_PIP, SFX_NEIGH, SFX_SING, SFX_BELL, SFX_ROAR,
+    SFX_JINGLE, SFX_COWBELL, SFX_FIDDLE, SFX_WHISTLE, SFX_LUR, /* Kullen's sound places, one per instrument */
+    SFX_SWITCH, SFX_RAIL, SFX_CLATTER, SFX_SUNRISE, SFX_SNEEZE, SFX_TUMBLE, SFX_COUNT
 } sound_effect;
 
 typedef struct {
@@ -699,6 +703,10 @@ void kulle_init(game_state *s);
 void kulle_step(game_state *s);
 void kulle_flush(game_state *s, int who);
 int kulle_gift_held(const game_state *s, int idx); /* the gift player idx carries, or -1 */
+/* The feast (KULLE_DANCE): where guest i (GUEST_*) is, the way it faces (1 right, -1 left) and
+   whether it is in front of the maypole. 0 when there is no feast. Only for drawing: the same
+   on every platform, and nothing in the rules depends on it. */
+int kulle_guest(const game_state *s, int i, int32_t *x, int32_t *dir, int32_t *front);
 int kulle_flee_to(int at, fx from_x);
 int kulle_pile_x(int i);
 void cave_disturb(game_state *s, fx x, fx y);

@@ -25,6 +25,7 @@
   #page .paper { width: 72%; max-height: 82%; overflow: auto; background: #f4eedf; border-radius: 14px; padding: 2.2% 5% 1.6%; box-shadow: 0 4px 24px rgba(0,0,0,0.35); border-top: 3px solid #d8a840; border-bottom: 3px solid #d8a840; }
   #page h2 { margin: 0 0 0.6em; font-weight: normal; font-style: italic; text-align: center; color: #b8323a; font-size: clamp(18px, 2.6vw, 30px); }
   #page p { margin: 0 0 0.8em; font-size: clamp(14px, 1.6vw, 20px); line-height: 1.5; }
+  #page .art svg { display: block; width: 100%; height: auto; margin: 0.2em 0 0; }
   #page .next { text-align: center; color: #2f6a72; font-style: italic; font-size: clamp(12px, 1.2vw, 15px); margin: 0.6em 0 0; }
   #start .menu { background: #f4eedf; border-radius: 14px; padding: 14px 36px 12px; min-width: min(420px, 80%); max-width: 86%; max-height: 90%; overflow: auto; box-shadow: 0 4px 24px rgba(0,0,0,0.35); border-top: 3px solid #d8a840; border-bottom: 3px solid #d8a840; cursor: default; font-style: normal; }
   #start .menu h2 { margin: 0 0 0.5em; font-weight: normal; font-style: italic; color: #b8323a; font-size: clamp(18px, 2.4vw, 28px); }
@@ -63,8 +64,10 @@
     <g id="world">
       <g id="ground"></g>
       <g id="caveBack"></g>
+      <g id="feastBack"></g>
       <g id="kullePiles"></g>
       <g id="gifts"></g>
+      <g id="feastFront"></g>
       <g id="platforms"></g>
       <g id="lilies"></g>
       <g id="items"></g>
@@ -110,7 +113,7 @@
     </g>
     </g>
   </svg>
-  <div id="page"><div class="paper"><h2></h2><div class="text"></div><div class="next"></div></div></div>
+  <div id="page"><div class="paper"><h2></h2><div class="text"></div><div class="art"></div><div class="next"></div></div></div>
   <div id="start"><div class="menu">Laddar …</div></div>
 </div>
 <div class="wrap">
@@ -1550,6 +1553,7 @@ function showPage(n) {
   $('page').querySelector('h2').textContent = str(core._msnt_page_title(n));
   $('page').querySelector('.text').innerHTML = '';
   for (const t of paras) { const el = document.createElement('p'); el.textContent = t; $('page').querySelector('.text').appendChild(el); }
+  $('page').querySelector('.art').innerHTML = `<svg viewBox="0 0 ${PAGE_W} ${PAGE_H}" xmlns="${NS}">${pageArt(n)}</svg>`;
   $('page').querySelector('.next').textContent = str(STR.PAGE_NEXT);
   $('gLevel').textContent = `${str(STR.LEVEL)} ${levelName(currentLevel())}`; // the level the page leads to
   $('page').style.display = 'flex';
@@ -2262,7 +2266,7 @@ const GIFT_SVG = () => [bouquetSvg(), `<g transform="translate(0,-1)">${dalaHors
 let giftViews = null;
 function syncGifts(ph) {
   const g = $('gifts');
-  if (ph < 5) { if (giftViews) { g.innerHTML = ''; giftViews = null; } return; }
+  if (ph < 5 || ph === 9) { if (giftViews) { g.innerHTML = ''; giftViews = null; } return; } // put away for the feast
   if (!giftViews) {
     const art = GIFT_SVG();
     g.innerHTML = art.map((a, i) => `<g data-gift="${i}">${a}</g>`).join('');
@@ -2299,6 +2303,192 @@ function syncKulle() {
   }
   syncGifts(ph);
   moss.kullePile = ph <= 1 ? core._msnt_kulle(4, core._msnt_kulle(2, 0)) : null; // the tit sits on it
+}
+
+// ---------- the pictures on the story pages ----------
+// Drawn here in the game's own style from its own figures, a 480 × 150 scene for every page
+// (campaign.h story_page): on the web under the page's text, and captured for the Mac and SDL
+// (tools/capture/capture.html), where each region's pictures come with its own block.
+const PAGE_W = 480, PAGE_H = 150, PG = 134;
+// the region each page leads into: its picture is that region's own (the dawn page can come
+// anywhere, so its picture is shared)
+const PAGE_REGION = [1, 3, 0, 6, 3, 3, 1, 1, 2, 2, 4, 4, 5, 1, 5, 5, 6, 6, 6, 1, 2, 4, 2, 3, 4, 5, 6];
+function pagePosed(svg, f) { const g = document.createElementNS(NS, 'g'); g.innerHTML = svg; if (f) f(g); return g.innerHTML; }
+const at = (x, y, s, inner, flip) => `<g transform="translate(${x},${y}) scale(${flip ? -s : s},${s})">${inner}</g>`;
+// Lasse, Majken or Mosslurven in a pose (the fields pose() reads), feet at (x, y)
+function pageFig(type, o, x, y, s = 0.6, dir = 1) {
+  const c = makeChar(type, 0);
+  chars.splice(chars.indexOf(c), 1);
+  c.parts.shadow.setAttribute('display', 'none');
+  Object.assign(c, { x: 0, y: 0, vx: 0, vy: 0, dir, ground: true, attackT: 0, blowT: 0, slideT: 0, pound: false, hurtT: 0, scareT: 0,
+    slipT: 0, hideT: 0, sinkT: 0, sitT: 0, sadT: 0, giveT: 0, danceT: 0, squash: 0, t: 0, phase: 0, blink: 5 }, o);
+  pose(c, 0);
+  c.g.style.opacity = 1;
+  const h = c.g.outerHTML;
+  c.g.remove();
+  return `<g transform="translate(${x},${y}) scale(${s})">${h}</g>`;
+}
+const run = (type, ph) => ({ vx: CHARS[type].runMax, phase: ph });
+const walk = (type, ph) => ({ vx: CHARS[type].walkMax, phase: ph });
+function spruce(x, h, c, ground = PG) {
+  let o = `<path d="M${x} ${ground} V${ground - h * 0.15}" stroke="#4a3a2a" stroke-width="${(h * 0.05).toFixed(1)}"/>`;
+  for (let k = 0; k < 4; k++) {
+    const top = ground - h + k * h * 0.2, w = h * (0.16 + k * 0.08);
+    o += `<path d="M${x} ${top.toFixed(1)} L${(x - w).toFixed(1)} ${(top + h * 0.32).toFixed(1)} H${(x + w).toFixed(1)} Z" fill="${c}"/>`;
+  }
+  return o;
+}
+function pageBack(n, r) {
+  const sky = { 0: ['#e8a070', '#f8d8a8'], 1: ['#e89a7a', '#f6d6a8'], 2: ['#123a44', '#2e6064'], 3: ['#14223e', '#30486e'],
+    4: ['#263238', '#56666a'], 5: ['#3a3248', '#7a6a7e'], 6: ['#e07a50', '#f8d690'] }[r];
+  const land = { 0: '#7a9a58', 1: '#7aa05a', 2: '#2e4a32', 3: '#34503e', 4: '#4a5a46', 5: '#5a5650', 6: '#6a8a4a' }[r];
+  let o = `<defs><linearGradient id="pgsky${n}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient></defs>`;
+  o += `<rect width="${PAGE_W}" height="${PAGE_H}" fill="url(#pgsky${n})"/>`;
+  if (r === 1) { // Trädgården: dusk over the meadow, a red cottage and birches
+    o += `<circle cx="400" cy="40" r="16" fill="#fbe8b8" opacity="0.8"/>`;
+    o += `<path d="M0 ${PG - 22} Q120 ${PG - 44} 260 ${PG - 26} T480 ${PG - 30} V${PG} H0 Z" fill="#8fb06a"/>`;
+    o += `<g><rect x="372" y="${PG - 46}" width="46" height="30" fill="#a8322c" stroke="${INK}"/><path d="M366 ${PG - 46} L395 ${PG - 66} L424 ${PG - 46} Z" fill="#3a3030" stroke="${INK}"/><rect x="380" y="${PG - 38}" width="9" height="9" fill="#f6e0a0" stroke="${INK}" stroke-width="0.8"/><rect x="400" y="${PG - 38}" width="9" height="9" fill="#f6e0a0" stroke="${INK}" stroke-width="0.8"/></g>`;
+    for (const x of [30, 52, 446]) o += `<path d="M${x} ${PG} V${PG - 70}" stroke="#ece6d8" stroke-width="4"/><ellipse cx="${x}" cy="${PG - 76}" rx="16" ry="20" fill="#7aa05a" stroke="${INK}" stroke-width="0.8"/>`;
+  } else if (r === 2) { // Skogen: the midnight forest
+    for (let x = -10; x < 500; x += 34) o += spruce(x + (x * 7) % 13, 90 + (x * 13) % 40, '#1e3a30', PG - 6);
+    for (let x = 6; x < 500; x += 58) o += spruce(x, 120 + (x * 11) % 30, '#16302a');
+  } else if (r === 3) { // Tjärnen: the moon over black water
+    o += `<circle cx="380" cy="34" r="15" fill="#f4eedf"/><circle cx="386" cy="30" r="13" fill="#30486e" opacity="0.25"/>`;
+    for (let x = -10; x < 500; x += 40) o += spruce(x, 60 + (x * 7) % 25, '#1a2a30', PG - 40);
+    o += `<rect x="0" y="${PG - 40}" width="${PAGE_W}" height="40" fill="#1e3550"/><path d="M360 ${PG - 32} h40 M350 ${PG - 22} h60 M366 ${PG - 12} h30" stroke="#d8dcc8" stroke-width="1.5" opacity="0.6"/>`;
+  } else if (r === 4) { // Myren: mist over the bog, dark tufts
+    for (let x = 0; x < 500; x += 70) o += spruce(x + 20, 50, '#2a3430', PG - 20);
+    o += `<ellipse cx="140" cy="${PG - 20}" rx="200" ry="10" fill="#d8dcd0" opacity="0.35"/><ellipse cx="380" cy="${PG - 30}" rx="160" ry="8" fill="#d8dcd0" opacity="0.3"/>`;
+    o += `<ellipse cx="260" cy="${PG + 4}" rx="80" ry="8" fill="#2a3a36"/>`;
+  } else if (r === 5) { // Berget: the grey mountain and a dark tunnel
+    o += `<path d="M0 ${PG} L0 40 L60 20 L130 50 L210 10 L300 46 L380 18 L480 44 V${PG} Z" fill="#6e6870" stroke="${INK}" stroke-width="1.2"/>`;
+    o += `<path d="M40 ${PG} L60 60 L120 70 L150 ${PG} Z M330 ${PG} L350 70 L420 64 L440 ${PG} Z" fill="#5a5660"/>`;
+  } else if (r === 6) { // Kullen: the hill in the dawn, the sun on its way
+    o += `<circle cx="240" cy="${PG - 40}" r="34" fill="#fbe39a" opacity="0.9"/>`;
+    for (let a = 0; a < 12; a++) o += `<path d="M${240 + Math.cos(a * 0.52) * 40} ${PG - 40 + Math.sin(a * 0.52) * 40} L${240 + Math.cos(a * 0.52) * 54} ${PG - 40 + Math.sin(a * 0.52) * 54}" stroke="#fbe39a" stroke-width="3" opacity="0.7"/>`;
+    for (let x = -10; x < 500; x += 44) if (x < 170 || x > 310) o += spruce(x, 70 + (x * 9) % 30, '#5a3e3a', PG - 10);
+    o += `<path d="M0 ${PG} Q240 ${PG - 50} 480 ${PG} Z" fill="#7a9a52"/>`;
+  } else { // the dawn: the night is over
+    o += `<circle cx="70" cy="${PG - 10}" r="40" fill="#fbe39a"/>`;
+    for (let x = 140; x < 500; x += 40) o += spruce(x, 70 + (x * 9) % 30, '#5a4a3a', PG);
+  }
+  o += `<path d="M0 ${PG} Q120 ${PG - 6} 240 ${PG} T480 ${PG} V${PAGE_H} H0 Z" fill="${land}"/>`;
+  return o;
+}
+const raft = (x, y) => { let o = ''; for (let i = 0; i < 5; i++) o += `<rect x="${x + i * 18}" y="${y}" width="17" height="12" rx="6" fill="#9a6a3e" stroke="${INK}"/>`; return o + `<path d="M${x - 2} ${y + 4} H${x + 92}" stroke="#d8c8a0" stroke-width="2"/>`; };
+const cart = (x, y) => `<path d="M${x} ${y} L${x + 70} ${y} L${x + 64} ${y + 30} L${x + 6} ${y + 30} Z" fill="#6a5a4a" stroke="${INK}" stroke-width="1.6"/><circle cx="${x + 16}" cy="${y + 32}" r="7" fill="#3a3a3a" stroke="${INK}"/><circle cx="${x + 54}" cy="${y + 32}" r="7" fill="#3a3a3a" stroke="${INK}"/>`;
+const rails = (y) => `<path d="M0 ${y} H${PAGE_W} M0 ${y + 4} H${PAGE_W}" stroke="#8a7a6a" stroke-width="2"/>` + Array.from({ length: 24 }, (_, i) => `<rect x="${i * 20}" y="${y - 1}" width="12" height="7" fill="#5a4030"/>`).join('');
+const barrow = (x, y) => `<path d="M${x} ${y - 30} L${x + 60} ${y - 30} L${x + 50} ${y - 8} L${x + 6} ${y - 8} Z" fill="#a0703e" stroke="${INK}" stroke-width="1.6"/><circle cx="${x + 64}" cy="${y - 7}" r="7" fill="#5a4030" stroke="${INK}"/><path d="M${x} ${y - 28} L${x - 26} ${y - 40}" stroke="#7a5030" stroke-width="3"/>`;
+const berries = pts => pts.map(([x, y]) => at(x, y, 0.8, BERRY_SVG)).join('');
+const flower = (x, y, i) => at(x, y, 0.8, flowerArt(FLOWERS[i % FLOWERS.length][0]));
+function pageArt(n) {
+  const r = PAGE_REGION[n];
+  let o = pageBack(n, r);
+  const L = (oo, x, s = 0.6, d = 1) => pageFig('lasse', oo, x, PG, s, d);
+  const M = (oo, x, s = 0.6, d = 1) => pageFig('majken', oo, x, PG, s, d);
+  const S = (oo, x, s = 0.6, d = 1, y = PG) => pageFig('moss', oo, x, y, s, d);
+  switch (n) {
+    case 0: // the beginning: he runs off with the music box over the meadow
+      o += L({}, 90) + M({}, 130) + S({ ...run('moss', 1.2), slipT: 1 }, 330, 0.6, 1) + flower(200, PG + 6, 1) + flower(240, PG + 10, 3); break;
+    case 1: // Tjärnen: the shore in the moonlight
+      o += L({}, 80, 0.56) + M({}, 118, 0.56) + `<ellipse cx="260" cy="${PG - 20}" rx="24" ry="5" fill="#4f7a4a" stroke="${INK}"/><ellipse cx="320" cy="${PG - 12}" rx="20" ry="4" fill="#4f7a4a" stroke="${INK}"/>`; break;
+    case 2: // the dawn came: the trail is cold
+      o += L({}, 220) + M({ sadT: 0 }, 260) + S({ ...run('moss', 2), slipT: 1 }, 440, 0.42); break;
+    case 3: // the end: the feast round the maypole
+      o += at(240, PG, 0.5, `<g transform="translate(0,-380)">${maypole(0)}</g>`) + S({ danceT: 0.4 }, 300, 0.6) + L({ danceT: 0 }, 170) + M({}, 360, 0.6, -1)
+        + at(80, PG, 0.45, pagePosed(TOMTE_SVG, g => tomtePose(g, 1, 0.3, 1))) + at(430, PG - 20, 0.7, lyktgubbeSvg(2)); break;
+    case 4: // Bäcken: the raft down the stream
+      o += `<path d="M0 ${PG - 30} C160 ${PG - 50} 320 ${PG - 10} 480 ${PG - 30} V${PG} H0 Z" fill="#2e5070"/>` + raft(190, PG - 30) + L({}, 210, 0.5) + M({}, 250, 0.5); break;
+    case 5: // Näcken on his stone with the fiddle
+      o += at(360, PG - 50, 0.6, pagePosed(NACK_SVG, g => g.querySelectorAll('[data-h]').forEach(e => e.setAttribute('display', 'none')))) + L({}, 90, 0.56) + M({}, 130, 0.56); break;
+    case 6: // Trädgården: Tomten waits at the gate with his lantern
+      o += at(300, PG, 0.55, pagePosed(TOMTE_SVG, g => tomtePose(g, 0, 0.5, -1))) + L({}, 130) + M({}, 175)
+        + `<path d="M330 ${PG} V${PG - 34} M360 ${PG} V${PG - 34} M326 ${PG - 26} H364 M326 ${PG - 12} H364" stroke="#8a6a4a" stroke-width="3"/>`; break;
+    case 7: // the chase over the meadow
+      o += S({ ...run('moss', 0.5), slipT: 1 }, 380) + L(run('lasse', 2.2), 180) + M(run('majken', 0.8), 240) + flower(300, PG + 8, 2) + flower(90, PG + 10, 5); break;
+    case 8: // Skogen: among the spruces, and the giant dandelion seed
+      o += L(walk('lasse', 1), 160) + M(walk('majken', 2.4), 205) + at(330, PG - 60, 0.6, BIG_SEED_SVG); break;
+    case 9: // Skogsrået sings between the trees
+      o += at(330, PG, 0.55, pagePosed(RADE_SVG, g => radePose(g.firstElementChild, 'sing', 0.4))) + L({}, 120) + M({}, 165); break;
+    case 10: // Myren in the dark: Lasse with the lantern, the will-o'-wisps
+      o += L({}, 170) + at(190, PG - 62, 0.9, HAND_LANTERN_SVG) + M({}, 215) + at(330, PG - 40, 0.8, ENEMY_SVG.irrbloss) + at(400, PG - 60, 0.7, ENEMY_SVG.irrbloss); break;
+    case 11: // the lyktgubbar's ring dance
+      for (let i = 0; i < 5; i++) o += at(160 + i * 40, PG - 30 - (i % 2) * 14, 0.8, lyktgubbeSvg(i === 2 ? 2 : i % 2));
+      o += L({}, 60, 0.5) + M({}, 96, 0.5); break;
+    case 12: // Berget: Lasse lifts a stone, Majken by him
+      o += L({}, 190) + at(190, PG - 92, 1.1, STONE_SVG) + M({}, 250) + at(320, PG, 1, STONE_SVG) + at(350, PG, 0.9, ROCK_SVG); break;
+    case 13: // the bonus level in Trädgården: the maypole, wreaths and strawberries
+      o += at(240, PG, 0.5, `<g transform="translate(0,-380)">${maypole(0)}</g>`) + berries([[120, 100], [150, 80], [330, 90], [360, 110], [300, 60]]) + L({}, 90, 0.5) + M({}, 400, 0.5, -1); break;
+    case 14: // Bergtrollet at Bergaporten
+      o += `<path d="M300 ${PG} V60 Q340 30 380 60 V${PG} Z" fill="#2a2228" stroke="${INK}" stroke-width="1.5"/>` + at(340, PG, 0.52, trollSvg('stand')) + L({}, 110) + M({}, 155); break;
+    case 15: // the mine cart in the tunnel
+      o += `<rect x="0" y="0" width="${PAGE_W}" height="${PAGE_H}" fill="#2a2228" opacity="0.55"/>` + rails(PG - 6) + cart(200, PG - 44)
+        + pageFig('lasse', {}, 222, PG - 30, 0.42) + pageFig('majken', {}, 252, PG - 30, 0.42) + at(110, PG - 60, 0.8, `<circle r="8" fill="#f5c542" opacity="0.6"/>`); break;
+    case 16: // Kullen: the piles of stolen things, and a stand
+      o += at(130, PG, 0.5, nestPileSvg(false)) + at(330, PG, 0.5, nestPileSvg(true)) + at(230, PG, 0.7, STAND_SVG) + at(258, PG - 50, 0.9, standItemSvg(2)) + L({}, 80, 0.53) + M({}, 420, 0.53, -1); break;
+    case 17: // the dawn chase up the hill
+      o += S({ ...run('moss', 0.9), slipT: 1 }, 380, 0.56) + L(run('lasse', 2), 170, 0.56) + M(run('majken', 1), 230, 0.56); break;
+    case 18: // he sits down on the top as the sun comes up
+      o += S({ sitT: 1, sadT: 1 }, 240, 0.62) + L({}, 120, 0.56) + M({}, 360, 0.56, -1); break;
+    case 19: // the wheelbarrow down the hill
+      o += barrow(230, PG) + pageFig('majken', {}, 260, PG - 20, 0.46) + L(walk('lasse', 1.5), 200, 0.56) + flower(360, PG + 8, 4) + flower(400, PG + 10, 6); break;
+    case 20: // the glide over the treetops under the seed
+      o += pageFig('majken', { ground: false, vy: 40, seed: true, glide: true, t: 0.3 }, 240, PG - 30, 0.56) + at(240, PG - 112, 0.55, BIG_SEED_SVG) + at(360, PG - 80, 0.8, ENEMY_SVG.kraka); break;
+    case 21: // the ride on Bäckahästen
+      o += `<ellipse cx="380" cy="${PG + 2}" rx="70" ry="8" fill="#2a3a36"/>` + at(230, PG, 0.55, pagePosed(HORSE_SVG, g => horsePose(g, 'run', 0.3, 0.5))) + pageFig('lasse', {}, 212, PG - 40, 0.42) + pageFig('majken', {}, 246, PG - 40, 0.42); break;
+    case 22: // the bonus level in Skogen: up in the treetops
+      o += berries([[100, 40], [160, 60], [240, 30], [300, 55], [380, 35], [420, 70]]) + at(200, PG - 70, 0.45, BIG_SEED_SVG) + M({}, 120, 0.5) + L({}, 360, 0.5, -1); break;
+    case 23: // the bonus level in Tjärnen: the pads and the frog
+      o += `<ellipse cx="160" cy="${PG - 20}" rx="28" ry="5" fill="#4f7a4a" stroke="${INK}"/><ellipse cx="260" cy="${PG - 14}" rx="24" ry="5" fill="#4f7a4a" stroke="${INK}"/><ellipse cx="350" cy="${PG - 22}" rx="26" ry="5" fill="#4f7a4a" stroke="${INK}"/>`
+        + at(260, PG - 16, 0.9, ENEMY_SVG.groda) + berries([[160, 80], [350, 76], [210, 60], [300, 66]]) + M({}, 60, 0.5) + L({}, 440, 0.5, -1); break;
+    case 24: // the bonus level in Myren: the will-o'-wisps show the strawberries
+      o += at(150, PG - 50, 0.8, ENEMY_SVG.irrbloss) + at(330, PG - 60, 0.8, ENEMY_SVG.irrbloss) + berries([[150, 110], [330, 104], [240, 96]]) + L({}, 70, 0.5) + at(86, PG - 54, 0.8, HAND_LANTERN_SVG) + M({}, 410, 0.5, -1); break;
+    case 25: // the bonus level in Berget: steps of stones, and rocks falling
+      o += at(220, PG, 1, STONE_SVG) + at(260, PG, 1, STONE_SVG) + at(240, PG - 26, 1, STONE_SVG) + berries([[240, 50], [300, 70], [180, 74]])
+        + at(330, 40, 1, ROCK_SVG) + at(360, 64, 1, ROCK_SVG) + L({}, 130, 0.53) + M({}, 400, 0.53, -1); break;
+    case 26: // the bonus level on Kullen: the shelves of stolen things
+      o += at(120, PG - 60, 0.6, junkShelfSvg(160)) + at(300, PG - 76, 0.6, junkShelfSvg(160)) + berries([[160, 50], [200, 46], [340, 36], [380, 40]])
+        + at(250, PG, 0.9, ENEMY_SVG.vittra) + M({}, 80, 0.5) + L({}, 430, 0.5, -1); break;
+  }
+  return o + `<rect x="1" y="1" width="${PAGE_W - 2}" height="${PAGE_H - 2}" rx="8" fill="none" stroke="${INK}" stroke-width="2"/>`;
+}
+
+// The feast on the top (KULLE_DANCE): the maypole is raised in the middle, and the ones met on
+// the way come in from the edges. Tomten, Skogsrået and two lyktgubbar dance round the pole
+// (core/kulle.c kulle_guest), Näcken plays on his stone and Bergtrollet stamps on the beat.
+let feast = null;
+function syncFeast(s) {
+  const on = core._msnt_kulle(0, 0) && core._msnt_kulle(1, 0) === 9;
+  if (!on) { if (feast) { $('feastBack').innerHTML = ''; $('feastFront').innerHTML = ''; feast = null; } return; }
+  const tick = s[SNAP.H.TICK] / SPS, pt = core._msnt_kulle(8, 0) / SPS, beat = Math.floor(s[SNAP.H.TICK] / 30);
+  if (!feast) {
+    const px = core._msnt_kulle(12, 0);
+    const pole = svgGroup('feastBack', maypole(px));
+    const nack = svgGroup('feastBack', NACK_SVG);
+    nack.querySelectorAll('[data-h]').forEach(e => e.setAttribute('display', 'none'));
+    const troll = svgGroup('feastBack', ['stand', 'stomp'].map(p => `<g data-p="${p}">${trollSvg(p)}</g>`).join(''));
+    const ring = [svgGroup('feastBack', TOMTE_SVG), svgGroup('feastBack', RADE_SVG), svgGroup('feastBack', lyktgubbeSvg(2)), svgGroup('feastBack', lyktgubbeSvg(0))];
+    feast = { pole, nack, troll, ring, poses: [...troll.querySelectorAll('[data-p]')], w: nack.querySelector('[data-w]'), m: nack.querySelector('[data-m]') };
+    flowerBurst(px, GROUND - 120);
+  }
+  // the pole comes up in the first second, with a burst of flowers
+  feast.pole.setAttribute('opacity', Math.min(1, pt).toFixed(2));
+  const at = i => ({ x: core._msnt_kulle(9, i), dir: core._msnt_kulle(10, i), front: core._msnt_kulle(11, i) });
+  // Näcken on his stone, the bow going; Bergtrollet stamping every other beat
+  const n = at(4), t = at(5);
+  feast.nack.setAttribute('transform', `translate(${n.x},${GROUND - 66}) scale(${n.dir > 0 ? -1 : 1} 1)`);
+  if (feast.w) feast.w.setAttribute('transform', `rotate(${(Math.sin(tick * 12) * 16).toFixed(1)} 10 -58)`);
+  if (feast.m) feast.m.setAttribute('d', NACK_MOUTH.given);
+  feast.troll.setAttribute('transform', `translate(${t.x},${GROUND})`);
+  feast.poses.forEach((e, k) => e.style.display = k === (pt < 3 ? 0 : beat % 2) ? '' : 'none');
+  feast.ring.forEach((g, i) => {
+    const q = at(i), bob = -Math.abs(Math.sin(tick * 6 + i)) * 6;
+    $(q.front ? 'feastFront' : 'feastBack').appendChild(g); // in front of the pole or behind it
+    if (i === 0) tomtePose(g, 1, tick, q.dir);
+    if (i === 1) radePose(g.firstElementChild || g, 'sing', tick);
+    const flip = i === 1 && q.dir > 0 ? ' scale(-1 1)' : '';
+    g.setAttribute('transform', `translate(${q.x},${(i >= 2 ? GROUND - 40 : GROUND) + bob})${flip}`);
+  });
 }
 
 // the dawn chase: the light at the picture's left edge that pushes whoever is left behind
@@ -2653,6 +2843,7 @@ function syncFromCore(s) {
   syncBerget();
   syncDawn();
   syncKulle();
+  syncFeast(s);
   syncBonus(s);
   syncTroll();
   syncLanterns();
@@ -3214,13 +3405,13 @@ createMsnt().then(m => {
   buildGui(); loadLevelGeometry(snapshot()); reset();
   // For tools/capture_art.py: the art builders, so the Mac and desktop versions can be drawn
   // from exactly the same pictures.
-  window.MSNT_ART = { CHARS, makeChar, pose, chars, TIT_SVG, titPose, HORSE_SVG, horsePose, TOMTE_SVG, tomtePose, RADE_SVG, RADE_BACK_SVG, radePose, BIG_SEED_SVG, HAND_LANTERN_SVG, lyktgubbeSvg, STONE_SVG, ROCK_SVG, cliffSvg, rootGateSvg, heapSvg, chairsGateSvg, junkShelfSvg, nestPileSvg, JUNK, STAND_SVG, standItemSvg, PLATE_SVG, ENEMY_SVG, PROJ_SVG, NACK_SVG, NACK_MOUTH, BERRY_SVG, soundItemSvg, flowerArt, FLOWERS,
+  window.MSNT_ART = { pageArt, PAGE_REGION, PAGE_W, PAGE_H, maypole, CHARS, makeChar, pose, chars, TIT_SVG, titPose, HORSE_SVG, horsePose, TOMTE_SVG, tomtePose, RADE_SVG, RADE_BACK_SVG, radePose, BIG_SEED_SVG, HAND_LANTERN_SVG, lyktgubbeSvg, STONE_SVG, ROCK_SVG, cliffSvg, rootGateSvg, heapSvg, chairsGateSvg, junkShelfSvg, nestPileSvg, JUNK, STAND_SVG, standItemSvg, PLATE_SVG, ENEMY_SVG, PROJ_SVG, NACK_SVG, NACK_MOUTH, BERRY_SVG, soundItemSvg, flowerArt, FLOWERS,
     bouquetSvg, NOTES_SVG, dalaHorse,
     BG_INFO, setBg, clockFx, buildLevel, platforms, waters, lilies, level: () => LEVEL, freeze: () => { demo = 'capture'; },
     // level i's geometry and decor (drawn again with the page's Math.random), and its region, kind and background
     showLevel: i => { core._msnt_show_level(i); loadLevelGeometry(snapshot()); return { region: REGION, kind: LEVEL_KIND, bg: BG_NAMES[core._msnt_background()] }; },
     levelCount: () => core._msnt_art_level_count(), wreathSvg, bonusPole, trollSvg, TROLL_POSES, BOULDER_SVG, bellStoneSvg };
-  window.MSNT_DEBUG = { core: () => core, net: () => netPlay, startAtLevel, startBonus }; // for testing from outside
+  window.MSNT_DEBUG = { core: () => core, net: () => netPlay, startAtLevel, startBonus, finale: (ph, t) => core._msnt_debug_finale(ph, t | 0) }; // for testing from outside
   setMuted(muted);
   requestAnimationFrame(frame);
   // "Click to play" once the moonlit background is in, so the first picture is complete

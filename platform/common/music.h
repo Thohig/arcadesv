@@ -23,7 +23,7 @@
 #include "campaign.h"
 
 #define MUSIC_RATE SFX_RATE
-#define MUSIC_CHANNELS 6
+#define MUSIC_CHANNELS 8
 
 typedef struct {
     int32_t sample; /* instrument, or -1 when silent */
@@ -42,12 +42,16 @@ typedef struct {
     int32_t count; /* samples rendered, for the nudges */
     int32_t paused; /* renders silence and stands still */
     int32_t reverse; /* Maran's dream: the rows are played from the back */
+    int32_t voices; /* the voices won (progress_t.voices): that many notes of the hummed part are sung */
 } music_t;
 
 /* Builds the instruments and the song on the first call, then starts `m` at the beginning. */
 void music_init(music_t *m);
 /* Turns on the channels for this many found sounds (faded in, or at once with `now`). */
 void music_set_found(music_t *m, int32_t instruments, int now); /* GIVES_* of the meetings met */
+/* The voices won in the bonus levels and the dream: each one is one more note of a hummed
+   part under the tune, spread over the song (0: the part is silent). */
+void music_set_voices(music_t *m, int32_t voices, int now);
 /* Näcken's fiddle, which plays in the tarn's levels: a stroke on every beat. */
 void music_set_fiddle(music_t *m, int on, int now);
 void music_render(music_t *m, uint8_t *out, int32_t n);

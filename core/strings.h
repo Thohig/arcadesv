@@ -283,6 +283,7 @@ typedef enum {
     STR_FINALE_MELODY,   /* the sheet of notes: the tune on all the sounds */
     STR_FINALE_GIVE,     /* he holds out the music box */
     STR_FINALE_DANCE,    /* the feast: he dances */
+    STR_FINALE_GUESTS,   /* the feast: the ones met on the way come too */
     STR_KULLE_TIP,
     STR_STORY_SOLUPPGANG_TITLE,
     STR_STORY_SOLUPPGANG,

@@ -22,7 +22,7 @@ Läget 2026-12-11. Det som finns, och som fungerar på webben, i SDL och på Mac
 - **Finalen:** de tre gåvorna, visan på alla instrument, speldosan och festen på kullens topp, och en slutsida om försoningen (se fas D).
 - **Datorspelare och provspelning:** datorspelare av flera slag, bland annat två som spelar som människor, provspelar banorna ([PROVSPELNING.md](PROVSPELNING.md)).
 - **Grafiken:** prototypens figurer, väsen, föremål och skyltar, och bakgrunder för alla sex regioner: `skymning` (Trädgården), `midnattsljus` (Skogen), `manskensnatt` (Tjärnen), `bauerdimma` (Myren och Berget) och `gryning` (Kullen). `bjorkhage` används inte än. På Mac och i SDL är de kvantiserade till 256 färger, med en palett per region.
-- **Ljud:** musiken med speldosans visa och syntade ljudeffekter. Musiken växer med mötena (beslut 2026-12-11): klockorna efter jakten 1-3, koskällan efter skogsrået, fiolen stannar efter Näcken, visselpipan efter lyktgubbarna; näverluren efter bergtrollet har ännu ingen kanal; i finalen spelas visan på alla instrument (`gives` i `assets/levels/levels.c`, se [MUSIK.md](MUSIK.md)). Det Mosslurven tappar följer regionen, och i slutet av Berget 5-1 tappar han kyrkklockan, som ringer mot bergtrollet i 5-2.
+- **Ljud:** musiken med speldosans visa och syntade ljudeffekter. Musiken växer med mötena (beslut 2026-12-11): klockorna efter jakten 1-3, koskällan efter skogsrået, fiolen stannar efter Näcken, visselpipan efter lyktgubbarna; näverluren efter bergtrollet; i finalen spelas visan på alla instrument, och de stämmor man har vunnit nynnar med (`gives` i `assets/levels/levels.c`, se [MUSIK.md](MUSIK.md)). Det Mosslurven tappar följer regionen, och i slutet av Berget 5-1 tappar han kyrkklockan, som ringer mot bergtrollet i 5-2.
 - **Nätspel:** två Macar över AppleTalk, och Mac och webb via ett relä på hemnätverket ([NATVERK.md](NATVERK.md)).
 - **Menyer:** spelarval (två, eller en med datorn), ljud, detaljnivå, helskärm och egna tangenter. Tomtens tips nämner de tangenter man har valt.
 - **Korsspel:** webben, datorn och PowerPC räknar bit för bit lika på alla banor, och det kontrolleras i CI.
@@ -30,18 +30,21 @@ Läget 2026-12-11. Det som finns, och som fungerar på webben, i SDL och på Mac
 Det som saknas för att det ska bli ett helt spel (2026-12-11, efter finalen):
 
 - **Prov på riktiga Macar.** Inget av det som byggts 2026-12-11 har körts på en riktig PowerPC-Mac. Mac-bygget går igenom, och fartmätningen är gjord i modellen ([PRESTANDA.md](PRESTANDA.md)).
-- **Målningarna på sagoboksidorna.** De saknas för de nya banorna, bonusbanorna, drömmen och finalen, bland annat *Soria Moria* för 6-1 och morgonljuset för 6-3.
-- **Ljud:**
-  - Rälsen och växeln i gruvvagnen, ljudställena i 6-1, sakerna som rasar, solen som går upp, och nysningen och fallet i finalen har inga egna ljud.
-  - Näverluren har ingen kanal i musiken.
-  - De extra stämmorna från bonusbanorna och drömmen sparas men hörs inte än.
+- **Sagoboksidornas bilder** är ritade 2026-12-11, men inte de fria målningarna från planen. Beslut 2026-12-11: egna bilder i spelets stil i stället för att ladda ner målningarna (se *Sagoboksidornas bilder* nedan).
 - **Mindre avvikelser från planerna** (står vid varje del i PLAN_BANOR och nedan):
   - Ritten på bäckahästen ligger inte i mörker. Därför syns Myrens dimband som en grå yta i SDL och på Mac.
   - Glidflyktens grenar är Skogens vanliga stockar.
-  - I bonusbanorna rasar Bergets stenar inte i takt, en spark på Kullen ger inget regn av smultron, och irrblossen i Myren leder inte medvetet fel.
-  - Festen i finalen är bara Mosslurvens dans, utan midsommarstång och gäster.
-- **Inte provat:** drömmen och finalen över nätet, och finalen i spel på webben. Den är ritad och provad i SDL.
+  - I bonusbanorna ger en spark på Kullen inget regn av smultron, och irrblossen i Myren leder inte medvetet fel.
+- **Inte provat:** drömmen och finalen över nätet, och finalen spelad hela vägen på webben (festen är sedd där genom felsökningskroken `MSNT_DEBUG.finale`).
 - **Manual och släpp.**
+
+### Byggt 2026-12-11, efter finalen
+
+- **Nya ljud** (`platform/common/sfx.c`): varje ljudställe på Kullen har sitt instrument (bjällran, koskällan, fiolen, visselpipan och näverluren). Gruvvagnens växel slår om med ett klonk, och vagnen landar på rälsen med ett klack-klack. De stulna sakerna som rasar på Kullen skramlar. Solen som går upp när Mosslurven sätter sig har ett eget ackord. I finalen nyser han åt buketten och trillar av dalahästen.
+- **Musiken:** näverluren har en egen kanal, och stämmorna från bonusbanorna och drömmen hörs som en nynnad stämma (se [MUSIK.md](MUSIK.md)).
+- **Bergets bonusbana:** taken rasar i takt. De knarrar en takt och faller på första slaget var fjärde takt, och grottorna turas om en takt i taget. Oväsen får dem inte att rasa där. Kullens bonusbana rasar fortfarande vid oväsen.
+- **Festen i finalen:** en midsommarstång reser sig mitt på toppen. Gästerna kommer in från kanterna: Tomten, skogsrået och två lyktgubbar dansar runt stången ett varv på fyra takter, Näcken spelar fiol på sin sten och bergtrollet stampar takten. Gåvorna läggs undan. Festen varar 14 s i stället för 8. Gästernas platser räknas i kärnan (`kulle_guest`), så webben och SDL/Mac ritar dem likadant, men inget i reglerna beror på dem.
+- **Sagoboksidornas bilder:** varje sida har en bild, 480 × 150, ritad av spelets egna figurer, väsen och föremål i regionens färger (`pageArt` i `platform/web/index.html`). På webben ligger den under texten. I SDL och på Mac är sidans ruta nu nästan hela skärmen, så att texten blir kortare och bilden får plats under den. Bilderna fångas som regionens egna (`kind` `page`), så en Mac behöver bara ha en regions sidor i minnet. Gryningens sida kan komma var som helst, så dess bild är gemensam.
 
 ## 2. Beslut som behövs innan arbetet börjar
 
