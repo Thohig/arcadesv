@@ -236,7 +236,10 @@ server.on('upgrade', (req, sock) => {
   arrive(roomName(u.searchParams.get('room')), p, u.searchParams.get('join') === '1');
 });
 server.listen(HTTP_PORT, HTTP_HOST || undefined, () => {
-  const ips = Object.values(os.networkInterfaces()).flat().filter(a => a && a.family === 'IPv4' && !a.internal).map(a => a.address);
+  let ips = [];
+  try { // (a locked-down service may not read the network cards: then only the ports are shown)
+    ips = Object.values(os.networkInterfaces()).flat().filter(a => a && a.family === 'IPv4' && !a.internal).map(a => a.address);
+  } catch { /* nothing to show */ }
   console.log(`Reläet för Midsommarnattens tjuv`);
   if (!NO_SITE) console.log(`  Webben:   ${ips.map(ip => `http://${ip}:${HTTP_PORT}/`).join('  ') || `http://localhost:${HTTP_PORT}/`}`);
   else console.log(`  WebSocket: port ${HTTP_PORT}${HTTP_HOST ? ` på ${HTTP_HOST}` : ''} (/net), hälsa på /health`);
