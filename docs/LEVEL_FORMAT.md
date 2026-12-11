@@ -37,6 +37,10 @@ I lyktgubbarnas ringdans (`kind` = `ringdans`, Myren) är banan en enda mörk bi
 
 I en bonusbana (`kind` = `bonus`) är banan en enda bild som loopar: den som går ut till höger kommer in till vänster. Smultronen i lagret `pickups` (typ `berry`) är inte smultronen själva utan platserna där de kan ligga; kärnan lägger ut sju i taget på olika platser. I Trädgården ställer kärnan midsommarstången mitt i bilden och lägger till kransarna. Bonusbanorna listas i `BONUS_LEVELS` i `assets/levels/levels.c`, inte i `LEVELS`.
 
+På kullens topp (`kind` = `kulle`, Kullen 6-3) är banan en enda bild. Högarna ligger vid `KULLE_PILE_X` och finalens gåvor vid `KULLE_GIFT_X_LEFT` eller `KULLE_GIFT_X_RIGHT` (`core/tuning.h`), på den sida där Mosslurven inte sitter. Banan behöver bara `spawns`.
+
+Marans dröm har ingen egen karta. Den är plattformsbanan spegelvänd av `level_mirror` (`core/level.c`).
+
 I mötet med bergtrollet (`kind` = `troll`, Berget 5-2) är banan en enda bild framför Bergaporten. Trollet står vid `TROLL_HOME_X` och kyrkklockan ligger vid `TROLL_BELL_X` (`core/tuning.h`); kärnan lägger ut klockan som en sten. Banan behöver bara `spawns`.
 
 I en jakt (`kind` = `chase`) springer Mosslurven från sitt startläge mot skogen vid `catch_x` och kastar mosstussar bakåt. Tre träffar med nyckeln eller kottarna får honom att snubbla och tappa ett stulet ljud. Banan är klarad när han når skogen.

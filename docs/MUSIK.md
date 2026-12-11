@@ -10,12 +10,24 @@ Familjens midsommarvisa från speldosan är en egen melodi i folkviseton, i D-du
 | --- | --- | --- |
 | 1 | Speldosan, melodin | alltid |
 | 2 | Speldosan, låga tänder: bas och ackord | alltid |
-| 3 | Klockan: ackordets grundton varannan takt | efter jakten 1-2 (Mosslurvens små klockor) |
-| 4 | Visselpipan: löpningar i A-delarna, melodin en oktav upp i B | efter lyktgubbarnas ringdans 4-2 |
-| 5 | Koskällan på första och tredje slaget | efter mötet med skogsrået 2-2 |
+| 3 | Klockan: ackordets grundton varannan takt | efter jakten 1-3 (Mosslurvens små klockor) |
+| 4 | Visselpipan: löpningar i A-delarna, melodin en oktav upp i B | efter lyktgubbarnas ringdans 4-3 |
+| 5 | Koskällan på första och tredje slaget | efter mötet med skogsrået 2-3 |
 | 6 | Näckens fiol: ett stråkdrag på varje slag, ackordets grundton och sedan två av dess toner | i Tjärnens banor (region 3) där Näcken spelar, och i alla banor efter mötet med Näcken 3-3 |
 
 Musiken växer med mötena, inte med antalet ljud man hittat (beslut 2026-12-11): varje bana har fältet `gives` i `assets/levels/levels.c`, och `campaign_instruments` slår ihop det som alla banor före den nuvarande gav. Näverluren efter bergtrollet och speldosans melodi i finalen kommer senare. En kanal som slås på tonas in under ungefär en sekund. Instrumenten är syntetiserade med heltal när spelet startar, så de kostar inget utrymme på disk.
+
+Några ställen spelar musiken på sitt eget sätt (`music_track`):
+
+- **Kullen 6-1:** allt är tyst utom speldosan. Varje ljudställe som spelas slår på sitt instrument för resten av banan.
+- **Toppen 6-3:** när Mosslurven sätter sig spelar bara speldosan, och så fortsätter det medan han är sorgsen.
+- **Finalen:** när notbladet ges spelas visan på alla instrument, ända tills banan är klar.
+- **Marans dröm:** bara speldosan, och raderna spelas bakifrån, så att visan går baklänges (`music_t.reverse`). När drömmen börjar och slutar hoppar låten från där den är.
+
+Det som inte är gjort än:
+
+- Näverluren efter bergtrollet 5-2 har ingen kanal.
+- De extra stämmorna från bonusbanorna och drömmen (`progress_t.voices`) sparas men hörs inte.
 
 ## Att ändra låten
 

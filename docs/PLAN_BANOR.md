@@ -1,4 +1,6 @@
-# Plan: de åtta banor som återstår
+# Plan: de åtta banor som återstod
+
+*Alla åtta är byggda 2026-12-11, och finalen också. Tabellen och avsnitt 1 visar läget när planen skrevs. Varje bana har en anteckning "Byggd" med det som blev annorlunda. Det som fortfarande saknas står i [PLAN_SPELET.md](PLAN_SPELET.md), avsnitt 1.*
 
 Den här planen bygger på [PLAN_SPELET.md](PLAN_SPELET.md) (besluten och faserna), designdokumentet ([Arcade Sverige - designdokument.md](Arcade%20Sverige%20-%20designdokument.md)), [LEVEL_FORMAT.md](LEVEL_FORMAT.md), [PROVSPELNING.md](PROVSPELNING.md) och koden i `core/`, som den såg ut 2026-12-11. Det är en plan; ingen kod är skriven.
 
@@ -156,7 +158,7 @@ Referens: plattformsbanorna tar 31–56 s för de vana (69 s för de människoli
 
 **3. Nytt som måste byggas.**
 - *Kärnan:* `core/kulle.c` med Mosslurvens tillstånd (springa runt, gömma sig, kika, sätta sig), fångsten och en ny `kind` (`kulle`, `GOAL` 7). Datorspelarna: ställa sig på var sin sida, som i mötet med skogsrået.
-- *Webben, SDL och Mac:* toppen av kullen i gryning, boet och högarna. Mosslurven sittande och trött, en ny bild; "sorgsen" och resten väntar på finalen.
+- *Webben, SDL och Mac:* toppen av kullen i gryning, boet och högarna. Mosslurven sittande och trött, en ny bild; "sorgsen", att räcka fram speldosan och dansen kom med finalen 2026-12-11.
 - *Ljud:* solen som går upp: musiken tystnar till bara speldosan, som han håller.
 - *Sagoboksida:* `PAGE_SOLUPPGANG` (Karl XV, morgonljuset), eller finalens första sida.
 

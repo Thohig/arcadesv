@@ -10,19 +10,38 @@ Läget 2026-12-11. Det som finns, och som fungerar på webben, i SDL och på Mac
 - **Spelets ram:** titelmeny, sagoboksidor, banföljd, game over, natten i etapper och sparade framsteg (fas A).
 - **Natten i etapper** (2026-12-11): varje region har en egen tid och börjar alltid på sin timme; tar tiden slut kallnar spåret och regionen börjar om (se fas A nedan).
 - **Blommorna:** sju sorters midsommarblommor ligger längs banorna, och skrämda väsen tappar ibland en sort som fattas. Med alla sju får båda alla dalahästar tillbaka, och buketten börjar om. Den som hämtar andan tappar en blomma. Buketten börjar tom i varje bana.
-- **Tio banor i fem regioner:** Trädgården 1-1 med Tomten, jakten över ängen 1-2 (1-3 sedan skottkärran 2026-12-11), Skogen 2-1 med skogsrået, stigarna som leder fel och glidflykten, mötet med skogsrået 2-2 (2-3 sedan glidflykten 2026-12-11), Tjärnen 3-1, färdbanan Bäcken 3-2, mötet med Näcken 3-3, Myren 4-1 i mörker, lyktgubbarnas ringdans 4-2 (4-3 sedan ritten på bäckahästen 2026-12-11) och Berget 5-1 med stenar och grottor.
-- **Grafiken:** prototypens figurer, väsen, föremål och skyltar, och bakgrunder för fem regioner: `skymning` (Trädgården), `midnattsljus` (Skogen), `manskensnatt` (Tjärnen) och `bauerdimma` (Myren och Berget) och `gryning` (Kullen). `bjorkhage` används inte än. På Mac och i SDL är de kvantiserade till 256 färger, med en palett per region.
-- **Ljud:** musiken med speldosans visa och syntade ljudeffekter. Musiken växer med mötena (beslut 2026-12-11): klockorna efter jakten 1-3, koskällan efter skogsrået, fiolen stannar efter Näcken, visselpipan efter lyktgubbarna; senare näverluren efter bergtrollet och speldosans melodi i finalen (`gives` i `assets/levels/levels.c`). Det Mosslurven tappar följer regionen, och i slutet av Berget 5-1 tappar han kyrkklockan, som ringer mot bergtrollet i 5-2.
+- **Alla 18 banor i sex regioner** (de sista byggda 2026-12-11, se [PLAN_BANOR.md](PLAN_BANOR.md)):
+  - Trädgården: 1-1 med Tomten, 1-2 skottkärran, 1-3 jakten över ängen.
+  - Skogen: 2-1 med skogsrået och stigarna som leder fel, 2-2 glidflykten, 2-3 mötet med skogsrået.
+  - Tjärnen: 3-1, 3-2 färdbanan Bäcken, 3-3 mötet med Näcken.
+  - Myren: 4-1 i mörker, 4-2 ritten på bäckahästen, 4-3 lyktgubbarnas ringdans.
+  - Berget: 5-1 med stenar, grottor och tornet, 5-2 bergtrollet, 5-3 gruvvagnen.
+  - Kullen: 6-1 med ljudställena, 6-2 gryningsjakten, 6-3 mot soluppgången med finalen.
+- **Bonusbanorna:** alla sex, en per region (se fas D nedan). De öppnas med en hel bukett och kan spelas igen från titeln.
+- **Marans drömbana:** står båda stilla för länge i en plattformsbana kommer Maran, en gång per region (se fas D).
+- **Finalen:** de tre gåvorna, visan på alla instrument, speldosan och festen på kullens topp, och en slutsida om försoningen (se fas D).
+- **Datorspelare och provspelning:** datorspelare av flera slag, bland annat två som spelar som människor, provspelar banorna ([PROVSPELNING.md](PROVSPELNING.md)).
+- **Grafiken:** prototypens figurer, väsen, föremål och skyltar, och bakgrunder för alla sex regioner: `skymning` (Trädgården), `midnattsljus` (Skogen), `manskensnatt` (Tjärnen), `bauerdimma` (Myren och Berget) och `gryning` (Kullen). `bjorkhage` används inte än. På Mac och i SDL är de kvantiserade till 256 färger, med en palett per region.
+- **Ljud:** musiken med speldosans visa och syntade ljudeffekter. Musiken växer med mötena (beslut 2026-12-11): klockorna efter jakten 1-3, koskällan efter skogsrået, fiolen stannar efter Näcken, visselpipan efter lyktgubbarna; näverluren efter bergtrollet har ännu ingen kanal; i finalen spelas visan på alla instrument (`gives` i `assets/levels/levels.c`, se [MUSIK.md](MUSIK.md)). Det Mosslurven tappar följer regionen, och i slutet av Berget 5-1 tappar han kyrkklockan, som ringer mot bergtrollet i 5-2.
 - **Nätspel:** två Macar över AppleTalk, och Mac och webb via ett relä på hemnätverket ([NATVERK.md](NATVERK.md)).
 - **Menyer:** spelarval (två, eller en med datorn), ljud, detaljnivå, helskärm och egna tangenter. Tomtens tips nämner de tangenter man har valt.
 - **Korsspel:** webben, datorn och PowerPC räknar bit för bit lika på alla banor, och det kontrolleras i CI.
 
-Det som saknas för att det ska bli ett helt spel:
+Det som saknas för att det ska bli ett helt spel (2026-12-11, efter finalen):
 
-- Inga banor: skottkärran 1-2, glidflykten 2-2 och ritten på bäckahästen 4-2 är byggda 2026-12-11, så alla 18 finns (planen står i [PLAN_BANOR.md](PLAN_BANOR.md)); mötet med bergtrollet 5-2, gruvvagnen 5-3 och hela Kullen (6-1, 6-2 och 6-3) är byggda 2026-12-11, och Marans drömbana är byggd 2026-12-11;
-- Mosslurvens sista animationer: sorgsen, räcka fram speldosan och dansa;
-- målningarna på sagoboksidorna;
-- manual och släpp, och prov på riktiga Macar.
+- **Prov på riktiga Macar.** Inget av det som byggts 2026-12-11 har körts på en riktig PowerPC-Mac. Mac-bygget går igenom, och fartmätningen är gjord i modellen ([PRESTANDA.md](PRESTANDA.md)).
+- **Målningarna på sagoboksidorna.** De saknas för de nya banorna, bonusbanorna, drömmen och finalen, bland annat *Soria Moria* för 6-1 och morgonljuset för 6-3.
+- **Ljud:**
+  - Rälsen och växeln i gruvvagnen, ljudställena i 6-1, sakerna som rasar, solen som går upp, och nysningen och fallet i finalen har inga egna ljud.
+  - Näverluren har ingen kanal i musiken.
+  - De extra stämmorna från bonusbanorna och drömmen sparas men hörs inte än.
+- **Mindre avvikelser från planerna** (står vid varje del i PLAN_BANOR och nedan):
+  - Ritten på bäckahästen ligger inte i mörker. Därför syns Myrens dimband som en grå yta i SDL och på Mac.
+  - Glidflyktens grenar är Skogens vanliga stockar.
+  - I bonusbanorna rasar Bergets stenar inte i takt, en spark på Kullen ger inget regn av smultron, och irrblossen i Myren leder inte medvetet fel.
+  - Festen i finalen är bara Mosslurvens dans, utan midsommarstång och gäster.
+- **Inte provat:** drömmen och finalen över nätet, och finalen i spel på webben. Den är ritad och provad i SDL.
+- **Manual och släpp.**
 
 ## 2. Beslut som behövs innan arbetet börjar
 

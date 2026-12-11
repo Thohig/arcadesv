@@ -97,7 +97,7 @@ Webben och Mac OS 7 kör samma C-kärna, så samma frö och samma knapptryckning
 | Axlarna | E kastar upp Majken när hon sitter på hans axlar | hoppa ner på pappas axlar; ↑ hoppar högt därifrån, ↓ tar henne ner |
 | Sten (Berget) | S bredvid en sten lyfter den, E kastar, S ställer ner, S i luften släpper | |
 
-Lyktan i Myren tas av den som går fram till den, och attack ställer ner den; bäraren kan inte kasta eller skjuta. Maskrosfröet i Skogen tas på samma sätt: håll in hopp i luften för att glida, och attack släpper det. Smultron ger tillbaka en dalahäst, och med alla sju sorters blommor får båda alla hästar tillbaka.
+Lyktan i Myren tas av den som går fram till den, och attack ställer ner den; bäraren kan inte kasta eller skjuta. Maskrosfröet i Skogen tas på samma sätt: håll in hopp i luften för att glida, och attack släpper det. Smultron ger tillbaka en dalahäst, och med alla sju sorters blommor får båda alla hästar tillbaka. I finalen på kullens topp tar man en gåva genom att stanna vid den en kort stund och bär den sedan fram till Mosslurven. Den som står helt stilla för länge i en plattformsbana kan få besök av Maran.
 
 På webben fyller spelet hela webbläsarfönstret, och sidan om spelet ligger nedanför. Två datorspelare kan provspela banorna: `./build/msnt_playtest 200 rapport.md`. Se [docs/PROVSPELNING.md](docs/PROVSPELNING.md).
 
