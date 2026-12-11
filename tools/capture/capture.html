@@ -228,6 +228,28 @@ for (const type of ['vittra', 'groda', 'kraka', 'irrbloss']) {
   walk.style.display = ''; dig.style.display = 'none';
   await capture('gravling_fall', `<g transform="rotate(90 0 -10)">${g.innerHTML}</g>`, evb, 0, 0, { kind: 'creature', who: 'gravling', frame: 'fall' });
 }
+// Kullen's magpie: flying (0), with a stolen flower (1), and knocked over
+{
+  const g = doc.createElementNS(NS, 'g');
+  g.innerHTML = A.ENEMY_SVG.skata;
+  const fl = g.querySelector('[data-flower]');
+  await capture('skata0', g.innerHTML, evb, 0, 0, { kind: 'creature', who: 'skata', frame: 0 });
+  fl.style.display = '';
+  await capture('skata1', g.innerHTML, evb, 0, 0, { kind: 'creature', who: 'skata', frame: 1 });
+  fl.style.display = 'none';
+  await capture('skata_fall', `<g transform="rotate(90 0 -10)">${g.innerHTML}</g>`, evb, 0, 0, { kind: 'creature', who: 'skata', frame: 'fall' });
+}
+// Berget's vätte: walking (0), curled into a stone (1), and knocked over
+{
+  const g = doc.createElementNS(NS, 'g');
+  g.innerHTML = A.ENEMY_SVG.vatte;
+  const walk = g.querySelector('[data-walk]'), ball = g.querySelector('[data-ball]');
+  await capture('vatte0', g.innerHTML, evb, 0, 0, { kind: 'creature', who: 'vatte', frame: 0 });
+  walk.style.display = 'none'; ball.style.display = '';
+  await capture('vatte1', g.innerHTML, evb, 0, 0, { kind: 'creature', who: 'vatte', frame: 1 });
+  walk.style.display = ''; ball.style.display = 'none';
+  await capture('vatte_fall', `<g transform="rotate(90 0 -10)">${g.innerHTML}</g>`, evb, 0, 0, { kind: 'creature', who: 'vatte', frame: 'fall' });
+}
 // the owl: on its branch (0), hooting with its wings spread (1), and in the dive (2)
 {
   const g = doc.createElementNS(NS, 'g');

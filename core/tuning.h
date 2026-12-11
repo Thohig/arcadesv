@@ -518,6 +518,8 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
    rows of the music), after creaking for a bar */
 #define CAVE_BEAT_BAR (6 * MUSIC_STEPS_PER_ROW)
 #define CAVE_BEAT_TICKS (4 * CAVE_BEAT_BAR)
+#define CAVE_BONUS_PERIOD (2 * CAVE_BEAT_TICKS) /* Berget's bonus level: a roof comes down every other such */
+#define GUNGFLY_BONUS_SINK_EVERY 13 /* Myren's bonus level: the mats sink slower */
 #define BOT_THROW_FAR 170 /* a bot throws at a creature from between these */
 #define BOT_THROW_NEAR 70
 #define RING_BOT_LOOK TICKS(1400) /* a bot with the lantern stays this long under each */
@@ -627,6 +629,17 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define HOLE_W 30 /* a hole in the ground is this wide; a player who walks into it falls in */
 #define HOLE_DEPTH 16 /* and sinks this deep */
 #define HOLE_STUCK TICKS(1300) /* climbing out takes this long (no horse is lost) */
+#define TRAP_WIRE 0
+#define TRAP_BALL 1
+#define TRIP_STUCK TICKS(900) /* who walks into a trip wire lies this long (no horse is lost) */
+#define TRIP_SHOT_DX 26 /* a cone this near a wire's foot shoots it off */
+#define MOSSMAT_W 120 /* the moss mat a moss ball becomes */
+#define MOSSMAT_LIFE TICKS(9000) /* and it lies this long */
+#define MAGPIE_LIFT 50 /* a magpie with a flower flies this much higher */
+#define VATTE_CURL_DX 150 /* Berget's vätte curls up into a stone when a player is this near */
+#define VATTE_SPEED VEL(45) /* and ambles slower than a vittra when it is not */
+#define QUAG_SINK TICKS(1200) /* standing still this long on a quag sinks one into it */
+#define QUAG_STUCK TICKS(1100) /* and wading up out of it takes this long (no horse is lost) */
 #define HOLE_SPACING 60 /* no hole is dug this close to another, nor to water */
 #define HOLE_FILL_REACH 46 /* a belly flop fills the holes this near */
 
@@ -641,6 +654,7 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define OWL_MOVING FX_FRAC(1, 4) /* slower than this, a player is standing still */
 
 /* The chases' bushes: Lasse pushes them aside at full speed, Majken creeps through. */
+#define FOG_SEE 190 /* in a fog bank a platform shows this near a player (and no further) */
 #define BUSH_CREEP VEL(55)
 #define BUSH_SHAKE TICKS(600)
 #define CAT_SPEED VEL(120) /* Tomtens katt: after the nearest one on the ground */

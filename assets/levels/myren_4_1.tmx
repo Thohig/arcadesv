@@ -5,7 +5,7 @@
      must keep moving. Will-o'-wisps hover over the water,
      above the hops, and one by the logs hangs low. Two lanterns along the way
      ("checkpoints") light up when passed and give a little light of their own. -->
-<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="285" height="23" tilewidth="20" tileheight="20" infinite="0" nextlayerid="10" nextobjectid="69">
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="285" height="23" tilewidth="20" tileheight="20" infinite="0" nextlayerid="11" nextobjectid="72">
  <properties>
   <property name="length" type="int" value="5700"/>
   <property name="ground_y" type="int" value="380"/>
@@ -58,7 +58,7 @@
  </objectgroup>
  <objectgroup id="6" name="creatures">
   <object id="34" type="vittra" x="640" y="326"><point/></object>
-  <object id="35" type="groda" x="1300" y="380"><point/></object>
+  <object id="35" type="groda" x="1700" y="380"><point/></object>
   <object id="36" type="irrbloss" x="1060" y="240"><point/></object>
   <object id="37" type="vittra" x="1700" y="380"><point/></object>
   <object id="38" type="irrbloss" x="1800" y="300"><point/></object>
@@ -99,5 +99,9 @@
  <!-- Tomten near the start with the region's tip (STR_TOMTE_0 + tip) -->
  <objectgroup id="9" name="tomte">
   <object id="68" x="380" y="380"><properties><property name="tip" type="int" value="11"/></properties><point/></object>
+ </objectgroup>
+ <objectgroup id="10" name="quags">
+  <object id="70" x="2620" y="370" width="200" height="20"/>
+  <object id="71" x="4980" y="370" width="220" height="20"/>
  </objectgroup>
 </map>

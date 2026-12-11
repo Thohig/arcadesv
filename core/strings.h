@@ -340,6 +340,14 @@ typedef enum {
     STR_NET_NO_RELAY,
     STR_OWL_TIP, /* the owl, the first time it dives */
     STR_BUSH_TIP, /* the chases' bushes, the first time */
+    STR_FOG_TIP, /* Tjärnen's fog, the first time */
+    STR_QUAG_TIP,
+    STR_VATTE_TIP,
+    STR_TRIP_TIP, /* the first trip wire someone walks into */
+    STR_MOSSBALL_TIP, /* the first moss ball he drops */
+    STR_MAGPIE_TIP, /* the first flower a magpie takes */
+    STR_MAGPIE_STOLE, /* the next ones */
+    STR_MAGPIE_DROP, /* hit, it lets the flower fall */ /* a cone glanced off a curled vätte */ /* Myren's gungfly on dry land, the first time */
     STR_COUNT
 } string_id;
 

@@ -9,7 +9,7 @@ import struct
 import sys
 import xml.etree.ElementTree as ET
 
-CREATURE_TYPES = {"vittra": 0, "groda": 1, "kraka": 2, "irrbloss": 3, "katt": 4, "gravling": 5, "uggla": 6}
+CREATURE_TYPES = {"vittra": 0, "groda": 1, "kraka": 2, "irrbloss": 3, "katt": 4, "gravling": 5, "uggla": 6, "vatte": 7, "skata": 8}
 PICKUP_TYPES = {"flower": 0, "berry": 1}
 LEVEL_KINDS = {"platform": 0, "ride": 1, "encounter": 2, "chase": 3, "skogsra": 4, "ringdans": 5, "bonus": 6, "troll": 7, "kulle": 8}
 TOMTE_TIPS = 14  # STR_TOMTE_0 .. in core/strings.h
@@ -78,6 +78,9 @@ def parse(path):
         "gates": [],
         "caves": [],
         "bushes": [],
+        "fogs": [],
+        "quags": [],
+        "traps": [],
     }
     for group in root.findall("objectgroup"):
         name = group.get("name")
@@ -137,6 +140,26 @@ def parse(path):
                 fence = 1 if props(o).get("fence") in ("true", "1") else 0
                 level["gates"].append((num(o.get("x")) + num(o.get("width")) // 2, num(o.get("y")), crack, fence))
             level["gates"].sort()
+        elif name == "traps":
+            # Mosslurven's traps: a trip wire ("trad") or where he drops a moss ball ("boll")
+            for o in objs:
+                kind = {"trad": 0, "boll": 1}.get(o.get("type"))
+                if kind is None:
+                    fail("a trap is a trad or a boll")
+                level["traps"].append((num(o.get("x")), kind))
+            level["traps"].sort()
+        elif name == "quags":
+            # Myren's gungfly on dry land: standing still on it sinks one
+            for o in objs:
+                x = num(o.get("x"))
+                level["quags"].append((x, x + num(o.get("width"))))
+            level["quags"].sort()
+        elif name == "fog":
+            # Tjärnen's fog bank: its platforms show only near a player
+            for o in objs:
+                x = num(o.get("x"))
+                level["fogs"].append((x, x + num(o.get("width"))))
+            level["fogs"].sort()
         elif name == "bushes":
             # a chase's bush: Lasse pushes through it, Majken creeps
             for o in objs:
@@ -255,6 +278,15 @@ def encode(level):
         fenced = any(t[3] for t in level["gates"])  # and the fence later still: 8 bytes
         sections.append(section("GATE", struct.pack(">H", len(level["gates"]))
                                 + b"".join(struct.pack(">4h", *t) if fenced else struct.pack(">3h", *t[:3]) if cracked else struct.pack(">2h", *t[:2]) for t in level["gates"])))
+    if level["traps"]:
+        sections.append(section("TRAP", struct.pack(">H", len(level["traps"]))
+                                + b"".join(struct.pack(">2h", *t) for t in level["traps"])))
+    if level["quags"]:
+        sections.append(section("QUAG", struct.pack(">H", len(level["quags"]))
+                                + b"".join(struct.pack(">2h", *t) for t in level["quags"])))
+    if level["fogs"]:
+        sections.append(section("FOG ", struct.pack(">H", len(level["fogs"]))
+                                + b"".join(struct.pack(">2h", *t) for t in level["fogs"])))
     if level["bushes"]:
         sections.append(section("BUSH", struct.pack(">H", len(level["bushes"]))
                                 + b"".join(struct.pack(">2h", *t) for t in level["bushes"])))

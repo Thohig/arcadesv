@@ -37,6 +37,9 @@
 #define MAX_GATES 8
 #define MAX_CAVES 4
 #define MAX_BUSHES 6 /* the chases' bushes: Lasse pushes through, Majken creeps */
+#define MAX_FOGS 4 /* Tjärnen's fog banks: the platforms in them show only near a player */
+#define MAX_QUAGS 4 /* Myren's gungfly on dry land: one who stands still on it sinks */
+#define MAX_TRAPS 6 /* Mosslurven's traps: trip wires and the places he drops a moss ball */
 #define CAVE_ROCKS 4
 #define MAX_CHECKPOINTS 8
 #define MAX_BONUS_SPOTS 24 /* where a bonus level's strawberries may lie */
@@ -342,7 +345,8 @@ typedef struct {
     int32_t crawl; /* Majken: crawling (↓ on the ground, and always under a heap) */
     int32_t shoved; /* steps until the dawn light at the picture's edge can cost another flower */
     int32_t still; /* steps standing still on the ground with nothing overhead: the owl watches */
-    int32_t stuck; /* steps left climbing out of a badger's hole */
+    int32_t stuck; /* steps left climbing out of a badger's hole (or a quag) */
+    int32_t sink; /* steps stood still on a quag (Myren's dry gungfly) */
     int32_t hole_out; /* the hole just climbed out of, + 1: it does not catch again while still over it */
 } player_t;
 
@@ -362,7 +366,7 @@ typedef struct {
     int32_t sink; /* steps sinking into the moss at the end (0: not yet) */
 } moss_t;
 
-typedef enum { CREATURE_VITTRA = 0, CREATURE_FROG = 1, CREATURE_CROW = 2, CREATURE_WISP = 3, CREATURE_CAT = 4, CREATURE_BADGER = 5, CREATURE_OWL = 6, CREATURE_KINDS } creature_type;
+typedef enum { CREATURE_VITTRA = 0, CREATURE_FROG = 1, CREATURE_CROW = 2, CREATURE_WISP = 3, CREATURE_CAT = 4, CREATURE_BADGER = 5, CREATURE_OWL = 6, CREATURE_VATTE = 7, CREATURE_MAGPIE = 8, CREATURE_KINDS } creature_type;
 
 /* How the small creatures move, and what they are (actors.c, CREATURE_DEFS). A new small
    creature is a row in the table and, if it moves in a new way, one more `move`. The meetings
@@ -534,6 +538,20 @@ typedef struct {
     int32_t bush_x0[MAX_BUSHES], bush_x1[MAX_BUSHES];
     int32_t bush_shake[MAX_BUSHES]; /* steps left of it swaying after Lasse pushed through */
     int32_t bush_tip; /* the bushes were explained */
+    int32_t fog_count;
+    int32_t fog_x0[MAX_FOGS], fog_x1[MAX_FOGS];
+    int32_t fog_tip; /* the fog was explained */
+    int32_t quag_count;
+    int32_t quag_x0[MAX_QUAGS], quag_x1[MAX_QUAGS];
+    int32_t quag_tip; /* the quags were explained */
+    int32_t vatte_tip; /* a cone glanced off a curled vätte: explained */
+    int32_t magpie_tip; /* a magpie took a flower: explained */
+    /* Mosslurven's traps (fas 3): a trip wire across the path (kind 0), or a place where he drops
+       a moss ball as he runs past (kind 1); state: wire 1 taut, 0 snapped or shot off; ball 0 not
+       yet dropped, > 0 steps the moss mat has lain, -1 gone again */
+    int32_t trap_count;
+    int32_t trap_x[MAX_TRAPS], trap_kind[MAX_TRAPS], trap_state[MAX_TRAPS];
+    int32_t trap_tip; /* bit 0 the wire, bit 1 the moss ball explained */
     bonus_t bonus;
     troll_t troll;
     kulle_t kulle;
@@ -639,6 +657,12 @@ typedef struct {
     level_cave_t caves[MAX_CAVES];
     int32_t bush_count;
     int32_t bush_x0[MAX_BUSHES], bush_x1[MAX_BUSHES];
+    int32_t fog_count;
+    int32_t fog_x0[MAX_FOGS], fog_x1[MAX_FOGS];
+    int32_t quag_count;
+    int32_t quag_x0[MAX_QUAGS], quag_x1[MAX_QUAGS];
+    int32_t trap_count;
+    int32_t trap_x[MAX_TRAPS], trap_kind[MAX_TRAPS];
 } level_t;
 
 /* level.c: parse a binary level. Returns 0 on success. */
@@ -685,7 +709,14 @@ int hole_at(const game_state *s, fx x); /* the badger's hole at x, or -1 */
 void holes_fill(game_state *s, fx x, int32_t reach); /* a belly flop at x fills the holes within reach */
 void holes_step(game_state *s); /* players falling into them */
 void owls_watch(game_state *s);
-void bushes_step(game_state *s); /* Lasse pushes through a bush; Majken creeps through it */ /* who has stood still under the open sky, and for how long */
+void bushes_step(game_state *s);
+void quags_step(game_state *s); /* Myren's gungfly on dry land: standing still sinks one */
+int quag_at(const game_state *s, fx x); /* the quag at x, or -1 */
+void traps_step(game_state *s); /* Mosslurven's trip wires and moss balls */
+void traps_shot(game_state *s, fx x, fx y); /* a cone at x, y shoots off a wire it hits */
+int vatte_curled(const creature_t *e); /* Berget's vätte, curled up into a stone */
+void fog_step(game_state *s); /* Tjärnen's fog: its tip, the first time one walks into it */
+int fog_hides(const game_state *s, fx x); /* is x in a fog bank, further than FOG_SEE from both players? */ /* Lasse pushes through a bush; Majken creeps through it */ /* who has stood still under the open sky, and for how long */
 int32_t lily_tempo(const game_state *s, const lily_t *l); /* 2: the pad goes twice the beat */
 int lily_trembles(const game_state *s, const lily_t *l);
 void lilies_step(game_state *s);

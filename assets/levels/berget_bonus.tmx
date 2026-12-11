@@ -28,10 +28,10 @@
   <object id="9" type="berry" x="360" y="380"><point/></object>
   <object id="10" type="berry" x="480" y="380"><point/></object>
   <object id="11" type="berry" x="545" y="335"><point/></object>
-  <object id="12" type="berry" x="215" y="308"><point/></object>
-  <object id="13" type="berry" x="225" y="308"><point/></object>
-  <object id="14" type="berry" x="445" y="308"><point/></object>
-  <object id="15" type="berry" x="455" y="308"><point/></object>
+  <object id="12" type="berry" x="215" y="332"><point/></object>
+  <object id="13" type="berry" x="225" y="332"><point/></object>
+  <object id="14" type="berry" x="445" y="332"><point/></object>
+  <object id="15" type="berry" x="455" y="332"><point/></object>
   <object id="16" type="berry" x="300" y="330"><point/></object>
   <object id="17" type="berry" x="590" y="380"><point/></object>
  </objectgroup>
@@ -40,8 +40,8 @@
   <object id="19" x="330" y="380"><properties><property name="goal_x" type="int" value="410"/></properties><point/></object>
  </objectgroup>
  <objectgroup id="6" name="gates">
-  <object id="20" x="212" y="308" width="16" height="72"/>
-  <object id="21" x="442" y="308" width="16" height="72"/>
+  <object id="20" x="212" y="332" width="16" height="48"/>
+  <object id="21" x="442" y="332" width="16" height="48"/>
  </objectgroup>
  <objectgroup id="7" name="cave">
   <object id="22" x="60" y="250" width="130" height="130"/>

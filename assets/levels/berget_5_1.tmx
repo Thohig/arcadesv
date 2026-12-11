@@ -51,10 +51,10 @@
   <object id="18" x="3500" y="240" width="700" height="140"/>
  </objectgroup>
  <objectgroup id="7" name="creatures">
-  <object id="19" type="groda" x="1900" y="380"><point/></object>
+  <object id="19" type="groda" x="1600" y="380"><point/></object>
   <object id="20" type="vittra" x="2150" y="380"><point/></object>
   <object id="21" type="kraka" x="3300" y="240"><point/></object>
-  <object id="22" type="vittra" x="3700" y="380"><point/></object>
+  <object id="22" type="vatte" x="3700" y="380"><point/></object>
   <object id="23" type="groda" x="4320" y="380"><point/></object>
   <object id="24" type="vittra" x="5620" y="380"><point/></object>
  </objectgroup>

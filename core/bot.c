@@ -1388,6 +1388,19 @@ static input_t decide(bot_t *b, const game_state *s)
         }
     }
 
+    /* Myren's gungfly on dry land: never wait on it; step on to firm ground first */
+    if (!move && me->ground && p->stuck <= 0 && quag_at(s, me->x) >= 0) move = 1;
+
+    /* Mosslurven's trip wires: hop over the taut one ahead */
+    if (move && me->ground && p->stuck <= 0) {
+        int t;
+        for (t = 0; t < s->trap_count; t++) {
+            fx d = (FX(s->trap_x[t]) - me->x) * move;
+            if (s->trap_kind[t] == TRAP_WIRE && s->trap_state[t] == 1 && d > FX(10) && d < FX(44) && sees(b, s, FX(s->trap_x[t])))
+                b->jump_hold = 12;
+        }
+    }
+
     /* the badger's holes: jump over the one ahead; Lasse coming down over one fills it */
     if (move && me->ground && p->stuck <= 0) {
         int h;

@@ -320,14 +320,14 @@ static void test_bonus_rocks_beat(void)
     no_creatures();
     cave_disturb(&S, FX((S.caves[0].x0 + S.caves[0].x1) / 2), FX(S.ground_y - 10));
     CHECK(S.caves[0].phase == CAVE_STILL);
-    for (k = 0; k < 3 * CAVE_BEAT_TICKS; k++) {
+    for (k = 0; k < 3 * CAVE_BONUS_PERIOD; k++) {
         int32_t was[MAX_CAVES];
         for (i = 0; i < S.cave_count; i++) was[i] = S.caves[i].phase;
         game_step(&S, (input_t[2]){ 0, 0 });
         for (i = 0; i < S.cave_count; i++)
             if (was[i] == CAVE_CREAK && S.caves[i].phase == CAVE_FALL) {
                 falls++;
-                if ((S.tick - 1 + i * CAVE_BEAT_BAR) % CAVE_BEAT_TICKS != 0 && (S.tick + i * CAVE_BEAT_BAR) % CAVE_BEAT_TICKS != 0) off_beat++;
+                if ((S.tick - 1 + i * CAVE_BEAT_BAR) % CAVE_BEAT_TICKS != 0 && (S.tick + i * CAVE_BEAT_BAR) % CAVE_BEAT_TICKS != 0) off_beat++; /* still on the music's beat */
             }
     }
     CHECK(falls >= 2 * S.cave_count && off_beat == 0);

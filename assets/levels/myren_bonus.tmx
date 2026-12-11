@@ -37,15 +37,15 @@
   <object id="17" type="berry" x="370" y="384"><point/></object>
   <object id="18" type="berry" x="160" y="380"><point/></object>
   <object id="19" type="berry" x="460" y="380"><point/></object>
-  <object id="20" type="berry" x="300" y="330"><point/></object>
+  <object id="20" type="berry" x="95" y="380"><point/></object>
  </objectgroup>
  <objectgroup id="5" name="water">
   <object id="21" x="200" y="380" width="220" height="40"/>
  </objectgroup>
  <objectgroup id="6" name="lilies">
-  <object id="22" x="210" y="384" width="50" height="8"><properties><property name="soft" type="bool" value="true"/></properties></object>
-  <object id="23" x="280" y="384" width="50" height="8"><properties><property name="soft" type="bool" value="true"/></properties></object>
-  <object id="24" x="350" y="384" width="55" height="8"><properties><property name="soft" type="bool" value="true"/></properties></object>
+  <object id="22" x="205" y="384" width="62" height="8"><properties><property name="soft" type="bool" value="true"/></properties></object>
+  <object id="23" x="276" y="384" width="62" height="8"><properties><property name="soft" type="bool" value="true"/></properties></object>
+  <object id="24" x="347" y="384" width="64" height="8"><properties><property name="soft" type="bool" value="true"/></properties></object>
  </objectgroup>
  <objectgroup id="7" name="lantern">
   <object id="25" x="100" y="380"><point/></object>

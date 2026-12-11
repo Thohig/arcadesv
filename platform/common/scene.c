@@ -358,8 +358,42 @@ static void draw_level(surface8 *d, const game_state *s)
 {
     int i;
     if (LV->ground >= 0) sprite(d, LV->ground, sx(0), sy(0), 0);
-    for (i = 0; i < s->platform_count && i < LV->logs; i++)
-        sprite(d, LV->log0 + i, sx(FX(s->platforms[i].x)), sy(FX(s->platforms[i].y)), 0);
+    for (i = 0; i < s->platform_count && i < LV->logs; i++) {
+        const platform_t *p = &s->platforms[i];
+        if (fog_hides(s, FX(p->x + p->w / 2))) continue; /* Tjärnen's fog: far away it does not show */
+        sprite(d, LV->log0 + i, sx(FX(p->x)), sy(FX(p->y)), 0);
+    }
+    /* Myren's gungfly on dry land: a dark, wet patch of moss that bobs */
+    for (i = 0; i < s->quag_count; i++) {
+        int x0 = sx(FX(s->quag_x0[i])), x1 = sx(FX(s->quag_x1[i])), gy = sy(FX(s->ground_y));
+        int bob = (s->tick / 12) & 1;
+        if (x1 < 0 || x0 > SCREEN_W) continue;
+        s8_ellipse(d, (x0 + x1) / 2, gy + 3 + bob, (x1 - x0) / 2, 5, COL[K_DARK]);
+        s8_dither_rect(d, x0 + 4, gy - 1 + bob, x1 - x0 - 8, 4, COL[K_TEAL]);
+    }
+    /* Mosslurven's traps: a trip wire between two pegs (slack once snapped), and the moss mat */
+    for (i = 0; i < s->trap_count; i++) {
+        int x = sx(FX(s->trap_x[i])), gy = sy(FX(s->ground_y));
+        if (x < -80 || x > SCREEN_W + 80) continue;
+        if (s->trap_kind[i] == TRAP_WIRE) {
+            s8_line(d, x - 8, gy, x - 8, gy - 9, COL[K_WOOD]);
+            s8_line(d, x + 8, gy, x + 8, gy - 9, COL[K_WOOD]);
+            if (s->trap_state[i] == 1) s8_hline(d, x - 8, x + 8, gy - 7, COL[K_INK]);
+            else s8_line(d, x - 8, gy - 7, x - 4, gy - 1, COL[K_INK]);
+        } else if (s->trap_state[i] > 0) {
+            int bob = (s->tick / 10) & 1, w = sx(FX(MOSSMAT_W)) - sx(0);
+            s8_ellipse(d, x, gy + 1 + bob, w / 2, 5, COL[K_MOSSG]);
+            s8_dither_rect(d, x - w / 2 + 6, gy - 2 + bob, w - 12, 3, COL[K_LEAF_DARK]);
+        }
+    }
+    /* and the fog bank itself, a pale haze over the water's edge */
+    for (i = 0; i < s->fog_count; i++) {
+        int x0 = sx(FX(s->fog_x0[i])), x1 = sx(FX(s->fog_x1[i]));
+        if (x1 < 0 || x0 > SCREEN_W) continue;
+        if (x0 < 0) x0 = 0;
+        if (x1 > SCREEN_W) x1 = SCREEN_W;
+        s8_dither_rect(d, x0, sy(FX(s->ground_y - 150)), x1 - x0, sy(FX(s->ground_y - 40)) - sy(FX(s->ground_y - 150)), C_CREAM);
+    }
 }
 
 /* The lily pads: they sink on their beat and shiver just before (core/physics.c). */
@@ -572,7 +606,12 @@ static void draw_creature(surface8 *d, const creature_t *e, int frozen)
     else if (e->stun > 0 && e->stun_kind == STUN_FALL)
         id = e->type == CREATURE_VITTRA ? ART_VITTRA_FALL : e->type == CREATURE_FROG ? ART_GRODA_FALL
            : e->type == CREATURE_WISP ? ART_IRRBLOSS_FALL : e->type == CREATURE_CAT ? ART_KATT_FALL
-           : e->type == CREATURE_BADGER ? ART_GRAVLING_FALL : ART_KRAKA_FALL;
+           : e->type == CREATURE_BADGER ? ART_GRAVLING_FALL : e->type == CREATURE_VATTE ? ART_VATTE_FALL
+           : e->type == CREATURE_MAGPIE ? ART_SKATA_FALL : ART_KRAKA_FALL;
+    else if (e->type == CREATURE_MAGPIE) /* with or without a stolen flower */
+        id = e->wait > 0 ? ART_SKATA1 : ART_SKATA0;
+    else if (e->type == CREATURE_VATTE) /* walking, or curled into a stone near a player */
+        id = e->hop ? ART_VATTE1 : ART_VATTE0;
     else if (e->type == CREATURE_BADGER) /* ambles, and now and then stands digging */
         id = e->stun <= 0 && e->t % (BADGER_DIG_EVERY + BADGER_DIG_TICKS) >= BADGER_DIG_EVERY ? ART_GRAVLING1 : ART_GRAVLING0;
     else if (e->type == CREATURE_CAT) /* sits a while and washes a paw, then runs */

@@ -3,7 +3,7 @@
      Mosslurven runs; whoever is left at its left edge is pushed along by the dawn light and drops
      a flower. He runs round the hill for the top and throws moss back; the piles of stolen things
      he runs past come down ("cave"). It cannot be lost. -->
-<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="340" height="23" tilewidth="20" tileheight="20" infinite="0" nextlayerid="8" nextobjectid="45">
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="340" height="23" tilewidth="20" tileheight="20" infinite="0" nextlayerid="9" nextobjectid="48">
  <properties>
   <property name="length" type="int" value="6800"/>
   <property name="ground_y" type="int" value="380"/>
@@ -42,7 +42,7 @@
  <objectgroup id="4" name="creatures">
   <object id="18" type="kraka" x="1100" y="240"><point/></object>
   <object id="19" type="groda" x="2200" y="380"><point/></object>
-  <object id="20" type="kraka" x="3400" y="240"><point/></object>
+  <object id="20" type="skata" x="3400" y="240"><point/></object>
   <object id="21" type="vittra" x="4600" y="380"><point/></object>
   <object id="22" type="kraka" x="5400" y="230"><point/></object>
   <object id="23" type="groda" x="6300" y="380"><point/></object>
@@ -66,5 +66,10 @@
   <object id="38" type="berry" x="5010" y="304"><point/></object>
   <object id="39" type="berry" x="5660" y="312"><point/></object>
   <object id="40" type="berry" x="6210" y="300"><point/></object>
+ </objectgroup>
+ <objectgroup id="8" name="traps">
+  <object id="45" type="boll" x="2000" y="380"><point/></object>
+  <object id="46" type="trad" x="4100" y="380"><point/></object>
+  <object id="47" type="trad" x="5300" y="380"><point/></object>
  </objectgroup>
 </map>

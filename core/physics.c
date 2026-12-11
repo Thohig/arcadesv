@@ -114,7 +114,7 @@ static void moss_mat_step(game_state *s, lily_t *l)
         if (b->ground && over_lily(l, b->x) && fx_abs(b->y - lily_top(s, l)) < FX_ONE) on = 1;
     }
     if (on && lily_carries(l)) {
-        if (s->tick % GUNGFLY_SINK_EVERY == 0) l->depth++;
+        if (s->tick % (s->bonus.on ? GUNGFLY_BONUS_SINK_EVERY : GUNGFLY_SINK_EVERY) == 0) l->depth++;
         if (!lily_carries(l)) l->depth = LILY_DEPTH; /* it gives way */
     } else if (!on && l->depth > 0 && s->tick % GUNGFLY_RISE_EVERY == 0) {
         l->depth--;

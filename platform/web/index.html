@@ -19,6 +19,20 @@
   #stage:-webkit-full-screen { width: 100%; border: 0; border-radius: 0; background: #000; display: flex; align-items: center; }
   #stage:-webkit-full-screen svg { height: 100%; }
   #start { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(42,36,32,0.55); font-size: 20px; font-style: italic; text-align: center; line-height: 1.5; }
+  /* touch screens: buttons on the screen (one player; the computer or a friend over the net plays the other) */
+  #touch { position: absolute; inset: 0; display: none; pointer-events: none; user-select: none; -webkit-user-select: none; }
+  #touch.on { display: block; }
+  #touch .tb { pointer-events: auto; touch-action: none; width: 17vmin; height: 17vmin; border-radius: 50%; border: 2px solid rgba(42,36,32,0.55);
+    background: rgba(244,238,223,0.38); color: #2a2420; font-size: 7vmin; line-height: 1; padding: 0; -webkit-tap-highlight-color: transparent; }
+  #touch .tb.down { background: rgba(216,168,64,0.7); }
+  #touch .tb.big { width: 21vmin; height: 21vmin; }
+  #touch .tb.small { width: 13vmin; height: 13vmin; font-size: 5vmin; }
+  #touch .pad { position: absolute; left: max(3vmin, env(safe-area-inset-left)); bottom: 4vmin; display: flex; gap: 3vmin; }
+  #touch .acts { position: absolute; right: max(3vmin, env(safe-area-inset-right)); bottom: 4vmin; display: flex; gap: 2.5vmin; align-items: flex-end; }
+  #touch .pause { position: absolute; left: max(2vmin, env(safe-area-inset-left)); top: 2vmin; width: 10vmin; height: 10vmin; font-size: 4vmin; }
+  #touch .turn { position: absolute; left: 0; right: 0; top: 40%; text-align: center; color: #f4eedf; font-style: italic; font-size: 5vmin; display: none; }
+  @media (orientation: portrait) { #touch .turn { display: block; } }
+  #start .warn { font-size: clamp(12px, 3.4vmin, 16px); color: #b8323a; font-style: italic; margin: 0.6em 0 0; }
   #page { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(42,36,32,0.55); }
   #page .paper { width: 72%; max-height: 82%; overflow: auto; background: #f4eedf; border-radius: 14px; padding: 2.2% 5% 1.6%; box-shadow: 0 4px 24px rgba(0,0,0,0.35); border-top: 3px solid #d8a840; border-bottom: 3px solid #d8a840; }
   #page h2 { margin: 0 0 0.6em; font-weight: normal; font-style: italic; text-align: center; color: #b8323a; font-size: clamp(18px, 2.6vw, 30px); }
@@ -80,7 +94,10 @@
       <g id="kullePiles"></g>
       <g id="gifts"></g>
       <g id="feastFront"></g>
+      <g id="quags"></g>
+      <g id="traps"></g>
       <g id="platforms"></g>
+      <g id="fogbanks" style="pointer-events:none"></g>
       <g id="lilies"></g>
       <g id="items"></g>
       <g id="nack"></g>
@@ -131,6 +148,12 @@
     </g>
   </svg>
   <div id="page"><div class="paper"><h2></h2><div class="text"></div><div class="art"></div><div class="next"></div></div></div>
+  <div id="touch">
+    <button class="tb pause" data-act="pause" aria-label="Paus">II</button>
+    <div class="pad"><button class="tb" data-act="l" aria-label="Vänster">◀</button><button class="tb" data-act="r" aria-label="Höger">▶</button></div>
+    <div class="acts"><button class="tb small" data-act="d" aria-label="Ner">▼</button><button class="tb" data-act="a" aria-label="Kasta">✦</button><button class="tb big" data-act="j" aria-label="Hoppa">▲</button></div>
+    <div class="turn">Vänd telefonen på längden</div>
+  </div>
   <div id="start"><div class="menu">Laddar …</div></div>
 </div>
 
@@ -793,7 +816,9 @@ function pause() {
 // ---------- the title and pause menus: the same choices as platform/common/menu.c ----------
 // splash: the title screen, and end: the end screen, have no items; any key goes on from them
 const menu = { screen: null, from: 'title', keysFrom: 'settings', sel: 0, items: [], binding: null, keyMsg: null };
-let players = +localStorage.getItem('msnt-players') || 0; // 0 two, 1 one as Lasse, 2 one as Majken
+const TOUCH = matchMedia('(pointer: coarse)').matches; // a phone or a tablet: buttons on the screen
+// 0 two, 1 one as Lasse, 2 one as Majken; on a touch screen one player, unless chosen otherwise
+let players = localStorage.getItem('msnt-players') !== null ? +localStorage.getItem('msnt-players') : TOUCH ? 1 : 0;
 const PLAYER_LABELS = ['PLAYERS_TWO', 'PLAYERS_LASSE', 'PLAYERS_MAJKEN'];
 function menuItems(screen) {
   if (screen === 'title') return ['play', ...(savedProgress() ? ['new'] : []), ...(bonusOpen() ? ['bonus'] : []), ...(netRelayUrl() ? ['net'] : []), 'howto', 'settings'];
@@ -944,7 +969,8 @@ function drawCard(el) {
     if (v > 0) add('p', str(STR.END_VOICES) + v, 'stat');
     add('p', str(STR.END_THANKS), 'thanks');
   }
-  add('p', matchMedia('(pointer: coarse)').matches ? 'Tryck på skärmen' : str(STR.SPLASH_PRESS), 'press'); // a phone has no keys
+  if (TOUCH && !end) add('p', 'Spelet fungerar bäst på en dator med tangentbord. På telefonen spelar du en figur med knapparna på skärmen.', 'warn');
+  add('p', TOUCH ? 'Tryck på skärmen' : str(STR.SPLASH_PRESS), 'press'); // a phone has no keys
 }
 function drawMenu() {
   const el = $('start').querySelector('.menu');
@@ -1256,6 +1282,8 @@ function msg(x, y, text, light) {
 const ENEMY_SVG = {
   // the owl (Skogen 2-1): grey-brown with ear tufts and big yellow eyes. data-sit on its
   // branch, data-warn wings spread as it hoots, data-fly in the dive and on the way back up
+  skata: `<g><path d="M8 -6 L30 -2 L28 2 Z" fill="#1c2a3a" stroke="${INK}" stroke-width="1.2" stroke-linejoin="round"/><ellipse cx="0" cy="-8" rx="13" ry="8" fill="#f4ead0" stroke="${INK}" stroke-width="1.4"/><path d="M-6 -14 q8 -6 16 -2 q-4 6 -16 8 Z" fill="#1c2430" stroke="${INK}" stroke-width="1"/><g data-w><path d="M-2 -10 Q6 -28 20 -24 Q10 -16 4 -8 Z" fill="#1c2430" stroke="${INK}" stroke-width="1.2" stroke-linejoin="round"/><path d="M6 -20 l6 -2" stroke="#f4ead0" stroke-width="2"/></g><circle cx="-12" cy="-12" r="6" fill="#1c2430" stroke="${INK}" stroke-width="1.3"/><circle cx="-14" cy="-13" r="1.5" fill="#f4ead0"/><path d="M-18 -12 l-7 1 l7 2 Z" fill="#3a3030" stroke="${INK}" stroke-width="0.9"/><g data-flower style="display:none"><path d="M-24 -10 v8" stroke="#3f6a35" stroke-width="1.5"/><circle cx="-24" cy="-1" r="4" fill="#e85a8a" stroke="${INK}" stroke-width="1"/><circle cx="-24" cy="-1" r="1.5" fill="#f2d24a"/></g></g>`,
+  vatte: `<g><g data-walk><ellipse cx="0" cy="-1" rx="16" ry="3" fill="#000" opacity="0.18"/><path d="M-8 -2 l-3 0 M8 -2 l3 0" stroke="${INK}" stroke-width="3" stroke-linecap="round"/><path d="M-14 -6 Q-18 -26 -6 -34 Q4 -40 12 -30 Q18 -20 14 -6 Z" fill="#8e8a84" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/><path d="M-8 -24 q4 -3 8 0 M-4 -14 q5 3 10 -1" stroke="#6a6660" stroke-width="1.2" fill="none"/><path d="M-6 -32 q-2 -6 2 -9 q1 5 3 7" fill="#6f8f45" stroke="${INK}" stroke-width="0.9"/><circle cx="2" cy="-26" r="3.2" fill="#f4ead0" stroke="${INK}" stroke-width="1"/><circle cx="9" cy="-26" r="3.2" fill="#f4ead0" stroke="${INK}" stroke-width="1"/><circle cx="3" cy="-26" r="1.4" fill="#1e1610"/><circle cx="10" cy="-26" r="1.4" fill="#1e1610"/><path d="M2 -19 q4 2 8 0" stroke="${INK}" stroke-width="1.1" fill="none"/><path d="M-14 -16 l-6 6 M14 -16 l5 6" stroke="#8e8a84" stroke-width="4" stroke-linecap="round"/></g><g data-ball style="display:none"><ellipse cx="0" cy="-1" rx="18" ry="3" fill="#000" opacity="0.2"/><circle cx="0" cy="-17" r="17" fill="#8e8a84" stroke="${INK}" stroke-width="1.6"/><path d="M-12 -22 q6 -6 14 -4 M-8 -8 q8 4 18 -4 M4 -30 q4 4 2 10" stroke="#6a6660" stroke-width="1.3" fill="none"/><path d="M-4 -33 q-2 -6 2 -8 q1 4 3 6" fill="#6f8f45" stroke="${INK}" stroke-width="0.9"/><path d="M-6 -15 l3 0 M3 -15 l3 0" stroke="${INK}" stroke-width="1.3" stroke-linecap="round"/></g></g>`,
   uggla: `<g><g data-sit><path d="M-18 -2 h36" stroke="#5a4028" stroke-width="5" stroke-linecap="round"/><ellipse cx="0" cy="-20" rx="13" ry="18" fill="#8a7458" stroke="${INK}" stroke-width="1.5"/><path d="M-9 -14 q9 6 18 0 M-8 -8 q8 5 16 0 M-7 -2 q7 4 14 0" stroke="#5e4c38" stroke-width="1.2" fill="none"/><path d="M-11 -34 l-3 -9 l8 5 Z M11 -34 l3 -9 l-8 5 Z" fill="#8a7458" stroke="${INK}" stroke-width="1.3" stroke-linejoin="round"/><circle cx="-5" cy="-29" r="5" fill="#f2d24a" stroke="${INK}" stroke-width="1.2"/><circle cx="5" cy="-29" r="5" fill="#f2d24a" stroke="${INK}" stroke-width="1.2"/><circle cx="-4.5" cy="-29" r="2.2" fill="#1e1610"/><circle cx="5.5" cy="-29" r="2.2" fill="#1e1610"/><path d="M-2 -25 l2 4 l2 -4 Z" fill="#d89a30" stroke="${INK}" stroke-width="0.8"/><path d="M-6 -2 v3 M-3 -2 v3 M3 -2 v3 M6 -2 v3" stroke="#d89a30" stroke-width="1.4"/></g><g data-warn style="display:none"><path d="M-18 -2 h36" stroke="#5a4028" stroke-width="5" stroke-linecap="round"/><path d="M-10 -26 Q-30 -40 -40 -18 Q-30 -22 -26 -12 Q-20 -18 -10 -12 Z M10 -26 Q30 -40 40 -18 Q30 -22 26 -12 Q20 -18 10 -12 Z" fill="#7a6448" stroke="${INK}" stroke-width="1.4" stroke-linejoin="round"/><ellipse cx="0" cy="-20" rx="13" ry="18" fill="#8a7458" stroke="${INK}" stroke-width="1.5"/><path d="M-11 -34 l-3 -9 l8 5 Z M11 -34 l3 -9 l-8 5 Z" fill="#8a7458" stroke="${INK}" stroke-width="1.3" stroke-linejoin="round"/><circle cx="-5" cy="-29" r="6" fill="#ffe066" stroke="${INK}" stroke-width="1.2"/><circle cx="5" cy="-29" r="6" fill="#ffe066" stroke="${INK}" stroke-width="1.2"/><circle cx="-4.5" cy="-29" r="1.6" fill="#1e1610"/><circle cx="5.5" cy="-29" r="1.6" fill="#1e1610"/><path d="M-2 -25 l2 4 l2 -4 Z" fill="#d89a30" stroke="${INK}" stroke-width="0.8"/><text x="22" y="-46" font-family="Georgia, serif" font-style="italic" font-size="13" fill="${INK}">hoo-hoo</text></g><g data-fly style="display:none"><path d="M-6 -16 Q-26 -34 -42 -24 Q-30 -20 -28 -12 Q-18 -14 -6 -8 Z M6 -16 Q26 -34 42 -24 Q30 -20 28 -12 Q18 -14 6 -8 Z" fill="#7a6448" stroke="${INK}" stroke-width="1.4" stroke-linejoin="round"/><ellipse cx="0" cy="-12" rx="11" ry="14" fill="#8a7458" stroke="${INK}" stroke-width="1.5"/><circle cx="-4" cy="-17" r="4.5" fill="#f2d24a" stroke="${INK}" stroke-width="1.1"/><circle cx="4" cy="-17" r="4.5" fill="#f2d24a" stroke="${INK}" stroke-width="1.1"/><circle cx="-4" cy="-16" r="2" fill="#1e1610"/><circle cx="4" cy="-16" r="2" fill="#1e1610"/><path d="M-2 -13 l2 4 l2 -4 Z" fill="#d89a30" stroke="${INK}" stroke-width="0.8"/><path d="M-5 1 l-2 5 M-2 2 v5 M2 2 v5 M5 1 l2 5" stroke="#d89a30" stroke-width="1.6" stroke-linecap="round"/></g></g>`,
   // the badger (Trädgården 1-3): grey and grizzled, a white face with a black stripe through the
   // eye; data-walk as it ambles, data-dig head down with earth flying behind it
@@ -1398,7 +1426,7 @@ const MENU_STR = ['CONTINUE', 'NEW', 'RESUME', 'RESTART', 'REREAD', 'PLAYERS_TWO
   'SOUND_ON', 'SOUND_OFF', 'DETAIL_FULL', 'DETAIL_LOW', 'FULLSCREEN', 'KEYS', 'TITLE', 'QUIT', 'NEW_ASK', 'YES', 'NO',
   'BACK', 'PAUSE', 'HELP', 'SOLO_NOTE', 'SHELL_KEYS', 'NET', 'NET_HELP', 'NET_WAIT', 'NET_NONE', 'NET_GONE', 'NET_OTHER',
   'NET_DESYNC', 'NET_TITLE'];
-const CREATURE_TYPES = ['vittra', 'groda', 'kraka', 'irrbloss', 'katt', 'gravling', 'uggla'];
+const CREATURE_TYPES = ['vittra', 'groda', 'kraka', 'irrbloss', 'katt', 'gravling', 'uggla', 'vatte', 'skata'];
 
 // Must match platform/web/web_api.c; checked against msnt_layout() at start.
 const SNAP = {
@@ -1409,7 +1437,7 @@ const SNAP = {
        NACK: 22, NACK_T: 23, HORSE: 24, HORSE_X: 25, HORSE_Y: 26, HORSE_T: 27,
        TOMTE: 28, TOMTE_X: 29, TOMTE_T: 30, CHASE: 31, RADE: 32, RADE_X: 33, RADE_T: 34, RADE_INFO: 35, SEEDS: 36,
        LANTERN: 37, LANTERN_X: 38, LANTERN_Y: 39 },
-  HEADER: 40, RAFT: 8, OBST: 4, MAX_OBST: 128, PLAYER: 18, MOSS: 14, CREATURE: 11, PROJ: 10, SOUND: 6, PICKUP: 6, EVENT: 6, PLATFORM: 4, WATER: 2, LILY: 4,
+  HEADER: 40, RAFT: 8, OBST: 4, MAX_OBST: 128, PLAYER: 18, MOSS: 14, CREATURE: 12, PROJ: 10, SOUND: 6, PICKUP: 6, EVENT: 6, PLATFORM: 4, WATER: 2, LILY: 4,
   MAX_CREATURES: 64, MAX_PROJ: 32, MAX_SOUNDS: 32, MAX_PICKUPS: 64, MAX_EVENTS: 48, MAX_PLATFORMS: 64, MAX_WATERS: 4,
   MAX_LILIES: 32
 };
@@ -1760,6 +1788,64 @@ function levelBg() {
 // ---------- fas 6: the landscape that turns halfway, and the weather (the web's own pictures only) ----------
 let bgSwap = null;
 const bgLayers = () => ['skyimg', 'bg0', 'bg1', 'bg2', 'bg3', 'bg4'].map($);
+// Mosslurven's traps: a trip wire between two pegs (slack once snapped or shot off), and the
+// moss mat a dropped moss ball becomes (it fades as its time runs out: MOSSMAT_LIFE)
+const MOSSMAT_W = 120, MOSSMAT_LIFE = 9000 / STEP_MS;
+let trapViews = null;
+function trapsStep() {
+  const n = core._msnt_trap(-1, 0);
+  if (!n) return;
+  if (!trapViews) {
+    trapViews = [];
+    for (let i = 0; i < n; i++) {
+      const x = core._msnt_trap(i, 0), wire = core._msnt_trap(i, 1) === 0;
+      const g = document.createElementNS(NS, 'g');
+      g.innerHTML = wire
+        ? `<path d="M${x - 9} ${GROUND + 2} v-13 M${x + 9} ${GROUND + 2} v-13" stroke="#7a5032" stroke-width="3" stroke-linecap="round"/><path data-taut d="M${x - 9} ${GROUND - 8} H${x + 9}" stroke="${INK}" stroke-width="1.2"/><path data-slack d="M${x - 9} ${GROUND - 8} q2 6 6 9 M${x + 9} ${GROUND - 8} q-1 5 -4 9" stroke="${INK}" stroke-width="1.2" fill="none" style="display:none"/>`
+        : `<g data-mat style="display:none"><ellipse cx="${x}" cy="${GROUND + 2}" rx="${MOSSMAT_W / 2}" ry="8" fill="#56703a" stroke="${INK}" stroke-width="1.2"/><ellipse cx="${x}" cy="${GROUND - 1}" rx="${MOSSMAT_W / 2 - 10}" ry="4" fill="#7f9a4a"><animate attributeName="cy" values="${GROUND - 1};${GROUND + 1};${GROUND - 1}" dur="1.4s" repeatCount="indefinite"/></ellipse><path d="M${x - 30} ${GROUND - 2} q-2 -7 -5 -9 M${x + 6} ${GROUND - 3} q2 -8 5 -10 M${x + 34} ${GROUND - 2} q-2 -6 -4 -8" stroke="#3f6a35" stroke-width="1.6" fill="none"/></g>`;
+      $('traps').appendChild(g);
+      trapViews.push({ g, wire });
+    }
+  }
+  trapViews.forEach((v, i) => {
+    const st = core._msnt_trap(i, 2);
+    if (v.wire) {
+      v.g.querySelector('[data-taut]').style.display = st === 1 ? '' : 'none';
+      v.g.querySelector('[data-slack]').style.display = st === 1 ? 'none' : '';
+    } else {
+      const m = v.g.querySelector('[data-mat]');
+      m.style.display = st > 0 ? '' : 'none';
+      if (st > 0) m.setAttribute('opacity', Math.min(1, (MOSSMAT_LIFE - st) / (2000 / STEP_MS)).toFixed(2));
+    }
+  });
+}
+// Tjärnen's fog banks: a thick haze over the platforms, with a clear patch round each player
+// (FOG_SEE in core/tuning.h), so the one in front shows the other the way
+const FOG_SEE = 190;
+let fogViews = null;
+function fogStep(s) {
+  const n = core._msnt_fog(-1, 0), g = $('fogbanks');
+  if (!n) { if (fogViews) { g.innerHTML = ''; fogViews = null; } return; }
+  if (!fogViews) {
+    let h = `<defs><radialGradient id="fogHole"><stop offset="0.6" stop-color="#000"/><stop offset="1" stop-color="#fff"/></radialGradient>`;
+    fogViews = [];
+    for (let i = 0; i < n; i++) {
+      const x0 = core._msnt_fog(i, 0), x1 = core._msnt_fog(i, 1);
+      h += `<mask id="fogMask${i}" maskUnits="userSpaceOnUse" x="${x0 - 40}" y="0" width="${x1 - x0 + 80}" height="460"><rect x="${x0 - 40}" y="0" width="${x1 - x0 + 80}" height="460" fill="#fff"/>
+        <ellipse data-h="0" rx="${FOG_SEE}" ry="150" fill="url(#fogHole)"/><ellipse data-h="1" rx="${FOG_SEE}" ry="150" fill="url(#fogHole)"/></mask>`;
+    }
+    h += '</defs>';
+    for (let i = 0; i < n; i++) {
+      const x0 = core._msnt_fog(i, 0), x1 = core._msnt_fog(i, 1);
+      h += `<g mask="url(#fogMask${i})"><rect x="${x0 - 40}" y="150" width="${x1 - x0 + 80}" height="220" rx="60" fill="#dfe4e6" opacity="0.93"/>
+        <ellipse cx="${(x0 + x1) / 2}" cy="230" rx="${(x1 - x0) / 2}" ry="40" fill="#f4eedf" opacity="0.5"/></g>`;
+    }
+    g.innerHTML = h;
+    fogViews = [...g.querySelectorAll('mask')];
+  }
+  const px = k => fx(s[SNAP.OFF_PLAYERS + k * SNAP.PLAYER]), py = k => fx(s[SNAP.OFF_PLAYERS + k * SNAP.PLAYER + 1]);
+  for (const m of fogViews) m.querySelectorAll('ellipse').forEach(e => { const k = +e.dataset.h; e.setAttribute('cx', px(k).toFixed(1)); e.setAttribute('cy', (py(k) - 60).toFixed(1)); });
+}
 function bgSwapStep() {
   if (!bgSwap || bgSwap.done || atTitle || camX + 450 < bgSwap.at) return;
   bgSwap.done = true;
@@ -1822,6 +1908,16 @@ function loadLevelGeometry(s) {
   bgSwap = r >= 1 && r < 6 && core._msnt_level_kind() === 0 && levelShown + 1 < n && core._msnt_level_region(levelShown + 1) !== r && !core._msnt_dream()
     ? { at: s[SNAP.H.LENGTH] * 0.72, to: VEC_BG[r + 1], done: false } : null;
   weatherInit(r);
+  $('fogbanks').innerHTML = ''; fogViews = null; // drawn anew for this level
+  // Myren's gungfly on dry land: a dark wet moss patch that bobs (core: who stands still sinks)
+  $('quags').innerHTML = ''; $('traps').innerHTML = ''; trapViews = null;
+  for (let i = 0, n = core._msnt_quag(-1, 0); i < n; i++) {
+    const x0 = core._msnt_quag(i, 0), x1 = core._msnt_quag(i, 1), cx = (x0 + x1) / 2, rx = (x1 - x0) / 2;
+    let tufts = '';
+    for (let x = x0 + 14; x < x1 - 10; x += 26) tufts += `<path d="M${x},${GROUND - 2} q-3,-9 -6,-12 M${x},${GROUND - 2} q2,-10 6,-13" stroke="#6a7e3a" stroke-width="2" fill="none"/>`;
+    $('quags').insertAdjacentHTML('beforeend', `<g class="quag"><ellipse cx="${cx}" cy="${GROUND + 4}" rx="${rx}" ry="9" fill="#3c3a26"/>
+      <ellipse cx="${cx}" cy="${GROUND + 1}" rx="${rx - 8}" ry="5" fill="#56603a"><animate attributeName="cy" values="${GROUND + 1};${GROUND + 3};${GROUND + 1}" dur="1.6s" repeatCount="indefinite"/></ellipse>${tufts}</g>`);
+  }
   $('gLevel').textContent = `${str(STR.LEVEL)} ${levelName(levelShown)}`;
   levelNameAt = performance.now() / 1000; guiFlowers = s[SNAP.H.FLOWERS]; guiPop = -1;
   LEVEL = s[SNAP.H.LENGTH];
@@ -1876,6 +1972,37 @@ function reset() {
   mode = MODE.PLAY; prevTick = 0;
   buildViews(snapshot());
   showTitle();
+}
+// ---------- touch: the buttons press the keys of the one playing here ----------
+function touchKey(act) {
+  const p = players === 2 ? 1 : 0;
+  return playerKeys[p][{ l: 'l', r: 'r', j: 'j', d: 'd', a: 'a' }[act]];
+}
+if (TOUCH) {
+  $('touch').querySelectorAll('.tb').forEach(b => {
+    const act = b.dataset.act;
+    const down = e => {
+      e.preventDefault();
+      try { b.setPointerCapture(e.pointerId); } catch (_) { /* a pointer the browser no longer knows */ }
+      b.classList.add('down');
+      audioStart();
+      if (act === 'pause') { if (!overlayShown() && !atTitle) pause(); return; }
+      const k = touchKey(act);
+      if (!keys[k]) tapped[k] = true;
+      keys[k] = true;
+    };
+    const up = e => { b.classList.remove('down'); if (act !== 'pause') delete keys[touchKey(act)]; };
+    b.addEventListener('pointerdown', down);
+    b.addEventListener('pointerup', up);
+    b.addEventListener('pointercancel', up);
+    b.addEventListener('lostpointercapture', up);
+    b.addEventListener('contextmenu', e => e.preventDefault());
+  });
+}
+// the buttons show while a level or its story page is up, not under a menu or the title
+function touchShow() {
+  if (!TOUCH) return;
+  $('touch').classList.toggle('on', !atTitle && !overlayShown());
 }
 // ---------- input: held keys, plus taps shorter than one step ----------
 function playerInput(k) {
@@ -3147,6 +3274,8 @@ function syncBushes() {
   });
 }
 function syncFromCore(s) {
+  fogStep(s);
+  trapsStep();
   syncLilies(s);
   syncBushes();
   // players and Mosslurven
@@ -3226,6 +3355,12 @@ function syncFromCore(s) {
       v.body.querySelector('[data-walk]').style.display = dig ? 'none' : '';
       v.body.querySelector('[data-dig]').style.display = dig ? '' : 'none';
     }
+    if (type === 'skata') v.body.querySelector('[data-flower]').style.display = s[o + 11] > 0 ? '' : 'none'; // carrying a stolen flower
+    if (type === 'vatte') { // Berget's vätte: curled into a stone (hop 1) near a player
+      const ball = s[o + 10] && !stun;
+      v.body.querySelector('[data-walk]').style.display = ball ? 'none' : '';
+      v.body.querySelector('[data-ball]').style.display = ball ? '' : 'none';
+    }
     if (type === 'uggla') { // OWL_PERCHED, OWL_WARNING, OWL_DIVING, OWL_RISING (core/game.h)
       const st = s[o + 10], pose = stun ? 'fly' : st === 1 ? 'warn' : st >= 2 ? 'fly' : 'sit';
       for (const n of ['sit', 'warn', 'fly']) v.body.querySelector(`[data-${n}]`).style.display = n === pose ? '' : 'none';
@@ -3236,7 +3371,7 @@ function syncFromCore(s) {
       v.body.querySelector('[data-sit]').style.display = sit ? '' : 'none';
     }
     ghost(v.g, x);
-    if (type === 'kraka') { const w = v.body.querySelector('[data-w]'); if (w) w.setAttribute('transform', `rotate(${(stun > 0 || freeze > 0 ? 0 : Math.sin(t * 14) * 30).toFixed(0)} -4 -4)`); }
+    if (type === 'kraka' || type === 'skata') { const w = v.body.querySelector('[data-w]'); if (w) w.setAttribute('transform', `rotate(${(stun > 0 || freeze > 0 ? 0 : Math.sin(t * 14) * 30).toFixed(0)} -4 -4)`); }
   }
 
   // steel key, cones and dandelion seeds
@@ -3758,6 +3893,7 @@ function frame(now) {
   $('mist').setAttribute('transform', `translate(${(-(now / 60) % 600).toFixed(1)},0)`);
   bgSwapStep();
   weatherStep(Math.min(dt, 0.1));
+  touchShow();
   requestAnimationFrame(frame);
 }
 

@@ -30,6 +30,16 @@ Bildreferenser från Wikimedia Commons samlas i `docs/inspiration/`:
 | Maskrosblåset | Bara fröna når ett irrbloss: de söker sig till ljuset och söver det. Stål, kottar, stenar, magplask och glidtackling går igenom. | `actors.c`, `bot.c`, `test_bog.c` |
 | Magplasket | Den fastkilade stenen i Berget 5-1 lossnar bara av ett magplask bredvid den. | `stone.c`, `level.c`, `berget_5_1.tmx`, `test_berget.c` |
 | Glidtacklingen | Gärdesgården i Trädgården 1-1: bara glidtacklingen kommer under, och grinden öppnas från andra sidan. | `stone.c`, `tradgarden_1_1.tmx`, `test_garden.c` |
+| Fas 1 och 2 | Små delar med större roll, färdbanornas kostnad och möten i två faser | se incheckningarna |
+| Fas 3: grävlingen | Gräver hål i vägen i 1-3; hoppa över eller fyll med magplask | `actors.c`, `tradgarden_1_3.tmx` |
+| Fas 3: ugglan | Dyker mot den som står still i Skogen 2-1 | `actors.c`, `skogen_2_1.tmx` |
+| Fas 3: dimman | Dimbanken i Tjärnen 3-1: plattformar syns bara nära figurerna | `actors.c`, `tjarnen_3_1.tmx`, `test_rules.c` |
+| Fas 3: gungflyn | Torra gungfly i Myren 4-1: den som står still sjunker ner en stund | `actors.c`, `myren_4_1.tmx`, `test_rules.c` |
+| Fas 3: vätten | Berget 5-1: rullar ihop sig till sten nära figurerna; bara magplask öppnar den | `actors.c`, `berget_5_1.tmx`, `test_rules.c` |
+| Fas 3: skatorna | Kullen 6-1 och 6-2: snor en blomma, tappar den när de träffas | `actors.c`, `kullen_6_*.tmx`, `test_rules.c` |
+| Fas 3: fällorna | Snubbeltrådar och mossbollar i Kullen 6-1 och 6-2 | `actors.c`, `kullen_6_*.tmx`, `test_rules.c` |
+| Fas 4–6 | Skenande häst, fallvindar, bonusbanornas regler, landskapsbyte, förgrund och väder | se incheckningarna |
+| Telefonen | Knappar på skärmen, en spelare, varning att datorn är bättre | `index.html` |
 
 Kvar att kontrollera för det klara: att provspela det själv på webben och Mac, och att
 barnet som spelar båda figurerna klarar 1-1 (65 % mot 80 % före gärdesgården).

@@ -158,6 +158,9 @@ void game_step(game_state *s, const input_t in[NUM_PLAYERS])
         holes_step(s);
         owls_watch(s);
         bushes_step(s);
+        fog_step(s);
+        quags_step(s);
+        traps_step(s);
         wrong_paths_step(s, old_x);
         seeds_step(s);
         stones_step(s);

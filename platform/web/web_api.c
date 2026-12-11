@@ -39,7 +39,7 @@ enum {
     /* moss: x y vx vy dir ground slip scare escaped landed wait ending */
     SNAP_MOSS = 14,
     /* creatures: active type x y dir t stun stun_kind gone base_y */
-    SNAP_CREATURE = 11,
+    SNAP_CREATURE = 12,
     /* projectiles: active type owner x y vx vy t life */
     SNAP_PROJ = 10,
     /* sound items: active kind x y t */
@@ -288,6 +288,16 @@ API int msnt_cart(int k) { return k == 0 ? state.ride_cart : k == 1 ? state.cart
 /* the badger's hole i: its centre x in px, or -1 */
 API int msnt_hole(int i) { return i >= 0 && i < MAX_HOLES && state.hole_age[i] ? state.hole_x[i] : -1; }
 API int msnt_hole_count(void) { return MAX_HOLES; }
+
+/* Mosslurven's traps: their count (i < 0), or trap i's x (k 0), kind (k 1: 0 wire, 1 ball)
+   or state (k 2: wire 1 taut; ball > 0 lying, steps). */
+API int msnt_trap(int i, int k) { return i < 0 ? state.trap_count : k == 0 ? state.trap_x[i] : k == 1 ? state.trap_kind[i] : state.trap_state[i]; }
+
+/* Myren's quags: their count (i < 0), or quag i's left (k 0) or right (k 1) edge. */
+API int msnt_quag(int i, int k) { return i < 0 ? state.quag_count : k ? state.quag_x1[i] : state.quag_x0[i]; }
+
+/* Tjärnen's fog banks: their count (i < 0), or bank i's left (k 0) or right (k 1) edge. */
+API int msnt_fog(int i, int k) { return i < 0 ? state.fog_count : k ? state.fog_x1[i] : state.fog_x0[i]; }
 
 /* Skogen's bonus level: are the strawberries showing (on the beat)? 1 elsewhere. */
 API int msnt_bonus_lit(void) { return bonus_lit(&state); }
@@ -634,7 +644,8 @@ API const int32_t *msnt_snapshot(void)
         o = snap + OFF_CREATURES + i * SNAP_CREATURE;
         o[0] = e->active; o[1] = e->type; o[2] = e->x; o[3] = e->y; o[4] = e->dir; o[5] = e->t;
         o[6] = e->stun; o[7] = e->stun_kind; o[8] = e->gone; o[9] = e->base_y;
-        o[10] = e->hop; /* the frog's steps on the ground; the owl's OWL_* */
+        o[10] = e->hop; /* the frog's steps on the ground; the owl's OWL_*; the vätte curled */
+        o[11] = e->type == CREATURE_MAGPIE ? e->wait : 0; /* the magpie's stolen flower + 1 */
     }
     for (i = 0; i < MAX_PROJECTILES; i++) {
         const projectile_t *p = &s->projectiles[i];

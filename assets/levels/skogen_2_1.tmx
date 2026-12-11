@@ -51,18 +51,15 @@
  </objectgroup>
  <objectgroup id="5" name="creatures">
   <object id="30" type="vittra" x="640" y="326"><point/></object>
-  <object id="31" type="vittra" x="1520" y="380"><point/></object>
   <object id="32" type="groda" x="1760" y="380"><point/></object>
   <object id="33" type="kraka" x="2050" y="232"><point/></object>
   <object id="34" type="vittra" x="2340" y="326"><point/></object>
-  <object id="35" type="vittra" x="2820" y="380"><point/></object>
   <object id="36" type="groda" x="3240" y="380"><point/></object>
   <object id="37" type="vittra" x="3420" y="380"><point/></object>
   <object id="38" type="kraka" x="3980" y="230"><point/></object>
   <object id="902" type="uggla" x="2850" y="120"><point/></object>
   <object id="903" type="uggla" x="4450" y="120"><point/></object>
   <object id="39" type="vittra" x="4280" y="318"><point/></object>
-  <object id="40" type="groda" x="4500" y="380"><point/></object>
   <object id="41" type="vittra" x="4780" y="380"><point/></object>
   <object id="42" type="kraka" x="5380" y="226"><point/></object>
  </objectgroup>

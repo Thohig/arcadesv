@@ -8,7 +8,7 @@
      crawls through and plays it, and the heap rises out of Lasse's way. Two cliffs are climbed
      from a stone Lasse sets at their foot (goal_x), and in three places the piles of things come
      down if one makes noise ("cave"); a third waits on the last climb to the top. -->
-<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="340" height="23" tilewidth="20" tileheight="20" infinite="0" nextlayerid="12" nextobjectid="59">
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="340" height="23" tilewidth="20" tileheight="20" infinite="0" nextlayerid="13" nextobjectid="61">
  <properties>
   <property name="length" type="int" value="6800"/>
   <property name="ground_y" type="int" value="380"/>
@@ -56,7 +56,7 @@
   <object id="26" type="kraka" x="1250" y="240"><point/></object>
   <object id="27" type="groda" x="2050" y="380"><point/></object>
   <object id="28" type="vittra" x="2400" y="380"><point/></object>
-  <object id="29" type="kraka" x="3000" y="240"><point/></object>
+  <object id="29" type="skata" x="3000" y="240"><point/></object>
   <object id="30" type="vittra" x="3470" y="380"><point/></object>
   <object id="31" type="kraka" x="4350" y="240"><point/></object>
   <object id="32" type="kraka" x="5100" y="240"><point/></object>
@@ -93,5 +93,9 @@
  <!-- Tomten near the start with the region's tip (STR_TOMTE_0 + tip) -->
  <objectgroup id="11" name="tomte">
   <object id="58" x="380" y="380"><properties><property name="tip" type="int" value="13"/></properties><point/></object>
+ </objectgroup>
+ <objectgroup id="12" name="traps">
+  <object id="59" type="trad" x="1500" y="380"><point/></object>
+  <object id="60" type="boll" x="3800" y="380"><point/></object>
  </objectgroup>
 </map>

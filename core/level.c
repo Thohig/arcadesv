@@ -197,6 +197,30 @@ int level_load(level_t *out, const uint8_t *data, size_t size)
                 out->bush_x0[k] = rd_i16(&sec);
                 out->bush_x1[k] = rd_i16(&sec);
             }
+        } else if (tag == TAG('T', 'R', 'A', 'P')) {
+            n = rd_u16(&sec);
+            if (n > MAX_TRAPS) return -4;
+            out->trap_count = n;
+            for (k = 0; k < n; k++) {
+                out->trap_x[k] = rd_i16(&sec);
+                out->trap_kind[k] = rd_i16(&sec);
+            }
+        } else if (tag == TAG('Q', 'U', 'A', 'G')) {
+            n = rd_u16(&sec);
+            if (n > MAX_QUAGS) return -4;
+            out->quag_count = n;
+            for (k = 0; k < n; k++) {
+                out->quag_x0[k] = rd_i16(&sec);
+                out->quag_x1[k] = rd_i16(&sec);
+            }
+        } else if (tag == TAG('F', 'O', 'G', ' ')) {
+            n = rd_u16(&sec);
+            if (n > MAX_FOGS) return -4;
+            out->fog_count = n;
+            for (k = 0; k < n; k++) {
+                out->fog_x0[k] = rd_i16(&sec);
+                out->fog_x1[k] = rd_i16(&sec);
+            }
         } else if (tag == TAG('D', 'A', 'R', 'K')) {
             out->dark = 1;
             out->lantern_x = rd_i16(&sec);
@@ -288,7 +312,7 @@ void level_mirror(level_t *lv)
     }
     lv->creature_count = lv->pickup_count = lv->obstacle_count = 0;
     lv->tomte_count = lv->rade_count = lv->wrong_count = lv->check_count = 0;
-    lv->stone_count = lv->plate_count = lv->gate_count = lv->cave_count = lv->bush_count = 0;
+    lv->stone_count = lv->plate_count = lv->gate_count = lv->cave_count = lv->bush_count = lv->fog_count = lv->quag_count = lv->trap_count = 0;
     lv->dark = 0;
     lv->lantern_x = lv->lantern_y = 0;
     lv->horse_x = 0;

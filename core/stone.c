@@ -62,6 +62,22 @@ void stones_init(game_state *s, const level_t *lv)
         s->plates[i] = lv->plates[i];
         if (lv->plates[i].gate >= 0 && lv->plates[i].gate < s->gate_count) s->gates[lv->plates[i].gate].plate = i;
     }
+    s->trap_count = lv->trap_count;
+    for (i = 0; i < lv->trap_count; i++) {
+        s->trap_x[i] = lv->trap_x[i];
+        s->trap_kind[i] = lv->trap_kind[i];
+        s->trap_state[i] = lv->trap_kind[i] == TRAP_WIRE ? 1 : 0;
+    }
+    s->quag_count = lv->quag_count;
+    for (i = 0; i < lv->quag_count; i++) {
+        s->quag_x0[i] = lv->quag_x0[i];
+        s->quag_x1[i] = lv->quag_x1[i];
+    }
+    s->fog_count = lv->fog_count;
+    for (i = 0; i < lv->fog_count; i++) {
+        s->fog_x0[i] = lv->fog_x0[i];
+        s->fog_x1[i] = lv->fog_x1[i];
+    }
     s->bush_count = lv->bush_count;
     for (i = 0; i < lv->bush_count; i++) {
         s->bush_x0[i] = lv->bush_x0[i];
@@ -492,7 +508,7 @@ static void stones_move(game_state *s)
         if (st->thrown)
             for (j = 0; j < MAX_CREATURES; j++) {
                 creature_t *e = &s->creatures[j];
-                if (e->active && e->stun <= 0 && fx_abs(e->x - st->x) < FX(STONE_HIT_DX) && fx_abs(e->y - FX(10) - (st->y - FX(STONE_H / 2))) < FX(STONE_HIT_DY)) {
+                if (e->active && e->stun <= 0 && !vatte_curled(e) && fx_abs(e->x - st->x) < FX(STONE_HIT_DX) && fx_abs(e->y - FX(10) - (st->y - FX(STONE_H / 2))) < FX(STONE_HIT_DY)) {
                     creature_stun(s, e, STUN_FALL);
                     if (CREATURE_FLIES(e)) creature_scare(s, e);
                 }
@@ -535,6 +551,7 @@ static void caves_step(game_state *s)
 {
     int i, j, k;
     int beat = s->bonus.on && s->night_region == 5;
+    int32_t period = CAVE_BONUS_PERIOD;
     for (i = 0; i < s->cave_count; i++) {
         cave_t *c = &s->caves[i];
         c->t++;
@@ -542,11 +559,11 @@ static void caves_step(game_state *s)
            CAVE_BEAT_TICKS, the next cave a bar later (Berget's: on Kullen the stolen things still fall
    at a noise) */
         if (beat && c->phase == CAVE_STILL &&
-            (s->tick + i * CAVE_BEAT_BAR) % CAVE_BEAT_TICKS == CAVE_BEAT_TICKS - CAVE_BEAT_BAR)
+            (s->tick + i * CAVE_BEAT_BAR) % period == period - CAVE_BEAT_BAR)
             cave_creak(s, c, FX((c->x0 + c->x1) / 2));
         switch (c->phase) {
         case CAVE_CREAK:
-            if (beat ? (s->tick + i * CAVE_BEAT_BAR) % CAVE_BEAT_TICKS == 0 : c->t >= CAVE_CREAK_TICKS) {
+            if (beat ? (s->tick + i * CAVE_BEAT_BAR) % period == 0 : c->t >= CAVE_CREAK_TICKS) {
                 for (j = 0; j < CAVE_ROCKS; j++) {
                     c->rock_y[j] = FX(c->roof) - FX(rng_range(&s->rng, 0, 80));
                     c->rock_vy[j] = 0;

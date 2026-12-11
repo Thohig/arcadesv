@@ -4,6 +4,8 @@
  */
 #include "game.h"
 
+static void magpie_drop(game_state *s, creature_t *e); /* Kullen's magpie lets its flower fall */
+
 /* how far apart two feet are sideways (round the loop in a bonus level) */
 static fx feet_dx(const game_state *s, fx a, fx b) { return fx_abs(game_dx(s, a, b)); }
 
@@ -109,6 +111,7 @@ void creature_stun(game_state *s, creature_t *e, int kind)
         if (e->stun <= 0 && rng_chance(&s->rng, SCARE_FLOWER_CHANCE, 100)) drop_flower(s, e->x);
     }
     if (e->type == CREATURE_OWL && e->hop != OWL_PERCHED) e->hop = OWL_RISING; /* knocked out of its dive */
+    magpie_drop(s, e);
     e->stun = kind != STUN_SLEEP ? STUN_FALL_TICKS : CREATURE_LIGHT(e) ? WISP_SLEEP_TICKS : STUN_SLEEP_TICKS;
     e->stun_kind = kind;
     game_emit(s, EV_SOUND, SFX_STUN, kind, e->x, e->y);
@@ -169,6 +172,7 @@ void creature_scare(game_state *s, creature_t *e)
 {
     fx mid;
     if (e->gone || CREATURE_LIGHT(e)) return;
+    magpie_drop(s, e);
     if (s->bonus.on) {
         creature_stun(s, e, STUN_FALL); /* it cannot run off a picture that loops */
         return;
@@ -189,12 +193,71 @@ const creature_def CREATURE_DEFS[CREATURE_KINDS] = {
     [CREATURE_CAT] = { MOVE_CHASE, 0, 0 },
     [CREATURE_BADGER] = { MOVE_DIG, 0, 0 },
     [CREATURE_OWL] = { MOVE_PERCH, 1, 0 },
+    [CREATURE_VATTE] = { MOVE_PATROL, 0, 0 },
+    [CREATURE_MAGPIE] = { MOVE_WAVE, 1, 0 },
 };
+
+/* Kullen's magpie (fas 3): it hurts no one, but who it touches loses a flower to it (wait is
+   the flower + 1), and it flies higher with it. Hit by a cone, a stone, a key or a flop, it
+   lets the flower fall where it is. */
+static void magpie_drop(game_state *s, creature_t *e)
+{
+    int i;
+    if (e->type != CREATURE_MAGPIE || e->wait <= 0) return;
+    for (i = 0; i < MAX_PICKUPS; i++) {
+        pickup_t *p = &s->pickups[i];
+        if (p->active) continue;
+        p->active = 1;
+        p->kind = PICKUP_FLOWER;
+        p->flower = e->wait - 1;
+        p->x = e->x;
+        p->y = FX(s->ground_y);
+        break;
+    }
+    e->wait = 0;
+    e->base_y += FX(MAGPIE_LIFT);
+    game_emit(s, EV_TEXT, STR_MAGPIE_DROP, 0, e->x, e->y - FX(60));
+}
+
+static void magpie_steal(game_state *s, creature_t *e, int k)
+{
+    int f;
+    if (e->wait > 0 || !s->flowers || e->stun > 0 || s->freeze > 0) return;
+    for (f = FLOWER_KINDS - 1; f >= 0 && !(s->flowers & (1 << f)); f--) { }
+    s->flowers &= ~(1 << f);
+    e->wait = f + 1;
+    e->base_y -= FX(MAGPIE_LIFT);
+    game_emit(s, EV_SOUND, SFX_SCARE, e->type, e->x, e->y);
+    game_emit(s, EV_TEXT, s->magpie_tip ? STR_MAGPIE_STOLE : STR_MAGPIE_TIP, k, e->x, e->y - FX(60));
+    s->magpie_tip = 1;
+}
+
+/* Berget's vätte (fas 3): a stone creature that curls up (hop 1) when a player comes near.
+   Curled, cones and stones glance off it; only a belly flop's shockwave opens it. Uncurled,
+   further off, Majken's cone stuns it as any vittra. */
+int vatte_curled(const creature_t *e) { return e->type == CREATURE_VATTE && e->hop; }
+
+static int vatte_curls(const game_state *s, const creature_t *e)
+{
+    int k;
+    for (k = 0; k < NUM_PLAYERS; k++) {
+        const player_t *p = &s->players[k];
+        if (p->resting || p->bubble) continue;
+        if (fx_abs(p->b.x - e->x) < FX(VATTE_CURL_DX) && fx_abs(p->b.y - e->y) < FX(VATTE_CURL_DX)) return 1;
+    }
+    return 0;
+}
 
 static void move_patrol(game_state *s, creature_t *e)
 {
     fx centre, limit;
-    e->x += VITTRA_SPEED * e->dir;
+    if (e->type == CREATURE_VATTE) {
+        int was = e->hop;
+        e->hop = vatte_curls(s, e);
+        if (e->hop && !was) game_emit(s, EV_SOUND, SFX_TUMBLE, 0, e->x, e->y);
+        if (e->hop) return; /* a stone: it does not move */
+    }
+    e->x += (e->type == CREATURE_VATTE ? VATTE_SPEED : VITTRA_SPEED) * e->dir;
     if (e->platform >= 0) {
         const platform_t *p = &s->platforms[e->platform];
         centre = FX(p->x) + FX(p->w) / 2;
@@ -382,6 +445,123 @@ static void move_perch(game_state *s, creature_t *e)
 
 /* The chases' bushes: the short way along the ground. Lasse pushes through at full speed
    and leaves it swaying; Majken creeps through, so she does better over the logs above. */
+/* Myren's gungfly on dry land (fas 3): who stands still on one for QUAG_SINK sinks into it
+   and wades up out of it, like the badger's hole; who keeps going crosses it dry. */
+int quag_at(const game_state *s, fx x)
+{
+    int i;
+    for (i = 0; i < s->quag_count; i++)
+        if (x >= FX(s->quag_x0[i]) && x <= FX(s->quag_x1[i])) return i;
+    /* a moss mat from Mosslurven's moss ball sinks one the same way */
+    for (i = 0; i < s->trap_count; i++)
+        if (s->trap_kind[i] == TRAP_BALL && s->trap_state[i] > 0 && fx_abs(x - FX(s->trap_x[i])) <= FX(MOSSMAT_W / 2))
+            return MAX_QUAGS + i;
+    return -1;
+}
+
+/* Mosslurven's traps (fas 3). A trip wire: who walks over it on the ground trips and lies a
+   while, and it snaps; a jump goes over it, and Majken's cone shoots it off. A moss ball: as he
+   runs past its place he drops it, and it lies there as a moss mat for MOSSMAT_LIFE, sinking
+   one who stands still on it like the bog's gungfly. */
+void traps_shot(game_state *s, fx x, fx y)
+{
+    int i;
+    for (i = 0; i < s->trap_count; i++)
+        if (s->trap_kind[i] == TRAP_WIRE && s->trap_state[i] == 1 && fx_abs(x - FX(s->trap_x[i])) < FX(TRIP_SHOT_DX) &&
+            y > FX(s->ground_y - 40)) {
+            s->trap_state[i] = 0;
+            game_emit(s, EV_SOUND, SFX_PIP, 0, x, y);
+        }
+}
+
+void traps_step(game_state *s)
+{
+    int i, k;
+    for (i = 0; i < s->trap_count; i++) {
+        fx tx = FX(s->trap_x[i]);
+        if (s->trap_kind[i] == TRAP_BALL) {
+            if (s->trap_state[i] > 0 && ++s->trap_state[i] > MOSSMAT_LIFE) s->trap_state[i] = -1;
+            if (s->trap_state[i] == 0 && !s->moss.escaped && s->moss.b.x > tx) {
+                s->trap_state[i] = 1;
+                game_emit(s, EV_SOUND, SFX_TUMBLE, 0, tx, FX(s->ground_y));
+                if (!(s->trap_tip & 2)) {
+                    s->trap_tip |= 2;
+                    game_emit(s, EV_TEXT, STR_MOSSBALL_TIP, 0, tx, FX(s->ground_y - 150));
+                }
+            }
+            continue;
+        }
+        if (s->trap_state[i] != 1) continue;
+        for (k = 0; k < NUM_PLAYERS; k++) {
+            player_t *p = &s->players[k];
+            if (p->stuck > 0 || p->resting || p->bubble || p->horse || p->riding || !p->b.ground ||
+                p->b.y != FX(s->ground_y) || s->freeze > 0)
+                continue;
+            if (fx_abs(p->b.x - tx) >= FX(8)) continue;
+            s->trap_state[i] = 0; /* it snaps */
+            p->stuck = TRIP_STUCK;
+            p->slide = 0;
+            p->b.vx = 0;
+            game_emit(s, EV_SOUND, SFX_TUMBLE, k, p->b.x, p->b.y);
+            if (!(s->trap_tip & 1)) {
+                s->trap_tip |= 1;
+                game_emit(s, EV_TEXT, STR_TRIP_TIP, k, p->b.x, p->b.y - FX(150));
+            }
+            break;
+        }
+    }
+}
+
+void quags_step(game_state *s)
+{
+    int i;
+    if (!s->quag_count && !s->trap_count) return;
+    for (i = 0; i < NUM_PLAYERS; i++) {
+        player_t *p = &s->players[i];
+        if (p->stuck > 0 || quag_at(s, p->b.x) < 0 || p->resting || p->bubble || p->horse || p->riding ||
+            !p->b.ground || p->b.y != FX(s->ground_y) || s->freeze > 0 || p->b.vx != 0) {
+            p->sink = 0;
+            continue;
+        }
+        if (!s->quag_tip && p->sink == TICKS(300)) {
+            s->quag_tip = 1;
+            game_emit(s, EV_TEXT, STR_QUAG_TIP, i, p->b.x, p->b.y - FX(150));
+        }
+        if (++p->sink < QUAG_SINK) continue;
+        p->sink = 0;
+        p->stuck = QUAG_STUCK;
+        p->slide = 0;
+        game_emit(s, EV_SOUND, SFX_TUMBLE, i, p->b.x, p->b.y);
+    }
+}
+
+/* Tjärnen's fog banks (fas 3): the platforms in one are there, but the shells draw them only
+   near a player, so the one in front shows the other the way. The core only says the tip. */
+int fog_hides(const game_state *s, fx x)
+{
+    int i, k;
+    for (i = 0; i < s->fog_count; i++) {
+        if (x < FX(s->fog_x0[i]) || x > FX(s->fog_x1[i])) continue;
+        for (k = 0; k < NUM_PLAYERS; k++)
+            if (fx_abs(s->players[k].b.x - x) < FX(FOG_SEE)) return 0;
+        return 1;
+    }
+    return 0;
+}
+
+void fog_step(game_state *s)
+{
+    int i, k;
+    if (s->fog_tip) return;
+    for (i = 0; i < s->fog_count; i++)
+        for (k = 0; k < NUM_PLAYERS; k++)
+            if (s->players[k].b.x > FX(s->fog_x0[i] - 60) && s->players[k].b.x < FX(s->fog_x1[i])) {
+                s->fog_tip = 1;
+                game_emit(s, EV_TEXT, STR_FOG_TIP, 0, s->players[k].b.x, FX(140));
+                return;
+            }
+}
+
 void bushes_step(game_state *s)
 {
     int k, i;
@@ -534,6 +714,7 @@ void creatures_step(game_state *s)
                 /* a meeting's thief or choir is no fighter: whoever runs into it scares it off */
                 if (p->horse || (e->held && e->stun <= 0) || ((p->slide > 0 || p->pound) && !CREATURE_LIGHT(e))) { creature_scare(s, e); continue; }
                 if (e->stun > 0 || s->freeze > 0) continue;
+                if (e->type == CREATURE_MAGPIE) { magpie_steal(s, e, k); continue; } /* no harm, only theft */
                 if (s->bonus.on && p->hurt <= 0 && !p->resting && !p->bubble) {
                     bonus_hurt(s, k);
                     if (e->type == CREATURE_CAT) e->t = CAT_RUN_TICKS; /* pleased with itself: it sits a while */
@@ -613,8 +794,10 @@ static void shockwave(game_state *s, player_t *p)
     for (i = 0; i < MAX_CREATURES; i++) {
         creature_t *e = &s->creatures[i];
         if (e->active && !e->gone && fx_abs(e->x - p->b.x) < FX(POUND_RADIUS) &&
-            fx_abs(e->y - p->b.y) < FX(POUND_HEIGHT))
+            fx_abs(e->y - p->b.y) < FX(POUND_HEIGHT)) {
+            e->hop = e->type == CREATURE_VATTE ? 0 : e->hop; /* the flop opens a curled vätte */
             creature_stun(s, e, STUN_FALL);
+        }
     }
     if (fx_abs(s->moss.b.x - p->b.x) < FX(POUND_MOSS_RADIUS)) moss_scare(s);
     holes_fill(s, p->b.x, HOLE_FILL_REACH);
@@ -1293,11 +1476,18 @@ void projectiles_step(game_state *s)
             for (j = 0; j < MAX_CREATURES; j++) {
                 creature_t *e = &s->creatures[j];
                 if (!CREATURE_LIGHT(e) && near_creature(s, e, p->x, p->y, CONE_HIT_RADIUS)) { /* a cone flies through a light */
+                    done = 1;
+                    if (vatte_curled(e)) { /* it glances off the stone */
+                        game_emit(s, EV_SOUND, SFX_PIP, 0, e->x, e->y);
+                        if (!s->vatte_tip) { s->vatte_tip = 1; game_emit(s, EV_TEXT, STR_VATTE_TIP, 0, e->x, e->y - FX(120)); }
+                        continue;
+                    }
                     creature_stun(s, e, STUN_FALL);
                     if (CREATURE_FLIES(e)) creature_scare(s, e);
                     done = 1;
                 }
             }
+            if (s->trap_count) traps_shot(s, p->x, p->y);
             if (near_moss(s, p->x, p->y, CONE_MOSS_RADIUS)) {
                 moss_scare(s);
                 done = 1;

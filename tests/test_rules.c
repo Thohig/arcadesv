@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "test.h"
+#include "campaign.h"
 
 static game_state S;
 static level_t LV;
@@ -436,6 +437,141 @@ static void test_moss_scared_by_steel(void)
     CHECK(S.sound_items[0].active);
 }
 
+/* Mosslurven's traps: walking into a trip wire trips one; a cone shoots one off; a moss ball
+   dropped as he passes becomes a mat that sinks one who stands still, and is gone in time */
+static void test_traps(void)
+{
+    int k;
+    flat_level(&LV);
+    LV.trap_count = 3;
+    LV.trap_x[0] = 600; LV.trap_kind[0] = TRAP_WIRE;
+    LV.trap_x[1] = 900; LV.trap_kind[1] = TRAP_WIRE;
+    LV.trap_x[2] = 1400; LV.trap_kind[2] = TRAP_BALL;
+    game_init(&S, &LV, 1);
+    S.players[1].b.x = FX(100);
+    S.players[0].b.x = FX(560);
+    for (k = 0; k < STEPS_PER_SECOND * 2 && !S.players[0].stuck; k++) step_n(&S, IN_RIGHT, 0, 1);
+    CHECK(S.players[0].stuck > 0 && S.trap_state[0] == 0);
+    /* Majken shoots off the second */
+    S.players[1].b.x = FX(760);
+    S.players[1].b.dir = 1;
+    step_n(&S, 0, IN_ATTACK, 1);
+    for (k = 0; k < STEPS_PER_SECOND && S.trap_state[1]; k++) step_n(&S, 0, 0, 1);
+    CHECK(S.trap_state[1] == 0);
+    /* the moss ball: dropped when he passes, then a mat for a while */
+    S.trap_state[2] = 0; /* (the flat level's Mosslurven is far ahead: it was dropped already) */
+    S.moss.b.x = FX(1450);
+    step_n(&S, 0, 0, 1);
+    CHECK(S.trap_state[2] > 0 && quag_at(&S, FX(1400)) >= 0);
+    step_n(&S, 0, 0, MOSSMAT_LIFE);
+    CHECK(S.trap_state[2] == -1 && quag_at(&S, FX(1400)) < 0);
+}
+
+/* Kullen's magpie: it hurts no one, takes a flower from who it touches, and drops it when hit */
+static void test_magpie(void)
+{
+    creature_t *e;
+    int k, i, lying = 0;
+    flat_level(&LV);
+    game_init(&S, &LV, 1);
+    S.flowers = (1 << 2) | (1 << 4);
+    e = add_creature(&S, CREATURE_MAGPIE, 600, LV.ground_y - 30, -1);
+    S.players[0].b.x = e->x;
+    S.players[1].b.x = FX(100);
+    step_n(&S, 0, 0, 1);
+    CHECK(e->wait == 5 && S.flowers == (1 << 2) && S.players[0].hurt <= 0 && !S.players[0].resting);
+    step_n(&S, 0, 0, 1);
+    CHECK(S.flowers == (1 << 2)); /* one at a time */
+    creature_stun(&S, e, STUN_FALL);
+    CHECK(e->wait == 0);
+    for (i = 0; i < MAX_PICKUPS; i++)
+        if (S.pickups[i].active && S.pickups[i].kind == PICKUP_FLOWER && S.pickups[i].flower == 4) lying++;
+    CHECK(lying == 1);
+    (void)k;
+}
+
+/* Berget's vätte (5-1): curled near a player, a cone glances off; Lasse's belly flop opens it */
+static void test_vatte(void)
+{
+    creature_t *e;
+    int k, tip = 0;
+    flat_level(&LV);
+    game_init(&S, &LV, 1);
+    e = add_creature(&S, CREATURE_VATTE, 600, LV.ground_y, -1);
+    S.players[0].b.x = FX(600 - VATTE_CURL_DX + 40);
+    S.players[1].b.x = FX(100);
+    step_n(&S, 0, 0, 2);
+    CHECK(vatte_curled(e));
+    /* Majken's cone glances off it */
+    S.players[1].b.x = FX(400);
+    S.players[1].b.dir = 1;
+    for (k = 0; k < STEPS_PER_SECOND && e->stun <= 0; k++) {
+        int j;
+        step_n(&S, 0, k == 0 ? IN_ATTACK : 0, 1);
+        for (j = 0; j < S.event_count; j++)
+            if (S.events[j].type == EV_TEXT && S.events[j].id == STR_VATTE_TIP) tip++;
+    }
+    CHECK(e->stun <= 0 && tip == 1);
+    /* Lasse's belly flop next to it opens it */
+    S.players[0].b.x = FX(600 - 30);
+    S.players[0].b.y = FX(LV.ground_y - 120);
+    S.players[0].b.ground = 0;
+    S.players[0].b.vy = 0;
+    step_n(&S, IN_DOWN, 0, 1);
+    for (k = 0; k < STEPS_PER_SECOND && e->stun <= 0; k++) step_n(&S, 0, 0, 1);
+    CHECK(e->stun > 0 && !vatte_curled(e));
+}
+
+/* Myren's gungfly on dry land (4-1): who stands still on it sinks and wades out; who keeps
+   walking crosses it */
+static void test_quag(void)
+{
+    int k = first_level_of(4), q, tip = 0;
+    CHECK(level_load(&LV, LEVELS[k].data, *LEVELS[k].size) == 0);
+    game_init(&S, &LV, 1);
+    CHECK(S.quag_count == 2);
+    q = S.quag_x0[0] + 60;
+    S.players[0].b.x = FX(q);
+    S.players[0].b.y = FX(S.ground_y);
+    S.players[0].b.vx = 0;
+    S.players[0].b.ground = 1;
+    S.players[1].b.x = FX(q - 600);
+    for (k = 0; k < QUAG_SINK + 2 && !S.players[0].stuck; k++) {
+        int e;
+        step_n(&S, 0, 0, 1);
+        for (e = 0; e < S.event_count; e++)
+            if (S.events[e].type == EV_TEXT && S.events[e].id == STR_QUAG_TIP) tip++;
+    }
+    CHECK(S.players[0].stuck > 0 && tip == 1);
+    step_n(&S, 0, 0, QUAG_STUCK + 1);
+    CHECK(S.players[0].stuck == 0);
+    /* walking across it sinks no one */
+    S.players[0].b.x = FX(S.quag_x0[0] - 40);
+    for (k = 0; k < STEPS_PER_SECOND * 2; k++) {
+        step_n(&S, IN_RIGHT, 0, 1);
+        CHECK(!S.players[0].stuck);
+    }
+}
+
+/* Tjärnen's fog bank (3-1): a platform in it shows only near a player, and the first one in
+   hears the tip */
+static void test_fog(void)
+{
+    int k, tip = 0;
+    load_tjarnen(&LV);
+    game_init(&S, &LV, 1);
+    CHECK(S.fog_count == 1);
+    CHECK(fog_hides(&S, FX(S.fog_x0[0] + 300)));
+    CHECK(!fog_hides(&S, FX(S.fog_x0[0] - 100))); /* outside it, all shows */
+    S.players[0].b.x = FX(S.fog_x0[0] + 200);
+    CHECK(!fog_hides(&S, FX(S.fog_x0[0] + 300)));
+    CHECK(fog_hides(&S, FX(S.fog_x0[0] + 200 + FOG_SEE + 20)));
+    step_n(&S, 0, 0, 1);
+    for (k = 0; k < S.event_count; k++)
+        if (S.events[k].type == EV_TEXT && S.events[k].id == STR_FOG_TIP) tip++;
+    CHECK(tip == 1 && S.fog_tip);
+}
+
 /*
  * Mosslurven can never be caught. Players chase him with random and with greedy input over many
  * seeds. Outside the pocket watch's freeze nobody gets within 30 px of him, and a player in
@@ -667,6 +803,11 @@ const test_case RULE_TESTS[] = {
     { "Mosslurven waits when the players fall behind", test_moss_waits },
     { "Mosslurven: Nastan!", test_moss_almost },
     { "Mosslurven is scared by steel", test_moss_scared_by_steel },
+    { "Tjarnen fog hides far platforms", test_fog },
+    { "Myren quag sinks one who stands still", test_quag },
+    { "Berget vatte curls, only a flop opens it", test_vatte },
+    { "Kullen magpie steals a flower, drops it when hit", test_magpie },
+    { "Mosslurven trip wires and moss balls", test_traps },
     { "Mosslurven can never be caught", test_moss_cannot_be_caught },
     { "each region has its own part of the night", test_night_and_dawn },
     { 0, 0 }

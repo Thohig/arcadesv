@@ -36,7 +36,7 @@
   <object id="22" x="3300" y="380"><properties><property name="tip" type="int" value="8"/></properties><point/></object>
  </objectgroup>
  <objectgroup id="4" name="creatures">
-  <object id="23" type="vittra" x="1660" y="380"><point/></object>
+  <object id="23" type="vittra" x="2300" y="380"><point/></object>
   <object id="25" type="vittra" x="2460" y="380"><point/></object>
   <object id="26" type="vittra" x="2520" y="380"><point/></object>
   <object id="28" type="kraka" x="2880" y="230"><point/></object>
