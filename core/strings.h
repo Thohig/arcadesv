@@ -154,6 +154,7 @@ typedef enum {
     STR_MENU_WEB_KEYS,   /* the web page's own keys */
     STR_MENU_HOWTO,      /* "Så spelar man": pages of help from the title and pause menus */
     STR_MENU_HOWTO_NEXT,
+    STR_MENU_BONUS, /* title: a bonus level again; the level's name follows */
     STR_HOWTO_HELP,
     STR_HOWTO_0_TITLE,   /* then title and text of each page in turn (menu.h HOWTO_PAGES); the */
     STR_HOWTO_0,         /* texts name the keys with {L0}..{M4} (menu_expand_keys) */
@@ -208,6 +209,16 @@ typedef enum {
     STR_STONE_TOWER,     /* Berget: Lasse lifts the stone Majken stands on */
     STR_ROOTS_GONE,      /* the plate up on the ledge has let the roots go for good */
     STR_TOWER_TIP,
+    STR_BONUS_START,     /* a bonus level begins */
+    STR_BONUS_ROUND,     /* a whole round picked: a new voice in the music */
+    STR_BONUS_HORSE,     /* every tenth strawberry: a spare horse */
+    STR_BONUS_LOST,      /* a creature knocked one's strawberries away */
+    STR_BONUS_TIME,      /* the hourglass ran out */
+    STR_SPARE_HORSE,     /* a spare horse comes running to one out of horses */
+    STR_BONUS_VOICES,    /* the result: "Nya stämmor:" and the number */
+    STR_BONUS_SPARES,    /* the result: "Reservhästar:" and the number */
+    STR_STORY_BONUS_TRADGARDEN_TITLE,
+    STR_STORY_BONUS_TRADGARDEN,
     STR_COUNT
 } string_id;
 

@@ -143,11 +143,11 @@ static int load_progress(progress_t *p)
 {
     uint8_t b[PROGRESS_BYTES];
     FILE *f = G.save_path[0] ? fopen(G.save_path, "rb") : 0;
-    int ok;
+    size_t n;
     if (!f) return -1;
-    ok = fread(b, 1, sizeof b, f) == sizeof b;
+    n = fread(b, 1, sizeof b, f); /* an older save is shorter */
     fclose(f);
-    return ok ? progress_unpack(p, b) : -1;
+    return progress_unpack(p, b, (int32_t)n);
 }
 
 static void save_progress(void)
@@ -272,12 +272,13 @@ static void audio_pump(int running, int32_t since)
     }
 }
 
-static int in_level(void) { return G.camp.mode == CAMP_PLAY || G.camp.mode == CAMP_DAWN || G.camp.mode == CAMP_LOST; }
+static int in_level(void) { return G.camp.mode == CAMP_PLAY || G.camp.mode == CAMP_DAWN || G.camp.mode == CAMP_LOST || G.camp.mode == CAMP_BONUS; }
 
 static void open_menu(int screen)
 {
     progress_t p;
     G.menu.can_continue = load_progress(&p) == 0;
+    G.menu.bonus_open = G.menu.can_continue ? (int)p.bonus_open : 0; /* the bonus levels played again from here */
     G.menu.in_level = G.camp.mode == CAMP_PLAY;
     G.menu.low_detail = G.scene.low_detail;
     menu_open(&G.menu, screen);
@@ -314,11 +315,23 @@ static void start(int cont)
     close_menu();
 }
 
+/* a bonus level again from the title: back to the title after it, with the new voices saved */
+static void start_bonus(void)
+{
+    progress_t p;
+    G.seed = (uint32_t)SDL_GetTicks() * 2654435761u + 1u;
+    if (load_progress(&p) != 0 || campaign_play_bonus(&G.camp, &p, G.menu.bonus_region, G.seed) != 0) return;
+    G.saves = G.camp.saves;
+    start_bot();
+    close_menu();
+}
+
 static void choose(int item)
 {
     switch (item) {
     case MI_CONTINUE: start(1); break;
     case MI_NEW: start(0); break;
+    case MI_BONUS: start_bonus(); break;
     case MI_RESUME: close_menu(); break;
     case MI_RESTART:
         campaign_restart_level(&G.camp);
@@ -497,6 +510,10 @@ static void scripted_frames(void)
     if (getenv("MSNT_SHOT_LEVEL")) { /* another level of the list, by index */
         int l = atoi(getenv("MSNT_SHOT_LEVEL"));
         if (l >= 0 && l < LEVEL_COUNT) level_load(&G.level, LEVELS[l].data, *LEVELS[l].size);
+        else if (l >= LEVEL_COUNT && l < LEVEL_COUNT + campaign_bonus_count()) { /* then the bonus levels */
+            const level_info *b = &BONUS_LEVELS[campaign_bonus_region(l - LEVEL_COUNT) - 1];
+            level_load(&G.level, b->data, *b->size);
+        }
     }
     scene_set_level(&G.scene, getenv("MSNT_SHOT_LEVEL") ? atoi(getenv("MSNT_SHOT_LEVEL")) : 0);
     set_palette();
@@ -629,7 +646,7 @@ static void net_pump(void)
     if (N.s.started && !N.begun) {
         progress_t p;
         N.begun = 1;
-        if (N.s.start.cont && progress_unpack(&p, N.s.start.progress) == 0) campaign_continue(&G.camp, &p, N.s.start.seed);
+        if (N.s.start.cont && progress_unpack(&p, N.s.start.progress, NET_START_BYTES) == 0) campaign_continue(&G.camp, &p, N.s.start.seed);
         else campaign_new(&G.camp, N.s.start.seed);
         campaign_set_split(&G.camp, 1); /* a picture each */
         G.menu.players = PLAYERS_TWO;
@@ -696,7 +713,7 @@ static void frame(void)
         read_input(in);
         G.accumulator += elapsed;
         /* Fixed steps: 50 per second, at most 5 per frame so a slow frame does not snowball. */
-        while (G.accumulator >= G.step_ticks && steps < 5 && G.camp.mode != CAMP_OVER) {
+        while (G.accumulator >= G.step_ticks && steps < 5 && G.camp.mode != CAMP_OVER && G.camp.mode != CAMP_TITLE) {
             int was_playing = in_level();
             if (steps > 0 && G.menu.players != PLAYERS_TWO) read_input(in); /* the bot decides every step */
             campaign_step(&G.camp, in);
@@ -709,6 +726,7 @@ static void frame(void)
             G.saves = G.camp.saves;
             save_progress();
         }
+        if (G.camp.mode == CAMP_TITLE) to_title(); /* a bonus level played again is over */
         if (G.camp.mode == CAMP_OVER) {
             remove(G.save_path); /* the whole story is told: nothing to continue */
             to_title();
@@ -727,7 +745,7 @@ static void frame(void)
         G.fps_ms -= 1000;
     }
 
-    scene_set_level(&G.scene, G.camp.mode == CAMP_PLAY || G.camp.mode == CAMP_DAWN || G.camp.mode == CAMP_LOST ? G.camp.level_loaded : G.camp.progress.level);
+    scene_set_level(&G.scene, campaign_scene_level(&G.camp));
     if (scene_palette_serial() != G.palette_serial) set_palette();
     if (G.overlay == OVERLAY_TITLE) scene_draw_page(&G.scene, &G.surface, -1, G.overlay);
     else if (G.camp.mode == CAMP_PAGE) scene_draw_page(&G.scene, &G.surface, G.camp.page, G.overlay);

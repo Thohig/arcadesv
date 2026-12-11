@@ -9,7 +9,7 @@ const require = createRequire(import.meta.url);
 const createMsnt = require(path.resolve(process.argv[2] || 'build-web/site/core.js'));
 const SEEDS = [1, 2, 31, 1234, 0xdeadbeef];
 const core = await createMsnt();
-for (let l = 0; l < core._msnt_level_count(); l++) {
+for (let l = 0; l < core._msnt_art_level_count(); l++) { // the levels, then the bonus levels
   for (const seed of SEEDS) {
     const h = core._msnt_selftest_level(l, seed, 2 * 60 * 50) >>> 0;
     console.log(`level ${l} seed ${seed}: ${h.toString(16).padStart(8, '0')}`);

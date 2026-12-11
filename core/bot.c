@@ -776,6 +776,110 @@ static int gate_work(bot_t *b, const game_state *s, const player_t *p, input_t *
     return 1;
 }
 
+/*
+ * A bonus level (bonus.c): pick the strawberries. On the ground it goes for the nearest one it
+ * can reach with a jump, the short way round the loop; one higher up it reaches from a wreath:
+ * it waits under the wreath's way and jumps as the wreath swings over it, rides along and
+ * jumps when the strawberry is overhead (or on to the high wreath). A cat coming at it on the
+ * ground it jumps over.
+ */
+#define BONUS_REACH 92 /* feet to a strawberry it can get with a jump: Lasse's 55 + BERRY_DY's 40, a little less */
+static input_t bonus_decide(bot_t *b, const game_state *s, const player_t *p)
+{
+    const body_t *me = &p->b;
+    const bonus_t *bo = &s->bonus;
+    fx feet = me->y, best_d = 0, bx = 0, by = 0;
+    int i, best = -1, on_wreath = -1;
+    /* a jump lands about this many steps after it is decided: its reaction, and the flight */
+    int32_t t = b->persona->reaction + 22;
+    fx my_x;
+    input_t in = 0;
+    if (!me->ground) {
+        /* in the air: steer for the wreath it is going to land on, the highest it can still reach */
+        int land = -1;
+        for (i = 0; i < bo->wreath_count; i++) {
+            const platform_t *pl = &s->platforms[bo->wreath_first + i];
+            fx dx = game_dx(s, FX(pl->x + pl->w / 2), me->x);
+            if (FX(pl->y) < feet - (me->vy < 0 ? FX(40) : 0) || fx_abs(dx) > FX(90)) continue;
+            if (land < 0 || pl->y < s->platforms[bo->wreath_first + land].y) {
+                land = i;
+                bx = dx;
+            }
+        }
+        if (land < 0) return 0;
+        return bx > FX(8) ? IN_RIGHT : bx < -FX(8) ? IN_LEFT : 0;
+    }
+    for (i = 0; i < bo->wreath_count; i++) {
+        const platform_t *pl = &s->platforms[bo->wreath_first + i];
+        if (me->y == FX(pl->y) && me->x > FX(pl->x - PLATFORM_EDGE) && me->x < FX(pl->x + pl->w + PLATFORM_EDGE)) on_wreath = i;
+    }
+    /* where it will be when the jump lands: a wreath carries it along */
+    my_x = on_wreath < 0 ? me->x
+                         : me->x + FX(bonus_wreath_x(s, on_wreath, t) - s->platforms[bo->wreath_first + on_wreath].x);
+    /* the cat (or another creature) coming at it: over it */
+    for (i = 0; i < MAX_CREATURES; i++) {
+        const creature_t *e = &s->creatures[i];
+        fx dx;
+        if (!e->active || e->gone || e->stun > 0 || on_wreath >= 0 || fx_abs(e->y - me->y) > FX(30)) continue;
+        dx = game_dx(s, e->x, me->x);
+        if ((dx > 0) != (e->dir < 0) && fx_abs(dx) > FX(30)) continue; /* not coming at it */
+        if (fx_abs(dx) < FX(160) && p->cool <= 0) {
+            /* turn to it and throw the key (or shoot a cone): it falls over for a while */
+            if ((dx > 0) == (me->dir > 0)) return IN_ATTACK;
+            return dx > 0 ? IN_RIGHT : IN_LEFT;
+        }
+        if (fx_abs(dx) < FX(50)) return IN_JUMP;
+    }
+    /* the nearest strawberry it can reach from where it stands (a wreath carries it about) */
+    for (i = 0; i < MAX_PICKUPS; i++) {
+        const pickup_t *f = &s->pickups[i];
+        fx dx, d;
+        if (!f->active) continue;
+        if (f->y < feet - FX(BONUS_REACH) || f->y > feet + FX(on_wreath >= 0 ? 200 : 40)) continue;
+        dx = game_dx(s, f->x, me->x);
+        d = fx_abs(dx) + (f->y < feet - FX(30) ? FX(40) : 0);
+        if (best < 0 || d < best_d) {
+            best = i;
+            best_d = d;
+            bx = dx;
+            by = f->y;
+        }
+    }
+    if (best >= 0) {
+        if (on_wreath >= 0 && by < feet - FX(30)) {
+            /* up on a wreath: it carries us under the strawberry */
+            if (fx_abs(bx) < FX(14)) return IN_JUMP;
+            return fx_abs(bx) < FX(30) ? (bx > 0 ? IN_RIGHT : IN_LEFT) : 0;
+        }
+        in = bx > FX(6) ? IN_RIGHT : bx < -FX(6) ? IN_LEFT : 0;
+        if (by < feet - FX(25) && fx_abs(bx) < FX(18)) in |= IN_JUMP;
+        return in;
+    }
+    /* nothing within reach: on to the next wreath up, as it swings past */
+    {
+        int near_w = -1;
+        fx near_d = 0;
+        for (i = 0; i < bo->wreath_count; i++) {
+            const platform_t *pl = &s->platforms[bo->wreath_first + i];
+            /* where it will be when the jump lands */
+            fx top = FX(pl->y), dx = game_dx(s, FX(bonus_wreath_x(s, i, t) + pl->w / 2), my_x);
+            if (top >= feet - FX(10) || top < feet - FX(60)) continue;
+            if (near_w < 0 || fx_abs(dx) < near_d) {
+                near_w = i;
+                near_d = fx_abs(dx);
+                bx = dx;
+            }
+        }
+        if (near_w >= 0) {
+            if (near_d < FX(BONUS_WREATH_W / 2 - 12)) return IN_JUMP;
+            if (on_wreath < 0) return bx > 0 ? IN_RIGHT : IN_LEFT;
+            return 0; /* on a wreath: wait for the next one to come round */
+        }
+    }
+    /* at the top with nothing left up here: off, and look again from below */
+    return on_wreath >= 0 ? (me->dir > 0 ? IN_RIGHT : IN_LEFT) : 0;
+}
+
 static input_t decide(bot_t *b, const game_state *s)
 {
     const bot_persona *ps = b->persona;
@@ -787,6 +891,7 @@ static input_t decide(bot_t *b, const game_state *s)
     fx near = FX(30000);
 
     if (p->resting || p->bubble || s->cleared) return 0;
+    if (s->bonus.on) return s->bonus.over ? 0 : bonus_decide(b, s, p);
     human_think(b, s);
     if (s->encounter && s->water_count >= 2) return encounter_decide(b, s, p);
     if (s->rade.meet) return rade_decide(b, s, p);

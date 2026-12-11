@@ -4,7 +4,8 @@
 
 #define PAGE_MIN_TICKS TICKS(600) /* a page stays at least this long, so it is not skipped by mistake */
 #define DAWN_TICKS TICKS(3000)
-#define PROGRESS_VERSION 2 /* 0: before Trädgården, 1: before Skogen (see progress_unpack) */
+#define PROGRESS_VERSION 3 /* 0: before Trädgården, 1: before Skogen, 2: before the bonus levels (see progress_unpack) */
+#define VOICES_MAX 99
 
 static const string_id PAGE_TEXT[PAGE_COUNT][2] = {
     { STR_STORY_INTRO_TITLE, STR_STORY_INTRO },
@@ -20,6 +21,7 @@ static const string_id PAGE_TEXT[PAGE_COUNT][2] = {
     { STR_STORY_MYREN_TITLE, STR_STORY_MYREN },
     { STR_STORY_RING_TITLE, STR_STORY_RING },
     { STR_STORY_BERGET_TITLE, STR_STORY_BERGET },
+    { STR_STORY_BONUS_TRADGARDEN_TITLE, STR_STORY_BONUS_TRADGARDEN },
 };
 
 string_id campaign_page_title(int page) { return page >= 0 && page < PAGE_COUNT ? PAGE_TEXT[page][0] : STR_NONE; }
@@ -83,6 +85,7 @@ static void start_level(campaign_t *c)
     carry.night = p->night;
     carry.sounds = p->sounds;
     carry.split = c->split;
+    carry.spare = p->spare;
     /* a different seed for every level and every try, the same on every machine */
     game_init_carry(&c->game, &c->level, c->seed ^ ((uint32_t)p->level * 0x9e3779b9u) ^ ((uint32_t)c->saves << 16),
                     &carry);
@@ -90,6 +93,52 @@ static void start_level(campaign_t *c)
     c->has_check = 0;
     c->mode = CAMP_PLAY;
     c->t = 0;
+}
+
+/* The bonus level of region c->bonus, from its start. */
+static void start_bonus(campaign_t *c)
+{
+    const level_info *b = &BONUS_LEVELS[c->bonus - 1];
+    carry_t carry;
+    memset(&carry, 0, sizeof carry);
+    if (level_load(&c->level, b->data, *b->size) != 0) {
+        c->mode = c->bonus_only ? CAMP_TITLE : CAMP_OVER;
+        return;
+    }
+    c->level_loaded = -1; /* the level list's level must be loaded again after it */
+    carry.sounds = c->progress.sounds;
+    carry.spare = c->progress.spare;
+    carry.split = c->split;
+    game_init_carry(&c->game, &c->level, c->seed ^ ((uint32_t)c->bonus * 0x85ebca6bu) ^ ((uint32_t)c->saves << 16), &carry);
+    c->has_check = 0;
+    c->mode = CAMP_BONUS;
+    c->t = 0;
+}
+
+/* The bonus level is over: what was won is kept, and on to the next level's page (or the title). */
+static void end_bonus(campaign_t *c)
+{
+    progress_t *p = &c->progress;
+    const bonus_t *b = &c->game.bonus;
+    p->voices += b->rounds;
+    if (p->voices > VOICES_MAX) p->voices = VOICES_MAX;
+    p->spare += b->horses;
+    if (p->spare > BONUS_SPARE_MAX) p->spare = BONUS_SPARE_MAX;
+    c->bonus = 0;
+    c->saves++;
+    if (c->bonus_only) {
+        c->mode = CAMP_TITLE;
+        c->t = 0;
+    } else {
+        show_page(c, c->bonus_last ? PAGE_END : LEVELS[p->level].page);
+    }
+}
+
+/* A full bouquet in a level opens the region's bonus level, the first time. */
+static int opens_bonus(const campaign_t *c, int region)
+{
+    return c->game.bouquet && region >= 1 && region <= NIGHT_REGIONS && BONUS_LEVELS[region - 1].data &&
+           !(c->progress.bonus_open & (1 << (region - 1)));
 }
 
 static void reset(campaign_t *c, uint32_t seed)
@@ -196,7 +245,8 @@ void campaign_step(campaign_t *c, const input_t in[NUM_PLAYERS])
     switch (c->mode) {
     case CAMP_PAGE:
         if (c->t < PAGE_MIN_TICKS || !turned(c, in)) break;
-        if (c->page == PAGE_INTRO || c->page == PAGE_DAWN) show_page(c, LEVELS[p->level].page);
+        if (c->bonus) start_bonus(c);
+        else if (c->page == PAGE_INTRO || c->page == PAGE_DAWN) show_page(c, LEVELS[p->level].page);
         else if (c->page == PAGE_END) c->mode = CAMP_OVER;
         else start_level(c);
         break;
@@ -204,14 +254,23 @@ void campaign_step(campaign_t *c, const input_t in[NUM_PLAYERS])
         game_step(&c->game, in);
         light_lanterns(c);
         if (c->game.cleared) {
+            int region = LEVELS[p->level].region, bonus = opens_bonus(c, region);
             p->night = c->game.night;
             p->sounds = c->game.sounds_found;
+            p->spare = c->game.spare;
+            if (bonus) p->bonus_open |= 1 << (region - 1); /* saved with the checkpoint, below */
             if (p->level + 1 >= LEVEL_COUNT) {
+                c->bonus_last = 1;
                 show_page(c, PAGE_END);
             } else {
                 p->level++;
                 checkpoint(c);
                 show_page(c, LEVELS[p->level].page);
+            }
+            if (bonus) {
+                if (c->bonus_last) c->saves++; /* no checkpoint after the last level: save the open bonus level */
+                c->bonus = region;
+                show_page(c, BONUS_LEVELS[region - 1].page);
             }
         } else if (c->game.dawn) {
             c->mode = CAMP_DAWN;
@@ -233,6 +292,10 @@ void campaign_step(campaign_t *c, const input_t in[NUM_PLAYERS])
             }
         }
         break;
+    case CAMP_BONUS:
+        game_step(&c->game, in);
+        if (c->game.cleared) end_bonus(c);
+        break;
     case CAMP_DAWN:
         game_step(&c->game, in);
         if (c->t >= DAWN_TICKS) {
@@ -249,6 +312,47 @@ void campaign_step(campaign_t *c, const input_t in[NUM_PLAYERS])
     memcpy(c->prev, in, sizeof c->prev);
 }
 
+int campaign_bonus_count(void)
+{
+    int r, n = 0;
+    for (r = 0; r < NIGHT_REGIONS; r++)
+        if (BONUS_LEVELS[r].data) n++;
+    return n;
+}
+
+int campaign_bonus_region(int k)
+{
+    int r;
+    for (r = 0; r < NIGHT_REGIONS; r++)
+        if (BONUS_LEVELS[r].data && k-- == 0) return r + 1;
+    return 0;
+}
+
+int campaign_scene_level(const campaign_t *c)
+{
+    if (c->bonus) {
+        int k = 0, r;
+        for (r = 1; r < c->bonus; r++)
+            if (BONUS_LEVELS[r - 1].data) k++;
+        return LEVEL_COUNT + k;
+    }
+    if (c->mode == CAMP_PLAY || c->mode == CAMP_DAWN || c->mode == CAMP_LOST) return c->level_loaded;
+    return c->progress.level < LEVEL_COUNT ? c->progress.level : LEVEL_COUNT - 1;
+}
+
+int campaign_play_bonus(campaign_t *c, const progress_t *saved, int region, uint32_t seed)
+{
+    if (!saved || region < 1 || region > NIGHT_REGIONS || !BONUS_LEVELS[region - 1].data ||
+        !(saved->bonus_open & (1 << (region - 1))))
+        return -1;
+    reset(c, seed);
+    c->progress = *saved;
+    c->bonus = region;
+    c->bonus_only = 1;
+    first_page(c, BONUS_LEVELS[region - 1].page);
+    return 0;
+}
+
 void campaign_restart_level(campaign_t *c)
 {
     if (c->mode != CAMP_PLAY) return;
@@ -263,16 +367,30 @@ void campaign_reread_page(campaign_t *c)
     show_page(c, LEVELS[c->progress.level].page);
 }
 
-/* "MSNT" "SAVE" version, then the seven fields as big-endian 32-bit words. */
+static int32_t level_id(int32_t level) { return level >= 0 && level < LEVEL_COUNT ? LEVELS[level].id : -1; }
+static int32_t level_of_id(int32_t id)
+{
+    int32_t k;
+    for (k = 0; k < LEVEL_COUNT; k++)
+        if (LEVELS[k].id == id) return k;
+    return -1;
+}
+
+/* "MSNS", then nine fields as big-endian 32-bit words: the level, night and sounds, where dawn
+   sends you back to, the version, and (from version 3) the open bonus levels and voices | spare
+   horses << 16. From version 3 the levels are their ids (level_info.id), not their places in
+   LEVELS. Version 2 and older were the first seven words alone (32 bytes), with places. */
 void progress_pack(const progress_t *p, uint8_t out[PROGRESS_BYTES])
 {
-    int32_t v[7];
+    int32_t v[9];
     int i;
-    v[0] = p->level; v[1] = p->night; v[2] = p->sounds;
-    v[3] = p->region_level; v[4] = p->region_night; v[5] = p->region_sounds;
+    v[0] = level_id(p->level); v[1] = p->night; v[2] = p->sounds;
+    v[3] = level_id(p->region_level); v[4] = p->region_night; v[5] = p->region_sounds;
     v[6] = PROGRESS_VERSION;
+    v[7] = p->bonus_open;
+    v[8] = (p->voices & 0xffff) | (p->spare << 16);
     memcpy(out, "MSNS", 4);
-    for (i = 0; i < 7; i++) {
+    for (i = 0; i < 9; i++) {
         uint32_t u = (uint32_t)v[i];
         out[4 + i * 4] = (uint8_t)(u >> 24);
         out[5 + i * 4] = (uint8_t)(u >> 16);
@@ -281,16 +399,28 @@ void progress_pack(const progress_t *p, uint8_t out[PROGRESS_BYTES])
     }
 }
 
-int progress_unpack(progress_t *p, const uint8_t in[PROGRESS_BYTES])
+int progress_unpack(progress_t *p, const uint8_t *in, int32_t len)
 {
-    int32_t v[7];
-    int i;
-    if (memcmp(in, "MSNS", 4) != 0) return -1;
-    for (i = 0; i < 7; i++)
+    int32_t v[9];
+    int i, n;
+    if (len < PROGRESS_BYTES_OLD || memcmp(in, "MSNS", 4) != 0) return -1;
+    n = len >= PROGRESS_BYTES ? 9 : 7;
+    v[7] = v[8] = 0;
+    for (i = 0; i < n; i++)
         v[i] = (int32_t)(((uint32_t)in[4 + i * 4] << 24) | ((uint32_t)in[5 + i * 4] << 16) |
                          ((uint32_t)in[6 + i * 4] << 8) | in[7 + i * 4]);
     p->level = v[0]; p->night = v[1]; p->sounds = v[2];
     p->region_level = v[3]; p->region_night = v[4]; p->region_sounds = v[5];
+    if (v[6] < 3) v[7] = v[8] = 0; /* from before the bonus levels */
+    if (v[6] >= 3) { /* the levels by their ids */
+        p->level = level_of_id(v[0]);
+        p->region_level = level_of_id(v[3]);
+    }
+    p->bonus_open = v[7] & ((1 << NIGHT_REGIONS) - 1);
+    p->voices = v[8] & 0xffff;
+    p->spare = (v[8] >> 16) & 0xffff;
+    if (p->voices > VOICES_MAX) p->voices = VOICES_MAX;
+    if (p->spare > BONUS_SPARE_MAX) p->spare = BONUS_SPARE_MAX;
     if (v[6] == 0) {
         /* saved before Trädgården came first: the levels were Tjärnen's, from 0 */
         int32_t k = 0;

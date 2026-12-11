@@ -6,13 +6,13 @@ Banor ritas i [Tiled](https://www.mapeditor.org/) och sparas som `.tmx` i `asset
 
 Banan är en karta utan rutor. Allt ligger i objektlager, och koordinaterna är prototypens pixlar (världsenheter). y växer nedåt och marken ligger på `ground_y`.
 
-**Kartans egenskaper:** `length` (banlängd), `ground_y`, `region` (1–6) och `background` (id: 1 `skymning`, 2 `midnattsljus`, 3 `gryning`, 4 `manskensnatt`, 5 `bauerdimma`, 6 `bjorkhage`, prototypens sex uppsättningar i `assets/backgrounds/`). Valfria: `kind` (`platform`, `ride`, `encounter`, `chase`, `skogsra` eller `ringdans`, standard `platform`; `bonus` är reserverat för bonusbanorna, se [PLAN_SPELET.md](PLAN_SPELET.md), fas D) `catch_x`, platsen där Mosslurven väntar och nära-fångsten sker (standard: 150 före `length`), och `dark` (1: banan ligger i mörker, Myren; den kräver ett lager `lantern`).
+**Kartans egenskaper:** `length` (banlängd), `ground_y`, `region` (1–6) och `background` (id: 1 `skymning`, 2 `midnattsljus`, 3 `gryning`, 4 `manskensnatt`, 5 `bauerdimma`, 6 `bjorkhage`, prototypens sex uppsättningar i `assets/backgrounds/`). Valfria: `kind` (`platform`, `ride`, `encounter`, `chase`, `skogsra`, `ringdans` eller `bonus`, standard `platform`) `catch_x`, platsen där Mosslurven väntar och nära-fångsten sker (standard: 150 före `length`), och `dark` (1: banan ligger i mörker, Myren; den kräver ett lager `lantern`).
 
 | Objektlager | Objekt | Betydelse |
 | --- | --- | --- |
 | `platforms` | rektangel | En stock. Bara ovansidan (`y`) bär, från `x` till `x + width`. |
 | `spawns` | punkt med namn `lasse`, `majken` eller `mosslurven` | Startläge. Bara `x` används, och alla startar på marken. En punkt med namnet `backahast` sätter Bäckahästen att beta där (valfritt). |
-| `creatures` | punkt med typ `vittra`, `groda`, `kraka` eller `irrbloss` | Ett väsen. En vittra som står på en stock patrullerar den stocken. Ett irrbloss svävar i en åtta runt sin punkt (40 åt sidorna, 14 upp och ner) och lyser upp mörkret runt sig. |
+| `creatures` | punkt med typ `vittra`, `groda`, `kraka`, `irrbloss` eller `katt` | Ett väsen. En vittra som står på en stock patrullerar den stocken. Ett irrbloss svävar i en åtta runt sin punkt (40 åt sidorna, 14 upp och ner) och lyser upp mörkret runt sig. Tomtens katt (bonusbanor) sitter en stund och springer sedan efter den närmaste spelaren på marken. |
 | `pickups` | punkt med typ `flower` (egenskap `flower` 0–6) eller `berry` | Blommor och smultron. |
 | `water` | rektangel | Vatten i stället för mark, från `x` till `x + width`. Ytan ligger 4 under `ground_y`. Den som ramlar i hamnar på stranden före vattnet och förlorar en dalahäst. Mosslurven vadar. |
 | `lilies` | rektangel med egenskap `beat` (0–2), eller `soft` = `true` | Ett näckrosblad på vattnet, från `x` till `x + width`. Det går under en gång per takt, på sitt slag (se `core/tuning.h`). Med `soft` är det ett gungfly (Myren): det följer ingen takt utan sjunker under den som står på det och ger vika efter ungefär 1,6 sekunder, och kommer upp igen när det är tomt. |
@@ -35,6 +35,8 @@ I ett möte med skogsrået (`kind` = `skogsra`) är banan en enda bild, som möt
 
 I lyktgubbarnas ringdans (`kind` = `ringdans`, Myren) är banan en enda mörk bild. Fem lyktgubbar dansar i en ring runt `RING_CX` (`core/tuning.h`); banan behöver bara `spawns`, `dark` och lagret `lantern`.
 
+I en bonusbana (`kind` = `bonus`) är banan en enda bild som loopar: den som går ut till höger kommer in till vänster. Smultronen i lagret `pickups` (typ `berry`) är inte smultronen själva utan platserna där de kan ligga; kärnan lägger ut sju i taget på olika platser. I Trädgården ställer kärnan midsommarstången mitt i bilden och lägger till kransarna. Bonusbanorna listas i `BONUS_LEVELS` i `assets/levels/levels.c`, inte i `LEVELS`.
+
 I en jakt (`kind` = `chase`) springer Mosslurven från sitt startläge mot skogen vid `catch_x` och kastar mosstussar bakåt. Tre träffar med nyckeln eller kottarna får honom att snubbla och tappa ett stulet ljud. Banan är klarad när han når skogen.
 
 ## Binärt format (version 1)
@@ -51,7 +53,7 @@ sektion: u32 tagg, u32 längd i byte, sedan innehållet
 | Tagg | Innehåll |
 | --- | --- |
 | `META` | length, ground_y, region, background |
-| `GOAL` | kind (0 plattformsbana, 1 färdbana, 2 möte med Näcken, 3 jakt, 4 möte med skogsrået, 5 lyktgubbarnas ringdans), catch_x (0: 150 före length). Saknas sektionen gäller standardvärdena. |
+| `GOAL` | kind (0 plattformsbana, 1 färdbana, 2 möte med Näcken, 3 jakt, 4 möte med skogsrået, 5 lyktgubbarnas ringdans, 6 bonusbana), catch_x (0: 150 före length). Saknas sektionen gäller standardvärdena. |
 | `SPWN` | x för lasse, majken, mosslurven |
 | `HRSE` | x där Bäckahästen betar (valfri sektion) |
 | `PLAT` | u16 antal, sedan x, y, w per stock |

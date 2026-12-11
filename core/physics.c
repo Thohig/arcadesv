@@ -206,7 +206,8 @@ int body_step(game_state *s, body_t *b, int move, int want_jump)
     old_y = b->y;
     b->x += b->vx;
     b->y += b->vy;
-    b->x = fx_clamp(b->x, FX(LEFT_LIMIT), FX(s->level_length + PLAYER_RIGHT_SLACK));
+    if (s->bonus.on) b->x = game_wrap(s, b->x); /* the picture loops */
+    else b->x = fx_clamp(b->x, FX(LEFT_LIMIT), FX(s->level_length + PLAYER_RIGHT_SLACK));
     ground = floor_at(s, b);
 
     /* Logs only carry from above: land if we were above the top last step and are at or below it now. */

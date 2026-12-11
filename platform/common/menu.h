@@ -4,8 +4,8 @@
  * reads its own keys, passes them in as menu_key values and does what the chosen item says.
  * scene.c draws it.
  *
- *   title: Fortsätt jakten, Ny jakt (asks first if a chase is saved), Spelare, Ljud,
- *          Detaljnivå, Helskärm, Tangenter, Avsluta
+ *   title: Fortsätt jakten, Bonusbana: <namn> (← → among the open ones), Ny jakt (asks first
+ *          if a chase is saved), Spelare, Ljud, Detaljnivå, Helskärm, Tangenter, Avsluta
  *   pause: Fortsätt, Börja om banan, Läs sidan igen, Spelare, Ljud, Detaljnivå, Helskärm,
  *          Tangenter, Till titeln, Avsluta
  *   howto: "Så spelar man", HOWTO_PAGES pages turned with ← → or Nästa sida, and Tillbaka.
@@ -51,6 +51,7 @@ typedef enum {
     MI_KEY_RESET, /* keys: back to the shell's default keys */
     MI_HOWTO, /* title and pause: how to play */
     MI_HOWTO_NEXT, /* howto: the next page */
+    MI_BONUS, /* title: the bonus level of region bonus_region again */
     MI_NET_PEER, /* net: play with the Mac found first; MI_NET_PEER + i for the others */
     MI_BIND = MI_NET_PEER + 4, /* keys: MI_BIND + player * KA_COUNT + action */
     MI_COUNT = MI_BIND + 10
@@ -76,6 +77,8 @@ typedef struct {
     int count;
     /* set by the shell before menu_open; the menu changes the settings when they are chosen */
     int can_continue; /* a chase is saved */
+    int bonus_open; /* the saved chase's open bonus levels: bit r - 1 for region r */
+    int bonus_region; /* the one MI_BONUS plays (the menu keeps it among the open ones) */
     int in_level; /* the pause came during a level (not on a page) */
     int players; /* players_mode */
     int sound; /* 1 on, 0 off, -1 the shell has no sound */

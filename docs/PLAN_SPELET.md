@@ -19,7 +19,7 @@ Läget 2026-12-11. Det som finns, och som fungerar på webben, i SDL och på Mac
 
 Det som saknas för att det ska bli ett helt spel:
 
-- 8 av 18 banor (Bergets möte och färdbana, regionen Kullen, och färdbanorna i Trädgården, Skogen och Myren), 6 bonusbanor och Marans drömbana;
+- 8 av 18 banor (Bergets möte och färdbana, regionen Kullen, och färdbanorna i Trädgården, Skogen och Myren; planen för dem står i [PLAN_BANOR.md](PLAN_BANOR.md)), 5 av 6 bonusbanor (Trädgårdens finns) och Marans drömbana;
 - finalen;
 - Mosslurvens sista animationer: sorgsen, räcka fram speldosan och dansa;
 - samarbetsrörelsen krypa genom springor;
@@ -90,7 +90,7 @@ Målet är att Tjärnen 3-1 blir en riktig bana i ett riktigt spel.
 - Liv: en figur utan hästar hämtar andan i tre sekunder, borta ur spelet, och kommer sedan tillbaka bredvid den andra med alla hästar men en blomma mindre. Tar den andra slut på hästar under tiden blir det game over, och banan börjar om från sin sagoboksida.
 - **Natten i etapper** (beslut 2026-12-11): varje region äger en sjättedel av urtavlan och har en egen tid för alla sina banor: Trädgården och Skogen 4 minuter, Tjärnen 6, Myren 5, Berget 8 och Kullen 6 (`REGION_NIGHT_S` i `core/tuning.h`). En region börjar alltid på sin timme, så sparad tid följer inte med, och ingen kommer för sent till en region. Fickuret och färdbanornas krockar kostar procent av regionens tid. Vid tre fjärdedelar säger HUD:en "Spåret kallnar". Tar tiden slut kallnar spåret, och regionen börjar om från sin första bana. Gamla sparfiler börjar regionen med full tid. Provspelningen 2026-12-11: datorspelarna använder 12–50 % av regionens tid, mest "barnen" i Tjärnen och nybörjare med datorn som medspelare i Berget (44 %).
 - Bubblan: en figur som varit utanför bild i två sekunder svävar tillbaka till den andra.
-- Sparat: en checkpoint vid varje sagoboksida före en bana (32 byte från `progress_pack`). Den ligger i Preferences-mappen på Mac, i `localStorage` på webben och i SDL:s preferensmapp. Titeln erbjuder "Fortsätt jakten" (Enter).
+- Sparat: en checkpoint vid varje sagoboksida före en bana (40 byte från `progress_pack`, version 3; se bonusbanorna i fas D). Den ligger i Preferences-mappen på Mac, i `localStorage` på webben och i SDL:s preferensmapp. Titeln erbjuder "Fortsätt jakten" (Enter).
 - Banformatet har en ny sektion `GOAL` med banans sort och `catch_x`. Vatten, rörliga plattformar, springor, stenar och utlösare kommer med fas B, när banorna som behöver dem byggs.
 - Provspelning: två datorspelare (`core/bot.c`) spelar varje bana i CI. Se [PROVSPELNING.md](PROVSPELNING.md), som också tar upp de designfrågor provspelningen har väckt.
 - Menyer (2026-12-10): titeln och pausen (Esc) är menyer med samma val på Mac, i SDL och på webben. Mac och SDL delar koden i `platform/common/menu.c`, och webben har samma val i HTML.
@@ -239,12 +239,14 @@ Alla är public domain. Göteborgs konstmuseums skarpare foto av Josephsons *Nä
 ### Fas D: finalen och extramaterialet
 
 - **Finalen:** spelarna väljer en av tre gåvor (designdokumentet lånar Hugos repval). Fel gåva ger en rolig scen och ett nytt försök. Rätt gåva är speldosans melodi, spelad på de återfunna ljuden. Den leder till försoningen och midsommarfesten där Mosslurven dansar.
-- **Bonusbanor:** en per region, som öppnas med en hel bukett av de sju blommorna. Formen är beslutad 2026-12-10:
+- **Bonusbanor:** en per region, som öppnas med en hel bukett av de sju blommorna. Formen är beslutad 2026-12-10. *Ramen och Trädgårdens bonusbana är byggda 2026-12-11; de andra regionernas återstår.*
   - *Formen:* en skärm som loopar (ut till höger, in till vänster), 613 enheter bred som mötena, med stillastående kamera. 60 sekunder med ett timglas. Man samlar midsommarsmultron som kommer i omgångar om sju. Väsen tar inga dalahästar; den som träffas tappar sina tre senaste smultron. Man kan inte förlora.
   - *Vinsten:* var tionde smultron ger en dalahäst, och en hel omgång ger en extra ton, en liten stämma i musiken som sparas. En öppnad bonusbana kan spelas om från titelmenyn.
   - *Regionerna:* Trädgården: midsommarstången snurrar och kransarna är plattformar, Tomtens katt jagar. Skogen: maskrosfrön driver förbi, man glider upp i grantopparna i uppvindar. Tjärnen: näckrosbladen sjunker i dubbel takt. Myren: mörker, irrbloss visar smultronen men hälften leder ut i gungflyn. Berget: stenar rasar i takt, Lasse bygger trappor medan Majken plockar. Kullen: de stulna sakernas högar, en spark ger regn av smultron men väcker en vittra.
   - *Spelflödet:* bonusbanorna ligger i en egen tabell `BONUS_LEVELS[6]`, inte i `LEVELS`, så att gamla sparfiler inte behöver flyttas. En bana som klaras med en hel bukett (`game_state.bouquet`) leder till regionens bonussida och bonusbanan före nästa bana, i ett nytt läge `CAMP_BONUS`. Natten står still där, och gryning och game over finns inte.
-  - *Sparandet:* sparblocket växer från 32 till 40 byte (version 3) med en mask för öppnade och klarade bonusbanor och antalet extra toner. Mac och webben måste fortfarande läsa gamla block om 32 byte.
+  - *Sparandet:* sparblocket växer från 32 till 40 byte (version 3) med en mask för öppnade bonusbanor, antalet extra toner (`voices`, högst 99) och sparade reservhästar. Mac, SDL och webben läser fortfarande gamla block om 32 byte. Version 3 sparar också varje bana med ett fast id (region och plats i regionen, `level_info.id`) i stället för platsen i `LEVELS`, så att nya banor aldrig flyttar gamla sparade spel ([PLAN_BANOR.md](PLAN_BANOR.md), beslut 11).
+  - *Byggt i Trädgården:* bonusbanan `tradgarden_bonus.tmx` ("Kring midsommarstången"). Stången mitt i bilden snurrar, och fyra kransar på dess armar är plattformar som bär den som står på dem; de hänger 45 enheter över varandra, så man klättrar uppåt från krans till krans. Tomtens katt (`katt`, rörelsen `MOVE_CHASE`) sitter och tvättar sig en stund och springer sedan efter den närmaste på marken. Nyckeln och kottarna får den att ramla en stund, men den försvinner aldrig. Var tionde smultron ger en reservhäst (högst tre sparade), som kommer springande när någon har slut på dalahästar i en senare bana. Datorspelarna klarar bonusbanan och klättrar på kransarna.
+  - *Inte gjort än:* de extra tonerna sparas men hörs ännu inte i musiken (`platform/common/music.c`).
   - *Loopen:* x räknas modulo bredden för figurer, väsen och skott, och avståndskontrollerna i loopläget räknar avståndet runt kanten. Det som står nära en kant ritas två gånger. Billigt på en 601, eftersom bakgrunden inte skrollar.
 - **Maran:** står spelarna stilla för länge rider hon in dem i en baklängesvärld. Beslutat 2026-12-10: i drömmen jagar Mosslurven spelarna.
   - *Banan:* den bana man nyss klarade, speglad när den laddas (x blir längden minus x), så att man springer åt vänster tillbaka till början. Inget nytt baninnehåll behövs.

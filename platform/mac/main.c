@@ -564,7 +564,8 @@ static void write_pref(ConstStr255Param name, const void *b, long size)
 static int load_progress(progress_t *p)
 {
     uint8_t b[PROGRESS_BYTES];
-    return read_pref("\pMidsommarnattens tjuv", b, sizeof b) == 0 ? progress_unpack(p, b) : -1;
+    long n = read_pref_upto("\pMidsommarnattens tjuv", b, sizeof b); /* an older save is shorter */
+    return n > 0 ? progress_unpack(p, b, (int32_t)n) : -1;
 }
 
 static void save_progress(void)
@@ -599,12 +600,13 @@ static void forget_progress(void)
     if (save_spec(&spec) == 0) FSpDelete(&spec);
 }
 
-static int in_level(void) { return G.camp.mode == CAMP_PLAY || G.camp.mode == CAMP_DAWN || G.camp.mode == CAMP_LOST; }
+static int in_level(void) { return G.camp.mode == CAMP_PLAY || G.camp.mode == CAMP_DAWN || G.camp.mode == CAMP_LOST || G.camp.mode == CAMP_BONUS; }
 
 static void open_menu(int screen)
 {
     progress_t p;
     G.menu.can_continue = load_progress(&p) == 0;
+    G.menu.bonus_open = G.menu.can_continue ? (int)p.bonus_open : 0; /* the bonus levels played again from here */
     G.menu.in_level = G.camp.mode == CAMP_PLAY;
     G.menu.low_detail = G.scene.low_detail;
     menu_open(&G.menu, screen);
@@ -638,6 +640,17 @@ static void start(int cont)
     if (!cont || load_progress(&p) != 0 || campaign_continue(&G.camp, &p, G.seed) != 0) campaign_new(&G.camp, G.seed);
     G.saves = G.camp.saves;
     if (!cont) save_progress();
+    start_bot();
+    close_menu();
+}
+
+/* a bonus level again from the title: back to the title after it, with the new voices saved */
+static void start_bonus(void)
+{
+    progress_t p;
+    G.seed = (uint32_t)TickCount() * 2654435761u + now_us() + 1u;
+    if (load_progress(&p) != 0 || campaign_play_bonus(&G.camp, &p, G.menu.bonus_region, G.seed) != 0) return;
+    G.saves = G.camp.saves;
     start_bot();
     close_menu();
 }
@@ -752,7 +765,7 @@ static void net_pump(void)
     if (N.s.started && !N.begun) {
         progress_t p;
         N.begun = 1;
-        if (N.s.start.cont && progress_unpack(&p, N.s.start.progress) == 0) campaign_continue(&G.camp, &p, N.s.start.seed);
+        if (N.s.start.cont && progress_unpack(&p, N.s.start.progress, NET_START_BYTES) == 0) campaign_continue(&G.camp, &p, N.s.start.seed);
         else campaign_new(&G.camp, N.s.start.seed);
         campaign_set_split(&G.camp, 1); /* a picture each */
         G.saves = G.camp.saves; /* nothing is saved over the network */
@@ -802,6 +815,7 @@ static void choose(int item)
     case MI_NET_LEAVE: net_leave(); break;
     case MI_CONTINUE: start(1); break;
     case MI_NEW: start(0); break;
+    case MI_BONUS: start_bonus(); break;
     case MI_RESUME: close_menu(); break;
     case MI_RESTART:
         campaign_restart_level(&G.camp);
@@ -1051,7 +1065,7 @@ int main(void)
             read_input(in);
             acc += elapsed;
             /* fixed steps: 50 per second, at most 5 per frame so a slow frame does not snowball */
-            while (acc >= 1000000UL / STEPS_PER_SECOND && steps < 5 && G.camp.mode != CAMP_OVER) {
+            while (acc >= 1000000UL / STEPS_PER_SECOND && steps < 5 && G.camp.mode != CAMP_OVER && G.camp.mode != CAMP_TITLE) {
                 int was_playing = in_level();
                 if (steps > 0 && G.menu.players != PLAYERS_TWO) read_input(in); /* the bot decides every step */
                 campaign_step(&G.camp, in);
@@ -1068,6 +1082,7 @@ int main(void)
                 G.saves = G.camp.saves;
                 save_progress();
             }
+            if (G.camp.mode == CAMP_TITLE) to_title(); /* a bonus level played again is over */
             if (G.camp.mode == CAMP_OVER) {
                 forget_progress(); /* the whole story is told: nothing to continue */
                 to_title();
@@ -1096,7 +1111,7 @@ int main(void)
         }
 
         t1 = now_us();
-        scene_set_level(&G.scene, G.camp.mode == CAMP_PLAY || G.camp.mode == CAMP_DAWN || G.camp.mode == CAMP_LOST ? G.camp.level_loaded : G.camp.progress.level);
+        scene_set_level(&G.scene, campaign_scene_level(&G.camp));
         if (scene_palette_serial() != G.palette_serial) palette_apply();
         if (G.overlay == OVERLAY_TITLE) scene_draw_page(&G.scene, &G.surface, -1, G.overlay);
         else if (G.camp.mode == CAMP_PAGE) scene_draw_page(&G.scene, &G.surface, G.camp.page, G.overlay);

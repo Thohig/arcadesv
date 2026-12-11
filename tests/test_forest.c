@@ -173,23 +173,42 @@ static void test_rade_listens(void)
 }
 
 /* a game saved before Skogen came between Trädgården and Tjärnen goes on where it was */
+/* A save as the versions before 3 wrote it: seven words, the levels by their places. */
+static void old_pack(uint8_t b[PROGRESS_BYTES_OLD], int32_t level, int32_t region_level, int32_t version)
+{
+    int32_t v[7];
+    int i;
+    memset(v, 0, sizeof v);
+    v[0] = level; v[1] = 1000; v[3] = region_level; v[6] = version;
+    memcpy(b, "MSNS", 4);
+    for (i = 0; i < 7; i++) {
+        b[4 + i * 4] = (uint8_t)((uint32_t)v[i] >> 24);
+        b[5 + i * 4] = (uint8_t)((uint32_t)v[i] >> 16);
+        b[6 + i * 4] = (uint8_t)((uint32_t)v[i] >> 8);
+        b[7 + i * 4] = (uint8_t)v[i];
+    }
+}
+
 static void test_old_save(void)
 {
     progress_t p, q;
     uint8_t b[PROGRESS_BYTES];
+    old_pack(b, 2, 2, 1); /* Tjärnen 3-1 then */
+    CHECK(progress_unpack(&q, b, PROGRESS_BYTES_OLD) == 0 && q.level == first_level_of(3) && q.region_level == first_level_of(3));
+    old_pack(b, 1, 1, 1);
+    CHECK(progress_unpack(&q, b, PROGRESS_BYTES_OLD) == 0 && q.level == 1 && q.region_level == 1);
+    old_pack(b, 4, 4, 2);
+    CHECK(progress_unpack(&q, b, PROGRESS_BYTES_OLD) == 0 && q.level == 4 && q.bonus_open == 0);
+    /* version 3 keeps the levels by their ids, and the bonus levels */
     memset(&p, 0, sizeof p);
-    p.level = 2; /* Tjärnen 3-1 then */
-    p.region_level = 2;
-    p.night = 1000;
+    p.level = 7;
+    p.region_level = 7;
+    p.bonus_open = 1;
+    p.voices = 5;
+    p.spare = 2;
     progress_pack(&p, b);
-    b[31] = 1; /* version 1 */
-    CHECK(progress_unpack(&q, b) == 0 && q.level == first_level_of(3) && q.region_level == first_level_of(3));
-    p.level = p.region_level = 1;
-    progress_pack(&p, b);
-    b[31] = 1;
-    CHECK(progress_unpack(&q, b) == 0 && q.level == 1 && q.region_level == 1);
-    progress_pack(&p, b);
-    CHECK(progress_unpack(&q, b) == 0 && q.level == 1);
+    CHECK(b[7] == LEVELS[7].id);
+    CHECK(progress_unpack(&q, b, PROGRESS_BYTES) == 0 && memcmp(&p, &q, sizeof p) == 0);
 }
 
 /* the computer players get through both levels */

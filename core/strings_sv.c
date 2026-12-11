@@ -176,6 +176,7 @@ const char *const STRINGS_SV[STR_COUNT] = {
     [STR_MENU_WEB_KEYS] = "Esc meny · R börja om banan · M ljud · F helskärm · F1 felsökning",
     [STR_MENU_HOWTO] = "Så spelar man",
     [STR_MENU_HOWTO_NEXT] = "Nästa sida",
+    [STR_MENU_BONUS] = "Bonusbana: ",
     [STR_HOWTO_HELP] = "← → bläddra · Esc tillbaka",
     [STR_HOWTO_0_TITLE] = "Jakten",
     [STR_HOWTO_0] =
@@ -266,6 +267,21 @@ const char *const STRINGS_SV[STR_COUNT] = {
     [STR_STONE_TOWER] = "Pappa lyfter stenen – med Majken på!",
     [STR_ROOTS_GONE] = "Rötterna drar sig undan för gott!",
     [STR_TOWER_TIP] = "Hällen på hyllan öppnar rötterna. Majken på en sten – och pappa lyfter stenen!",
+    [STR_BONUS_START] = "Plocka midsommarsmultron innan timglaset runnit ut!",
+    [STR_BONUS_ROUND] = "Sju smultron! En ny stämma i visan",
+    [STR_BONUS_HORSE] = "Tio smultron! En dalahäst i reserv",
+    [STR_BONUS_LOST] = "Smultronen rullade iväg!",
+    [STR_BONUS_TIME] = "Timglaset har runnit ut",
+    [STR_SPARE_HORSE] = "Reservhästen kommer springande!",
+    [STR_BONUS_VOICES] = "Nya stämmor: ",
+    [STR_BONUS_SPARES] = "Reservhästar: ",
+    [STR_STORY_BONUS_TRADGARDEN_TITLE] = "Kring midsommarstången",
+    [STR_STORY_BONUS_TRADGARDEN] =
+        "Sju sorters blommor låg i Majkens bukett, och då hände något. Midsommarstången på gården "
+        "började snurra av sig själv, och kransarna på armarna svängde runt som en karusell. I "
+        "gräset under lyste midsommarsmultron, fler än någon kunde räkna.\n\n"
+        "– Bara en liten stund, sa pappa. Mosslurven springer inte långt på en minut.\n\n"
+        "Men Tomtens katt satt redan och väntade, och den tycker också om smultron.",
     [STR_STORY_RING_TITLE] = "Lyktgubbarna",
     [STR_STORY_RING] =
         "Mitt ute på myren dansade lyktgubbarna i ring. De var fem, små och krokiga, och var och "

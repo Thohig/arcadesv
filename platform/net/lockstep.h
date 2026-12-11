@@ -18,10 +18,10 @@
 #include <stdint.h>
 #include "input.h"
 
-#define NET_PROTOCOL 1
+#define NET_PROTOCOL 2 /* 2: the progress grew with the bonus levels */
 #define NET_WINDOW 64 /* steps of keys kept; the delay must be well below this */
 #define NET_HASH_EVERY 50
-#define NET_START_BYTES 32 /* the host's progress bytes (campaign.h, PROGRESS_BYTES) */
+#define NET_START_BYTES 40 /* the host's progress bytes (campaign.h, PROGRESS_BYTES) */
 #define NET_OUT_MAX 2048
 #define NET_IN_MAX 512
 

@@ -276,10 +276,10 @@ static void test_campaign_continue(void)
         uint8_t b[PROGRESS_BYTES];
         progress_t q;
         progress_pack(&p, b);
-        CHECK(progress_unpack(&q, b) == 0);
+        CHECK(progress_unpack(&q, b, PROGRESS_BYTES) == 0);
         CHECK(memcmp(&p, &q, sizeof p) == 0);
         b[0] = 'X';
-        CHECK(progress_unpack(&q, b) == -1);
+        CHECK(progress_unpack(&q, b, PROGRESS_BYTES) == -1);
     }
     bad = p;
     bad.level = LEVEL_COUNT; /* from a newer version, or broken */

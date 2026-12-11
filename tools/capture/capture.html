@@ -192,6 +192,17 @@ for (const type of ['vittra', 'groda', 'kraka', 'irrbloss']) {
   if (wing) wing.setAttribute('transform', 'rotate(0 -4 -4)');
   await capture(`${type}_fall`, `<g transform="rotate(90 0 -10)">${g.innerHTML}</g>`, evb, 0, 0, { kind: 'creature', who: type, frame: 'fall' });
 }
+// Tomtens katt: running (0) and sitting (1), and knocked over
+{
+  const g = doc.createElementNS(NS, 'g');
+  g.innerHTML = A.ENEMY_SVG.katt;
+  const run = g.querySelector('[data-run]'), sit = g.querySelector('[data-sit]');
+  await capture('katt0', g.innerHTML, evb, 0, 0, { kind: 'creature', who: 'katt', frame: 0 });
+  run.style.display = 'none'; sit.style.display = '';
+  await capture('katt1', g.innerHTML, evb, 0, 0, { kind: 'creature', who: 'katt', frame: 1 });
+  run.style.display = ''; sit.style.display = 'none';
+  await capture('katt_fall', `<g transform="rotate(90 0 -10)">${g.innerHTML}</g>`, evb, 0, 0, { kind: 'creature', who: 'katt', frame: 'fall' });
+}
 log('captured creatures');
 
 // ---------------------------------------------------------------- items
@@ -202,6 +213,8 @@ for (let i = 0; i < 8; i++) {
 }
 await capture('seed', A.PROJ_SVG[2], ivb, 0, 0, { kind: 'item' });
 for (let k = 0; k < 4; k++) await capture(`sound${k}`, A.soundItemSvg(k), ivb, 0, 0, { kind: 'item' });
+// a wreath on the maypole's arm, its top left corner at the platform's
+await capture('wreath', A.wreathSvg(70), { x: -10, y: -10, w: 90, h: 30 }, 0, 0, { kind: 'item' });
 await capture('berry', `<g transform="translate(0,-2)">${A.BERRY_SVG}</g>`, ivb, 0, 0, { kind: 'item' });
 for (let i = 0; i < 7; i++) await capture(`flower${i}`, `<g transform="scale(1.5)">${A.flowerArt(A.FLOWERS[i][0])}</g>`, ivb, 0, 0, { kind: 'item' });
 A.clockFx(0, 0);

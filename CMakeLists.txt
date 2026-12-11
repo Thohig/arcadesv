@@ -28,6 +28,7 @@ add_library(msnt_core STATIC
     core/tomte.c
     core/rade.c
     core/ring.c
+    core/bonus.c
     core/stone.c
     core/seed.c core/bog.c
     core/chase.c
@@ -39,7 +40,7 @@ add_library(msnt_core STATIC
 target_include_directories(msnt_core PUBLIC core)
 
 # ---- levels: Tiled maps converted at build time and linked in as C arrays ----
-set(MSNT_LEVELS tradgarden_1_1 tradgarden_1_2 skogen_2_1 skogen_2_2 tjarnen_3_1 tjarnen_3_2 tjarnen_3_3 myren_4_1 myren_4_2 berget_5_1)
+set(MSNT_LEVELS tradgarden_1_1 tradgarden_1_2 skogen_2_1 skogen_2_2 tjarnen_3_1 tjarnen_3_2 tjarnen_3_3 myren_4_1 myren_4_2 berget_5_1 tradgarden_bonus)
 set(level_sources)
 foreach(lvl ${MSNT_LEVELS})
     set(src ${CMAKE_SOURCE_DIR}/assets/levels/${lvl}.tmx)
@@ -72,6 +73,7 @@ if(MSNT_TESTS AND NOT EMSCRIPTEN)
     tests/test_forest.c
     tests/test_bog.c
     tests/test_berget.c
+    tests/test_bonus.c
     tests/test_strings.c platform/common/font_data.c platform/common/font_small.c platform/common/sfx.c)
     target_include_directories(core_tests PRIVATE platform/common)
     target_link_libraries(core_tests msnt_core msnt_levels msnt_net)

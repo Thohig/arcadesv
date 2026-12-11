@@ -18,6 +18,19 @@ static void settings(menu_t *m)
     add(m, MI_KEYS);
 }
 
+/* the next open bonus level that way (the regions are 1..6) */
+static void next_bonus(menu_t *m, int dir)
+{
+    int k, r = m->bonus_region;
+    for (k = 0; k < 6; k++) {
+        r = (r - 1 + 6 + dir) % 6 + 1;
+        if (m->bonus_open & (1 << (r - 1))) {
+            m->bonus_region = r;
+            return;
+        }
+    }
+}
+
 void menu_open(menu_t *m, int screen)
 {
     if (screen == MENU_KEYS || screen == MENU_ASK_NEW || screen == MENU_HOWTO) {
@@ -29,6 +42,10 @@ void menu_open(menu_t *m, int screen)
     switch (screen) {
     case MENU_TITLE:
         if (m->can_continue) add(m, MI_CONTINUE);
+        if (m->can_continue && m->bonus_open) {
+            if (!(m->bonus_open & (1 << (m->bonus_region - 1)))) next_bonus(m, 1);
+            add(m, MI_BONUS);
+        }
         add(m, MI_NEW);
         if (m->can_net) add(m, MI_NET);
         add(m, MI_HOWTO);
@@ -102,6 +119,7 @@ static int change(menu_t *m, int item, int dir)
     case MI_PLAYERS: m->players = (m->players + PLAYERS_COUNT + dir) % PLAYERS_COUNT; return item;
     case MI_SOUND: m->sound = !m->sound; return item;
     case MI_DETAIL: m->low_detail = !m->low_detail; return item;
+    case MI_BONUS: next_bonus(m, dir); return MI_NONE;
     default:
         if (item >= MI_BIND && item < MI_BIND + 2 * KA_COUNT) {
             /* left and right go to the same action of the other figure */
@@ -272,6 +290,14 @@ const char *menu_label(const menu_t *m, int item)
     case MI_KEY_RESET: id = STR_MENU_KEY_RESET; break;
     case MI_HOWTO: id = STR_MENU_HOWTO; break;
     case MI_HOWTO_NEXT: id = STR_MENU_HOWTO_NEXT; break;
+    case MI_BONUS: {
+        /* the bonus levels' names, by region (the title of their story page) */
+        static const string_id names[6] = { STR_STORY_BONUS_TRADGARDEN_TITLE, 0, 0, 0, 0, 0 };
+        static char bonus[80];
+        int r = m->bonus_region >= 1 && m->bonus_region <= 6 ? m->bonus_region : 1;
+        snprintf(bonus, sizeof bonus, "%s%s", str_get(STR_MENU_BONUS), str_get(names[r - 1]));
+        return bonus;
+    }
     case MI_NET_RELAY: {
         static char buf[64];
         int chosen = m->count && m->items[m->sel] == MI_NET_RELAY;
@@ -326,7 +352,8 @@ void menu_net_refresh(menu_t *m)
 
 uint32_t menu_sig(const menu_t *m)
 {
-    uint32_t k = (uint32_t)m->binding * 31u + (uint32_t)m->key_msg * 7u + (uint32_t)m->howto_page * 1009u;
+    uint32_t k = (uint32_t)m->binding * 31u + (uint32_t)m->key_msg * 7u + (uint32_t)m->howto_page * 1009u +
+                 (uint32_t)m->bonus_region * 40503u;
     int i;
     for (i = 0; i < 2 * KA_COUNT; i++) k = k * 2654435761u + (uint32_t)m->keys[i / KA_COUNT][i % KA_COUNT];
     return ((uint32_t)m->screen | (uint32_t)m->sel << 4 | (uint32_t)m->count << 9 | (uint32_t)m->players << 14 |

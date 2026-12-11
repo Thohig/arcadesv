@@ -437,6 +437,24 @@ function maypole(x) {
   o += `<path d="M${x - 8} ${top + 2} q8 -16 16 0 Z" fill="#6f9a52" stroke="${INK}" stroke-width="0.8"/>`;
   return `<g>${o}</g>`;
 }
+// The bonus level's maypole (core/bonus.c): it turns, so its wreaths are drawn each frame on
+// ribbons from its top (syncBonus); here only the pole and its crown.
+const BONUS_KIND = 6, BONUS_POLE_H = 260;
+function bonusPole(x) {
+  const top = GROUND - BONUS_POLE_H, leaf = (cx, cy) => `<ellipse cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" rx="5" ry="3" fill="${Math.random() < 0.5 ? '#6f9a52' : '#8fb862'}" stroke="${INK}" stroke-width="0.6" transform="rotate(${rnd(-40, 40).toFixed(0)} ${cx.toFixed(1)} ${cy.toFixed(1)})"/>`;
+  let o = `<rect x="${x - 5}" y="${top}" width="10" height="${BONUS_POLE_H}" fill="#e8dcc0" stroke="${INK}" stroke-width="1.4"/>`;
+  for (let y = top + 6; y < GROUND - 4; y += 7) o += leaf(x + rnd(-6, 6), y);
+  o += `<ellipse cx="${x}" cy="${top + 4}" rx="16" ry="6" fill="#5f8a45" stroke="${INK}" stroke-width="1"/>`;
+  for (let a = 0; a < 6.28; a += 0.7) o += `<circle cx="${(x + Math.cos(a) * 14).toFixed(1)}" cy="${(top + 4 + Math.sin(a) * 5).toFixed(1)}" r="2.6" fill="${['#f4eedf', '#e0788a', '#e0b040', '#7aa0d8'][Math.floor(rnd(0, 4))]}" stroke="${INK}" stroke-width="0.5"/>`;
+  o += `<path d="M${x - 8} ${top - 2} q8 -16 16 0 Z" fill="#6f9a52" stroke="${INK}" stroke-width="0.8"/>`;
+  return `<g>${o}</g>`;
+}
+// a wreath seen from the side, its top at 0 and w wide (the platform the players stand on)
+function wreathSvg(w) {
+  let o = `<ellipse cx="${w / 2}" cy="5" rx="${w / 2}" ry="7" fill="none" stroke="${INK}" stroke-width="8.6"/><ellipse cx="${w / 2}" cy="5" rx="${w / 2}" ry="7" fill="none" stroke="#5f8a45" stroke-width="6"/>`;
+  for (let a = 0.3; a < 6.28; a += 0.75) o += `<circle cx="${(w / 2 + Math.cos(a) * w / 2).toFixed(1)}" cy="${(5 + Math.sin(a) * 7).toFixed(1)}" r="2.8" fill="${['#f4eedf', '#e0788a', '#e0b040', '#7aa0d8'][Math.round(a * 3) % 4]}" stroke="${INK}" stroke-width="0.5"/>`;
+  return o;
+}
 // a red cottage with white corners and a turf or tile roof, far away on the slope
 function cottage(x, base, s, barn) {
   const w = (barn ? 120 : 80) * s, h = (barn ? 46 : 40) * s, r = (barn ? 40 : 30) * s;
@@ -526,7 +544,8 @@ function buildLevel() {
     // a barn at the end of 1-1, and the dark forest edge the chase ends in
     for (let x = 20; x < LEVEL + 600; x += rnd(8, 22))
       g += `<circle cx="${x.toFixed(1)}" cy="${(GROUND - rnd(4, 12)).toFixed(1)}" r="${rnd(1.8, 3).toFixed(1)}" fill="${['#f4eedf', '#e0788a', '#e0b040', '#7aa0d8', '#c8a0e0', '#f4eedf'][Math.floor(rnd(0, 6))]}" stroke="${INK}" stroke-width="0.5"/>`;
-    if (LEVEL_KIND !== 3) {
+    if (LEVEL_KIND === BONUS_KIND) g = `${cottage(-330, GROUND + 2, 1.6, false)}${bonusPole(LEVEL / 2)}${g}`;
+    else if (LEVEL_KIND !== 3) {
       for (let x = 340; x < LEVEL - 200; x += rnd(90, 150)) g += mossTuft(x);
       g = `${cottage(-330, GROUND + 2, 1.6, false)}${maypole(170)}${g}`;
     }
@@ -570,7 +589,7 @@ function buildLevel() {
     // the forest edge: Mosslurven runs in among the spruces and is gone
     const pal = { dark: '#2f4a38', light: '#4f6e55', trunk: '#4a3a2a' };
     for (let x = LEVEL - 170; x < LEVEL + 600; x += rnd(48, 70)) g += cartoonPine(x, GROUND + 4, rnd(230, 320), pal, 1);
-  } else if (garden) g += cottage(LEVEL - 40, GROUND + 2, 1.7, true);
+  } else if (garden) { if (LEVEL_KIND !== BONUS_KIND) g += cottage(LEVEL - 40, GROUND + 2, 1.7, true); } // the bonus level loops: nothing at its end
   else g += `<g transform="translate(${LEVEL - 60},${GROUND})"><path d="M0 0 Q30 -120 160 -130 Q290 -120 320 0 Z" fill="#7a8f50" stroke="${INK}" stroke-width="2"/><path d="M60 -60 q6 -6 12 0 M110 -100 q6 -6 12 0 M220 -96 q6 -6 12 0 M260 -50 q6 -6 12 0" stroke="${INK}" stroke-width="1" fill="none"/><path d="M130 0 Q130 -50 160 -54 Q190 -50 190 0 Z" fill="#4a3220" stroke="${INK}" stroke-width="1.8"/>${shroom(110, -118)}${fern(40, 0, 30)}${fern(290, 0, 28)}</g>`;
   // the tarn: dark water where the ground was, reeds on the banks
   let front = '', ws = 7;
@@ -642,7 +661,9 @@ function buildLevel() {
       <path d="M${x + 14} ${y + 20} q2 9 -2 15 M${x + w - 18} ${y + 20} q3 8 0 13 M${x + w * 0.4} ${y + 20} q-2 6 1 10" stroke="#4f6a3a" stroke-width="1.4" fill="none"/>
     </g>`;
   }
+  if (LEVEL_KIND === BONUS_KIND) p += '<g id="wreaths"></g>'; // moved each frame (syncBonus)
   $('platforms').innerHTML = p;
+  wreathViews = null;
   let f = '';
   for (let x = 200; x < LEVEL + 800; x += rnd(500, 900)) f += Math.random() < 0.5 ? fern(x, 470, rnd(50, 70)) : `<g opacity="0.95">${bush(x, 478)}${bush(x + 26, 480)}</g>`;
   $('fg').innerHTML = f;
@@ -697,7 +718,7 @@ let players = +localStorage.getItem('msnt-players') || 0; // 0 two, 1 one as Las
 const PLAYER_LABELS = ['PLAYERS_TWO', 'PLAYERS_LASSE', 'PLAYERS_MAJKEN'];
 function menuItems(screen) {
   const settings = ['players', 'sound', 'fullscreen', 'keys'];
-  if (screen === 'title') return [...(savedProgress() ? ['continue'] : []), 'new', 'pick', ...(NET_HERE ? ['net'] : []), 'howto', ...settings];
+  if (screen === 'title') return [...(savedProgress() ? ['continue'] : []), ...(bonusOpen() ? ['bonus'] : []), 'new', 'pick', ...(NET_HERE ? ['net'] : []), 'howto', ...settings];
   // over the network nothing may change the chase on one machine only
   if (screen === 'pause' && netPlay) return ['resume', 'sound', 'fullscreen', 'keys', 'howto', 'title'];
   if (screen === 'pause') return ['resume', ...(mode === MODE.PLAY ? ['restart', 'reread'] : []), 'pick', 'howto', ...settings, 'title'];
@@ -711,6 +732,7 @@ function menuItems(screen) {
 let pickLevel = 0;
 function levelName(i) {
   const r = core._msnt_level_region(i);
+  if (i >= core._msnt_level_count()) return str(core._msnt_bonus_title(r)); // a bonus level
   let n = 1;
   for (let k = 0; k < i; k++) if (core._msnt_level_region(k) === r) n++;
   return `${r}-${n}`;
@@ -741,6 +763,7 @@ function itemLabel(it) {
   if (it === 'howto') return str(STR.MENU_HOWTO);
   if (it === 'howtonext') return str(STR.MENU_HOWTO_NEXT);
   if (it === 'pick') return str(STR.MENU_PICK) + levelName(pickLevel);
+  if (it === 'bonus') { pickBonus = nextBonus(0); return str(STR.MENU_BONUS) + str(core._msnt_bonus_title(pickBonus)); }
   if (it === 'keyreset') return str(STR.MENU_KEY_RESET);
   if (it.startsWith('bind')) {
     const i = +it.slice(4), a = KEY_ACTIONS[i % 5];
@@ -846,6 +869,7 @@ function menuKey(k) {
     if (menu.screen === 'howto') howtoPage = (howtoPage + (k === 'left' ? HOWTO_PAGES - 1 : 1)) % HOWTO_PAGES;
     else if (it === 'players') setPlayers(players + (k === 'left' ? -1 : 1));
     else if (it === 'pick') { const n = core._msnt_level_count(); pickLevel = (pickLevel + (k === 'left' ? n - 1 : 1)) % n; }
+    else if (it === 'bonus') pickBonus = nextBonus(k === 'left' ? -1 : 1);
     else if (it === 'sound') setMuted(!muted);
     else if (it.startsWith('bind')) { const i = +it.slice(4); menu.sel = menu.items.indexOf('bind' + ((i + 5) % 10)); }
     else return;
@@ -860,6 +884,7 @@ function menuKey(k) {
     if (it.startsWith('bind')) { menu.binding = it; menu.keyMsg = STR.MENU_KEY_PRESS; drawMenu(); return; }
     switch (it) {
       case 'continue': return startGame(true);
+      case 'bonus': return startBonus(pickBonus);
       case 'new': if (savedProgress()) return openMenu('ask'); return startGame(false);
       case 'yes': return startGame(false);
       case 'pick': return startAtLevel(pickLevel);
@@ -1054,6 +1079,9 @@ function demoMove(c, dt) {
 
 // ---------- small väsen ----------
 const ENEMY_SVG = {
+  // Tomtens katt (the bonus level in Trädgården): grey with darker stripes; data-run when it runs
+  // after someone, data-sit when it sits and washes a paw
+  katt: `<g><g data-run><path d="M-16 -12 Q-30 -16 -28 -34 Q-27 -38 -24 -36 Q-24 -22 -14 -17" fill="#7a7068" stroke="${INK}" stroke-width="1.4"/><ellipse cx="-1" cy="-12" rx="17" ry="8.5" fill="#8a8078" stroke="${INK}" stroke-width="1.5"/><path d="M-9 -19 q2 6 0 12 M-3 -20 q2 6 0 13 M3 -20 q2 6 0 12" stroke="#5a504a" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M-12 -5 l-3 5 h5 M-5 -5 l1 5 h4 M6 -5 l-2 5 h5 M11 -6 l3 6 h4" stroke="${INK}" stroke-width="1.6" fill="none" stroke-linejoin="round"/><circle cx="16" cy="-21" r="8" fill="#8a8078" stroke="${INK}" stroke-width="1.5"/><path d="M10 -26 l1 -9 l5 6 Z M17 -28 l5 -7 l2 9 Z" fill="#8a8078" stroke="${INK}" stroke-width="1.2" stroke-linejoin="round"/><path d="M12 -27 l1 -4 l2 3 Z" fill="#e8a0a8"/><ellipse cx="19" cy="-22" rx="1.6" ry="2.4" fill="#d8c040" stroke="${INK}" stroke-width="0.6"/><path d="M19 -22 v-1.6" stroke="${INK}" stroke-width="0.9"/><path d="M23 -18 l1 1 M21 -17 l7 -1 M21 -16 l7 2" stroke="${INK}" stroke-width="0.6"/></g><g data-sit style="display:none"><path d="M-4 0 Q-20 2 -18 -10" fill="none" stroke="${INK}" stroke-width="3.6" stroke-linecap="round"/><path d="M-4 0 Q-20 2 -18 -10" fill="none" stroke="#7a7068" stroke-width="2" stroke-linecap="round"/><path d="M-10 0 Q-12 -22 2 -26 Q12 -22 10 0 Z" fill="#8a8078" stroke="${INK}" stroke-width="1.5"/><path d="M-5 -16 q3 4 0 9 M1 -18 q3 5 0 11" stroke="#5a504a" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="3" cy="-31" r="8" fill="#8a8078" stroke="${INK}" stroke-width="1.5"/><path d="M-3 -36 l0 -9 l6 6 Z M5 -38 l5 -7 l2 9 Z" fill="#8a8078" stroke="${INK}" stroke-width="1.2" stroke-linejoin="round"/><path d="M1 -33 q2 -2 3 0 M7 -33 q2 -2 3 0" stroke="${INK}" stroke-width="1" fill="none"/><ellipse cx="10" cy="-22" rx="3" ry="4" fill="#8a8078" stroke="${INK}" stroke-width="1.1"/><path d="M8 -27 q4 -1 6 2" stroke="#e8a0a8" stroke-width="1.4" fill="none"/></g></g>`,
   vittra: `<g><path d="M-12 0 Q-14 -22 0 -30 Q14 -22 12 0 Z" fill="#7a8aa0" stroke="${INK}" stroke-width="1.5"/><path d="M-10 -20 Q0 -46 6 -50 Q8 -34 10 -20 Z" fill="#5a6a80" stroke="${INK}" stroke-width="1.4"/><ellipse cx="4" cy="-17" rx="4" ry="5" fill="#fff" stroke="${INK}" stroke-width="1"/><circle cx="5.5" cy="-16.5" r="2" fill="${INK}"/><path d="M10 -12 q4 1 3 4" stroke="${INK}" stroke-width="1" fill="none"/><path d="M-6 0 v4 M4 0 v4" stroke="${INK}" stroke-width="2"/></g>`,
   groda: `<g><ellipse cx="0" cy="-9" rx="15" ry="10" fill="#6f9a4a" stroke="${INK}" stroke-width="1.5"/><circle cx="6" cy="-18" r="5" fill="#6f9a4a" stroke="${INK}" stroke-width="1.3"/><circle cx="7" cy="-19" r="3" fill="#fff" stroke="${INK}" stroke-width="0.8"/><circle cx="8" cy="-19" r="1.5" fill="${INK}"/><path d="M4 -8 q8 3 12 -1" stroke="${INK}" stroke-width="1" fill="none"/><path d="M-14 -2 q-6 2 -4 2 h10 M8 0 h8" stroke="${INK}" stroke-width="1.6" fill="none"/><circle cx="-4" cy="-10" r="1.6" fill="#4f7a3a"/></g>`,
   // the will-o'-wisp: a cold little flame over the bog, its own light round it (data-glow flickers)
@@ -1170,22 +1198,22 @@ function buildGui() {
 const FX1 = 65536, SPS = 50, STEP_MS = 1000 / SPS;
 const IN = { LEFT: 1, RIGHT: 2, JUMP: 4, DOWN: 8, ATTACK: 16 };
 const EV = { TEXT: 0, SOUND: 1, SHAKE: 2, SHOCKWAVE: 3, WATCH: 4, DAWN: 5, CLEAR: 6, LOST: 7, SPLASH: 8 };
-const MODE = { PAGE: 0, PLAY: 1, DAWN: 2, OVER: 3, LOST: 4 };
-const inLevel = m => m === MODE.PLAY || m === MODE.DAWN || m === MODE.LOST;
+const MODE = { PAGE: 0, PLAY: 1, DAWN: 2, OVER: 3, LOST: 4, BONUS: 5, TITLE: 6 };
+const inLevel = m => m === MODE.PLAY || m === MODE.DAWN || m === MODE.LOST || m === MODE.BONUS;
 const PROJ = { KEY: 0, CONE: 1, SEED: 2, NOTE: 3, MOSS: 4 };
 const STUN = { NONE: 0, FALL: 1, SLEEP: 2 };
 // string ids, taken from the core at start (msnt_string_ids in web_api.c, same order)
 const STR_NAMES = ['ALREADY_HAVE', 'CREATURE_SLEEP', 'CREATURE_FALL', 'CREATURE_SCARED', 'PAGE_NEXT', 'TITLE', 'KEYS_LASSE',
   'KEYS_MAJKEN', 'MENU', 'LEVEL', 'MENU_KEY_RESET', 'MENU_KEY_PRESS', 'MENU_KEY_TAKEN', 'KEY_LEFT',
   'KEY_SPACE', 'MENU_PICK', 'MENU_WEB_KEYS', 'NAME_LASSE', 'NAME_MAJKEN', 'MENU_HOWTO', 'MENU_HOWTO_NEXT', 'HOWTO_HELP',
-  'HOWTO_0_TITLE'];
+  'HOWTO_0_TITLE', 'MENU_BONUS', 'BONUS_VOICES', 'BONUS_SPARES'];
 const STR = {};
 // the menu strings, in the order of core/strings.h from STR_MENU_CONTINUE
 const MENU_STR = ['CONTINUE', 'NEW', 'RESUME', 'RESTART', 'REREAD', 'PLAYERS_TWO', 'PLAYERS_LASSE', 'PLAYERS_MAJKEN',
   'SOUND_ON', 'SOUND_OFF', 'DETAIL_FULL', 'DETAIL_LOW', 'FULLSCREEN', 'KEYS', 'TITLE', 'QUIT', 'NEW_ASK', 'YES', 'NO',
   'BACK', 'PAUSE', 'HELP', 'SOLO_NOTE', 'SHELL_KEYS', 'NET', 'NET_HELP', 'NET_WAIT', 'NET_NONE', 'NET_GONE', 'NET_OTHER',
   'NET_DESYNC', 'NET_TITLE'];
-const CREATURE_TYPES = ['vittra', 'groda', 'kraka', 'irrbloss'];
+const CREATURE_TYPES = ['vittra', 'groda', 'kraka', 'irrbloss', 'katt'];
 
 // Must match platform/web/web_api.c; checked against msnt_layout() at start.
 const SNAP = {
@@ -1279,10 +1307,40 @@ let atTitle = true, mode = MODE.PLAY, shownPage = -1, savesSeen = 0, prevTick = 
 
 // ---------- the campaign: title, story pages, levels (core/campaign.c) ----------
 const SAVE_KEY = 'msnt-progress';
-const savedProgress = () => { const h = localStorage.getItem(SAVE_KEY); return h && h.length === 64 ? h : null; };
+// 40 bytes (core/campaign.h, PROGRESS_BYTES); a save from before the bonus levels has 32
+const savedProgress = () => { const h = localStorage.getItem(SAVE_KEY); return h && (h.length === 64 || h.length === 80) ? h : null; };
 function saveProgress() {
   const p = core._msnt_progress();
-  localStorage.setItem(SAVE_KEY, Array.from(core.HEAPU8.subarray(p, p + 32), b => b.toString(16).padStart(2, '0')).join(''));
+  localStorage.setItem(SAVE_KEY, Array.from(core.HEAPU8.subarray(p, p + 40), b => b.toString(16).padStart(2, '0')).join(''));
+}
+// the saved progress into the core's buffer; returns how many bytes it has
+function loadSaved(h) {
+  const b = core._msnt_progress_buffer(), n = h.length / 2;
+  for (let i = 0; i < n; i++) core.HEAPU8[b + i] = parseInt(h.substr(i * 2, 2), 16);
+  return n;
+}
+// the open bonus levels of the saved chase (bit r - 1: region r), from its 32nd byte on
+function bonusOpen() {
+  const h = savedProgress();
+  return h && h.length === 80 && parseInt(h.substr(56, 8), 16) >= 3 ? parseInt(h.substr(64, 8), 16) & 63 : 0;
+}
+let pickBonus = 1;
+function nextBonus(dir) {
+  const open = bonusOpen();
+  let r = pickBonus;
+  if (!dir && (open >> (r - 1)) & 1) return r;
+  for (let k = 0; k < 6; k++) { r = (r - 1 + 6 + (dir || 1)) % 6 + 1; if ((open >> (r - 1)) & 1) return r; }
+  return 1;
+}
+// a bonus level again from the title: afterwards the core is in MODE.TITLE
+function startBonus(r) {
+  seed = (crypto.getRandomValues(new Uint32Array(1))[0] >>> 0) || 1;
+  const h = savedProgress();
+  if (!h || core._msnt_play_bonus(r, seed, loadSaved(h)) !== 0) return;
+  savesSeen = core._msnt_saves();
+  core._msnt_players(players, seed ^ 0x5eed);
+  core._msnt_step(0, 0);
+  begun();
 }
 function showTitle() {
   netStop();
@@ -1295,9 +1353,7 @@ function startGame(cont) {
   seed = (crypto.getRandomValues(new Uint32Array(1))[0] >>> 0) || 1;
   const h = cont && savedProgress();
   if (h) {
-    const b = core._msnt_progress_buffer();
-    for (let i = 0; i < 32; i++) core.HEAPU8[b + i] = parseInt(h.substr(i * 2, 2), 16);
-    core._msnt_continue(seed);
+    core._msnt_continue(seed, loadSaved(h));
   } else {
     core._msnt_new(seed);
   }
@@ -1408,6 +1464,7 @@ function afterSteps(s) {
   // a chase over the network is not saved: it would take the place of this machine's own
   if (core._msnt_saves() !== savesSeen) { savesSeen = core._msnt_saves(); if (!netPlay) saveProgress(); }
   if (m === MODE.OVER) { if (!netPlay) localStorage.removeItem(SAVE_KEY); mode = m; showTitle(); return; }
+  if (m === MODE.TITLE) { mode = m; showTitle(); return; } // a bonus level from the title is over: the save stays
   if (m === MODE.PAGE) { showPage(core._msnt_page()); mode = m; return; }
   $('page').style.display = 'none'; shownPage = -1;
   if (!inLevel(mode) || s[SNAP.H.TICK] < prevTick) {
@@ -1427,7 +1484,8 @@ function loadLevelGeometry(s) {
   LEVEL = s[SNAP.H.LENGTH];
   REGION = core._msnt_region(); LEVEL_KIND = core._msnt_level_kind();
   platforms.length = 0;
-  for (let i = 0; i < s[SNAP.H.PLATFORMS]; i++) {
+  const fixedPlatforms = core._msnt_bonus(0) && core._msnt_bonus(9) ? core._msnt_bonus(10) : s[SNAP.H.PLATFORMS];
+  for (let i = 0; i < fixedPlatforms; i++) {
     const o = SNAP.OFF_PLATFORMS + i * SNAP.PLATFORM;
     platforms.push({ x: s[o], y: s[o + 1], w: s[o + 2] });
   }
@@ -2300,6 +2358,7 @@ function syncFromCore(s) {
   ringLights = syncRing();
   syncSeeds(s);
   syncBerget();
+  syncBonus(s);
   syncLanterns();
   syncDark(s);
   // the chase: he throws moss back over his shoulder
@@ -2309,7 +2368,7 @@ function syncFromCore(s) {
   for (let i = 0; i < SNAP.MAX_CREATURES; i++) {
     const o = SNAP.OFF_CREATURES + i * SNAP.CREATURE;
     let v = views.creatures[i];
-    if (!s[o]) { if (v) { v.g.remove(); views.creatures[i] = null; } continue; }
+    if (!s[o]) { if (v) { if (v.g._ghost) v.g._ghost.remove(); v.g.remove(); views.creatures[i] = null; } continue; }
     const type = CREATURE_TYPES[s[o + 1]];
     if (!v || v.type !== type) {
       if (v) v.g.remove();
@@ -2322,6 +2381,12 @@ function syncFromCore(s) {
     v.body.setAttribute('transform', `scale(${dir < 0 ? -1 : 1},1)` + (stun > 0 && kind === STUN.FALL ? ' rotate(90 0 -10)' : ''));
     v.label.textContent = gone ? str(STR.CREATURE_SCARED) : freeze > 0 ? '⏸' : stun > 0 ? str(kind === STUN.SLEEP ? STR.CREATURE_SLEEP : STR.CREATURE_FALL) : '';
     if (type === 'irrbloss') { const gl = v.body.querySelector('[data-glow]'); if (gl) gl.setAttribute('opacity', (0.22 + Math.sin(t * 9 + i) * 0.08).toFixed(2)); }
+    if (type === 'katt') {
+      const sit = (s[o + 5] % (CAT_RUN + CAT_SIT)) >= CAT_RUN && !stun;
+      v.body.querySelector('[data-run]').style.display = sit ? 'none' : '';
+      v.body.querySelector('[data-sit]').style.display = sit ? '' : 'none';
+    }
+    ghost(v.g, x);
     if (type === 'kraka') { const w = v.body.querySelector('[data-w]'); if (w) w.setAttribute('transform', `rotate(${(stun > 0 || freeze > 0 ? 0 : Math.sin(t * 14) * 30).toFixed(0)} -4 -4)`); }
   }
 
@@ -2364,6 +2429,51 @@ function syncFromCore(s) {
   }
 }
 
+// ---------- the bonus level (core/bonus.c): the turning maypole's wreaths, and the loop ----------
+const CAT_RUN = 175, CAT_SIT = 80; // CAT_RUN_TICKS and CAT_SIT_TICKS in core/tuning.h, in steps
+const RIBBONS = ['#3f6ab0', '#e0b040', '#c84a3a', '#f4eedf'];
+let wreathViews = null, ghostN = 0;
+// The picture loops: what is near one edge is also drawn at the other, a copy shifted by its width.
+function ghost(el, x) {
+  if (!el) return;
+  const shift = LEVEL_KIND !== BONUS_KIND ? 0 : x < 70 ? LEVEL : x > LEVEL - 70 ? -LEVEL : 0;
+  let u = el._ghost;
+  if (!shift) { if (u) u.style.display = 'none'; return; }
+  if (!el.id) el.id = 'ghost' + ghostN++;
+  if (!u || !u.isConnected) { u = el._ghost = document.createElementNS(NS, 'use'); u.setAttribute('href', '#' + el.id); el.after(u); }
+  u.style.display = '';
+  u.setAttribute('transform', `translate(${shift},0)`);
+}
+function syncBonus(s) {
+  if (!core._msnt_bonus(0) || LEVEL_KIND !== BONUS_KIND) return;
+  ghost(lasse.g, lasse.x); ghost(majken.g, majken.x);
+  const host = $('wreaths'), n = core._msnt_bonus(9), pole = core._msnt_bonus(8), turn = core._msnt_bonus(11) / FX1;
+  if (!host) return;
+  if (!wreathViews) {
+    host.innerHTML = ''; wreathViews = [];
+    for (let i = 0; i < n; i++) {
+      const g = document.createElementNS(NS, 'g');
+      g.innerHTML = `<path data-r stroke="${RIBBONS[i % 4]}" stroke-width="2.4" fill="none" stroke-linecap="round"/><g data-w>${wreathSvg(core._msnt_wreath(i, 2))}</g>`;
+      host.appendChild(g);
+      wreathViews.push({ g, rib: g.querySelector('[data-r]'), w: g.querySelector('[data-w]') });
+    }
+  }
+  wreathViews.forEach((v, i) => {
+    const x = core._msnt_wreath(i, 0), y = core._msnt_wreath(i, 1), w = core._msnt_wreath(i, 2);
+    const a = (turn + 256 / n * i) * Math.PI / 128;
+    v.rib.setAttribute('d', `M${pole} ${GROUND - BONUS_POLE_H + 8} Q${(pole + x + w / 2) / 2} ${(GROUND - BONUS_POLE_H + y) / 2 + 20} ${x + w / 2} ${y + 1}`);
+    v.w.setAttribute('transform', `translate(${x},${y})`);
+    v.g.setAttribute('opacity', Math.cos(a) < 0 ? 0.72 : 1); // behind the pole when it swings back
+  });
+}
+// the line under the picture in a bonus level: the hourglass, who has picked what, the round
+function bonusHud() {
+  const t = Math.ceil(core._msnt_bonus(1) / SPS), a = core._msnt_bonus(5), b = core._msnt_bonus(6);
+  const names = `${str(STR.NAME_LASSE)} ${a} · ${str(STR.NAME_MAJKEN)} ${b}`;
+  if (core._msnt_bonus(2)) return `${names}    ${str(STR.BONUS_VOICES)}${core._msnt_bonus(3)}    ${str(STR.BONUS_SPARES)}${core._msnt_bonus(7)}`;
+  return `⌛ ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}    ${names}    ${7 - core._msnt_bonus(4)}/7`;
+}
+
 // ---------- allmoge GUI from the core state ----------
 function setHearts(i, hp) {
   for (let k = 0; k < 3; k++) { const el = $(`h${i}_${k}`); if (el) el.querySelector('.full').setAttribute('opacity', k < hp ? 1 : 0); }
@@ -2382,7 +2492,7 @@ function updateGui(s) {
   for (let i = 0; i < SNAP.MAX_PROJ; i++) { const o = SNAP.OFF_PROJ + i * SNAP.PROJ; if (s[o] && s[o + 1] === PROJ.KEY) keyOut = true; }
   dim($('gKey'), keyOut);
   dim($('gSling'), (majken.cool || 0) > 0.3);
-  $('hudM').textContent = expandKeys(str(s[SNAP.H.HUD_MESSAGE])); // Tomten names the keys as they are now
+  $('hudM').textContent = core._msnt_bonus(0) ? bonusHud() : expandKeys(str(s[SNAP.H.HUD_MESSAGE])); // Tomten names the keys as they are now
   $('dbg').textContent = `steg ${s[SNAP.H.TICK]}  frö ${seed}  hash ${(s[SNAP.H.HASH] >>> 0).toString(16).padStart(8, '0')}`;
 }
 
@@ -2623,8 +2733,8 @@ createMsnt().then(m => {
     BG_INFO, setBg, clockFx, buildLevel, platforms, waters, lilies, level: () => LEVEL, freeze: () => { demo = 'capture'; },
     // level i's geometry and decor (drawn again with the page's Math.random), and its region, kind and background
     showLevel: i => { core._msnt_show_level(i); loadLevelGeometry(snapshot()); return { region: REGION, kind: LEVEL_KIND, bg: BG_NAMES[core._msnt_background()] }; },
-    levelCount: () => core._msnt_level_count() };
-  window.MSNT_DEBUG = { core: () => core, net: () => netPlay, startAtLevel }; // for testing from outside
+    levelCount: () => core._msnt_art_level_count(), wreathSvg, bonusPole };
+  window.MSNT_DEBUG = { core: () => core, net: () => netPlay, startAtLevel, startBonus }; // for testing from outside
   setMuted(muted);
   requestAnimationFrame(frame);
   // "Click to play" once the moonlit background is in, so the first picture is complete

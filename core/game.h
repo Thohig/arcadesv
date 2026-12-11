@@ -37,6 +37,8 @@
 #define MAX_CAVES 4
 #define CAVE_ROCKS 4
 #define MAX_CHECKPOINTS 8
+#define MAX_BONUS_SPOTS 24 /* where a bonus level's strawberries may lie */
+#define MAX_WREATHS 4
 
 typedef struct {
     int32_t x, y, w;
@@ -199,6 +201,26 @@ typedef struct {
     int32_t rider; /* the player on its back, or -1 */
 } horse_t;
 
+/* A bonus level (bonus.c): one picture that loops, out to the right and in from the left. An
+   hourglass of a minute; midsummer strawberries come in rounds of BONUS_ROUND at spots of the
+   map; a creature's touch takes no horse but knocks one's last strawberries away. Nobody can
+   lose. Trädgården's: the maypole turns, and the wreaths on its arms are the platforms. */
+typedef struct {
+    int32_t on;
+    int32_t t; /* steps left on the hourglass */
+    int32_t over; /* steps since it ran out (0: still running) */
+    int32_t rounds; /* whole rounds picked: a new voice in the music each */
+    int32_t left; /* strawberries of this round still lying */
+    int32_t next; /* steps until the next round comes (0: one is out) */
+    int32_t berries[NUM_PLAYERS]; /* picked by each, and kept */
+    int32_t horses; /* spare horses won: one for every BONUS_HORSE_EVERY picked together */
+    int32_t spot_count;
+    int32_t spot_x[MAX_BONUS_SPOTS], spot_y[MAX_BONUS_SPOTS];
+    int32_t pole_x; /* the maypole, in the middle (0: none) */
+    int32_t wreath_count, wreath_first; /* the wreaths are the last platforms */
+    fx turn; /* the maypole's turn, 256 a round */
+} bonus_t;
+
 /* Shared by players and Mosslurven: position is the feet, y grows downward. */
 typedef struct {
     fx x, y, vx, vy;
@@ -251,7 +273,7 @@ typedef struct {
     int32_t sink; /* steps sinking into the moss at the end (0: not yet) */
 } moss_t;
 
-typedef enum { CREATURE_VITTRA = 0, CREATURE_FROG = 1, CREATURE_CROW = 2, CREATURE_WISP = 3, CREATURE_KINDS } creature_type;
+typedef enum { CREATURE_VITTRA = 0, CREATURE_FROG = 1, CREATURE_CROW = 2, CREATURE_WISP = 3, CREATURE_CAT = 4, CREATURE_KINDS } creature_type;
 
 /* How the small creatures move, and what they are (actors.c, CREATURE_DEFS). A new small
    creature is a row in the table and, if it moves in a new way, one more `move`. The meetings
@@ -260,7 +282,8 @@ typedef enum {
     MOVE_PATROL = 0, /* to and fro along its log, or VITTRA_GROUND_RANGE on the ground */
     MOVE_HOP, /* hops now and then, back towards home when too far */
     MOVE_WAVE, /* flies to and fro in a wave around its height */
-    MOVE_HOVER /* hangs in the air and draws a slow figure eight around its place (the will-o'-wisp) */
+    MOVE_HOVER, /* hangs in the air and draws a slow figure eight around its place (the will-o'-wisp) */
+    MOVE_CHASE /* runs after the nearest player on the ground, and now and then sits (Tomtens katt) */
 } creature_move;
 
 typedef struct {
@@ -398,6 +421,7 @@ typedef struct {
     gate_t gates[MAX_GATES];
     int32_t cave_count;
     cave_t caves[MAX_CAVES];
+    bonus_t bonus;
 
     int32_t tick;
     rng_t rng;
@@ -410,6 +434,8 @@ typedef struct {
     pickup_t pickups[MAX_PICKUPS];
 
     int32_t flowers; /* bitmask of FLOWER_* picked */
+    int32_t bouquet; /* all seven were picked in this level (it opens the region's bonus level) */
+    int32_t spare; /* spare horses won in the bonus levels: one comes running to a player out of horses */
     int32_t sounds_found;
     int32_t night; /* steps gone of this region's night; night_full: the trail goes cold */
     int32_t night_full; /* this region's night in steps (REGION_NIGHT_S) */
@@ -428,7 +454,7 @@ typedef struct {
 } game_state;
 
 /* Level data as loaded by level.c (see docs/LEVEL_FORMAT.md). */
-typedef enum { LEVEL_PLATFORM = 0, LEVEL_RIDE = 1, LEVEL_ENCOUNTER = 2, LEVEL_CHASE = 3, LEVEL_RADE = 4, LEVEL_RING = 5 } level_kind;
+typedef enum { LEVEL_PLATFORM = 0, LEVEL_RIDE = 1, LEVEL_ENCOUNTER = 2, LEVEL_CHASE = 3, LEVEL_RADE = 4, LEVEL_RING = 5, LEVEL_BONUS = 6 } level_kind;
 typedef struct {
     int32_t type;
     int32_t x, y;
@@ -490,6 +516,7 @@ typedef struct {
     int32_t night; /* steps of the night gone */
     int32_t sounds; /* stolen sounds found */
     int32_t split; /* game_state.split */
+    int32_t spare; /* game_state.spare */
 } carry_t;
 
 /* game.c */
@@ -569,6 +596,15 @@ int lantern_held(const game_state *s, int idx);
 /* seed.c: the giant dandelion seeds and the updrafts */
 void stones_init(game_state *s, const level_t *lv);
 void stones_step(game_state *s);
+
+/* bonus.c */
+void bonus_init(game_state *s, const level_t *lv);
+void bonus_step(game_state *s); /* before the players move: the wreaths carry who stands on them */
+void bonus_berry(game_state *s, int idx, pickup_t *f); /* player idx picked strawberry f */
+void bonus_hurt(game_state *s, int idx); /* a creature touched player idx */
+int32_t bonus_wreath_x(const game_state *s, int i, int32_t ahead); /* wreath i's left edge `ahead` steps from now */
+fx game_wrap(const game_state *s, fx x); /* in a bonus level x is taken round the loop */
+fx game_dx(const game_state *s, fx a, fx b); /* a - b, the short way round in a bonus level */
 int stone_held(const game_state *s, int idx);
 void stone_drop(game_state *s, int idx);
 input_t stone_hands(game_state *s, int idx, input_t k, int32_t prev);

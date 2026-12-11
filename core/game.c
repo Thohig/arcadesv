@@ -33,6 +33,7 @@ void game_init_carry(game_state *s, const level_t *lv, uint32_t seed, const carr
         s->night = carry->night;
         s->sounds_found = carry->sounds;
         s->split = carry->split;
+        s->spare = carry->spare;
     }
     s->platform_count = lv->platform_count > MAX_PLATFORMS ? MAX_PLATFORMS : lv->platform_count;
     for (i = 0; i < s->platform_count; i++) s->platforms[i] = lv->platforms[i];
@@ -77,6 +78,10 @@ void game_init_carry(game_state *s, const level_t *lv, uint32_t seed, const carr
     if (lv->kind == LEVEL_RIDE) {
         ride_init(s, lv);
         return; /* no creatures or pickups on the stream */
+    }
+    if (lv->kind == LEVEL_BONUS) {
+        bonus_init(s, lv); /* the strawberries come in rounds */
+        return;
     }
 
     n = lv->pickup_count > MAX_PICKUPS ? MAX_PICKUPS : lv->pickup_count;
@@ -136,6 +141,7 @@ void game_step(game_state *s, const input_t in[NUM_PLAYERS])
         fx old_x[NUM_PLAYERS];
         int k;
         for (k = 0; k < NUM_PLAYERS; k++) old_x[k] = s->players[k].b.x;
+        bonus_step(s);
         lilies_step(s);
         players_step(s, in);
         wrong_paths_step(s, old_x);
@@ -147,7 +153,7 @@ void game_step(game_state *s, const input_t in[NUM_PLAYERS])
         } else if (s->freeze <= 0) {
             horse_step(s);
             if (s->chase.on) chase_step(s);
-            else if (!s->rade.meet && !s->ring.meet) moss_step(s);
+            else if (!s->rade.meet && !s->ring.meet && !s->bonus.on) moss_step(s);
             rade_step(s);
             ring_step(s);
         } else {
@@ -157,7 +163,7 @@ void game_step(game_state *s, const input_t in[NUM_PLAYERS])
         tomte_step(s);
     }
 
-    if (!s->dawn) {
+    if (!s->dawn && !s->bonus.on) { /* in a bonus level the night stands still */
         if (s->night < s->night_full) s->night++;
         if (s->night >= s->night_full) {
             s->dawn = 1;
@@ -173,7 +179,7 @@ void game_step(game_state *s, const input_t in[NUM_PLAYERS])
     projectiles_step(s);
     pickups_step(s);
     sound_items_step(s);
-    if (!s->encounter && !s->rade.meet && !s->ring.meet) camera_step(s); /* a meeting is one picture */
+    if (!s->encounter && !s->rade.meet && !s->ring.meet && !s->bonus.on) camera_step(s); /* a meeting is one picture */
 }
 
 uint32_t game_hash(const game_state *s)

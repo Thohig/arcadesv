@@ -89,10 +89,10 @@ API int msnt_init(uint32_t seed)
 
 /* The campaign (core/campaign.h): a new game, or continue from the bytes in msnt_progress(). */
 API void msnt_new(uint32_t seed) { campaign_new(&camp, seed); }
-API int msnt_continue(uint32_t seed)
+API int msnt_continue(uint32_t seed, int len) /* len: the bytes in the buffer (an older save is shorter) */
 {
     progress_t p;
-    if (progress_unpack(&p, progress_buf) != 0) {
+    if (progress_unpack(&p, progress_buf, len) != 0) {
         campaign_new(&camp, seed);
         return -1;
     }
@@ -101,7 +101,52 @@ API int msnt_continue(uint32_t seed)
 API void msnt_restart_level(void) { campaign_restart_level(&camp); }
 /* The level list, for the title menu's level picker (a help while the game is made). */
 API int msnt_level_count(void) { return LEVEL_COUNT; }
-API int msnt_level_region(int i) { return i >= 0 && i < LEVEL_COUNT ? LEVELS[i].region : 0; }
+API int msnt_level_region(int i) { return i >= 0 && i < LEVEL_COUNT ? LEVELS[i].region : campaign_bonus_region(i - LEVEL_COUNT); }
+/* The levels and then the bonus levels: the pictures tools/capture_art.py draws. */
+API int msnt_art_level_count(void) { return LEVEL_COUNT + campaign_bonus_count(); }
+/* Region r's bonus level again, from the bytes in the progress buffer (len of them). */
+API int msnt_play_bonus(int region, uint32_t seed, int len)
+{
+    progress_t p;
+    if (progress_unpack(&p, progress_buf, len) != 0) return -1;
+    return campaign_play_bonus(&camp, &p, region, seed);
+}
+/* The bonus level going on (core/bonus.c): 0 on, 1 hourglass steps left, 2 steps since it ran
+   out, 3 whole rounds, 4 strawberries of the round still lying, 5 and 6 Lasse's and Majken's,
+   7 spare horses won, 8 the maypole's x (0: none), 9 wreaths, 10 the first wreath's platform,
+   11 the maypole's turn (fx, 256 a round), 12 the saved voices, 13 spare horses carried in. */
+API int msnt_bonus(int k)
+{
+    const bonus_t *b = &state.bonus;
+    switch (k) {
+    case 0: return b->on;
+    case 1: return b->t;
+    case 2: return b->over;
+    case 3: return b->rounds;
+    case 4: return b->left;
+    case 5: return b->berries[0];
+    case 6: return b->berries[1];
+    case 7: return b->horses;
+    case 8: return b->pole_x;
+    case 9: return b->wreath_count;
+    case 10: return b->wreath_first;
+    case 11: return b->turn;
+    case 12: return camp.progress.voices;
+    case 13: return state.spare;
+    default: return 0;
+    }
+}
+/* Where wreath i is now: k 0 its left edge, 1 its top, 2 its width. */
+API int msnt_wreath(int i, int k)
+{
+    const platform_t *p;
+    if (i < 0 || i >= state.bonus.wreath_count) return 0;
+    p = &state.platforms[state.bonus.wreath_first + i];
+    return k == 0 ? p->x : k == 1 ? p->y : p->w;
+}
+API int msnt_spare(void) { return state.spare; }
+/* The name of region r's bonus level: the title of its page. */
+API int msnt_bonus_title(int r) { return r >= 1 && r <= NIGHT_REGIONS && BONUS_LEVELS[r - 1].data ? campaign_page_title(BONUS_LEVELS[r - 1].page) : STR_NONE; }
 API void msnt_reread_page(void) { campaign_reread_page(&camp); }
 
 /* One person: 1 plays Lasse, 2 plays Majken, and the computer (core/bot.c) the other. 0: two. */
@@ -120,13 +165,14 @@ static const int32_t string_ids[] = { STR_ALREADY_HAVE, STR_CREATURE_SLEEP, STR_
                                       STR_LEVEL, STR_MENU_KEY_RESET, STR_MENU_KEY_PRESS,
                                       STR_MENU_KEY_TAKEN, STR_KEY_LEFT, STR_KEY_SPACE, STR_MENU_PICK,
                                       STR_MENU_WEB_KEYS, STR_NAME_LASSE, STR_NAME_MAJKEN, STR_MENU_HOWTO,
-                                      STR_MENU_HOWTO_NEXT, STR_HOWTO_HELP, STR_HOWTO_0_TITLE };
+                                      STR_MENU_HOWTO_NEXT, STR_HOWTO_HELP, STR_HOWTO_0_TITLE, STR_MENU_BONUS,
+                                      STR_BONUS_VOICES, STR_BONUS_SPARES };
 API const int32_t *msnt_string_ids(void) { return string_ids; }
 API int msnt_mode(void) { return camp.mode; }
 API int msnt_page(void) { return camp.page; }
 API int msnt_page_title(int page) { return campaign_page_title(page); }
 API int msnt_page_text(int page) { return campaign_page_text(page); }
-API int msnt_level(void) { return camp.level_loaded; }
+API int msnt_level(void) { return campaign_scene_level(&camp); } /* LEVEL_COUNT and up: a bonus level */
 /* The loaded level's background (1 skymning ... 6 bjorkhage, as in index.html's BG_NAMES). */
 API int msnt_background(void) { return camp.level.background; }
 API int msnt_region(void) { return camp.level.region; }
@@ -229,8 +275,11 @@ API int msnt_wind(int i, int k)
 /* For tools/capture_art.py: level i on screen as it starts, so its pictures can be drawn. */
 API int msnt_show_level(int i)
 {
-    if (i < 0 || i >= LEVEL_COUNT || level_load(&camp.level, LEVELS[i].data, *LEVELS[i].size) != 0) return -1;
-    camp.level_loaded = i;
+    int r = i >= LEVEL_COUNT ? campaign_bonus_region(i - LEVEL_COUNT) : 0;
+    const level_info *li = r ? &BONUS_LEVELS[r - 1] : i >= 0 && i < LEVEL_COUNT ? &LEVELS[i] : 0;
+    if (!li || level_load(&camp.level, li->data, *li->size) != 0) return -1;
+    camp.level_loaded = r ? -1 : i;
+    camp.bonus = r;
     game_init(&camp.game, &camp.level, 1);
     camp.mode = CAMP_PLAY;
     return 0;
@@ -254,7 +303,7 @@ API void msnt_step(int lasse, int majken)
         /* both key sets steer the person's figure */
         int me = solo == 1 ? PLAYER_LASSE : PLAYER_MAJKEN;
         in[me] |= in[1 - me];
-        in[1 - me] = camp.mode == CAMP_PLAY || camp.mode == CAMP_DAWN || camp.mode == CAMP_LOST ? bot_input(&companion, &state) : 0;
+        in[1 - me] = camp.mode == CAMP_PLAY || camp.mode == CAMP_DAWN || camp.mode == CAMP_LOST || camp.mode == CAMP_BONUS ? bot_input(&companion, &state) : 0;
     }
     campaign_step(&camp, in);
 }
@@ -293,7 +342,7 @@ API void msnt_net_begin(void)
     solo = 0;
     if (net.start.cont) {
         memcpy(progress_buf, net.start.progress, PROGRESS_BYTES);
-        msnt_continue(net.start.seed);
+        msnt_continue(net.start.seed, PROGRESS_BYTES);
     } else {
         campaign_new(&camp, net.start.seed);
     }
@@ -324,7 +373,9 @@ API uint32_t msnt_selftest(uint32_t seed, int32_t steps)
 API uint32_t msnt_selftest_level(int level, uint32_t seed, int32_t steps)
 {
     static level_t lv;
-    if (level < 0 || level >= LEVEL_COUNT || level_load(&lv, LEVELS[level].data, *LEVELS[level].size) != 0) return 0;
+    int r = level >= LEVEL_COUNT ? campaign_bonus_region(level - LEVEL_COUNT) : 0;
+    const level_info *li = r ? &BONUS_LEVELS[r - 1] : level >= 0 && level < LEVEL_COUNT ? &LEVELS[level] : 0;
+    if (!li || level_load(&lv, li->data, *li->size) != 0) return 0;
     return game_selftest(&lv, seed, steps);
 }
 

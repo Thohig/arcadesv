@@ -4,7 +4,8 @@
  */
 #include "game.h"
 
-static fx feet_dx(fx a, fx b) { return fx_abs(a - b); }
+/* how far apart two feet are sideways (round the loop in a bonus level) */
+static fx feet_dx(const game_state *s, fx a, fx b) { return fx_abs(game_dx(s, a, b)); }
 
 /* ------------------------------------------------------------------ projectiles */
 
@@ -107,6 +108,10 @@ void creature_scare(game_state *s, creature_t *e)
 {
     fx mid;
     if (e->gone) return;
+    if (s->bonus.on) {
+        creature_stun(s, e, STUN_FALL); /* it cannot run off a picture that loops */
+        return;
+    }
     mid = (s->players[0].b.x + s->players[1].b.x) / 2;
     e->gone = 1;
     e->vy = -SCARE_HOP;
@@ -120,6 +125,7 @@ const creature_def CREATURE_DEFS[CREATURE_KINDS] = {
     [CREATURE_FROG] = { MOVE_HOP, 0 },
     [CREATURE_CROW] = { MOVE_WAVE, 1 },
     [CREATURE_WISP] = { MOVE_HOVER, 1 },
+    [CREATURE_CAT] = { MOVE_CHASE, 0 },
 };
 
 static void move_patrol(game_state *s, creature_t *e)
@@ -167,6 +173,30 @@ static void move_hover(creature_t *e)
     e->dir = fx_sin(a + FX(64)) >= 0 ? 1 : -1; /* the way it is drifting */
 }
 
+/* Tomtens katt: runs after the nearest player on the ground (round the loop), and now and then
+   sits down and washes a paw. Whoever is up on a wreath it does not go for. */
+static void move_chase(game_state *s, creature_t *e)
+{
+    int k, best = -1;
+    fx bd = 0;
+    int32_t phase = e->t % (CAT_RUN_TICKS + CAT_SIT_TICKS);
+    if (phase >= CAT_RUN_TICKS) return; /* sitting */
+    for (k = 0; k < NUM_PLAYERS; k++) {
+        const player_t *p = &s->players[k];
+        fx d = fx_abs(game_dx(s, p->b.x, e->x));
+        if (p->resting || p->bubble || p->b.y < FX(s->ground_y - 40)) continue;
+        if (best < 0 || d < bd) {
+            best = k;
+            bd = d;
+        }
+    }
+    if (best < 0) return; /* nobody on the ground: it waits */
+    if (bd > FX(4)) {
+        e->dir = game_dx(s, s->players[best].b.x, e->x) < 0 ? -1 : 1;
+        e->x += CAT_SPEED * e->dir;
+    }
+}
+
 static void move_wave(creature_t *e)
 {
     e->x += CROW_SPEED * e->dir;
@@ -197,18 +227,24 @@ void creatures_step(game_state *s)
             case MOVE_HOP: move_hop(s, e); break;
             case MOVE_WAVE: move_wave(e); break;
             case MOVE_HOVER: move_hover(e); break;
+            case MOVE_CHASE: move_chase(s, e); break;
             default: break;
             }
         }
+        if (s->bonus.on) e->x = game_wrap(s, e->x);
 
         /* Touching a player. */
         for (k = 0; k < NUM_PLAYERS; k++) {
             player_t *p = &s->players[k];
             if (e->gone) break;
-            if (feet_dx(p->b.x, e->x) < FX(TOUCH_DX) &&
+            if (feet_dx(s, p->b.x, e->x) < FX(TOUCH_DX) &&
                 fx_abs((p->b.y - FX(30)) - (e->y - FX(12))) < FX(TOUCH_DY)) {
                 if (p->slide > 0 || p->pound || p->horse) { creature_scare(s, e); continue; }
                 if (e->stun > 0 || s->freeze > 0) continue;
+                if (s->bonus.on && p->hurt <= 0 && !p->resting && !p->bubble) {
+                    bonus_hurt(s, k);
+                    if (e->type == CREATURE_CAT) e->t = CAT_RUN_TICKS; /* pleased with itself: it sits a while */
+                }
                 player_hurt(s, k, e->x);
             }
         }
@@ -227,6 +263,7 @@ void player_hurt(game_state *s, int idx, fx from_x)
     p->b.ground = 0;
     p->pound = 0;
     p->slide = 0;
+    if (s->bonus.on) return; /* a bonus level takes no horses (bonus_hurt took the strawberries) */
     p->horses--;
     seed_let_go(s, idx); /* the knock blows the seed away */
     lantern_put_down(s, idx); /* and drops the lantern */
@@ -239,6 +276,14 @@ void player_hurt(game_state *s, int idx, fx from_x)
          * catching its breath, both are out: game over, and the level starts over.
          */
         p->horses = 0;
+        if (s->spare > 0) {
+            /* a spare horse won in a bonus level comes running */
+            s->spare--;
+            p->horses = 1;
+            game_emit(s, EV_TEXT, STR_SPARE_HORSE, 0, p->b.x, p->b.y - FX(150));
+            game_emit(s, EV_SOUND, SFX_NEIGH, idx, p->b.x, p->b.y);
+            return;
+        }
         if (s->players[1 - idx].resting) {
             s->lost = 1;
             game_emit(s, EV_TEXT, STR_BOTH_OUT, 0, s->camera_x + FX(VIEW_W / 2), FX(160));
@@ -858,9 +903,10 @@ void moss_step(game_state *s)
 
 /* ------------------------------------------------------------------ projectiles step */
 
-static int near_creature(const creature_t *e, fx x, fx y, int radius)
+static int near_creature(const game_state *s, const creature_t *e, fx x, fx y, int radius)
 {
-    return e->active && !e->gone && fx_within(e->x - x, (e->y - FX(14)) - y, FX(radius));
+    fx dx = game_dx(s, e->x, x);
+    return e->active && !e->gone && fx_within(dx, (e->y - FX(14)) - y, FX(radius));
 }
 
 static int near_moss(const game_state *s, fx x, fx y, int radius)
@@ -879,7 +925,7 @@ void projectiles_step(game_state *s)
         if (p->type == PROJ_KEY) {
             if (p->t > KEY_RETURN_TICKS) {
                 const body_t *o = &s->players[p->owner].b;
-                fx dx = o->x - p->x, dy = (o->y - FX(KEY_HAND_Y)) - p->y;
+                fx dx = game_dx(s, o->x, p->x), dy = (o->y - FX(KEY_HAND_Y)) - p->y;
                 fx d = fx_hypot(dx, dy);
                 if (d < FX_ONE) d = FX_ONE;
                 p->vx = (fx)(((int64_t)dx * KEY_RETURN_SPEED) / d);
@@ -891,7 +937,7 @@ void projectiles_step(game_state *s)
             p->x += p->vx;
             p->y += p->vy;
             for (j = 0; j < MAX_CREATURES; j++)
-                if (near_creature(&s->creatures[j], p->x, p->y, KEY_HIT_RADIUS)) creature_scare(s, &s->creatures[j]);
+                if (near_creature(s, &s->creatures[j], p->x, p->y, KEY_HIT_RADIUS)) creature_scare(s, &s->creatures[j]);
             if (near_moss(s, p->x, p->y, MOSS_KEY_RADIUS)) moss_scare(s);
             if (p->t <= KEY_RETURN_TICKS && (rade_hit(s, p->x, p->y, p->owner) || ring_hit(s, p->x, p->y, p->owner)))
                 p->t = KEY_RETURN_TICKS; /* it comes back */
@@ -902,7 +948,7 @@ void projectiles_step(game_state *s)
             p->y += p->vy;
             for (j = 0; j < MAX_CREATURES; j++) {
                 creature_t *e = &s->creatures[j];
-                if (near_creature(e, p->x, p->y, CONE_HIT_RADIUS)) {
+                if (near_creature(s, e, p->x, p->y, CONE_HIT_RADIUS)) {
                     creature_stun(s, e, STUN_FALL);
                     if (CREATURE_FLIES(e)) creature_scare(s, e);
                     done = 1;
@@ -964,10 +1010,11 @@ void projectiles_step(game_state *s)
             p->y += p->vy;
             for (j = 0; j < MAX_CREATURES; j++) {
                 creature_t *e = &s->creatures[j];
-                if (e->stun <= 0 && near_creature(e, p->x, p->y, SEED_HIT_RADIUS)) creature_stun(s, e, STUN_SLEEP);
+                if (e->stun <= 0 && near_creature(s, e, p->x, p->y, SEED_HIT_RADIUS)) creature_stun(s, e, STUN_SLEEP);
             }
             if (p->t > p->life) done = 1;
         }
+        if (s->bonus.on) p->x = game_wrap(s, p->x);
         if (done) p->active = 0;
     }
 }
@@ -995,7 +1042,7 @@ void sound_items_step(game_state *s)
         for (k = 0; k < NUM_PLAYERS; k++) {
             const body_t *b = &s->players[k].b;
             if (s->players[k].resting) continue;
-            if (feet_dx(b->x, it->x) < FX(SOUND_PICKUP_DX) &&
+            if (feet_dx(s, b->x, it->x) < FX(SOUND_PICKUP_DX) &&
                 fx_abs(b->y - FX(SOUND_PICKUP_Y) - it->y) < FX(SOUND_PICKUP_DY)) {
                 it->active = 0;
                 s->sounds_found++;
@@ -1017,8 +1064,13 @@ void pickups_step(game_state *s)
         for (k = 0; k < NUM_PLAYERS; k++) {
             player_t *p = &s->players[k];
             if (p->resting) continue;
-            if (f->kind == PICKUP_BERRY) {
-                if (feet_dx(p->b.x, f->x) < FX(BERRY_DX) && fx_abs(p->b.y - f->y) < FX(BERRY_DY) &&
+            if (f->kind == PICKUP_BERRY && s->bonus.on) {
+                if (feet_dx(s, p->b.x, f->x) < FX(BERRY_DX) && fx_abs(p->b.y - f->y) < FX(BERRY_DY)) {
+                    bonus_berry(s, k, f);
+                    break;
+                }
+            } else if (f->kind == PICKUP_BERRY) {
+                if (feet_dx(s, p->b.x, f->x) < FX(BERRY_DX) && fx_abs(p->b.y - f->y) < FX(BERRY_DY) &&
                     p->horses < MAX_HORSES) {
                     f->active = 0;
                     p->horses++;
@@ -1026,13 +1078,14 @@ void pickups_step(game_state *s)
                     game_emit(s, EV_SOUND, SFX_BERRY, k, f->x, f->y);
                     break;
                 }
-            } else if (feet_dx(p->b.x, f->x) < FX(FLOWER_DX) && fx_abs(p->b.y - f->y) < FX(FLOWER_DY)) {
+            } else if (feet_dx(s, p->b.x, f->x) < FX(FLOWER_DX) && fx_abs(p->b.y - f->y) < FX(FLOWER_DY)) {
                 int bit = 1 << f->flower;
                 f->active = 0;
                 game_emit(s, EV_TEXT, STR_FLOWER_0 + f->flower, (s->flowers & bit) ? 1 : 0, f->x, f->y - FX(60));
                 game_emit(s, EV_SOUND, SFX_FLOWER, f->flower, f->x, f->y);
                 s->flowers |= bit;
                 if (s->flowers == (1 << FLOWER_KINDS) - 1) {
+                    s->bouquet = 1;
                     s->players[0].horses = MAX_HORSES;
                     s->players[1].horses = MAX_HORSES;
                     s->flowers = 0;

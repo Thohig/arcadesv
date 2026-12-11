@@ -76,7 +76,7 @@ Det här är spelregler, så båda datorerna måste räkna likadant. Värden sä
 
 - **Ramar:** varje meddelande är en byte för längden, en byte för typen och sedan innehållet, med tal i big-endian. Samma bytes kan gå över TCP, WebSocket eller AppleTalk.
   - `HELLO`: protokollversion och ett fingeravtryck av spelkärnan, ett kort självtest. Två olika versioner av spelet vägrar spela ihop.
-  - `START`: från värden. Det innehåller fröet, om jakten är ny eller fortsatt (med de 32 bytena framsteg), och vilken figur värden spelar.
+  - `START`: från värden. Det innehåller fröet, om jakten är ny eller fortsatt (med de 40 bytena framsteg; protokollversion 2), och vilken figur värden spelar.
   - `KEYS`: stegets nummer och en byte knappar.
   - `HASH`: vart 50:e steg skickar båda `game_hash`. Om de skiljer sig har spelen gått isär. Det är ett fel i spelet, och båda stannar.
   - `BYE`: man har lämnat spelet.

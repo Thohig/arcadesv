@@ -450,6 +450,22 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define NIGHT_OF(s, p) ((s)->night_full / 100 * (p)) /* p percent of a region's night */
 #define NIGHT_PERCENT(p) ((p) * NIGHT_FULL / 100)
 
+/* ---- bonus levels (bonus.c): one looping picture, an hourglass, strawberries in rounds ---- */
+#define BONUS_TICKS TICKS(60000) /* the hourglass */
+#define BONUS_ROUND 7 /* strawberries in a round */
+#define BONUS_LOSE 3 /* a creature's touch knocks this many of one's own strawberries away */
+#define BONUS_HORSE_EVERY 10 /* every tenth strawberry of the two together: a spare horse */
+#define BONUS_SPARE_MAX 3 /* spare horses kept at most */
+#define BONUS_END_TICKS TICKS(4000) /* the result stays on screen before the next page */
+#define BONUS_NEXT_ROUND TICKS(1200) /* a pause before the next round's strawberries come */
+#define BONUS_WREATH_ROUND TICKS(7000) /* the maypole turns once round in this long */
+#define BONUS_WREATH_W 70
+#define BONUS_WREATH_RX 150 /* how far from the pole the wreaths swing */
+#define BONUS_WREATH_STEP 45 /* the wreaths hang this much above each other: Lasse jumps 55 */
+#define CAT_SPEED VEL(120) /* Tomtens katt: after the nearest one on the ground */
+#define CAT_RUN_TICKS TICKS(3500) /* it runs this long, */
+#define CAT_SIT_TICKS TICKS(1600) /* then sits and washes a paw */
+
 /* ---- camera ---- */
 #define CAMERA_LEAD 120
 #define CAMERA_RIGHT_MARGIN 400 /* camera x stops at level length minus this */

@@ -1,0 +1,269 @@
+/* The bonus levels (core/bonus.c): the loop, the hourglass, the strawberries in rounds, the
+   maypole's wreaths, Tomtens katt, and the way there and back in the campaign. */
+#include <string.h>
+#include "test.h"
+#include "campaign.h"
+#include "bot.h"
+
+static level_t L;
+static game_state S;
+static campaign_t C;
+
+static void bonus(uint32_t seed)
+{
+    CHECK(BONUS_LEVELS[0].data != 0);
+    CHECK(level_load(&L, BONUS_LEVELS[0].data, *BONUS_LEVELS[0].size) == 0);
+    game_init(&S, &L, seed);
+}
+
+static void no_creatures(void)
+{
+    int i;
+    for (i = 0; i < MAX_CREATURES; i++) S.creatures[i].active = 0;
+}
+
+static int lying(void)
+{
+    int i, n = 0;
+    for (i = 0; i < MAX_PICKUPS; i++) n += S.pickups[i].active;
+    return n;
+}
+
+static void test_bonus_level(void)
+{
+    int i, cats = 0;
+    bonus(1);
+    CHECK(L.kind == LEVEL_BONUS && L.region == 1);
+    CHECK(S.bonus.on && S.bonus.t == BONUS_TICKS && !S.bonus.over);
+    CHECK(S.bonus.spot_count >= 2 * BONUS_ROUND);
+    CHECK(lying() == BONUS_ROUND && S.bonus.left == BONUS_ROUND);
+    CHECK(S.bonus.wreath_count == MAX_WREATHS && S.bonus.pole_x == S.level_length / 2);
+    for (i = 0; i < MAX_CREATURES; i++) cats += S.creatures[i].active && S.creatures[i].type == CREATURE_CAT;
+    CHECK(cats == 1);
+    CHECK(S.moss.escaped);
+    /* the wreaths swing round the pole, each at its own height, a jump above the one below */
+    for (i = 0; i < S.bonus.wreath_count; i++) {
+        const platform_t *p = &S.platforms[S.bonus.wreath_first + i];
+        CHECK(p->y < S.ground_y && (S.ground_y - p->y) % BONUS_WREATH_STEP == 0);
+        CHECK(p->x + p->w / 2 >= S.bonus.pole_x - BONUS_WREATH_RX - 1 && p->x + p->w / 2 <= S.bonus.pole_x + BONUS_WREATH_RX + 1);
+    }
+}
+
+/* out to the right, in from the left; and the night stands still */
+static void test_bonus_loop(void)
+{
+    int n;
+    bonus(2);
+    no_creatures();
+    S.players[0].b.x = FX(S.level_length - 20);
+    step_n(&S, IN_RIGHT, 0, 30);
+    CHECK(S.players[0].b.x >= 0 && S.players[0].b.x < FX(200));
+    S.players[1].b.x = FX(10);
+    step_n(&S, 0, IN_LEFT, 30);
+    CHECK(S.players[1].b.x > FX(S.level_length - 200) && S.players[1].b.x < FX(S.level_length));
+    CHECK(game_dx(&S, FX(5), FX(S.level_length - 5)) == FX(10));
+    for (n = 0; n < 100; n++) step_n(&S, 0, 0, 1);
+    CHECK(S.night == 0 && !S.dawn);
+}
+
+/* a wreath carries whoever stands on it round the pole */
+static void test_bonus_wreath(void)
+{
+    const platform_t *p;
+    fx x0;
+    int i;
+    bonus(3);
+    no_creatures();
+    p = &S.platforms[S.bonus.wreath_first];
+    S.players[0].b.x = FX(p->x + p->w / 2);
+    S.players[0].b.y = FX(p->y);
+    S.players[0].b.vy = 0;
+    S.players[0].b.ground = 1;
+    S.players[1].b.x = FX(20);
+    x0 = S.players[0].b.x;
+    for (i = 0; i < 25; i++) step_n(&S, 0, 0, 1);
+    CHECK(S.players[0].b.y == FX(p->y)); /* still on it */
+    CHECK(fx_abs(S.players[0].b.x - x0) > FX(20)); /* and carried along */
+    CHECK(S.players[0].b.x >= FX(p->x - PLATFORM_EDGE) && S.players[0].b.x <= FX(p->x + p->w + PLATFORM_EDGE));
+}
+
+/* seven make a round, the next comes at other spots; every tenth together a spare horse */
+static void test_bonus_rounds(void)
+{
+    int n, i;
+    bonus(4);
+    no_creatures();
+    for (n = 0; n < 2 * BONUS_ROUND + 1; n++) {
+        pickup_t *f = 0;
+        for (i = 0; i < MAX_PICKUPS && !f; i++)
+            if (S.pickups[i].active) f = &S.pickups[i];
+        if (!f) {
+            step_n(&S, 0, 0, BONUS_NEXT_ROUND);
+            n--;
+            continue;
+        }
+        S.players[n % 2].b.x = f->x;
+        S.players[n % 2].b.y = f->y;
+        S.players[1 - n % 2].b.x = FX(5); /* the other one away from every spot */
+        S.players[1 - n % 2].b.y = FX(S.ground_y);
+        step_n(&S, 0, 0, 1);
+        CHECK(!f->active);
+    }
+    CHECK(S.bonus.berries[0] + S.bonus.berries[1] == 2 * BONUS_ROUND + 1);
+    CHECK(S.bonus.rounds == 2);
+    CHECK(S.bonus.horses == (2 * BONUS_ROUND + 1) / BONUS_HORSE_EVERY);
+    CHECK(S.players[0].horses == MAX_HORSES && S.players[1].horses == MAX_HORSES);
+}
+
+/* the cat takes no horse, but knocks the last strawberries away */
+static void test_bonus_cat(void)
+{
+    int i, hurt = 0;
+    bonus(5);
+    S.bonus.berries[0] = 5;
+    for (i = 0; i < MAX_CREATURES; i++)
+        if (S.creatures[i].active) {
+            S.creatures[i].x = S.players[0].b.x + FX(10);
+            S.creatures[i].t = 0; /* running */
+        }
+    for (i = 0; i < 10; i++) {
+        step_n(&S, 0, 0, 1);
+        hurt |= S.players[0].hurt > 0;
+    }
+    CHECK(hurt);
+    CHECK(S.bonus.berries[0] == 5 - BONUS_LOSE);
+    CHECK(S.players[0].horses == MAX_HORSES);
+    /* a key only knocks it over: it stays in the picture */
+    for (i = 0; i < MAX_CREATURES; i++)
+        if (S.creatures[i].active) {
+            creature_scare(&S, &S.creatures[i]);
+            CHECK(!S.creatures[i].gone && S.creatures[i].stun > 0);
+        }
+}
+
+/* the hourglass runs out: the strawberries go, and a moment later the level is done */
+static void test_bonus_time(void)
+{
+    bonus(6);
+    no_creatures();
+    step_n(&S, 0, 0, BONUS_TICKS);
+    CHECK(S.bonus.over && S.bonus.t == 0 && lying() == 0 && !S.cleared);
+    step_n(&S, 0, 0, BONUS_END_TICKS);
+    CHECK(S.cleared && !S.lost && !S.dawn);
+}
+
+/* a spare horse comes running to one out of horses, in a later level */
+static void test_spare_horse(void)
+{
+    flat_level(&L);
+    game_init(&S, &L, 7);
+    S.spare = 1;
+    S.players[0].horses = 1;
+    player_hurt(&S, 0, S.players[0].b.x + FX(10));
+    CHECK(S.players[0].horses == 1 && !S.players[0].resting && S.spare == 0);
+    S.players[0].hurt = 0;
+    player_hurt(&S, 0, S.players[0].b.x + FX(10));
+    CHECK(S.players[0].resting);
+}
+
+/* two computer players pick strawberries all round the picture, up on the wreaths too */
+static void test_bonus_bots(void)
+{
+    int seed, picked = 0, high = 0;
+    for (seed = 1; seed <= 4; seed++) {
+        bot_t a, b;
+        bonus((uint32_t)seed);
+        bot_init(&a, &BOT_EXPERIENCED, PLAYER_LASSE, (uint32_t)seed);
+        bot_init(&b, &BOT_EXPERIENCED, PLAYER_MAJKEN, (uint32_t)seed);
+        while (!S.cleared) {
+            input_t in[NUM_PLAYERS];
+            in[0] = bot_input(&a, &S);
+            in[1] = bot_input(&b, &S);
+            game_step(&S, in);
+            if (S.players[0].b.y < FX(S.ground_y - 60) || S.players[1].b.y < FX(S.ground_y - 60)) high = 1;
+        }
+        picked += S.bonus.berries[0] + S.bonus.berries[1];
+        CHECK(S.bonus.rounds >= 1);
+    }
+    CHECK(picked >= 4 * 10);
+    CHECK(high); /* they got up on the wreaths */
+}
+
+static void turn(void)
+{
+    input_t none[NUM_PLAYERS] = { 0, 0 }, jump[NUM_PLAYERS] = { IN_JUMP, 0 };
+    int i;
+    for (i = 0; i < TICKS(700); i++) campaign_step(&C, none);
+    campaign_step(&C, jump);
+    campaign_step(&C, none);
+}
+
+/* a full bouquet opens the bonus level once, between the level and the next one's page */
+static void test_bonus_campaign(void)
+{
+    input_t none[NUM_PLAYERS] = { 0, 0 };
+    int n = 0, night;
+    campaign_new(&C, 11);
+    turn(); /* the first page */
+    turn(); /* Trädgården's */
+    CHECK(C.mode == CAMP_PLAY && C.progress.level == 0);
+    C.game.bouquet = 1;
+    C.game.cleared = 1;
+    C.game.night = 500;
+    campaign_step(&C, none);
+    CHECK(C.mode == CAMP_PAGE && C.page == PAGE_BONUS_TRADGARDEN && C.bonus == 1);
+    CHECK(C.progress.level == 1 && (C.progress.bonus_open & 1));
+    night = C.progress.night;
+    CHECK(night >= 500);
+    CHECK(campaign_scene_level(&C) == LEVEL_COUNT);
+    turn();
+    CHECK(C.mode == CAMP_BONUS && C.game.bonus.on && C.game.night == 0);
+    C.game.bonus.rounds = 2;
+    C.game.bonus.horses = 1;
+    C.game.bonus.t = 1;
+    while (C.mode == CAMP_BONUS && n++ < BONUS_END_TICKS + 10) campaign_step(&C, none);
+    CHECK(C.mode == CAMP_PAGE && C.page == LEVELS[1].page && C.bonus == 0);
+    CHECK(C.progress.voices == 2 && C.progress.spare == 1 && C.progress.night == night); /* the night stood still */
+    turn();
+    CHECK(C.mode == CAMP_PLAY && C.progress.level == 1 && C.game.spare == 1 && C.game.night - night <= 1);
+    /* the same again: it is open already, so on to the next page */
+    C.game.bouquet = 1;
+    C.game.cleared = 1;
+    campaign_step(&C, none);
+    CHECK(C.mode == CAMP_PAGE && C.page == LEVELS[2].page);
+}
+
+/* from the title, and back there with the save kept */
+static void test_bonus_from_title(void)
+{
+    input_t none[NUM_PLAYERS] = { 0, 0 };
+    progress_t p;
+    int n = 0;
+    memset(&p, 0, sizeof p);
+    p.level = p.region_level = 3;
+    CHECK(campaign_play_bonus(&C, &p, 1, 5) == -1); /* not open */
+    p.bonus_open = 1;
+    p.voices = 4;
+    CHECK(campaign_play_bonus(&C, &p, 1, 5) == 0);
+    CHECK(C.mode == CAMP_PAGE && C.page == PAGE_BONUS_TRADGARDEN);
+    turn();
+    CHECK(C.mode == CAMP_BONUS);
+    C.game.bonus.rounds = 1;
+    C.game.bonus.t = 1;
+    while (C.mode == CAMP_BONUS && n++ < BONUS_END_TICKS + 10) campaign_step(&C, none);
+    CHECK(C.mode == CAMP_TITLE && C.progress.voices == 5 && C.progress.level == 3);
+}
+
+const test_case BONUS_TESTS[] = {
+    { "the bonus level in Trädgården", test_bonus_level },
+    { "the bonus level loops, and the night stands still", test_bonus_loop },
+    { "a wreath carries whoever stands on it", test_bonus_wreath },
+    { "strawberries in rounds, and spare horses", test_bonus_rounds },
+    { "the cat knocks strawberries away, not horses", test_bonus_cat },
+    { "the hourglass runs out", test_bonus_time },
+    { "a spare horse comes running", test_spare_horse },
+    { "two computer players pick strawberries", test_bonus_bots },
+    { "a full bouquet opens the bonus level", test_bonus_campaign },
+    { "a bonus level again from the title", test_bonus_from_title },
+    { 0, 0 },
+};

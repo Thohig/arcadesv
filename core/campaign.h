@@ -9,6 +9,8 @@
  *
  *   page (story) --turn--> level --near-capture--> next level's page ... --> the end page
  *                            \--dawn--> dawn page --> the region's first level again
+ *                            \--near-capture with a full bouquet, the first time in the region-->
+ *                                the bonus page --> the bonus level --> next level's page
  *
  * Inside a long level the lanterns of the map's "checkpoints" layer light up as the players pass
  * them: a game over then starts again at the last one lit, as the level was then, instead of
@@ -19,7 +21,7 @@
 
 #include "game.h"
 
-typedef enum { PAGE_INTRO = 0, PAGE_TJARNEN, PAGE_DAWN, PAGE_END, PAGE_BACKEN, PAGE_NACKEN, PAGE_TRADGARDEN, PAGE_JAKT, PAGE_SKOGEN, PAGE_RADET, PAGE_MYREN, PAGE_RING, PAGE_BERGET, PAGE_COUNT } story_page;
+typedef enum { PAGE_INTRO = 0, PAGE_TJARNEN, PAGE_DAWN, PAGE_END, PAGE_BACKEN, PAGE_NACKEN, PAGE_TRADGARDEN, PAGE_JAKT, PAGE_SKOGEN, PAGE_RADET, PAGE_MYREN, PAGE_RING, PAGE_BERGET, PAGE_BONUS_TRADGARDEN, PAGE_COUNT } story_page;
 
 /* One entry of the game's level list (assets/levels/levels.c). */
 typedef struct {
@@ -28,6 +30,8 @@ typedef struct {
     int32_t region; /* 1..6 */
     int32_t page; /* story_page shown before the level */
     int32_t gives; /* GIVES_*: the instruments the music gains once the level is done */
+    int32_t id; /* what a save calls the level: given once (region * 16 + the n-th level made in it)
+                   and never changed, so a level put in between never moves an old save */
 } level_info;
 
 /* The music grows with the meetings, not with how many sounds were found: each meeting gives
@@ -45,7 +49,9 @@ typedef enum {
     CAMP_PLAY, /* in a level */
     CAMP_DAWN, /* the night ran out: the level stays on screen a moment */
     CAMP_OVER, /* the last page was turned: back to the title */
-    CAMP_LOST /* both ran out of horses: the level stays on screen a moment, then starts over */
+    CAMP_LOST, /* both ran out of horses: the level stays on screen a moment, then starts over */
+    CAMP_BONUS, /* in a bonus level */
+    CAMP_TITLE /* a bonus level played again from the title is over: back to the title, the save kept */
 } campaign_mode;
 
 /* What is saved between sessions: enough to continue at the last level's page. */
@@ -53,6 +59,9 @@ typedef struct {
     int32_t level; /* index in the level list */
     int32_t night, sounds; /* when that level starts */
     int32_t region_level, region_night, region_sounds; /* where dawn sends you back to */
+    int32_t bonus_open; /* bit r - 1: region r's bonus level is open (it can be played from the title) */
+    int32_t voices; /* whole rounds picked in the bonus levels: voices in the music */
+    int32_t spare; /* spare horses won there, not yet used */
 } progress_t;
 
 typedef struct {
@@ -69,11 +78,15 @@ typedef struct {
     game_state game; /* the level being played (valid in CAMP_PLAY and CAMP_DAWN) */
     int32_t check_next; /* the next lantern of the level to light; those before it are lit */
     int32_t has_check; /* `check` holds the level as it was at the last lantern */
+    int32_t bonus; /* the region of the bonus level on its page or being played; 0: none */
+    int32_t bonus_only; /* played again from the title: back there after it */
+    int32_t bonus_last; /* opened by the last level: the end page after it */
     game_state check;
 } campaign_t;
 
 extern const level_info LEVELS[];
 extern const int32_t LEVEL_COUNT;
+extern const level_info BONUS_LEVELS[]; /* NIGHT_REGIONS of them; data 0 where there is none yet */
 
 void campaign_new(campaign_t *c, uint32_t seed);
 /* Continues at a saved checkpoint. Returns 0, or -1 if the progress is not usable (then it
@@ -86,11 +99,24 @@ void campaign_restart_level(campaign_t *c);
 void campaign_set_split(campaign_t *c, int on);
 /* Shows the current level's page again; the level starts over when it is turned. */
 void campaign_reread_page(campaign_t *c);
+/* From the title: region's bonus level again, if the saved progress has it open (its page
+   first). Afterwards the mode is CAMP_TITLE, with the voices won added to the progress. Returns
+   0, or -1 if it is not open. */
+int campaign_play_bonus(campaign_t *c, const progress_t *saved, int region, uint32_t seed);
+/* The bonus levels that exist, and where they come after the levels in the shells' picture
+   lists: the levels are 0..LEVEL_COUNT - 1, then the bonus levels in region order. */
+int campaign_bonus_count(void);
+int campaign_bonus_region(int k); /* the region of the k-th bonus level, or 0 */
+/* The level whose pictures the shell shows: in a level that level, in a bonus level (or on its
+   page) LEVEL_COUNT + its place among the bonus levels, otherwise the saved level. */
+int campaign_scene_level(const campaign_t *c);
 
-/* The saved progress as a small block of bytes, the same on every machine. */
-#define PROGRESS_BYTES 32
+/* The saved progress as a small block of bytes, the same on every machine. Saves from before
+   the bonus levels are PROGRESS_BYTES_OLD long, and can still be read. */
+#define PROGRESS_BYTES 40
+#define PROGRESS_BYTES_OLD 32
 void progress_pack(const progress_t *p, uint8_t out[PROGRESS_BYTES]);
-int progress_unpack(progress_t *p, const uint8_t in[PROGRESS_BYTES]); /* 0, or -1 if not a save */
+int progress_unpack(progress_t *p, const uint8_t *in, int32_t len); /* 0, or -1 if not a save */
 
 string_id campaign_page_title(int page);
 string_id campaign_page_text(int page);

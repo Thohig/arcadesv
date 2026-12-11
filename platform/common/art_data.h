@@ -151,6 +151,9 @@ enum {
     ART_KRAKA_FALL,
     ART_IRRBLOSS0,
     ART_IRRBLOSS_FALL,
+    ART_KATT0,
+    ART_KATT1,
+    ART_KATT_FALL,
     ART_KEY0,
     ART_CONE0,
     ART_KEY1,
@@ -172,6 +175,7 @@ enum {
     ART_SOUND1,
     ART_SOUND2,
     ART_SOUND3,
+    ART_WREATH,
     ART_BERRY,
     ART_FLOWER0,
     ART_FLOWER1,
@@ -286,6 +290,13 @@ enum {
     ART_FG4_L1,
     ART_FG5_L1,
     ART_FG6_L1,
+    ART_LOG0_L10,
+    ART_LOG1_L10,
+    ART_GROUND_L10,
+    ART_FAR_L10,
+    ART_NEAR_L10,
+    ART_FG0_L10,
+    ART_FG1_L10,
     ART_SKY_R2,
     ART_BG0_R2,
     ART_BG1_R2,
@@ -429,7 +440,6 @@ enum {
     ART_LOG1_L9,
     ART_LOG2_L9,
     ART_LOG3_L9,
-    ART_LOG4_L9,
     ART_GROUND_L9,
     ART_FG0_L9,
     ART_FG1_L9,
@@ -440,7 +450,6 @@ enum {
     ART_FG6_L9,
     ART_FG7_L9,
     ART_FG8_L9,
-    ART_FG9_L9,
     ART_COUNT
 };
 
@@ -513,7 +522,7 @@ typedef struct {
 } art_level;
 
 #define ART_REGIONS 5
-#define ART_LEVELS 10
+#define ART_LEVELS 11
 #define ART_FIXED_COLOURS 96
 #define ART_BG_LAYERS 5
 #define ART_BG_PERIOD 1878

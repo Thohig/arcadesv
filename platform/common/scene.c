@@ -516,7 +516,9 @@ static void draw_creature(surface8 *d, const creature_t *e, int frozen)
     if (x < -60 || x > SCREEN_W + 60) return;
     if (e->stun > 0 && e->stun_kind == STUN_FALL)
         id = e->type == CREATURE_VITTRA ? ART_VITTRA_FALL : e->type == CREATURE_FROG ? ART_GRODA_FALL
-           : e->type == CREATURE_WISP ? ART_IRRBLOSS_FALL : ART_KRAKA_FALL;
+           : e->type == CREATURE_WISP ? ART_IRRBLOSS_FALL : e->type == CREATURE_CAT ? ART_KATT_FALL : ART_KRAKA_FALL;
+    else if (e->type == CREATURE_CAT) /* sits a while and washes a paw, then runs */
+        id = e->stun <= 0 && e->t % (CAT_RUN_TICKS + CAT_SIT_TICKS) >= CAT_RUN_TICKS ? ART_KATT1 : ART_KATT0;
     else if (e->type == CREATURE_VITTRA)
         id = ART_VITTRA0;
     else if (e->type == CREATURE_FROG)
@@ -533,6 +535,55 @@ static void draw_creature(surface8 *d, const creature_t *e, int frozen)
     else if (frozen) label = "II";
     else if (e->stun > 0) label = str_get(e->stun_kind == STUN_SLEEP ? STR_CREATURE_SLEEP : STR_CREATURE_FALL);
     if (label) s8_text_centered(d, &FONT_MAIN, x, y - 48, label, C_CREAM, C_INK);
+}
+
+/* ---------------------------------------------------------------- the bonus level */
+
+#define BONUS_POLE_H 260 /* the maypole's height, as the web page draws it */
+
+/* The loop: a figure near one edge is also seen coming in at the other. How far to move the copy. */
+static fx bonus_ghost(const game_state *s, fx x)
+{
+    if (!s->bonus.on) return 0;
+    if (x < FX(60)) return FX(s->level_length);
+    if (x > FX(s->level_length - 60)) return -FX(s->level_length);
+    return 0;
+}
+
+/* the wreaths swinging round the maypole, each on its ribbon from the top */
+static void draw_wreaths(surface8 *d, const game_state *s)
+{
+    static const int RIB[4] = { K_TEAL, K_GOLD, K_RED, K_CREAM };
+    const bonus_t *b = &s->bonus;
+    int i, px = sx(FX(b->pole_x)), py = sy(FX(s->ground_y - BONUS_POLE_H + 8));
+    if (!b->on) return;
+    for (i = 0; i < b->wreath_count; i++) {
+        const platform_t *p = &s->platforms[b->wreath_first + i];
+        int wx = sx(FX(p->x + p->w / 2)), wy = sy(FX(p->y + 1));
+        /* a sagging ribbon: two straight pieces through a point below the middle */
+        int mx = (px + wx) / 2, my = (py + wy) / 2 + wscale(10);
+        uint8_t c = COL[RIB[i % 4]];
+        s8_line(d, px, py, mx, my, c);
+        s8_line(d, mx, my, wx, wy, c);
+        sprite(d, ART_WREATH, sx(FX(p->x)), sy(FX(p->y)), 0);
+    }
+}
+
+/* the line under the picture: the hourglass, who has picked what, and the round; at the end the result */
+static void draw_bonus_hud(surface8 *d, const game_state *s)
+{
+    const bonus_t *b = &s->bonus;
+    char buf[160];
+    int t = (b->t + STEPS_PER_SECOND - 1) / STEPS_PER_SECOND;
+    if (!b->on) return;
+    if (b->over)
+        snprintf(buf, sizeof buf, "%s %d \xC2\xB7 %s %d    %s%d    %s%d", str_get(STR_NAME_LASSE), (int)b->berries[0],
+                 str_get(STR_NAME_MAJKEN), (int)b->berries[1], str_get(STR_BONUS_VOICES), (int)b->rounds,
+                 str_get(STR_BONUS_SPARES), (int)b->horses);
+    else
+        snprintf(buf, sizeof buf, "%d:%02d    %s %d \xC2\xB7 %s %d    %d/%d", t / 60, t % 60, str_get(STR_NAME_LASSE),
+                 (int)b->berries[0], str_get(STR_NAME_MAJKEN), (int)b->berries[1], BONUS_ROUND - (int)b->left, BONUS_ROUND);
+    s8_text_centered(d, &FONT_MAIN, SCREEN_W / 2, SCREEN_H - 26, buf, C_CREAM, C_INK);
 }
 
 static void draw_items(surface8 *d, const game_state *s)
@@ -1182,7 +1233,7 @@ static void draw_level_name(const scene_t *sc, surface8 *d)
 {
     char name[8], buf[24];
     int k;
-    if (sc->level < 0) return;
+    if (sc->level < 0 || sc->level >= LEVEL_COUNT) return; /* a bonus level has no number */
     campaign_level_name(sc->level, name);
     snprintf(buf, sizeof buf, "%s %s", str_get(STR_LEVEL), name);
     for (k = 0; k < 4; k++) s8_text(d, &FONT_SMALL, 10 + (k == 0) - (k == 1), 38 + (k == 2) - (k == 3), buf, C_INK);
@@ -1369,9 +1420,14 @@ void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay ove
     draw_seeds(sc, d, s);
     draw_lanterns(sc, d, s);
     draw_ring(sc, d, s);
+    draw_wreaths(d, s);
     draw_items(d, s);
     for (i = 0; i < MAX_CREATURES; i++)
-        if (s->creatures[i].active) draw_creature(d, &s->creatures[i], frozen);
+        if (s->creatures[i].active) {
+            creature_t e = s->creatures[i];
+            draw_creature(d, &e, frozen);
+            if ((e.x += bonus_ghost(s, e.x)) != s->creatures[i].x) draw_creature(d, &e, frozen);
+        }
 
     memset(&f, 0, sizeof f);
     f.scared = s->moss.scare > 0;
@@ -1398,7 +1454,9 @@ void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay ove
             b.y += FX(HORSE_SIT_DY);
             draw_character(sc, d, &b, f, ms);
         } else {
-            draw_character(sc, d, &p->b, f, ms);
+            body_t b = p->b;
+            draw_character(sc, d, &b, f, ms);
+            if ((b.x += bonus_ghost(s, b.x)) != p->b.x) draw_character(sc, d, &b, f, ms); /* round the loop */
         }
         draw_carried_seed(sc, d, p, i);
         if (p->bubble) { /* floating back from outside the picture */
@@ -1427,6 +1485,7 @@ void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay ove
         d->touched = sc->touched;
     }
     draw_hud_message(sc, s, d);
+    draw_bonus_hud(d, s);
     draw_level_name(sc, d);
     if (sc->debug) draw_debug(sc, s, d);
     draw_overlay(sc, d, overlay);

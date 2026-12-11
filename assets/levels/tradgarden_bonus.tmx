@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Trädgårdens bonusbana, kring midsommarstången: one picture that loops (core/bonus.c). The
+     maypole stands in the middle and turns; the four wreaths on its arms are added by the core
+     and swing round it, each a jump above the one before. The berries are the spots where the strawberries
+     of a round may lie, seven at a time: on the ground, on the benches, and up in the air where
+     only the wreaths reach. Tomtens katt runs after whoever is on the ground. -->
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="31" height="23" tilewidth="20" tileheight="20" infinite="0" nextlayerid="5" nextobjectid="27">
+ <properties>
+  <property name="length" type="int" value="613"/>
+  <property name="ground_y" type="int" value="380"/>
+  <property name="region" type="int" value="1"/>
+  <property name="background" type="int" value="1"/>
+  <property name="kind" value="bonus"/>
+ </properties>
+ <objectgroup id="1" name="platforms">
+  <object id="1" x="30" y="335" width="90" height="20"/>
+  <object id="2" x="493" y="335" width="90" height="20"/>
+ </objectgroup>
+ <objectgroup id="2" name="spawns">
+  <object id="3" name="lasse" x="200" y="380"><point/></object>
+  <object id="4" name="majken" x="150" y="380"><point/></object>
+  <object id="5" name="mosslurven" x="0" y="380"><point/></object>
+ </objectgroup>
+ <objectgroup id="3" name="creatures">
+  <object id="6" type="katt" x="520" y="380"><point/></object>
+ </objectgroup>
+ <objectgroup id="4" name="pickups">
+  <object id="10" type="berry" x="30" y="380"><point/></object>
+  <object id="11" type="berry" x="150" y="380"><point/></object>
+  <object id="12" type="berry" x="260" y="380"><point/></object>
+  <object id="13" type="berry" x="350" y="380"><point/></object>
+  <object id="14" type="berry" x="460" y="380"><point/></object>
+  <object id="15" type="berry" x="580" y="380"><point/></object>
+  <object id="16" type="berry" x="75" y="335"><point/></object>
+  <object id="17" type="berry" x="538" y="335"><point/></object>
+  <object id="18" type="berry" x="120" y="320"><point/></object>
+  <object id="19" type="berry" x="500" y="320"><point/></object>
+  <object id="20" type="berry" x="190" y="262"><point/></object>
+  <object id="21" type="berry" x="306" y="262"><point/></object>
+  <object id="22" type="berry" x="420" y="262"><point/></object>
+  <object id="23" type="berry" x="240" y="215"><point/></object>
+  <object id="24" type="berry" x="372" y="215"><point/></object>
+  <object id="25" type="berry" x="250" y="168"><point/></object>
+  <object id="26" type="berry" x="362" y="168"><point/></object>
+ </objectgroup>
+</map>

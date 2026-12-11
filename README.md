@@ -14,7 +14,9 @@ Spelet har tio banor av planerade 18, i fem regioner:
 | 4. Myren | 4-1 Myren i mörker, 4-2 lyktgubbarnas ringdans |
 | 5. Berget | 5-1 Berget med stenar och grottor (mötet med bergtrollet och gruvvagnen återstår) |
 
-Varje region har en egen bit av natten. Hinner man inte igenom den kallnar spåret, och regionen börjar om. Musiken växer med ett instrument för varje möte. Planen finns i [docs/PLAN.md](docs/PLAN.md), det som återstår i [docs/PLAN_SPELET.md](docs/PLAN_SPELET.md) och designen i [docs/Arcade Sverige - designdokument.md](docs/Arcade%20Sverige%20-%20designdokument.md).
+Den som klarar en bana med alla sju sorters blommor öppnar regionens bonusbana: en minut med smultron i en bild som loopar. Trädgårdens finns, "Kring midsommarstången", där man klättrar på kransarna och Tomtens katt knuffar bort smultronen. En öppnad bonusbana kan spelas igen från titeln.
+
+Varje region har en egen bit av natten. Hinner man inte igenom den kallnar spåret, och regionen börjar om. Musiken växer med ett instrument för varje möte. Planen finns i [docs/PLAN.md](docs/PLAN.md), det som återstår i [docs/PLAN_SPELET.md](docs/PLAN_SPELET.md), planen för de återstående banorna i [docs/PLAN_BANOR.md](docs/PLAN_BANOR.md) och designen i [docs/Arcade Sverige - designdokument.md](docs/Arcade%20Sverige%20-%20designdokument.md).
 
 ## Struktur
 
