@@ -169,7 +169,11 @@ typedef struct {
     int32_t holder; /* the player carrying it over his head, or -1 */
     int32_t goal_x; /* where the map wants it (a bot's hint), or 0 */
 } stone_t;
-typedef struct { int32_t x0, x1, gate; } plate_t; /* pressed, it opens gate */
+typedef struct {
+    int32_t x0, x1, gate; /* pressed, it opens gate */
+    int32_t y; /* its top: the ground, or a ledge */
+    int32_t latch; /* once the gate is all the way up it stays up */
+} plate_t;
 typedef struct {
     int32_t x, top; /* a wall from top down to the ground, GATE_W wide */
     int32_t plate; /* the plate that opens it, or -1: a cliff */
@@ -228,6 +232,7 @@ typedef struct {
     int32_t wading; /* Lasse: in deep water, carrying her (or still on his way out) */
     int32_t horse; /* riding Bäckahästen */
     int32_t seed; /* steps left carrying a giant dandelion seed */
+    int32_t push; /* Majken: steps she has been leaning on a stone (she pushes it after STONE_PUSH_DELAY) */
 } player_t;
 
 typedef struct {
@@ -567,7 +572,8 @@ void stones_step(game_state *s);
 int stone_held(const game_state *s, int idx);
 void stone_drop(game_state *s, int idx);
 input_t stone_hands(game_state *s, int idx, input_t k, int32_t prev);
-fx stone_landing(const game_state *s, const void *self, fx x, fx old_y, fx y); /* a stone top landed on, or 0 */
+fx stone_landing(const game_state *s, const stone_t *self, const body_t *who, fx x, fx old_y, fx y); /* a stone top landed on, or 0 */
+void stone_push(game_state *s, int idx, int move, fx old_x);
 int body_on_stone(const game_state *s, const body_t *b);
 int gate_closed(const game_state *s, int g);
 int gates_block(const game_state *s, fx *x, fx y, fx old_x, int32_t hw);

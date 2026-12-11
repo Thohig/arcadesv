@@ -785,7 +785,7 @@ static void draw_berget_back(surface8 *d, const game_state *s)
     for (i = 0; i < s->plate_count; i++) {
         const plate_t *p = &s->plates[i];
         int lit = p->gate >= 0 && p->gate < s->gate_count && s->gates[p->gate].open > 0;
-        sprite(d, lit ? ART_PLATE1 : ART_PLATE0, sx(FX(p->x0)), sy(FX(s->ground_y + 2)), 0);
+        sprite(d, lit ? ART_PLATE1 : ART_PLATE0, sx(FX(p->x0)), sy(FX(p->y < s->ground_y ? p->y : s->ground_y + 2)), 0);
     }
 }
 

@@ -154,6 +154,13 @@ int level_load(level_t *out, const uint8_t *data, size_t size)
                 out->plates[k].x0 = rd_i16(&sec);
                 out->plates[k].x1 = rd_i16(&sec);
                 out->plates[k].gate = rd_i16(&sec);
+                /* added later: its top and the latch; an older file (6 bytes a plate) has them on the ground */
+                if (len == 2 + 6 * (uint32_t)n) {
+                    out->plates[k].y = out->ground_y;
+                } else {
+                    out->plates[k].y = rd_i16(&sec);
+                    out->plates[k].latch = rd_i16(&sec);
+                }
             }
         } else if (tag == TAG('G', 'A', 'T', 'E')) {
             n = rd_u16(&sec);

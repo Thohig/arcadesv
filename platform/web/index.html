@@ -2017,9 +2017,10 @@ function syncBerget() {
       v.caves.push({ roofG, rocks, dust, x0, x1, roof });
     }
     for (let i = 0; i < core._msnt_berget(2, -1, 0); i++) {
-      const x0 = core._msnt_berget(2, i, 0), x1 = core._msnt_berget(2, i, 1);
-      const g = svgGroup('caveBack', PLATE_SVG(x1 - x0));
-      g.setAttribute('transform', `translate(${x0},${GROUND + 2})`);
+      const x0 = core._msnt_berget(2, i, 0), x1 = core._msnt_berget(2, i, 1), top = core._msnt_berget(2, i, 3);
+      /* on the ground it lies sunk in it; up on a ledge it lies on the ledge, in front */
+      const g = svgGroup(top < GROUND ? 'stones' : 'caveBack', PLATE_SVG(x1 - x0));
+      g.setAttribute('transform', `translate(${x0},${top < GROUND ? top : GROUND + 2})`);
       v.plates.push({ g, rune: g.querySelector('[data-rune]') });
     }
     for (let i = 0; i < ng; i++) {

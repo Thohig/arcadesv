@@ -43,12 +43,15 @@ static void test_berget_level(void)
     game_init(&S, &L, 1);
     CHECK(L.region == 5 && L.kind == LEVEL_PLATFORM && LEVELS[k].page == PAGE_BERGET);
     CHECK(first_level_of(4) < k);
-    CHECK(S.stone_count == 4 && S.gate_count == 3 && S.plate_count == 1 && S.cave_count == 2);
+    CHECK(S.stone_count == 4 && S.gate_count == 3 && S.plate_count == 2 && S.cave_count == 2);
     for (g = 0; g < S.gate_count; g++) {
         CHECK(gate_closed(&S, g));
         if (S.gates[g].plate < 0) cliffs++;
     }
-    CHECK(cliffs == 2 && S.gates[S.plates[0].gate].plate == 0);
+    CHECK(cliffs == 1 && S.gates[S.plates[0].gate].plate == 0 && S.gates[S.plates[1].gate].plate == 1);
+    /* the first plate lies on the ground; the tower's up on a ledge, latched */
+    CHECK(S.plates[0].y == S.ground_y && !S.plates[0].latch);
+    CHECK(S.plates[1].latch && S.plates[1].y == S.ground_y - 190);
     CHECK(L.check_count == 2);
     /* a level without stones has none */
     level_load(&L, LEVELS[0].data, *LEVELS[0].size);
@@ -204,6 +207,174 @@ static void test_cliff(void)
     CHECK(S.players[PLAYER_LASSE].b.x > FX(gt->x + 20) && S.players[PLAYER_LASSE].b.y == FX(gt->top));
 }
 
+/* both players' input for n steps */
+static void run2(input_t lasse, input_t majken, int n)
+{
+    int i;
+    for (i = 0; i < n; i++) {
+        input_t in[NUM_PLAYERS] = { lasse, majken };
+        game_step(&S, in);
+    }
+}
+
+static void put_majken(fx x, fx y)
+{
+    body_t *m = &S.players[PLAYER_MAJKEN].b;
+    m->x = x;
+    m->y = y;
+    m->vx = m->vy = 0;
+    m->ground = 1;
+    m->dir = 1;
+}
+
+/* the stones out of the way, but one lying at x on the ground */
+static stone_t *one_stone(fx x)
+{
+    int i;
+    for (i = 1; i < S.stone_count; i++) {
+        S.stones[i].x = FX(100 + 40 * i);
+        S.stones[i].y = FX(S.ground_y);
+    }
+    S.stones[0].x = x;
+    S.stones[0].y = FX(S.ground_y);
+    S.stones[0].ground = 1;
+    S.stones[0].holder = -1;
+    return &S.stones[0];
+}
+
+/* Majken leans on a stone a moment and then pushes it; Lasse walks past it; a gate or a stone on
+   top stops it; she gets up on it with a jump */
+static void test_stone_push(void)
+{
+    stone_t *st;
+    const body_t *m = &S.players[PLAYER_MAJKEN].b;
+    fx x;
+    berget(1);
+    st = one_stone(FX(5300));
+    place(FX(5000));
+    put_majken(st->x - FX(70), FX(S.ground_y));
+    run2(0, IN_RIGHT, 30);
+    CHECK(m->x == st->x - FX(STONE_W / 2 + BODY_HALF_W) && st->x == FX(5300)); /* stopped, leaning */
+    run2(0, IN_RIGHT, STONE_PUSH_DELAY + 50);
+    CHECK(st->x > FX(5330) && st->x < FX(5400) && st->ground && m->x == st->x - FX(STONE_W / 2 + BODY_HALF_W));
+    /* let go: it stays */
+    x = st->x;
+    run2(0, 0, 20);
+    CHECK(st->x == x);
+    /* from the other side it goes back */
+    put_majken(st->x + FX(60), FX(S.ground_y));
+    S.players[PLAYER_MAJKEN].b.dir = -1;
+    run2(0, IN_LEFT, STONE_PUSH_DELAY + 40);
+    CHECK(st->x < x);
+    /* Lasse walks past */
+    place(st->x - FX(80));
+    run(IN_RIGHT, 80);
+    CHECK(S.players[PLAYER_LASSE].b.x > st->x + FX(40));
+    /* a stone on it: too heavy */
+    S.stones[1].x = st->x;
+    S.stones[1].y = st->y - FX(STONE_H) - FX(10);
+    S.stones[1].ground = 0;
+    run2(0, 0, 20);
+    CHECK(S.stones[1].ground && S.stones[1].y == st->y - FX(STONE_H));
+    x = st->x;
+    put_majken(st->x - FX(70), FX(S.ground_y));
+    run2(0, IN_RIGHT, STONE_PUSH_DELAY + 60);
+    CHECK(st->x == x && m->x == st->x - FX(STONE_W / 2 + BODY_HALF_W));
+    /* she jumps up on it */
+    S.stones[1].x = FX(200);
+    S.stones[1].y = FX(S.ground_y);
+    run2(0, IN_JUMP | IN_RIGHT, 12);
+    run2(0, 0, 30);
+    CHECK(body_on_stone(&S, m) && m->y == st->y - FX(STONE_H));
+    /* against a cliff it does not go */
+    {
+        int g;
+        for (g = 0; g < S.gate_count && S.gates[g].plate >= 0; g++) {
+        }
+        st = one_stone(FX(S.gates[g].x - GATE_W / 2 - STONE_W / 2));
+        x = st->x;
+        place(FX(200));
+        put_majken(st->x - FX(60), FX(S.ground_y));
+        run2(0, IN_RIGHT, STONE_PUSH_DELAY + 60);
+        CHECK(st->x == x);
+    }
+}
+
+/* The tower: Lasse lifts the stone Majken stands on and carries her; with her on it he does
+   not throw it; from up there she jumps onto the ledge, where his shoulders do not reach; the
+   plate up there lets the roots go for good */
+static void test_tower(void)
+{
+    const plate_t *pl;
+    stone_t *st;
+    const body_t *m = &S.players[PLAYER_MAJKEN].b, *l = &S.players[PLAYER_LASSE].b;
+    fx mid;
+    int g, i;
+    berget(1);
+    pl = &S.plates[1];
+    g = pl->gate;
+    mid = FX((pl->x0 + pl->x1) / 2);
+    /* from his shoulders under the plate she does not reach it */
+    place(mid);
+    put_majken(mid, l->y - FX(MOUNT_LOW + 20));
+    S.players[PLAYER_MAJKEN].b.ground = 0;
+    run2(0, 0, 10);
+    CHECK(S.players[PLAYER_MAJKEN].riding);
+    run2(0, IN_JUMP, 1);
+    run2(0, 0, 80);
+    CHECK(m->y > FX(pl->y) + FX(50));
+    /* she stands on a stone; he lifts it with her on it */
+    berget(1);
+    st = one_stone(mid - FX(200));
+    place(st->x - FX(30));
+    put_majken(st->x, st->y - FX(STONE_H));
+    run2(0, 0, 3);
+    CHECK(body_on_stone(&S, m));
+    run2(IN_DOWN, 0, 1);
+    run2(0, 0, 2);
+    CHECK(st->holder == PLAYER_LASSE && m->ground && m->y == l->y - FX(STONE_CARRY_Y + STONE_H));
+    /* he carries her: she goes with him */
+    run2(IN_RIGHT, 0, 30);
+    run2(0, 0, 20);
+    CHECK(m->ground && m->y == st->y - FX(STONE_H) && fx_abs(m->x - st->x) < FX(STONE_W / 2));
+    /* attack does not throw it with her on it */
+    run2(IN_ATTACK, 0, 1);
+    run2(0, 0, 5);
+    CHECK(st->holder == PLAYER_LASSE && m->y == st->y - FX(STONE_H));
+    /* under the plate she jumps up onto the ledge */
+    for (i = 0; i < 200 && fx_abs(l->x - mid) > FX(4); i++) run2(l->x < mid ? IN_RIGHT : IN_LEFT, 0, 1);
+    run2(0, 0, 30);
+    CHECK(m->y == st->y - FX(STONE_H));
+    run2(0, IN_JUMP, 1);
+    run2(0, 0, 60);
+    CHECK(m->ground && m->y == FX(pl->y) && st->holder == PLAYER_LASSE);
+    /* on the plate the roots rise; once they are up they stay up */
+    run2(0, 0, GATE_OPEN_TICKS);
+    CHECK(!gate_closed(&S, g));
+    run2(0, IN_RIGHT, 150);
+    CHECK(!gate_closed(&S, g) && m->y == FX(S.ground_y) && m->x > FX(S.gates[g].x));
+    run(IN_RIGHT, 150);
+    CHECK(l->x > FX(S.gates[g].x + 40));
+}
+
+/* set down with her on it, she comes down with it */
+static void test_tower_set_down(void)
+{
+    stone_t *st;
+    const body_t *m = &S.players[PLAYER_MAJKEN].b;
+    berget(1);
+    st = one_stone(FX(5300));
+    place(st->x - FX(30));
+    put_majken(st->x, st->y - FX(STONE_H));
+    run2(0, 0, 3);
+    run2(IN_DOWN, 0, 1);
+    run2(0, 0, 3);
+    CHECK(st->holder == PLAYER_LASSE);
+    run2(IN_DOWN, 0, 1);
+    run2(0, 0, 20);
+    CHECK(st->holder < 0 && st->ground && m->ground && m->y == st->y - FX(STONE_H) && body_on_stone(&S, m));
+}
+
 /* noise under a cave's roof makes it creak; a moment later rocks fall where the two stood, and a
    rock on a head costs a dalahäst; who runs gets away */
 static void test_cave(void)
@@ -270,6 +441,9 @@ const test_case BERGET_TESTS[] = {
     { "a gate stops; its plate opens it", test_gate_plate },
     { "a cliff is climbed from a stone at its foot", test_cliff },
     { "a cave creaks at noise and its rocks fall", test_cave },
+    { "Majken pushes a stone, and climbs it", test_stone_push },
+    { "the tower: Lasse lifts the stone she stands on", test_tower },
+    { "the tower: set down with her on it", test_tower_set_down },
     { "two bots get over Berget", test_berget_bots },
     { 0, 0 }
 };

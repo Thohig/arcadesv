@@ -7,10 +7,17 @@
  * a step to climb, and stones stand on stones. A thrown stone knocks a creature over. The map
  * can tell a bot where a stone is wanted (goal_x).
  *
+ * Majken cannot lift a stone, but she pushes one: she leans on it a moment, and then it goes
+ * slowly ahead of her along the ground, unless something stops it or stands on it. Lasse walks
+ * past stones as before. She may stand on a stone while he lifts it: then he carries her up on
+ * it (the tower), and from up there she jumps higher than from his shoulders. With her on it he
+ * does not throw it; setting it down sets her down too.
+ *
  * Plates and gates. A gate is a wall from its top to the ground that nobody walks through (the
  * players and the stones; Mosslurven slips through). A gate with a plate opens while something
- * presses the plate: a player standing on it, or a stone lying on it. A gate without a plate is
- * a cliff: it is climbed by standing on a stone, or from his shoulders.
+ * presses the plate: a player standing on it, or a stone lying on it. A plate may lie up on a
+ * ledge, and a latched plate keeps its gate open for good once it is all the way up. A gate
+ * without a plate is a cliff: it is climbed by standing on a stone, or from his shoulders.
  *
  * Caves. In the vittror's tunnels the roof does not like noise: a belly flop, a stone landing
  * hard or the steel key flying under it, and it creaks, and a moment later rocks fall. A rock
@@ -59,14 +66,17 @@ int stone_held(const game_state *s, int idx)
 
 static int over_stone(const stone_t *st, fx x) { return fx_abs(x - st->x) < FX(STONE_W / 2 + PLATFORM_EDGE); }
 
-/* the top of a lying stone under x that a body falling from old_y to y lands on, or 0 */
-fx stone_landing(const game_state *s, const void *self, fx x, fx old_y, fx y)
+/* A lying stone carries anything from above; the one Lasse carries only Majken. */
+static int carries(const stone_t *st, const body_t *who) { return st->holder < 0 || (who && who->type == CHAR_MAJKEN); }
+
+/* the top of a stone under x that `who` (or the stone `self`) falling from old_y to y lands on, or 0 */
+fx stone_landing(const game_state *s, const stone_t *self, const body_t *who, fx x, fx old_y, fx y)
 {
     int i;
     for (i = 0; i < s->stone_count; i++) {
         const stone_t *st = &s->stones[i];
         fx top = st->y - FX(STONE_H);
-        if ((const void *)st == self || st->holder >= 0 || !over_stone(st, x)) continue;
+        if (st == self || !carries(st, who) || !over_stone(st, x)) continue;
         if (old_y <= top + FX_ONE && y >= top) return top;
     }
     return 0;
@@ -77,9 +87,28 @@ int body_on_stone(const game_state *s, const body_t *b)
     int i;
     for (i = 0; i < s->stone_count; i++) {
         const stone_t *st = &s->stones[i];
-        if (st->holder < 0 && over_stone(st, b->x) && fx_abs(b->y - (st->y - FX(STONE_H))) < FX_ONE) return 1;
+        if (carries(st, b) && over_stone(st, b->x) && fx_abs(b->y - (st->y - FX(STONE_H))) < FX_ONE) return 1;
     }
     return 0;
+}
+
+/* Is Majken standing on a stone whose middle was at x and its top at top? */
+static int majken_on(const game_state *s, fx x, fx top)
+{
+    const player_t *m = &s->players[PLAYER_MAJKEN];
+    return m->b.ground && !m->riding && !m->bubble && !m->resting && !m->horse &&
+           fx_abs(m->b.x - x) < FX(STONE_W / 2 + PLATFORM_EDGE) && fx_abs(m->b.y - top) < FX_ONE;
+}
+
+/* The stone moved from (x, top): Majken standing on it goes with it. */
+static void carry_majken(game_state *s, const stone_t *st, fx x, fx top)
+{
+    body_t *b = &s->players[PLAYER_MAJKEN].b;
+    fx old = b->x;
+    if (!majken_on(s, x, top)) return;
+    b->x += st->x - x;
+    b->y = st->y - FX(STONE_H);
+    gates_block(s, &b->x, b->y, old, BODY_HALF_W);
 }
 
 int gate_closed(const game_state *s, int g)
@@ -158,7 +187,9 @@ input_t stone_hands(game_state *s, int idx, input_t k, int32_t prev)
     for (i = 0; i < s->stone_count; i++) {
         stone_t *st = &s->stones[i];
         if (st->holder != idx) continue;
-        if (attack) {
+        if (attack && majken_on(s, st->x, st->y - FX(STONE_H))) {
+            /* not with her on it */
+        } else if (attack) {
             st->holder = -1;
             st->vx = p->b.vx / 2 + STONE_THROW_VX * p->b.dir;
             st->vy = -STONE_THROW_VY;
@@ -175,11 +206,15 @@ input_t stone_hands(game_state *s, int idx, input_t k, int32_t prev)
                 if (fx_abs(nx - face) < FX(STONE_W)) nx = face;
             }
             gates_block(s, &nx, p->b.y, old, STONE_W / 2);
-            st->holder = -1;
-            st->x = nx;
-            st->y = p->b.y - FX(2); /* just over the floor: it settles this step */
-            st->vx = st->vy = 0;
-            st->ground = 0;
+            {
+                fx x0 = st->x, top0 = st->y - FX(STONE_H);
+                st->holder = -1;
+                st->x = nx;
+                st->y = p->b.y - FX(2); /* just over the floor: it settles this step */
+                st->vx = st->vy = 0;
+                st->ground = 0;
+                carry_majken(s, st, x0, top0); /* she comes down with it */
+            }
             game_emit(s, EV_SOUND, SFX_SLIDE, idx, st->x, p->b.y);
         } else if (down) {
             st->holder = -1;
@@ -196,17 +231,75 @@ input_t stone_hands(game_state *s, int idx, input_t k, int32_t prev)
         stone_t *st = &s->stones[i];
         if (st->holder >= 0 || !st->ground || fx_abs(st->x - p->b.x) > FX(STONE_REACH) || fx_abs(st->y - p->b.y) > FX(6))
             continue;
-        if (body_on_stone(s, &s->players[PLAYER_MAJKEN].b) && over_stone(st, s->players[PLAYER_MAJKEN].b.x)) continue;
         st->holder = idx;
         st->thrown = 0;
         game_emit(s, EV_SOUND, SFX_POUND, idx, st->x, st->y);
-        if (!s->stone_lifted) {
+        if (majken_on(s, st->x, st->y - FX(STONE_H))) {
+            /* the tower: she stands on it, and he lifts her too (stones_move takes her up) */
+            s->stone_lifted = 1;
+            game_emit(s, EV_TEXT, STR_STONE_TOWER, idx, p->b.x, p->b.y - FX(200));
+        } else if (!s->stone_lifted) {
             s->stone_lifted = 1;
             game_emit(s, EV_TEXT, STR_STONE_LIFTED, idx, p->b.x, p->b.y - FX(170));
         }
         return (input_t)(k & ~IN_DOWN);
     }
     return k;
+}
+
+/* Can the stone go dx along the ground? Not into a gate or another stone, nor with something on it. */
+static int stone_can_slide(const game_state *s, const stone_t *st, fx dx)
+{
+    fx nx = st->x + dx, top = st->y - FX(STONE_H);
+    int i;
+    if (nx < FX(LEFT_LIMIT + STONE_W / 2) || nx > FX(s->level_length)) return 0;
+    {
+        fx gx = nx;
+        if (gates_block(s, &gx, st->y, st->x, STONE_W / 2)) return 0;
+    }
+    for (i = 0; i < s->stone_count; i++) {
+        const stone_t *o = &s->stones[i];
+        if (o == st || o->holder >= 0) continue;
+        if (fx_abs(o->x - nx) < FX(STONE_W) && o->y > top && o->y - FX(STONE_H) < st->y) return 0; /* beside it */
+        if (over_stone(st, o->x) && fx_abs(o->y - top) < FX_ONE) return 0; /* on it */
+    }
+    for (i = 0; i < NUM_PLAYERS; i++) {
+        const body_t *b = &s->players[i].b;
+        if (b->ground && over_stone(st, b->x) && fx_abs(b->y - top) < FX_ONE) return 0;
+    }
+    return 1;
+}
+
+/*
+ * Majken beside a lying stone: it stops her like a wall up to its top. Leaning on it with her
+ * hands free she pushes it, after a moment, slowly ahead of her. old_x is where she was before
+ * this step: one already inside it (it came down on her) walks out of it.
+ */
+void stone_push(game_state *s, int idx, int move, fx old_x)
+{
+    player_t *p = &s->players[idx];
+    body_t *b = &p->b;
+    const fx reach = FX(STONE_W / 2 + BODY_HALF_W);
+    int i, leaning = 0;
+    if (idx != PLAYER_MAJKEN || !s->stone_count) return;
+    for (i = 0; i < s->stone_count; i++) {
+        stone_t *st = &s->stones[i];
+        int side;
+        if (st->holder >= 0 || !st->ground) continue;
+        if (b->y <= st->y - FX(STONE_H) + FX(2) || b->y > st->y + FX_ONE) continue; /* over it, or below it */
+        if (fx_abs(b->x - st->x) >= reach || fx_abs(old_x - st->x) < reach - FX(2)) continue;
+        side = old_x < st->x ? -1 : 1; /* the side she is on */
+        b->x = st->x + reach * side;
+        if (b->vx * side < 0) b->vx = 0;
+        if (move != -side || !b->ground || p->seed > 0 || lantern_held(s, idx) || p->hurt > 0) continue;
+        leaning = 1;
+        if (++p->push < STONE_PUSH_DELAY || !stone_can_slide(s, st, STONE_PUSH_SPEED * -side)) continue;
+        if (p->push == STONE_PUSH_DELAY) game_emit(s, EV_SOUND, SFX_SLIDE, idx, st->x, st->y);
+        st->x += STONE_PUSH_SPEED * -side;
+        b->x = st->x + reach * side;
+        b->vx = STONE_PUSH_SPEED * -side;
+    }
+    if (!leaning) p->push = 0;
 }
 
 static void stone_fall(game_state *s, stone_t *st)
@@ -227,7 +320,7 @@ static void stone_fall(game_state *s, stone_t *st)
                 landed = 1;
             }
         }
-        if ((top = stone_landing(s, st, st->x, old_y, st->y)) != 0) {
+        if ((top = stone_landing(s, st, 0, st->x, old_y, st->y)) != 0) {
             st->y = top;
             landed = 1;
         }
@@ -270,12 +363,14 @@ static void stones_move(game_state *s)
         stone_t *st = &s->stones[i];
         if (st->holder >= 0) {
             const player_t *p = &s->players[st->holder];
+            fx x0 = st->x, top0 = st->y - FX(STONE_H);
             if (p->resting || p->bubble || p->horse) {
                 stone_drop(s, st->holder);
                 continue;
             }
             st->x = p->b.x;
             st->y = p->b.y - FX(STONE_CARRY_Y);
+            carry_majken(s, st, x0, top0);
             continue;
         }
         if (st->ground && stone_supported(s, st)) continue;
@@ -301,17 +396,19 @@ static void plates_gates_step(game_state *s)
         const plate_t *pl;
         if (gt->plate < 0) continue;
         pl = &s->plates[gt->plate];
+        if (pl->latch && gt->open >= GATE_OPEN_TICKS) continue; /* up for good */
         for (i = 0; i < s->stone_count && !pressed; i++) {
             const stone_t *st = &s->stones[i];
-            if (st->holder < 0 && st->ground && st->x >= FX(pl->x0) && st->x <= FX(pl->x1) && st->y >= FX(s->ground_y) - FX_ONE) pressed = 1;
+            if (st->holder < 0 && st->ground && st->x >= FX(pl->x0) && st->x <= FX(pl->x1) && fx_abs(st->y - FX(pl->y)) <= FX_ONE) pressed = 1;
         }
         for (k = 0; k < NUM_PLAYERS && !pressed; k++) {
             const body_t *b = &s->players[k].b;
-            if (b->ground && b->x >= FX(pl->x0) && b->x <= FX(pl->x1) && b->y >= FX(s->ground_y) - FX_ONE) pressed = 1;
+            if (b->ground && b->x >= FX(pl->x0) && b->x <= FX(pl->x1) && fx_abs(b->y - FX(pl->y)) <= FX_ONE) pressed = 1;
         }
         if (pressed && gt->open < GATE_OPEN_TICKS) {
             if (gt->open == 0) game_emit(s, EV_SOUND, SFX_PIP, 0, FX(gt->x), FX(gt->top));
             gt->open++;
+            if (pl->latch && gt->open == GATE_OPEN_TICKS) game_emit(s, EV_TEXT, STR_ROOTS_GONE, 0, FX(gt->x), FX(gt->top - 30));
         } else if (!pressed && gt->open > 0) {
             gt->open -= 2;
             if (gt->open < 0) gt->open = 0;

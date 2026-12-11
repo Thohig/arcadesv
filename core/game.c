@@ -271,6 +271,15 @@ string_id game_hud_message(const game_state *s)
     if (s->rade.count && s->rade.victim >= 0) return STR_RADE_TIP; /* (a state not set up has victim 0) */
     if (s->players[0].seed > 0 || s->players[1].seed > 0) return STR_SEED_TIP;
     if (s->lantern_holder >= 0) return STR_LANTERN_TIP;
+    {
+        /* a latched plate up on a ledge whose gate is still down, just ahead */
+        int i;
+        for (i = 0; i < s->plate_count; i++) {
+            const plate_t *pl = &s->plates[i];
+            if (pl->latch && pl->y < s->ground_y && gate_closed(s, pl->gate) && FX(pl->x0) - lead < FX(420) && FX(pl->x1) - lead > FX(-200))
+                return STR_TOWER_TIP;
+        }
+    }
     if (s->stone_count && !s->stone_lifted) {
         int i;
         for (i = 0; i < s->stone_count; i++)

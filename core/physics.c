@@ -233,7 +233,7 @@ int body_step(game_state *s, body_t *b, int move, int want_jump)
             }
         }
         if (s->stone_count) {
-            fx top = stone_landing(s, 0, b->x, old_y, b->y);
+            fx top = stone_landing(s, 0, b, b->x, old_y, b->y);
             if (top) {
                 b->y = top;
                 landed = 1;

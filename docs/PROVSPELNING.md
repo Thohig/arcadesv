@@ -167,7 +167,22 @@ De vana förlorar 3,3 dalahästar per runda. Commiten som byggde Berget skrev 2,
 Datorspelarna kom först inte över klipporna och förlorade 5–7 hästar i grottorna. Nu klättrar de i två raka hopp, först upp på stenen och sedan över kanten, stenarna faller där spelarna stod när det började knaka (så det lönar sig att springa), och grottorna har färre väsen.
 
 **Frågor till designen:**
-- **Majken har lite att göra.** Lasse bär stenarna; Majken går mest med. Att knuffa stenar, stå på den Lasse bär och tornpusslet väntar.
+- **Majken har lite att göra.** Lasse bär stenarna; Majken går mest med. *Löst 2026-12-11 med knuffen och tornet, se nedan.*
+
+### Berget 5-1 med tornet (2026-12-11)
+
+Majken knuffar stenar, och den sista klippan är bytt mot tornet: hällen som öppnar de sista rötterna ligger uppe på en hylla, och dit når Majken bara från en sten som Lasse lyfter med henne på.
+
+| 5-1 | van | girig | nybörjare | barn | nybörjare + medspelare | barn + medspelare |
+| --- | --- | --- | --- | --- | --- | --- |
+| Klarad | 100 % | 99 % | 100 % | 73 % | 100 % | 93 % |
+| Tid till nära-fångsten | 56 s | 57 s | 58 s | 78 s | 55 s | 74 s |
+
+Före ändringen tog de vana 103 s och nybörjare med medspelare 116 s. Banan går fortare nu, eftersom datorspelarna hanterade stenarna klumpigt. Ett ↓ väntade ut reaktionstiden i kön, och ett tryck för mycket fick Lasse att lyfta stenen igen eller ställa ner den bakom sig. Nu trycker han en gång och väntar, och han står still innan han ställer ner en sten.
+
+Det kostar mer hästar än förut: de vana förlorar 5,5 per runda (3,3 förut) och barnen 13 (11). "Barnen" klarar banan i 73 % av rundorna, mot 83 % förut. De hinner fler väsen och grottor på kortare tid, och barnen anfaller aldrig.
+
+Majkens datorspelare hoppar över en sten som ligger i vägen i stället för att knuffa den. Vid tornet ställer hon sig på stenen och hoppar när Lasse har burit henne under hällen. Lasse lyfter stenen när hon står på den, och det fungerar likadant om den andra är en person.
 
 ### Natten i etapper (2026-12-11)
 
@@ -179,7 +194,7 @@ Varje region har en egen tid för alla sina banor. Provspelningen rapporterar nu
 | 2. Skogen (4 min) | 24 % | 23 % | 24 % | 25 % | 27 % | 33 % |
 | 3. Tjärnen (6 min) | 33 % | 36 % | 41 % | 50 % | 38 % | 42 % |
 | 4. Myren (5 min) | 31 % | 39 % | 45 % | 44 % | 39 % | 40 % |
-| 5. Berget (8 min) | 20 % | 12 % | 16 % | 21 % | 28 % | 44 % |
+| 5. Berget (8 min) | 12 % | 12 % | 12 % | 15 % | 11 % | 15 % |
 
 Datorspelarna är snabbare än människor, så verkliga spelare ligger högre. Tiden ska kännas men inte stoppa; om den blir för snäv för barn kan `REGION_NIGHT_S` i `core/tuning.h` höjas.
 

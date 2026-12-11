@@ -434,6 +434,15 @@ static int stone_at_foot(const game_state *s, int g)
     return -1;
 }
 
+/* One press of ↓ for the stone, and then none until it has gone through the reaction time and
+   the stone has answered: a second press would lift it again, or set it down the wrong way. */
+static input_t hands_down(bot_t *b)
+{
+    if (b->hands_wait > 0) return 0;
+    b->hands_wait = b->persona->reaction + 4;
+    return IN_DOWN;
+}
+
 static input_t walk_to(const body_t *me, fx x, fx near)
 {
     fx dx = x - me->x;
@@ -445,17 +454,17 @@ static int stone_work(bot_t *b, const game_state *s, const player_t *p, input_t 
 {
     const body_t *me = &p->b;
     int i, best = -1;
-    int tap = (s->tick & 1) != 0; /* ↓ is a press: every other step */
-    (void)b;
     for (i = 0; i < s->stone_count; i++) {
         const stone_t *st = &s->stones[i];
         if (st->holder != PLAYER_LASSE) continue;
         if (st->goal_x) {
             fx stand = FX(st->goal_x - STONE_PUT);
             *in = walk_to(me, stand, FX(5));
-            if (!*in && me->ground) *in = me->dir < 0 ? IN_RIGHT : tap ? IN_DOWN : 0;
+            /* set down only standing still and facing on: ↓ comes after the reaction time,
+               and a turn in between would put it behind him */
+            if (!*in && me->ground) *in = me->dir < 0 ? IN_RIGHT : fx_abs(me->vx) < VEL(40) ? hands_down(b) : 0;
         } else {
-            *in = me->ground && tap ? IN_DOWN : 0;
+            *in = me->ground ? hands_down(b) : 0;
         }
         return 1;
     }
@@ -475,10 +484,161 @@ static int stone_work(bot_t *b, const game_state *s, const player_t *p, input_t 
     {
         const stone_t *st = &s->stones[best];
         *in = walk_to(me, st->x, FX(14));
-        if (!*in && me->ground && fx_abs(st->y - me->y) <= FX(6)) *in = tap ? IN_DOWN : 0;
+        if (!*in && me->ground && fx_abs(st->y - me->y) <= FX(6)) *in = hands_down(b);
         else if (!*in) *in = IN_RIGHT; /* not level with it: step along */
     }
     return 1;
+}
+
+/*
+ * The tower: a latched plate up on a ledge, higher than Majken reaches from his shoulders,
+ * whose gate is still down. She stands on a stone, Lasse lifts it with her on it and carries
+ * her under the plate, and she jumps up onto the ledge and stands on the plate until the roots
+ * are up for good. Whoever the other one is (a person, or a bot), each side does its part.
+ */
+#define TOWER_NEAR 700 /* the tower is worked on from this far before its gate */
+#define TOWER_CLIMB 1000 /* b->climb while she jumps onto the stone (cliffs use gate + 1) */
+#define TOWER_UP 1001 /* b->climb while she jumps from the stone he carries up onto the ledge */
+
+/* the latched plate on a ledge whose gate is down ahead of x (or that she is up on), or -1 */
+static int tower_ahead(const game_state *s, fx x)
+{
+    int i;
+    for (i = 0; i < s->plate_count; i++) {
+        const plate_t *pl = &s->plates[i];
+        fx gx;
+        if (!pl->latch || pl->y >= s->ground_y || pl->gate < 0 || !gate_closed(s, pl->gate)) continue;
+        gx = FX(s->gates[pl->gate].x);
+        if (x < gx && gx - x < FX(TOWER_NEAR)) return i;
+    }
+    return -1;
+}
+
+/* the ledge the plate lies on */
+static const platform_t *tower_ledge(const game_state *s, const plate_t *pl)
+{
+    int i;
+    for (i = 0; i < s->platform_count; i++) {
+        const platform_t *p = &s->platforms[i];
+        if (p->y == pl->y && p->x <= pl->x0 && p->x + p->w >= pl->x1) return p;
+    }
+    return 0;
+}
+
+static int majken_on_stone(const game_state *s, const stone_t *st)
+{
+    const body_t *m = &s->players[PLAYER_MAJKEN].b;
+    return m->ground && fx_abs(m->x - st->x) < FX(STONE_W / 2 + PLATFORM_EDGE) && fx_abs(m->y - (st->y - FX(STONE_H))) < FX_ONE;
+}
+
+/* the stone to climb: the one she stands on, else the nearest lying on the ground before the
+   ledge (where Lasse sets it down, goal_x) */
+static int tower_stone(const game_state *s, const platform_t *ledge, fx x)
+{
+    int i, best = -1;
+    for (i = 0; i < s->stone_count; i++)
+        if (majken_on_stone(s, &s->stones[i])) return i;
+    for (i = 0; i < s->stone_count; i++) {
+        const stone_t *st = &s->stones[i];
+        if (st->holder >= 0 || !st->ground || st->y < FX(s->ground_y) - FX_ONE) continue;
+        if (st->x < FX(ledge->x - 300) || st->x > FX(ledge->x + ledge->w)) continue;
+        if (best < 0 || fx_abs(st->x - x) < fx_abs(s->stones[best].x - x)) best = i;
+    }
+    return best;
+}
+
+static int tower_work(bot_t *b, const game_state *s, const player_t *p, input_t *in)
+{
+    const body_t *me = &p->b;
+    const plate_t *pl;
+    const platform_t *ledge;
+    fx mid;
+    int t = tower_ahead(s, me->x), i, st;
+    if (t < 0) {
+        /* up on the ledge already (past the gate's x is not possible from below) */
+        for (i = 0; i < s->plate_count && t < 0; i++) {
+            const plate_t *q = &s->plates[i];
+            if (q->latch && q->y < s->ground_y && q->gate >= 0 && gate_closed(s, q->gate) && fx_abs(me->y - FX(q->y)) < FX_ONE && me->ground &&
+                (ledge = tower_ledge(s, q)) != 0 && me->x >= FX(ledge->x - PLATFORM_EDGE) && me->x <= FX(ledge->x + ledge->w + PLATFORM_EDGE))
+                t = i;
+        }
+        if (t < 0) return 0;
+    }
+    pl = &s->plates[t];
+    ledge = tower_ledge(s, pl);
+    if (!ledge) return 0;
+    mid = FX((pl->x0 + pl->x1) / 2);
+    if (b->idx == PLAYER_MAJKEN) {
+        if (me->ground && fx_abs(me->y - FX(pl->y)) < FX_ONE) {
+            *in = walk_to(me, mid, FX(4)); /* up: onto the plate, and stay until the roots are up */
+            b->climb = 0;
+            return 1;
+        }
+        if (!me->ground) {
+            if (b->climb == TOWER_UP) {
+                *in = 0; /* straight up through the ledge, and down onto it */
+                return 1;
+            }
+            if (b->climb != TOWER_CLIMB) return 0;
+            /* jumping onto the stone: straight up, then over it and down onto it */
+            st = tower_stone(s, ledge, me->x);
+            *in = st >= 0 && me->y < s->stones[st].y - FX(STONE_H + 4) && s->stones[st].holder < 0 ? walk_to(me, s->stones[st].x, FX(3)) : 0;
+            return 1;
+        }
+        b->climb = 0;
+        st = tower_stone(s, ledge, me->x);
+        if (st < 0) {
+            *in = walk_to(me, FX(ledge->x - 160), FX(8)); /* wait for a stone */
+            return 1;
+        }
+        if (majken_on_stone(s, &s->stones[st])) {
+            const stone_t *sn = &s->stones[st];
+            *in = 0;
+            if (sn->holder == PLAYER_LASSE && s->players[PLAYER_LASSE].b.ground &&
+                me->x > FX(ledge->x + 20) && me->x < FX(ledge->x + ledge->w - 20)) {
+                *in = IN_JUMP; /* under the ledge, as high as he carries: up */
+                b->climb = TOWER_UP;
+            } else if (sn->holder < 0) {
+                *in = walk_to(me, sn->x, FX(4)); /* in the middle of it, and wait for him to lift it */
+            }
+            return 1;
+        }
+        if (s->stones[st].holder >= 0) {
+            *in = 0;
+            return 1;
+        }
+        {
+            fx sx = s->stones[st].x;
+            if (fx_abs(me->x - (sx - FX(32))) < FX(5) && fx_abs(me->vx) < VEL(40)) {
+                *in = IN_JUMP; /* straight up beside it */
+                b->climb = TOWER_CLIMB;
+            } else {
+                *in = walk_to(me, sx - FX(32), FX(3));
+            }
+        }
+        return 1;
+    }
+    /* Lasse */
+    for (i = 0; i < s->stone_count; i++) {
+        const stone_t *sn = &s->stones[i];
+        if (sn->holder != PLAYER_LASSE) continue;
+        if (!majken_on_stone(s, sn)) return 0; /* she is off it: stone_work sets it down */
+        *in = walk_to(me, mid, FX(4)); /* carry her under the plate */
+        return 1;
+    }
+    st = tower_stone(s, ledge, me->x);
+    if (st < 0) return 0; /* stone_work fetches it */
+    {
+        const stone_t *sn = &s->stones[st];
+        if (!majken_on_stone(s, sn)) {
+            if (sn->goal_x && fx_abs(sn->x - FX(sn->goal_x)) > FX(14)) return 0; /* not there yet */
+            *in = walk_to(me, sn->x - FX(90), FX(6)); /* out of her way */
+            return 1;
+        }
+        *in = walk_to(me, sn->x - FX(30), FX(3));
+        if (!*in && me->ground && fx_abs(sn->y - me->y) <= FX(6)) *in = hands_down(b);
+        return 1;
+    }
 }
 
 /* At a closed gate: wait at one with a plate (the stone opens it), climb a cliff from the stone
@@ -554,6 +714,7 @@ static input_t decide(bot_t *b, const game_state *s)
     if (s->stone_count || s->gate_count) {
         input_t m = 0;
         if (p->riding) return (s->tick & 1) ? IN_JUMP : 0; /* off his shoulders: two climb better than one */
+        if (tower_work(b, s, p, &m)) return m;
         if (b->idx == PLAYER_LASSE && stone_work(b, s, p, &m)) return m;
         if (gate_work(b, s, p, &m)) return m;
     }
@@ -664,6 +825,15 @@ static input_t decide(bot_t *b, const game_state *s)
         }
         if (target < 0) b->target = -1;
     }
+
+    /* Majken: a stone lying in her way stops her (she would push it): over it */
+    if (b->idx == PLAYER_MAJKEN && move && me->ground)
+        for (i = 0; i < s->stone_count; i++) {
+            const stone_t *st = &s->stones[i];
+            fx dx = st->x - me->x;
+            if (st->holder < 0 && st->ground && fx_abs(st->y - me->y) <= FX_ONE && dx > FX(STONE_W / 2) && dx < FX(STONE_W / 2 + BODY_HALF_W + 26))
+                b->jump_hold = 14;
+        }
 
     /* not getting anywhere: jump */
     if (move && me->x > b->best_x + FX(2)) {
@@ -793,7 +963,9 @@ static input_t ride_decide(bot_t *b, const game_state *s)
 input_t bot_input(bot_t *b, const game_state *s)
 {
     int delay = b->persona->reaction;
-    input_t now = s->ride ? ride_decide(b, s) : decide(b, s), out;
+    input_t now, out;
+    if (b->hands_wait > 0) b->hands_wait--;
+    now = s->ride ? ride_decide(b, s) : decide(b, s);
     if (delay < 1) delay = 1;
     if (delay > BOT_MAX_DELAY) delay = BOT_MAX_DELAY;
     /* what it decided `delay` steps ago; holding a direction is not delayed, reacting is */

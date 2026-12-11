@@ -209,7 +209,8 @@ const char *const STRINGS_SV[STR_COUNT] = {
         "{M4} skjuter kottar med slangbellan. Kottarna skjuter också ner det som flyger mot er.\n"
         "{M3} när hon springer är en glidtackling under det som är lågt.\n"
         "{M3} med {M4} blåser maskrosfrön som söver väsen.\n\n"
-        "Hoppa ner på pappas axlar. Därifrån hoppar hon högt med {M2}, och {M3} tar henne ner.",
+        "Hoppa ner på pappas axlar. Därifrån hoppar hon högt med {M2}, och {M3} tar henne ner.\n"
+        "Hon knuffar en sten genom att gå mot den. Står hon på en sten när pappa lyfter den, bär han henne.",
     [STR_HOWTO_4_TITLE] = "En eller två, och nätspel",
     [STR_HOWTO_4] =
         "Ni kan vara två vid samma tangentbord, eller en med datorn som den andra: välj under "
@@ -262,6 +263,9 @@ const char *const STRINGS_SV[STR_COUNT] = {
     [STR_STONE_LIFTED] = "Pappa lyfter stenen!",
     [STR_STONE_TIP] = "Pappa lyfter en sten med ner, kastar den med attack och ställer ner den med ner igen. Ställ den som ett trappsteg, eller på den platta hällen vid grinden.",
     [STR_CAVE_CREAK] = "Det knakar i taket …",
+    [STR_STONE_TOWER] = "Pappa lyfter stenen – med Majken på!",
+    [STR_ROOTS_GONE] = "Rötterna drar sig undan för gott!",
+    [STR_TOWER_TIP] = "Hällen på hyllan öppnar rötterna. Majken på en sten – och pappa lyfter stenen!",
     [STR_STORY_RING_TITLE] = "Lyktgubbarna",
     [STR_STORY_RING] =
         "Mitt ute på myren dansade lyktgubbarna i ring. De var fem, små och krokiga, och var och "

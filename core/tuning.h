@@ -397,6 +397,9 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define STONE_LOUD VEL(260) /* landing faster than this is heard: a cave may fall */
 #define STONE_HIT_DX 26 /* a thrown stone knocks a creature over this close */
 #define STONE_HIT_DY 30
+/* Majken pushes a stone: she leans on it a moment, then it goes slowly ahead of her */
+#define STONE_PUSH_DELAY TICKS(300)
+#define STONE_PUSH_SPEED VEL(55)
 #define GATE_W 16
 #define GATE_OPEN_TICKS TICKS(500) /* a gate rises this long when its plate is pressed */
 #define BODY_HALF_W 12 /* how far a player keeps off a gate */

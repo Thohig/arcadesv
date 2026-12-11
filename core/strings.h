@@ -205,6 +205,9 @@ typedef enum {
     STR_CHECKPOINT_BACK,
     STR_LANTERN_TAKEN,   /* Myren: the lantern picked up */
     STR_LANTERN_TIP,
+    STR_STONE_TOWER,     /* Berget: Lasse lifts the stone Majken stands on */
+    STR_ROOTS_GONE,      /* the plate up on the ledge has let the roots go for good */
+    STR_TOWER_TIP,
     STR_COUNT
 } string_id;
 

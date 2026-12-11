@@ -609,6 +609,7 @@ void players_step(game_state *s, const input_t in[NUM_PLAYERS])
             else if (p->b.jbuf > 0) p->b.jbuf--;
             rubber_band(s, i, old_x);
             gates_block(s, &p->b.x, p->b.y, old_x, BODY_HALF_W); /* pressing on: up over the top it goes on at once */
+            stone_push(s, i, move, old_x); /* Majken: a stone stops her, and she pushes it */
             if (lure) {
                 /* body_step has already added one step of speed: take it off, so this is the pace */
                 fx most = (resist ? RADE_RESIST_SPEED : RADE_LURE_SPEED) - ACCEL_GROUND;

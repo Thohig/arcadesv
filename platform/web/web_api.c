@@ -150,7 +150,7 @@ API int msnt_seed(int i, int k)
 /* Berget (stone.c). what 0 stones, 1 gates, 2 plates, 3 caves, 4 + cave: that cave's rocks.
    i -1 gives the count. Stones: k 0 x, 1 y (16.16), 2 holder (-1 lying). Gates: 0 x, 1 top,
    2 open (0..GATE_OPEN_TICKS), 3 plate (-1 a cliff), 4 GATE_OPEN_TICKS. Plates: 0 x0, 1 x1,
-   2 pressed (its gate rising or open). Caves: 0 x0, 1 x1, 2 roof, 3 phase, 4 steps in it.
+   2 pressed (its gate rising or open), 3 its top (the ground, or a ledge). Caves: 0 x0, 1 x1, 2 roof, 3 phase, 4 steps in it.
    Rocks: 0 x, 1 y (16.16), 2 falling. */
 API int msnt_berget(int what, int i, int k)
 {
@@ -174,6 +174,7 @@ API int msnt_berget(int what, int i, int k)
         if (i < 0) return s->plate_count;
         if (i >= s->plate_count) return 0;
         p = &s->plates[i];
+        if (k == 3) return p->y;
         return k == 0 ? p->x0 : k == 1 ? p->x1 : p->gate >= 0 && p->gate < s->gate_count && s->gates[p->gate].open > 0;
     }
     if (what == 3) {
