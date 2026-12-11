@@ -146,7 +146,7 @@ static int carries(const game_state *s, int lily, int32_t from, int32_t to)
     /* a moss mat does not follow the beat: waiting only sinks it, so one that is up will do */
     if (s->lilies[lily].beat == LILY_SOFT) return s->lilies[lily].depth <= GUNGFLY_HOLD_DEPTH / 2;
     for (t = from; t <= to; t++)
-        if (lily_depth(s->tick + t, s->lilies[lily].beat) > LILY_SOLID_DEPTH) return 0;
+        if (lily_depth(s->bonus.on ? (s->tick + t) * 2 : s->tick + t, s->lilies[lily].beat) > LILY_SOLID_DEPTH) return 0;
     return 1;
 }
 
@@ -904,6 +904,11 @@ static input_t bonus_decide(bot_t *b, const game_state *s, const player_t *p)
             bx = dx;
             by = f->y;
         }
+    }
+    if (best >= 0 && s->water_count && on_wreath < 0) {
+        /* a pool in the picture: always round the loop to the right, over the pads */
+        if (bx < -FX(40)) bx += FX(s->level_length);
+        if (bx > FX(6) && cross_water(b, s, p, 1, &in)) return in;
     }
     if (best >= 0) {
         if (on_wreath >= 0 && by < feet - FX(30)) {

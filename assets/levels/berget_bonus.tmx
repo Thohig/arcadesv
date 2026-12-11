@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Bergets bonusbana, stentrappan: one picture that loops (core/bonus.c). Two cliffs (gates
+     without a plate) that Lasse climbs from the stones he carries to their foot, with
+     strawberries on top; under the overhang by the left one the roof falls at a noise. -->
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="31" height="23" tilewidth="20" tileheight="20" infinite="0" nextlayerid="12" nextobjectid="200">
+ <properties>
+  <property name="length" type="int" value="613"/>
+  <property name="ground_y" type="int" value="380"/>
+  <property name="region" type="int" value="5"/>
+  <property name="background" type="int" value="5"/>
+  <property name="kind" value="bonus"/>
+ </properties>
+ <objectgroup id="1" name="platforms">
+  <object id="1" x="500" y="335" width="90" height="20"/>
+ </objectgroup>
+ <objectgroup id="2" name="spawns">
+  <object id="2" name="lasse" x="300" y="380"><point/></object>
+  <object id="3" name="majken" x="260" y="380"><point/></object>
+  <object id="4" name="mosslurven" x="0" y="380"><point/></object>
+ </objectgroup>
+ <objectgroup id="3" name="creatures">
+  <object id="5" type="vittra" x="560" y="380"><point/></object>
+ </objectgroup>
+ <objectgroup id="4" name="pickups">
+  <object id="6" type="berry" x="40" y="380"><point/></object>
+  <object id="7" type="berry" x="120" y="380"><point/></object>
+  <object id="8" type="berry" x="260" y="380"><point/></object>
+  <object id="9" type="berry" x="360" y="380"><point/></object>
+  <object id="10" type="berry" x="480" y="380"><point/></object>
+  <object id="11" type="berry" x="545" y="335"><point/></object>
+  <object id="12" type="berry" x="215" y="308"><point/></object>
+  <object id="13" type="berry" x="225" y="308"><point/></object>
+  <object id="14" type="berry" x="445" y="308"><point/></object>
+  <object id="15" type="berry" x="455" y="308"><point/></object>
+  <object id="16" type="berry" x="300" y="330"><point/></object>
+  <object id="17" type="berry" x="590" y="380"><point/></object>
+ </objectgroup>
+ <objectgroup id="5" name="stones">
+  <object id="18" x="110" y="380"><properties><property name="goal_x" type="int" value="190"/></properties><point/></object>
+  <object id="19" x="330" y="380"><properties><property name="goal_x" type="int" value="410"/></properties><point/></object>
+ </objectgroup>
+ <objectgroup id="6" name="gates">
+  <object id="20" x="212" y="308" width="16" height="72"/>
+  <object id="21" x="442" y="308" width="16" height="72"/>
+ </objectgroup>
+ <objectgroup id="7" name="cave">
+  <object id="22" x="60" y="250" width="130" height="130"/>
+ </objectgroup>
+</map>

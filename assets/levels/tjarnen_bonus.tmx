@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Tjärnens bonusbana, näckrosdansen: one picture that loops (core/bonus.c). A pool in the middle
+     with lily pads that go under on their beat, twice as fast as in the tarn (bonus.on); the
+     strawberries lie on the pads and on both banks. A frog hops on the right bank. -->
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="31" height="23" tilewidth="20" tileheight="20" infinite="0" nextlayerid="12" nextobjectid="200">
+ <properties>
+  <property name="length" type="int" value="613"/>
+  <property name="ground_y" type="int" value="380"/>
+  <property name="region" type="int" value="3"/>
+  <property name="background" type="int" value="4"/>
+  <property name="kind" value="bonus"/>
+ </properties>
+ <objectgroup id="1" name="platforms">
+  <object id="1" x="20" y="335" width="80" height="20"/>
+  <object id="2" x="513" y="335" width="80" height="20"/>
+ </objectgroup>
+ <objectgroup id="2" name="spawns">
+  <object id="3" name="lasse" x="120" y="380"><point/></object>
+  <object id="4" name="majken" x="70" y="380"><point/></object>
+  <object id="5" name="mosslurven" x="0" y="380"><point/></object>
+ </objectgroup>
+ <objectgroup id="3" name="creatures">
+  <object id="6" type="groda" x="540" y="380"><point/></object>
+ </objectgroup>
+ <objectgroup id="4" name="pickups">
+  <object id="7" type="berry" x="40" y="380"><point/></object>
+  <object id="8" type="berry" x="120" y="380"><point/></object>
+  <object id="9" type="berry" x="500" y="380"><point/></object>
+  <object id="10" type="berry" x="580" y="380"><point/></object>
+  <object id="11" type="berry" x="60" y="335"><point/></object>
+  <object id="12" type="berry" x="550" y="335"><point/></object>
+  <object id="13" type="berry" x="221" y="384"><point/></object>
+  <object id="14" type="berry" x="295" y="384"><point/></object>
+  <object id="15" type="berry" x="369" y="384"><point/></object>
+  <object id="16" type="berry" x="441" y="384"><point/></object>
+  <object id="17" type="berry" x="250" y="330"><point/></object>
+  <object id="18" type="berry" x="390" y="330"><point/></object>
+ </objectgroup>
+ <objectgroup id="5" name="water">
+  <object id="19" x="180" y="380" width="300" height="40"/>
+ </objectgroup>
+ <objectgroup id="6" name="lilies">
+  <object id="20" x="188" y="384" width="66" height="8"><properties><property name="beat" type="int" value="0"/></properties></object>
+  <object id="21" x="262" y="384" width="66" height="8"><properties><property name="beat" type="int" value="1"/></properties></object>
+  <object id="22" x="336" y="384" width="66" height="8"><properties><property name="beat" type="int" value="2"/></properties></object>
+  <object id="23" x="410" y="384" width="62" height="8"><properties><property name="beat" type="int" value="0"/></properties></object>
+ </objectgroup>
+</map>

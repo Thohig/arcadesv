@@ -42,6 +42,16 @@ extern const uint8_t level_kullen_6_3[];
 extern const size_t level_kullen_6_3_size;
 extern const uint8_t level_tradgarden_bonus[];
 extern const size_t level_tradgarden_bonus_size;
+extern const uint8_t level_skogen_bonus[];
+extern const size_t level_skogen_bonus_size;
+extern const uint8_t level_tjarnen_bonus[];
+extern const size_t level_tjarnen_bonus_size;
+extern const uint8_t level_myren_bonus[];
+extern const size_t level_myren_bonus_size;
+extern const uint8_t level_berget_bonus[];
+extern const size_t level_berget_bonus_size;
+extern const uint8_t level_kullen_bonus[];
+extern const size_t level_kullen_bonus_size;
 
 const level_info LEVELS[] = {
     { level_tradgarden_1_1, &level_tradgarden_1_1_size, 1, PAGE_TRADGARDEN, 0, 0x11 },
@@ -69,4 +79,9 @@ const int32_t LEVEL_COUNT = sizeof LEVELS / sizeof LEVELS[0];
    from LEVELS, so the saved level numbers stay as they are. A missing one is { 0 }. */
 const level_info BONUS_LEVELS[NIGHT_REGIONS] = {
     { level_tradgarden_bonus, &level_tradgarden_bonus_size, 1, PAGE_BONUS_TRADGARDEN, 0, 0x10 },
+    { level_skogen_bonus, &level_skogen_bonus_size, 2, PAGE_BONUS_SKOGEN, 0, 0x20 },
+    { level_tjarnen_bonus, &level_tjarnen_bonus_size, 3, PAGE_BONUS_TJARNEN, 0, 0x30 },
+    { level_myren_bonus, &level_myren_bonus_size, 4, PAGE_BONUS_MYREN, 0, 0x40 },
+    { level_berget_bonus, &level_berget_bonus_size, 5, PAGE_BONUS_BERGET, 0, 0x50 },
+    { level_kullen_bonus, &level_kullen_bonus_size, 6, PAGE_BONUS_KULLEN, 0, 0x60 },
 };

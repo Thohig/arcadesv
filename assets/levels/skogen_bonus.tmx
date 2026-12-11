@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Skogens bonusbana, i grantopparna: one picture that loops (core/bonus.c). Giant dandelion seeds
+     stand in the moss and two updrafts lift a glider up to the treetops, where the high
+     strawberries lie; the low ones are on the ground and the branches. A crow flies over it. -->
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="31" height="23" tilewidth="20" tileheight="20" infinite="0" nextlayerid="12" nextobjectid="200">
+ <properties>
+  <property name="length" type="int" value="613"/>
+  <property name="ground_y" type="int" value="380"/>
+  <property name="region" type="int" value="2"/>
+  <property name="background" type="int" value="2"/>
+  <property name="kind" value="bonus"/>
+ </properties>
+ <objectgroup id="1" name="platforms">
+  <object id="1" x="30" y="335" width="90" height="20"/>
+  <object id="2" x="493" y="335" width="90" height="20"/>
+  <object id="3" x="140" y="210" width="100" height="20"/>
+  <object id="4" x="373" y="210" width="100" height="20"/>
+  <object id="5" x="256" y="140" width="100" height="20"/>
+ </objectgroup>
+ <objectgroup id="2" name="spawns">
+  <object id="6" name="lasse" x="200" y="380"><point/></object>
+  <object id="7" name="majken" x="150" y="380"><point/></object>
+  <object id="8" name="mosslurven" x="0" y="380"><point/></object>
+ </objectgroup>
+ <objectgroup id="3" name="creatures">
+  <object id="9" type="kraka" x="300" y="120"><point/></object>
+ </objectgroup>
+ <objectgroup id="4" name="pickups">
+  <object id="10" type="berry" x="40" y="380"><point/></object>
+  <object id="11" type="berry" x="150" y="380"><point/></object>
+  <object id="12" type="berry" x="280" y="380"><point/></object>
+  <object id="13" type="berry" x="430" y="380"><point/></object>
+  <object id="14" type="berry" x="570" y="380"><point/></object>
+  <object id="15" type="berry" x="75" y="335"><point/></object>
+  <object id="16" type="berry" x="538" y="335"><point/></object>
+  <object id="17" type="berry" x="190" y="210"><point/></object>
+  <object id="18" type="berry" x="423" y="210"><point/></object>
+  <object id="19" type="berry" x="306" y="140"><point/></object>
+  <object id="20" type="berry" x="240" y="300"><point/></object>
+  <object id="21" type="berry" x="380" y="300"><point/></object>
+ </objectgroup>
+ <objectgroup id="5" name="seeds">
+  <object id="22" x="110" y="380"><point/></object>
+  <object id="23" x="500" y="380"><point/></object>
+ </objectgroup>
+ <objectgroup id="6" name="wind">
+  <object id="24" x="230" y="110" width="60" height="270"><properties><property name="lift" type="int" value="140"/></properties></object>
+  <object id="25" x="330" y="110" width="60" height="270"><properties><property name="lift" type="int" value="140"/></properties></object>
+ </objectgroup>
+</map>

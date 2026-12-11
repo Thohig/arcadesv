@@ -254,7 +254,65 @@ static void test_bonus_from_title(void)
     CHECK(C.mode == CAMP_TITLE && C.progress.voices == 5 && C.progress.level == 3);
 }
 
+/* the other regions' bonus levels: each is the region's, loops with the region's things, and two
+   computer players pick strawberries there in the minute */
+static void test_region_bonus(void)
+{
+    int r, k;
+    for (r = 2; r <= NIGHT_REGIONS; r++) {
+        bot_t a, b;
+        const level_info *li = &BONUS_LEVELS[r - 1];
+        CHECK(li->data != 0 && li->region == r && li->id == r * 16);
+        CHECK(level_load(&L, li->data, *li->size) == 0 && L.kind == LEVEL_BONUS && L.length == 613);
+        game_init(&S, &L, 3);
+        CHECK(S.bonus.on && S.bonus.spot_count >= BONUS_ROUND && lying() == BONUS_ROUND);
+        if (r == 2) CHECK(S.seed_count == 2 && S.wind_count == 2);
+        if (r == 3) CHECK(S.water_count == 1 && S.lily_count == 4);
+        if (r == 4) CHECK(S.dark && S.water_count == 1);
+        if (r == 5) CHECK(S.gate_count == 2 && S.stone_count == 2 && S.cave_count == 1);
+        if (r == 6) CHECK(S.cave_count == 2);
+        bot_init(&a, &BOT_EXPERIENCED, 0, 3);
+        bot_init(&b, &BOT_EXPERIENCED, 1, 10);
+        for (k = 0; k < TICKS(62000) && !S.cleared; k++) {
+            input_t in[2];
+            in[0] = bot_input(&a, &S);
+            in[1] = bot_input(&b, &S);
+            game_step(&S, in);
+            CHECK(!S.lost && S.night == 0);
+            if (S.lost) break;
+        }
+        CHECK(S.bonus.over && S.bonus.berries[0] + S.bonus.berries[1] > 0);
+    }
+}
+
+/* Tjärnen's: the pads go under on twice the beat */
+static void test_bonus_lilies(void)
+{
+    int k, n0 = 0, n1 = 0;
+    CHECK(level_load(&L, BONUS_LEVELS[2].data, *BONUS_LEVELS[2].size) == 0);
+    game_init(&S, &L, 1);
+    for (k = 0; k < 400; k++) {
+        if (S.lilies[0].depth == lily_depth(S.tick * 2, S.lilies[0].beat)) n0++;
+        if (S.lilies[0].depth == lily_depth(S.tick, S.lilies[0].beat)) n1++;
+        game_step(&S, (input_t[2]){ 0, 0 });
+    }
+    CHECK(n0 >= 399 && n1 < 399);
+}
+
+/* a round not all picked gives way to the next, and gives no voice */
+static void test_bonus_round_wither(void)
+{
+    int k;
+    bonus(4);
+    no_creatures();
+    for (k = 0; k < BONUS_ROUND_TICKS + 2; k++) game_step(&S, (input_t[2]){ 0, 0 });
+    CHECK(S.bonus.rounds == 0 && S.bonus.left == BONUS_ROUND && S.bonus.round_t > BONUS_ROUND_TICKS - 5);
+}
+
 const test_case BONUS_TESTS[] = {
+    { "the other regions' bonus levels", test_region_bonus },
+    { "Tjärnen's bonus: the pads on twice the beat", test_bonus_lilies },
+    { "a round not picked in time withers", test_bonus_round_wither },
     { "the bonus level in Trädgården", test_bonus_level },
     { "the bonus level loops, and the night stands still", test_bonus_loop },
     { "a wreath carries whoever stands on it", test_bonus_wreath },

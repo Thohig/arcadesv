@@ -521,6 +521,7 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define BONUS_SPARE_MAX 3 /* spare horses kept at most */
 #define BONUS_END_TICKS TICKS(4000) /* the result stays on screen before the next page */
 #define BONUS_NEXT_ROUND TICKS(1200) /* a pause before the next round's strawberries come */
+#define BONUS_ROUND_TICKS TICKS(20000) /* a round not all picked in this long gives way to the next */
 #define BONUS_WREATH_ROUND TICKS(7000) /* the maypole turns once round in this long */
 #define BONUS_WREATH_W 70
 #define BONUS_WREATH_RX 150 /* how far from the pole the wreaths swing */

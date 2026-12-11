@@ -292,7 +292,8 @@ const char *menu_label(const menu_t *m, int item)
     case MI_HOWTO_NEXT: id = STR_MENU_HOWTO_NEXT; break;
     case MI_BONUS: {
         /* the bonus levels' names, by region (the title of their story page) */
-        static const string_id names[6] = { STR_STORY_BONUS_TRADGARDEN_TITLE, 0, 0, 0, 0, 0 };
+        static const string_id names[6] = { STR_STORY_BONUS_TRADGARDEN_TITLE, STR_STORY_BONUS_SKOGEN_TITLE, STR_STORY_BONUS_TJARNEN_TITLE,
+                                            STR_STORY_BONUS_MYREN_TITLE, STR_STORY_BONUS_BERGET_TITLE, STR_STORY_BONUS_KULLEN_TITLE };
         static char bonus[80];
         int r = m->bonus_region >= 1 && m->bonus_region <= 6 ? m->bonus_region : 1;
         snprintf(bonus, sizeof bonus, "%s%s", str_get(STR_MENU_BONUS), str_get(names[r - 1]));

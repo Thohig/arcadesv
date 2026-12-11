@@ -282,6 +282,21 @@ const char *const STRINGS_SV[STR_COUNT] = {
         "gräset under lyste midsommarsmultron, fler än någon kunde räkna.\n\n"
         "– Bara en liten stund, sa pappa. Mosslurven springer inte långt på en minut.\n\n"
         "Men Tomtens katt satt redan och väntade, och den tycker också om smultron.",
+    [STR_STORY_BONUS_SKOGEN_TITLE] = "I grantopparna",
+    [STR_STORY_BONUS_SKOGEN] =
+        "Ute bland granarna stod maskrosfröna så tätt att det såg ut som snö. Vinden tog i, och fröna lyfte mot trädtopparna, där smultronen lyste som små lyktor.\n\n– Bara en minut, sa pappa. Sedan springer vi efter Mosslurven igen.",
+    [STR_STORY_BONUS_TJARNEN_TITLE] = "Näckrosdansen",
+    [STR_STORY_BONUS_TJARNEN] =
+        "Tjärnen låg blank, och mitt i den dansade näckrosbladen, upp och ner, dubbelt så fort som förut. På varje blad låg ett smultron.\n\n– De dansar för oss, sa Majken. Kom!",
+    [STR_STORY_BONUS_MYREN_TITLE] = "Irrblossens smultron",
+    [STR_STORY_BONUS_MYREN] =
+        "I mörkret på myren tändes irrblossen, ett efter ett, och där de svävade låg smultron.\n\n– Inte alla, sa pappa. Några av dem vill bara locka ut oss i gölen.\n\nMajken tog lyktan och höll den högt.",
+    [STR_STORY_BONUS_BERGET_TITLE] = "Stentrappan",
+    [STR_STORY_BONUS_BERGET] =
+        "Under berget låg stenarna i högar, och uppe på klipporna växte smultron i varje skreva.\n\n– Jag bygger en trappa, sa pappa och lyfte den första stenen. Du plockar.\n\nMen taket över dem knakade när han tappade den.",
+    [STR_STORY_BONUS_KULLEN_TITLE] = "Bland de stulna sakerna",
+    [STR_STORY_BONUS_KULLEN] =
+        "På kullen låg allt Mosslurven hade tagit, i hyllor och högar. Mellan kittlarna och spinnrockarna växte smultron.\n\n– Försiktigt, viskade Majken. Vittrorna vaktar.",
     [STR_STORY_RING_TITLE] = "Lyktgubbarna",
     [STR_STORY_RING] =
         "Mitt ute på myren dansade lyktgubbarna i ring. De var fem, små och krokiga, och var och "

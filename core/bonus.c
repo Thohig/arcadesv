@@ -6,7 +6,7 @@
  * (campaign.c). There the night stands still and nobody can lose: a creature's touch takes no
  * horse, but knocks the last BONUS_LOSE strawberries one picked away. A round is BONUS_ROUND
  * strawberries at spots of the map (its berries); when the last of a round is picked the next
- * comes, at other spots. What is won: a whole round gives a new voice in the music, and every
+ * comes, at other spots; one not all picked in BONUS_ROUND_TICKS gives way to the next. What is won: a whole round gives a new voice in the music, and every
  * BONUS_HORSE_EVERY strawberries the two pick together a spare horse, which comes running to
  * the first one out of horses in a later level.
  *
@@ -59,6 +59,7 @@ static void new_round(game_state *s)
     }
     b->left = n;
     b->next = 0;
+    b->round_t = BONUS_ROUND_TICKS;
 }
 
 /* how high wreath i hangs, in BONUS_WREATH_STEP: the next one up is a quarter turn on */
@@ -142,6 +143,7 @@ void bonus_step(game_state *s)
         return;
     }
     if (b->next > 0 && --b->next == 0) new_round(s);
+    else if (b->next == 0 && b->left > 0 && --b->round_t <= 0) new_round(s); /* the ones left wither: no voice */
     if (--b->t <= 0) {
         b->t = 0;
         b->over = 1;

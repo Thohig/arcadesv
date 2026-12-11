@@ -401,6 +401,14 @@ enum {
     ART_GROUND_L5,
     ART_FG0_L5,
     ART_FG1_L5,
+    ART_LOG0_L19,
+    ART_LOG1_L19,
+    ART_LOG2_L19,
+    ART_LOG3_L19,
+    ART_LOG4_L19,
+    ART_GROUND_L19,
+    ART_FG0_L19,
+    ART_FG1_L19,
     ART_SKY_R3,
     ART_BG0_R3,
     ART_BG1_R3,
@@ -441,6 +449,15 @@ enum {
     ART_FG0_L8,
     ART_FG1_L8,
     ART_FG2_L8,
+    ART_LOG0_L20,
+    ART_LOG1_L20,
+    ART_LILY0_L20,
+    ART_LILY1_L20,
+    ART_LILY2_L20,
+    ART_LILY3_L20,
+    ART_GROUND_L20,
+    ART_FG0_L20,
+    ART_FG1_L20,
     ART_SKY_R4,
     ART_BG0_R4,
     ART_BG1_R4,
@@ -507,6 +524,14 @@ enum {
     ART_GROUND_L11,
     ART_FG0_L11,
     ART_FG1_L11,
+    ART_LOG0_L21,
+    ART_LOG1_L21,
+    ART_LILY0_L21,
+    ART_LILY1_L21,
+    ART_LILY2_L21,
+    ART_GROUND_L21,
+    ART_FG0_L21,
+    ART_FG1_L21,
     ART_SKY_R5,
     ART_BG0_R5,
     ART_BG1_R5,
@@ -534,6 +559,10 @@ enum {
     ART_GROUND_L13,
     ART_FG0_L13,
     ART_FG1_L13,
+    ART_LOG0_L22,
+    ART_GROUND_L22,
+    ART_FG0_L22,
+    ART_FG1_L22,
     ART_SKY_R6,
     ART_BG0_R6,
     ART_BG1_R6,
@@ -584,6 +613,15 @@ enum {
     ART_GROUND_L17,
     ART_FG0_L17,
     ART_FG1_L17,
+    ART_LOG0_L23,
+    ART_LOG1_L23,
+    ART_LOG2_L23,
+    ART_LOG3_L23,
+    ART_LOG4_L23,
+    ART_LOG5_L23,
+    ART_GROUND_L23,
+    ART_FG0_L23,
+    ART_FG1_L23,
     ART_COUNT
 };
 
@@ -657,7 +695,7 @@ typedef struct {
 } art_level;
 
 #define ART_REGIONS 6
-#define ART_LEVELS 19
+#define ART_LEVELS 24
 #define ART_FIXED_COLOURS 96
 #define ART_BG_LAYERS 5
 #define ART_BG_PERIOD 1878

@@ -282,7 +282,7 @@ string_id game_hud_message(const game_state *s)
     fx near;
     string_id tip = tomte_tip(s);
     if (tip != STR_NONE) return tip;
-    if (s->ride) return STR_NONE;
+    if (s->ride || s->bonus.on) return STR_NONE; /* a bonus level shows its hourglass, not the region's tips */
     if (s->chase.on) return s->chase.hits == 0 && !s->moss.ending && s->chase.running ? (s->scroll ? STR_DAWN_CHASE_TIP : STR_CHASE_TIP) : STR_NONE;
     if (s->encounter) return s->nack.hits == 0 && s->nack.phase != NACK_HURT ? STR_NACK_TIP : STR_NONE;
     if (s->rade.meet) return s->rade.hits == 0 && s->rade.phase != RADE_HURT ? STR_RADE_MEET_TIP : STR_NONE;

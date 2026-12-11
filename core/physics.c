@@ -130,7 +130,7 @@ void lilies_step(game_state *s)
             }
             continue;
         }
-        l->depth = lily_depth(s->tick, l->beat);
+        l->depth = lily_depth(s->bonus.on ? s->tick * 2 : s->tick, l->beat); /* a bonus level: twice the beat */
         if (s->encounter) {
             /* only while Näcken plays: in the silence they come up and stay */
             int32_t want = nack_pads_sink(s) ? l->depth : 0;

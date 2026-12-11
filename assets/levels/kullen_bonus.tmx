@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Kullens bonusbana, bland de stulna sakerna: one picture that loops (core/bonus.c). Two shelves
+     of stolen things on birch posts (caves): a noise under one brings the things down. Vittror
+     guard the heaps on the ground, and strawberries lie among them and on the benches. -->
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="31" height="23" tilewidth="20" tileheight="20" infinite="0" nextlayerid="12" nextobjectid="200">
+ <properties>
+  <property name="length" type="int" value="613"/>
+  <property name="ground_y" type="int" value="380"/>
+  <property name="region" type="int" value="6"/>
+  <property name="background" type="int" value="3"/>
+  <property name="kind" value="bonus"/>
+ </properties>
+ <objectgroup id="1" name="platforms">
+  <object id="1" x="30" y="335" width="90" height="20"/>
+  <object id="2" x="493" y="335" width="90" height="20"/>
+  <object id="3" x="256" y="300" width="100" height="20"/>
+  <object id="4" x="130" y="290" width="70" height="20"/>
+  <object id="5" x="413" y="290" width="70" height="20"/>
+  <object id="6" x="271" y="225" width="70" height="20"/>
+ </objectgroup>
+ <objectgroup id="2" name="spawns">
+  <object id="7" name="lasse" x="200" y="380"><point/></object>
+  <object id="8" name="majken" x="150" y="380"><point/></object>
+  <object id="9" name="mosslurven" x="0" y="380"><point/></object>
+ </objectgroup>
+ <objectgroup id="3" name="creatures">
+  <object id="10" type="vittra" x="200" y="380"><point/></object>
+  <object id="11" type="vittra" x="420" y="380"><point/></object>
+  <object id="12" type="vittra" x="560" y="380"><point/></object>
+ </objectgroup>
+ <objectgroup id="4" name="pickups">
+  <object id="13" type="berry" x="40" y="380"><point/></object>
+  <object id="14" type="berry" x="300" y="380"><point/></object>
+  <object id="15" type="berry" x="580" y="380"><point/></object>
+  <object id="16" type="berry" x="75" y="335"><point/></object>
+  <object id="17" type="berry" x="538" y="335"><point/></object>
+  <object id="18" type="berry" x="290" y="300"><point/></object>
+  <object id="19" type="berry" x="330" y="300"><point/></object>
+  <object id="20" type="berry" x="150" y="290"><point/></object>
+  <object id="21" type="berry" x="190" y="290"><point/></object>
+  <object id="22" type="berry" x="433" y="290"><point/></object>
+  <object id="23" type="berry" x="463" y="290"><point/></object>
+  <object id="24" type="berry" x="306" y="225"><point/></object>
+ </objectgroup>
+ <objectgroup id="5" name="cave">
+  <object id="25" x="100" y="250" width="156" height="130"/>
+  <object id="26" x="380" y="250" width="156" height="130"/>
+ </objectgroup>
+</map>

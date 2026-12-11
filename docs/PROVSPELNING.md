@@ -296,6 +296,23 @@ Planens mål var 45–50 s, 2–3 snubbel för de vana och 0–1 för barnen. F�
 
 De andra tretton banornas siffror är oförändrade.
 
+### Bonusbanorna (2026-12-11)
+
+Bonusbanorna ingår inte i provspelningens rapport. Jag körde dem med två datorspelare, 40 körningar var, en vuxen och ett barn eller två vuxna. Siffrorna är smultron som de fick behålla per minut:
+
+| Bonusbana | Smultron | Hela omgångar |
+| --- | --- | --- |
+| Trädgården | 14,5 | 2,8 |
+| Skogen | 17,6 | 0,3 |
+| Tjärnen | 10,1 | 1,4 |
+| Myren | 8,8 | 0,0 |
+| Berget | 8,2 | 0,3 |
+| Kullen | 10,7 | 2,6 |
+
+I Skogen, Myren och Berget hinner de sällan plocka en hel omgång. Datorspelarna glider inte upp i grantopparna i bonusbanan, går inte ut på gungflyna efter smultron och bygger inga trappor av stenar. Utan gränsen på 20 s per omgång fastnade de på ett smultron som de inte kunde nå. I Tjärnen gick datorspelarna först rakt i vattnet och slogs hela tiden av en groda vid startplatsen. Nu tar de sig över gölen åt höger, runt loopen. Kullen gav först 49 smultron, så flera av dem ligger nu på höga hyllplan.
+
+De 18 vanliga banornas siffror är oförändrade.
+
 ### Ritten på bäckahästen 4-2 (2026-12-11)
 
 Alla sju sorters spelare klarar ritten på 44–46 s, utan att förlora en häst. De vana använder 31 % av Myrens natt och barnen 30–33 %, mest för att de ramlar i gölarna. Först gick datorspelarna förbi hästen, eftersom de aldrig hade lärt sig sitta upp. Nu går de fram till den och hoppar upp, och efter en göl väntar de där den kommer upp.

@@ -219,6 +219,16 @@ typedef enum {
     STR_BONUS_SPARES,    /* the result: "Reservhästar:" and the number */
     STR_STORY_BONUS_TRADGARDEN_TITLE,
     STR_STORY_BONUS_TRADGARDEN,
+    STR_STORY_BONUS_SKOGEN_TITLE,
+    STR_STORY_BONUS_SKOGEN,
+    STR_STORY_BONUS_TJARNEN_TITLE,
+    STR_STORY_BONUS_TJARNEN,
+    STR_STORY_BONUS_MYREN_TITLE,
+    STR_STORY_BONUS_MYREN,
+    STR_STORY_BONUS_BERGET_TITLE,
+    STR_STORY_BONUS_BERGET,
+    STR_STORY_BONUS_KULLEN_TITLE,
+    STR_STORY_BONUS_KULLEN,
     STR_TROLL_ROARS,     /* Bergtrollet bends down and roars */
     STR_TROLL_EARS,      /* the bell by its ears */
     STR_TROLL_FAR,       /* the bell rang while it roared, but too far from it */

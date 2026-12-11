@@ -221,6 +221,7 @@ typedef struct {
     int32_t rounds; /* whole rounds picked: a new voice in the music each */
     int32_t left; /* strawberries of this round still lying */
     int32_t next; /* steps until the next round comes (0: one is out) */
+    int32_t round_t; /* steps left for this round: then the next comes anyway (no voice) */
     int32_t berries[NUM_PLAYERS]; /* picked by each, and kept */
     int32_t horses; /* spare horses won: one for every BONUS_HORSE_EVERY picked together */
     int32_t spot_count;
