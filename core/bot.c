@@ -265,6 +265,10 @@ static int carry_over(bot_t *b, const game_state *s, const player_t *p, input_t 
     const player_t *l = &s->players[PLAYER_LASSE], *m = &s->players[PLAYER_MAJKEN];
     int w = deep_water_at(s, p->b.x);
     fx x0, x1;
+    /* up on his shoulders a little before it (a companion Lasse stays behind her): on to it */
+    if (w < 0 && m->riding) w = deep_water_at(s, p->b.x + FX(DEEP_SEE));
+    /* she is near it: he goes and waits by the edge, not behind her (as a companion would) */
+    if (w < 0 && b->idx == PLAYER_LASSE) w = deep_water_at(s, m->b.x);
     if (w < 0 || s->encounter) {
         /* carried somewhere else: down again (every other step, so it is a fresh press) */
         if (b->idx == PLAYER_MAJKEN && m->riding && !b->jump_hold) {
@@ -544,6 +548,11 @@ static int stone_work(bot_t *b, const game_state *s, const player_t *p, input_t 
     if (best < 0) return 0;
     {
         const stone_t *st = &s->stones[best];
+        if (me->ground && st->y - me->y > FX(6) && fx_abs(st->x - me->x) < FX(STONE_W)) {
+            /* up on it: off the nearer side first, or he steps to and fro on top of it */
+            *in = me->x >= st->x ? IN_RIGHT : IN_LEFT;
+            return 1;
+        }
         *in = walk_to(me, st->x, FX(14));
         if (!*in && me->ground && fx_abs(st->y - me->y) <= FX(6)) *in = hands_down(b);
         else if (!*in) *in = IN_RIGHT; /* not level with it: step along */

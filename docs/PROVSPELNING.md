@@ -296,6 +296,15 @@ Planens mål var 45–50 s, 2–3 snubbel för de vana och 0–1 för barnen. F�
 
 De andra tretton banornas siffror är oförändrade.
 
+### Medspelaren som Lasse (2026-12-11)
+
+Provspelningen mäter nu också datorn som Lasse med ett barn som Majken ("medspelare som Lasse, barn som Majken"). Förut mättes medspelaren bara som Majken. Den nya mätningen hittade två ställen där paret fastnade tills gryningen, och båda är rättade i `core/bot.c`:
+
+- **Det djupa vattnet i Tjärnen 3-1:** medspelaren håller sig bakom personen, så Lasse stannade strax före det avstånd där han gör sig redo, och Majken klev ner från hans axlar lika fort som hon klev upp. När hon gick tillbaka till honom gick han också bakåt. Nu går Lasse och väntar vid kanten så fort Majken är nära vattnet, och hon sitter kvar på hans axlar när vattnet är strax framför. Med barn eller nybörjare som Majken klaras banan nu i 100 % mot förut 90–95 %.
+- **Stenen i Berget 5-1:** stod Lasse uppe på stenen han skulle lyfta, klev han fram och tillbaka på den. Nu kliver han av den först.
+
+Med medspelaren som Lasse klarar barnet alla banor i 98–100 %, utom Myren 4-1 (76 %) och Berget 5-1 (70 %). Där tar dalahästarna slut, och i spelet börjar man då om vid lyktan. Barnet anfaller aldrig, och medspelaren lämnar väsen framför personen åt personen. Inget par fastnar längre vid ett hinder som kräver två.
+
 ### Festen i 6-3 (2026-12-11)
 
 Festen i finalen varar nu 14 s i stället för 8, med midsommarstången och gästerna. Därför tar 6-3 sex sekunder längre: 55,7–60,1 s. Andra banors siffror är oförändrade.

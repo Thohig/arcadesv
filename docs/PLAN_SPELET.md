@@ -46,6 +46,7 @@ Det som saknas för att det ska bli ett helt spel (2026-12-11, efter finalen):
 - **Glidflyktens grantoppar:** grenarna i 2-2 är egna grantoppar i stället för stockar.
 - **Kullens bonusbana:** när en hylla rasar faller tre smultron med sakerna, utanför omgången, men en vittra vaknar i högen (högst fyra vittror). Datorspelarna plockar 18,4 smultron mot förut 10,7.
 - **Myrens bonusbana:** irrblossen driver till smultronen och hänger över dem, men vartannat leder ut över gölen där gungflyna sjunker och inget smultron ligger. Datorspelarna plockar 9,3 mot förut 8,8.
+- **Medspelaren som Lasse:** provspelningen mäter nu datorn i båda rollerna. Två ställen där paret fastnade är rättade: det djupa vattnet i Tjärnen 3-1 och stenen i Berget 5-1 (se [PROVSPELNING.md](PROVSPELNING.md)).
 - **Trailern** (`tools/trailer.c`, `tools/trailer/`): en lång version på 75 s och en kort på 15 s, inspelade ur spelet med datorspelarna. Den långa följer förslaget: den stilla trädgården, stölden, regionerna medan musiken växer, två spelare, Maran, gryningen, gåvan och festen, och titeln. Texterna ligger på ett mörkt band i nederkant. Den korta har en bild av varje sorts bana, festen och titeln.
 
 ## 2. Beslut som behövs innan arbetet börjar

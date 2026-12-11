@@ -195,6 +195,7 @@ int main(int argc, char **argv)
     static const bot_persona *const PERSONAS[][2] = {
         { &BOT_EXPERIENCED, 0 }, { &BOT_GREEDY, 0 }, { &BOT_BEGINNER, 0 }, { &BOT_CHILD, 0 },
         { &BOT_BEGINNER, &BOT_COMPANION }, { &BOT_CHILD, &BOT_COMPANION },
+        { &BOT_COMPANION, &BOT_CHILD }, /* the computer as Lasse, with a child as Majken */
         { &BOT_HUMAN_CALM, &BOT_HUMAN_EAGER }, /* two people: one calm, one eager */
     };
     int seeds = argc > 1 ? atoi(argv[1]) : 100, l, p, failed = 0;
