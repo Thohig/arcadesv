@@ -1477,8 +1477,10 @@ static void draw_ride_frame(scene_t *sc, const game_state *s, surface8 *d, scene
     s8_clip(d, 0, 0, d->w, d->h);
     draw_ride(sc, s, d);
     draw_texts(sc, d);
-    draw_plaques(sc, s, d);
-    draw_level_name(sc, d);
+    if (!sc->clean) {
+        draw_plaques(sc, s, d);
+        draw_level_name(sc, d);
+    }
     if (sc->debug) draw_debug(sc, s, d);
     draw_overlay(sc, d, overlay);
     memset(sc->changed, 1, sizeof sc->changed);
@@ -1908,16 +1910,18 @@ void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay ove
     draw_effects(sc, d);
     draw_texts(sc, d);
     S8_STAT_KIND(6);
-    hud = full || sig != sc->hud_sig || f0 < ART_SPRITES[ART_GUI].h || band < ART_SPRITES[ART_GUI].h;
+    hud = !sc->clean && (full || sig != sc->hud_sig || f0 < ART_SPRITES[ART_GUI].h || band < ART_SPRITES[ART_GUI].h);
     if (hud) {
         /* the plaques cover their own rows the same way every frame: not counted as drawn over */
         d->touched = 0;
         draw_plaques(sc, s, d);
         d->touched = sc->touched;
     }
-    draw_hud_message(sc, s, d);
-    draw_bonus_hud(d, s);
-    draw_level_name(sc, d);
+    if (!sc->clean) {
+        draw_hud_message(sc, s, d);
+        draw_bonus_hud(d, s);
+        draw_level_name(sc, d);
+    }
     if (sc->debug) draw_debug(sc, s, d);
     draw_overlay(sc, d, overlay);
 

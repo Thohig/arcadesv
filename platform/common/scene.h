@@ -40,6 +40,7 @@ typedef struct {
     int clock_ms; /* running time, for blinking and small animations */
     int debug;
     int low_detail; /* three merged background layers instead of six, for slow Macs */
+    int clean; /* no plaques, messages or level name: for the trailer (tools/trailer.c) */
     int drawn_ms; /* clock_ms at the last draw */
     /*
      * Above the pictures the screen is one flat sky colour with the plaques on it, and almost

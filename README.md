@@ -81,6 +81,14 @@ Om spelet går långsammare än 24 bilder per sekund under de första 3 sekunder
 
 Varje push till `main` kör testerna och publicerar webbversionen på GitHub Pages, men bara om testerna går igenom.
 
+## Trailern
+
+```bash
+tools/trailer/make.sh
+```
+
+Gör `build/trailer/trailer.mp4` (75 s) och `build/trailer/trailer15.mp4` (15 s) direkt ur spelet. Två vana datorspelare spelar en lista med klipp (`SHOTS` i `tools/trailer.c`), varje bild ritas som i SDL-versionen men utan statusraden, och musiken och ljuden mixas in. Spelet är deterministiskt, så samma bygge ger samma trailer, och den kan göras om efter varje ändring. `tools/trailer/encode.swift` gör MP4-filen med macOS egna AVFoundation, så ffmpeg behövs inte. Det tar ungefär tio sekunder.
+
 ## Korsspel och determinism
 
 Webben och Mac OS 7 kör samma C-kärna, så samma frö och samma knapptryckningar ger exakt samma spel. `core_selftest` spelar varje bana i två minuter med slumpade knapptryckningar för fem frön och skriver ut en kontrollsumma av tillståndet. CI kör samma test i WebAssembly (`node tools/web_selftest.mjs`) och på 32-bitars big-endian PowerPC under QEMU, med samma byteordning som Mac-versionen. Utskrifterna måste vara identiska, annars publiceras ingenting. Mac-programmet `MSNTSelftest` ska ge samma utskrift.
