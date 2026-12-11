@@ -111,7 +111,6 @@ typedef enum {
     STR_MENU_NET_TITLE,
     STR_MENU_NET_HOST,   /* the Mac's net screen (platform/common/menu.c) */
     STR_MENU_NET_WITH,
-    STR_MENU_NET_RELAY,
     STR_MENU_NET_MAC_HELP,
     STR_MENU_NET_LOOKING,
     STR_MENU_NET_HOSTING,
@@ -325,6 +324,15 @@ typedef enum {
     STR_END_THANKS,
     STR_TITLE_KNOCK,     /* the title screen: Mosslurven knocks on the glass */
     STR_HOLE_TIP, STR_HOLE_FILLED,
+    STR_NET_INVITE,      /* playing over the internet with a code, through the relay */
+    STR_NET_JOIN,
+    STR_NET_CODE,        /* followed by the four digits */
+    STR_NET_INVITED,
+    STR_NET_LINK,
+    STR_NET_JOIN_ASK,
+    STR_NET_JOIN_GO,
+    STR_NET_NO_CODE,
+    STR_NET_NO_RELAY,
     STR_COUNT
 } string_id;
 

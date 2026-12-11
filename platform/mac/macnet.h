@@ -24,7 +24,9 @@ int at_host(void); /* show this Mac to the others and wait for one of them */
 int at_join(int peer); /* ask a Mac found to play */
 
 /* TCP to the relay: "192.168.1.20" or "192.168.1.20:8661"; the relay answers with a byte. */
-int tcp_join(const char *address);
+/* to the relay at address ('1.2.3.4' or '1.2.3.4:port'), into room: "*" asks for a code to
+   invite with; join only joins someone already waiting there (tools/relay/relay.mjs) */
+int tcp_join(const char *address, const char *room, int join);
 
 int link_poll(void); /* link_state */
 int link_is_host(void); /* AppleTalk: 1 for the Mac that waited. TCP: decided by the relay. */

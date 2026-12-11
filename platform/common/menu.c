@@ -94,9 +94,10 @@ void menu_open(menu_t *m, int screen)
         break;
     case MENU_NET: {
         int i;
+        add(m, MI_NET_INVITE);
+        add(m, MI_NET_CODE);
         add(m, MI_NET_HOST);
         for (i = 0; i < m->net_peers && i < MENU_NET_PEERS; i++) add(m, MI_NET_PEER + i);
-        add(m, MI_NET_RELAY);
         add(m, MI_NET_LEAVE);
         break;
     }
@@ -330,10 +331,17 @@ const char *menu_label(const menu_t *m, int item)
         snprintf(bonus, sizeof bonus, "%s%s (%d/6)", str_get(STR_MENU_BONUS), str_get(names[r - 1]), open);
         return bonus;
     }
-    case MI_NET_RELAY: {
-        static char buf[64];
-        int chosen = m->count && m->items[m->sel] == MI_NET_RELAY;
-        snprintf(buf, sizeof buf, "%s%s%s", str_get(STR_MENU_NET_RELAY), m->net_relay, chosen ? "_" : "");
+    case MI_NET_INVITE:
+        if (m->net_invite[0]) { /* the code to give the other one */
+            static char buf[48];
+            snprintf(buf, sizeof buf, "%s%s", str_get(STR_NET_CODE), m->net_invite);
+            return buf;
+        }
+        return str_get(STR_NET_INVITE);
+    case MI_NET_CODE: {
+        static char buf[48];
+        int chosen = m->count && m->items[m->sel] == MI_NET_CODE;
+        snprintf(buf, sizeof buf, "%s%s%s", str_get(STR_NET_JOIN), m->net_code, chosen ? "_" : "");
         return buf;
     }
     default:
@@ -358,13 +366,14 @@ const char *menu_label(const menu_t *m, int item)
 
 int menu_type(menu_t *m, int ch)
 {
-    size_t n = strlen(m->net_relay);
-    if (m->screen != MENU_NET || !m->count || m->items[m->sel] != MI_NET_RELAY) return 0;
+    size_t n = strlen(m->net_code);
+    /* the code to join with: four digits */
+    if (m->screen != MENU_NET || !m->count || m->items[m->sel] != MI_NET_CODE) return 0;
     if (ch == 8 || ch == 127) {
-        if (n) m->net_relay[n - 1] = 0;
-    } else if (((ch >= '0' && ch <= '9') || ch == '.' || ch == ':') && n < MENU_RELAY_MAX) {
-        m->net_relay[n] = (char)ch;
-        m->net_relay[n + 1] = 0;
+        if (n) m->net_code[n - 1] = 0;
+    } else if (ch >= '0' && ch <= '9' && n < 4) {
+        m->net_code[n] = (char)ch;
+        m->net_code[n + 1] = 0;
     } else {
         return 0;
     }

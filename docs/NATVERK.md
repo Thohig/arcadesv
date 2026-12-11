@@ -2,7 +2,15 @@
 
 Två personer spelar på varsin dator: den ena är Lasse och den andra Majken. Båda datorerna räknar hela spelet själva och skickar bara knapptryckningar till varandra (låst takt, beslut 5 i [PLAN_SPELET.md](PLAN_SPELET.md)). Kärnan räknar bit för bit lika på alla datorer, så spelen blir exakt likadana.
 
-## Så spelar man (webben, samma wifi)
+## Så spelar man
+
+Välj **Spela över nätet** i titelmenyn. Den ena väljer **Bjud in en medspelare** och får en kod med fyra siffror, och på webben också en länk. Den andra väljer **Gå med** och skriver koden, eller öppnar länken. Den som bjuder in väljer figur, och jakten börjar från början. Figuren ställs in med **Spelare** under **Inställningar**: väljer man Majken får den andra Lasse, annars tvärtom. Webben och Macen kan spela med varandra.
+
+Båda tangentuppsättningarna styr ens egen figur. Esc öppnar menyn, men spelet går vidare under tiden. Ingenting sparas, så ens egen sparade jakt finns kvar.
+
+Över internet går spelet genom ett relä vars adress byggs in i spelet (`MSNT_RELAY_IP`, se `CMakeLists.txt`). Adressen står inte i repot: den kommer från en hemlighet när GitHub bygger, eller från filen `relay_ip.local` som git hoppar över. Utan adress visar webben på GitHub Pages inte nätspelet alls.
+
+## Hemma, utan internet (webben, samma wifi)
 
 1. Starta reläet på en av datorerna i nätverket. Det behöver bara Node och inga paket:
 
@@ -12,11 +20,7 @@ Två personer spelar på varsin dator: den ena är Lasse och den andra Majken. B
 
    Reläet skriver ut adressen, till exempel `http://192.168.1.20:8660/`. Spelet måste vara byggt i `build-web/site`.
 2. Öppna den adressen i webbläsaren på båda datorerna. En av dem kan vara samma dator som reläet.
-3. Välj **Spela över nätet** i titelmenyn på båda. Den som kommer först väljer figur, och jakten börjar från början. Figuren ställs in med **Spelare** under **Inställningar**: väljer man Majken får den andra Lasse, annars tvärtom.
-
-Båda tangentuppsättningarna styr ens egen figur. Esc öppnar menyn, men spelet går vidare under tiden. Ingenting sparas, så ens egen sparade jakt finns kvar.
-
-Flera par kan spela samtidigt genom samma relä om de lägger till ett eget rum i adressen, till exempel `http://192.168.1.20:8660/?room=granne`.
+3. Bjud in och gå med som ovan. Sidan använder då reläet den kom ifrån.
 
 ## SDL-skalet
 
@@ -24,15 +28,15 @@ Flera par kan spela samtidigt genom samma relä om de lägger till ett eget rum 
 MSNT_NET=192.168.1.20:8661 ./build/platform/sdl/msnt
 ```
 
-Med ett rum skriver man till exempel `MSNT_NET=192.168.1.20:8661/granne`. SDL-skalet startar alltid en ny jakt som Lasse när det kommer först. Detta är samma TCP-väg som Mac-versionen ska använda.
+Med en kod från webben skriver man till exempel `MSNT_NET=192.168.1.20:8661/4821`. SDL-skalet startar alltid en ny jakt som Lasse när det kommer först. Detta är samma TCP-väg som Mac-versionen ska använda.
 
 ## Mac OS 7.5 och senare
 
 Välj **Spela över nätet** i titelmenyn. Skärmen har tre sorters rader:
 
-- **Vänta på en medspelare:** Macen syns för de andra Macarna i samma AppleTalk-nät, under ägarnamnet från Delning. Den som väntar blir värd, väljer figur med **Spelare** och startar en ny jakt.
+- **Bjud in en medspelare** och **Gå med, kod:** som ovan, över internet. Koden skrivs med siffertangenterna.
+- **Vänta på en Mac i närheten:** Macen syns för de andra Macarna i samma AppleTalk-nät, under ägarnamnet från Delning. Den som väntar blir värd, väljer figur med **Spelare** och startar en ny jakt.
 - **Spela med …:** en rad för varje Mac som väntar, högst fyra. Listan uppdateras ungefär varannan sekund.
-- **Relä:** skriv reläets adress med siffror, till exempel `192.168.1.20` eller `192.168.1.20:8661`, och tryck Enter. Då spelar Macen mot webben eller SDL-skalet. Ett namn som `dator.local` går inte, eftersom Macen inte slår upp namn. Adressen sparas till nästa gång.
 
 AppleTalk måste vara påslaget i Väljaren. Mot reläet behövs MacTCP eller Open Transport med TCP/IP; Open Transport har MacTCP:s gränssnitt inbyggt.
 
@@ -81,7 +85,7 @@ Det här är spelregler, så båda datorerna måste räkna likadant. Värden sä
   - `HASH`: vart 50:e steg skickar båda `game_hash`. Om de skiljer sig har spelen gått isär. Det är ett fel i spelet, och båda stannar.
   - `BYE`: man har lämnat spelet.
 - **Fördröjning:** ens egna knappar gäller tre steg (60 ms) fram i tiden. Då hinner de över nätet utan att man märker det. Om den andra datorn ligger efter väntar man på den.
-- **Reläet** parar ihop de två första i ett rum och skickar en byte till var och en: 1 till den som kom först och blir värd, 2 till den andra. Sedan skickar det bara vidare. När den ena går därifrån kopplas den andra ner.
+- **Reläet** parar ihop de två första i ett rum och skickar en byte till var och en: 1 till den som kom först och blir värd, 2 till den andra. Sedan skickar det bara vidare. När den ena går därifrån kopplas den andra ner. Rummet `*` ger en ny kod (byten 4 och fyra siffror), och den som går med får 0 om ingen väntar med koden. Webben får också veta om den andra spelar på en Mac, och visar då samma bild som Macen.
 
 ## Prövat
 
@@ -92,4 +96,3 @@ Det här är spelregler, så båda datorerna måste räkna likadant. Värden sä
 
 - **Provspel på riktiga Macar** av AppleTalk och MacTCP.
 - **En sagoboksida** när förbindelsen bryts. Nu visas ett meddelande i menyn.
-- **Relä i molnet** med https, för spel mellan olika nätverk.

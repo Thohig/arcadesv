@@ -31,6 +31,9 @@
   #start .menu h2 { margin: 0 0 0.5em; font-weight: normal; font-style: italic; color: #b8323a; font-size: clamp(18px, 2.4vw, 28px); }
   #start .menu p { margin: 0 0 0.5em; text-align: left; font-size: clamp(13px, 1.4vw, 17px); }
   #start .menu p.ask { text-align: center; }
+  #start .menu p.code { text-align: center; font-size: clamp(26px, 4vw, 44px); letter-spacing: 0.12em; color: #2f6a72; margin: 0.2em 0 0.3em; }
+  #start .menu p.link { text-align: center; font-size: clamp(11px, 1.2vw, 14px); word-break: break-all; user-select: all; color: #2f6a72; }
+  #start .menu input.code { display: block; margin: 0.3em auto 0.6em; width: 5.2em; text-align: center; font: inherit; font-size: clamp(26px, 4vw, 44px); letter-spacing: 0.12em; padding: 2px 8px; border: 2px solid #d8a840; border-radius: 8px; background: #fffaf0; color: #2a2420; }
   #start .menu .item { display: block; width: 100%; margin: 2px 0; padding: 3px 16px; border: 0; border-radius: 8px; background: none; color: #2a2420; font: inherit; font-size: clamp(15px, 1.7vw, 20px); cursor: pointer; }
   #start .menu .item.sel { background: #d8a840; }
   #start .menu .keycols { display: flex; gap: 12px; }
@@ -797,13 +800,14 @@ const menu = { screen: null, from: 'title', keysFrom: 'settings', sel: 0, items:
 let players = +localStorage.getItem('msnt-players') || 0; // 0 two, 1 one as Lasse, 2 one as Majken
 const PLAYER_LABELS = ['PLAYERS_TWO', 'PLAYERS_LASSE', 'PLAYERS_MAJKEN'];
 function menuItems(screen) {
-  if (screen === 'title') return ['play', ...(savedProgress() ? ['new'] : []), ...(bonusOpen() ? ['bonus'] : []), ...(NET_HERE ? ['net'] : []), 'howto', 'settings'];
+  if (screen === 'title') return ['play', ...(savedProgress() ? ['new'] : []), ...(bonusOpen() ? ['bonus'] : []), ...(netRelayUrl() ? ['net'] : []), 'howto', 'settings'];
   if (screen === 'settings') return ['players', 'sound', 'fullscreen', 'keys', 'back'];
   // over the network nothing may change the chase on one machine only
   if (screen === 'pause' && netPlay) return ['resume', 'sound', 'fullscreen', 'keys', 'howto', 'title'];
   if (screen === 'pause') return ['resume', ...(mode === MODE.PLAY ? ['restart', 'reread'] : []), 'howto', 'settings', 'title'];
   if (screen === 'howto') return ['howtonext', 'back'];
-  if (screen === 'net') return ['title'];
+  if (screen === 'net') return netPlay ? ['title'] : ['netinvite', 'netjoin', 'title'];
+  if (screen === 'netjoin') return ['netgo', 'back'];
   if (screen === 'keys') return [...Array.from({ length: 10 }, (_, i) => 'bind' + i), 'keyreset', 'back'];
   if (screen === 'ask') return ['no', 'yes'];
   return [];
@@ -854,6 +858,8 @@ function itemLabel(it) {
     return `${str(STR.KEY_LEFT + i % 5)}: ${menu.binding === it ? '_' : keyName(playerKeys[i < 5 ? 0 : 1][a])}`;
   }
   if (it === 'net') return mstr('NET');
+  if (it === 'netinvite') return nstr('INVITE');
+  if (it === 'netjoin' || it === 'netgo') return nstr('JOIN_GO');
   if (it === 'title' && (netPlay || menu.screen === 'net')) return mstr('NET_TITLE'); // nothing is saved
   if (it === 'players') return mstr(PLAYER_LABELS[players]);
   if (it === 'sound') return mstr(muted ? 'SOUND_OFF' : 'SOUND_ON');
@@ -949,7 +955,7 @@ function drawMenu() {
   $('start').classList.toggle('end', menu.screen === 'end');
   if (card) return drawCard(el);
   const add = (tag, text, cls) => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; el.appendChild(e); return e; };
-  add('h2', menu.screen === 'pause' ? mstr('PAUSE') : menu.screen === 'keys' ? mstr('KEYS') : menu.screen === 'net' ? mstr('NET')
+  add('h2', menu.screen === 'pause' ? mstr('PAUSE') : menu.screen === 'keys' ? mstr('KEYS') : menu.screen === 'net' || menu.screen === 'netjoin' ? mstr('NET')
     : menu.screen === 'howto' ? str(STR.MENU_HOWTO) : menu.screen === 'settings' ? str(STR.MENU_SETTINGS) : str(STR.TITLE));
   if (menu.screen === 'howto') {
     const page = add('div', '', 'howto'), h = document.createElement('h3');
@@ -959,8 +965,26 @@ function drawMenu() {
       page.appendChild(Object.assign(document.createElement('p'), { textContent: para }));
   }
   if (menu.screen === 'net') {
-    add('p', mstr(netMsg), 'ask');
-    if (netPlay) add('p', mstr('NET_HELP'));
+    if (netPlay && netPlay.code) { // invited: the code, and a link that opens the join screen with it
+      add('p', nstr('CODE').trim() + ' ' + netPlay.code, 'code');
+      add('p', nstr('INVITED'), 'ask');
+      add('p', nstr('LINK'), 'ask');
+      add('p', `${location.origin}${location.pathname}?kod=${netPlay.code}`, 'link');
+    } else {
+      if (netMsg) add('p', netText(netMsg), 'ask');
+      add('p', mstr('NET_HELP'));
+    }
+  }
+  if (menu.screen === 'netjoin') {
+    add('p', nstr('JOIN_ASK'), 'ask');
+    const inp = add('input', '', 'code');
+    Object.assign(inp, { inputMode: 'numeric', maxLength: 4, autocomplete: 'off', value: menu.code || '' });
+    inp.oninput = () => { inp.value = inp.value.replace(/\D/g, '').slice(0, 4); menu.code = inp.value; };
+    inp.onkeydown = e => {
+      if (e.key === 'Enter') { e.preventDefault(); netJoin(); }
+      if (e.key === 'Escape') { e.preventDefault(); menuKey('back'); }
+    };
+    setTimeout(() => inp.focus(), 0);
   }
   let cols = null;
   if (menu.screen === 'keys') {
@@ -1032,7 +1056,8 @@ function menuKey(k) {
     if (menu.screen === 'howto') return openMenu(menu.from, 'howto');
     if (menu.screen === 'ask') return openMenu(menu.from, 'new');
     if (menu.screen === 'pause') return resume();
-    if (menu.screen === 'net') return showTitle('title', 'net');
+    if (menu.screen === 'net') { netStop(); netMsg = ''; return showTitle('title', 'net'); }
+    if (menu.screen === 'netjoin') return openMenu('net', 'netjoin');
     return;
   } else if (k === 'ok') {
     if (it.startsWith('bind')) { menu.binding = it; menu.keyMsg = STR.MENU_KEY_PRESS; drawMenu(); return; }
@@ -1042,7 +1067,10 @@ function menuKey(k) {
       case 'bonus': return startBonus(pickBonus);
       case 'new': if (savedProgress()) return openMenu('ask'); return startGame(false);
       case 'yes': return startGame(false);
-      case 'net': return netConnect();
+      case 'net': netMsg = ''; return openMenu('net');
+      case 'netinvite': return netConnect('*', false);
+      case 'netjoin': return openMenu('netjoin');
+      case 'netgo': return netJoin();
       case 'no': return openMenu(menu.from, 'new');
       case 'resume': return resume();
       case 'restart': core._msnt_restart_level(); savesSeen = core._msnt_saves(); afterSteps(snapshot()); return resume();
@@ -1355,7 +1383,10 @@ const STR_NAMES = ['ALREADY_HAVE', 'CREATURE_SLEEP', 'CREATURE_FALL', 'CREATURE_
   'KEYS_MAJKEN', 'MENU', 'LEVEL', 'MENU_KEY_RESET', 'MENU_KEY_PRESS', 'MENU_KEY_TAKEN', 'KEY_LEFT',
   'KEY_SPACE', 'MENU_WEB_KEYS', 'NAME_LASSE', 'NAME_MAJKEN', 'MENU_HOWTO', 'MENU_HOWTO_NEXT', 'HOWTO_HELP',
   'HOWTO_0_TITLE', 'MENU_BONUS', 'BONUS_VOICES', 'BONUS_SPARES', 'MENU_PLAY', 'MENU_SETTINGS', 'SPLASH_SUB', 'SPLASH_PRESS',
-  'END_TITLE', 'END_SOUNDS', 'END_VOICES', 'END_THANKS', 'TITLE_KNOCK'];
+  'END_TITLE', 'END_SOUNDS', 'END_VOICES', 'END_THANKS', 'TITLE_KNOCK', 'NET_INVITE'];
+// the net strings follow STR_NET_INVITE in the order of core/strings.h
+const NET_STR = ['INVITE', 'JOIN', 'CODE', 'INVITED', 'LINK', 'JOIN_ASK', 'JOIN_GO', 'NO_CODE', 'NO_RELAY'];
+const nstr = name => str(STR.NET_INVITE + NET_STR.indexOf(name));
 const STR = {};
 // the menu strings, in the order of core/strings.h from STR_MENU_CONTINUE
 const MENU_STR = ['CONTINUE', 'NEW', 'RESUME', 'RESTART', 'REREAD', 'PLAYERS_TWO', 'PLAYERS_LASSE', 'PLAYERS_MAJKEN',
@@ -1569,8 +1600,20 @@ function begun() {
 }
 
 // ---------- network play: lockstep (platform/net/) through the relay (tools/relay/relay.mjs) ----------
-// The relay serves this page over http on the home network; on GitHub Pages (https) there is none.
+// On the home network the relay serves this page over http and is used; elsewhere (GitHub Pages)
+// the one on the internet, whose number the build puts in (platform/net/relay_addr.h).
 const NET_HERE = location.protocol === 'http:';
+function netRelayUrl() {
+  if (NET_HERE) return `ws://${location.host}/net`;
+  const ip = core ? core.UTF8ToString(core._msnt_relay_ip()) : '';
+  return ip ? `wss://${ip.replace(/\./g, '-')}.sslip.io/net` : '';
+}
+// what the net screen says: a menu string ('NET_WAIT') or a net string ('n:NO_CODE')
+const netText = m => m.startsWith('n:') ? nstr(m.slice(2)) : mstr(m);
+function netJoin() {
+  const c = (menu.code || '').replace(/\D/g, '');
+  if (c.length === 4) netConnect(c, true);
+}
 const NET = { HELLO_WAIT: 0, START_WAIT: 1, RUNNING: 2, DESYNC: 3, MISMATCH: 4, GONE: 5, BROKEN: 6 };
 const NET_DELAY = 3; // steps: 60 ms for the keys to cross the network unnoticed
 let netPlay = null, netMsg = 'NET_WAIT';
@@ -1582,20 +1625,42 @@ function netFollowView(snap) {
   const t = core._msnt_view_target();
   netView = snap || netView === null ? t : netView + (t - netView) * 0.08;
 }
-function netConnect() {
+// room "*": the relay gives a code to invite with; join: only someone already waiting there
+function netConnect(room, join) {
   netStop();
-  const room = new URLSearchParams(location.search).get('room') || 'msnt';
-  const ws = new WebSocket(`ws://${location.host}/net?room=${encodeURIComponent(room)}`);
+  const url = netRelayUrl();
+  if (!url) { netMsg = 'n:NO_RELAY'; return openMenu('net'); }
+  const ws = new WebSocket(`${url}?room=${encodeURIComponent(room)}${join ? '&join=1' : ''}&v=2`);
   ws.binaryType = 'arraybuffer';
-  netPlay = { ws, role: 0, begun: false };
+  netPlay = { ws, role: 0, begun: false, code: null, head: [], narrow: true };
   netMsg = 'NET_WAIT';
   ws.onmessage = e => {
     if (!netPlay || netPlay.ws !== ws) return;
     let d = new Uint8Array(e.data);
-    if (!netPlay.role) { // the relay's first byte: 1 came first and hosts, 2 joins
-      netPlay.role = d[0];
-      core._msnt_net_open(d[0] === 1 ? 1 : 0, NET_DELAY);
-      d = d.subarray(1);
+    if (!netPlay.role) {
+      // what the relay says before the game's own bytes (tools/relay/relay.mjs): 4 and the
+      // code, 0 when nobody waits with the code, then 1 (host) or 2 and whether the other
+      // plays on a Mac
+      const h = netPlay.head;
+      h.push(...d);
+      d = null;
+      while (h.length) {
+        if (h[0] === 0) return netFail('n:NO_CODE');
+        if (h[0] === 4) {
+          if (h.length < 5) return;
+          netPlay.code = String.fromCharCode(...h.splice(0, 5).slice(1));
+          drawMenu();
+          continue;
+        }
+        if (h.length < 2) return;
+        const [role, other] = h.splice(0, 2);
+        netPlay.role = role;
+        netPlay.narrow = other === 1;
+        core._msnt_net_open(role === 1 ? 1 : 0, NET_DELAY);
+        d = new Uint8Array(h.splice(0)); // the game's own bytes that came along
+        break;
+      }
+      if (!d) return;
     }
     for (let i = 0; i < d.length; i += 1024) {
       const c = d.subarray(i, i + 1024);
@@ -3600,7 +3665,7 @@ let viewSig = '', viewX = 0;
 function frameView() {
   const left = Math.min(camX, SEEN_INSET);
   const aspect = stage.clientWidth / Math.max(1, stage.clientHeight);
-  const wide = !netPlay;
+  const wide = !netPlay || !netPlay.narrow;
   const w = Math.max(SEEN_W, wide ? aspect * 460 : Math.min(VIEW_W, aspect * 460));
   let x = left + SEEN_W / 2 - w / 2;
   if (wide && !atTitle) { // not past the ends of the level, when it is wider than the window
@@ -3671,7 +3736,11 @@ createMsnt({ locateFile: f => CORE_STAMP.startsWith('@') ? f : `${f}?v=${CORE_ST
   // "Click to play" once the moonlit background is in, so the first picture is complete
   const imgs = ['sky', 'l0', 'l1', 'l2', 'l3', 'l4'].map(n => { const i = new Image(); i.src = `bg/titel/${n}.svg`; return i.decode().catch(() => {}); });
   Promise.race([Promise.all(imgs), new Promise(r => setTimeout(r, 4000))]).then(() => {
-    if (atTitle) showTitle();
+    if (!atTitle) return;
+    showTitle();
+    // an invitation link: straight to the join screen, with the code filled in
+    const code = (new URLSearchParams(location.search).get('kod') || '').replace(/\D/g, '').slice(0, 4);
+    if (code && netRelayUrl()) { menu.code = code; openMenu('netjoin', 'netgo'); }
   });
 }).catch(err => { $('start').textContent = 'Kunde inte starta spelet: ' + err.message; console.error(err); });
 })();

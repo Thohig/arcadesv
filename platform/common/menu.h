@@ -53,8 +53,9 @@ typedef enum {
     MI_NO,
     MI_BACK, /* from the keys screen */
     MI_NET, /* title: to the network screen */
+    MI_NET_INVITE, /* net: get a code from the relay and wait for someone to join with it */
+    MI_NET_CODE, /* net: the code typed in; OK joins the one waiting with it */
     MI_NET_HOST, /* net: wait for another Mac to join (AppleTalk) */
-    MI_NET_RELAY, /* net: connect to the relay at the address typed in */
     MI_NET_LEAVE, /* net: back to the title (returned, so the shell stops looking) */
     MI_KEY_RESET, /* keys: back to the shell's default keys */
     MI_HOWTO, /* title and pause: how to play */
@@ -78,7 +79,6 @@ typedef enum { PLAYERS_TWO = 0, PLAYERS_LASSE, PLAYERS_MAJKEN, PLAYERS_COUNT } p
 #define HOWTO_PAGES 5
 #define MENU_NET_PEERS 4
 #define MENU_NAME_MAX 32
-#define MENU_RELAY_MAX 22 /* "255.255.255.255:65535" */
 
 typedef struct {
     int screen, from; /* `from`: where the keys screen and the question go back to */
@@ -100,7 +100,8 @@ typedef struct {
     int net_msg; /* string_id shown on the net screen, or 0 */
     int net_peers; /* Macs found */
     char net_peer[MENU_NET_PEERS][MENU_NAME_MAX];
-    char net_relay[MENU_RELAY_MAX + 1]; /* typed on the net screen; kept with the settings by the shell */
+    char net_code[5]; /* the code typed in to join with */
+    char net_invite[5]; /* the code the relay gave this machine to invite with, or "" */
     uint32_t net_rev; /* the shell counts it up when the peers or the message change */
     /* the keys: the shell's own key codes, set by the shell before menu_settings_unpack */
     int keys[2][KA_COUNT];

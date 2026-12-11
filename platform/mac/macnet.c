@@ -5,6 +5,7 @@
  * alignment the drivers expect. All calls go to the drivers with PBControl: .MPP (NBP),
  * .DSP (ADSP) and .IPP (MacTCP, or Open Transport's MacTCP compatibility).
  */
+#include <stdio.h>
 #include <string.h>
 
 #include <MacTypes.h>
@@ -472,12 +473,15 @@ static void tcp_call(TCPiopb *pb, int cs)
     pb->tcpStream = L.stream;
 }
 
-int tcp_join(const char *address)
+static char hello[40]; /* the line the relay reads first: its room */
+
+int tcp_join(const char *address, const char *room, int join)
 {
     uint32_t ip;
     uint16_t port;
     TCPiopb pb;
     if (parse_address(address, &ip, &port) != 0) return STR_MENU_NET_BAD_ADDRESS;
+    snprintf(hello, sizeof hello, "MSNT %s%s\n", room, join ? " join" : "");
     link_close();
     if (!L.ipp_ref && OpenDriver("\p.IPP", &L.ipp_ref) != noErr) {
         L.ipp_ref = 0;
@@ -538,11 +542,8 @@ static int tcp_poll(void)
         if (L.tcp_open_pb.ioResult != noErr) return L.state = LINK_FAILED;
         L.state = LINK_OPEN;
         L.send_pb.ioResult = 0;
-        { /* the relay's room: the line it reads first */
-            static const char hello[] = "MSNT msnt\n";
-            memcpy(L.out, hello, sizeof hello - 1);
-            L.out_n = (int)sizeof hello - 1;
-        }
+        L.out_n = (int)strlen(hello); /* the relay's room: the line it reads first */
+        memcpy(L.out, hello, (size_t)L.out_n);
     }
     if (L.state != LINK_OPEN) return L.state;
     memset(&pb, 0, sizeof pb);

@@ -74,6 +74,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Build the Mac version
+        # the relay's address is a secret, not in the repository (CMakeLists.txt, MSNT_RELAY_IP)
+        env:
+          MSNT_RELAY_IP: ${{ secrets.MSNT_RELAY_IP }}
         run: |
           command -v python3 >/dev/null || (apt-get update && apt-get install -y python3)
           TC=$(find / -name retroppc.toolchain.cmake -path '*powerpc-apple-macos*' 2>/dev/null | head -1)
@@ -111,6 +114,8 @@ jobs:
         with:
           version: latest
       - name: Build the web version
+        env:
+          MSNT_RELAY_IP: ${{ secrets.MSNT_RELAY_IP }}
         run: |
           emcmake cmake -S . -B build-web -DMSNT_TESTS=OFF -DCMAKE_BUILD_TYPE=Release
           cmake --build build-web

@@ -14,6 +14,7 @@
 #include "campaign.h"
 #include "bot.h"
 #include "lockstep.h"
+#include "relay_addr.h"
 #include "titleshow.h"
 
 #ifdef __EMSCRIPTEN__
@@ -187,7 +188,7 @@ static const int32_t string_ids[] = { STR_ALREADY_HAVE, STR_CREATURE_SLEEP, STR_
                                       STR_MENU_HOWTO_NEXT, STR_HOWTO_HELP, STR_HOWTO_0_TITLE, STR_MENU_BONUS,
                                       STR_BONUS_VOICES, STR_BONUS_SPARES, STR_MENU_PLAY, STR_MENU_SETTINGS,
                                       STR_SPLASH_SUB, STR_SPLASH_PRESS, STR_END_TITLE, STR_END_SOUNDS, STR_END_VOICES,
-                                      STR_END_THANKS, STR_TITLE_KNOCK };
+                                      STR_END_THANKS, STR_TITLE_KNOCK, STR_NET_INVITE };
 API const int32_t *msnt_string_ids(void) { return string_ids; }
 API int msnt_mode(void) { return camp.mode; }
 API int msnt_page(void) { return camp.page; }
@@ -441,6 +442,9 @@ API void msnt_step(int lasse, int majken)
 }
 
 API uint32_t msnt_hash(void) { return game_hash(&state); }
+
+/* The relay on the internet, by number ("" when there is none yet): relay_addr.h */
+API const char *msnt_relay_ip(void) { return MSNT_RELAY_IP; }
 
 /* Network play in lockstep (platform/net/lockstep.h). The page moves the bytes through
    msnt_net_buf(): msnt_net_feed(n) after filling it, msnt_net_take() to empty it. */

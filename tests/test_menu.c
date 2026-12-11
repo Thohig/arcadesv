@@ -61,25 +61,30 @@ static void test_menu_net(void)
     menu_open(&m, MENU_TITLE);
     while (m.items[m.sel] != MI_NET) menu_key(&m, MK_DOWN);
     CHECK(menu_key(&m, MK_OK) == MI_NET && m.screen == MENU_NET);
-    CHECK(m.count == 3 && m.items[0] == MI_NET_HOST && m.items[1] == MI_NET_RELAY);
+    CHECK(m.count == 4 && m.items[0] == MI_NET_INVITE && m.items[1] == MI_NET_CODE && m.items[2] == MI_NET_HOST && m.items[3] == MI_NET_LEAVE);
 
-    /* two Macs found, the relay row stays chosen */
+    /* the code: four digits, nothing else */
     menu_key(&m, MK_DOWN);
+    CHECK(menu_type(&m, '4') && menu_type(&m, '8') && menu_type(&m, '2') && menu_type(&m, '1') && !menu_type(&m, '7'));
+    CHECK(!menu_type(&m, '.') && strcmp(m.net_code, "4821") == 0);
+    CHECK(strcmp(menu_label(&m, MI_NET_CODE), "Gå med, kod: 4821_") == 0);
+    CHECK(menu_key(&m, MK_OK) == MI_NET_CODE);
+    strcpy(m.net_invite, "1234");
+    CHECK(strcmp(menu_label(&m, MI_NET_INVITE), "Din kod: 1234") == 0);
+    m.net_invite[0] = 0;
+    menu_key(&m, MK_DOWN);
+
+    /* two Macs found, the AppleTalk row stays chosen */
     strcpy(m.net_peer[0], "Kalles Mac");
     strcpy(m.net_peer[1], "Skolans");
     m.net_peers = 2;
     menu_net_refresh(&m);
-    CHECK(m.count == 5 && m.items[m.sel] == MI_NET_RELAY);
+    CHECK(m.count == 6 && m.items[m.sel] == MI_NET_HOST);
     CHECK(strcmp(menu_label(&m, MI_NET_PEER + 1), "Spela med Skolans") == 0);
 
-    /* typing: digits, dots and a colon; anything else is left to the shell */
-    CHECK(menu_type(&m, '1') && menu_type(&m, '0') && menu_type(&m, '.') && menu_type(&m, '2'));
-    CHECK(!menu_type(&m, 'x'));
-    CHECK(menu_type(&m, 8) && strcmp(m.net_relay, "10.") == 0);
-    CHECK(strcmp(menu_label(&m, MI_NET_RELAY), "Relä: 10._") == 0);
-    CHECK(menu_key(&m, MK_OK) == MI_NET_RELAY);
-    menu_key(&m, MK_UP); /* another row: typing goes elsewhere */
-    CHECK(!menu_type(&m, '5'));
+    CHECK(!menu_type(&m, '5')); /* only the code row takes digits */
+    menu_key(&m, MK_UP);
+    CHECK(menu_type(&m, 8) && strcmp(m.net_code, "482") == 0);
 
     CHECK(menu_key(&m, MK_BACK) == MI_NET_LEAVE && m.screen == MENU_TITLE && m.items[m.sel] == MI_NET);
 

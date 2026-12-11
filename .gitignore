@@ -18,3 +18,7 @@ ROM
 
 # macOS
 .DS_Store
+
+# The relay on the internet: its address and the server set-up stay on this machine
+relay_ip.local
+tools/relay/hetzner/

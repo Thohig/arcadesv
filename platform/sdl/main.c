@@ -568,7 +568,6 @@ static void scripted_frames(void)
             strcpy(G.menu.net_peer[0], "Kalles Mac");
             strcpy(G.menu.net_peer[1], "Skolans Performa");
             G.menu.net_peers = 2;
-            strcpy(G.menu.net_relay, "192.168.1.20");
             menu_net_refresh(&G.menu);
             G.menu.sel = G.menu.count - 2;
         }

@@ -63,6 +63,19 @@ target_link_libraries(msnt_levels PUBLIC msnt_core)
 # network play in lockstep: the same code on every machine, whatever carries the bytes
 add_library(msnt_net STATIC platform/net/lockstep.c)
 target_include_directories(msnt_net PUBLIC platform/net)
+# The relay on the internet is not written in the repository: its number comes from the
+# environment (MSNT_RELAY_IP, a secret where GitHub builds the site) or from relay_ip.local
+# here, which git leaves out. Without either, only the home relay and AppleTalk are offered.
+set(MSNT_RELAY_IP "$ENV{MSNT_RELAY_IP}")
+if(NOT MSNT_RELAY_IP AND EXISTS ${CMAKE_SOURCE_DIR}/relay_ip.local)
+    file(STRINGS ${CMAKE_SOURCE_DIR}/relay_ip.local MSNT_RELAY_IP LIMIT_COUNT 1)
+    string(STRIP "${MSNT_RELAY_IP}" MSNT_RELAY_IP)
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/relay_ip.local)
+endif()
+if(MSNT_RELAY_IP AND NOT MSNT_RELAY_IP MATCHES "^[0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+$")
+    message(FATAL_ERROR "MSNT_RELAY_IP must be four numbers, like 1.2.3.4")
+endif()
+target_compile_definitions(msnt_net PUBLIC MSNT_RELAY_IP="${MSNT_RELAY_IP}")
 target_link_libraries(msnt_net PUBLIC msnt_levels)
 
 # ---- tests ----

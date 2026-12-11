@@ -43,6 +43,7 @@
 #include "music.h"
 #include "lockstep.h"
 #include "macnet.h"
+#include "relay_addr.h"
 
 /* Not in Retro68's Multiversal headers, but exported by InterfaceLib or defined by Apple. */
 typedef struct { unsigned long hi, lo; } msnt_wide;
@@ -699,12 +700,8 @@ static void net_message(int id)
     G.menu.net_rev++;
 }
 
-static void save_relay(void) { write_pref("\pMidsommarnattens tjuv rel", G.menu.net_relay, MENU_RELAY_MAX + 1); }
-static void load_relay(void)
-{
-    if (read_pref("\pMidsommarnattens tjuv rel", G.menu.net_relay, MENU_RELAY_MAX + 1) != 0) G.menu.net_relay[0] = 0;
-    G.menu.net_relay[MENU_RELAY_MAX] = 0;
-}
+/* the relay on the internet, built in; "" when there is none */
+static const char *relay_address(void) { return MSNT_RELAY_IP; }
 
 static void net_flush(void)
 {
@@ -724,6 +721,7 @@ static void net_leave(void)
     link_stop_looking();
     N.active = N.role_known = N.begun = 0;
     G.menu.net_on = 0;
+    G.menu.net_invite[0] = 0;
     G.scene.view_on = 0;
     G.menu.net_peers = 0;
 }
@@ -772,12 +770,23 @@ static void net_pump(void)
     }
     while ((n = link_read(buf, sizeof buf)) > 0) {
         int at = 0;
-        if (!N.role_known) { /* the relay's first byte: 1 came first and hosts, 2 joins */
-            net_init(&N.s, buf[0] == 1, 3, N.fingerprint);
+        while (!N.role_known && at < n) {
+            /* what the relay says first: 4 and the code to invite with, 0 when nobody waits with
+               the code typed in, then 1 (came first: hosts) or 2 */
+            if (buf[at] == 0) { net_fail(STR_NET_NO_CODE); return; }
+            if (buf[at] == 4) {
+                if (n - at < 5) break; /* the relay sends it in one piece */
+                memcpy(G.menu.net_invite, buf + at + 1, 4);
+                G.menu.net_invite[4] = 0;
+                at += 5;
+                net_message(STR_NET_INVITED);
+                continue;
+            }
+            net_init(&N.s, buf[at] == 1, 3, N.fingerprint);
             N.role_known = 1;
-            at = 1;
+            at++;
         }
-        net_feed(&N.s, buf + at, n - at);
+        if (N.role_known && at < n) net_feed(&N.s, buf + at, n - at);
     }
     if (!N.role_known) return;
     if (N.s.status >= NET_DESYNC) {
@@ -836,9 +845,13 @@ static void choose(int item)
         r = at_host();
         net_message(r ? r : STR_MENU_NET_HOSTING);
         break;
-    case MI_NET_RELAY:
-        save_relay();
-        r = tcp_join(G.menu.net_relay);
+    case MI_NET_INVITE:
+    case MI_NET_CODE:
+        if (item == MI_NET_CODE && strlen(G.menu.net_code) != 4) break;
+        if (!relay_address()[0]) { net_message(STR_NET_NO_RELAY); break; }
+        N.role_known = N.begun = 0;
+        G.menu.net_invite[0] = 0;
+        r = tcp_join(relay_address(), item == MI_NET_INVITE ? "*" : G.menu.net_code, item == MI_NET_CODE);
         net_message(r ? r : STR_MENU_NET_CONNECTING);
         break;
     case MI_NET_LEAVE: net_leave(); break;
@@ -1045,7 +1058,6 @@ int main(void)
     G.menu.key_name = key_name;
     menu_set_default_keys(&G.menu, DEFAULT_KEYS);
     load_settings();
-    load_relay();
     music_start();
     HideCursor();
 
