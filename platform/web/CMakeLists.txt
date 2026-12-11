@@ -17,6 +17,7 @@ target_link_options(msnt_web PRIVATE
 # Copied on every build, so edits to the page or the backgrounds always reach site/.
 add_custom_target(msnt_web_site ALL
     COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/index.html ${CMAKE_BINARY_DIR}/site/index.html
+    COMMAND ${CMAKE_COMMAND} -DSITE=${CMAKE_BINARY_DIR}/site -P ${CMAKE_CURRENT_SOURCE_DIR}/stamp.cmake
     COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/assets/backgrounds ${CMAKE_BINARY_DIR}/site/bg
     DEPENDS msnt_web
     COMMENT "Gathering the web site in site/")

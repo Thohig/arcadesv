@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Midsommarnattens tjuv</title>
-<link rel="preload" href="core.wasm" as="fetch" crossorigin>
+<link rel="preload" href="core.wasm?v=@CORE_STAMP@" as="fetch" crossorigin>
 <link rel="preload" href="bg/titel/sky.svg" as="image">
 <link rel="preload" href="bg/titel/l0.svg" as="image">
 <link rel="preload" href="bg/titel/l1.svg" as="image">
@@ -144,7 +144,7 @@
 </div>
 
 
-<script src="core.js"></script>
+<script src="core.js?v=@CORE_STAMP@"></script>
 <script>
 (() => {
 const NS = 'http://www.w3.org/2000/svg';
@@ -3577,7 +3577,10 @@ function setBg(k) {
 }
 
 // ---------- start: load the core, take the level from it, then run ----------
-createMsnt().then(m => {
+// The build puts a checksum of the core in place of the stamp (platform/web/stamp.cmake), so a
+// browser never pairs this page with an old core from its cache.
+const CORE_STAMP = '@CORE_STAMP@';
+createMsnt({ locateFile: f => CORE_STAMP.startsWith('@') ? f : `${f}?v=${CORE_STAMP}` }).then(m => {
   core = m;
   checkLayout();
   { const p = core._msnt_string_ids() >> 2; STR_NAMES.forEach((n, i) => { STR[n] = core.HEAP32[p + i]; }); }
