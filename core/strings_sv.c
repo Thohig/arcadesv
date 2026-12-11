@@ -66,7 +66,10 @@ const char *const STRINGS_SV[STR_COUNT] = {
         "lika ung som då.",
     [STR_STORY_END_TITLE] = "Fortsättning följer …",
     [STR_STORY_END] =
-        "Mer av natten är inte skriven än. Bergtrollet och Mosslurvens kulle väntar.\n\n"
+        "Så kom speldosan hem till slut. Mosslurven hade inte varit elak, bara ensam, och tystnaden "
+        "i skogen hade varit för stor för honom.\n\n"
+        "Den kvällen dansade han runt midsommarstången med Lasse och Majken, och alla ljuden han "
+        "hade tagit spelade med.\n\n"
         "Tack för att ni spelade!",
     [STR_RIDE_ROCK] = "Pang! Flotten snurrar som en snurra",
     [STR_RIDE_BRANCH] = "Rakt i en mossig gren … pfft!",
@@ -366,6 +369,14 @@ const char *const STRINGS_SV[STR_COUNT] = {
     [STR_DAWN_CHASE_TIP] = "Han springer mot toppen! Häng med solen och träffa honom med nyckeln eller kottarna.",
     [STR_KULLE_OUT] = "Ut ur högen!",
     [STR_KULLE_SIT] = "Han orkar inte mer. Han sätter sig ner …",
+    [STR_FINALE_SAD] = "Mosslurven är ledsen. Vad kan ni ge honom?",
+    [STR_FINALE_TIP] = "Ta upp en gåva och bär den till Mosslurven.",
+    [STR_FINALE_BOUQUET] = "Atjoo! Han nyser, och blommorna yr åt alla håll.",
+    [STR_FINALE_HORSE] = "Han vill rida på dalahästen, men den är för liten. Han trillar omkull.",
+    [STR_FINALE_AGAIN] = "Han är lika ledsen. Försök med något annat!",
+    [STR_FINALE_MELODY] = "Ni spelar speldosans visa på alla ljud ni har hittat …",
+    [STR_FINALE_GIVE] = "Mosslurven ler försiktigt och räcker fram speldosan.",
+    [STR_FINALE_DANCE] = "Han bjuds in till midsommarfesten, och han dansar!",
     [STR_KULLE_TIP] = "Den ena står vid högen han gömmer sig i, den andra väntar där han springer!",
     [STR_STORY_SOLUPPGANG_TITLE] = "Mot soluppgången",
     [STR_STORY_SOLUPPGANG] =

@@ -392,6 +392,7 @@ typedef struct {
     int flee, hide, sink; /* Mosslurven: steps of leaping away, of hiding, of sinking away */
     int sit; /* Mosslurven: sitting down, tired (6-3) */
     int dream; /* Mosslurven in Maran's dream: bigger, and dark all through */
+    int finale; /* Mosslurven in the finale: 1 sad, 2 sneezing, 3 thrown off the horse, 4 giving, 5 dancing */
 } pose_flags;
 
 /* Like the prototype's pose(), but choosing one of the captured poses. */
@@ -416,7 +417,12 @@ static void draw_character(scene_t *sc, surface8 *d, const body_t *b, pose_flags
         pose = (s256 > 128 ? POSE_RUN0 : POSE_WALK0) + ((*phase >> 13) & 7);
     }
     if (b->type == CHAR_MOSS) {
-        if (f.sit) pose = POSE_SIT;
+        if (f.finale == 1) pose = POSE_SAD0 + (int)(sc->clock_ms / 700 % 2);
+        else if (f.finale == 2) pose = POSE_SCARE;
+        else if (f.finale == 3) pose = POSE_HURT;
+        else if (f.finale == 4) pose = POSE_GIVE;
+        else if (f.finale == 5) pose = POSE_DANCE0 + (int)(sc->clock_ms / 260 % 4);
+        else if (f.sit) pose = POSE_SIT;
         else if (f.sink) pose = POSE_SINK0 + (f.sink * 6 / MOSS_SINK_TICKS > 5 ? 5 : f.sink * 6 / MOSS_SINK_TICKS);
         else if (f.hide && f.hide < MOSS_HIDE_IN) pose = POSE_HIDE0 + f.hide * 4 / MOSS_HIDE_IN;
         else if (f.hide) pose = POSE_PEEK0 + (sc->clock_ms % 3696) * 4 / 3696; /* sin(1.7 t) */
@@ -1569,6 +1575,24 @@ static void draw_mara(surface8 *d, const game_state *s)
     s8_disc(d, x - 2, y - 42, 6, C_INK);
 }
 
+/* The finale's three gifts: on the ground, in a player's hands, or by him in a wrong gift's scene */
+static void draw_gifts(surface8 *d, const game_state *s)
+{
+    const kulle_t *k = &s->kulle;
+    int g;
+    if (k->phase < KULLE_SAD) return;
+    for (g = 0; g < KULLE_GIFTS; g++) {
+        fx x = k->gift_x[g], y = FX(s->ground_y);
+        if (k->given == g && k->phase >= KULLE_MELODY) continue; /* in his hands: the tune is being played */
+        if (k->gift_holder[g] >= 0) {
+            const body_t *b = &s->players[k->gift_holder[g]].b;
+            x = b->x + b->dir * FX(14);
+            y = b->y - FX(k->gift_holder[g] == PLAYER_LASSE ? 62 : 42);
+        }
+        sprite(d, ART_GIFT0 + g, sx(x), sy(y), 0);
+    }
+}
+
 static void draw_dawn_edge(surface8 *d, const game_state *s)
 {
     int w, y0 = sy(FX(VIEW_TOP)), h = SCREEN_H - y0, k;
@@ -1799,7 +1823,15 @@ void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay ove
     f.flee = s->moss.slip;
     f.hide = s->moss.hide;
     f.sink = s->moss.sink;
-    f.sit = s->kulle.on && s->kulle.phase == KULLE_SIT;
+    f.sit = s->kulle.on && s->kulle.phase >= KULLE_SIT && s->kulle.phase <= KULLE_MELODY;
+    if (s->kulle.on) {
+        const kulle_t *k = &s->kulle;
+        if (k->phase == KULLE_SAD || (k->phase == KULLE_WRONG && k->t > TICKS(2400))) f.finale = 1;
+        else if (k->phase == KULLE_WRONG) f.finale = k->given == GIFT_BOUQUET ? 2 : 3;
+        else if (k->phase == KULLE_GIVE) f.finale = 4;
+        else if (k->phase == KULLE_DANCE) f.finale = 5;
+        draw_gifts(d, s);
+    }
     f.attack = s->chase.pose; /* the chase: throwing moss back */
     f.dream = s->dream;
     if (s->dream) draw_dream(d); /* behind those who are hunted */

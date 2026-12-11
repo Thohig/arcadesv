@@ -521,6 +521,23 @@ static void scripted_frames(void)
     if (getenv("MSNT_SHOT_DREAM")) level_mirror(&G.level); /* Maran's dream: the level mirrored */
     game_init(g, &G.level, G.seed);
     if (getenv("MSNT_SHOT_DREAM")) dream_init(g);
+    if (getenv("MSNT_SHOT_FINALE") && g->kulle.on) { /* the finale (6-3): MSNT_SHOT_FINALE = a kulle_phase from KULLE_SAD */
+        input_t none[NUM_PLAYERS] = { 0, 0 };
+        int ph = atoi(getenv("MSNT_SHOT_FINALE"));
+        g->kulle.phase = KULLE_SIT;
+        g->kulle.t = KULLE_SIT_TICKS - 1;
+        g->moss.escaped = 0;
+        g->moss.b.x = FX(kulle_pile_x(2));
+        g->players[0].b.x = FX(300);
+        g->players[1].b.x = FX(250);
+        game_step(g, none);
+        if (ph > KULLE_SAD) {
+            g->kulle.phase = ph;
+            g->kulle.t = 0;
+            g->kulle.given = ph >= KULLE_MELODY ? GIFT_NOTES : GIFT_HORSE;
+        }
+        if (ph == KULLE_SAD) g->kulle.gift_holder[GIFT_NOTES] = PLAYER_MAJKEN;
+    }
     if (getenv("MSNT_SHOT_MARA")) { /* Maran near: both have stood still this many steps */
         g->mara_ok = 1;
         g->mara_t = atoi(getenv("MSNT_SHOT_MARA"));

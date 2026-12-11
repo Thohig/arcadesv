@@ -177,7 +177,8 @@ void game_step(game_state *s, const input_t in[NUM_PLAYERS])
         tomte_step(s);
     }
 
-    if (!s->dawn && !s->bonus.on && !s->dream) { /* in a bonus level and in a dream the night stands still */
+    /* in a bonus level, in a dream and once he has sat down on the top (the sun is up) the night stands still */
+    if (!s->dawn && !s->bonus.on && !s->dream && !(s->kulle.on && s->kulle.phase >= KULLE_SIT)) {
         if (s->night < s->night_full) s->night++;
         if (s->night >= s->night_full) {
             s->dawn = 1;
@@ -288,7 +289,10 @@ string_id game_hud_message(const game_state *s)
     if (s->chase.on) return s->chase.hits == 0 && !s->moss.ending && s->chase.running ? (s->scroll ? STR_DAWN_CHASE_TIP : STR_CHASE_TIP) : STR_NONE;
     if (s->encounter) return s->nack.hits == 0 && s->nack.phase != NACK_HURT ? STR_NACK_TIP : STR_NONE;
     if (s->rade.meet) return s->rade.hits == 0 && s->rade.phase != RADE_HURT ? STR_RADE_MEET_TIP : STR_NONE;
-    if (s->kulle.on) return s->kulle.hits == 0 && s->kulle.phase != KULLE_RUN ? STR_KULLE_TIP : STR_NONE;
+    if (s->kulle.on) {
+        if (s->kulle.phase == KULLE_SAD) return STR_FINALE_TIP;
+        return s->kulle.hits == 0 && s->kulle.phase <= KULLE_PEEK ? STR_KULLE_TIP : STR_NONE;
+    }
     if (s->troll.on) return s->troll.hits == 0 && s->troll.phase != TROLL_EARS ? STR_TROLL_TIP : STR_NONE;
     if (s->ring.meet) return s->ring.hits == 0 && (s->ring.phase == RING_STOP || s->ring.phase == RING_WRONG) ? STR_RING_TIP : STR_NONE;
     if (s->rade.count && s->rade.victim >= 0) return STR_RADE_TIP; /* (a state not set up has victim 0) */

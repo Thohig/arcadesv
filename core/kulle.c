@@ -9,6 +9,12 @@
  * hides again. The third time he has no strength left: he sits down, tired, the music box in his
  * lap, and the sun comes up. What he throws from his piles pushes but takes no horses: here no
  * one is to lose.
+ *
+ * Then the finale (docs/PLAN_SPELET.md, fas D): he is sad, and three gifts lie on the top, on the
+ * side away from him. The hands take one by stopping at it, one at a time, and carried to him
+ * it is given. Majken's bouquet makes him sneeze, the Dala horse is too small to ride; then
+ * it lies at home again. The sheet with the music box's tune is right: it is played on all the
+ * sounds found, he holds out the music box, and at the midsummer feast he dances.
  */
 #include "game.h"
 
@@ -27,7 +33,87 @@ void kulle_init(game_state *s)
     m->escaped = 1; /* in the pile: not to be seen */
 }
 
+static void phase(kulle_t *k, int ph)
+{
+    k->phase = ph;
+    k->t = 0;
+}
+
 int kulle_pile_x(int i) { return PILE[i]; }
+
+int kulle_gift_held(const game_state *s, int idx)
+{
+    int g;
+    for (g = 0; g < KULLE_GIFTS; g++)
+        if (s->kulle.gift_holder[g] == idx) return g;
+    return -1;
+}
+
+/* He is sad, and the three gifts lie on the side away from him, in an order of the night's own */
+static void gifts_out(game_state *s)
+{
+    static const int32_t LEFT[KULLE_GIFTS] = KULLE_GIFT_X_LEFT, RIGHT[KULLE_GIFTS] = KULLE_GIFT_X_RIGHT;
+    kulle_t *k = &s->kulle;
+    const int32_t *at = FX_INT(s->moss.b.x) > s->level_length / 2 ? LEFT : RIGHT;
+    int g, first = (int)(rng_next(&s->rng) % KULLE_GIFTS), turn = (int)(rng_next(&s->rng) & 1);
+    for (g = 0; g < KULLE_GIFTS; g++) {
+        int spot = turn ? (first + g) % KULLE_GIFTS : (first + KULLE_GIFTS - g) % KULLE_GIFTS;
+        k->gift_home[g] = at[spot];
+        k->gift_x[g] = FX(at[spot]);
+        k->gift_holder[g] = -1;
+    }
+    k->given = -1;
+    phase(k, KULLE_SAD);
+    game_emit(s, EV_TEXT, STR_FINALE_SAD, 0, s->moss.b.x, s->moss.b.y - FX(150));
+}
+
+/* The hands take a gift by walking over it, and a gift carried to him is given */
+static void gifts_step(game_state *s)
+{
+    kulle_t *k = &s->kulle;
+    moss_t *m = &s->moss;
+    int i, g;
+    for (i = 0; i < NUM_PLAYERS; i++) {
+        const player_t *p = &s->players[i];
+        int held = kulle_gift_held(s, i);
+        if (k->gift_cool[i] > 0) k->gift_cool[i]--;
+        if (p->resting || p->bubble || p->riding) continue;
+        if (held >= 0) {
+            k->gift_x[held] = p->b.x;
+            if (fx_abs(p->b.x - m->b.x) < FX(KULLE_GIVE_R)) { /* given */
+                k->gift_holder[held] = -1;
+                k->gift_cool[i] = KULLE_GIFT_COOL;
+                k->given = held;
+                k->gift_x[held] = m->b.x;
+                if (held == GIFT_NOTES) {
+                    phase(k, KULLE_MELODY);
+                    game_emit(s, EV_TEXT, STR_FINALE_MELODY, 0, m->b.x, m->b.y - FX(150));
+                    game_emit(s, EV_SOUND, SFX_SOUND_FOUND, i, m->b.x, m->b.y);
+                } else {
+                    k->tries++;
+                    phase(k, KULLE_WRONG);
+                    game_emit(s, EV_TEXT, held == GIFT_BOUQUET ? STR_FINALE_BOUQUET : STR_FINALE_HORSE, 0, m->b.x, m->b.y - FX(150));
+                    game_emit(s, EV_SOUND, held == GIFT_BOUQUET ? SFX_BLOW : SFX_HURT, -1, m->b.x, m->b.y);
+                }
+                return;
+            }
+        }
+        /* one gift at a time, carried all the way; it is taken by stopping at it (passing by does not) */
+        if (held >= 0 || k->gift_cool[i] > 0 || !p->b.ground || fx_abs(p->b.vx) > VEL(20)) {
+            k->stand[i] = 0;
+            continue;
+        }
+        for (g = 0; g < KULLE_GIFTS; g++) {
+            if (k->gift_holder[g] >= 0 || fx_abs(p->b.x - k->gift_x[g]) > FX(KULLE_GIFT_PICK)) continue;
+            if (++k->stand[i] < KULLE_GIFT_STOP) break;
+            k->stand[i] = 0;
+            k->gift_holder[g] = i;
+            k->gift_cool[i] = KULLE_GIFT_COOL;
+            game_emit(s, EV_SOUND, SFX_FLOWER, i, p->b.x, p->b.y);
+            break;
+        }
+    }
+}
 
 /* where he dashes when frightened out of pile `at` by someone at `from_x`: the pile furthest
    away on the other side of him, or, with none there, the furthest of all */
@@ -68,12 +154,6 @@ static int far_pile(const game_state *s)
         }
     }
     return best;
-}
-
-static void phase(kulle_t *k, int ph)
-{
-    k->phase = ph;
-    k->t = 0;
 }
 
 static void run_to(game_state *s, int pile, int from)
@@ -209,7 +289,40 @@ void kulle_step(game_state *s)
     case KULLE_SIT:
         body_step(s, &m->b, 0, 0);
         m->b.vx = 0;
-        if (k->t >= KULLE_SIT_TICKS && !s->cleared) {
+        if (k->t >= KULLE_SIT_TICKS) gifts_out(s);
+        break;
+    case KULLE_SAD:
+        body_step(s, &m->b, 0, 0);
+        gifts_step(s);
+        break;
+    case KULLE_WRONG:
+        body_step(s, &m->b, 0, 0);
+        if (k->t == KULLE_WRONG_TICKS * 2 / 3) game_emit(s, EV_TEXT, STR_FINALE_AGAIN, 0, m->b.x, m->b.y - FX(150));
+        if (k->t >= KULLE_WRONG_TICKS) {
+            k->gift_x[k->given] = FX(k->gift_home[k->given]);
+            k->given = -1;
+            phase(k, KULLE_SAD);
+        }
+        break;
+    case KULLE_MELODY:
+        body_step(s, &m->b, 0, 0);
+        if (k->t >= KULLE_MELODY_TICKS) {
+            phase(k, KULLE_GIVE);
+            game_emit(s, EV_TEXT, STR_FINALE_GIVE, 0, m->b.x, m->b.y - FX(150));
+        }
+        break;
+    case KULLE_GIVE:
+        body_step(s, &m->b, 0, 0);
+        if (k->t >= KULLE_GIVE_TICKS) {
+            phase(k, KULLE_DANCE);
+            game_emit(s, EV_TEXT, STR_FINALE_DANCE, 0, m->b.x, m->b.y - FX(150));
+            game_emit(s, EV_SOUND, SFX_ALL_FLOWERS, -1, m->b.x, m->b.y);
+        }
+        break;
+    case KULLE_DANCE:
+        body_step(s, &m->b, 0, 0);
+        m->b.vx = 0;
+        if (k->t >= KULLE_DANCE_TICKS && !s->cleared) {
             for (i = 0; i < MAX_SOUND_ITEMS; i++)
                 if (s->sound_items[i].active) {
                     s->sound_items[i].active = 0;

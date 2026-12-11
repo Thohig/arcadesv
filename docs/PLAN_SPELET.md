@@ -20,7 +20,6 @@ Läget 2026-12-11. Det som finns, och som fungerar på webben, i SDL och på Mac
 Det som saknas för att det ska bli ett helt spel:
 
 - Inga banor: skottkärran 1-2, glidflykten 2-2 och ritten på bäckahästen 4-2 är byggda 2026-12-11, så alla 18 finns (planen står i [PLAN_BANOR.md](PLAN_BANOR.md)); mötet med bergtrollet 5-2, gruvvagnen 5-3 och hela Kullen (6-1, 6-2 och 6-3) är byggda 2026-12-11, och Marans drömbana är byggd 2026-12-11;
-- finalen;
 - Mosslurvens sista animationer: sorgsen, räcka fram speldosan och dansa;
 - målningarna på sagoboksidorna;
 - manual och släpp, och prov på riktiga Macar.
@@ -241,6 +240,22 @@ Alla är public domain. Göteborgs konstmuseums skarpare foto av Josephsons *Nä
 ### Fas D: finalen och extramaterialet
 
 - **Finalen:** spelarna väljer en av tre gåvor (designdokumentet lånar Hugos repval). Fel gåva ger en rolig scen och ett nytt försök. Rätt gåva är speldosans melodi, spelad på de återfunna ljuden. Den leder till försoningen och midsommarfesten där Mosslurven dansar.
+  - *Byggt 2026-12-11, i slutet av 6-3 (`core/kulle.c`):*
+    - Gåvorna valdes 2026-12-11: Majkens bukett, en dalahäst och ett notblad med speldosans visa. Man bär fram gåvan.
+    - Mosslurven sitter 5 s när han har gett upp, och sedan blir han sorgsen. Natten står still från det att han sätter sig.
+    - De tre gåvorna ligger på den sida av toppen där han inte sitter, i en ordning som slumpas varje natt.
+    - Man tar en gåva genom att stanna vid den i 0,3 s, så den som bara går förbi tar ingen. Man bär en gåva i taget ända fram, och den ges när man kommer inom 70 px från honom.
+    - Buketten får honom att nysa, och på webben yr blommorna omkring. Dalahästen är för liten, och han trillar omkull. Efter 3,6 s ligger gåvan på sin plats igen.
+    - Notbladet: visan spelas på alla instrument i 8 s, han räcker fram speldosan i 3,5 s och dansar på festen i 8 s. Sedan är banan klar och slutsidan visas. Den har fått en ny text om försoningen och festen.
+    - Datorspelarna bär fram notbladet. Barn tar först den gåva som ligger närmast.
+    - Mosslurven har tre nya rörelser: sorgsen (två bilder), räcka fram speldosan och dansa (fyra bilder).
+  - *Avvikelser:*
+    - Gåvorna ligger på marken, inte på stenar.
+    - Ingen tår faller när han är sorgsen.
+    - Festen är bara hans dans på toppen, utan midsommarstång och utan andra gäster.
+    - Visan spelas på alla instrument, inte bara på de ljud man har hittat.
+    - I SDL och på Mac nyser han med skrämd min, men blommorna yr inte.
+    - Finalen har inga egna ljud för nysningen och fallet. Bara spelets vanliga ljud spelas där.
 - **Bonusbanor:** en per region, som öppnas med en hel bukett av de sju blommorna. Formen är beslutad 2026-12-10. *Ramen och alla sex bonusbanor är byggda 2026-12-11.*
   - *Formen:* en skärm som loopar (ut till höger, in till vänster), 613 enheter bred som mötena, med stillastående kamera. 60 sekunder med ett timglas. Man samlar midsommarsmultron som kommer i omgångar om sju. Väsen tar inga dalahästar; den som träffas tappar sina tre senaste smultron. Man kan inte förlora.
   - *Vinsten:* var tionde smultron ger en dalahäst, och en hel omgång ger en extra ton, en liten stämma i musiken som sparas. En öppnad bonusbana kan spelas om från titelmenyn.

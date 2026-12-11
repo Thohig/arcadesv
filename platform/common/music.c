@@ -521,7 +521,10 @@ void music_track(music_t *m, const campaign_t *c, int running, int32_t ahead)
     if (level && c->level_loaded >= 0 && LEVELS[c->level_loaded].region == 6 && c->game.plate_count)
         gives = (gives & ~(GIVES_BELL | GIVES_WHISTLE | GIVES_COWBELL | GIVES_FIDDLE | GIVES_LUR)) | c->game.chimes;
     /* on the top, as he sits down tired and the sun comes up, only his music box plays */
-    if (level && c->game.kulle.on && c->game.kulle.phase == KULLE_SIT) gives = 0;
+    if (level && c->game.kulle.on && c->game.kulle.phase >= KULLE_SIT) gives = 0;
+    /* the finale: the music box's tune on every sound found */
+    if (level && c->game.kulle.on && c->game.kulle.phase >= KULLE_MELODY)
+        gives = GIVES_BELL | GIVES_WHISTLE | GIVES_COWBELL | GIVES_CHURCHBELL | GIVES_LUR | GIVES_FIDDLE;
     if (dream) gives = 0; /* in Maran's dream only the music box, backwards */
     music_set_found(m, gives, 0);
     /* Näcken plays along by the water in the tarn's levels; once he is met, the fiddle stays */

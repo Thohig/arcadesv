@@ -1069,8 +1069,18 @@ static input_t kulle_decide(bot_t *b, const game_state *s, const player_t *p)
     const kulle_t *k = &s->kulle;
     const body_t *me = &p->b, *ob = &s->players[1 - b->idx].b;
     fx pile = FX(kulle_pile_x(k->pile)), dm = fx_abs(me->x - pile), dob = fx_abs(ob->x - pile);
-    int flusher;
+    int flusher, g, held, want = GIFT_NOTES;
     (void)b;
+    if (k->phase == KULLE_SAD) { /* the finale: the tune to him (a child first takes the nearest gift) */
+        held = kulle_gift_held(s, b->idx);
+        if (held >= 0) return walk_to(me, s->moss.b.x, FX(KULLE_GIVE_R / 2));
+        if (b->persona == &BOT_CHILD && k->tries == 0)
+            for (g = 0; g < KULLE_GIFTS; g++)
+                if (fx_abs(k->gift_x[g] - me->x) < fx_abs(k->gift_x[want] - me->x)) want = g;
+        if (k->gift_holder[want] >= 0) return 0; /* the other carries it */
+        if (k->gift_holder[GIFT_NOTES] >= 0) return 0;
+        return walk_to(me, k->gift_x[want], FX(6));
+    }
     if (k->phase != KULLE_HIDE && k->phase != KULLE_PEEK) return 0;
     flusher = s->players[1 - b->idx].resting ? 1 : dm < dob || (dm == dob && b->idx == PLAYER_LASSE);
     if (flusher) return walk_to(me, pile, FX(20));

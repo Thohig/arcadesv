@@ -40,11 +40,11 @@ Programmet jämför också varje bildruta med en fullständig omritning och slut
 
 | Bana | Full detalj | Låg detalj |
 | --- | --- | --- |
-| Tjärnen 3-1 | `bf865f16` | `a6c59c24` |
-| Bäcken 3-2 | `727bab9d` | `cdeeee31` |
-| Gruvvagnen 5-3 | `ca920630` | `ca920630` |
+| Tjärnen 3-1 | `11bab75b` | `2329a93f` |
+| Bäcken 3-2 | `5e9c9d80` | `9b5a6898` |
+| Gruvvagnen 5-3 | `11230a19` | `11230a19` |
 
-De ändrades senast med de fem bonusbanorna (2026-12-11): deras bilder ändrade den gemensamma paletten. Ritten på bäckahästen 4-2 ändrade dem inte: de uppmätta banorna ligger före Myren i listan. De ändrades senast med Glidflykten 2-2 (2026-12-11): banorna efter den flyttade ett steg, så bilderna fångades om. Före det ändrades de med Skottkärran 1-2: banorna efter den flyttade ett steg i listan, och bilderna för varje bana samlas efter plats, så alla bilder fångades om. Fartmätningen väljer nu banorna efter deras fasta id. Före det ändrades de med Mot soluppgången 6-3: högarna runt Mosslurvens bo och hans bild när han sitter är nya delade bilder. Före det ändrades de med Gryningsjakten 6-2: kullens hyllor med stulna saker och sakerna som rasar är nya delade bilder. Före det ändrades de med Kullen 6-1: ställningarna, stolgrinden och högen av saker är nya delade bilder, så den delade paletten blev en annan. Krypandet ändrade dem på samma sätt strax innan. Innan dess ändrades de med Bergtrollet 5-2, eftersom skylten med de stulna ljuden fick en plats till för näverluren. Gruvvagnen ritar ingen himmel, så de båda nivåerna blir likadana. Ändras de, så har bilden ändrats.
+De ändrades senast med finalen (2026-12-11): gåvorna och Mosslurvens nya bilder (sorgsen, räcker fram speldosan, dansar) ändrade den gemensamma paletten. Marans drömbana ändrade dem inte. Före det ändrades de med de fem bonusbanorna: deras bilder ändrade den gemensamma paletten. Ritten på bäckahästen 4-2 ändrade dem inte: de uppmätta banorna ligger före Myren i listan. De ändrades senast med Glidflykten 2-2 (2026-12-11): banorna efter den flyttade ett steg, så bilderna fångades om. Före det ändrades de med Skottkärran 1-2: banorna efter den flyttade ett steg i listan, och bilderna för varje bana samlas efter plats, så alla bilder fångades om. Fartmätningen väljer nu banorna efter deras fasta id. Före det ändrades de med Mot soluppgången 6-3: högarna runt Mosslurvens bo och hans bild när han sitter är nya delade bilder. Före det ändrades de med Gryningsjakten 6-2: kullens hyllor med stulna saker och sakerna som rasar är nya delade bilder. Före det ändrades de med Kullen 6-1: ställningarna, stolgrinden och högen av saker är nya delade bilder, så den delade paletten blev en annan. Krypandet ändrade dem på samma sätt strax innan. Innan dess ändrades de med Bergtrollet 5-2, eftersom skylten med de stulna ljuden fick en plats till för näverluren. Gruvvagnen ritar ingen himmel, så de båda nivåerna blir likadana. Ändras de, så har bilden ändrats.
 
 I SDL-versionen tar gruvvagnen 70 µs per bildruta, mot 108 för Bäcken och 338 för Tjärnen. Gången ritas mest med enfärgade ytor och linjer, så den är billigare än bäcken. Den är inte mätt på en riktig Mac.
 

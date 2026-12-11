@@ -373,7 +373,18 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define KULLE_FROM_GRACE TICKS(500) /* the first moment of a dash nobody stops him */
 #define KULLE_SLIP_TICKS TICKS(900) /* a leap free after "almost" */
 #define KULLE_HITS 3
-#define KULLE_SIT_TICKS TICKS(5000) /* sitting, tired, as the sun comes up, until the level is done */
+#define KULLE_SIT_TICKS TICKS(5000) /* sitting, tired, as the sun comes up, before he is sad */
+/* the finale: three gifts on the side away from him; one carried to him is given */
+#define KULLE_GIFT_X_LEFT { 60, 130, 200 } /* when he sits on the right half */
+#define KULLE_GIFT_X_RIGHT { 413, 483, 553 } /* when he sits on the left half */
+#define KULLE_GIFT_PICK 18 /* this near a gift's middle, stopped ... */
+#define KULLE_GIFT_STOP TICKS(300) /* ... this long, the hands take it */
+#define KULLE_GIFT_COOL TICKS(500) /* after a gift was given: a new one only this much later */
+#define KULLE_GIVE_R 70 /* this near him the gift is given */
+#define KULLE_WRONG_TICKS TICKS(3600) /* the scene of a wrong gift, then it lies at home again */
+#define KULLE_MELODY_TICKS TICKS(8000) /* the music box's tune on everything found */
+#define KULLE_GIVE_TICKS TICKS(3500) /* he holds out the music box */
+#define KULLE_DANCE_TICKS TICKS(8000) /* the midsummer feast, he dances; then the level is done */
 #define MOSSBALL_GRAVITY ACC(700)
 #define MOSSBALL_HIT_DX 16
 #define MOSSBALL_HIT_DY 28

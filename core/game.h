@@ -255,7 +255,9 @@ typedef struct {
 /* Mot soluppgången (kulle.c), 6-3: Mosslurven hides in the piles round his nest on the top of
    Kullen. Frightened out, he dashes to the pile furthest on the other side, into the arms of the
    one waiting there. Three times almost, and he sits down, tired. */
-typedef enum { KULLE_HIDE = 0, KULLE_PEEK, KULLE_RUN, KULLE_SLIP, KULLE_SIT } kulle_phase;
+typedef enum { KULLE_HIDE = 0, KULLE_PEEK, KULLE_RUN, KULLE_SLIP, KULLE_SIT,
+               KULLE_SAD, KULLE_WRONG, KULLE_MELODY, KULLE_GIVE, KULLE_DANCE } kulle_phase; /* from SAD: the finale */
+enum { GIFT_BOUQUET = 0, GIFT_HORSE, GIFT_NOTES, KULLE_GIFTS }; /* the three gifts; only the tune is right */
 typedef struct {
     int32_t on;
     int32_t phase, t; /* kulle_phase, steps in it */
@@ -266,6 +268,12 @@ typedef struct {
     int32_t hits; /* times almost caught */
     int32_t peeks;
     int32_t stand[NUM_PLAYERS]; /* steps each has stood by his pile */
+    /* the finale: the gifts on the top, who carries each (-1: none), and the one given */
+    int32_t gift_home[KULLE_GIFTS], gift_holder[KULLE_GIFTS];
+    fx gift_x[KULLE_GIFTS];
+    int32_t gift_cool[NUM_PLAYERS]; /* steps until that player may pick up another */
+    int32_t given; /* the gift he got (KULLE_WRONG on), or -1 */
+    int32_t tries; /* wrong gifts given */
 } kulle_t;
 
 /* Shared by players and Mosslurven: position is the feet, y grows downward. */
@@ -690,6 +698,7 @@ void chase_dawn(game_state *s);
 void kulle_init(game_state *s);
 void kulle_step(game_state *s);
 void kulle_flush(game_state *s, int who);
+int kulle_gift_held(const game_state *s, int idx); /* the gift player idx carries, or -1 */
 int kulle_flee_to(int at, fx from_x);
 int kulle_pile_x(int i);
 void cave_disturb(game_state *s, fx x, fx y);

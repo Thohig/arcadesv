@@ -214,7 +214,8 @@ API int msnt_dawn(void)
     return FX_INT(game_seen_left(&state) + FX(DAWN_EDGE));
 }
 
-/* Mot soluppgången (6-3): k 0 on, 1 phase, 2 the pile he is in, 3 how many piles, 4 pile i's x */
+/* Mot soluppgången (6-3): k 0 on, 1 phase, 2 the pile he is in, 3 how many piles, 4 pile i's x;
+   the finale: 5 gift i's x, 6 who carries gift i (-1: none), 7 the gift given (-1), 8 steps in the phase */
 API int msnt_kulle(int k, int i)
 {
     const kulle_t *q = &state.kulle;
@@ -222,6 +223,10 @@ API int msnt_kulle(int k, int i)
     if (k == 1) return q->phase;
     if (k == 2) return q->pile;
     if (k == 3) return KULLE_PILES;
+    if (k == 5) return i >= 0 && i < KULLE_GIFTS ? FX_INT(q->gift_x[i]) : 0;
+    if (k == 6) return i >= 0 && i < KULLE_GIFTS ? q->gift_holder[i] : -1;
+    if (k == 7) return q->given;
+    if (k == 8) return q->t;
     return i >= 0 && i < KULLE_PILES ? kulle_pile_x(i) : 0;
 }
 

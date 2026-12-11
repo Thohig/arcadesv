@@ -108,7 +108,7 @@ for (const type of ['lasse', 'majken', 'moss']) {
   const vb = { x: -160, y: -260, w: 320, h: 330 };
   const shot = async (name, o) => {
     Object.assign(c, { x: 0, y: 0, vx: 0, vy: 0, dir: 1, ground: true, attackT: 0, blowT: 0, slideT: 0, pound: false,
-      hurtT: 0, scareT: 0, slipT: 0, hideT: 0, sinkT: 0, sitT: 0, squash: 0, t: 0, phase: 0, blink: 5 }, o);
+      hurtT: 0, scareT: 0, slipT: 0, hideT: 0, sinkT: 0, sitT: 0, sadT: 0, giveT: 0, danceT: 0, squash: 0, t: 0, phase: 0, blink: 5 }, o);
     A.pose(c, 0);
     c.g.style.opacity = 1;
     await capture(`${type}_${name}`, c.g.outerHTML, vb, 0, 0, { kind: 'char', who: type, pose: name });
@@ -131,6 +131,10 @@ for (const type of ['lasse', 'majken', 'moss']) {
     for (let i = 0; i < 4; i++) await shot('peek' + i, { hideT: 1, t: i * (TAU / 1.7) / 4 });
     for (let i = 0; i < 6; i++) await shot('sink' + i, { sinkT: (i + 1) * 0.5 / 6 });
     await shot('sit', { sitT: 1 });
+    // the finale: sad (a sob), holding out the music box, and dancing at the feast
+    for (let i = 0; i < 2; i++) await shot('sad' + i, { sitT: 1, sadT: 1, t: i ? Math.PI / 6 : 0 });
+    await shot('give', { giveT: 1 });
+    for (let i = 0; i < 4; i++) await shot('dance' + i, { danceT: (i + 0.5) * (Math.PI / 6) / 4 * 2 });
   }
   if (type !== 'moss') {
     // gliding under the giant dandelion seed (Skogen): hanging from the stalk, the legs dangling
@@ -238,6 +242,10 @@ const clock = doc.getElementById('fx').lastChild;
 await capture('clock', clock.outerHTML, ivb, 0, 0, { kind: 'item' }, { tinted: false });
 clock.remove();
 await capture('note', A.PROJ_SVG[3], ivb, 0, 0, { kind: 'item' });
+// the finale's gifts: Majken's bouquet, a Dala horse, the sheet with the tune
+await capture('gift0', A.bouquetSvg(), ivb, 0, 0, { kind: 'item' });
+await capture('gift1', `<g transform="translate(0,-1)">${A.dalaHorse(0.42, false)}</g>`, ivb, 0, 0, { kind: 'item' });
+await capture('gift2', A.NOTES_SVG, ivb, 0, 0, { kind: 'item' });
 log('captured items');
 
 // ---------------------------------------------------------------- Näcken (the meeting in 3-3)

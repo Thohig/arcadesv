@@ -55,7 +55,7 @@ FIXED = 96  # palette entries shared by every region
 POSES = ["idle0", "idle1", "idle2", "idle3"] + [f"walk{i}" for i in range(8)] + [f"run{i}" for i in range(8)] + \
     ["up", "down", "attack0", "attack1", "attack2", "blow", "slide", "pound", "hurt", "scare", "scareup"] + \
     [f"flee{i}" for i in range(6)] + [f"hide{i}" for i in range(4)] + [f"peek{i}" for i in range(4)] + \
-    [f"sink{i}" for i in range(6)] + ["sit"]  # (the last five kinds: Mosslurven only)
+    [f"sink{i}" for i in range(6)] + ["sit", "sad0", "sad1", "give"] + [f"dance{i}" for i in range(4)]  # (the last kinds: Mosslurven only)
 
 
 # ---------------------------------------------------------------- PNG (8-bit RGBA, as written by capture_art.py)

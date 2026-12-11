@@ -296,6 +296,16 @@ Planens mål var 45–50 s, 2–3 snubbel för de vana och 0–1 för barnen. F�
 
 De andra tretton banornas siffror är oförändrade.
 
+### Finalen i 6-3 (2026-12-11)
+
+I 6-3 räknar provspelningen nu fram till festens slut, så tiden till nära-fångsten blev längre:
+- De flesta par tar 49,7 s. Förut tog alla 27,6 s.
+- Två barn tar 54,1 s och ett barn med medspelare 52,7 s, eftersom ett barn först bär fram den gåva som ligger närmast.
+
+Natten som går åt i banan blev mindre, 6,3 % av regionens natt mot förut 7,7 %. Det beror på att natten nu står still från det att Mosslurven sätter sig.
+
+Först tog datorspelarna upp gåvor som de bara gick förbi. Därför måste man nu stanna vid en gåva för att ta den, och man kan inte byta gåva medan man bär en.
+
 ### Marans drömbana (2026-12-11)
 
 Drömmen ingår inte i provspelningens rapport. Jag körde två datorspelare genom drömmen i varje plattformsbana där Maran kan komma, 30 körningar var. Siffrorna visar hur ofta de kom fram till banans början:

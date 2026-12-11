@@ -1,5 +1,6 @@
 /* Kullen (region 6): the sound places, played with ↓, open the gates of old chairs; 6-1 as
    a whole (core/stone.c). */
+#include <stdio.h>
 #include <string.h>
 #include "test.h"
 #include "campaign.h"
@@ -203,7 +204,7 @@ static void test_kulle(void)
     CHECK(S.kulle.phase == KULLE_RUN);
 }
 
-/* bots of all kinds bring him to sit, in under a minute, without losing a horse */
+/* bots of all kinds bring him to sit and give him the tune, in under 90 s, without losing a horse */
 static void test_kulle_bots(void)
 {
     static const bot_persona *const P[4][2] = {
@@ -217,7 +218,7 @@ static void test_kulle_bots(void)
         game_init(&S, &L, seed);
         bot_init(&a, P[seed % 4][0], PLAYER_LASSE, seed);
         bot_init(&b, P[seed % 4][1], PLAYER_MAJKEN, seed + 7);
-        while (n++ < 60 * STEPS_PER_SECOND && !S.cleared && !S.lost) {
+        while (n++ < 90 * STEPS_PER_SECOND && !S.cleared && !S.lost) {
             input_t in[NUM_PLAYERS];
             in[0] = bot_input(&a, &S);
             in[1] = bot_input(&b, &S);
@@ -230,7 +231,48 @@ static void test_kulle_bots(void)
     CHECK(horses);
 }
 
+/* the finale: he is sad, a wrong gift makes a scene and lies at home again, the tune ends it */
+static void test_finale(void)
+{
+    int n, k = first_level_of(6) + 2, g, home;
+    level_load(&L, LEVELS[k].data, *LEVELS[k].size);
+    game_init(&S, &L, 4);
+    S.kulle.phase = KULLE_SIT;
+    S.kulle.t = KULLE_SIT_TICKS - 1;
+    S.moss.escaped = 0;
+    S.moss.b.x = FX(kulle_pile_x(2));
+    S.players[0].b.x = S.players[1].b.x = FX(300); /* between the gifts and him */
+    run2(0, 0, 2);
+    CHECK(S.kulle.phase == KULLE_SAD);
+    for (g = 0; g < KULLE_GIFTS; g++) CHECK(S.kulle.gift_home[g] < 300 && S.kulle.gift_holder[g] < 0); /* away from him */
+    CHECK(S.kulle.gift_home[0] != S.kulle.gift_home[1] && S.kulle.gift_home[1] != S.kulle.gift_home[2]);
+    /* passing by takes nothing; stopping takes it */
+    S.players[0].b.x = S.kulle.gift_x[GIFT_HORSE];
+    S.players[0].b.vx = VEL(150);
+    run2(0, 0, 1);
+    S.players[0].b.x = S.kulle.gift_x[GIFT_HORSE];
+    S.players[0].b.vx = 0;
+    run2(0, 0, KULLE_GIFT_STOP + 4);
+    CHECK(kulle_gift_held(&S, 0) == GIFT_HORSE);
+    home = S.kulle.gift_home[GIFT_HORSE];
+    for (n = 0; n < 600 && S.kulle.phase == KULLE_SAD; n++) run2(IN_RIGHT, 0, 1);
+    CHECK(S.kulle.phase == KULLE_WRONG && S.kulle.given == GIFT_HORSE && S.kulle.tries == 1);
+    run2(0, 0, KULLE_WRONG_TICKS + 1);
+    CHECK(S.kulle.phase == KULLE_SAD && FX_INT(S.kulle.gift_x[GIFT_HORSE]) == home && kulle_gift_held(&S, 0) < 0);
+    /* the tune: Majken carries it to him */
+    S.players[1].b.x = S.kulle.gift_x[GIFT_NOTES];
+    S.players[1].b.vx = 0;
+    run2(0, 0, KULLE_GIFT_STOP + 4);
+    CHECK(kulle_gift_held(&S, 1) == GIFT_NOTES);
+    for (n = 0; n < 600 && S.kulle.phase == KULLE_SAD; n++) run2(0, IN_RIGHT, 1);
+    CHECK(S.kulle.phase == KULLE_MELODY && !S.cleared);
+    for (n = 0; n < KULLE_MELODY_TICKS + KULLE_GIVE_TICKS + KULLE_DANCE_TICKS + 10 && !S.cleared; n++) run2(0, 0, 1);
+    CHECK(S.cleared && S.kulle.phase == KULLE_DANCE);
+    CHECK(S.players[0].horses == MAX_HORSES && S.players[1].horses == MAX_HORSES);
+}
+
 const test_case KULLEN_TESTS[] = {
+    { "the finale: the gifts, and the tune", test_finale },
     { "Mot soluppgången 6-3: frightened out, into the arms of the other", test_kulle },
     { "bots of all kinds bring Mosslurven to sit", test_kulle_bots },
     { "Gryningsjakten 6-2: the picture moves on, the dawn light pushes", test_dawn_chase },

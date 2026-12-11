@@ -13,7 +13,7 @@ Spelet har alla sina arton banor, i sex regioner:
 | 3. Tjärnen | 3-1 Tjärnen, 3-2 färdbanan Bäcken, 3-3 mötet med Näcken |
 | 4. Myren | 4-1 Myren i mörker, 4-2 ritten på bäckahästen, 4-3 lyktgubbarnas ringdans |
 | 5. Berget | 5-1 Berget med stenar och grottor, 5-2 mötet med bergtrollet, 5-3 gruvvagnen |
-| 6. Kullen | 6-1 Mosslurvens kulle i gryningen, där de återfunna ljuden väcker de stulna sakerna, 6-2 Gryningsjakten upp mot toppen, 6-3 Mot soluppgången, där Mosslurven till sist sätter sig |
+| 6. Kullen | 6-1 Mosslurvens kulle i gryningen, där de återfunna ljuden väcker de stulna sakerna, 6-2 Gryningsjakten upp mot toppen, 6-3 Mot soluppgången, där Mosslurven till sist sätter sig, och finalen, där man ger honom en av tre gåvor och han dansar på midsommarfesten |
 
 Den som klarar en bana med alla sju sorters blommor öppnar regionens bonusbana: en minut med smultron i en bild som loopar. Alla sex finns: "Kring midsommarstången" i Trädgården (kransarna och Tomtens katt), "I grantopparna" i Skogen (frön och uppvindar), "Näckrosdansen" i Tjärnen (bladen i dubbel takt), "Irrblossens smultron" i Myren (mörker och gungfly), "Stentrappan" i Berget (stenar, klippor och ras) och "Bland de stulna sakerna" på Kullen (hyllorna och vittrorna). En öppnad bonusbana kan spelas igen från titeln. Står båda stilla för länge i en plattformsbana kommer Maran, en gång per region, och rider in dem i en dröm. Där är banan spegelvänd, och en större och mörkare Mosslurv jagar dem tillbaka till banans början. Den som kommer fram får en drömstämma, och den som blir tagen vaknar utan att förlora något.
 

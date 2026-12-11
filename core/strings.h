@@ -275,6 +275,14 @@ typedef enum {
     STR_DAWN_CHASE_TIP,
     STR_KULLE_OUT,       /* 6-3: frightened out of his pile */
     STR_KULLE_SIT,       /* ... the third time: he sits down */
+    STR_FINALE_SAD,      /* the finale: he is sad; what can you give him? */
+    STR_FINALE_TIP,      /* the HUD: carry a gift to him */
+    STR_FINALE_BOUQUET,  /* the bouquet: he sneezes */
+    STR_FINALE_HORSE,    /* the Dala horse: too small to ride */
+    STR_FINALE_AGAIN,    /* after a wrong gift: as sad as before */
+    STR_FINALE_MELODY,   /* the sheet of notes: the tune on all the sounds */
+    STR_FINALE_GIVE,     /* he holds out the music box */
+    STR_FINALE_DANCE,    /* the feast: he dances */
     STR_KULLE_TIP,
     STR_STORY_SOLUPPGANG_TITLE,
     STR_STORY_SOLUPPGANG,
