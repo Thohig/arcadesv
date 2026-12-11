@@ -2,6 +2,7 @@
 #include <string.h>
 #include "test.h"
 #include "bot.h"
+#include "takeover.h"
 
 static level_t L;
 static game_state S;
@@ -202,6 +203,51 @@ static void test_bots_carry_over(void)
     CHECK(lasse()->horses == MAX_HORSES && majken()->horses == MAX_HORSES);
 }
 
+/* Two at one keyboard, and Majken's player leaves: after TAKEOVER_STEPS the computer plays her,
+   she follows Lasse; one key from her player and she is hers again. Nobody pressing anything
+   (both away) does not start it. */
+static void test_takeover(void)
+{
+    static takeover_t t;
+    input_t in[NUM_PLAYERS];
+    int i, bits = 0;
+    setup(0);
+    takeover_reset(&t);
+    for (i = 0; i < TAKEOVER_STEPS + 10; i++) { /* both away: the game just waits */
+        in[0] = in[1] = 0;
+        bits = takeover_step(&t, &S, 1, in, 7);
+    }
+    CHECK(bits == 0);
+    takeover_reset(&t);
+    for (i = 0; i < TAKEOVER_STEPS - 1; i++) {
+        in[0] = IN_RIGHT;
+        in[1] = 0;
+        bits = takeover_step(&t, &S, 1, in, 7);
+        step_n(&S, in[0], in[1], 1);
+    }
+    CHECK(bits == 0); /* not yet */
+    for (i = 0; i < 12 * STEPS_PER_SECOND; i++) {
+        in[0] = IN_RIGHT;
+        in[1] = 0;
+        bits = takeover_step(&t, &S, 1, in, 7);
+        step_n(&S, in[0], in[1], 1);
+    }
+    CHECK(bits == 1 << PLAYER_MAJKEN);
+    CHECK(majken()->b.x > FX(700)); /* she came along */
+    in[0] = IN_RIGHT;
+    in[1] = IN_LEFT;
+    bits = takeover_step(&t, &S, 1, in, 7);
+    CHECK(bits == 0 && in[1] == IN_LEFT); /* her player's key, at once */
+    /* outside a level nothing counts */
+    takeover_reset(&t);
+    for (i = 0; i < TAKEOVER_STEPS + 10; i++) {
+        in[0] = IN_RIGHT;
+        in[1] = 0;
+        bits = takeover_step(&t, &S, 0, in, 7);
+    }
+    CHECK(bits == 0);
+}
+
 /* ---------------------------------------------------------------- Bäckahästen */
 
 /* a flat level with the horse grazing at 300 and water from 900 to 1200 */
@@ -351,6 +397,7 @@ const test_case TOGETHER_TESTS[] = {
     { "Baeckahaesten scatters creatures", test_horse_scatters_creatures },
     { "nobody gets on Baeckahaesten from the side", test_horse_not_from_the_side },
     { "two computer players carry each other over deep water", test_bots_carry_over },
+    { "two at one keyboard: the computer plays a figure left alone, and gives it back", test_takeover },
     { "Majken jumps onto Lasse's shoulders and rides along", test_climb_on },
     { "walking past him she does not climb on", test_no_climb_from_the_side },
     { "from his shoulders she jumps much higher", test_jump_from_shoulders },

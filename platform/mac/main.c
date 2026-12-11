@@ -39,6 +39,7 @@
 #include "menu.h"
 #include "strings.h"
 #include "bot.h"
+#include "takeover.h"
 #include "sfx.h"
 #include "music.h"
 #include "lockstep.h"
@@ -165,6 +166,10 @@ static struct {
     scene_overlay overlay;
     menu_t menu;
     bot_t bot; /* the other player when one person plays */
+    takeover_t takeover; /* two at one keyboard: the computer plays a figure left alone */
+    int alone; /* over the network the other is gone for good: this one plays on with the computer */
+    int alone_me; /* (the figure this one plays then) */
+    unsigned long alone_until; /* the line saying so shows until then (TickCount) */
     input_t held[NUM_PLAYERS]; /* keys still down from the menu: ignored until let go */
     int running, in_front;
     int full_blit; /* copy every row next frame, not just the changed ones */
@@ -282,6 +287,7 @@ static void music_pump(int running, unsigned long since_us)
         unsigned long w = ring_write;
         int32_t ahead = (int32_t)(queued + MUSIC_DB_FRAMES + since_us * MUSIC_RATE / 1000000UL);
         int i;
+        music_set_mode(&music, G.menu.music);
         music_track(&music, &G.camp, running, ahead);
         music_render(&music, chunk, sizeof chunk);
         if (!G.menu.sound) memset(chunk, 128, sizeof chunk);
@@ -638,7 +644,11 @@ static void close_menu(void)
     G.held[1] = read_player(km, G.menu.keys[1]);
 }
 
-static void to_title(void) { open_menu(MENU_SPLASH); }
+static void to_title(void)
+{
+    G.alone = 0;
+    open_menu(MENU_SPLASH);
+}
 
 /* the whole story is told: the end screen, with what came home */
 static void to_end(void)
@@ -666,6 +676,8 @@ static void start_bot(void)
 static void start(int cont)
 {
     progress_t p;
+    G.alone = 0;
+    takeover_reset(&G.takeover);
     G.seed = (uint32_t)TickCount() * 2654435761u + now_us() + 1u;
     if (!cont || load_progress(&p) != 0 || campaign_continue(&G.camp, &p, G.seed) != 0) campaign_new(&G.camp, G.seed);
     G.saves = G.camp.saves;
@@ -678,6 +690,8 @@ static void start(int cont)
 static void start_bonus(void)
 {
     progress_t p;
+    G.alone = 0;
+    takeover_reset(&G.takeover);
     G.seed = (uint32_t)TickCount() * 2654435761u + now_us() + 1u;
     if (load_progress(&p) != 0 || campaign_play_bonus(&G.camp, &p, G.menu.bonus_region, G.seed) != 0) return;
     G.saves = G.camp.saves;
@@ -757,9 +771,28 @@ static void net_leave(void)
     G.menu.net_peers = 0;
 }
 
+/* The other is gone for good in a chase going on: play on alone, the computer as its figure.
+   Nothing of it is saved. */
+static void net_alone(void)
+{
+    int me = N.s.me;
+    net_leave();
+    G.alone = 1;
+    G.alone_me = me;
+    G.alone_until = TickCount() + 6 * 60;
+    bot_init(&G.bot, &BOT_COMPANION, 1 - me, G.seed ^ (uint32_t)G.camp.game.tick ^ 0x5eedu);
+    campaign_set_split(&G.camp, 0);
+    G.scene.view_on = 0;
+    close_menu();
+}
+
 /* Back on the net screen with what went wrong, looking for Macs again. */
 static void net_fail(int msg)
 {
+    if (N.begun && msg == STR_MENU_NET_GONE) {
+        net_alone();
+        return;
+    }
     net_leave();
     open_menu(MENU_TITLE);
     G.menu.from = MENU_TITLE;
@@ -1065,6 +1098,7 @@ static void choose(int item)
         save_settings();
         break;
     case MI_SOUND:
+    case MI_MUSIC:
     case MI_KEY_RESET:
     case MI_BIND:
         save_settings();
@@ -1097,6 +1131,23 @@ static int menu_key_of(int code)
     }
 }
 
+/* The line at the top in a game on this Mac: the computer plays a figure left alone, or plays
+   on for the other one who did not come back over the network. */
+static void local_line(void)
+{
+    char line[sizeof G.scene.net_line];
+    line[0] = 0;
+    if (G.alone && TickCount() < G.alone_until)
+        snprintf(line, sizeof line, "%s%s", str_get(STR_NET_ALONE), str_get(G.alone_me == PLAYER_LASSE ? STR_NAME_MAJKEN : STR_NAME_LASSE));
+    else if (G.takeover.on[0] || G.takeover.on[1])
+        snprintf(line, sizeof line, "%s%s%s", str_get(STR_BOT_TAKES), str_get(G.takeover.on[0] ? STR_NAME_LASSE : STR_NAME_MAJKEN),
+                 str_get(STR_BOT_TAKES_KEY));
+    if (strcmp(line, G.scene.net_line) != 0) {
+        memcpy(G.scene.net_line, line, sizeof line);
+        scene_invalidate(&G.scene);
+    }
+}
+
 /* This step's input for both figures: with one person, both key sets steer theirs. */
 static void read_input(input_t in[NUM_PLAYERS])
 {
@@ -1109,11 +1160,15 @@ static void read_input(input_t in[NUM_PLAYERS])
         G.held[k] &= in[k];
         in[k] &= (input_t)~G.held[k];
     }
-    if (G.menu.players != PLAYERS_TWO) {
-        int me = G.menu.players == PLAYERS_LASSE ? PLAYER_LASSE : PLAYER_MAJKEN;
+    if (G.alone || G.menu.players != PLAYERS_TWO) {
+        int me = G.alone ? G.alone_me : G.menu.players == PLAYERS_LASSE ? PLAYER_LASSE : PLAYER_MAJKEN;
         in[me] |= in[1 - me];
         in[1 - me] = in_level() ? bot_input(&G.bot, &G.camp.game) : 0;
+        takeover_reset(&G.takeover);
+    } else {
+        takeover_step(&G.takeover, &G.camp.game, in_level(), in, G.seed ^ (uint32_t)G.camp.game.tick);
     }
+    local_line();
 }
 
 static void play_sounds(void)
@@ -1244,6 +1299,7 @@ int main(void)
     scene_init(&G.scene);
     G.scene.menu = &G.menu;
     G.menu.sound = 1;
+    G.menu.music = MUSIC_SOMETIMES;
     G.menu.can_quit = 1;
     G.menu.can_net = 1;
     G.menu.key_name = key_name;
@@ -1322,11 +1378,11 @@ int main(void)
             if (acc > 5 * 1000000UL / STEPS_PER_SECOND) acc = 0;
             if (G.camp.saves != G.saves) {
                 G.saves = G.camp.saves;
-                save_progress();
+                if (!G.alone) save_progress(); /* (a chase from the network: this Mac's own stays) */
             }
             if (G.camp.mode == CAMP_TITLE) to_title(); /* a bonus level played again is over */
             if (G.camp.mode == CAMP_OVER) {
-                forget_progress(); /* the whole story is told: nothing to continue */
+                if (!G.alone) forget_progress(); /* the whole story is told: nothing to continue */
                 to_end();
             }
             scene_update(&G.scene, ms);

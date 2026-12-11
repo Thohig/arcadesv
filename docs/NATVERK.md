@@ -61,6 +61,17 @@ När programmet slutar tas namnet bort ur NBP, och ADSP- och TCP-förbindelserna
 
 **Inte prövat på en Mac.** Koden kompilerar med Retro68, och samma låsta takt är prövad mellan webben och SDL. Infinite Mac kan inte nå ett relä med TCP. Den har AppleTalk mellan fönster på samma underdomän, men det är inte bekräftat att det fungerar för PowerPC-emulatorn med System 7.5.3. Första provet bör alltså göras på riktiga Macar, eller mellan två Infinite Mac-fönster om det fungerar där.
 
+## När medspelaren inte kommer tillbaka
+
+Bryts förbindelsen väntar reläet en minut på att medspelaren ska ansluta igen. Kommer den inte
+tillbaka, eller lämnar den jakten, fortsätter man ensam: datorn spelar den andra figuren och det
+står till exempel "Medspelaren kom inte tillbaka. Datorn spelar Pappa Lasse." Bilden blir en
+igen, och den jakten sparas inte, så datorns egen sparade jakt finns kvar. Går spelen isär
+(olika versioner eller olika uträkning) blir det däremot menyn med ett meddelande, som förut.
+
+Vid samma tangentbord gäller något liknande: har den ena inte tryckt på något på 20 sekunder
+medan den andra spelar, tar datorn över den figuren tills dess spelare trycker på en tangent.
+
 ## Varför ett relä behövs
 
 En webbläsare kan inte ta emot anslutningar, bara ringa upp. Två webbläsare kan alltså inte hitta varandra på egen hand. Det finns två vägar runt det:

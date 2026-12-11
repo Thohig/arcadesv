@@ -825,10 +825,10 @@ let players = localStorage.getItem('msnt-players') !== null ? +localStorage.getI
 const PLAYER_LABELS = ['PLAYERS_TWO', 'PLAYERS_LASSE', 'PLAYERS_MAJKEN'];
 function menuItems(screen) {
   if (screen === 'title') return ['play', ...(savedProgress() ? ['new'] : []), ...(bonusOpen() ? ['bonus'] : []), ...(netRelayUrl() ? ['net'] : []), 'howto', 'settings'];
-  if (screen === 'settings') return ['players', 'sound', 'fullscreen', 'keys', 'mac', 'back'];
+  if (screen === 'settings') return ['players', 'sound', 'music', 'fullscreen', 'keys', 'mac', 'back'];
   if (screen === 'mac') return [...MAC_LINKS.map((_, i) => 'maclink' + i), 'back'];
   // over the network nothing may change the chase on one machine only
-  if (screen === 'pause' && netPlay) return ['resume', 'sound', 'fullscreen', 'keys', 'howto', 'title'];
+  if (screen === 'pause' && netPlay) return ['resume', 'sound', 'music', 'fullscreen', 'keys', 'howto', 'title'];
   if (screen === 'pause') return ['resume', ...(mode === MODE.PLAY ? ['restart', 'reread'] : []), 'howto', 'settings', 'title'];
   if (screen === 'howto') return ['howtonext', 'back'];
   if (screen === 'net') return netPlay ? ['title'] : [...netNear.map((_, i) => 'near' + i), 'netinvite', 'netjoin', 'title'];
@@ -891,6 +891,7 @@ function itemLabel(it) {
   if (it === 'title' && (netPlay || menu.screen === 'net')) return mstr('NET_TITLE'); // nothing is saved
   if (it === 'players') return mstr(PLAYER_LABELS[players]);
   if (it === 'sound') return mstr(muted ? 'SOUND_OFF' : 'SOUND_ON');
+  if (it === 'music') return nstr(['MUSIC_ALWAYS', 'MUSIC_SOMETIMES', 'MUSIC_OFF'][musicMode]);
   return mstr({ continue: 'CONTINUE', new: 'NEW', resume: 'RESUME', restart: 'RESTART', reread: 'REREAD', fullscreen: 'FULLSCREEN',
     keys: 'KEYS', title: 'TITLE', yes: 'YES', no: 'NO', back: 'BACK' }[it]);
 }
@@ -1084,6 +1085,7 @@ function menuKey(k) {
     else if (it === 'players') setPlayers(players + (k === 'left' ? -1 : 1));
     else if (it === 'bonus') pickBonus = nextBonus(k === 'left' ? -1 : 1);
     else if (it === 'sound') setMuted(!muted);
+    else if (it === 'music') setMusicMode(musicMode + (k === 'left' ? 2 : 1));
     else if (it.startsWith('bind')) { const i = +it.slice(4); menu.sel = menu.items.indexOf('bind' + ((i + 5) % 10)); }
     else return;
   } else if (k === 'back') {
@@ -1115,6 +1117,7 @@ function menuKey(k) {
       case 'reread': core._msnt_reread_page(); savesSeen = core._msnt_saves(); afterSteps(snapshot()); return resume();
       case 'players': setPlayers(players + 1); break;
       case 'sound': setMuted(!muted); break;
+      case 'music': setMusicMode(musicMode + 1); break;
       case 'fullscreen': toggleFullscreen(); break;
       case 'keys': return openMenu('keys');
       case 'mac': return openMenu('mac');
@@ -1433,7 +1436,8 @@ const STR_NAMES = ['ALREADY_HAVE', 'CREATURE_SLEEP', 'CREATURE_FALL', 'CREATURE_
   'END_TITLE', 'END_SOUNDS', 'END_VOICES', 'END_THANKS', 'TITLE_KNOCK', 'NET_INVITE'];
 // the net strings follow STR_NET_INVITE in the order of core/strings.h
 const NET_STR = ['INVITE', 'JOIN', 'CODE', 'INVITED', 'LINK', 'JOIN_ASK', 'JOIN_GO', 'NO_CODE', 'NO_RELAY',
-  'WITH', 'KIND_WEB', 'KIND_MAC', 'KIND_SDL', 'SOMEONE', 'NEAR', 'RECONNECTING', 'PEER_LOST', 'BACK', 'NAME'];
+  'WITH', 'KIND_WEB', 'KIND_MAC', 'KIND_SDL', 'SOMEONE', 'NEAR', 'RECONNECTING', 'PEER_LOST', 'BACK', 'NAME',
+  'MUSIC_ALWAYS', 'MUSIC_SOMETIMES', 'MUSIC_OFF', 'BOT_TAKES', 'BOT_TAKES_KEY', 'ALONE'];
 const nstr = name => str(STR.NET_INVITE + NET_STR.indexOf(name));
 const STR = {};
 // the menu strings, in the order of core/strings.h from STR_MENU_CONTINUE
@@ -1618,6 +1622,8 @@ function startBonus(r) {
 }
 function showTitle(screen = 'splash', sel) {
   netStop();
+  netAloneGame = false;
+  netAloneUntil = 0;
   atTitle = true;
   if (!capturing) setBg(levelBg());
   $('gLevel').textContent = ''; // the level behind the title is only a picture
@@ -1711,6 +1717,11 @@ setInterval(netNearPoll, 3000);
 function netBar() {
   const el = $('netbar');
   let t = '';
+  if (!netPlay && core && !atTitle) { // two at one keyboard: the computer plays a figure left alone
+    const b = netAloneUntil > performance.now() ? 0 : core._msnt_takeover();
+    if (b) t = nstr('BOT_TAKES') + str(b & 1 ? STR.NAME_LASSE : STR.NAME_MAJKEN) + nstr('BOT_TAKES_KEY');
+    if (netAloneUntil > performance.now()) t = netAloneText;
+  }
   if (netPlay && netPlay.begun) {
     const now = performance.now(), lost = core._msnt_net_peer_lost();
     if (netPlay.wasLost && !lost) netPlay.backUntil = now + 2500;
@@ -1722,6 +1733,22 @@ function netBar() {
   el.style.display = t ? 'block' : 'none';
 }
 const NET_SILENT_MS = 8000, NET_HOLD_MS = 55000;
+// The other is gone for good (it did not come back, or it left): this machine plays on alone,
+// with the computer as the other figure. Not saved: this machine's own chase stays.
+let netAloneUntil = 0, netAloneText = '', netAloneGame = false;
+function netAlone() {
+  const me = core._msnt_net_me(), ws = netPlay.ws;
+  netPlay.ws = null;
+  netPlay = null;
+  netView = null;
+  if (ws && ws.readyState < 2) ws.close();
+  core._msnt_net_alone(me === 0 ? 1 : 2, (crypto.getRandomValues(new Uint32Array(1))[0] >>> 0) || 1);
+  netAloneText = nstr('ALONE') + str(me === 0 ? STR.NAME_MAJKEN : STR.NAME_LASSE);
+  netAloneUntil = performance.now() + 6000;
+  netAloneGame = true;
+  accumulator = 0;
+  netBar();
+}
 // room "*": the relay gives a code to invite with; join: only someone already waiting there
 function netConnect(room, join) {
   netStop();
@@ -1751,7 +1778,7 @@ function netOpen(href) {
       h.push(...d);
       d = null;
       while (h.length) {
-        if (h[0] === 0) return netFail(netPlay.role ? 'NET_GONE' : 'n:NO_CODE');
+        if (h[0] === 0) return netPlay.begun ? netAlone() : netFail(netPlay.role ? 'NET_GONE' : 'n:NO_CODE');
         if (h[0] === 4) {
           if (h.length < 5) return;
           netPlay.code = String.fromCharCode(...h.splice(0, 5).slice(1));
@@ -1786,6 +1813,7 @@ function netOpen(href) {
   };
   ws.onclose = () => {
     if (!netPlay || netPlay.ws !== ws) return;
+    if (netPlay.begun && core._msnt_net_peer_lost()) return netAlone(); // the relay let go: the other did not come back
     if (netPlay.role && netToken()) return netRetry(); // the relay holds the game a while
     netFail(netPlay.role ? 'NET_GONE' : 'NET_NONE');
   };
@@ -1794,7 +1822,7 @@ const netToken = () => core.UTF8ToString(core._msnt_net_token());
 // the connection broke (or has been silent too long): connect again with the token, for a while
 function netRetry() {
   if (!netPlay.retry) netPlay.retry = { until: performance.now() + NET_HOLD_MS };
-  if (performance.now() > netPlay.retry.until) return netFail('NET_GONE');
+  if (performance.now() > netPlay.retry.until) return netPlay.begun ? netAlone() : netFail('NET_GONE');
   const old = netPlay.ws;
   netPlay.ws = null;
   if (old && old.readyState < 2) old.close();
@@ -1814,6 +1842,7 @@ function netPump() {
   if (netPlay.retry) return; // (what would go out now goes after the connection is back)
   const st = core._msnt_net_status();
   if (st === NET.DESYNC) { core._msnt_net_report(); netFlush(); }
+  if (st === NET.GONE && netPlay.begun) return netAlone(); // the other left the chase
   if (st >= NET.DESYNC) return netFail(['NET_DESYNC', 'NET_OTHER', 'NET_GONE', 'NET_GONE'][st - NET.DESYNC]);
   // nothing from the relay for a while, and it has not said the other is away: this machine's
   // connection is gone without the browser noticing yet
@@ -1864,9 +1893,10 @@ function showPage(n) {
 function afterSteps(s) {
   const m = core._msnt_mode();
   // a chase over the network is not saved: it would take the place of this machine's own
-  if (core._msnt_saves() !== savesSeen) { savesSeen = core._msnt_saves(); if (!netPlay) saveProgress(); }
+  // (nor one that went on alone after the other left: netAloneGame)
+  if (core._msnt_saves() !== savesSeen) { savesSeen = core._msnt_saves(); if (!netPlay && !netAloneGame) saveProgress(); }
   // the whole story is told: the end screen, then the title
-  if (m === MODE.OVER) { if (!netPlay) localStorage.removeItem(SAVE_KEY); mode = m; showTitle('end'); return; }
+  if (m === MODE.OVER) { if (!netPlay && !netAloneGame) localStorage.removeItem(SAVE_KEY); mode = m; showTitle('end'); return; }
   if (m === MODE.TITLE) { mode = m; showTitle(); return; } // a bonus level from the title is over: the save stays
   if (m === MODE.PAGE) { showPage(core._msnt_page()); mode = m; return; }
   $('page').style.display = 'none'; shownPage = -1;
@@ -2186,6 +2216,13 @@ function playSfx(id, x) {
 // ---------- music: rendered by the C core (platform/common/music.c), queued a little ahead ----------
 const MUSIC_CHUNK = 1024, MUSIC_AHEAD = 0.25;
 let musicGain = null, musicAt = 0, musicLast = 0;
+// "Musik": 0 always, 1 now and then (the region's own sounds between), 2 never (music.h, MUSIC_*)
+let musicMode = localStorage.getItem('msnt-music') !== null ? +localStorage.getItem('msnt-music') % 3 : 1;
+function setMusicMode(v) {
+  musicMode = ((v % 3) + 3) % 3;
+  localStorage.setItem('msnt-music', String(musicMode));
+  if (core) core._msnt_music_mode(musicMode);
+}
 function pumpMusic() {
   if (!audio || !core || audio.state !== 'running') return;
   if (!musicGain) { musicGain = audio.createGain(); musicGain.gain.value = 0.55; musicGain.connect(master); }
@@ -3973,6 +4010,7 @@ function frame(now) {
         accumulator -= STEP_MS; steps++;
       }
       if (steps === 5) accumulator = 0;
+      netBar();
     }
     if (!s) s = snapshot();
     syncFromCore(playing && !netPlay && smoothMotion ? snapBetween(s, accumulator / STEP_MS) : s);
@@ -4137,6 +4175,7 @@ createMsnt({ locateFile: f => CORE_STAMP.startsWith('@') ? f : `${f}?v=${CORE_ST
   checkLayout();
   { const p = core._msnt_string_ids() >> 2; STR_NAMES.forEach((n, i) => { STR[n] = core.HEAP32[p + i]; }); }
   core._msnt_init(1);
+  core._msnt_music_mode(musicMode);
   setBg('titel');
   buildGui(); loadLevelGeometry(snapshot()); reset();
   // For tools/capture_art.py: the art builders, so the Mac and desktop versions can be drawn
@@ -4147,7 +4186,7 @@ createMsnt({ locateFile: f => CORE_STAMP.startsWith('@') ? f : `${f}?v=${CORE_ST
     // level i's geometry and decor (drawn again with the page's Math.random), and its region, kind and background
     showLevel: i => { core._msnt_show_level(i); loadLevelGeometry(snapshot()); return { region: REGION, kind: LEVEL_KIND, bg: VEC_BG[REGION] }; }, bgFile,
     levelCount: () => core._msnt_art_level_count(), wreathSvg, bonusPole, trollSvg, TROLL_POSES, BOULDER_SVG, bellStoneSvg };
-  window.MSNT_DEBUG = { endScreen: () => showTitle('end'), titleAt: ms => { titleMs = ms; }, core: () => core, net: () => netPlay, netInvite: () => netConnect('*', false), netJoin: c => netConnect(c, true), netDrop: () => netPlay && netPlay.ws && netPlay.ws.close(), netNear: () => netNear, netBar: () => $('netbar').textContent, startAtLevel, startBonus, finale: (ph, t) => core._msnt_debug_finale(ph, t | 0), place: x => core._msnt_debug_place(x | 0), smooth: on => { smoothMotion = !!on; localStorage.setItem('msnt_smooth', on ? '1' : '0'); } }; // for testing from outside
+  window.MSNT_DEBUG = { endScreen: () => showTitle('end'), titleAt: ms => { titleMs = ms; }, core: () => core, net: () => netPlay, netInvite: () => netConnect('*', false), netJoin: c => netConnect(c, true), netDrop: () => netPlay && netPlay.ws && netPlay.ws.close(), netLeave: () => showTitle(), netNear: () => netNear, netBar: () => $('netbar').textContent, startAtLevel, startBonus, finale: (ph, t) => core._msnt_debug_finale(ph, t | 0), place: x => core._msnt_debug_place(x | 0), smooth: on => { smoothMotion = !!on; localStorage.setItem('msnt_smooth', on ? '1' : '0'); } }; // for testing from outside
   if (TRAILER) { trailerMode(); return; }
   setMuted(muted);
   requestAnimationFrame(frame);

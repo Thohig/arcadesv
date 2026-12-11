@@ -346,6 +346,10 @@ typedef enum {
     STR_NET_PEER_LOST,   /* the other's connection broke: waiting for it */
     STR_NET_BACK,
     STR_NET_NAME,        /* the name field on the net screen */
+    STR_MENU_MUSIC_ALWAYS, STR_MENU_MUSIC_SOMETIMES, STR_MENU_MUSIC_OFF, /* the setting "Musik" */
+    STR_BOT_TAKES,       /* two at one keyboard: the computer plays a figure left alone; its name follows */
+    STR_BOT_TAKES_KEY,   /* ... and how to take it back */
+    STR_NET_ALONE,       /* the other did not come back: the computer plays its figure; the name follows */
     STR_OWL_TIP, /* the owl, the first time it dives */
     STR_BUSH_TIP, /* the chases' bushes, the first time */
     STR_FOG_TIP, /* Tjärnen's fog, the first time */

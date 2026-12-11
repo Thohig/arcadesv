@@ -1,0 +1,30 @@
+/* The computer plays a figure left alone. See takeover.h. */
+#include <string.h>
+#include "takeover.h"
+
+void takeover_reset(takeover_t *t) { memset(t->idle, 0, sizeof t->idle), memset(t->on, 0, sizeof t->on); }
+
+int takeover_step(takeover_t *t, const game_state *g, int in_level, input_t in[NUM_PLAYERS], uint32_t seed)
+{
+    int i, bits = 0;
+    for (i = 0; i < NUM_PLAYERS; i++) {
+        if (in[i]) { /* the player is back: its keys at once */
+            t->idle[i] = 0;
+            t->on[i] = 0;
+        } else if (in_level && t->idle[i] < TAKEOVER_STEPS * 4) {
+            t->idle[i]++;
+        }
+    }
+    for (i = 0; i < NUM_PLAYERS; i++) {
+        /* only while the other one plays: when nobody presses anything, the game just waits */
+        if (!t->on[i] && in_level && t->idle[i] >= TAKEOVER_STEPS && t->idle[1 - i] < TAKEOVER_STEPS) {
+            bot_init(&t->bot[i], &BOT_COMPANION, i, seed ^ (uint32_t)(i * 0x9e3779b9u));
+            t->on[i] = 1;
+        }
+        if (t->on[i]) {
+            in[i] = in_level ? bot_input(&t->bot[i], g) : 0;
+            bits |= 1 << i;
+        }
+    }
+    return bits;
+}

@@ -345,6 +345,10 @@ static void build_instruments(void)
 
 #define RELEASE 160 /* samples a stopped note takes to fall silent */
 #define FADE_EVERY 48 /* samples per step of a channel fading in or out */
+/* now and then (MUSIC_SOMETIMES): how long the music plays on in a level, in game steps */
+#define MUSIC_KEEP_START TICKS(60000) /* as a level starts */
+#define MUSIC_KEEP_NEW TICKS(40000) /* after a new instrument has come in */
+#define MUSIC_KEEP_MOSS TICKS(8000) /* while Mosslurven is close by */
 #define NUDGE_EVERY 16
 #define NUDGE_ABOVE 300 /* samples off before the clock is pulled */
 #define JUMP_ABOVE 1500 /* samples off before it jumps */
@@ -416,11 +420,140 @@ void music_init(music_t *m)
         build_instruments();
         built = 1;
     }
-    memset(m, 0, sizeof *m);
+    {
+        int32_t mode = m->mode;
+        memset(m, 0, sizeof *m);
+        m->mode = mode >= MUSIC_ALWAYS && mode <= MUSIC_OFF ? mode : MUSIC_SOMETIMES;
+    }
     for (c = 0; c < MUSIC_CHANNELS; c++) {
         m->voice[c].sample = -1;
         m->gain[c] = m->target[c] = CHANNEL_NEEDS[c] == 0 ? 256 : 0;
     }
+    m->presence = m->presence_target = m->mode == MUSIC_OFF ? 0 : 256;
+    m->last_level = -1;
+    m->amb_rng = 0x2545F491u;
+}
+
+void music_set_mode(music_t *m, int mode)
+{
+    m->mode = mode >= MUSIC_ALWAYS && mode <= MUSIC_OFF ? mode : MUSIC_SOMETIMES;
+}
+
+/* ---------------------------------------------------------------- the region's own sounds */
+
+#define PRESENCE_EVERY (MUSIC_RATE * 4 / 256) /* samples per step of the music fading: 4 s in all */
+#define AMB_EVERY (MUSIC_RATE * 3 / 256)
+#define HZ(f) ((uint32_t)(f) * 386001u) /* a phase step of f Hz at MUSIC_RATE (2^32 / 11127) */
+
+static uint32_t amb_rand(music_t *m)
+{
+    uint32_t x = m->amb_rng;
+    x ^= x << 13;
+    x ^= x >> 17;
+    x ^= x << 5;
+    return m->amb_rng = x;
+}
+static int32_t amb_between(music_t *m, int32_t lo, int32_t hi) { return lo + (int32_t)(amb_rand(m) % (uint32_t)(hi - lo + 1)); }
+/* a soft triangle wave, -1024..1023 */
+static int32_t tri(uint32_t phase)
+{
+    int32_t x = (int32_t)(phase >> 20);
+    return x < 2048 ? x - 1024 : 3071 - x;
+}
+/* a slow swell 0..256 over the lfo's round */
+static int32_t swell(uint32_t phase) { return (tri(phase) + 1024) >> 3; }
+
+/* One sample of region r's sounds, about -1500..1500 in the music's own sum. */
+static int32_t ambience(music_t *m)
+{
+    int32_t noise = (int32_t)(amb_rand(m) >> 21) - 1024, s = 0, env, k;
+    const int32_t sec = MUSIC_RATE;
+    switch (m->amb_region) {
+    case 1: /* Trädgården: crickets, three chirps at a time, now near, now far */
+    case 6: /* Kullen: birds, a few rising whistles */
+        if (--m->amb_wait <= 0) {
+            m->amb_wait = m->amb_region == 1 ? amb_between(m, sec * 2 / 5, sec * 6 / 5) : amb_between(m, sec, sec * 4);
+            m->amb_t = 0;
+            m->amb_parts = m->amb_region == 1 ? 3 : amb_between(m, 2, 5);
+            m->amb_freq = m->amb_region == 1 ? amb_between(m, 3500, 4100) : amb_between(m, 1800, 2400);
+            m->amb_len = m->amb_region == 1 ? sec / 40 : sec / 16; /* a chirp; as long again silent */
+        }
+        if (m->amb_t < m->amb_parts * 2 * m->amb_len) {
+            k = m->amb_t % (2 * m->amb_len);
+            if (k < m->amb_len) {
+                env = k < m->amb_len / 4 ? k * 4 * 256 / m->amb_len : (m->amb_len - k) * 256 * 4 / (3 * m->amb_len);
+                /* the birds glide up through a chirp */
+                m->amb_phase += HZ(m->amb_freq + (m->amb_region == 6 ? k * 900 / m->amb_len : 0));
+                s = tri(m->amb_phase) * env >> 8;
+                s = s * (m->amb_region == 1 ? 3 : 5) / 4;
+            }
+            m->amb_t++;
+        }
+        break;
+    case 2: /* Skogen: wind in the trees, swelling slowly */
+        m->amb_lfo += HZ(1) / 7;
+        m->amb_lp += (noise - m->amb_lp) >> 5;
+        m->amb_lp2 += (m->amb_lp - m->amb_lp2) >> 3;
+        s = m->amb_lp2 * (64 + swell(m->amb_lfo)) >> 6;
+        break;
+    case 3: /* Tjärnen: water lapping on the stones, and now and then a plop */
+        m->amb_lfo += HZ(1) * 2 / 3;
+        m->amb_lp += (noise - m->amb_lp) >> 4;
+        s = m->amb_lp * (32 + swell(m->amb_lfo)) >> 6;
+        if (--m->amb_wait <= 0) {
+            m->amb_wait = amb_between(m, sec * 2, sec * 6);
+            m->amb_t = 0;
+            m->amb_len = sec / 12;
+        }
+        if (m->amb_t < m->amb_len) {
+            m->amb_phase += HZ(700 - 500 * m->amb_t / m->amb_len);
+            s += tri(m->amb_phase) * (m->amb_len - m->amb_t) / m->amb_len;
+            m->amb_t++;
+        }
+        break;
+    case 4: /* Myren: frogs croaking in the bog, over a faint wind */
+        m->amb_lp += (noise - m->amb_lp) >> 6;
+        s = m->amb_lp / 2;
+        if (--m->amb_wait <= 0) {
+            m->amb_wait = amb_between(m, sec, sec * 3);
+            m->amb_t = 0;
+            m->amb_parts = amb_between(m, 2, 4);
+            m->amb_freq = amb_between(m, 110, 160);
+            m->amb_len = sec / 12;
+        }
+        if (m->amb_t < m->amb_parts * 2 * m->amb_len) {
+            k = m->amb_t % (2 * m->amb_len);
+            if (k < m->amb_len) {
+                uint32_t saw;
+                env = k < m->amb_len / 5 ? k * 5 * 256 / m->amb_len : (m->amb_len - k) * 256 * 5 / (4 * m->amb_len);
+                m->amb_phase += HZ(m->amb_freq);
+                saw = m->amb_phase >> 21; /* 0..2047: a buzzing saw, softened */
+                m->amb_lp2 += (((int32_t)saw - 1024) - m->amb_lp2) >> 2;
+                s += m->amb_lp2 * env >> 8;
+            }
+            m->amb_t++;
+        }
+        break;
+    case 5: /* Berget: drops falling in the mine, and a low rumble far inside */
+        m->amb_lp += (noise - m->amb_lp) >> 7;
+        s = m->amb_lp;
+        if (--m->amb_wait <= 0) {
+            m->amb_wait = amb_between(m, sec * 7 / 10, sec * 5 / 2);
+            m->amb_t = 0;
+            m->amb_freq = amb_between(m, 1200, 2000);
+            m->amb_len = sec / 9;
+        }
+        if (m->amb_t < m->amb_len) {
+            m->amb_phase += HZ(m->amb_freq + 600 * m->amb_t / m->amb_len);
+            env = (m->amb_len - m->amb_t) * 256 / m->amb_len;
+            s += tri(m->amb_phase) * env * env >> 16;
+            m->amb_t++;
+        }
+        break;
+    default:
+        break;
+    }
+    return s * 4;
 }
 
 void music_set_found(music_t *m, int32_t instruments, int now)
@@ -487,10 +620,14 @@ void music_render(music_t *m, uint8_t *out, int32_t n)
                 if (v->release >= 0) v->release++;
             }
         }
+        sum = sum * m->presence >> 8;
+        if (m->amb_region && (m->amb_gain || m->amb_target)) sum += ambience(m) * m->amb_gain >> 8;
         o = (sum * 5) >> 9;
         out[i] = (uint8_t)(128 + (o > 127 ? 127 : o < -127 ? -127 : o));
 
         m->count++;
+        if (m->count % PRESENCE_EVERY == 0 && m->presence != m->presence_target) m->presence += m->presence < m->presence_target ? 1 : -1;
+        if (m->count % AMB_EVERY == 0 && m->amb_gain != m->amb_target) m->amb_gain += m->amb_gain < m->amb_target ? 1 : -1;
         if (m->count % FADE_EVERY == 0)
             for (c = 0; c < MUSIC_CHANNELS; c++)
                 if (m->gain[c] != m->target[c]) m->gain[c] += m->gain[c] < m->target[c] ? 1 : -1;
@@ -594,4 +731,29 @@ void music_track(music_t *m, const campaign_t *c, int running, int32_t ahead)
                              (!c->game.encounter || nack_playing(&c->game))), 0);
     if (running && level) music_follow(m, c->game.tick, ahead);
     else m->nudge = 0;
+
+    /* how often it plays: always, never, or now and then with the region's own sounds between */
+    {
+        const game_state *g = &c->game;
+        int region = level && c->level_loaded >= 0 && c->level_loaded < LEVEL_COUNT ? LEVELS[c->level_loaded].region : 0;
+        int wanted = 1;
+        if (level && c->level_loaded != m->last_level) { /* a new level: the music opens it */
+            m->last_level = c->level_loaded;
+            m->keep_until = g->tick + MUSIC_KEEP_START;
+            m->last_gives = gives;
+        }
+        if (!level) m->last_level = -1;
+        if (level && (gives & ~m->last_gives)) m->keep_until = g->tick + MUSIC_KEEP_NEW; /* a new instrument: heard */
+        if (level) m->last_gives = gives;
+        if (level && g->moss.b.x - (g->players[0].b.x > g->players[1].b.x ? g->players[0].b.x : g->players[1].b.x) < FX(420) &&
+            g->tick + MUSIC_KEEP_MOSS > m->keep_until)
+            m->keep_until = g->tick + MUSIC_KEEP_MOSS; /* Mosslurven close by */
+        if (m->mode == MUSIC_OFF) wanted = 0;
+        else if (m->mode == MUSIC_SOMETIMES && level)
+            wanted = dream || c->mode == CAMP_BONUS || region == 3 /* the tarn: the lily pads go under on the beats */
+                     || g->encounter || g->ride || g->ride_cart || g->chase.on || g->troll.on || g->kulle.on || g->tick < m->keep_until;
+        m->presence_target = wanted ? 256 : 0;
+        if (region != m->amb_region && m->amb_gain == 0) m->amb_region = region;
+        m->amb_target = level && region == m->amb_region && !dream && m->mode != MUSIC_ALWAYS ? 256 - m->presence : 0;
+    }
 }

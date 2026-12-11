@@ -189,7 +189,50 @@ static void test_music_voices(void)
     CHECK(m.gain[7] == 0);
 }
 
+/* The setting "Musik": now and then it plays as a level starts and fades out after a minute,
+   with the region's own sounds instead; it comes back with Mosslurven close by. Always: it never
+   fades. Off: never heard, and the region's sounds are. */
+static void test_music_sometimes(void)
+{
+    static music_t m;
+    static campaign_t c;
+    int step;
+    memset(&c, 0, sizeof c);
+    c.mode = CAMP_PLAY;
+    c.level_loaded = first_level_of(1);
+    c.game.moss.b.x = FX(9000);
+    music_set_mode(&m, MUSIC_SOMETIMES);
+    music_init(&m);
+    CHECK(m.mode == MUSIC_SOMETIMES); /* kept by init */
+    music_track(&m, &c, 0, 0);
+    CHECK(m.presence_target == 256 && m.amb_target == 0);
+    c.game.tick = TICKS(61000);
+    music_track(&m, &c, 0, 0);
+    CHECK(m.presence_target == 0); /* a minute in: it fades */
+    for (step = 0; step < 6; step++) { /* 6 s of sound: faded out, the crickets in */
+        music_track(&m, &c, 0, 0);
+        music_render(&m, straight, MUSIC_RATE);
+    }
+    CHECK(m.presence == 0 && m.amb_region == 1 && m.amb_gain > 200);
+    c.game.moss.b.x = c.game.players[0].b.x + FX(200); /* Mosslurven close by */
+    music_track(&m, &c, 0, 0);
+    CHECK(m.presence_target == 256);
+    music_set_mode(&m, MUSIC_ALWAYS);
+    c.game.moss.b.x = FX(9000);
+    c.game.tick = TICKS(200000);
+    music_track(&m, &c, 0, 0);
+    CHECK(m.presence_target == 256 && m.amb_target == 0);
+    music_set_mode(&m, MUSIC_OFF);
+    music_track(&m, &c, 0, 0);
+    CHECK(m.presence_target == 0);
+    c.mode = CAMP_PAGE; /* a page: now and then it plays, and nothing of the region */
+    music_set_mode(&m, MUSIC_SOMETIMES);
+    music_track(&m, &c, 0, 0);
+    CHECK(m.presence_target == 256 && m.amb_target == 0);
+}
+
 const test_case MUSIC_TESTS[] = {
+    { "now and then the music rests, and the region is heard", test_music_sometimes },
     { "the horn and the voices won join the music", test_music_voices },
     { "the music sounds the same everywhere", test_music_renders },
     { "jumping into the music sounds as playing up to there", test_music_seek },

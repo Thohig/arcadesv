@@ -21,6 +21,7 @@
 #include "menu.h"
 #include "strings.h"
 #include "bot.h"
+#include "takeover.h"
 #include "sfx.h"
 #include "music.h"
 #ifndef __EMSCRIPTEN__
@@ -116,6 +117,10 @@ static struct {
     scene_overlay overlay;
     menu_t menu;
     bot_t bot; /* the other player when one person plays */
+    takeover_t takeover; /* two at one keyboard: the computer plays a figure left alone */
+    int alone; /* over the network the other is gone for good: this one plays on with the computer */
+    int alone_me; /* (the figure this one plays then) */
+    unsigned long alone_until; /* the line saying so shows until then (ms) */
     input_t held[NUM_PLAYERS]; /* keys still down from the menu: ignored until let go */
     int fullscreen;
     int saves; /* campaign saves already written */
@@ -292,6 +297,7 @@ static void audio_pump(int running, int32_t since)
                 if (A.mlen) A.mprev = (A.mchunk[A.mlen - 1] - 128) * 256;
                 A.mpos -= A.mlen << 16;
                 at -= A.mlen;
+                music_set_mode(&A.music, G.menu.music);
                 music_track(&A.music, &G.camp, running, (int32_t)((int64_t)(queued + (Uint32)i) * MUSIC_RATE / AUDIO_RATE) + since);
                 music_render(&A.music, A.mchunk, sizeof A.mchunk);
                 A.mlen = (int32_t)sizeof A.mchunk;
@@ -349,7 +355,11 @@ static void close_menu(void)
     G.held[1] = read_player(ks, 1);
 }
 
-static void to_title(void) { open_menu(MENU_SPLASH); }
+static void to_title(void)
+{
+    G.alone = 0;
+    open_menu(MENU_SPLASH);
+}
 
 /* the whole story is told: the end screen, with what came home */
 static void to_end(void)
@@ -377,6 +387,8 @@ static void start_bot(void)
 static void start(int cont)
 {
     progress_t p;
+    G.alone = 0;
+    takeover_reset(&G.takeover);
     G.seed = (uint32_t)SDL_GetTicks() * 2654435761u + 1u;
     if (!cont || load_progress(&p) != 0 || campaign_continue(&G.camp, &p, G.seed) != 0) campaign_new(&G.camp, G.seed);
     G.saves = G.camp.saves;
@@ -389,6 +401,8 @@ static void start(int cont)
 static void start_bonus(void)
 {
     progress_t p;
+    G.alone = 0;
+    takeover_reset(&G.takeover);
     G.seed = (uint32_t)SDL_GetTicks() * 2654435761u + 1u;
     if (load_progress(&p) != 0 || campaign_play_bonus(&G.camp, &p, G.menu.bonus_region, G.seed) != 0) return;
     G.saves = G.camp.saves;
@@ -422,6 +436,7 @@ static void choose(int item)
         save_settings();
         break;
     case MI_SOUND:
+    case MI_MUSIC:
     case MI_KEY_RESET:
     case MI_BIND:
         save_settings();
@@ -449,6 +464,19 @@ static int menu_key_of(SDL_Scancode k)
     }
 }
 
+/* The line at the top in a game on this computer: the computer plays a figure left alone, or
+   plays on for the other one who did not come back over the network. */
+static void local_line(void)
+{
+    if (NET_ON) return;
+    G.scene.net_line[0] = 0;
+    if (G.alone && SDL_GetTicks() < G.alone_until)
+        snprintf(G.scene.net_line, sizeof G.scene.net_line, "%s%s", str_get(STR_NET_ALONE), str_get(G.alone_me == PLAYER_LASSE ? STR_NAME_MAJKEN : STR_NAME_LASSE));
+    else if (G.takeover.on[0] || G.takeover.on[1])
+        snprintf(G.scene.net_line, sizeof G.scene.net_line, "%s%s%s", str_get(STR_BOT_TAKES), str_get(G.takeover.on[0] ? STR_NAME_LASSE : STR_NAME_MAJKEN),
+                 str_get(STR_BOT_TAKES_KEY));
+}
+
 /* This frame's input for both figures: with one person, both key sets steer theirs. */
 static void read_input(input_t in[NUM_PLAYERS])
 {
@@ -460,11 +488,15 @@ static void read_input(input_t in[NUM_PLAYERS])
         G.held[k] &= in[k];
         in[k] &= (input_t)~G.held[k];
     }
-    if (G.menu.players != PLAYERS_TWO) {
-        int me = G.menu.players == PLAYERS_LASSE ? PLAYER_LASSE : PLAYER_MAJKEN;
+    if (G.alone || G.menu.players != PLAYERS_TWO) {
+        int me = G.alone ? G.alone_me : G.menu.players == PLAYERS_LASSE ? PLAYER_LASSE : PLAYER_MAJKEN;
         in[me] |= in[1 - me];
         in[1 - me] = in_level() ? bot_input(&G.bot, &G.camp.game) : 0;
+        takeover_reset(&G.takeover);
+    } else {
+        takeover_step(&G.takeover, &G.camp.game, in_level(), in, G.seed ^ (uint32_t)G.camp.game.tick);
     }
+    local_line();
 }
 
 /* The colours of the region shown (they change behind a story page). */
@@ -743,6 +775,23 @@ static int net_head(const uint8_t *buf, int n)
 
 static void net_end(string_id why)
 {
+    if (N.begun && why == STR_MENU_NET_GONE) { /* the other is gone for good: play on alone */
+        int me = N.s.me;
+        if (N.fd >= 0) close(N.fd);
+        N.fd = -1;
+        N.begun = N.role = 0;
+        N.retry_until = 0;
+        N.s.token[0] = 0;
+        G.alone = 1;
+        G.alone_me = me;
+        G.alone_until = SDL_GetTicks() + 6000;
+        bot_init(&G.bot, &BOT_COMPANION, 1 - me, G.seed ^ (uint32_t)G.camp.game.tick ^ 0x5eedu);
+        campaign_set_split(&G.camp, 0);
+        G.scene.view_on = 0;
+        printf("Nätspel: %s%s\n", str_get(STR_NET_ALONE), str_get(me == PLAYER_LASSE ? STR_NAME_MAJKEN : STR_NAME_LASSE));
+        fflush(stdout);
+        return;
+    }
     if (N.fd >= 0) close(N.fd);
     N.fd = -1;
     N.begun = 0;
@@ -892,11 +941,11 @@ static void frame(void)
         if (G.accumulator > G.step_ticks * 5) G.accumulator = 0;
         if (G.camp.saves != G.saves) {
             G.saves = G.camp.saves;
-            save_progress();
+            if (!G.alone) save_progress(); /* (a chase from the network: this computer's own stays) */
         }
         if (G.camp.mode == CAMP_TITLE) to_title(); /* a bonus level played again is over */
         if (G.camp.mode == CAMP_OVER) {
-            remove(G.save_path); /* the whole story is told: nothing to continue */
+            if (!G.alone) remove(G.save_path); /* the whole story is told: nothing to continue */
             to_end();
         }
         scene_update(&G.scene, ms);
@@ -962,6 +1011,7 @@ int main(int argc, char **argv)
     scene_init(&G.scene);
     G.scene.menu = &G.menu;
     G.menu.sound = -1; /* until the sound has started, below */
+    G.menu.music = MUSIC_SOMETIMES;
     G.menu.key_name = key_name;
     menu_set_default_keys(&G.menu, DEFAULT_KEYS);
 #ifdef __EMSCRIPTEN__

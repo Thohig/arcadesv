@@ -17,6 +17,7 @@
 #include "relay_addr.h"
 #include "titleshow.h"
 #include "trailer_shots.h"
+#include "takeover.h"
 
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
@@ -173,8 +174,14 @@ API void msnt_reread_page(void) { campaign_reread_page(&camp); }
 /* One person: 1 plays Lasse, 2 plays Majken, and the computer (core/bot.c) the other. 0: two. */
 static int solo;
 static bot_t companion;
+/* two at one keyboard: the computer plays a figure left alone (takeover.h) */
+static takeover_t takeover;
+static int taken;
+API int msnt_takeover(void) { return taken; }
 API void msnt_players(int players, uint32_t seed)
 {
+    takeover_reset(&takeover);
+    taken = 0;
     solo = players == 1 || players == 2 ? players : 0;
     if (solo) bot_init(&companion, &BOT_COMPANION, solo == 1 ? PLAYER_MAJKEN : PLAYER_LASSE, seed);
 }
@@ -496,6 +503,9 @@ API void msnt_step(int lasse, int majken)
         int me = solo == 1 ? PLAYER_LASSE : PLAYER_MAJKEN;
         in[me] |= in[1 - me];
         in[1 - me] = camp.mode == CAMP_PLAY || camp.mode == CAMP_DAWN || camp.mode == CAMP_LOST || camp.mode == CAMP_BONUS ? bot_input(&companion, &state) : 0;
+    } else {
+        taken = takeover_step(&takeover, &state, camp.mode == CAMP_PLAY || camp.mode == CAMP_DAWN || camp.mode == CAMP_LOST || camp.mode == CAMP_BONUS,
+                              in, (uint32_t)state.tick * 2654435761u);
     }
     campaign_step(&camp, in);
 }
@@ -564,6 +574,13 @@ API int msnt_net_peer_lost(void) { return net.peer_lost; }
 API uint32_t msnt_net_sim(void) { return net.sim; }
 API void msnt_net_reconnected(void) { net_reconnected(&net); }
 /* The games went apart: tell the relay, with the level it happened on. */
+/* The other did not come back: this machine plays on alone, the computer as the other figure
+   (players 1: this one is Lasse, 2: Majken), with one picture again. */
+API void msnt_net_alone(int players, uint32_t seed)
+{
+    msnt_players(players, seed);
+    campaign_set_split(&camp, 0);
+}
 API void msnt_net_report(void) { net_report(&net, (uint32_t)msnt_level_id(camp.progress.level)); }
 
 API uint32_t msnt_selftest(uint32_t seed, int32_t steps)
@@ -777,6 +794,8 @@ static int music_ready;
  * level; `ahead`: samples until the first of them is heard, counted from the core's last step;
  * `paused`: the pause menu is open in a level.
  */
+/* The setting "Musik": MUSIC_ALWAYS, MUSIC_SOMETIMES or MUSIC_OFF (music.h). */
+API void msnt_music_mode(int mode) { music_set_mode(&music, mode); }
 API const uint8_t *msnt_music(int n, int running, int ahead, int paused)
 {
     if (!music_ready) {

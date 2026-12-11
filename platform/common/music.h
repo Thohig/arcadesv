@@ -25,6 +25,12 @@
 #define MUSIC_RATE SFX_RATE
 #define MUSIC_CHANNELS 8
 
+/* How often the music plays (the setting "Musik"): always, now and then, or never. Now and then
+   it plays as a level starts, while something happens (a meeting, a ride, a chase, the dream,
+   a new instrument, Mosslurven close by) and on pages and menus; in between it fades out and
+   the region's own sounds are heard: crickets, wind, water, frogs, drops, birds. */
+enum { MUSIC_ALWAYS = 0, MUSIC_SOMETIMES = 1, MUSIC_OFF = 2 };
+
 typedef struct {
     int32_t sample; /* instrument, or -1 when silent */
     uint32_t phase; /* 16.16 position in the instrument's samples */
@@ -43,6 +49,14 @@ typedef struct {
     int32_t paused; /* renders silence and stands still */
     int32_t reverse; /* Maran's dream: the rows are played from the back */
     int32_t voices; /* the voices won (progress_t.voices): that many notes of the hummed part are sung */
+    int32_t mode; /* MUSIC_ALWAYS, MUSIC_SOMETIMES or MUSIC_OFF */
+    int32_t presence, presence_target; /* 0..256: the whole music, faded in and out */
+    int32_t keep_until; /* the game step until which the music plays on in a level */
+    int32_t last_gives, last_level;
+    /* the region's own sounds between the music */
+    int32_t amb_region, amb_gain, amb_target;
+    uint32_t amb_rng, amb_phase, amb_lfo;
+    int32_t amb_lp, amb_lp2, amb_wait, amb_t, amb_len, amb_freq, amb_parts;
 } music_t;
 
 /* Builds the instruments and the song on the first call, then starts `m` at the beginning. */
@@ -54,6 +68,8 @@ void music_set_found(music_t *m, int32_t instruments, int now); /* GIVES_* of th
 void music_set_voices(music_t *m, int32_t voices, int now);
 /* Näcken's fiddle, which plays in the tarn's levels: a stroke on every beat. */
 void music_set_fiddle(music_t *m, int on, int now);
+/* MUSIC_ALWAYS, MUSIC_SOMETIMES or MUSIC_OFF; kept by music_init. */
+void music_set_mode(music_t *m, int mode);
 void music_render(music_t *m, uint8_t *out, int32_t n);
 /* Jumps to a position in samples, with every note still sounding there. */
 void music_seek(music_t *m, int32_t pos);

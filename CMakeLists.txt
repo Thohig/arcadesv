@@ -83,7 +83,7 @@ if(MSNT_TESTS AND NOT EMSCRIPTEN)
     enable_testing()
     add_executable(core_tests tests/test_main.c tests/test_core.c tests/test_rules.c tests/test_campaign.c
                               tests/test_menu.c platform/common/menu.c
-                              tests/test_music.c platform/common/music.c tests/test_water.c
+                              tests/test_music.c platform/common/music.c platform/common/takeover.c tests/test_water.c
     tests/test_ride.c tests/test_encounter.c tests/test_together.c tests/test_net.c
     tests/test_garden.c
     tests/test_forest.c

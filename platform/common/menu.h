@@ -44,6 +44,7 @@ typedef enum {
     MI_REREAD, /* pause: the level's page again */
     MI_PLAYERS, /* two people, or one with the computer as the other */
     MI_SOUND,
+    MI_MUSIC, /* settings: always, now and then, never (music.h, MUSIC_*) */
     MI_DETAIL,
     MI_FULLSCREEN,
     MI_KEYS,
@@ -92,6 +93,7 @@ typedef struct {
     int in_level; /* the pause came during a level (not on a page) */
     int players; /* players_mode */
     int sound; /* 1 on, 0 off, -1 the shell has no sound */
+    int music; /* MUSIC_ALWAYS 0, MUSIC_SOMETIMES 1 or MUSIC_OFF 2 (music.h): shown with the sound */
     int low_detail; /* 1 low, 0 full, -1 not offered */
     int can_fullscreen, can_quit;
     /* network play: set by the shell */
