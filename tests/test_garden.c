@@ -24,10 +24,10 @@ static void test_garden_levels(void)
 {
     garden(0, 1);
     CHECK(first_level_of(1) == 0 && L.region == 1 && L.background == 1 && L.kind == LEVEL_PLATFORM);
-    CHECK(LEVELS[0].page == PAGE_TRADGARDEN && LEVELS[1].page == PAGE_JAKT);
+    CHECK(LEVELS[0].page == PAGE_TRADGARDEN && LEVELS[1].page == PAGE_KARRAN && LEVELS[2].page == PAGE_JAKT);
     CHECK(L.tomte_count == 9 && S.tomte.count == 9 && S.tomte.stop == 0 && !S.chase.on);
     CHECK(game_hud_message(&S) == STR_TOMTE_0); /* the first tip shows at once */
-    garden(1, 1);
+    garden(2, 1);
     CHECK(L.kind == LEVEL_CHASE && S.chase.on && S.tomte.count == 0 && L.region == 1);
 }
 
@@ -67,7 +67,7 @@ static void test_tomte_skips(void)
 static void test_chase_runs(void)
 {
     fx x0, gap0;
-    garden(1, 4);
+    garden(2, 4);
     x0 = S.moss.b.x;
     step_n(&S, 0, 0, 200);
     CHECK(S.moss.b.x == x0 && !S.chase.running && game_hud_message(&S) == STR_NONE);
@@ -96,7 +96,7 @@ static void test_chase_throws(void)
 {
     projectile_t *b = 0;
     int n = 0, landed_dx = 9999, hurt = 0;
-    garden(1, 5);
+    garden(2, 5);
     put_players((int)px(S.moss.b.x) - CHASE_START + 20);
     while (!(b = moss_ball()) && n++ < 10 * STEPS_PER_SECOND) step_n(&S, IN_RIGHT, IN_RIGHT, 1);
     CHECK(b != 0 && S.chase.pose > 0);
@@ -111,7 +111,7 @@ static void test_chase_throws(void)
     printf("    %s\n", hurt ? "it hit" : "it missed");
     CHECK(hurt || landed_dx < 80);
     /* a cone shoots it down */
-    garden(1, 5);
+    garden(2, 5);
     S.chase.running = 1;
     S.chase.throw_t = 1;
     put_players((int)px(S.moss.b.x) - 300);
@@ -129,7 +129,7 @@ static void test_chase_throws(void)
 static void test_chase_hits(void)
 {
     int k, i, items = 0;
-    garden(1, 6);
+    garden(2, 6);
     put_players((int)px(S.moss.b.x) - 200);
     step_n(&S, 0, 0, 1);
     for (k = 1; k <= CHASE_HITS + 1; k++) {
@@ -157,7 +157,7 @@ static void test_chase_hits(void)
 static void test_chase_forest(void)
 {
     int n = 0;
-    garden(1, 7);
+    garden(2, 7);
     S.chase.running = 1;
     S.moss.b.x = FX(S.catch_x);
     while (!S.cleared && n++ < 20 * STEPS_PER_SECOND) step_n(&S, 0, 0, 1);

@@ -803,16 +803,17 @@ function currentLevel() {
   const l = (b[p + 4] << 24 | b[p + 5] << 16 | b[p + 6] << 8 | b[p + 7]) | 0;
   return l >= 0 && l < core._msnt_level_count() ? l : 0;
 }
-// A saved chase that starts at the page before level i, with a fresh night, in the progress buffer.
+// A saved chase that starts at the page before level i, with a fresh night, in the progress
+// buffer: version 3, where the levels are their fixed ids (core/campaign.c)
 function levelStart(i) {
-  const b = core._msnt_progress_buffer(), v = [i, 0, 0, i, 0, 0, 2]; // the last: the version (core/campaign.c)
+  const id = core._msnt_level_id(i), b = core._msnt_progress_buffer(), v = [id, 0, 0, id, 0, 0, 3, 0, 0];
   core.HEAPU8.set([0x4d, 0x53, 0x4e, 0x53], b);
   v.forEach((x, k) => { for (let j = 0; j < 4; j++) core.HEAPU8[b + 4 + k * 4 + j] = (x >>> (24 - 8 * j)) & 255; });
   return b;
 }
 function startAtLevel(i) {
   const b = levelStart(i);
-  localStorage.setItem(SAVE_KEY, Array.from(core.HEAPU8.subarray(b, b + 32), x => x.toString(16).padStart(2, '0')).join(''));
+  localStorage.setItem(SAVE_KEY, Array.from(core.HEAPU8.subarray(b, b + 40), x => x.toString(16).padStart(2, '0')).join(''));
   startGame(true);
 }
 // "Så spelar man" (menu.h HOWTO_PAGES): the page shown, its text naming the keys chosen.
@@ -2727,9 +2728,9 @@ function updateGui(s) {
 // A point d units down the stream from the rafts and lx units sideways is drawn at k times its
 // size: k = F / (F + BACK + d). The rafts (d = 0) are near the bottom, the horizon far up.
 const RIDE = { HORIZON: 226, BOTTOM: 470, F: 240, BACK: 150, CX: 613 / 2, SIDE: 1.7, BANK: 205, SEE: 1600 };
-const RIDE_TYPES = ['rock', 'branch', 'whirl', 'log', 'bell', 'switch', 'beam', 'gap', 'vittra'];
+const RIDE_TYPES = ['rock', 'branch', 'whirl', 'log', 'bell', 'switch', 'beam', 'gap', 'vittra', 'fence', 'hen', 'line'];
 const RIDE_LANE_W = 100, RIDE_MOSS_AHEAD = 650;
-let riding = false, rideViews = [], rideZ = 0, carting = false;
+let riding = false, rideViews = [], rideZ = 0, carting = false, barrowing = false;
 function rideProj(d, lx) {
   const k = RIDE.F / (RIDE.F + RIDE.BACK + d);
   return { x: RIDE.CX + lx * k * RIDE.SIDE, y: RIDE.HORIZON + (RIDE.BOTTOM - RIDE.HORIZON) * k, k };
@@ -2780,6 +2781,31 @@ const CART_THING_SVG = {
     <circle cx="-6" cy="-40" r="3.5" fill="#f4e27a"/><circle cx="6" cy="-40" r="3.5" fill="#f4e27a"/>
     <path d="M-18 -16 l-14 -8 M18 -16 l14 -8" stroke="#6e6a78" stroke-width="5" stroke-linecap="round"/>`,
 };
+// the wheelbarrow down the hill (Trädgården 1-2): what is on the path, at k = 1 with the ground at 0,0
+const BARROW_THING_SVG = {
+  fence: `<path d="M-64 0 V-58 M64 0 V-58 M0 0 V-62" stroke="#6a4a2e" stroke-width="7" stroke-linecap="round"/>
+    <path d="M-70 -10 L70 -48 M-70 -28 L70 -60 M-70 -44 L70 -30 M-70 -54 L70 -14" stroke="#9a7048" stroke-width="6" stroke-linecap="round"/>
+    <path d="M-70 -10 L70 -48 M-70 -54 L70 -14" stroke="${INK}" stroke-width="1.4" opacity="0.6"/>`,
+  hen: `<ellipse cx="0" cy="2" rx="20" ry="5" fill="#000" opacity="0.3"/>
+    <path d="M-18 -2 C-22 -22 -6 -32 8 -28 C20 -26 24 -12 18 -2 Z" fill="#f4efe4" stroke="${INK}" stroke-width="2.4"/>
+    <circle cx="12" cy="-34" r="8" fill="#f4efe4" stroke="${INK}" stroke-width="2.2"/>
+    <path d="M8 -42 q2 -6 5 -2 q2 -6 5 0" fill="#c4374a" stroke="${INK}" stroke-width="1.4"/>
+    <path d="M19 -33 l7 2 l-7 2 Z" fill="#e0b040"/><circle cx="14" cy="-35" r="1.6" fill="${INK}"/>
+    <path d="M-20 -14 l-10 -8 M-4 -2 v8 M6 -2 v8" stroke="#e0b040" stroke-width="2.4"/>`,
+  line: `<path d="M-230 40 V-170 M230 40 V-170" stroke="#e8e2d4" stroke-width="10"/>
+    <path d="M-230 -160 Q0 -140 230 -160" stroke="#5c4f42" stroke-width="2.4" fill="none"/>
+    <path d="M-150 -156 h40 v44 h-40 Z" fill="#f4ead0" stroke="${INK}" stroke-width="2"/>
+    <path d="M-60 -150 h34 l6 10 v30 h-46 v-30 Z" fill="#c4374a" stroke="${INK}" stroke-width="2"/>
+    <path d="M30 -150 h44 v52 h-44 Z" fill="#4f8f9a" stroke="${INK}" stroke-width="2"/>
+    <path d="M110 -154 h30 v36 h-30 Z" fill="#f4ead0" stroke="${INK}" stroke-width="2"/>`,
+};
+// the barrow seen from behind: the tray, its one wheel ahead, and the handles back to Lasse
+const BARROW_SVG = `<ellipse cx="0" cy="8" rx="56" ry="10" fill="#000" opacity="0.3"/>
+  <circle cx="0" cy="-6" r="14" fill="#5c4f42" stroke="${INK}" stroke-width="3"/>
+  <path d="M-58 -50 L58 -50 L40 -10 L-40 -10 Z" fill="#9a7048" stroke="${INK}" stroke-width="3"/>
+  <path d="M-58 -50 H58" stroke="#c89a62" stroke-width="5" stroke-linecap="round"/>`;
+const BARROW_FRONT_SVG = `<path d="M-50 -34 L50 -34 L40 -10 L-40 -10 Z" fill="#9a7048" stroke="${INK}" stroke-width="3"/>
+  <path d="M-36 -10 L-46 40 M36 -10 L46 40" stroke="#6a4a2e" stroke-width="7" stroke-linecap="round"/>`;
 const CART_SVG = `<ellipse cx="0" cy="8" rx="70" ry="12" fill="#000" opacity="0.45"/>
   <circle cx="-42" cy="4" r="13" fill="#2c2c30" stroke="${INK}" stroke-width="3"/><circle cx="42" cy="4" r="13" fill="#2c2c30" stroke="${INK}" stroke-width="3"/>
   <path d="M-66 -46 L66 -46 L56 0 L-56 0 Z" fill="#7a6a58" stroke="${INK}" stroke-width="3"/>
@@ -2799,14 +2825,24 @@ function buildRide(s) {
   $('skyimg').style.translate = riding ? '0 -60px' : '';
   $('rideThings').innerHTML = ''; $('rideRafts').innerHTML = ''; $('rideFront').innerHTML = ''; rideViews = [];
   carting = riding && !!core._msnt_cart(0);
-  for (const id of ['bg0', 'bg1', 'bg2', 'skyimg']) $(id).style.visibility = carting ? 'hidden' : '';
+  barrowing = carting && !!core._msnt_cart(2);
+  for (const id of ['bg0', 'bg1', 'bg2', 'skyimg']) $(id).style.visibility = carting && !barrowing ? 'hidden' : '';
   if (!riding) return;
   // far things first, so the near ones are drawn over them
   const n = s[SNAP.H.OBSTACLES];
   for (let i = n - 1; i >= 0; i--) {
     const o = SNAP.OFF_OBST + i * SNAP.OBST, type = RIDE_TYPES[s[o + 2]];
-    const g = svgGroup('rideThings', (carting && CART_THING_SVG[type]) || RIDE_SVG[type]);
+    const g = svgGroup('rideThings', (barrowing && BARROW_THING_SVG[type]) || (carting && !barrowing && CART_THING_SVG[type]) || RIDE_SVG[type]);
     rideViews[i] = { g, z: s[o], lane: s[o + 1], type, spin: g.querySelector('[data-spin]'), bob: g.querySelector('[data-bob]'), arrow: g.querySelector('[data-arrow]') };
+  }
+  if (barrowing) {
+    // Majken sits in the barrow, Lasse pushes it from behind: the barrow's front edge goes over
+    // her legs, and the handles in front of him
+    rideViews.moss = svgGroup('rideRafts', ''); // Mosslurven runs ahead on foot
+    rideViews.cart = svgGroup('rideRafts', BARROW_SVG);
+    rideViews.front = svgGroup('rideFront', BARROW_FRONT_SVG);
+    rideViews.rafts = [];
+    return;
   }
   if (carting) {
     // the cart's back is drawn behind the two, its front edge over their legs
@@ -2846,6 +2882,27 @@ function cartTunnel(z) {
   }
   $('rideStream').innerHTML = g;
 }
+function barrowHill(z) {
+  // the meadow down the hill at dusk, the cart track in it, and fences and hay racks going by
+  const far = rideProj(RIDE.SEE, 0), near = rideProj(-RIDE.BACK, 0), w = 190 * RIDE.SIDE;
+  let g = `<rect x="-400" y="${RIDE.HORIZON - 4}" width="1400" height="300" fill="#4f7d4a"/>
+    <path d="M${far.x - w * far.k} ${far.y} L${far.x + w * far.k} ${far.y} L${near.x + w * near.k} ${near.y} L${near.x - w * near.k} ${near.y} Z" fill="#a08a62"/>
+    <path d="M${far.x - w * far.k} ${far.y} L${near.x - w * near.k} ${near.y} M${far.x + w * far.k} ${far.y} L${near.x + w * near.k} ${near.y}" stroke="#5f6a3a" stroke-width="3"/>`;
+  for (const lx of [-120, -80, -20, 20, 80, 120]) {
+    const a = rideProj(RIDE.SEE, lx), b = rideProj(-RIDE.BACK, lx);
+    g += `<path d="M${a.x.toFixed(1)} ${a.y.toFixed(1)} L${b.x.toFixed(1)} ${b.y.toFixed(1)}" stroke="#8a7452" stroke-width="2" opacity="0.6"/>`;
+  }
+  const STEP = 90;
+  for (let d = STEP - (z % STEP) - RIDE.BACK; d < RIDE.SEE; d += STEP) {
+    const row = Math.floor((z + d) / STEP), op = Math.min(1, (RIDE.SEE - d) / 700);
+    const side = row % 2 ? 1 : -1, b = rideProj(d, side * 240);
+    if (row % 5 === 0) // a hay rack
+      g += `<g opacity="${op.toFixed(2)}" transform="translate(${b.x.toFixed(1)},${b.y.toFixed(1)}) scale(${b.k.toFixed(3)})"><path d="M-60 0 L0 -120 L60 0 Z" fill="#c8a85a" stroke="${INK}" stroke-width="3"/><path d="M-40 -40 H40 M-24 -76 H24" stroke="#8a7036" stroke-width="5"/></g>`;
+    else // a fence post and a tuft of grass
+      g += `<g opacity="${op.toFixed(2)}" transform="translate(${b.x.toFixed(1)},${b.y.toFixed(1)}) scale(${b.k.toFixed(3)})"><path d="M0 0 V-70" stroke="#6a4a2e" stroke-width="8"/><path d="M-30 0 l-6 -22 M-24 0 l4 -26 M-18 0 l10 -18" stroke="#3f6a35" stroke-width="4"/></g>`;
+  }
+  $('rideStream').innerHTML = g;
+}
 function rideStream(z) {
   // the banks and the water, with ripples that come towards the rafts
   const far = rideProj(RIDE.SEE, 0), near = rideProj(-RIDE.BACK, 0), w = RIDE.BANK * RIDE.SIDE;
@@ -2868,12 +2925,12 @@ function rideStream(z) {
 function syncRide(s) {
   const z = fx(s[SNAP.H.RIDE_Z]), t = s[SNAP.H.TICK] / SPS;
   rideZ = z;
-  if (carting) cartTunnel(z); else rideStream(z);
+  if (barrowing) barrowHill(z); else if (carting) cartTunnel(z); else rideStream(z);
   const choice = carting ? core._msnt_cart(1) : 0;
   rideViews.forEach((v, i) => {
     const o = SNAP.OFF_OBST + i * SNAP.OBST, d = v.z - z;
     if (s[o + 3] || d < -60 || d > RIDE.SEE) { v.g.setAttribute('display', 'none'); return; }
-    const p = rideProj(d, v.type === 'log' || v.type === 'beam' ? 0 : (v.lane - 1) * RIDE_LANE_W);
+    const p = rideProj(d, v.type === 'log' || v.type === 'beam' || v.type === 'line' ? 0 : (v.lane - 1) * RIDE_LANE_W);
     if (v.arrow) v.arrow.setAttribute('transform', `translate(0,-136) rotate(${choice * 60}) translate(0,136)`);
     v.g.setAttribute('display', '');
     v.g.setAttribute('transform', `translate(${p.x.toFixed(1)},${p.y.toFixed(1)}) scale(${p.k.toFixed(3)})`);
@@ -2887,6 +2944,7 @@ function syncRide(s) {
   rideViews.moss.setAttribute('transform', `translate(${mp.x.toFixed(1)},${mp.y.toFixed(1)}) scale(${mp.k.toFixed(3)})`);
   moss.x = mp.x; moss.y = mp.y; moss.k = mp.k * 1.2; moss.vx = 0; moss.vy = 0; moss.ground = true; moss.dir = 1;
   moss.g.style.display = s[SNAP.H.RIDE_END] > 60 ? 'none' : '';
+  if (barrowing) { syncBarrow(s); return; }
   if (carting) { syncCart(s); return; }
   [lasse, majken].forEach((c, i) => {
     const o = SNAP.OFF_RAFTS + i * SNAP.RAFT, lx = fx(s[o + 1]), h = fx(s[o + 2]), duck = s[o + 3], crash = s[o + 4];
@@ -2895,6 +2953,22 @@ function syncRide(s) {
     rideViews.rafts[i].setAttribute('transform', `translate(${p.x.toFixed(1)},${(p.y - lift).toFixed(1)}) rotate(${spin.toFixed(1)}) scale(${p.k.toFixed(3)})`);
     c.x = p.x; c.y = p.y - lift + 2; c.k = p.k * 1.35; c.vx = crash ? 300 : 0; c.vy = h > 0 ? -1 : 0; c.ground = h === 0;
     c.dir = crash ? (Math.floor(crash / 6) % 2 ? -1 : 1) : (i ? -1 : 1);
+    c.slideT = duck ? 0.3 : 0; c.pound = false; c.attackT = 0; c.blowT = 0;
+  });
+}
+function syncBarrow(s) {
+  // the barrow lifts when Lasse hops; Majken sits in it, he holds the handles behind
+  const o0 = SNAP.OFF_RAFTS, o1 = o0 + SNAP.RAFT, lx = fx(s[o0 + 1]), crash = s[o0 + 4], h = fx(s[o0 + 2]);
+  const p = rideProj(70, lx + 18), shake = crash ? Math.sin(crash * 0.7) * 6 : 0, lift = h * p.k * RIDE.SIDE;
+  const tf = `translate(${(p.x + shake).toFixed(1)},${(p.y - lift).toFixed(1)}) rotate(${(shake * 0.8).toFixed(1)}) scale(${(p.k * 1.15).toFixed(3)})`;
+  rideViews.cart.setAttribute('transform', tf);
+  rideViews.front.setAttribute('transform', tf);
+  const q = rideProj(-30, lx - 58); // a little to the side, so she is seen over the handle
+  majken.x = p.x + shake; majken.y = p.y - lift - 30 * p.k; majken.k = p.k * 1.25;
+  lasse.x = q.x; lasse.y = q.y - h * q.k * RIDE.SIDE; lasse.k = q.k * 1.35;
+  [lasse, majken].forEach((c, i) => {
+    const hh = fx(s[(i ? o1 : o0) + 2]), duck = s[(i ? o1 : o0) + 3];
+    c.vx = 0; c.vy = hh > 0 ? -1 : 0; c.ground = hh === 0; c.dir = 1;
     c.slideT = duck ? 0.3 : 0; c.pound = false; c.attackT = 0; c.blowT = 0;
   });
 }

@@ -1310,7 +1310,37 @@ static input_t cart_decide(bot_t *b, const game_state *s)
         if (q & IN_JUMP) hop_pending = 1;
     }
     if (r->crash > 0) return 0;
-    if (b->idx == PLAYER_MAJKEN) {
+    if (s->ride_barrow && b->idx == PLAYER_LASSE) {
+        /* the wheelbarrow: Lasse steers round a hen he cannot shoo off in time, and towards a
+           stolen sound when nothing is in the way */
+        int32_t lane = s->rafts[0].lane + queued, want = lane, danger = 0;
+        for (i = 0; i < s->obstacle_count; i++) {
+            const obstacle_t *o = &s->obstacles[i];
+            int32_t d = o->z - z;
+            if (d < 0 || o->gone) continue;
+            if (d > CART_SIGN) break;
+            if (o->type == RIDE_HEN && o->lane == lane && (!b->persona->attack || d < 200)) {
+                want = lane == 1 ? (o->lane + i) % 2 * 2 : 1;
+                danger = 1;
+                break;
+            }
+            if (o->type == RIDE_FENCE || o->type == RIDE_LINE) {
+                if (d < 400) danger = 1;
+                continue;
+            }
+            if (o->type == RIDE_BELL && !danger) {
+                want = o->lane;
+                break;
+            }
+        }
+        if (!b->hop && want != lane) {
+            in |= want < lane ? IN_LEFT : IN_RIGHT;
+            b->hop = 1;
+        } else {
+            b->hop = 0;
+        }
+    }
+    if (b->idx == PLAYER_MAJKEN && !s->ride_barrow) {
         /* the next switch whose sign it can see: which side track is worth it */
         for (i = 0; i < s->obstacle_count; i++) {
             const obstacle_t *o = &s->obstacles[i];
@@ -1346,8 +1376,13 @@ static input_t cart_decide(bot_t *b, const game_state *s)
         int32_t d = o->z - z;
         if (d < -20 || o->gone) continue;
         if (d > CART_SHOOT) break;
-        if (o->type != RIDE_BEAM && o->lane != cart_lane_at(s, o->z)) continue;
+        if (o->type != RIDE_BEAM && o->type != RIDE_LINE && o->lane != cart_lane_at(s, o->z)) continue;
         if (o->type == RIDE_BELL || o->type == RIDE_SWITCH || o->type == RIDE_ROCK) continue;
+        if (s->ride_barrow && o->type == RIDE_FENCE && b->idx == PLAYER_LASSE && d > 15 && d < RIDE_HOP_AT && r->h == 0 && !hop_pending && !b->jump_hold) {
+            in |= IN_JUMP;
+            b->jump_hold = 1;
+        }
+        if (s->ride_barrow && o->type == RIDE_LINE && b->idx == PLAYER_MAJKEN && d < RIDE_DUCK_AT) in |= IN_DOWN;
         if (i > b->cart_seen) { /* a newly seen danger may be overlooked */
             b->cart_seen = i;
             if (rng_chance(&b->rng, (uint32_t)b->persona->miss_pct, 100)) b->cart_skip = i;
@@ -1358,7 +1393,7 @@ static input_t cart_decide(bot_t *b, const game_state *s)
             b->jump_hold = 1;
         }
         if (o->type == RIDE_BEAM && b->idx == PLAYER_LASSE && d < RIDE_DUCK_AT) in |= IN_DOWN;
-        if (o->type == RIDE_VITTRA && b->persona->attack && d > 60 && !(b->persona->human && d > CART_SHOOT * 2 / 3)) {
+        if ((o->type == RIDE_VITTRA || o->type == RIDE_HEN) && b->persona->attack && d > 60 && !(b->persona->human && d > CART_SHOOT * 2 / 3)) {
             if (!b->attack_hold) in |= IN_ATTACK;
             b->attack_hold = !b->attack_hold;
         }

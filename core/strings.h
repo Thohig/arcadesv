@@ -231,6 +231,12 @@ typedef enum {
     STR_CART_GAP,        /* not both hopped over a gap in the rails */
     STR_CART_VITTRA,     /* a vittra on the rails */
     STR_CART_SCARED,     /* a vittra on the rails scared off */
+    STR_BARROW_FENCE,    /* the wheelbarrow into a fence */
+    STR_BARROW_HEN,      /* ... into a hen */
+    STR_BARROW_LINE,     /* Majken caught by a washing line */
+    STR_BARROW_SCARED,   /* a hen shooed off */
+    STR_STORY_KARRAN_TITLE,
+    STR_STORY_KARRAN,
     STR_CART_SWITCH,     /* the cart takes another track */
     STR_STORY_GRUVAN_TITLE,
     STR_STORY_GRUVAN,

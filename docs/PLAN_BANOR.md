@@ -164,6 +164,8 @@ Referens: plattformsbanorna tar 31–56 s för de vana (69 s för de människoli
 
 ### 1-F Skottkärran (färdbana, fas D enligt beslut 4)
 
+*Byggd 2026-12-11, som 1-2; jakten är nu 1-3 (beslut 11).* Skottkärran är gruvvagnens kod med `vehicle` `barrow`. Banan (`assets/levels/tradgarden_1_2.tmx`) är 10 400 lång. Den har tre nya sorters hinder. Lasse lyfter kärran över en gärdesgård (`fence`) när han hoppar. En tvättlina (`line`) går över hela stigen och tar Majken om hon inte duckar. En höna (`hen`) schasas bort med nyckeln eller en kotte, eller så styr man runt den. Lasse styr fritt mellan de tre filerna, utan växlar. Det finns tre stulna ljud. Gamla sparfiler (före version 3) räknade banorna efter plats, så de flyttas nu via den gamla ordningen till rätt bana. Webbens och fartmätningens val av bana sker efter id. Provspelningen: alla klarar den på 35–36 s, och barnen använder 17 % av Trädgårdens natt (alla tre banorna tillsammans omkring 45 %). *Avvikelser:* ingen ko och ingen Tomte som vinkar; Majken skjuter inte själv bort hönorna (vem som helst kan). *Återstår:* egna ljud (kackel, gärdesgården, hjulet), sagoboksidans målning, och hönans fjädrar när den flaxar undan.
+
 **1. Idé och väsen.** "Skottkärra nerför backen efter Mosslurven." Lasse kör, Majken sitter i kärran. Backen går genom gårdarna och ängen: gärdesgårdar, hässjor, hönor, en ko, tvättlinor. Tomten står vid kanten och vinkar med lyktan.
 - Bakifrån, som gruvvagnen och med dess kod: ett gemensamt fordon. Lasse styr (fil) och hoppar, Majken duckar under tvättlinan (hon sitter högt) och skjuter bort hönorna.
 - Lätt, eftersom det är spelets andra eller tredje bana: få hinder, en sak i taget, som 1-1.

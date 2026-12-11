@@ -27,6 +27,7 @@ static const string_id PAGE_TEXT[PAGE_COUNT][2] = {
     { STR_STORY_KULLEN_TITLE, STR_STORY_KULLEN },
     { STR_STORY_GRYNING_TITLE, STR_STORY_GRYNING },
     { STR_STORY_SOLUPPGANG_TITLE, STR_STORY_SOLUPPGANG },
+    { STR_STORY_KARRAN_TITLE, STR_STORY_KARRAN },
 };
 
 string_id campaign_page_title(int page) { return page >= 0 && page < PAGE_COUNT ? PAGE_TEXT[page][0] : STR_NONE; }
@@ -372,6 +373,11 @@ void campaign_reread_page(campaign_t *c)
     show_page(c, LEVELS[c->progress.level].page);
 }
 
+/* The levels in the order saves before version 3 counted them by place: every level but the
+   ride levels of fas D, which came after (and go in between). */
+static const int32_t OLD_ORDER[] = { 0x11, 0x12, 0x21, 0x22, 0x31, 0x32, 0x33, 0x41, 0x42, 0x51, 0x52, 0x53, 0x61, 0x62, 0x63 };
+#define OLD_COUNT ((int32_t)(sizeof OLD_ORDER / sizeof OLD_ORDER[0]))
+
 static int32_t level_id(int32_t level) { return level >= 0 && level < LEVEL_COUNT ? LEVELS[level].id : -1; }
 static int32_t level_of_id(int32_t id)
 {
@@ -428,19 +434,18 @@ int progress_unpack(progress_t *p, const uint8_t *in, int32_t len)
     if (p->spare > BONUS_SPARE_MAX) p->spare = BONUS_SPARE_MAX;
     if (v[6] == 0) {
         /* saved before Trädgården came first: the levels were Tjärnen's, from 0 */
-        int32_t k = 0;
-        while (k < LEVEL_COUNT && LEVELS[k].region != 3) k++;
-        p->level += k;
-        p->region_level += k;
+        p->level += 4;
+        p->region_level += 4;
     } else if (v[6] == 1) {
         /* saved before Skogen came between Trädgården and Tjärnen: the levels from Tjärnen on
-           moved up by Skogen's */
-        int32_t first = 0, n = 0, k;
-        while (first < LEVEL_COUNT && LEVELS[first].region != 2) first++;
-        for (k = 0; k < LEVEL_COUNT; k++)
-            if (LEVELS[k].region == 2) n++;
-        if (p->level >= first) p->level += n;
-        if (p->region_level >= first) p->region_level += n;
+           moved up by Skogen's two */
+        if (p->level >= 2) p->level += 2;
+        if (p->region_level >= 2) p->region_level += 2;
+    }
+    if (v[6] < 3) { /* places in the old order, to the levels they are now */
+        if (p->level < 0 || p->level >= OLD_COUNT || p->region_level < 0 || p->region_level >= OLD_COUNT) return -1;
+        p->level = level_of_id(OLD_ORDER[p->level]);
+        p->region_level = level_of_id(OLD_ORDER[p->region_level]);
     }
     if (p->level < 0 || p->level >= LEVEL_COUNT || p->region_level < 0 || p->region_level > p->level) return -1;
     return 0;

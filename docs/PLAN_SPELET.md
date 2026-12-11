@@ -10,16 +10,16 @@ Läget 2026-12-11. Det som finns, och som fungerar på webben, i SDL och på Mac
 - **Spelets ram:** titelmeny, sagoboksidor, banföljd, game over, natten i etapper och sparade framsteg (fas A).
 - **Natten i etapper** (2026-12-11): varje region har en egen tid och börjar alltid på sin timme; tar tiden slut kallnar spåret och regionen börjar om (se fas A nedan).
 - **Blommorna:** sju sorters midsommarblommor ligger längs banorna, och skrämda väsen tappar ibland en sort som fattas. Med alla sju får båda alla dalahästar tillbaka, och buketten börjar om. Den som hämtar andan tappar en blomma. Buketten börjar tom i varje bana.
-- **Tio banor i fem regioner:** Trädgården 1-1 med Tomten, jakten över ängen 1-2, Skogen 2-1 med skogsrået, stigarna som leder fel och glidflykten, mötet med skogsrået 2-2, Tjärnen 3-1, färdbanan Bäcken 3-2, mötet med Näcken 3-3, Myren 4-1 i mörker, lyktgubbarnas ringdans 4-2 och Berget 5-1 med stenar och grottor.
+- **Tio banor i fem regioner:** Trädgården 1-1 med Tomten, jakten över ängen 1-2 (1-3 sedan skottkärran 2026-12-11), Skogen 2-1 med skogsrået, stigarna som leder fel och glidflykten, mötet med skogsrået 2-2, Tjärnen 3-1, färdbanan Bäcken 3-2, mötet med Näcken 3-3, Myren 4-1 i mörker, lyktgubbarnas ringdans 4-2 och Berget 5-1 med stenar och grottor.
 - **Grafiken:** prototypens figurer, väsen, föremål och skyltar, och bakgrunder för fem regioner: `skymning` (Trädgården), `midnattsljus` (Skogen), `manskensnatt` (Tjärnen) och `bauerdimma` (Myren och Berget) och `gryning` (Kullen). `bjorkhage` används inte än. På Mac och i SDL är de kvantiserade till 256 färger, med en palett per region.
-- **Ljud:** musiken med speldosans visa och syntade ljudeffekter. Musiken växer med mötena (beslut 2026-12-11): klockorna efter jakten 1-2, koskällan efter skogsrået, fiolen stannar efter Näcken, visselpipan efter lyktgubbarna; senare näverluren efter bergtrollet och speldosans melodi i finalen (`gives` i `assets/levels/levels.c`). Det Mosslurven tappar följer regionen, och i slutet av Berget 5-1 tappar han kyrkklockan, som ringer mot bergtrollet i 5-2.
+- **Ljud:** musiken med speldosans visa och syntade ljudeffekter. Musiken växer med mötena (beslut 2026-12-11): klockorna efter jakten 1-3, koskällan efter skogsrået, fiolen stannar efter Näcken, visselpipan efter lyktgubbarna; senare näverluren efter bergtrollet och speldosans melodi i finalen (`gives` i `assets/levels/levels.c`). Det Mosslurven tappar följer regionen, och i slutet av Berget 5-1 tappar han kyrkklockan, som ringer mot bergtrollet i 5-2.
 - **Nätspel:** två Macar över AppleTalk, och Mac och webb via ett relä på hemnätverket ([NATVERK.md](NATVERK.md)).
 - **Menyer:** spelarval (två, eller en med datorn), ljud, detaljnivå, helskärm och egna tangenter. Tomtens tips nämner de tangenter man har valt.
 - **Korsspel:** webben, datorn och PowerPC räknar bit för bit lika på alla banor, och det kontrolleras i CI.
 
 Det som saknas för att det ska bli ett helt spel:
 
-- 3 av 18 banor (färdbanorna i Trädgården, Skogen och Myren; planen för dem står i [PLAN_BANOR.md](PLAN_BANOR.md)); mötet med bergtrollet 5-2, gruvvagnen 5-3 och hela Kullen (6-1, 6-2 och 6-3) är byggda 2026-12-11, 5 av 6 bonusbanor (Trädgårdens finns) och Marans drömbana;
+- 2 av 18 banor (färdbanorna i Skogen och Myren; skottkärran 1-2 är byggd 2026-12-11; planen för dem står i [PLAN_BANOR.md](PLAN_BANOR.md)); mötet med bergtrollet 5-2, gruvvagnen 5-3 och hela Kullen (6-1, 6-2 och 6-3) är byggda 2026-12-11, 5 av 6 bonusbanor (Trädgårdens finns) och Marans drömbana;
 - finalen;
 - Mosslurvens sista animationer: sorgsen, räcka fram speldosan och dansa;
 - målningarna på sagoboksidorna;
@@ -159,7 +159,8 @@ Varje region får en plattformsbana, ett möte och en sagoboksida, och några av
 
 **Trädgården och ängen, region 1 (2026-12-10).** Två banor ligger nu först i spelet, före Tjärnen. Gamla sparade spel flyttas så att de fortsätter där de var.
 - *1-1 Trädgården* (`core/tomte.c`) börjar vid midsommarstången. Tomten står med sin lykta vid nio ställen längs banan, ger ett tips i taget om tangenterna, och travar vidare när spelarna gått förbi honom. Väsendena kommer först ett i taget.
-- *1-2 Jakten över ängen* (`core/chase.c`) är regionens möte. Mosslurven springer mot skogen och kastar mosstussar bakåt, och den som träffas förlorar en dalahäst. Kottarna skjuter ner tussarna. Tre träffar på honom får honom att snubbla och tappa stulna ljud. När han når skogsbrynet är banan klarad.
+- *1-2 Skottkärran* (`core/ride.c`, `vehicle` `barrow`, 2026-12-11) är regionens färdbana: nerför backen i Tomtens skottkärra, sedd bakifrån. Lasse skjuter och styr och lyfter kärran över gärdesgårdarna, Majken sitter högt i den och duckar under tvättlinorna, och hönorna schasas bort med nyckeln eller en kotte.
+- *1-3 Jakten över ängen* (`core/chase.c`, 1-2 fram till skottkärran) är regionens möte. Mosslurven springer mot skogen och kastar mosstussar bakåt, och den som träffas förlorar en dalahäst. Kottarna skjuter ner tussarna. Tre träffar på honom får honom att snubbla och tappa stulna ljud. När han når skogsbrynet är banan klarad.
 - Bakgrunden är `skymning`, med stugor, gärdesgårdar, björkar och hässjor i stället för stockar.
 - Tomtens tips nämner de tangenter man själv har valt i menyn. I texterna står platshållare som `{L0}` (Lasses tangent för vänster) och `{M4}` (Majkens attack), och skalen fyller i namnen (`menu_expand_keys`, och samma sak på webben).
 - Väsendena kommer först ett i taget, så att den som spelar för första gången hinner lära sig. Se [PROVSPELNING.md](PROVSPELNING.md).

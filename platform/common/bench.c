@@ -36,9 +36,18 @@ static unsigned long now_us(void) { return (unsigned long)((double)clock() * 1e6
 
 #include "campaign.h"
 
-#define BENCH_PLATFORM 4 /* Tjärnen 3-1 in LEVELS */
-#define BENCH_RIDE 5 /* Bäcken 3-2 */
-#define BENCH_CART 11 /* Gruvvagnen 5-3 */
+/* the levels measured, by their fixed ids (level_info.id): places in LEVELS move as levels come */
+#define BENCH_PLATFORM bench_level(0x31) /* Tjärnen 3-1 */
+#define BENCH_RIDE bench_level(0x32) /* Bäcken 3-2 */
+#define BENCH_CART bench_level(0x53) /* Gruvvagnen 5-3 */
+
+static int bench_level(int32_t id)
+{
+    int k;
+    for (k = 0; k < LEVEL_COUNT; k++)
+        if (LEVELS[k].id == id) return k;
+    return 0;
+}
 
 static const char *KIND[S8_STAT_KINDS] = { "himmel", "bakgrundslager", "mark och stockar", "figurer och saker",
                                            "förgrund", "effekter och text", "skyltar", "-" };

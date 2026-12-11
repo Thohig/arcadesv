@@ -151,13 +151,20 @@ static void test_campaign_flow(void)
     CHECK(C.progress.night == NIGHT_PERCENT(30) + 1 && C.progress.sounds == 4); /* + the step itself */
     CHECK(C.saves == saves + 1);
     turn_page();
-    CHECK(C.mode == CAMP_PLAY && C.game.chase.on && C.game.night == NIGHT_PERCENT(30) + 2); /* + one step of the chase */
+    CHECK(C.mode == CAMP_PLAY && C.game.ride_barrow && C.game.night == NIGHT_PERCENT(30) + 2); /* + one step of the wheelbarrow */
+
+    /* on to the chase, Trädgården's third */
+    C.game.night = NIGHT_PERCENT(40);
+    C.game.cleared = 1;
+    campaign_step(&C, none);
+    turn_page();
+    CHECK(C.mode == CAMP_PLAY && C.progress.level == 2 && C.game.chase.on);
 
     /* the last level of Trädgården is done: Skogen starts at its own hour, with its own night */
     C.game.night = NIGHT_PERCENT(90);
     C.game.cleared = 1;
     campaign_step(&C, none);
-    CHECK(C.progress.level == 2 && LEVELS[2].region == 2 && C.progress.night == 0);
+    CHECK(C.progress.level == 3 && LEVELS[3].region == 2 && C.progress.night == 0);
     turn_page();
     CHECK(C.mode == CAMP_PLAY && C.game.night_region == 2 && C.game.night == 1);
     CHECK(game_night_percent(&C.game) == 16); /* a sixth of the way through the night */

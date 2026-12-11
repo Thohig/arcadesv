@@ -8,6 +8,8 @@ extern const uint8_t level_tradgarden_1_1[];
 extern const size_t level_tradgarden_1_1_size;
 extern const uint8_t level_tradgarden_1_2[];
 extern const size_t level_tradgarden_1_2_size;
+extern const uint8_t level_tradgarden_1_3[];
+extern const size_t level_tradgarden_1_3_size;
 extern const uint8_t level_skogen_2_1[];
 extern const size_t level_skogen_2_1_size;
 extern const uint8_t level_skogen_2_2[];
@@ -39,7 +41,8 @@ extern const size_t level_tradgarden_bonus_size;
 
 const level_info LEVELS[] = {
     { level_tradgarden_1_1, &level_tradgarden_1_1_size, 1, PAGE_TRADGARDEN, 0, 0x11 },
-    { level_tradgarden_1_2, &level_tradgarden_1_2_size, 1, PAGE_JAKT, GIVES_BELL, 0x12 },
+    { level_tradgarden_1_2, &level_tradgarden_1_2_size, 1, PAGE_KARRAN, 0, 0x13 }, /* the wheelbarrow, added in fas D */
+    { level_tradgarden_1_3, &level_tradgarden_1_3_size, 1, PAGE_JAKT, GIVES_BELL, 0x12 },
     { level_skogen_2_1, &level_skogen_2_1_size, 2, PAGE_SKOGEN, 0, 0x21 },
     { level_skogen_2_2, &level_skogen_2_2_size, 2, PAGE_RADET, GIVES_COWBELL, 0x22 },
     { level_tjarnen_3_1, &level_tjarnen_3_1_size, 3, PAGE_TJARNEN, 0, 0x31 },

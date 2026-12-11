@@ -296,6 +296,12 @@ Planens mål var 45–50 s, 2–3 snubbel för de vana och 0–1 för barnen. F�
 
 De andra tretton banornas siffror är oförändrade.
 
+### Skottkärran 1-2 (2026-12-11)
+
+Alla sju sorters spelare klarar skottkärran. De vana tar alla tre ljuden på 35,0 s utan att krascha. Barnen tar 36,4 s och använder 17 % av Trädgårdens natt. Med 1-1 och jakten, som nu är 1-3, använder barnen ungefär 45 % av natten. Den lugna och ivriga människan tar 2,25 ljud. Banan är lätt, som en första färdbana ska vara.
+
+Banorna efter den har flyttats ett steg i rapporten (Bana 3 är jakten), men deras siffror är oförändrade.
+
 ### Mot soluppgången 6-3 (2026-12-11)
 
 Alla sju sorters spelare klarar fångsten på 27,6 s, utan att förlora en häst, och använder 7,7 % av natten. Siffrorna är exakt desamma för alla. Datorspelarna har här samma enkla roller oavsett sort: den som är närmast hans hög ställer sig vid den, och den andra väntar där han kommer att springa. Ingen av dem gör de misstag som människor gör. Första gången står Lasse lite för långt till höger, och då springer Mosslurven åt fel håll. Planen sa 30–60 s och att alla ska klara den.

@@ -101,6 +101,7 @@ API int msnt_continue(uint32_t seed, int len) /* len: the bytes in the buffer (a
 API void msnt_restart_level(void) { campaign_restart_level(&camp); }
 /* The level list, for the title menu's level picker (a help while the game is made). */
 API int msnt_level_count(void) { return LEVEL_COUNT; }
+API int msnt_level_id(int i) { return i >= 0 && i < LEVEL_COUNT ? LEVELS[i].id : -1; }
 API int msnt_level_region(int i) { return i >= 0 && i < LEVEL_COUNT ? LEVELS[i].region : campaign_bonus_region(i - LEVEL_COUNT); }
 /* The levels and then the bonus levels: the pictures tools/capture_art.py draws. */
 API int msnt_art_level_count(void) { return LEVEL_COUNT + campaign_bonus_count(); }
@@ -217,7 +218,7 @@ API int msnt_kulle(int k, int i)
     return i >= 0 && i < KULLE_PILES ? kulle_pile_x(i) : 0;
 }
 
-API int msnt_cart(int k) { return k == 0 ? state.ride_cart : k == 1 ? state.cart_choice : 0; }
+API int msnt_cart(int k) { return k == 0 ? state.ride_cart : k == 1 ? state.cart_choice : k == 2 ? state.ride_barrow : 0; }
 
 /* Bergtrollet (troll.c): k 0 on, 1 phase, 2 steps in it, 3 rings, 4 x (16.16), 5 face, 6 steps
    since the bell rang (down from TROLL_RING_SHOW), 7 boulder rolling, 8 its x (16.16), 9 its

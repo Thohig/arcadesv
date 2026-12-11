@@ -196,9 +196,9 @@ static void test_old_save(void)
     old_pack(b, 2, 2, 1); /* Tjärnen 3-1 then */
     CHECK(progress_unpack(&q, b, PROGRESS_BYTES_OLD) == 0 && q.level == first_level_of(3) && q.region_level == first_level_of(3));
     old_pack(b, 1, 1, 1);
-    CHECK(progress_unpack(&q, b, PROGRESS_BYTES_OLD) == 0 && q.level == 1 && q.region_level == 1);
+    CHECK(progress_unpack(&q, b, PROGRESS_BYTES_OLD) == 0 && LEVELS[q.level].id == 0x12 && q.region_level == q.level); /* the chase, 1-3 since the wheelbarrow */
     old_pack(b, 4, 4, 2);
-    CHECK(progress_unpack(&q, b, PROGRESS_BYTES_OLD) == 0 && q.level == 4 && q.bonus_open == 0);
+    CHECK(progress_unpack(&q, b, PROGRESS_BYTES_OLD) == 0 && q.level == first_level_of(3) && q.bonus_open == 0);
     /* version 3 keeps the levels by their ids, and the bonus levels */
     memset(&p, 0, sizeof p);
     p.level = 7;

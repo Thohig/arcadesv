@@ -308,6 +308,17 @@ const char *const STRINGS_SV[STR_COUNT] = {
     [STR_CART_GAP] = "Vagnen skumpar ner i glappet!",
     [STR_CART_VITTRA] = "En vittra på rälsen!",
     [STR_CART_SCARED] = "Vittran hoppar undan!",
+    [STR_BARROW_FENCE] = "Rakt in i gärdesgården!",
+    [STR_BARROW_HEN] = "Kackel och fjädrar!",
+    [STR_BARROW_LINE] = "Majken fick en skjorta i ansiktet!",
+    [STR_BARROW_SCARED] = "Hönan flaxar undan!",
+    [STR_STORY_KARRAN_TITLE] = "Nerför backen",
+    [STR_STORY_KARRAN] =
+        "Mosslurven sprang nerför backen mot ängen, fortare än någon kunde springa. Vid ladan stod "
+        "Tomtens skottkärra.\n\n"
+        "– Hoppa i, sa pappa, så kör jag!\n\n"
+        "Majken satte sig i kärran, och så bar det av nerför backen, förbi gärdesgårdarna och "
+        "hönsen och tvätten som hängde på tork.",
     [STR_CART_SWITCH] = "Växeln slår om!",
     [STR_HEAP_UP] = "Högen reser sig ur vägen för gott!",
     [STR_CRACK_TIP] = "Majken kryper genom springan med ↓. Pappa är för stor!",

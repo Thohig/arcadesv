@@ -64,8 +64,8 @@ typedef struct {
    mine cart's (VEHICLE_CART): a switch (any lane: the cart takes the track Majken chose), a low
    beam over the whole tunnel (only Lasse is hit), a gap in the rails (both must hop), a vittra on
    the rails (to be scared off); a rock is a fall of stone the track ends in. */
-typedef enum { RIDE_ROCK = 0, RIDE_BRANCH, RIDE_WHIRL, RIDE_LOG, RIDE_BELL, RIDE_SWITCH, RIDE_BEAM, RIDE_GAP, RIDE_VITTRA, RIDE_KINDS } ride_thing;
-typedef enum { VEHICLE_RAFT = 0, VEHICLE_CART = 1 } vehicle_kind;
+typedef enum { RIDE_ROCK = 0, RIDE_BRANCH, RIDE_WHIRL, RIDE_LOG, RIDE_BELL, RIDE_SWITCH, RIDE_BEAM, RIDE_GAP, RIDE_VITTRA, RIDE_FENCE, RIDE_HEN, RIDE_LINE, RIDE_KINDS } ride_thing;
+typedef enum { VEHICLE_RAFT = 0, VEHICLE_CART = 1, VEHICLE_BARROW = 2 } vehicle_kind;
 typedef struct {
     int32_t z, lane, type;
     int32_t gone; /* a bell that was taken */
@@ -435,7 +435,8 @@ typedef struct {
     int32_t ride_moss_lane;
     int32_t obstacle_count;
     obstacle_t obstacles[MAX_OBSTACLES];
-    int32_t ride_cart; /* the mine cart: one for both, on tracks (VEHICLE_CART) */
+    int32_t ride_cart; /* one vehicle for both: the mine cart (VEHICLE_CART) or the wheelbarrow */
+    int32_t ride_barrow; /* the wheelbarrow down the hill (VEHICLE_BARROW): Lasse pushes, Majken sits in it */
     int32_t cart_choice; /* the track Majken chose at the next switch: -1 left, 0 straight, 1 right */
 
     /* a meeting (LEVEL_ENCOUNTER): Näcken */

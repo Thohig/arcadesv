@@ -1238,6 +1238,76 @@ static void cart_draw_thing(surface8 *d, const game_state *s, const obstacle_t *
     }
 }
 
+/* Trädgården 1-2: the meadow down the hill, the cart track, fence posts and hay racks going by */
+static void barrow_hill(surface8 *d, const game_state *s)
+{
+    rproj far = ride_proj(R_SEE, 0), near = ride_proj(-R_BACK, 0);
+    int fw = rk(far.k, 190 * 17 / 10), nw = rk(near.k, 190 * 17 / 10);
+    int32_t z = FX_INT(s->ride_z), dd;
+    s8_rect(d, 0, far.y - 4, SCREEN_W, SCREEN_H - far.y + 4, COL[K_LEAF]);
+    s8_triangle(d, far.x - fw, far.y, far.x + fw, far.y, near.x + nw, near.y, COL[K_WOOD_END]);
+    s8_triangle(d, far.x - fw, far.y, near.x + nw, near.y, near.x - nw, near.y, COL[K_WOOD_END]);
+    s8_line(d, far.x - fw, far.y, near.x - nw, near.y, COL[K_LEAF_DARK]);
+    s8_line(d, far.x + fw, far.y, near.x + nw, near.y, COL[K_LEAF_DARK]);
+    for (dd = R_STEP - z % R_STEP - R_BACK; dd < R_SEE; dd += R_STEP) {
+        int32_t row = (z + dd) / R_STEP;
+        int side = row % 2 ? 1 : -1;
+        rproj b = ride_proj(dd, FX(side * 240));
+        if (row % 5 == 0) { /* a hay rack */
+            s8_triangle(d, b.x - rk(b.k, 62), b.y + 1, b.x, b.y - rk(b.k, 122), b.x + rk(b.k, 62), b.y + 1, C_INK);
+            s8_triangle(d, b.x - rk(b.k, 60), b.y, b.x, b.y - rk(b.k, 120), b.x + rk(b.k, 60), b.y, C_GOLD);
+            s8_hline(d, b.x - rk(b.k, 40), b.x + rk(b.k, 40), b.y - rk(b.k, 40), COL[K_WOOD]);
+        } else { /* a fence post, and a tuft of grass */
+            int w = rk(b.k, 4) + 1;
+            s8_rect(d, b.x - w, b.y - rk(b.k, 70), 2 * w, rk(b.k, 70), COL[K_WOOD]);
+            s8_line(d, b.x - rk(b.k, 30), b.y, b.x - rk(b.k, 36), b.y - rk(b.k, 22), COL[K_LEAF_DARK]);
+            s8_line(d, b.x - rk(b.k, 24), b.y, b.x - rk(b.k, 20), b.y - rk(b.k, 26), COL[K_LEAF_DARK]);
+        }
+    }
+}
+
+/* what lies on the path down the hill: a fence, a hen, a washing line, a stolen sound */
+static void barrow_draw_thing(surface8 *d, const obstacle_t *o, int32_t dd, int ms, int i)
+{
+    rproj p = ride_proj(dd, o->type == RIDE_LINE ? 0 : ride_lane_x(o->lane));
+    fx k = p.k;
+    int x = p.x, y = p.y, w = rk(k, 4) + 1;
+    switch (o->type) {
+    case RIDE_FENCE: /* a gärdesgård: posts, and the slanted rails */
+        s8_rect(d, x - rk(k, 64) - w, y - rk(k, 58), 2 * w, rk(k, 58), COL[K_WOOD]);
+        s8_rect(d, x + rk(k, 64) - w, y - rk(k, 58), 2 * w, rk(k, 58), COL[K_WOOD]);
+        s8_line(d, x - rk(k, 70), y - rk(k, 10), x + rk(k, 70), y - rk(k, 48), COL[K_WOOD_END]);
+        s8_line(d, x - rk(k, 70), y - rk(k, 11), x + rk(k, 70), y - rk(k, 49), C_INK);
+        s8_line(d, x - rk(k, 70), y - rk(k, 54), x + rk(k, 70), y - rk(k, 14), COL[K_WOOD_END]);
+        s8_line(d, x - rk(k, 70), y - rk(k, 55), x + rk(k, 70), y - rk(k, 15), C_INK);
+        s8_line(d, x - rk(k, 70), y - rk(k, 30), x + rk(k, 70), y - rk(k, 30), COL[K_WOOD_END]);
+        break;
+    case RIDE_HEN:
+        inked_ellipse(d, x, y - rk(k, 14), rk(k, 20), rk(k, 14), C_CREAM);
+        inked_ellipse(d, x + rk(k, 12), y - rk(k, 34), rk(k, 8), rk(k, 8), C_CREAM);
+        s8_disc(d, x + rk(k, 12), y - rk(k, 43), rk(k, 3) + 1, C_RED);
+        s8_disc(d, x + rk(k, 21), y - rk(k, 33), rk(k, 2) + 1, C_GOLD);
+        break;
+    case RIDE_LINE: { /* two birch poles and a line over the whole path, washing on it */
+        int top = y - rk(k, 160), l = x - rk(k, 230), r = x + rk(k, 230);
+        static const int CX[4] = { -150, -60, 30, 110 }, CW[4] = { 40, 46, 44, 30 }, CH[4] = { 44, 40, 52, 36 };
+        int j;
+        s8_rect(d, l - w, top, 2 * w, y - top, C_CREAM);
+        s8_rect(d, r - w, top, 2 * w, y - top, C_CREAM);
+        s8_hline(d, l, r, top + rk(k, 6), C_INK);
+        for (j = 0; j < 4; j++) {
+            uint8_t c = j == 1 ? C_RED : j == 2 ? C_TEAL : C_CREAM;
+            int cx = x + rk(k, CX[j]) + wave(ms * 2 * 256 / 6283 + j * 60 + i, rk(k, 2));
+            s8_rect(d, cx, top + rk(k, 6), rk(k, CW[j]) + 1, rk(k, CH[j]) + 1, C_INK);
+            s8_rect(d, cx + 1, top + rk(k, 6) + 1, rk(k, CW[j]) - 1, rk(k, CH[j]) - 1, c);
+        }
+        break;
+    }
+    default:
+        break;
+    }
+}
+
 /* Mosslurven far ahead: too small for his pictures, so a few shapes */
 static void ride_moss(surface8 *d, rproj p, int cart)
 {
@@ -1275,6 +1345,42 @@ static void ride_player(scene_t *sc, surface8 *d, const game_state *s, int k)
     sprite(d, a->first + pose, p.x, p.y - lift + wscale(4), flip);
 }
 
+/* The wheelbarrow: Majken sits in it, Lasse beside and behind it pushes; it hops when he does. */
+static void barrow_riders(scene_t *sc, surface8 *d, const game_state *s)
+{
+    const raft_t *r0 = &s->rafts[0];
+    rproj p = ride_proj(70, r0->lx + FX(18)), q = ride_proj(-30, r0->lx - FX(58));
+    int lift = wscale(FX_INT(fx_mul(fx_mul(r0->h, p.k), FX(17) / 10))), k, shake = r0->crash > 0 ? wave(r0->crash * 28, 3) : 0;
+    int qlift = wscale(FX_INT(fx_mul(fx_mul(r0->h, q.k), FX(17) / 10)));
+    fx bk = p.k * 115 / 100;
+    int x = p.x + shake, y = p.y - lift;
+    s8_ellipse(d, x, p.y + rk(bk, 8), rk(bk, 56), rk(bk, 10), C_INK); /* the shadow */
+    inked_ellipse(d, x, y - rk(bk, 6), rk(bk, 14), rk(bk, 14), C_DARK); /* the wheel ahead */
+    s8_triangle(d, x - rk(bk, 58), y - rk(bk, 50), x + rk(bk, 58), y - rk(bk, 50), x + rk(bk, 40), y - rk(bk, 10), C_INK);
+    s8_triangle(d, x - rk(bk, 58), y - rk(bk, 50), x + rk(bk, 40), y - rk(bk, 10), x - rk(bk, 40), y - rk(bk, 10), C_INK);
+    s8_triangle(d, x - rk(bk, 56), y - rk(bk, 48), x + rk(bk, 56), y - rk(bk, 48), x + rk(bk, 39), y - rk(bk, 11), COL[K_WOOD]);
+    s8_triangle(d, x - rk(bk, 56), y - rk(bk, 48), x + rk(bk, 39), y - rk(bk, 11), x - rk(bk, 39), y - rk(bk, 11), COL[K_WOOD]);
+    for (k = PLAYER_MAJKEN; k >= PLAYER_LASSE; k--) {
+        const raft_t *r = &s->rafts[k];
+        const char_art *a = &CHAR_ART[k == PLAYER_LASSE ? CHAR_LASSE : CHAR_MAJKEN];
+        int pose;
+        if (r->crash > 0) pose = POSE_HURT;
+        else if (r->h > 0) pose = r->vh > 0 ? POSE_UP : POSE_DOWN;
+        else if (r->duck) pose = POSE_SLIDE;
+        else pose = POSE_IDLE0 + (sc->clock_ms % 2618) * 4 / 2618;
+        if (k == PLAYER_MAJKEN) {
+            sprite(d, a->first + pose, x, y - rk(bk, 30), 0);
+            /* the barrow's front edge over her legs, and the handles */
+            s8_rect(d, x - rk(bk, 50), y - rk(bk, 34), rk(bk, 100), rk(bk, 24), COL[K_WOOD]);
+            s8_hline(d, x - rk(bk, 50), x + rk(bk, 50), y - rk(bk, 34), C_INK);
+            s8_line(d, x - rk(bk, 36), y - rk(bk, 10), x - rk(bk, 46), y + rk(bk, 40), C_DARK);
+            s8_line(d, x + rk(bk, 36), y - rk(bk, 10), x + rk(bk, 46), y + rk(bk, 40), C_DARK);
+        } else {
+            sprite(d, a->first + pose, q.x, q.y - qlift, 0);
+        }
+    }
+}
+
 /* The cart with both in it: it hops when both hop, and each is at their own height in it. */
 static void cart_riders(scene_t *sc, surface8 *d, const game_state *s)
 {
@@ -1303,23 +1409,27 @@ static void draw_ride(scene_t *sc, const game_state *s, surface8 *d)
     int32_t z = FX_INT(s->ride_z), moss_d = s->level_length - z + 60, i, k;
     int ms = sc->clock_ms, moss_drawn = 0, rafts_drawn = 0;
     if (moss_d > RIDE_MOSS_AHEAD) moss_d = RIDE_MOSS_AHEAD;
-    if (s->ride_cart) cart_tunnel(d, s);
+    if (s->ride_barrow) barrow_hill(d, s);
+    else if (s->ride_cart) cart_tunnel(d, s);
     else ride_stream(d, s);
     /* far to near: the list is sorted by z */
     for (i = s->obstacle_count; i >= -1; i--) {
         const obstacle_t *o = i >= 0 && i < s->obstacle_count ? &s->obstacles[i] : 0;
         int32_t dd = o ? o->z - z : -1000;
         if (!moss_drawn && dd <= moss_d && s->ride_end < 60) {
-            ride_moss(d, ride_proj(moss_d, s->ride_moss_lx), s->ride_cart);
+            ride_moss(d, ride_proj(moss_d, s->ride_moss_lx), s->ride_cart && !s->ride_barrow);
             moss_drawn = 1;
         }
-        if (!rafts_drawn && dd <= 0) {
-            if (s->ride_cart) cart_riders(sc, d, s);
+        if (!rafts_drawn && dd <= (s->ride_barrow ? 70 : 0)) { /* the barrow rolls a little ahead */
+            if (s->ride_barrow) barrow_riders(sc, d, s);
+            else if (s->ride_cart) cart_riders(sc, d, s);
             else for (k = 0; k < NUM_PLAYERS; k++) ride_player(sc, d, s, k);
             rafts_drawn = 1;
         }
         if (!o || o->gone || dd < -60 || dd > R_SEE) continue;
-        if (s->ride_cart) cart_draw_thing(d, s, o, dd, ms, i);
+        if (s->ride_barrow && o->type != RIDE_BELL) barrow_draw_thing(d, o, dd, ms, i);
+        else if (s->ride_barrow) ride_draw_thing(d, o, ride_proj(dd, ride_lane_x(o->lane)), ms, i);
+        else if (s->ride_cart) cart_draw_thing(d, s, o, dd, ms, i);
         else ride_draw_thing(d, o, ride_proj(dd, o->type == RIDE_LOG ? 0 : ride_lane_x(o->lane)), ms, i);
     }
 }
@@ -1333,7 +1443,7 @@ static void draw_ride_frame(scene_t *sc, const game_state *s, surface8 *d, scene
     d->touched = 0;
     s8_clip(d, 0, 0, SCREEN_W, horizon);
     s8_rect(d, 0, 0, SCREEN_W, horizon, sky_top);
-    for (i = 0; i < n && !s->ride_cart; i++) { /* underground: no sky (the tunnel fills the frame) */
+    for (i = 0; i < n && (!s->ride_cart || s->ride_barrow); i++) { /* underground: no sky (the tunnel fills the frame) */
         sprite(d, L[i], shake_dx, top, 0);
         if (parallax(L[i]) >= 0) sprite(d, L[i], shake_dx + ART_BG_PERIOD, top, 0);
     }

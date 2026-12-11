@@ -454,7 +454,7 @@ static void handle_events(void)
 
 /* For checking the picture without a person at the keyboard: MSNT_SHOT=file.bmp plays
    MSNT_SHOT_STEPS steps with both players running right (from MSNT_SHOT_X, if set), then saves
-   the frame and quits. MSNT_SHOT_LEVEL picks a level from the list (1: Bäcken 3-2, a ride).
+   the frame and quits. MSNT_SHOT_LEVEL picks a level from the list, by its place in LEVELS (1: the wheelbarrow 1-2, a ride).
    MSNT_SHOT_TOGETHER: Majken starts on Lasse's shoulders and he only walks. MSNT_SHOT_IDLE: nobody moves.
    MSNT_SHOT_HORSE: Majken starts on Bäckahästen (with MSNT_SHOT_X near it).
    MSNT_SHOT_GLIDE=x: once Lasse has a giant dandelion seed he glides, going right up to x.
