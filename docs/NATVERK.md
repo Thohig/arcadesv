@@ -91,6 +91,7 @@ Det här är spelregler, så båda datorerna måste räkna likadant. Värden sä
 
 - I testerna (`tests/test_net.c`) spelar två sessioner en minut över en ojämn ledning. Med 20–40 ms fördröjning hinner de alla 3 000 steg och har samma hash. Med upp till 140 ms går spelet långsammare men är fortfarande samma spel. En ändrad bit upptäcks vid nästa kontroll.
 - I webbläsaren har två webbsidor spelat mot varandra genom reläet, och SDL-skalet (inbyggd kod) har spelat mot en webbsida (WebAssembly) utan att spelen gick isär.
+- På GitHub Pages har två webbsidor spelat mot varandra med en kod genom reläet på internet, och en anslutning som Macens (vanlig TCP) har gått med i ett rum där.
 
 ## Inte byggt än
 

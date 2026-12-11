@@ -1,6 +1,6 @@
 # Midsommarnattens tjuv
 
-Ett 2D-plattformsspel för två spelare på samma tangentbord, för Mac OS 7 på PowerPC och för webbläsaren.
+Ett 2D-plattformsspel för två spelare, för Mac OS 7 på PowerPC och för webbläsaren. Man spelar två vid samma tangentbord, ensam med datorn som den andra figuren, eller över nätet med en kod, också mellan webben och en Mac.
 
 **Spela testversionen:** https://thohig.github.io/arcadesv/
 
@@ -17,6 +17,8 @@ Spelet har alla sina arton banor, i sex regioner:
 
 Den som klarar en bana med fem sorters blommor öppnar regionens bonusbana: en minut med smultron i en bild som loopar. Alla sex finns: "Kring midsommarstången" i Trädgården (kransarna och Tomtens katt), "I grantopparna" i Skogen (frön och uppvindar), "Näckrosdansen" i Tjärnen (bladen i dubbel takt), "Irrblossens smultron" i Myren (mörker och gungfly), "Stentrappan" i Berget (stenar, klippor och ras) och "Bland de stulna sakerna" på Kullen (hyllorna och vittrorna). En öppnad bonusbana kan spelas igen från titeln. Står båda stilla för länge i en plattformsbana kommer Maran, en gång per region, och rider in dem i en dröm. Där är banan spegelvänd, och en större och mörkare Mosslurv jagar dem tillbaka till banans början. Den som kommer fram får en drömstämma, och den som blir tagen vaknar utan att förlora något.
 
+Varje region har dessutom sitt eget väsen eller hinder: grävlingen som gräver hål i Trädgården, ugglan som dyker mot den som står still i Skogen, dimbanken vid Tjärnen där den som går först visar vägen, gungflyn på Myren, vättarna som rullar ihop sig till sten på Berget och skatorna och Mosslurvens fällor på Kullen. Mötena har två faser och färdbanorna har något som följer efter. Planen för det finns i [docs/PLAN_VARIATION.md](docs/PLAN_VARIATION.md).
+
 Varje region har en egen bit av natten. Hinner man inte igenom den kallnar spåret, och regionen börjar om. Musiken växer med ett instrument för varje möte. På Mosslurvens kulle är allt tyst utom speldosan, tills spelarna spelar de återfunna ljuden vid ställningarna. Majken kan krypa genom springor där pappa är för stor. Planen finns i [docs/PLAN.md](docs/PLAN.md), det som återstår i [docs/PLAN_SPELET.md](docs/PLAN_SPELET.md), planen för de återstående banorna i [docs/PLAN_BANOR.md](docs/PLAN_BANOR.md) och designen i [docs/Arcade Sverige - designdokument.md](docs/Arcade%20Sverige%20-%20designdokument.md).
 
 ## Struktur
@@ -26,12 +28,12 @@ Varje region har en egen bit av natten. Hinner man inte igenom den kallnar spår
 | `core/` | Spelkärnan i C99 med 16.16 fixpunkt och fast tidssteg (50 steg/s). Ingen plattformskod och inga flyttal. |
 | `platform/common/` | Ritning till en 8-bitars bildbuffert med palett, som Mac-versionen ska visa. |
 | `platform/sdl/` | Utvecklingsskal för datorn (SDL2). Visar samma 8-bitarsbild som Mac-versionen. |
-| `platform/web/` | Webbversionen: kärnan som WebAssembly (`web_api.c`) och en sida som ritar i prototypens stil. |
+| `platform/web/` | Webbversionen: kärnan som WebAssembly (`web_api.c`) och en sida som ritar allt som vektorgrafik (SVG), med mjuka mellanbilder mellan kärnans steg. |
 | `platform/mac/` | Mac OS 7.5–9 (Retro68). Regionernas bilder ligger som `'ARTR'`-resurser och läses en region i taget (`art_res.c`). |
 | `platform/net/` | Nätspel i låst takt: AppleTalk mellan Macar, och ett relä (`tools/relay/`) mellan webb och Mac. Se [docs/NATVERK.md](docs/NATVERK.md). |
 | `assets/art/` | Figurerna och bakgrunderna fångade från webbsidans SVG (`tools/capture_art.py`) och kodade till 256 färger (`tools/build_assets.py`). |
-| `assets/backgrounds/` | Prototypens sex förrenderade bakgrunder, sex lager var. |
-| `tools/` | Banverktyg (`build_level.py`), typsnittsverktyg (`build_font.py`), självtest för WebAssembly (`web_selftest.mjs`) och ljud till WAV (`music_wav.c`, `sfx_wav.c`). |
+| `assets/backgrounds/` | Bakgrunderna som vektorgrafik, en himmel och fem lager per region, plus bonusbanornas smultronvarianter och titelns och slutets gård vid tjärnen. De ritas av `tools/bg_vector.py`. |
+| `tools/` | Banverktyg (`build_level.py`), bakgrunderna (`bg_vector.py`), bildfångst för Macen (`capture_art.py`, `build_assets.py`), typsnittsverktyg (`build_font.py`), självtest för WebAssembly (`web_selftest.mjs`), provspelning (`playtest.c`), trailern (`trailer.c`, `trailer/`), reläet för nätspel (`relay/`) och ljud till WAV (`music_wav.c`, `sfx_wav.c`). |
 | `assets/levels/` | Banor i Tiled-format. Se [docs/LEVEL_FORMAT.md](docs/LEVEL_FORMAT.md). |
 | `tests/` | Tester av kärnan som körs utan grafik. |
 
@@ -112,6 +114,8 @@ Webben och Mac OS 7 kör samma C-kärna, så samma frö och samma knapptryckning
 
 Lyktan i Myren tas av den som går fram till den, och attack ställer ner den; bäraren kan inte kasta eller skjuta. Maskrosfröet i Skogen tas på samma sätt: håll in hopp i luften för att glida, och attack släpper det. Smultron ger tillbaka en dalahäst, och med alla sju sorters blommor får båda alla hästar tillbaka. I finalen på kullens topp tar man en gåva genom att stanna vid den en kort stund och bär den sedan fram till Mosslurven. Den som står helt stilla för länge i en plattformsbana kan få besök av Maran.
 
-På webben fyller spelet hela webbläsarfönstret, och sidan om spelet ligger nedanför. Två datorspelare kan provspela banorna: `./build/msnt_playtest 200 rapport.md`. Se [docs/PROVSPELNING.md](docs/PROVSPELNING.md).
+I hörnen syns figurerna och deras tre dalahästar. Fickuret i mitten visar natten, med en ljus kil för regionens del av den, och ringen blinkar rött när tiden håller på att ta slut. De sju blommorna sitter i en krans under uret och säcken med de återfunna ljuden bredvid. Banans namn syns de första sekunderna och i pausmenyn.
 
-Titeln är en meny: piltangenterna eller W och S väljer, mellanslag, Enter eller E bekräftar och Esc går tillbaka. Där väljer man också om man är två, eller en med datorn som den andra figuren. *Så spelar man* har fem sidor om jakten, dalahästarna och blommorna, Lasses och Majkens rörelser (med de tangenter man har valt) och nätspel; den finns också i pausmenyn. Under *Tangenter* kan var och en välja egna tangenter; tabellen ovan visar standardtangenterna, och Tomtens tips i första banan nämner de tangenter man har valt. På sagoboksidorna vänder hopp eller attack bladet. Esc öppnar pausmenyn, R börjar om banan och F1 visar felsökningsinformation. F2 växlar detaljnivå på Mac och i SDL-versionen. På webben slår M av och på ljudet, och F (eller dubbelklick) ger helskärm. Spelet pausar av sig självt när fönstret tappar fokus. Ljudeffekterna och musiken är desamma som på Mac. De räknas fram av `platform/common/sfx.c` och `platform/common/music.c` i WebAssembly och spelas med Web Audio. `./build/msnt_sfx_wav ljud.wav` skriver alla ljudeffekterna till en WAV-fil. Om musiken och hur man ändrar låten: [docs/MUSIK.md](docs/MUSIK.md).
+På webben fyller spelet hela webbläsarfönstret. Spelar man över nätet och den andra kan vara en Mac visar webben samma del av banan som Macen. Länkarna till Mac-versionen finns under **Inställningar → Mac-versionen**. På en telefon spelar man en figur med knappar på skärmen i liggande läge, och datorn spelar den andra; titeln säger att spelet fungerar bäst på en dator med tangentbord. Två datorspelare kan provspela banorna: `./build/msnt_playtest 200 rapport.md`. Se [docs/PROVSPELNING.md](docs/PROVSPELNING.md).
+
+Titelskärmen visar Mosslurven som retas med kameran och knackar på glaset. Titeln är en meny: piltangenterna eller W och S väljer, mellanslag, Enter eller E bekräftar och Esc går tillbaka. Där väljer man också om man är två, eller en med datorn som den andra figuren. *Så spelar man* har fem sidor om jakten, dalahästarna och blommorna, Lasses och Majkens rörelser (med de tangenter man har valt) och nätspel; den finns också i pausmenyn. Under *Tangenter* kan var och en välja egna tangenter; tabellen ovan visar standardtangenterna, och Tomtens tips i första banan nämner de tangenter man har valt. På sagoboksidorna vänder hopp eller attack bladet. Esc öppnar pausmenyn, R börjar om banan och F1 visar felsökningsinformation. F2 växlar detaljnivå på Mac och i SDL-versionen. På webben slår M av och på ljudet, och F (eller dubbelklick) ger helskärm. Spelet pausar av sig självt när fönstret tappar fokus. Ljudeffekterna och musiken är desamma som på Mac. De räknas fram av `platform/common/sfx.c` och `platform/common/music.c` i WebAssembly och spelas med Web Audio. `./build/msnt_sfx_wav ljud.wav` skriver alla ljudeffekterna till en WAV-fil. Om musiken och hur man ändrar låten: [docs/MUSIK.md](docs/MUSIK.md).

@@ -40,9 +40,12 @@ Bildreferenser från Wikimedia Commons samlas i `docs/inspiration/`:
 | Fas 3: fällorna | Snubbeltrådar och mossbollar i Kullen 6-1 och 6-2 | `actors.c`, `kullen_6_*.tmx`, `test_rules.c` |
 | Fas 4–6 | Skenande häst, fallvindar, bonusbanornas regler, landskapsbyte, förgrund och väder | se incheckningarna |
 | Telefonen | Knappar på skärmen, en spelare, varning att datorn är bättre | `index.html` |
+| Lättare svåra ställen | 1-1, 2-1, 3-1, 4-1 och 5-1 har färre fiender där barnen fastnade, och Myrens och Bergets bonusbanor är lättare | banfilerna, `tuning.h` |
+| Trailern | Ny trailer med webbens vektorgrafik i 1920×1080, med de nya väsendena | `trailer_shots.c`, `tools/trailer/` |
 
-Kvar att kontrollera för det klara: att provspela det själv på webben och Mac, och att
-barnet som spelar båda figurerna klarar 1-1 (65 % mot 80 % före gärdesgården).
+Kvar att kontrollera för det klara: att provspela det själv på webben och Mac (de nya
+väsendena är bara byggda för Macen, inte provkörda där) och på en riktig telefon. Barnet som
+spelar båda figurerna klarar nu 1-1 i 69 % av försöken (80 % före gärdesgården, 54 % efter).
 
 ## Fas 1: små delar får större roll (från matrisen)
 

@@ -23,7 +23,7 @@ Läget 2026-12-11. Det som finns, och som fungerar på webben, i SDL och på Mac
 - **Datorspelare och provspelning:** datorspelare av flera slag, bland annat två som spelar som människor, provspelar banorna ([PROVSPELNING.md](PROVSPELNING.md)).
 - **Grafiken:** prototypens figurer, väsen, föremål och skyltar, och bakgrunder för alla sex regioner: `skymning` (Trädgården), `midnattsljus` (Skogen), `manskensnatt` (Tjärnen), `bauerdimma` (Myren och Berget) och `gryning` (Kullen). `bjorkhage` används inte än. På Mac och i SDL är de kvantiserade till 256 färger, med en palett per region.
 - **Ljud:** musiken med speldosans visa och syntade ljudeffekter. Musiken växer med mötena (beslut 2026-12-11): klockorna efter jakten 1-3, koskällan efter skogsrået, fiolen stannar efter Näcken, visselpipan efter lyktgubbarna; näverluren efter bergtrollet; i finalen spelas visan på alla instrument, och de stämmor man har vunnit nynnar med (`gives` i `assets/levels/levels.c`, se [MUSIK.md](MUSIK.md)). Det Mosslurven tappar följer regionen, och i slutet av Berget 5-1 tappar han kyrkklockan, som ringer mot bergtrollet i 5-2.
-- **Nätspel:** två Macar över AppleTalk, och Mac och webb via ett relä på hemnätverket ([NATVERK.md](NATVERK.md)).
+- **Nätspel:** två Macar över AppleTalk, och webb och Mac över internet med en kod genom ett relä, eller via ett relä på hemnätverket ([NATVERK.md](NATVERK.md)).
 - **Menyer:** spelarval (två, eller en med datorn), ljud, detaljnivå, helskärm och egna tangenter. Tomtens tips nämner de tangenter man har valt.
 - **Korsspel:** webben, datorn och PowerPC räknar bit för bit lika på alla banor, och det kontrolleras i CI.
 
@@ -47,7 +47,7 @@ Det som saknas för att det ska bli ett helt spel (2026-12-11, efter finalen):
 - **Kullens bonusbana:** när en hylla rasar faller tre smultron med sakerna, utanför omgången, men en vittra vaknar i högen (högst fyra vittror). Datorspelarna plockar 18,4 smultron mot förut 10,7.
 - **Myrens bonusbana:** irrblossen driver till smultronen och hänger över dem, men vartannat leder ut över gölen där gungflyna sjunker och inget smultron ligger. Datorspelarna plockar 9,3 mot förut 8,8.
 - **Medspelaren som Lasse:** provspelningen mäter nu datorn i båda rollerna. Två ställen där paret fastnade är rättade: det djupa vattnet i Tjärnen 3-1 och stenen i Berget 5-1 (se [PROVSPELNING.md](PROVSPELNING.md)).
-- **Trailern** (`tools/trailer.c`, `tools/trailer/`): en lång version på 75 s och en kort på 15 s, inspelade ur spelet med datorspelarna. Den långa följer förslaget: den stilla trädgården, stölden, regionerna medan musiken växer, två spelare, Maran, gryningen, gåvan och festen, och titeln. Texterna ligger på ett mörkt band i nederkant. Den korta har en bild av varje sorts bana, festen och titeln.
+- **Trailern** (`platform/common/trailer_shots.c`, `tools/trailer.c`, `tools/trailer/`): en lång version på 69 s och en kort på 15 s, inspelade ur spelet med datorspelarna, både med webbens vektorgrafik i 1920×1080 (webbsidans trailerläge, filmat av `record.mjs`) och med Macens 8-bitarsbilder. Den långa: Mosslurven vid glaset, stölden, ett klipp per region med dess nya väsen medan musiken växer, bäckahästen, Näcken, gruvvagnen, Maran och drömmen, gryningen, gåvan, festen och titeln. `tools/trailer/make.sh` gör alla fyra.
 
 ## 2. Beslut som behövs innan arbetet börjar
 
@@ -336,7 +336,7 @@ Alla är public domain. Göteborgs konstmuseums skarpare foto av Josephsons *Nä
 *Påbörjad 2026-12-10, se [NATVERK.md](NATVERK.md):*
 - Låst takt finns i `platform/net/lockstep.c` och har tester.
 - Reläet är byggt i Node utan beroenden (`tools/relay/relay.mjs`). Det visar också spelet på hemnätverket.
-- Webben har fått menyvalet *Spela över nätet*.
+- Webben har fått menyvalet *Spela över nätet*: bjud in och få en kod (och en länk), eller gå med med koden. Reläet på internet är igång sedan 2026-12-11, och två webbsidor på GitHub Pages har spelat mot varandra genom det.
 - SDL-skalet kan spela över TCP.
 - Mac har fått AppleTalk (NBP och ADSP) mellan två Macar och MacTCP mot reläet, i menyn *Spela över nätet*. Det är inte prövat på en riktig Mac än.
 - En egen bild per spelare, med ett mjukt gummiband (700–1 200 px) i stället för bubblan vid bildkanten.
