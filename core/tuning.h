@@ -541,11 +541,11 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define TROLL_RING_SHOW TICKS(900) /* the bell swings this long after a ring */
 #define TROLL_BELL_HIT 22 /* steel or a cone this close to the bell's middle rings it */
 #define TROLL_TWO_BOULDERS 2 /* from this many rings it rolls a second boulder after the first */
-#define TROLL_BOULDER_GAP TICKS(1500) /* that long after */
+#define TROLL_BOULDER_GAP TICKS(3000) /* that long after */
 #define TROLL_BOULDER2_PCT 65 /* and slower, this much of the first one's speed */
-#define TROLL_VITTRA_FIRST TICKS(2500) /* from the first ring, the vittra comes this long after */
+#define TROLL_VITTRA_FIRST TICKS(5000) /* from the first ring, the vittra comes this long after */
 #define TROLL_VITTRA_AWAY TICKS(8000) /* scared off, she comes again this long after */
-#define TROLL_VITTRA_SPEED VEL(45) /* to the bell */
+#define TROLL_VITTRA_SPEED VEL(30) /* to the bell */
 #define TROLL_VITTRA_DRAG VEL(28) /* and off with it, to the left edge */
 #define TROLL_VITTRA_GRAB 14 /* this close to the bell she takes it */
 #define TROLL_BOT_PUT 95 /* a bot sets the bell down this far before the troll */

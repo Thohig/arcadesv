@@ -1223,8 +1223,9 @@ static input_t troll_decide(bot_t *b, const game_state *s, const player_t *p)
     /* the troll's body */
     if (me->x > t->x - FX(TROLL_W / 2 + 24)) return IN_LEFT;
     /* the vittra after the bell: Majken drives her off (alone, whoever is free) */
+    /* (and Lasse too, once she is off with the bell: Majken may be one who never throws) */
     if (creature_there(s, t->vittra) && s->creatures[t->vittra].stun <= 0 &&
-        (b->idx == PLAYER_MAJKEN || s->players[PLAYER_MAJKEN].resting) && !(bell && bell->holder == b->idx))
+        (b->idx == PLAYER_MAJKEN || s->players[PLAYER_MAJKEN].resting || t->vittra_drag) && !(bell && bell->holder == b->idx))
         return throw_at(b, s, p, s->creatures[t->vittra].x);
     placed = bell && bell->holder < 0 && bell->ground && absx(bell->x - t->x) < FX(TROLL_RING_NEAR - 25);
     can = bell && p->cool == 0 && !p->attack && cones_out(s, b->idx) < (b->idx == PLAYER_MAJKEN ? CONE_MAX : 1);
