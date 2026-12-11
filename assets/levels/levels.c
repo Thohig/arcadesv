@@ -26,6 +26,8 @@ extern const uint8_t level_berget_5_1[];
 extern const size_t level_berget_5_1_size;
 extern const uint8_t level_berget_5_2[];
 extern const size_t level_berget_5_2_size;
+extern const uint8_t level_berget_5_3[];
+extern const size_t level_berget_5_3_size;
 extern const uint8_t level_tradgarden_bonus[];
 extern const size_t level_tradgarden_bonus_size;
 
@@ -41,6 +43,7 @@ const level_info LEVELS[] = {
     { level_myren_4_2, &level_myren_4_2_size, 4, PAGE_RING, GIVES_WHISTLE, 0x42 },
     { level_berget_5_1, &level_berget_5_1_size, 5, PAGE_BERGET, GIVES_CHURCHBELL, 0x51 },
     { level_berget_5_2, &level_berget_5_2_size, 5, PAGE_TROLLET, GIVES_LUR, 0x52 },
+    { level_berget_5_3, &level_berget_5_3_size, 5, PAGE_GRUVAN, 0, 0x53 },
 };
 const int32_t LEVEL_COUNT = sizeof LEVELS / sizeof LEVELS[0];
 

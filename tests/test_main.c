@@ -24,6 +24,7 @@ extern const test_case BOG_TESTS[];
 extern const test_case BERGET_TESTS[];
 extern const test_case BONUS_TESTS[];
 extern const test_case TROLL_TESTS[];
+extern const test_case CART_TESTS[];
 extern const test_case STRING_TESTS[];
 
 double px(fx v) { return v / 65536.0; }
@@ -118,6 +119,7 @@ int main(void)
     n += run(BERGET_TESTS);
     n += run(BONUS_TESTS);
     n += run(TROLL_TESTS);
+    n += run(CART_TESTS);
     n += run(NET_TESTS);
     n += run(STRING_TESTS);
     printf("\n%d tests, %d failed checks\n", n, test_failures);

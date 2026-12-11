@@ -278,6 +278,9 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define RIDE_SEE 1600 /* how far down the stream the picture reaches */
 #define RIDE_MOSS_AHEAD 650 /* Mosslurven on his own leaf, this far ahead */
 #define RIDE_END_TICKS TICKS(2500) /* the level is done this long after the end of the stream */
+/* the mine cart (VEHICLE_CART, Berget 5-3) */
+#define CART_SHOOT 520 /* a vittra on the rails this far ahead is scared off by the key or a cone */
+#define CART_SIGN 900 /* a switch's sign is seen this far ahead: Majken picks the track before it */
 
 /* ---- the meeting with Näcken (Tjärnen 3-3) ----
    He sits on his stone in the tarn and plays. While he plays the pads sink on the beat and his

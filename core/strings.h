@@ -226,6 +226,14 @@ typedef enum {
     STR_TROLL_FLEES,     /* the third ring: it flees and drops the horn */
     STR_TROLL_TIP,
     STR_BELL_LIFTED,     /* Lasse lifts the church bell */
+    STR_CART_RAS,        /* the mine cart: the track ends in fallen stone */
+    STR_CART_BEAM,       /* Lasse did not duck under a beam */
+    STR_CART_GAP,        /* not both hopped over a gap in the rails */
+    STR_CART_VITTRA,     /* a vittra on the rails */
+    STR_CART_SCARED,     /* a vittra on the rails scared off */
+    STR_CART_SWITCH,     /* the cart takes another track */
+    STR_STORY_GRUVAN_TITLE,
+    STR_STORY_GRUVAN,
     STR_STORY_TROLLET_TITLE,
     STR_STORY_TROLLET,
     STR_COUNT

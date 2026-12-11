@@ -198,6 +198,9 @@ API int msnt_seed(int i, int k)
    2 open (0..GATE_OPEN_TICKS), 3 plate (-1 a cliff), 4 GATE_OPEN_TICKS. Plates: 0 x0, 1 x1,
    2 pressed (its gate rising or open), 3 its top (the ground, or a ledge). Caves: 0 x0, 1 x1, 2 roof, 3 phase, 4 steps in it.
    Rocks: 0 x, 1 y (16.16), 2 falling. */
+/* The mine cart (ride.c, VEHICLE_CART): k 0 on, 1 Majken's pick for the next switch (-1..1). */
+API int msnt_cart(int k) { return k == 0 ? state.ride_cart : k == 1 ? state.cart_choice : 0; }
+
 /* Bergtrollet (troll.c): k 0 on, 1 phase, 2 steps in it, 3 rings, 4 x (16.16), 5 face, 6 steps
    since the bell rang (down from TROLL_RING_SHOW), 7 boulder rolling, 8 its x (16.16), 9 its
    turn (16.16, 256 a turn), 10 rocks, 15 TROLL_ROCKS, 16 + j rock j's x, 24 + j its y (16.16). */

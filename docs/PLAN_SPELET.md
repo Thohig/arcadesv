@@ -19,7 +19,7 @@ Läget 2026-12-11. Det som finns, och som fungerar på webben, i SDL och på Mac
 
 Det som saknas för att det ska bli ett helt spel:
 
-- 7 av 18 banor (Bergets färdbana, regionen Kullen, och färdbanorna i Trädgården, Skogen och Myren; planen för dem står i [PLAN_BANOR.md](PLAN_BANOR.md)); mötet med bergtrollet 5-2 är byggt 2026-12-11, 5 av 6 bonusbanor (Trädgårdens finns) och Marans drömbana;
+- 6 av 18 banor (regionen Kullen, och färdbanorna i Trädgården, Skogen och Myren; planen för dem står i [PLAN_BANOR.md](PLAN_BANOR.md)); mötet med bergtrollet 5-2 och gruvvagnen 5-3 är byggda 2026-12-11, 5 av 6 bonusbanor (Trädgårdens finns) och Marans drömbana;
 - finalen;
 - Mosslurvens sista animationer: sorgsen, räcka fram speldosan och dansa;
 - samarbetsrörelsen krypa genom springor;
@@ -199,7 +199,7 @@ Varje region får en plattformsbana, ett möte och en sagoboksida, och några av
   - *Majkens del (2026-12-11):* hon kan inte lyfta en sten, men hon knuffar den. Hon lutar sig mot den en stund (0,3 s) och knuffar den sedan sakta framför sig (55 px/s), om inte en grind, en annan sten eller något som står på den hindrar. En liggande sten stoppar henne som en vägg upp till sin överkant, och hon tar sig upp på den med ett hopp. Lasse går förbi stenar som förut.
   - *Tornet (beslut 2026-12-11: obligatoriskt):* står Majken på en sten när Lasse lyfter den, bär han henne däruppe, 134 px över marken. Därifrån hoppar hon cirka 200 px högt, högre än från axlarna (cirka 166) och axelkastet (cirka 184). Med henne på stenen kastar han den inte, och ställer han ner den följer hon med. Den sista klippan i 5-1 är bytt mot tornet. Hällen som öppnar de sista rötterna ligger på en hylla 190 px upp (en häll med `latch`: rötterna står kvar uppe när de väl har rest sig helt). Lasse ställer stenen vid hyllan, Majken ställer sig på den, han lyfter och bär henne under hällen, och hon hoppar upp. Den som är påhittig kan också nå upp med axelkastet från ett hopp, eller från axlarna när Lasse står på en sten; det är tillåtet, för båda behövs ändå. Blomma 6 ligger på hyllan.
   - *Kyrkklockan:* i slutet av banan tappar Mosslurven kyrkklockan, som ska ringas mot bergtrollet i 5-2.
-  - Springan som Majken kryper genom väntar tills krypandet finns. Mötet med bergtrollet och gruvvagnen återstår. Bilderna för region 5 är 0,64 MB.
+  - Springan som Majken kryper genom väntar tills krypandet finns. Mötet med bergtrollet och gruvvagnen byggdes 2026-12-11. Bilderna för region 5 är 0,64 MB.
 
 **Målningar som förlagor (beslutat 2026-12-10).** Fria målningar från tiden runt 1900 (public domain, på Wikimedia Commons) används på två sätt. I banorna är de förlagor till form och färg i de fem bakgrundslagren, som ritas i prototypens stil. På regionens sagoboksida visas en av dem som den är. Tjärnen har redan sin bakgrund.
 

@@ -34,7 +34,19 @@ Med `ride` mäts färdbanan Bäcken 3-2 i stället, där båda styr från sida t
 ./build/platform/sdl/msnt_bench 3000 full ride
 ```
 
-Programmet jämför också varje bildruta med en fullständig omritning och slutar med en kontrollsumma över alla bildrutor. Med 1000 steg är kontrollsummorna `dac76483` (Tjärnen, full detalj), `91e9cd83` (Tjärnen, låg), `36170f5d` (Bäcken, full) och `0de0b63e` (Bäcken, låg). Sedan 2026-12-11 ritas Tjärnen med sina egna bilder; tidigare använde mätningen Trädgårdens. Ändras de, så har bilden ändrats.
+Med `cart` mäts gruvvagnen Berget 5-3: samma perspektiv, men en mörk gång med räls i stället för bäcken och stränderna.
+
+Programmet jämför också varje bildruta med en fullständig omritning och slutar med en kontrollsumma över alla bildrutor. Med 1000 steg är kontrollsummorna:
+
+| Bana | Full detalj | Låg detalj |
+| --- | --- | --- |
+| Tjärnen 3-1 | `e650b30d` | `d0d1fb0c` |
+| Bäcken 3-2 | `2cb27e79` | `1a223f4e` |
+| Gruvvagnen 5-3 | `bf17cc0b` | `bf17cc0b` |
+
+De ändrades senast med Bergtrollet 5-2, eftersom skylten med de stulna ljuden fick en plats till för näverluren. Gruvvagnen ritar ingen himmel, så de båda nivåerna blir likadana. Ändras de, så har bilden ändrats.
+
+I SDL-versionen tar gruvvagnen 70 µs per bildruta, mot 108 för Bäcken och 338 för Tjärnen. Gången ritas mest med enfärgade ytor och linjer, så den är billigare än bäcken. Den är inte mätt på en riktig Mac.
 
 ## Vad som har gjorts
 
@@ -83,7 +95,7 @@ Enligt modellen klarar en 601 alltså ungefär 25 bilder per sekund med full det
 
 ## Så mäts det på en riktig Mac
 
-- **MSNTBench** (diskavbilden `mac/msnt-bench.dsk` på Pages, länken "fartmätning" på spelsidan) ritar 500 bildrutor av Tjärnen 3-1 och 500 av färdbanan Bäcken 3-2, med full och med låg detalj, och skriver ut tiden per bildruta och tabellen ovan. Ritningen är samma kod som i spelet, men utan kopieringen till skärmen.
+- **MSNTBench** (diskavbilden `mac/msnt-bench.dsk` på Pages, länken "fartmätning" på spelsidan) ritar 500 bildrutor vardera av Tjärnen 3-1, färdbanan Bäcken 3-2 och gruvvagnen Berget 5-3, med full och med låg detalj, och skriver ut tiden per bildruta och tabellen ovan. Ritningen är samma kod som i spelet, men utan kopieringen till skärmen.
 - **MSNT timing:** när spelet avslutas med Kommando-Q skrivs filen `MSNT timing` bredvid programmet. Den innehåller:
   - bildfrekvensen;
   - tiden för ritning och för kopiering till skärmen;

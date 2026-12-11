@@ -72,6 +72,7 @@
       <g id="lanterns"></g>
       <g id="enemies"></g>
       <g id="chars"></g>
+      <g id="rideFront"></g>
       <g id="carried"></g>
       <g id="proj"></g>
       <g id="berries"></g>
@@ -2591,9 +2592,9 @@ function updateGui(s) {
 // A point d units down the stream from the rafts and lx units sideways is drawn at k times its
 // size: k = F / (F + BACK + d). The rafts (d = 0) are near the bottom, the horizon far up.
 const RIDE = { HORIZON: 226, BOTTOM: 470, F: 240, BACK: 150, CX: 613 / 2, SIDE: 1.7, BANK: 205, SEE: 1600 };
-const RIDE_TYPES = ['rock', 'branch', 'whirl', 'log', 'bell'];
+const RIDE_TYPES = ['rock', 'branch', 'whirl', 'log', 'bell', 'switch', 'beam', 'gap', 'vittra'];
 const RIDE_LANE_W = 100, RIDE_MOSS_AHEAD = 650;
-let riding = false, rideViews = [], rideZ = 0;
+let riding = false, rideViews = [], rideZ = 0, carting = false;
 function rideProj(d, lx) {
   const k = RIDE.F / (RIDE.F + RIDE.BACK + d);
   return { x: RIDE.CX + lx * k * RIDE.SIDE, y: RIDE.HORIZON + (RIDE.BOTTOM - RIDE.HORIZON) * k, k };
@@ -2621,6 +2622,36 @@ const RIDE_SVG = {
     <circle cx="0" cy="-5" r="5" fill="#c08a20" stroke="${INK}" stroke-width="2"/><path d="M-6 -36 q4 -6 10 -4" stroke="#fbe6a0" stroke-width="3" fill="none"/>
     <path d="M24 -40 l4 -8 l4 8 l8 4 l-8 4 l-4 8 l-4 -8 l-8 -4 Z" fill="#fbf3dc"/></g>`,
 };
+// the mine cart's tunnel (Berget 5-3): what is in it, drawn at k = 1 with the rails at 0,0
+const CART_THING_SVG = {
+  rock: `<path d="M-70 4 L-52 -40 L-20 -62 L14 -54 L44 -70 L72 -30 L76 4 Z" fill="#5a5048" stroke="${INK}" stroke-width="3"/>
+    <path d="M-40 -30 l18 -10 M10 -40 l16 6 M40 -46 l14 14" stroke="#7c7066" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="-60" cy="-2" r="9" fill="#6c6158" stroke="${INK}" stroke-width="2"/><circle cx="62" cy="0" r="7" fill="#6c6158" stroke="${INK}" stroke-width="2"/>`,
+  bell: `<g data-bob><path d="M0 -150 V-96" stroke="#8a7a5a" stroke-width="3"/>
+    <path d="M-16 -54 C-18 -76 -10 -92 0 -92 C10 -92 18 -76 16 -54 Z" fill="#e0b040" stroke="${INK}" stroke-width="2.5"/>
+    <circle cx="0" cy="-51" r="5" fill="#c08a20" stroke="${INK}" stroke-width="2"/><path d="M-6 -82 q4 -6 10 -4" stroke="#fbe6a0" stroke-width="3" fill="none"/>
+    <path d="M24 -86 l4 -8 l4 8 l8 4 l-8 4 l-4 8 l-4 -8 l-8 -4 Z" fill="#fbf3dc"/></g>`,
+  switch: `<path d="M0 0 V-120" stroke="#3a2c22" stroke-width="8"/>
+    <rect x="-34" y="-160" width="68" height="44" rx="6" fill="#c9a66b" stroke="${INK}" stroke-width="3"/>
+    <g data-arrow><path d="M0 -122 V-150 M-10 -140 L0 -152 L10 -140" stroke="#5a2a1a" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>`,
+  beam: `<rect x="-200" y="-196" width="400" height="30" fill="#6b4a2e" stroke="${INK}" stroke-width="3"/>
+    <path d="M-190 -182 H190" stroke="#4d3420" stroke-width="3"/>
+    <path d="M-200 -166 V40 M200 -166 V40" stroke="#5a3e2a" stroke-width="22"/>`,
+  gap: `<path d="M-46 -2 L-30 10 L-12 -4 L8 12 L26 -2 L46 8 L46 30 L-46 30 Z" fill="#06060a"/>
+    <path d="M-46 -2 L-30 10 L-12 -4 L8 12 L26 -2 L46 8" stroke="#3a3430" stroke-width="3" fill="none"/>`,
+  vittra: `<ellipse cx="0" cy="2" rx="26" ry="6" fill="#000" opacity="0.4"/>
+    <path d="M-18 0 C-22 -30 -14 -56 0 -58 C14 -56 22 -30 18 0 Z" fill="#6e6a78" stroke="${INK}" stroke-width="2.5"/>
+    <path d="M-10 -56 L-4 -78 L2 -58 Z" fill="#4c4858" stroke="${INK}" stroke-width="2"/>
+    <circle cx="-6" cy="-40" r="3.5" fill="#f4e27a"/><circle cx="6" cy="-40" r="3.5" fill="#f4e27a"/>
+    <path d="M-18 -16 l-14 -8 M18 -16 l14 -8" stroke="#6e6a78" stroke-width="5" stroke-linecap="round"/>`,
+};
+const CART_SVG = `<ellipse cx="0" cy="8" rx="70" ry="12" fill="#000" opacity="0.45"/>
+  <circle cx="-42" cy="4" r="13" fill="#2c2c30" stroke="${INK}" stroke-width="3"/><circle cx="42" cy="4" r="13" fill="#2c2c30" stroke="${INK}" stroke-width="3"/>
+  <path d="M-66 -46 L66 -46 L56 0 L-56 0 Z" fill="#7a6a58" stroke="${INK}" stroke-width="3"/>
+  <path d="M-62 -32 H62 M-58 -16 H58" stroke="#5c4f42" stroke-width="3"/>
+  <path d="M-66 -46 H66" stroke="#a08a70" stroke-width="5" stroke-linecap="round"/>`;
+const CART_FRONT_SVG = `<path d="M-66 -30 L66 -30 L56 0 L-56 0 Z" fill="#7a6a58" stroke="${INK}" stroke-width="3"/>
+  <path d="M-60 -14 H60" stroke="#5c4f42" stroke-width="3"/><path d="M-66 -30 H66" stroke="#a08a70" stroke-width="5" stroke-linecap="round"/>`;
 const RAFT_SVG = `<ellipse cx="0" cy="8" rx="74" ry="14" fill="#0c1a28" opacity="0.35"/>
   <path d="M0 -2 C-50 -2 -78 6 -72 16 C-64 28 64 28 72 16 C78 6 50 -2 14 -2 L4 10 Z" fill="#5f8f4a" stroke="${INK}" stroke-width="3"/>
   <path d="M-48 10 Q-20 4 0 14 Q24 4 50 10" stroke="#3f6a35" stroke-width="2" fill="none"/>`;
@@ -2631,17 +2662,54 @@ function buildRide(s) {
     $(id).style.display = riding ? 'none' : '';
   for (const id of ['bg0', 'bg1', 'bg2']) $(id).style.translate = riding ? '0 -120px' : '';
   $('skyimg').style.translate = riding ? '0 -60px' : '';
-  $('rideThings').innerHTML = ''; $('rideRafts').innerHTML = ''; rideViews = [];
+  $('rideThings').innerHTML = ''; $('rideRafts').innerHTML = ''; $('rideFront').innerHTML = ''; rideViews = [];
+  carting = riding && !!core._msnt_cart(0);
+  for (const id of ['bg0', 'bg1', 'bg2', 'skyimg']) $(id).style.visibility = carting ? 'hidden' : '';
   if (!riding) return;
   // far things first, so the near ones are drawn over them
   const n = s[SNAP.H.OBSTACLES];
   for (let i = n - 1; i >= 0; i--) {
     const o = SNAP.OFF_OBST + i * SNAP.OBST, type = RIDE_TYPES[s[o + 2]];
-    const g = svgGroup('rideThings', RIDE_SVG[type]);
-    rideViews[i] = { g, z: s[o], lane: s[o + 1], type, spin: g.querySelector('[data-spin]'), bob: g.querySelector('[data-bob]') };
+    const g = svgGroup('rideThings', (carting && CART_THING_SVG[type]) || RIDE_SVG[type]);
+    rideViews[i] = { g, z: s[o], lane: s[o + 1], type, spin: g.querySelector('[data-spin]'), bob: g.querySelector('[data-bob]'), arrow: g.querySelector('[data-arrow]') };
+  }
+  if (carting) {
+    // the cart's back is drawn behind the two, its front edge over their legs
+    rideViews.moss = svgGroup('rideRafts', CART_SVG);
+    rideViews.cart = svgGroup('rideRafts', CART_SVG);
+    rideViews.front = svgGroup('rideFront', CART_FRONT_SVG);
+    rideViews.rafts = [];
+    return;
   }
   rideViews.moss = svgGroup('rideRafts', RAFT_SVG);
   rideViews.rafts = [svgGroup('rideRafts', RAFT_SVG), svgGroup('rideRafts', RAFT_SVG)];
+}
+function cartTunnel(z) {
+  // the dark tunnel, three tracks of rails coming at the cart, posts and lanterns now and then
+  const far = rideProj(RIDE.SEE, 0), near = rideProj(-RIDE.BACK, 0), w = 230 * RIDE.SIDE;
+  let g = `<rect x="-400" y="-100" width="1400" height="700" fill="#0c0b0e"/>
+    <path d="M${far.x - w * far.k} ${far.y} L${far.x + w * far.k} ${far.y} L${near.x + w * near.k} ${near.y} L${near.x - w * near.k} ${near.y} Z" fill="#2a2420"/>
+    <path d="M${far.x - w * far.k} ${far.y - 260 * far.k * RIDE.SIDE} L${far.x + w * far.k} ${far.y - 260 * far.k * RIDE.SIDE} L${far.x + w * far.k} ${far.y} L${far.x - w * far.k} ${far.y} Z" fill="#050507"/>`;
+  for (const lane of [-1, 0, 1]) for (const side of [-22, 22]) {
+    const a = rideProj(RIDE.SEE, lane * RIDE_LANE_W + side), b = rideProj(-RIDE.BACK, lane * RIDE_LANE_W + side);
+    g += `<path d="M${a.x.toFixed(1)} ${a.y.toFixed(1)} L${b.x.toFixed(1)} ${b.y.toFixed(1)}" stroke="#8a8580" stroke-width="3" opacity="0.8"/>`;
+  }
+  const STEP = 60;
+  for (let d = STEP - (z % STEP) - RIDE.BACK; d < RIDE.SEE; d += STEP) {
+    const op = Math.min(0.9, (RIDE.SEE - d) / 900);
+    for (const lane of [-1, 0, 1]) {
+      const a = rideProj(d, lane * RIDE_LANE_W - 34), b = rideProj(d, lane * RIDE_LANE_W + 34);
+      g += `<path d="M${a.x.toFixed(1)} ${a.y.toFixed(1)} L${b.x.toFixed(1)} ${b.y.toFixed(1)}" stroke="#4a3a2c" stroke-width="${(6 * a.k).toFixed(2)}" opacity="${op.toFixed(2)}"/>`;
+    }
+  }
+  const POST = 420;
+  for (let d = POST - (z % POST) - RIDE.BACK; d < RIDE.SEE; d += POST) {
+    const op = Math.min(1, (RIDE.SEE - d) / 700), l = rideProj(d, -230), r = rideProj(d, 230), top = 260 * l.k * RIDE.SIDE;
+    g += `<g opacity="${op.toFixed(2)}"><path d="M${l.x.toFixed(1)} ${l.y.toFixed(1)} V${(l.y - top).toFixed(1)} H${r.x.toFixed(1)} V${r.y.toFixed(1)}" stroke="#5a3e2a" stroke-width="${(16 * l.k).toFixed(1)}" fill="none"/>
+      <circle cx="${(l.x + 24 * l.k).toFixed(1)}" cy="${(l.y - top * 0.7).toFixed(1)}" r="${(60 * l.k).toFixed(1)}" fill="#f0b040" opacity="0.18"/>
+      <circle cx="${(l.x + 24 * l.k).toFixed(1)}" cy="${(l.y - top * 0.7).toFixed(1)}" r="${(9 * l.k).toFixed(1)}" fill="#ffd77a"/></g>`;
+  }
+  $('rideStream').innerHTML = g;
 }
 function rideStream(z) {
   // the banks and the water, with ripples that come towards the rafts
@@ -2665,11 +2733,13 @@ function rideStream(z) {
 function syncRide(s) {
   const z = fx(s[SNAP.H.RIDE_Z]), t = s[SNAP.H.TICK] / SPS;
   rideZ = z;
-  rideStream(z);
+  if (carting) cartTunnel(z); else rideStream(z);
+  const choice = carting ? core._msnt_cart(1) : 0;
   rideViews.forEach((v, i) => {
     const o = SNAP.OFF_OBST + i * SNAP.OBST, d = v.z - z;
     if (s[o + 3] || d < -60 || d > RIDE.SEE) { v.g.setAttribute('display', 'none'); return; }
-    const p = rideProj(d, v.type === 'log' ? 0 : (v.lane - 1) * RIDE_LANE_W);
+    const p = rideProj(d, v.type === 'log' || v.type === 'beam' ? 0 : (v.lane - 1) * RIDE_LANE_W);
+    if (v.arrow) v.arrow.setAttribute('transform', `translate(0,-136) rotate(${choice * 60}) translate(0,136)`);
     v.g.setAttribute('display', '');
     v.g.setAttribute('transform', `translate(${p.x.toFixed(1)},${p.y.toFixed(1)}) scale(${p.k.toFixed(3)})`);
     v.g.setAttribute('opacity', Math.min(1, (RIDE.SEE - d) / 300, d < 0 ? 1 + d / 60 : 1).toFixed(2));
@@ -2682,6 +2752,7 @@ function syncRide(s) {
   rideViews.moss.setAttribute('transform', `translate(${mp.x.toFixed(1)},${mp.y.toFixed(1)}) scale(${mp.k.toFixed(3)})`);
   moss.x = mp.x; moss.y = mp.y; moss.k = mp.k * 1.2; moss.vx = 0; moss.vy = 0; moss.ground = true; moss.dir = 1;
   moss.g.style.display = s[SNAP.H.RIDE_END] > 60 ? 'none' : '';
+  if (carting) { syncCart(s); return; }
   [lasse, majken].forEach((c, i) => {
     const o = SNAP.OFF_RAFTS + i * SNAP.RAFT, lx = fx(s[o + 1]), h = fx(s[o + 2]), duck = s[o + 3], crash = s[o + 4];
     const p = rideProj(0, lx), lift = h * p.k * RIDE.SIDE;
@@ -2690,6 +2761,20 @@ function syncRide(s) {
     c.x = p.x; c.y = p.y - lift + 2; c.k = p.k * 1.35; c.vx = crash ? 300 : 0; c.vy = h > 0 ? -1 : 0; c.ground = h === 0;
     c.dir = crash ? (Math.floor(crash / 6) % 2 ? -1 : 1) : (i ? -1 : 1);
     c.slideT = duck ? 0.3 : 0; c.pound = false; c.attackT = 0; c.blowT = 0;
+  });
+}
+function syncCart(s) {
+  // one cart for both: it hops when both hop, and each sits in it at their own height
+  const o0 = SNAP.OFF_RAFTS, o1 = o0 + SNAP.RAFT, lx = fx(s[o0 + 1]), crash = s[o0 + 4];
+  const h = [fx(s[o0 + 2]), fx(s[o1 + 2])], p = rideProj(0, lx), cartH = Math.min(h[0], h[1]);
+  const shake = crash ? Math.sin(crash * 0.7) * 6 : 0, lift = cartH * p.k * RIDE.SIDE;
+  const tf = `translate(${(p.x + shake).toFixed(1)},${(p.y - lift).toFixed(1)}) rotate(${(shake * 0.8).toFixed(1)}) scale(${(p.k * 1.25).toFixed(3)})`;
+  rideViews.cart.setAttribute('transform', tf);
+  rideViews.front.setAttribute('transform', tf);
+  [lasse, majken].forEach((c, i) => {
+    const q = rideProj(0, lx + (i ? 26 : -26)), up = h[i] * q.k * RIDE.SIDE, duck = s[(i ? o1 : o0) + 3];
+    c.x = q.x + shake; c.y = q.y - up - 30 * q.k; c.k = q.k * 1.35; c.vx = 0; c.vy = h[i] > 0 ? -1 : 0; c.ground = h[i] === 0;
+    c.dir = i ? -1 : 1; c.slideT = duck ? 0.3 : 0; c.pound = false; c.attackT = 0; c.blowT = 0;
   });
 }
 

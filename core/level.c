@@ -61,6 +61,7 @@ int level_load(level_t *out, const uint8_t *data, size_t size)
         } else if (tag == TAG('G', 'O', 'A', 'L')) {
             out->kind = rd_i16(&sec);
             out->catch_x = rd_i16(&sec);
+            if (sec.end - sec.p >= 2) out->vehicle = rd_i16(&sec); /* newer maps: a ride's vehicle */
         } else if (tag == TAG('S', 'P', 'W', 'N')) {
             for (k = 0; k < 3; k++) out->spawn_x[k] = rd_i16(&sec);
         } else if (tag == TAG('H', 'R', 'S', 'E')) {

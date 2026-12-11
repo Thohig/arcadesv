@@ -29,6 +29,7 @@ void bot_init(bot_t *b, const bot_persona *persona, int idx, uint32_t seed)
     b->persona = persona;
     b->idx = idx;
     b->last_danger = -1;
+    b->cart_seen = b->cart_skip = -1;
     b->target = -1;
     b->ignore_x = -100000;
     {
@@ -1204,12 +1205,97 @@ static input_t ride_decide(bot_t *b, const game_state *s)
     return in;
 }
 
+/* The track the cart is on when it reaches z (whole units): the next switch takes Majken's pick. */
+static int32_t cart_lane_at(const game_state *s, int32_t z)
+{
+    int32_t i, now = FX_INT(s->ride_z);
+    for (i = 0; i < s->obstacle_count; i++) {
+        const obstacle_t *o = &s->obstacles[i];
+        if (o->type == RIDE_SWITCH && o->z > now && o->z <= z) return 1 + s->cart_choice;
+    }
+    return s->rafts[0].lane;
+}
+
+/* The mine cart: Majken picks the track at each switch (a side track with a sound and no fallen
+   stone), Lasse ducks under the beams, both hop over the gaps and throw at a vittra ahead. */
+static input_t cart_decide(bot_t *b, const game_state *s)
+{
+    const raft_t *r = &s->rafts[b->idx];
+    int32_t delay = b->persona->reaction < 1 ? 1 : b->persona->reaction;
+    int32_t z = FX_INT(s->ride_z + (s->rafts[0].crash > 0 ? 0 : RIDE_SPEED * delay));
+    int32_t i, j, queued = 0, hop_pending = 0;
+    input_t in = 0;
+    if (delay > BOT_MAX_DELAY) delay = BOT_MAX_DELAY;
+    for (i = 0; i < delay; i++) {
+        input_t q = b->queue[(b->head + BOT_MAX_DELAY - delay + i) % BOT_MAX_DELAY];
+        if (q & IN_LEFT) queued--;
+        if (q & IN_RIGHT) queued++;
+        if (q & IN_JUMP) hop_pending = 1;
+    }
+    if (r->crash > 0) return 0;
+    if (b->idx == PLAYER_MAJKEN) {
+        /* the next switch whose sign it can see: which side track is worth it */
+        for (i = 0; i < s->obstacle_count; i++) {
+            const obstacle_t *o = &s->obstacles[i];
+            int32_t want = 0, good[RIDE_LANES] = { 0, 0, 0 }, next = 1 << 30;
+            if (o->type != RIDE_SWITCH || o->z <= FX_INT(s->ride_z)) continue;
+            if (o->z > z + CART_SIGN) break;
+            for (j = i + 1; j < s->obstacle_count; j++)
+                if (s->obstacles[j].type == RIDE_SWITCH) { next = s->obstacles[j].z; break; }
+            for (j = i + 1; j < s->obstacle_count && s->obstacles[j].z < next; j++) {
+                const obstacle_t *t = &s->obstacles[j];
+                if (t->type == RIDE_BELL && !t->gone) good[t->lane] += 2;
+                if (t->type == RIDE_ROCK) good[t->lane] -= 9;
+            }
+            if (i != b->last_danger) { /* a sign it may misread: then it stays on the main track */
+                b->last_danger = i;
+                b->ignore_x = rng_chance(&b->rng, (uint32_t)b->persona->miss_pct, 100) ? o->z : 0;
+            }
+            if (b->ignore_x != o->z) {
+                if (good[0] > 0 && good[0] >= good[2]) want = -1;
+                else if (good[2] > 0) want = 1;
+            }
+            if (!b->hop && s->cart_choice + queued != want) {
+                in |= s->cart_choice + queued > want ? IN_LEFT : IN_RIGHT;
+                b->hop = 1;
+            } else {
+                b->hop = 0;
+            }
+            break;
+        }
+    }
+    for (i = 0; i < s->obstacle_count; i++) {
+        const obstacle_t *o = &s->obstacles[i];
+        int32_t d = o->z - z;
+        if (d < -20 || o->gone) continue;
+        if (d > CART_SHOOT) break;
+        if (o->type != RIDE_BEAM && o->lane != cart_lane_at(s, o->z)) continue;
+        if (o->type == RIDE_BELL || o->type == RIDE_SWITCH || o->type == RIDE_ROCK) continue;
+        if (i > b->cart_seen) { /* a newly seen danger may be overlooked */
+            b->cart_seen = i;
+            if (rng_chance(&b->rng, (uint32_t)b->persona->miss_pct, 100)) b->cart_skip = i;
+        }
+        if (i == b->cart_skip) continue;
+        if (o->type == RIDE_GAP && d > 15 && d < RIDE_HOP_AT && r->h == 0 && !hop_pending && !b->jump_hold) {
+            in |= IN_JUMP;
+            b->jump_hold = 1;
+        }
+        if (o->type == RIDE_BEAM && b->idx == PLAYER_LASSE && d < RIDE_DUCK_AT) in |= IN_DOWN;
+        if (o->type == RIDE_VITTRA && b->persona->attack && d > 60 && !(b->persona->human && d > CART_SHOOT * 2 / 3)) {
+            if (!b->attack_hold) in |= IN_ATTACK;
+            b->attack_hold = !b->attack_hold;
+        }
+    }
+    if (!(in & IN_JUMP)) b->jump_hold = 0;
+    return in;
+}
+
 input_t bot_input(bot_t *b, const game_state *s)
 {
     int delay = b->persona->reaction;
     input_t now, out;
     if (b->hands_wait > 0) b->hands_wait--;
-    now = s->ride ? ride_decide(b, s) : decide(b, s);
+    now = s->ride_cart ? cart_decide(b, s) : s->ride ? ride_decide(b, s) : decide(b, s);
     if (b->persona->human) {
         /* its reaction time varies: a new one whenever nothing it decided is still on its way
            (so no press is lost or made twice), slower late in the night */

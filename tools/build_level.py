@@ -14,7 +14,8 @@ PICKUP_TYPES = {"flower": 0, "berry": 1}
 LEVEL_KINDS = {"platform": 0, "ride": 1, "encounter": 2, "chase": 3, "skogsra": 4, "ringdans": 5, "bonus": 6, "troll": 7}
 TOMTE_TIPS = 9  # STR_TOMTE_0 .. in core/strings.h
 SPAWN_NAMES = ["lasse", "majken", "mosslurven"]
-RIDE_TYPES = {"rock": 0, "branch": 1, "whirl": 2, "log": 3, "bell": 4}
+RIDE_TYPES = {"rock": 0, "branch": 1, "whirl": 2, "log": 3, "bell": 4, "switch": 5, "beam": 6, "gap": 7, "vittra": 8}
+VEHICLES = {"raft": 0, "cart": 1}
 RIDE_LANE_ROWS = 40  # in a ride map, lane k is the row at y = 40 * k
 
 
@@ -53,6 +54,7 @@ def parse(path):
         "background": num(mp.get("background", 0)),
         "kind": LEVEL_KINDS[mp.get("kind", "platform")],
         "catch_x": num(mp.get("catch_x", 0)),
+        "vehicle": VEHICLES[mp.get("vehicle", "raft")],
         "spawns": {},
         "platforms": [],
         "creatures": [],
@@ -191,7 +193,9 @@ def encode(level):
 
     sections = [
         section("META", struct.pack(">4h", level["length"], level["ground_y"], level["region"], level["background"])),
-        section("GOAL", struct.pack(">2h", level["kind"], level["catch_x"])),
+        # the vehicle only when it is not the raft, so older rides stay byte for byte the same
+        section("GOAL", struct.pack(">2h", level["kind"], level["catch_x"])
+                + (struct.pack(">h", level["vehicle"]) if level["vehicle"] else b"")),
         section("SPWN", struct.pack(">3h", *[level["spawns"][n] for n in SPAWN_NAMES])),
         section("PLAT", struct.pack(">H", len(level["platforms"]))
                 + b"".join(struct.pack(">3h", *p) for p in level["platforms"])),

@@ -238,3 +238,17 @@ Mötet framför Bergaporten. Lasse bär kyrkklockan till trollet och ställer ne
 | Förlorade dalahästar | 2,3 | 3,8 | 6,7 | 6,7 | 4,6 | 4,6 | 4,7 |
 
 Tiden är nästan densamma för alla, eftersom trollet bestämmer takten: det vrålar efter en stamp och ett stenblock, och tre ringningar behövs. Nybörjarna och barnen förlorar många dalahästar men klarar sig nästan alltid; i en första version föll stenarna från lägre höjd och blocken rullade fortare, och då klarade barnen 83 %. Mötet tar ungefär en tiondel av Bergets natt. Siffrorna för de andra banorna är oförändrade.
+
+### Gruvvagnen 5-3 (2026-12-11)
+
+En vagn för båda genom vittrornas gångar. Majken lägger om växlarna, Lasse duckar under bjälkarna, båda hoppar över glappen och den som hinner skrämmer bort vittrorna på rälsen. Varje sidospår har ett stulet ljud, men en krasch där kastar vagnen tillbaka till huvudspåret.
+
+| 5-3 | van | girig | nybörjare | barn | nybörjare + medspelare | barn + medspelare | lugn + ivrig människa |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Klarad | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % |
+| Tid | 47 s | 48 s | 51 s | 57 s | 50 s | 51 s | 49 s |
+| Krascher | 0,6 | 1,6 | 3,5 | 7,9 | 2,8 | 3,6 | 2,2 |
+| Stulna ljud av 6 | 5,6 | 4,9 | 3,5 | 1,1 | 5,0 | 4,7 | 3,4 |
+| Natten som gick åt | 11 % | 13 % | 18 % | 28 % | 16 % | 18 % | 15 % |
+
+Banan kan inte förloras, men barnen kraschar ofta: de kastar aldrig, så varje vittra på deras spår stoppar vagnen. Målet i planen var 4–5 ljud för de vana och 2–3 för barnen; de vana tar något fler och barnen något färre. De människolika missar mest för att de kastar sent mot vittrorna. Rapporten räknar nu också gruvvagnens krascher; för Bäcken är bara rubriken ändrad, till "Krascher längs färdbanan".

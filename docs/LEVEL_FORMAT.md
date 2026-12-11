@@ -6,7 +6,7 @@ Banor ritas i [Tiled](https://www.mapeditor.org/) och sparas som `.tmx` i `asset
 
 Banan är en karta utan rutor. Allt ligger i objektlager, och koordinaterna är prototypens pixlar (världsenheter). y växer nedåt och marken ligger på `ground_y`.
 
-**Kartans egenskaper:** `length` (banlängd), `ground_y`, `region` (1–6) och `background` (id: 1 `skymning`, 2 `midnattsljus`, 3 `gryning`, 4 `manskensnatt`, 5 `bauerdimma`, 6 `bjorkhage`, prototypens sex uppsättningar i `assets/backgrounds/`). Valfria: `kind` (`platform`, `ride`, `encounter`, `chase`, `skogsra`, `ringdans`, `bonus` eller `troll`, standard `platform`) `catch_x`, platsen där Mosslurven väntar och nära-fångsten sker (standard: 150 före `length`), och `dark` (1: banan ligger i mörker, Myren; den kräver ett lager `lantern`).
+**Kartans egenskaper:** `length` (banlängd), `ground_y`, `region` (1–6) och `background` (id: 1 `skymning`, 2 `midnattsljus`, 3 `gryning`, 4 `manskensnatt`, 5 `bauerdimma`, 6 `bjorkhage`, prototypens sex uppsättningar i `assets/backgrounds/`). Valfria: `kind` (`platform`, `ride`, `encounter`, `chase`, `skogsra`, `ringdans`, `bonus` eller `troll`, standard `platform`) `catch_x`, platsen där Mosslurven väntar och nära-fångsten sker (standard: 150 före `length`), och `dark` (1: banan ligger i mörker, Myren; den kräver ett lager `lantern`). En färdbana kan ha `vehicle`: `raft` (standard, en flotte var, Bäcken) eller `cart` (en gruvvagn för båda, Berget 5-3).
 
 | Objektlager | Objekt | Betydelse |
 | --- | --- | --- |
@@ -27,7 +27,7 @@ Banan är en karta utan rutor. Allt ligger i objektlager, och koordinaterna är 
 | `plates` | rektangel med egenskapen `gate`, valfritt `latch` (bool) | En häll från `x` till `x + width`. Dess överkant är rektangelns underkant (`y + height`): på marken, eller uppe på en hylla (en plattform på samma höjd). Så länge en spelare står på den eller en sten ligger på den reser sig grinden med index `gate` (räknat från vänster bland `gates`). Med `latch` står grinden kvar uppe för gott när den väl har rest sig helt. |
 | `cave` | rektangel | En grotta från `x` till `x + width`, med taket vid `y`. Magplask, en sten som landar hårt och stålnyckeln under taket får det att knaka, och efter 1,3 sekunder faller stenar där spelarna stod. |
 | `wind` | rektangel med egenskapen `lift` (px/s, standard 80) | En uppvind. Den som glider med fötterna i rektangeln lyfts uppåt mot `lift` px/s, med Majken på axlarna hälften så fort. Webben ritar fjun som stiger i den. |
-| `ride` | punkt med typ `rock`, `branch`, `whirl`, `log` eller `bell` | Bara i en färdbana (`kind` = `ride`). `x` är avståndet nerför bäcken och `y / 40` filen: 0 vänster, 40 mitten, 80 höger. En sten (`rock`) hoppar man över, under en gren (`branch`) duckar man, och runt en virvel (`whirl`, 260 lång) styr man. En stock (`log`) ligger över hela bäcken. En klocka (`bell`) är ett stulet ljud. |
+| `ride` | punkt med typ `rock`, `branch`, `whirl`, `log` eller `bell` | Bara i en färdbana (`kind` = `ride`). `x` är avståndet nerför bäcken och `y / 40` filen: 0 vänster, 40 mitten, 80 höger. En sten (`rock`) hoppar man över, under en gren (`branch`) duckar man, och runt en virvel (`whirl`, 260 lång) styr man. En stock (`log`) ligger över hela bäcken. En klocka (`bell`) är ett stulet ljud. I gruvvagnen (`vehicle` = `cart`) är filerna tre spår, och vagnen byter spår bara vid en växel (`switch`, i mittspåret): där tar den huvudspåret i mitten eller det sidospår som Majken pekar på. En sten är där ett ras som spåret slutar i, en bjälke (`beam`) går över hela gången och tar Lasse om han inte duckar, ett glapp (`gap`) klarar vagnen bara om båda hoppar, och en vittra (`vittra`) skräms bort med nyckeln eller en kotte. |
 
 En färdbana behöver inga `spawns`, och `length` är bäckens längd.
 
@@ -55,7 +55,7 @@ sektion: u32 tagg, u32 längd i byte, sedan innehållet
 | Tagg | Innehåll |
 | --- | --- |
 | `META` | length, ground_y, region, background |
-| `GOAL` | kind (0 plattformsbana, 1 färdbana, 2 möte med Näcken, 3 jakt, 4 möte med skogsrået, 5 lyktgubbarnas ringdans, 6 bonusbana, 7 mötet med bergtrollet), catch_x (0: 150 före length). Saknas sektionen gäller standardvärdena. |
+| `GOAL` | kind (0 plattformsbana, 1 färdbana, 2 möte med Näcken, 3 jakt, 4 möte med skogsrået, 5 lyktgubbarnas ringdans, 6 bonusbana, 7 mötet med bergtrollet), catch_x (0: 150 före length), och för en färdbana med något annat än flottar fordonet (1 gruvvagn). Saknas fordonet är det flottar. Saknas sektionen gäller standardvärdena. |
 | `SPWN` | x för lasse, majken, mosslurven |
 | `HRSE` | x där Bäckahästen betar (valfri sektion) |
 | `PLAT` | u16 antal, sedan x, y, w per stock |
@@ -74,6 +74,6 @@ sektion: u32 tagg, u32 längd i byte, sedan innehållet
 | `PLTE` | u16 antal, sedan x0, x1, grind, överkant, latch per häll (valfri sektion). Äldre filer har bara x0, x1, grind (6 byte per häll), och då ligger hällen på marken utan latch. |
 | `GATE` | u16 antal, sedan x (mitten), överkant per grind eller klippa, sorterade efter x (valfri sektion) |
 | `CAVE` | u16 antal, sedan x0, x1, tak per grotta (valfri sektion) |
-| `RIDE` | u16 antal, sedan z, fil (0–2), sort (0 sten, 1 gren, 2 virvel, 3 stock, 4 klocka), sorterade efter z |
+| `RIDE` | u16 antal, sedan z, fil (0–2), sort (0 sten, 1 gren, 2 virvel, 3 stock, 4 klocka, 5 växel, 6 bjälke, 7 glapp, 8 vittra), sorterade efter z |
 
 Okända sektioner hoppas över. Då kan nya verktyg lägga till data utan att äldre spel slutar fungera. Banornas ordning, region och sagoboksida står i `assets/levels/levels.c`.

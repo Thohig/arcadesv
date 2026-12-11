@@ -70,6 +70,8 @@ Referens: plattformsbanorna tar 31–56 s för de vana (69 s för de människoli
 
 ### 5-3 Gruvvagnen (färdbana)
 
+*Byggd 2026-12-11.* Färdbanans kod i `core/ride.c` har nu två fordon, valda med kartans `vehicle`. Bäcken är oförändrad: samma banfil byte för byte och samma bilder. Gruvvagnen har fyra nya sorters hinder: växel, bjälke, glapp och vittra. Majken flyttar sin pekning ett steg i taget, och varje växel ställer tillbaka den på huvudspåret. Varje sidospår har ett stulet ljud, och det andra sidospåret slutar i ett ras. En krasch på ett sidospår kastar vagnen tillbaka till huvudspåret, så ljudet längre fram på det spåret går förlorat; det gör det svårare sidospåret till ett verkligt val. Provspelningen: de vana tar 5,6 av 6 ljud, nybörjarna 3,5 och barnen 1,1. Webben, Mac och SDL ritar gången med enkla former, utan nya bilder. *Återstår:* egna ljud för rälsen och växeln (växeln låter nu som Majkens glidning, och krascherna som en vanlig smäll), och sagoboksidans målning.
+
 **1. Idé och väsen.** Bakom porten går en gruvvagn genom vittrornas gångar. Designdokumentet: "Gruvvagn genom vittrornas gångar, med växlar som spelare 2 lägger om."
 - **En vagn för båda** (beslut 10): Lasse och Majken åker i samma vagn. Spåret har tre spår (filerna), men vagnen byter spår bara vid växlar.
 - **Majken lägger om växlarna:** en skylt visar växeln en stund före, och vänster eller höger byter spåret som vagnen tar. Ett spår som slutar i ett ras eller ett hål ger en krasch.

@@ -303,6 +303,18 @@ const char *const STRINGS_SV[STR_COUNT] = {
     [STR_TROLL_FLEES] = "Trollet flyr in i berget och tappar näverluren!",
     [STR_TROLL_TIP] = "Pappa bär klockan nära trollet. När det vrålar: ring på den med nyckeln eller en kotte!",
     [STR_BELL_LIFTED] = "Pappa lyfter kyrkklockan. Den är tung!",
+    [STR_CART_RAS] = "Ras! Spåret tar slut.",
+    [STR_CART_BEAM] = "Aj! Pappa slog huvudet i bjälken.",
+    [STR_CART_GAP] = "Vagnen skumpar ner i glappet!",
+    [STR_CART_VITTRA] = "En vittra på rälsen!",
+    [STR_CART_SCARED] = "Vittran hoppar undan!",
+    [STR_CART_SWITCH] = "Växeln slår om!",
+    [STR_STORY_GRUVAN_TITLE] = "Gruvvagnen",
+    [STR_STORY_GRUVAN] =
+        "Bakom porten stod en gammal gruvvagn på rälsen, och långt nere i gången hördes ett gnissel: "
+        "Mosslurven hade tagit en egen vagn.\n\n"
+        "– Hoppa i, sa pappa. Du lägger om växlarna, Majken, och jag duckar för bjälkarna.\n\n"
+        "Vittrornas gångar grenade sig åt alla håll, och på sidospåren glimmade något som klang.",
     [STR_STORY_TROLLET_TITLE] = "Bergtrollet",
     [STR_STORY_TROLLET] =
         "Djupt inne under berget stod en port av sten, och framför den stod ett troll. Det var "

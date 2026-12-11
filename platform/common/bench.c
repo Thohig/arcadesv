@@ -38,6 +38,7 @@ static unsigned long now_us(void) { return (unsigned long)((double)clock() * 1e6
 
 #define BENCH_PLATFORM 4 /* Tjärnen 3-1 in LEVELS */
 #define BENCH_RIDE 5 /* Bäcken 3-2 */
+#define BENCH_CART 11 /* Gruvvagnen 5-3 */
 
 static const char *KIND[S8_STAT_KINDS] = { "himmel", "bakgrundslager", "mark och stockar", "figurer och saker",
                                            "förgrund", "effekter och text", "skyltar", "-" };
@@ -110,7 +111,7 @@ static int run(int which, int steps, int low, int verify)
             memcpy(prev, pixels, sizeof prev);
         }
     }
-    printf("%s, %s detalj: %d bildrutor, %lu µs per bildruta att rita\n", which == BENCH_RIDE ? "Bäcken 3-2" : "Tjärnen 3-1",
+    printf("%s, %s detalj: %d bildrutor, %lu µs per bildruta att rita\n", which == BENCH_RIDE ? "Bäcken 3-2" : which == BENCH_CART ? "Gruvvagnen 5-3" : "Tjärnen 3-1",
            low ? "låg" : "full", frames, spent / frames);
     printf("%-20s %9s %10s %7s\n", "per bildruta", "byte", "körningar", "rader");
     for (k = 0; k < S8_STAT_KINDS; k++) {
@@ -139,17 +140,20 @@ int main(int argc, char **argv)
     run(BENCH_PLATFORM, 1000, 1, 0);
     run(BENCH_RIDE, 1000, 0, 0);
     run(BENCH_RIDE, 1000, 1, 0);
+    run(BENCH_CART, 1000, 0, 0);
+    run(BENCH_CART, 1000, 1, 0);
     printf("Tryck på returtangenten för att avsluta.\n");
     getchar();
     return 0;
 #else
     {
-        int i, low = 0, ride = 0;
+        int i, low = 0, ride = 0, cart = 0;
         for (i = 2; i < argc; i++) {
             low |= !strcmp(argv[i], "low");
             ride |= !strcmp(argv[i], "ride");
+            cart |= !strcmp(argv[i], "cart");
         }
-        return run(ride ? BENCH_RIDE : BENCH_PLATFORM, argc > 1 ? atoi(argv[1]) : 3000, low, 1) ? 1 : 0;
+        return run(cart ? BENCH_CART : ride ? BENCH_RIDE : BENCH_PLATFORM, argc > 1 ? atoi(argv[1]) : 3000, low, 1) ? 1 : 0;
     }
 #endif
 }

@@ -84,7 +84,7 @@ static void run(const level_t *lv, const bot_persona *ps, const bot_persona *par
         for (i = 0; i < S.event_count; i++) {
             const game_event *e = &S.events[i];
             if (e->type != EV_TEXT) continue;
-            if (e->id >= STR_RIDE_ROCK && e->id <= STR_RIDE_LOG) {
+            if ((e->id >= STR_RIDE_ROCK && e->id <= STR_RIDE_LOG) || (e->id >= STR_CART_RAS && e->id <= STR_CART_VITTRA)) {
                 int b = FX_INT(S.ride_z) / BUCKET;
                 st->crashes++;
                 if (b >= 0 && b < MAX_BUCKETS) st->hurt_at[b]++;
@@ -160,7 +160,7 @@ static void report(FILE *f, const char *level_name, const level_t *lv, const bot
             for (i = 0; i < st->bad_count; i++) fprintf(f, "%s%u", i ? ", " : "", (unsigned)st->bad_seeds[i]);
             fprintf(f, " |\n");
         }
-        fprintf(f, "\nKrascher längs bäcken (%d enheter per stapel):\n\n```\n", BUCKET);
+        fprintf(f, "\nKrascher längs färdbanan (%d enheter per stapel):\n\n```\n", BUCKET);
     } else {
     fprintf(f, "| Förlorade dalahästar per körning | %.2f |\n", st->horses_lost / (double)st->runs);
     fprintf(f, "| Hämtade andan per körning | %.2f |\n", st->rests / (double)st->runs);

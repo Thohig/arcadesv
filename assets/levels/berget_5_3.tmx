@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Berget 5-3, Gruvvagnen: one cart for both through the vittror's tunnels, seen from behind.
+     x is the distance into the tunnel and y / 40 the track: 0 left, 40 the main track in the
+     middle, 80 right. At a switch the cart takes the main track, or the side track Majken points
+     at; each side track has a stolen sound on it, the other ends in fallen stone. Beams go over
+     the whole tunnel (Lasse ducks), gaps are hopped by both, vittror are scared off ahead. -->
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="700" height="4" tilewidth="20" tileheight="20" infinite="0" nextlayerid="2" nextobjectid="41">
+ <properties>
+  <property name="length" type="int" value="14000"/>
+  <property name="ground_y" type="int" value="380"/>
+  <property name="region" type="int" value="5"/>
+  <property name="background" type="int" value="5"/>
+  <property name="kind" value="ride"/>
+  <property name="vehicle" value="cart"/>
+ </properties>
+ <objectgroup id="1" name="ride">
+  <object id="1" type="beam" x="600" y="40"><point/></object>
+  <object id="2" type="gap" x="1100" y="0"><point/></object>
+  <object id="3" type="gap" x="1100" y="40"><point/></object>
+  <object id="4" type="gap" x="1100" y="80"><point/></object>
+  <object id="5" type="switch" x="1700" y="40"><point/></object>
+  <object id="6" type="vittra" x="2300" y="40"><point/></object>
+  <object id="7" type="bell" x="2500" y="0"><point/></object>
+  <object id="8" type="rock" x="2600" y="80"><point/></object>
+  <object id="9" type="beam" x="3200" y="40"><point/></object>
+  <object id="10" type="switch" x="3700" y="40"><point/></object>
+  <object id="11" type="vittra" x="4050" y="80"><point/></object>
+  <object id="12" type="gap" x="4300" y="40"><point/></object>
+  <object id="13" type="bell" x="4500" y="80"><point/></object>
+  <object id="14" type="rock" x="4600" y="0"><point/></object>
+  <object id="15" type="beam" x="5200" y="40"><point/></object>
+  <object id="16" type="switch" x="5700" y="40"><point/></object>
+  <object id="17" type="gap" x="6050" y="80"><point/></object>
+  <object id="18" type="bell" x="6500" y="80"><point/></object>
+  <object id="19" type="rock" x="6600" y="0"><point/></object>
+  <object id="20" type="beam" x="7200" y="40"><point/></object>
+  <object id="21" type="switch" x="7700" y="40"><point/></object>
+  <object id="22" type="vittra" x="8050" y="0"><point/></object>
+  <object id="23" type="gap" x="8250" y="0"><point/></object>
+  <object id="24" type="vittra" x="8300" y="40"><point/></object>
+  <object id="25" type="bell" x="8500" y="0"><point/></object>
+  <object id="26" type="rock" x="8600" y="80"><point/></object>
+  <object id="27" type="beam" x="9200" y="40"><point/></object>
+  <object id="28" type="switch" x="9700" y="40"><point/></object>
+  <object id="29" type="gap" x="10050" y="80"><point/></object>
+  <object id="30" type="vittra" x="10250" y="80"><point/></object>
+  <object id="31" type="gap" x="10300" y="40"><point/></object>
+  <object id="32" type="bell" x="10500" y="80"><point/></object>
+  <object id="33" type="rock" x="10600" y="0"><point/></object>
+  <object id="34" type="beam" x="11200" y="40"><point/></object>
+  <object id="35" type="switch" x="11700" y="40"><point/></object>
+  <object id="36" type="vittra" x="12050" y="0"><point/></object>
+  <object id="37" type="gap" x="12250" y="0"><point/></object>
+  <object id="38" type="bell" x="12500" y="0"><point/></object>
+  <object id="39" type="rock" x="12600" y="80"><point/></object>
+  <object id="40" type="beam" x="13200" y="40"><point/></object>
+ </objectgroup>
+</map>
