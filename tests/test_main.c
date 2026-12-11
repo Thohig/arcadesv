@@ -22,6 +22,7 @@ extern const test_case GARDEN_TESTS[];
 extern const test_case FOREST_TESTS[];
 extern const test_case BOG_TESTS[];
 extern const test_case BERGET_TESTS[];
+extern const test_case KULLEN_TESTS[];
 extern const test_case BONUS_TESTS[];
 extern const test_case TROLL_TESTS[];
 extern const test_case CART_TESTS[];
@@ -117,6 +118,7 @@ int main(void)
     n += run(FOREST_TESTS);
     n += run(BOG_TESTS);
     n += run(BERGET_TESTS);
+    n += run(KULLEN_TESTS);
     n += run(BONUS_TESTS);
     n += run(TROLL_TESTS);
     n += run(CART_TESTS);

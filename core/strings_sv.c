@@ -309,6 +309,19 @@ const char *const STRINGS_SV[STR_COUNT] = {
     [STR_CART_VITTRA] = "En vittra på rälsen!",
     [STR_CART_SCARED] = "Vittran hoppar undan!",
     [STR_CART_SWITCH] = "Växeln slår om!",
+    [STR_HEAP_UP] = "Högen reser sig ur vägen för gott!",
+    [STR_CRACK_TIP] = "Majken kryper genom springan med ↓. Pappa är för stor!",
+    [STR_CHIME_RUNG] = "Det klingar över kullen, och sakerna svarar!",
+    [STR_CHIME_TIP] = "Ställ dig vid ställningen och tryck ↓: ljudet väcker sakerna på kullen.",
+    [STR_STORY_KULLEN_TITLE] = "Mosslurvens kulle",
+    [STR_STORY_KULLEN] =
+        "Bakom berget sluttade marken ner mot en mossig kulle, och himlen bakom den hade börjat "
+        "ljusna. Överallt låg saker som Mosslurven hade burit hem: klockor och bjällror, kittlar, "
+        "en spinnrock och gamla stolar i högar.\n\n"
+        "– Det är så tyst, viskade Majken. Allt som brukar låta är alldeles tyst.\n\n"
+        "Längs stigen stod tomma ställningar. Pappa såg på bjällran, koskällan, fiolen, visselpipan "
+        "och näverluren som de hade fått tillbaka under natten.\n\n"
+        "– Då får vi låta åt dem, sa han.",
     [STR_STORY_GRUVAN_TITLE] = "Gruvvagnen",
     [STR_STORY_GRUVAN] =
         "Bakom porten stod en gammal gruvvagn på rälsen, och långt nere i gången hördes ett gnissel: "

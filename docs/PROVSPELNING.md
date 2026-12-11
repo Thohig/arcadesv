@@ -263,3 +263,20 @@ En vagn för båda genom vittrornas gångar. Majken lägger om växlarna, Lasse 
 | Natten som gick åt | 11 % | 13 % | 18 % | 28 % | 16 % | 18 % | 15 % |
 
 Banan kan inte förloras, men barnen kraschar ofta: de kastar aldrig, så varje vittra på deras spår stoppar vagnen. Målet i planen var 4–5 ljud för de vana och 2–3 för barnen; de vana tar något fler och barnen något färre. De människolika missar mest för att de kastar sent mot vittrorna. Rapporten räknar nu också gruvvagnens krascher; för Bäcken är bara rubriken ändrad, till "Krascher längs färdbanan".
+
+### Kullen 6-1 (2026-12-11)
+
+Fem ljudställen öppnar grindar av gamla stolar. Fiolens står bakom en hög med en springa som bara Majken kryper igenom. Två klippor klättras från en sten, och sakerna rasar i tre raszoner.
+
+| 6-1 | van | girig | nybörjare | barn | nybörjare + medspelare | barn + medspelare | lugn + ivrig människa |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Klarad | 100 % | 100 % | 100 % | 91 % | 100 % | 100 % | 100 % |
+| Tid till nära-fångsten | 47 s | 47 s | 51 s | 59 s | 52 s | 61 s | 54 s |
+| Förlorade dalahästar | 1,1 | 2,1 | 1,7 | 10,1 | 1,6 | 6,5 | 1,7 |
+
+Natten på kullen är 6 minuter; de vana använder 13 % av den och barnen 16 %.
+
+Datorspelarna fick lära sig tre saker. Den som anfaller tar väsen nära först och går sedan till ett ljudställe; ett barn, som aldrig anfaller, går ändå, annars väntade det för evigt på en vittra. Ett ljudställe som de gick förbi medan de slogs går de tillbaka till, så länge dess grind ligger framför dem. Lasse väntar inte på en kråka som svävar ovanför innan han hämtar en sten.
+
+Första försöket var för lätt (barnen 95 %, de vana 44 s), och med fler väsen blev det för svårt (barnen 1–25 %). Barnen fastnade när en groda eller en vittra stod mellan en kontrollpunkt och ett ljudställe, eller vid stenen som de behöver till en klippa. Banan har nu sina väsen där de inte stänger vägen.
+

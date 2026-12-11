@@ -4,7 +4,7 @@ Ett 2D-plattformsspel för två spelare på samma tangentbord, för Mac OS 7 på
 
 **Spela testversionen:** https://thohig.github.io/arcadesv/
 
-Spelet har tolv banor av planerade 18, i fem regioner:
+Spelet har tretton banor av planerade 18, i sex regioner:
 
 | Region | Banor |
 | --- | --- |
@@ -13,10 +13,11 @@ Spelet har tolv banor av planerade 18, i fem regioner:
 | 3. Tjärnen | 3-1 Tjärnen, 3-2 färdbanan Bäcken, 3-3 mötet med Näcken |
 | 4. Myren | 4-1 Myren i mörker, 4-2 lyktgubbarnas ringdans |
 | 5. Berget | 5-1 Berget med stenar och grottor, 5-2 mötet med bergtrollet, 5-3 gruvvagnen |
+| 6. Kullen | 6-1 Mosslurvens kulle i gryningen, där de återfunna ljuden väcker de stulna sakerna |
 
 Den som klarar en bana med alla sju sorters blommor öppnar regionens bonusbana: en minut med smultron i en bild som loopar. Trädgårdens finns, "Kring midsommarstången", där man klättrar på kransarna och Tomtens katt knuffar bort smultronen. En öppnad bonusbana kan spelas igen från titeln.
 
-Varje region har en egen bit av natten. Hinner man inte igenom den kallnar spåret, och regionen börjar om. Musiken växer med ett instrument för varje möte. Planen finns i [docs/PLAN.md](docs/PLAN.md), det som återstår i [docs/PLAN_SPELET.md](docs/PLAN_SPELET.md), planen för de återstående banorna i [docs/PLAN_BANOR.md](docs/PLAN_BANOR.md) och designen i [docs/Arcade Sverige - designdokument.md](docs/Arcade%20Sverige%20-%20designdokument.md).
+Varje region har en egen bit av natten. Hinner man inte igenom den kallnar spåret, och regionen börjar om. Musiken växer med ett instrument för varje möte. På Mosslurvens kulle är allt tyst utom speldosan, tills spelarna spelar de återfunna ljuden vid ställningarna. Majken kan krypa genom springor där pappa är för stor. Planen finns i [docs/PLAN.md](docs/PLAN.md), det som återstår i [docs/PLAN_SPELET.md](docs/PLAN_SPELET.md), planen för de återstående banorna i [docs/PLAN_BANOR.md](docs/PLAN_BANOR.md) och designen i [docs/Arcade Sverige - designdokument.md](docs/Arcade%20Sverige%20-%20designdokument.md).
 
 ## Struktur
 

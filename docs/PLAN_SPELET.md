@@ -11,7 +11,7 @@ Läget 2026-12-11. Det som finns, och som fungerar på webben, i SDL och på Mac
 - **Natten i etapper** (2026-12-11): varje region har en egen tid och börjar alltid på sin timme; tar tiden slut kallnar spåret och regionen börjar om (se fas A nedan).
 - **Blommorna:** sju sorters midsommarblommor ligger längs banorna, och skrämda väsen tappar ibland en sort som fattas. Med alla sju får båda alla dalahästar tillbaka, och buketten börjar om. Den som hämtar andan tappar en blomma. Buketten börjar tom i varje bana.
 - **Tio banor i fem regioner:** Trädgården 1-1 med Tomten, jakten över ängen 1-2, Skogen 2-1 med skogsrået, stigarna som leder fel och glidflykten, mötet med skogsrået 2-2, Tjärnen 3-1, färdbanan Bäcken 3-2, mötet med Näcken 3-3, Myren 4-1 i mörker, lyktgubbarnas ringdans 4-2 och Berget 5-1 med stenar och grottor.
-- **Grafiken:** prototypens figurer, väsen, föremål och skyltar, och bakgrunder för fem regioner: `skymning` (Trädgården), `midnattsljus` (Skogen), `manskensnatt` (Tjärnen) och `bauerdimma` (Myren och Berget). `bjorkhage` och `gryning` används inte än; Kullen får `gryning`. På Mac och i SDL är de kvantiserade till 256 färger, med en palett per region.
+- **Grafiken:** prototypens figurer, väsen, föremål och skyltar, och bakgrunder för fem regioner: `skymning` (Trädgården), `midnattsljus` (Skogen), `manskensnatt` (Tjärnen) och `bauerdimma` (Myren och Berget) och `gryning` (Kullen). `bjorkhage` används inte än. På Mac och i SDL är de kvantiserade till 256 färger, med en palett per region.
 - **Ljud:** musiken med speldosans visa och syntade ljudeffekter. Musiken växer med mötena (beslut 2026-12-11): klockorna efter jakten 1-2, koskällan efter skogsrået, fiolen stannar efter Näcken, visselpipan efter lyktgubbarna; senare näverluren efter bergtrollet och speldosans melodi i finalen (`gives` i `assets/levels/levels.c`). Det Mosslurven tappar följer regionen, och i slutet av Berget 5-1 tappar han kyrkklockan, som ringer mot bergtrollet i 5-2.
 - **Nätspel:** två Macar över AppleTalk, och Mac och webb via ett relä på hemnätverket ([NATVERK.md](NATVERK.md)).
 - **Menyer:** spelarval (två, eller en med datorn), ljud, detaljnivå, helskärm och egna tangenter. Tomtens tips nämner de tangenter man har valt.
@@ -19,7 +19,7 @@ Läget 2026-12-11. Det som finns, och som fungerar på webben, i SDL och på Mac
 
 Det som saknas för att det ska bli ett helt spel:
 
-- 6 av 18 banor (regionen Kullen, och färdbanorna i Trädgården, Skogen och Myren; planen för dem står i [PLAN_BANOR.md](PLAN_BANOR.md)); mötet med bergtrollet 5-2 och gruvvagnen 5-3 är byggda 2026-12-11, 5 av 6 bonusbanor (Trädgårdens finns) och Marans drömbana;
+- 5 av 18 banor (6-2 Gryningsjakten och 6-3 Mot soluppgången, och färdbanorna i Trädgården, Skogen och Myren; planen för dem står i [PLAN_BANOR.md](PLAN_BANOR.md)); mötet med bergtrollet 5-2, gruvvagnen 5-3 och Kullen 6-1 är byggda 2026-12-11, 5 av 6 bonusbanor (Trädgårdens finns) och Marans drömbana;
 - finalen;
 - Mosslurvens sista animationer: sorgsen, räcka fram speldosan och dansa;
 - målningarna på sagoboksidorna;
@@ -323,7 +323,7 @@ Alla är public domain. Göteborgs konstmuseums skarpare foto av Josephsons *Nä
 - **Varje regions egna bilder** (himmel, bakgrundslager, mark, stockar, näckrosblad, förgrund och dekor) blir ett eget block, `platform/mac/art_r<plats>.bin`. Mac-bygget lägger blocken i resursfilen som `'ARTR'` 128, 129 och så vidare.
 - **Laddningen:** när banans region byts läser `platform/mac/art_res.c` in den nya regionens block och släpper det förra. Det sker bakom sagoboksidan, eftersom regionen byts där.
 - **SDL och mätprogrammet** har alla block inbyggda (`platform/common/art_regions.c`). Webben ritar i SVG och påverkas inte.
-- **Storlek (2026-12-11):** blocken är 1,10 MB (Trädgården), 0,70 MB (Skogen), 0,68 MB (Tjärnen), 0,68 MB (Myren) och 0,68 MB (Berget); de delade bilderna 0,87 MB. Programkoden med de delade bilderna är 1,2 MB, mot cirka 3,7 MB innan. I minnet behövs nu de delade bilderna och den största regionen, inte alla regioner. Nya regioner gör programmet större på disken men inte i minnet.
+- **Storlek (2026-12-11):** blocken är 1,10 MB (Trädgården), 0,70 MB (Skogen), 0,68 MB (Tjärnen), 0,68 MB (Myren), 0,68 MB (Berget) och 0,68 MB (Kullen); de delade bilderna 0,89 MB. Programkoden med de delade bilderna är 1,2 MB, mot cirka 3,7 MB innan. I minnet behövs nu de delade bilderna och den största regionen, inte alla regioner. Nya regioner gör programmet större på disken men inte i minnet.
 - **Partitionen** är kvar på 7 MB tills spelet har prövats på en riktig Mac. Efter det kan den troligen sänkas.
 - Oprövat på riktig Mac. Om ett block inte går att läsa ritas regionens bilder inte, men spelet fortsätter.
 

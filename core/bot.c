@@ -532,7 +532,7 @@ static int stone_work(bot_t *b, const game_state *s, const player_t *p, input_t 
     for (i = 0; i < MAX_CREATURES; i++) {
         const creature_t *e = &s->creatures[i];
         /* deal with it first (in a cave it is met close by, quietly) */
-        if (e->active && e->stun <= 0 && fx_abs(e->x - me->x) < FX(220) && in_cave(s, e->x) < 0) return 0;
+        if (e->active && e->stun <= 0 && !CREATURE_FLIES(e) && fx_abs(e->x - me->x) < FX(220) && in_cave(s, e->x) < 0) return 0; /* (a crow up there he does not wait for) */
     }
     for (i = 0; i < s->stone_count; i++) {
         const stone_t *st = &s->stones[i];
@@ -729,7 +729,34 @@ static int crack_work(bot_t *b, const game_state *s, const player_t *p, input_t 
             *in = IN_RIGHT | IN_DOWN; /* down, and in */
         } else {
             *in = walk_to(me, mid, FX(4)); /* out, onto the plate, and stay */
+            if (!*in && me->ground && pl->chime) *in = hands_down(b); /* a sound place: play it */
         }
+        return 1;
+    }
+    return 0;
+}
+
+/* Kullen: a sound place not played, just ahead, whose gate is down: go and stand at it and
+   press ↓ once. One past a heap is Majken's (crack_work). */
+static int chime_work(bot_t *b, const game_state *s, const player_t *p, input_t *in)
+{
+    const body_t *me = &p->b;
+    int i;
+    for (i = 0; i < MAX_CREATURES; i++) {
+        const creature_t *e = &s->creatures[i];
+        /* deal with it first (one who never attacks only waits for it to go, and may wait for ever) */
+        if (b->persona->attack && e->active && e->stun <= 0 && !CREATURE_FLIES(e) && fx_abs(e->x - me->x) < FX(220)) return 0;
+    }
+    for (i = 0; i < s->plate_count; i++) {
+        const plate_t *pl = &s->plates[i];
+        fx mid = FX((pl->x0 + pl->x1) / 2);
+        if (!pl->chime || pl->rung || pl->gate < 0 || !gate_closed(s, pl->gate)) continue;
+        /* (one walked past while busy is gone back to, while its gate is still ahead) */
+        if (FX(s->gates[pl->gate].x) < me->x || FX(pl->x0) > me->x + FX(500) || crack_between(s, me->x, mid)) continue;
+        if (mid > me->x && gate_ahead(s, me->x, me->y, mid - me->x) >= 0) continue; /* the way there first */
+        if (!sees(b, s, mid)) continue;
+        *in = walk_to(me, mid, FX(6));
+        if (!*in && me->ground) *in = hands_down(b);
         return 1;
     }
     return 0;
@@ -993,6 +1020,7 @@ static input_t decide(bot_t *b, const game_state *s)
         if (p->riding) return (s->tick & 1) ? IN_JUMP : 0; /* off his shoulders: two climb better than one */
         if (tower_work(b, s, p, &m)) return m;
         if (crack_work(b, s, p, &m)) return m;
+        if (chime_work(b, s, p, &m)) return m;
         if (b->idx == PLAYER_LASSE && stone_work(b, s, p, &m)) return m;
         if (gate_work(b, s, p, &m)) return m;
     }

@@ -829,7 +829,7 @@ static void draw_ring(scene_t *sc, surface8 *d, const game_state *s)
 /* Berget: the caves' dark insides and the plates, behind everything (the roofs come later). */
 static void draw_berget_back(surface8 *d, const game_state *s)
 {
-    int i;
+    int i, ph = (int)(s->tick / 6 % 4), swing = ph == 1 ? 1 : ph == 3 ? -1 : 0; /* a played sound swings */
     for (i = 0; i < s->cave_count; i++) {
         const cave_t *c = &s->caves[i];
         int x0 = sx(FX(c->x0)), x1 = sx(FX(c->x1)), y0 = sy(FX(c->roof)), y1 = sy(FX(s->ground_y));
@@ -841,6 +841,14 @@ static void draw_berget_back(surface8 *d, const game_state *s)
     for (i = 0; i < s->plate_count; i++) {
         const plate_t *p = &s->plates[i];
         int lit = p->gate >= 0 && p->gate < s->gate_count && s->gates[p->gate].open > 0;
+        if (p->chime) { /* Kullen: a sound place, an empty stand until its sound is played */
+            static const int16_t CHIMES[] = { 1, 2, 4, 8, 16, 256 };
+            int k;
+            sprite(d, ART_STAND, sx(FX(p->x0)), sy(FX(p->y)), 0);
+            for (k = 0; k < 6 && p->rung; k++)
+                if (CHIMES[k] == p->chime) sprite(d, ART_STANDITEM0 + k, sx(FX(p->x0 + 30)) + swing, sy(FX(p->y - 46)), 0);
+            continue;
+        }
         sprite(d, lit ? ART_PLATE1 : ART_PLATE0, sx(FX(p->x0)), sy(FX(p->y < s->ground_y ? p->y : s->ground_y + 2)), 0);
     }
 }
@@ -852,7 +860,8 @@ static void draw_berget(scene_t *sc, surface8 *d, const game_state *s)
     for (i = 0; i < s->gate_count; i++) {
         const gate_t *g = &s->gates[i];
         int lift = g->plate < 0 ? 0 : (s->ground_y - g->top + 10) * g->open / GATE_OPEN_TICKS;
-        sprite(d, g->crack ? ART_HEAP : g->plate < 0 ? ART_CLIFF : ART_ROOTS, sx(FX(g->x)), sy(FX(s->ground_y - lift)), 0);
+        int kullen = s->night_region == 6; /* there the gates are old chairs, the heaps stolen things */
+        sprite(d, g->crack ? (kullen ? ART_JUNKHEAP : ART_HEAP) : g->plate < 0 ? ART_CLIFF : kullen ? ART_CHAIRS : ART_ROOTS, sx(FX(g->x)), sy(FX(s->ground_y - lift)), 0);
     }
     for (i = 0; i < s->stone_count; i++) {
         const stone_t *st = &s->stones[i];

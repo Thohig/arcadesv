@@ -250,6 +250,8 @@ API int msnt_berget(int what, int i, int k)
         if (i >= s->plate_count) return 0;
         p = &s->plates[i];
         if (k == 3) return p->y;
+        if (k == 4) return p->chime;
+        if (k == 5) return p->rung;
         return k == 0 ? p->x0 : k == 1 ? p->x1 : p->gate >= 0 && p->gate < s->gate_count && s->gates[p->gate].open > 0;
     }
     if (what == 3) {

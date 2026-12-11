@@ -242,6 +242,15 @@ enum {
     ART_CLIFF,
     ART_ROOTS,
     ART_HEAP,
+    ART_JUNKHEAP,
+    ART_CHAIRS,
+    ART_STAND,
+    ART_STANDITEM0,
+    ART_STANDITEM1,
+    ART_STANDITEM2,
+    ART_STANDITEM3,
+    ART_STANDITEM4,
+    ART_STANDITEM5,
     ART_PLATE0,
     ART_PLATE1,
     ART_CAVEROOF,
@@ -306,13 +315,13 @@ enum {
     ART_FG4_L1,
     ART_FG5_L1,
     ART_FG6_L1,
-    ART_LOG0_L12,
-    ART_LOG1_L12,
-    ART_GROUND_L12,
-    ART_FAR_L12,
-    ART_NEAR_L12,
-    ART_FG0_L12,
-    ART_FG1_L12,
+    ART_LOG0_L13,
+    ART_LOG1_L13,
+    ART_GROUND_L13,
+    ART_FAR_L13,
+    ART_NEAR_L13,
+    ART_FG0_L13,
+    ART_FG1_L13,
     ART_SKY_R2,
     ART_BG0_R2,
     ART_BG1_R2,
@@ -470,6 +479,31 @@ enum {
     ART_GROUND_L10,
     ART_FG0_L10,
     ART_FG1_L10,
+    ART_SKY_R6,
+    ART_BG0_R6,
+    ART_BG1_R6,
+    ART_BG2_R6,
+    ART_BG3_R6,
+    ART_BG4_R6,
+    ART_FAR_R6,
+    ART_MID_R6,
+    ART_LOG0_L12,
+    ART_LOG1_L12,
+    ART_LOG2_L12,
+    ART_LOG3_L12,
+    ART_LOG4_L12,
+    ART_GROUND_L12,
+    ART_FG0_L12,
+    ART_FG1_L12,
+    ART_FG2_L12,
+    ART_FG3_L12,
+    ART_FG4_L12,
+    ART_FG5_L12,
+    ART_FG6_L12,
+    ART_FG7_L12,
+    ART_FG8_L12,
+    ART_FG9_L12,
+    ART_FG10_L12,
     ART_COUNT
 };
 
@@ -541,8 +575,8 @@ typedef struct {
     int16_t deco[2], deco_parallax[2]; /* behind the level, slower than it (1/100) */
 } art_level;
 
-#define ART_REGIONS 5
-#define ART_LEVELS 13
+#define ART_REGIONS 6
+#define ART_LEVELS 14
 #define ART_FIXED_COLOURS 96
 #define ART_BG_LAYERS 5
 #define ART_BG_PERIOD 1878

@@ -32,8 +32,8 @@
 #define MAX_SEED_SPOTS 8
 #define MAX_WINDS 8
 #define MAX_STONES 8 /* Berget (stone.c) */
-#define MAX_PLATES 4
-#define MAX_GATES 6
+#define MAX_PLATES 8 /* the plates and Kullen's sound places */
+#define MAX_GATES 8
 #define MAX_CAVES 4
 #define CAVE_ROCKS 4
 #define MAX_CHECKPOINTS 8
@@ -180,6 +180,8 @@ typedef struct {
     int32_t x0, x1, gate; /* pressed, it opens gate */
     int32_t y; /* its top: the ground, or a ledge */
     int32_t latch; /* once the gate is all the way up it stays up */
+    int32_t chime; /* Kullen: a sound place, GIVES_* of its sound; ↓ there plays it (not weight) */
+    int32_t rung; /* the sound place has been played: its gate rises, for good */
 } plate_t;
 typedef struct {
     int32_t x, top; /* a wall from top down to the ground, GATE_W wide */
@@ -444,6 +446,7 @@ typedef struct {
     int32_t lantern_left_by; /* who set it down, until they have walked away from it; or -1 */
     /* Berget (stone.c) */
     int32_t stone_count, stone_lifted;
+    int32_t chimes; /* Kullen: GIVES_* of the sound places played, the instruments heard */
     stone_t stones[MAX_STONES];
     int32_t plate_count;
     plate_t plates[MAX_PLATES];
@@ -652,6 +655,7 @@ int gate_closed(const game_state *s, int g);
 int gates_block(const game_state *s, fx *x, fx y, fx old_x, int32_t hw, int low);
 int under_crack(const game_state *s, fx x);
 int crack_between(const game_state *s, fx a, fx b);
+int chime_ring(game_state *s, int idx);
 void cave_disturb(game_state *s, fx x, fx y);
 int in_cave(const game_state *s, fx x); /* the cave over x, or -1 */
 void seeds_init(game_state *s, const level_t *lv);

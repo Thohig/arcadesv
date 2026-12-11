@@ -16,6 +16,8 @@ TOMTE_TIPS = 9  # STR_TOMTE_0 .. in core/strings.h
 SPAWN_NAMES = ["lasse", "majken", "mosslurven"]
 RIDE_TYPES = {"rock": 0, "branch": 1, "whirl": 2, "log": 3, "bell": 4, "switch": 5, "beam": 6, "gap": 7, "vittra": 8}
 VEHICLES = {"raft": 0, "cart": 1}
+# Kullen's sound places: a plate with "chime", GIVES_* of its sound (core/campaign.h)
+CHIMES = {"bell": 1, "whistle": 2, "cowbell": 4, "churchbell": 8, "lur": 16, "fiddle": 256}
 RIDE_LANE_ROWS = 40  # in a ride map, lane k is the row at y = 40 * k
 
 
@@ -119,8 +121,10 @@ def parse(path):
                 x = num(o.get("x"))
                 pr = props(o)
                 # its top is the rectangle's bottom: the ground, or a ledge it lies on
+                chime = CHIMES[pr["chime"]] if "chime" in pr else 0  # played, it stays: always latched
                 level["plates"].append((x, x + num(o.get("width")), num(pr.get("gate", -1)),
-                                        num(o.get("y")) + num(o.get("height")), 1 if pr.get("latch") in ("true", "1", 1, True) else 0))
+                                        num(o.get("y")) + num(o.get("height")),
+                                        1 if chime or pr.get("latch") in ("true", "1", 1, True) else 0, chime))
         elif name == "gates":
             for o in objs:
                 # a heap with a crack at its foot (crack: true): as wide as the rectangle
@@ -222,11 +226,13 @@ def encode(level):
         sections.append(section("STON", struct.pack(">H", len(level["stones"]))
                                 + b"".join(struct.pack(">3h", *t) for t in level["stones"])))
     if level["plates"]:
-        for x0, x1, g, _y, _latch in level["plates"]:
+        for x0, x1, g, _y, _latch, _chime in level["plates"]:
             if not 0 <= g < len(level["gates"]):
                 fail(f"plate at {x0} opens gate {g}, which is not there")
         sections.append(section("PLTE", struct.pack(">H", len(level["plates"]))
-                                + b"".join(struct.pack(">5h", *t) for t in level["plates"])))
+                                # the sound places came later: without one, the older 10 bytes a plate
+                                + b"".join(struct.pack(">6h", *t) if any(p[5] for p in level["plates"]) else struct.pack(">5h", *t[:5])
+                                           for t in level["plates"])))
     if level["gates"]:
         # the crack came later: without one, the older 4 bytes a gate
         cracked = any(t[2] for t in level["gates"])

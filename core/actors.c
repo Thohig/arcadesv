@@ -339,6 +339,7 @@ static void no_jump_help(player_t *p) { p->b.coyote = p->b.jbuf = p->b.glide = 0
 static input_t hands(game_state *s, int idx, input_t k)
 {
     player_t *p = &s->players[idx];
+    if (pressed(k, p->prev_input, IN_DOWN) && !lantern_held(s, idx) && p->seed <= 0 && chime_ring(s, idx)) k = (input_t)(k & ~IN_DOWN);
     k = stone_hands(s, idx, k, p->prev_input);
     if (lantern_held(s, idx)) {
         if (pressed(k, p->prev_input, IN_ATTACK)) lantern_put_down(s, idx);

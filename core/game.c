@@ -281,11 +281,23 @@ string_id game_hud_message(const game_state *s)
     if (s->players[0].seed > 0 || s->players[1].seed > 0) return STR_SEED_TIP;
     if (s->lantern_holder >= 0) return STR_LANTERN_TIP;
     {
+        /* a heap Lasse cannot get through, just ahead; then a sound place not played */
+        int i;
+        for (i = 0; i < s->gate_count; i++) {
+            const gate_t *gt = &s->gates[i];
+            if (gt->crack && gate_closed(s, i) && FX(gt->x) - lead < FX(360) && FX(gt->x) - lead > FX(-200)) return STR_CRACK_TIP;
+        }
+        for (i = 0; i < s->plate_count; i++) {
+            const plate_t *pl = &s->plates[i];
+            if (pl->chime && !pl->rung && FX(pl->x0) - lead < FX(360) && FX(pl->x1) - lead > FX(-200)) return STR_CHIME_TIP;
+        }
+    }
+    {
         /* a latched plate up on a ledge whose gate is still down, just ahead */
         int i;
         for (i = 0; i < s->plate_count; i++) {
             const plate_t *pl = &s->plates[i];
-            if (pl->latch && pl->y < s->ground_y && gate_closed(s, pl->gate) && FX(pl->x0) - lead < FX(420) && FX(pl->x1) - lead > FX(-200))
+            if (pl->latch && !pl->chime && pl->y < s->ground_y && gate_closed(s, pl->gate) && FX(pl->x0) - lead < FX(420) && FX(pl->x1) - lead > FX(-200))
                 return STR_TOWER_TIP;
         }
     }

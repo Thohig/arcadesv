@@ -146,6 +146,28 @@ int under_crack(const game_state *s, fx x)
     return 0;
 }
 
+/*
+ * Kullen's sound places: a stand that held one of the stolen sounds. ↓ standing at it (on the
+ * ground, by it) plays the sound the two have brought back: its gate rises for good, and the
+ * instrument is heard in the music from then on. 1 if one was played (the ↓ is used up).
+ */
+int chime_ring(game_state *s, int idx)
+{
+    const body_t *b = &s->players[idx].b;
+    int i;
+    if (!b->ground) return 0;
+    for (i = 0; i < s->plate_count; i++) {
+        plate_t *pl = &s->plates[i];
+        if (!pl->chime || pl->rung || b->x < FX(pl->x0) || b->x > FX(pl->x1) || fx_abs(b->y - FX(pl->y)) > FX_ONE) continue;
+        pl->rung = 1;
+        s->chimes |= pl->chime;
+        game_emit(s, EV_SOUND, SFX_SOUND_FOUND, idx, b->x, b->y);
+        game_emit(s, EV_TEXT, STR_CHIME_RUNG, 0, FX((pl->x0 + pl->x1) / 2), b->y - FX(150));
+        return 1;
+    }
+    return 0;
+}
+
 /* Is a closed heap between a and b? */
 int crack_between(const game_state *s, fx a, fx b)
 {
@@ -424,18 +446,20 @@ static void plates_gates_step(game_state *s)
         if (gt->plate < 0) continue;
         pl = &s->plates[gt->plate];
         if (pl->latch && gt->open >= GATE_OPEN_TICKS) continue; /* up for good */
-        for (i = 0; i < s->stone_count && !pressed; i++) {
+        if (pl->chime) pressed = pl->rung; /* a sound place: played, not pressed */
+        for (i = 0; i < s->stone_count && !pressed && !pl->chime; i++) {
             const stone_t *st = &s->stones[i];
             if (st->holder < 0 && st->ground && st->x >= FX(pl->x0) && st->x <= FX(pl->x1) && fx_abs(st->y - FX(pl->y)) <= FX_ONE) pressed = 1;
         }
-        for (k = 0; k < NUM_PLAYERS && !pressed; k++) {
+        for (k = 0; k < NUM_PLAYERS && !pressed && !pl->chime; k++) {
             const body_t *b = &s->players[k].b;
             if (b->ground && b->x >= FX(pl->x0) && b->x <= FX(pl->x1) && fx_abs(b->y - FX(pl->y)) <= FX_ONE) pressed = 1;
         }
         if (pressed && gt->open < GATE_OPEN_TICKS) {
             if (gt->open == 0) game_emit(s, EV_SOUND, SFX_PIP, 0, FX(gt->x), FX(gt->top));
             gt->open++;
-            if (pl->latch && gt->open == GATE_OPEN_TICKS) game_emit(s, EV_TEXT, STR_ROOTS_GONE, 0, FX(gt->x), FX(gt->top - 30));
+            if (pl->latch && gt->open == GATE_OPEN_TICKS && !pl->chime)
+                game_emit(s, EV_TEXT, gt->crack ? STR_HEAP_UP : STR_ROOTS_GONE, 0, FX(gt->x), FX(gt->top - 30));
         } else if (!pressed && gt->open > 0) {
             gt->open -= 2;
             if (gt->open < 0) gt->open = 0;

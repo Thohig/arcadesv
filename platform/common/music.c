@@ -508,6 +508,10 @@ void music_track(music_t *m, const campaign_t *c, int running, int32_t ahead)
 {
     int level = c->mode == CAMP_PLAY || c->mode == CAMP_DAWN || c->mode == CAMP_LOST || c->mode == CAMP_BONUS;
     int32_t gives = campaign_instruments(c->progress.level);
+    /* on Mosslurven's hill everything is still, but for his music box: each sound place played
+       brings its instrument back */
+    if (level && c->level_loaded >= 0 && LEVELS[c->level_loaded].region == 6 && c->game.plate_count)
+        gives = (gives & ~(GIVES_BELL | GIVES_WHISTLE | GIVES_COWBELL | GIVES_FIDDLE | GIVES_LUR)) | c->game.chimes;
     music_set_found(m, gives, 0);
     /* Näcken plays along by the water in the tarn's levels; once he is met, the fiddle stays */
     music_set_fiddle(m, (gives & GIVES_FIDDLE) ||

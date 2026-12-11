@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Kullen 6-1: Mosslurven's hill at dawn, full of the stolen things, all silent. Along the
+     path stand empty stands, one for each sound the two have brought back from the meetings
+     ("plates" with chime: bell, cowbell, fiddle, whistle, lur). ↓ standing at one plays its
+     sound: the gate it opens (gate = index from the left among "gates") rises for good, and
+     the instrument is heard in the music from then on. The gates here are piles of old chairs.
+     The fiddle's stand lies past a heap with a crack at its foot (a gate with crack): Majken
+     crawls through and plays it, and the heap rises out of Lasse's way. Two cliffs are climbed
+     from a stone Lasse sets at their foot (goal_x), and in three places the piles of things come
+     down if one makes noise ("cave"); a third waits on the last climb to the top. -->
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="340" height="23" tilewidth="20" tileheight="20" infinite="0" nextlayerid="11" nextobjectid="58">
+ <properties>
+  <property name="length" type="int" value="6800"/>
+  <property name="ground_y" type="int" value="380"/>
+  <property name="region" type="int" value="6"/>
+  <property name="background" type="int" value="3"/>
+ </properties>
+ <objectgroup id="1" name="platforms">
+  <object id="1" x="980" y="326" width="140" height="20"></object>
+  <object id="2" x="1880" y="300" width="200" height="20"></object>
+  <object id="3" x="3440" y="320" width="120" height="20"></object>
+  <object id="4" x="5880" y="320" width="120" height="20"></object>
+  <object id="5" x="6420" y="320" width="140" height="20"></object>
+ </objectgroup>
+ <objectgroup id="2" name="spawns">
+  <object id="6" name="lasse" x="140" y="380"><point/></object>
+  <object id="7" name="majken" x="80" y="380"><point/></object>
+  <object id="8" name="mosslurven" x="1000" y="380"><point/></object>
+ </objectgroup>
+ <objectgroup id="3" name="stones">
+  <object id="9" x="1150" y="380"><properties><property name="goal_x" type="int" value="1594"/></properties><point/></object>
+  <object id="10" x="4900" y="380"><properties><property name="goal_x" type="int" value="5274"/></properties><point/></object>
+ </objectgroup>
+ <objectgroup id="4" name="gates">
+  <object id="11" x="752" y="200" width="16" height="180"></object>
+  <object id="12" x="1612" y="308" width="16" height="72"></object>
+  <object id="13" x="3150" y="150" width="100" height="230"><properties><property name="crack" type="bool" value="true"/></properties></object>
+  <object id="14" x="4112" y="200" width="16" height="180"></object>
+  <object id="15" x="4752" y="200" width="16" height="180"></object>
+  <object id="16" x="5292" y="308" width="16" height="72"></object>
+  <object id="17" x="5652" y="200" width="16" height="180"></object>
+ </objectgroup>
+ <objectgroup id="5" name="plates">
+  <object id="18" x="620" y="376" width="60" height="4"><properties><property name="gate" type="int" value="0"/><property name="chime" value="bell"/></properties></object>
+  <object id="19" x="3300" y="376" width="60" height="4"><properties><property name="gate" type="int" value="2"/><property name="chime" value="fiddle"/></properties></object>
+  <object id="20" x="3960" y="376" width="60" height="4"><properties><property name="gate" type="int" value="3"/><property name="chime" value="cowbell"/></properties></object>
+  <object id="21" x="4600" y="376" width="60" height="4"><properties><property name="gate" type="int" value="4"/><property name="chime" value="whistle"/></properties></object>
+  <object id="22" x="5480" y="376" width="60" height="4"><properties><property name="gate" type="int" value="6"/><property name="chime" value="lur"/></properties></object>
+ </objectgroup>
+ <objectgroup id="6" name="cave">
+  <object id="23" x="2200" y="250" width="500" height="130"></object>
+  <object id="24" x="3560" y="240" width="340" height="140"></object>
+  <object id="25" x="5960" y="250" width="340" height="130"></object>
+ </objectgroup>
+ <objectgroup id="7" name="creatures">
+  <object id="26" type="kraka" x="1250" y="240"><point/></object>
+  <object id="27" type="groda" x="2050" y="380"><point/></object>
+  <object id="28" type="vittra" x="2400" y="380"><point/></object>
+  <object id="29" type="kraka" x="3000" y="240"><point/></object>
+  <object id="30" type="vittra" x="3470" y="380"><point/></object>
+  <object id="31" type="kraka" x="4350" y="240"><point/></object>
+  <object id="32" type="kraka" x="5100" y="240"><point/></object>
+  <object id="33" type="vittra" x="5800" y="380"><point/></object>
+  <object id="34" type="kraka" x="6150" y="230"><point/></object>
+  <object id="35" type="groda" x="6380" y="380"><point/></object>
+  <object id="36" type="vittra" x="6560" y="380"><point/></object>
+ </objectgroup>
+ <objectgroup id="8" name="pickups">
+  <object id="37" type="flower" x="1040" y="326"><properties><property name="flower" type="int" value="0"/></properties><point/></object>
+  <object id="38" type="flower" x="1960" y="300"><properties><property name="flower" type="int" value="1"/></properties><point/></object>
+  <object id="39" type="flower" x="2600" y="380"><properties><property name="flower" type="int" value="2"/></properties><point/></object>
+  <object id="40" type="flower" x="3480" y="320"><properties><property name="flower" type="int" value="3"/></properties><point/></object>
+  <object id="41" type="flower" x="4450" y="380"><properties><property name="flower" type="int" value="4"/></properties><point/></object>
+  <object id="42" type="flower" x="5150" y="380"><properties><property name="flower" type="int" value="5"/></properties><point/></object>
+  <object id="43" type="flower" x="6480" y="320"><properties><property name="flower" type="int" value="6"/></properties><point/></object>
+  <object id="44" type="berry" x="300" y="380"><point/></object>
+  <object id="45" type="berry" x="900" y="380"><point/></object>
+  <object id="46" type="berry" x="1400" y="380"><point/></object>
+  <object id="47" type="berry" x="1800" y="380"><point/></object>
+  <object id="48" type="berry" x="2450" y="380"><point/></object>
+  <object id="49" type="berry" x="3050" y="380"><point/></object>
+  <object id="50" type="berry" x="3800" y="380"><point/></object>
+  <object id="51" type="berry" x="4250" y="380"><point/></object>
+  <object id="52" type="berry" x="5000" y="380"><point/></object>
+  <object id="53" type="berry" x="5750" y="380"><point/></object>
+  <object id="54" type="berry" x="6100" y="380"><point/></object>
+  <object id="55" type="berry" x="6480" y="380"><point/></object>
+ </objectgroup>
+ <objectgroup id="9" name="checkpoints">
+  <object id="56" x="2900" y="380"><point/></object>
+  <object id="57" x="4400" y="380"><point/></object>
+ </objectgroup>
+</map>

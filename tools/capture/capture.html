@@ -319,6 +319,14 @@ await capture('rock', A.ROCK_SVG, { x: -10, y: -12, w: 20, h: 14 }, 0, -4, { kin
 await capture('cliff', A.cliffSvg(72), { x: -20, y: -82, w: 40, h: 86 }, 0, 0, { kind: 'item' });
 await capture('roots', A.rootGateSvg(200), { x: -20, y: -205, w: 40, h: 214 }, 0, 0, { kind: 'item' });
 await capture('heap', A.heapSvg(230, 50), { x: -66, y: -242, w: 132, h: 246 }, 0, 0, { kind: 'item' }); // 5-1's heap, its crack at the foot
+// Kullen: the heap of stolen things, the gate of old chairs (as tall as in 6-1), the empty stand
+// of a sound place (its left foot at 0,0) and the sounds that hang in it (their hook at 0,0)
+await capture('junkheap', A.heapSvg(230, 50, true), { x: -66, y: -242, w: 132, h: 246 }, 0, 0, { kind: 'item' });
+await capture('chairs', A.chairsGateSvg(180), { x: -24, y: -196, w: 48, h: 206 }, 0, 0, { kind: 'item' });
+await capture('stand', A.STAND_SVG, { x: 0, y: -74, w: 60, h: 76 }, 0, 0, { kind: 'item' });
+for (const [k, c] of [1, 2, 4, 8, 16, 256].entries())
+  await capture('standitem' + k, A.standItemSvg(c), { x: -26, y: -30, w: 52, h: 52 }, 0, 0, { kind: 'item' });
+log('captured Kullen');
 for (let k = 0; k < 2; k++)
   await capture('plate' + k, A.PLATE_SVG(60).replace('#5c5a56" stroke-width="1.3" fill="none" data-rune', (k ? '#f2d27a' : '#5c5a56') + '" stroke-width="1.3" fill="none" data-rune'), { x: -2, y: -10, w: 64, h: 13 }, 0, 0, { kind: 'item' });
 {

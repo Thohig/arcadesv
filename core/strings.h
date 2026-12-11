@@ -236,6 +236,12 @@ typedef enum {
     STR_STORY_GRUVAN,
     STR_STORY_TROLLET_TITLE,
     STR_STORY_TROLLET,
+    STR_HEAP_UP,         /* the plate past a heap has lifted it for good */
+    STR_CRACK_TIP,
+    STR_CHIME_RUNG,      /* Kullen: a sound place played */
+    STR_CHIME_TIP,
+    STR_STORY_KULLEN_TITLE,
+    STR_STORY_KULLEN,
     STR_COUNT
 } string_id;
 
