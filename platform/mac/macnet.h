@@ -27,6 +27,10 @@ int at_join(int peer); /* ask a Mac found to play */
 /* to the relay at address ('1.2.3.4' or '1.2.3.4:port'), into room: "*" asks for a code to
    invite with; join only joins someone already waiting there (tools/relay/relay.mjs) */
 int tcp_join(const char *address, const char *room, int join);
+/* the same game again after a dropped connection, with the relay's token (lockstep.h) */
+int tcp_rejoin(const char *address, const char *token);
+/* those who wait with a code on this Mac's network: the relay answers and closes */
+int tcp_near(const char *address);
 
 int link_poll(void); /* link_state */
 int link_is_host(void); /* AppleTalk: 1 for the Mac that waited. TCP: decided by the relay. */
@@ -34,6 +38,7 @@ int link_is_tcp(void);
 int link_read(uint8_t *buf, int max); /* bytes that have come, without waiting */
 int link_write(const uint8_t *buf, int n);
 void link_close(void); /* takes this Mac out of the others' lists */
+void link_drop(void); /* the same, but the Macs found so far stay listed (and no goodbye waits) */
 void link_stop_looking(void);
 void link_quit(void); /* before the program ends: nothing may be left that the system writes to */
 

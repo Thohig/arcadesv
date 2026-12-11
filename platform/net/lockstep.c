@@ -4,7 +4,7 @@
 #include "game.h"
 #include "campaign.h"
 
-enum { T_HELLO = 1, T_START = 2, T_KEYS = 3, T_HASH = 4, T_BYE = 5 };
+enum { T_HELLO = 1, T_START = 2, T_KEYS = 3, T_HASH = 4, T_BYE = 5, T_RESUME = 6 };
 
 uint32_t net_fingerprint(void)
 {
@@ -58,16 +58,32 @@ static void begin(net_session *n, const net_start *st)
     if (n->status == NET_START_WAIT) n->status = NET_RUNNING; /* (the host waits for the hello) */
 }
 
-void net_start_game(net_session *n, const net_start *st)
+static void send_start(net_session *n)
 {
     uint8_t p[6 + NET_START_BYTES];
-    if (!n->host || n->started) return;
-    put32(p, st->seed);
-    p[4] = st->cont;
-    p[5] = st->host_player;
-    memcpy(p + 6, st->progress, NET_START_BYTES);
+    put32(p, n->start.seed);
+    p[4] = n->start.cont;
+    p[5] = n->start.host_player;
+    memcpy(p + 6, n->start.progress, NET_START_BYTES);
     send(n, T_START, p, (int)sizeof p);
+}
+
+void net_start_game(net_session *n, const net_start *st)
+{
+    if (!n->host || n->started) return;
+    n->start = *st;
+    send_start(n);
     begin(n, st);
+}
+
+/* The other side's keys from the step this side has got to, once more. */
+static void ask_again(net_session *n)
+{
+    uint8_t p[4];
+    if (n->status != NET_RUNNING && n->status != NET_START_WAIT && n->status != NET_HELLO_WAIT) return;
+    n->resuming = 1;
+    put32(p, n->remote_next);
+    send(n, T_RESUME, p, 4);
 }
 
 static void check_hashes(net_session *n)
@@ -97,6 +113,7 @@ static void message(net_session *n, const uint8_t *m, int len)
     case T_START: {
         net_start st;
         if (len < 6 + NET_START_BYTES || n->host) break;
+        if (n->started) return; /* sent again after a dropped connection */
         st.seed = get32(m);
         st.cont = m[4];
         st.host_player = m[5] ? 1 : 0;
@@ -105,8 +122,13 @@ static void message(net_session *n, const uint8_t *m, int len)
         return;
     }
     case T_KEYS:
-        /* the keys for one step; they come in order, one step after the other */
+        /* the keys for one step; they come in order, one step after the other (after a dropped
+           connection some come again: those are known already) */
+        if (len >= 5 && get32(m) < n->remote_next) return;
+        /* keys sent before the other side had our question: the answer brings them again */
+        if (len >= 5 && n->resuming && get32(m) > n->remote_next) return;
         if (len < 5 || get32(m) != n->remote_next || n->remote_next >= n->sim + NET_WINDOW) break;
+        n->resuming = 0;
         n->remote[n->remote_next % NET_WINDOW] = m[4];
         n->remote_next++;
         return;
@@ -120,6 +142,38 @@ static void message(net_session *n, const uint8_t *m, int len)
         return;
     case T_BYE:
         if (n->status != NET_DESYNC && n->status != NET_MISMATCH) n->status = NET_GONE;
+        return;
+    case T_RESUME: {
+        /* the other side has this machine's keys up to `from`: the rest again */
+        uint32_t from, s;
+        uint8_t p[5];
+        if (len < 4) break;
+        from = get32(m);
+        if (from > n->local_next || n->local_next - from >= NET_WINDOW) break;
+        /* the hello and the start too, in case they were lost on the way */
+        p[0] = NET_PROTOCOL;
+        put32(p + 1, n->fingerprint);
+        send(n, T_HELLO, p, 5);
+        if (n->host && n->started) send_start(n);
+        for (s = from; s < n->local_next; s++) {
+            put32(p, s);
+            p[4] = n->local[s % NET_WINDOW];
+            send(n, T_KEYS, p, 5);
+        }
+        return;
+    }
+    case NET_RELAY_LOST:
+        n->peer_lost = 1;
+        return;
+    case NET_RELAY_BACK:
+        /* (its own connection is whole: nothing half came over it) */
+        n->peer_lost = 0;
+        ask_again(n);
+        return;
+    case NET_RELAY_TOKEN:
+        if (len > NET_TOKEN_LEN) len = NET_TOKEN_LEN;
+        memcpy(n->token, m, (size_t)len);
+        n->token[len] = 0;
         return;
     default:
         break;
@@ -200,3 +254,28 @@ void net_after_step(net_session *n, uint32_t hash)
 }
 
 void net_bye(net_session *n) { send(n, T_BYE, 0, 0); }
+
+void net_reconnected(net_session *n)
+{
+    n->in_n = 0; /* half a frame from the old connection */
+    n->out_n = 0; /* and what did not get out: whatever the other side lacks it asks for again */
+    ask_again(n);
+}
+
+void net_report(net_session *n, uint32_t where)
+{
+    uint8_t p[24];
+    uint32_t mine = 0, theirs = 0;
+    int i;
+    for (i = 0; i < 4; i++) {
+        if (n->hash_step[i] == n->desync_step) mine = n->hash[i];
+        if (n->peer_hash_step[i] == n->desync_step) theirs = n->peer_hash[i];
+    }
+    put32(p, n->desync_step);
+    put32(p + 4, mine);
+    put32(p + 8, theirs);
+    put32(p + 12, n->fingerprint);
+    put32(p + 16, where);
+    put32(p + 20, (uint32_t)n->host);
+    send(n, NET_REPORT, p, (int)sizeof p);
+}

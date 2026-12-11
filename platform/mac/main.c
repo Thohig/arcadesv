@@ -692,7 +692,32 @@ static struct {
     int role_known, begun;
     net_session s;
     uint32_t fingerprint;
+    int connecting; /* hosting, joining or inviting: the link is taken */
+    uint8_t head[64]; /* what the relay says first, as it comes (tools/relay/relay.mjs) */
+    int head_n;
+    unsigned long retry_until, retry_next; /* the connection broke: connecting again with the token */
+    unsigned long last_rx; /* when the relay last sent anything */
+    int polling; /* asking the relay who waits nearby */
+    uint8_t poll[256];
+    int poll_n;
+    unsigned long poll_next;
+    int at_peers; /* how many of the menu's peers are Macs over AppleTalk; the rest wait at the relay */
+    char near_code[MENU_NET_PEERS][5];
+    char near_name[MENU_NET_PEERS][MENU_NAME_MAX];
+    int near_n;
+    char other[MENU_NAME_MAX]; /* the other one, and where it plays */
+    unsigned long with_until, back_until;
+    int was_lost;
 } N;
+
+/* the other one's name and where it plays, for the menu and the line at the top */
+static void who(char *out, int max, const uint8_t *name, int n, int kind)
+{
+    static const string_id KIND[] = { STR_NET_KIND_WEB, STR_NET_KIND_MAC, STR_NET_KIND_SDL };
+    if (n > 24) n = 24;
+    if (n) snprintf(out, (size_t)max, "%.*s%s", n, (const char *)name, str_get(KIND[kind < 3 ? kind : 0]));
+    else snprintf(out, (size_t)max, "%s%s", str_get(STR_NET_SOMEONE), str_get(KIND[kind < 3 ? kind : 0]));
+}
 
 static void net_message(int id)
 {
@@ -720,6 +745,12 @@ static void net_leave(void)
     link_close();
     link_stop_looking();
     N.active = N.role_known = N.begun = 0;
+    N.connecting = N.polling = N.head_n = 0;
+    N.retry_until = 0;
+    N.s.token[0] = 0;
+    N.near_n = N.at_peers = 0;
+    if (G.scene.net_line[0]) scene_invalidate(&G.scene);
+    G.scene.net_line[0] = 0;
     G.menu.net_on = 0;
     G.menu.net_invite[0] = 0;
     G.scene.view_on = 0;
@@ -738,6 +769,143 @@ static void net_fail(int msg)
     net_message(msg);
 }
 
+/* The menu's list: the Macs found over AppleTalk, then those who wait with a code at the relay
+   on this Mac's network. */
+static void peers_to_menu(void)
+{
+    char names[LINK_PEERS][LINK_NAME_MAX];
+    int i, n, changed;
+    n = at_peers(names);
+    if (n > MENU_NET_PEERS) n = MENU_NET_PEERS;
+    N.at_peers = n;
+    changed = 0;
+    for (i = 0; i < n; i++)
+        if (strcmp(names[i], G.menu.net_peer[i]) != 0) {
+            snprintf(G.menu.net_peer[i], MENU_NAME_MAX, "%s", names[i]);
+            changed = 1;
+        }
+    for (i = 0; i < N.near_n && n < MENU_NET_PEERS; i++, n++)
+        if (strcmp(N.near_name[i], G.menu.net_peer[n]) != 0) {
+            memcpy(G.menu.net_peer[n], N.near_name[i], MENU_NAME_MAX);
+            changed = 1;
+        }
+    if (n != G.menu.net_peers) changed = 1;
+    G.menu.net_peers = n;
+    if (changed) menu_net_refresh(&G.menu);
+}
+
+/* Who waits nearby, asked of the relay now and then while the net screen shows and the link is
+   free: it answers with a count, then four digits, a kind, a name length and a name each. */
+static void poll_near(void)
+{
+    int st, n, at, k;
+    if (!N.polling) {
+        if (N.connecting || N.role_known || !relay_address()[0] || TickCount() < N.poll_next) return;
+        if (tcp_near(relay_address()) != 0) { N.poll_next = TickCount() + 600; return; }
+        N.polling = 1;
+        N.poll_n = 0;
+        return;
+    }
+    st = link_poll();
+    while (st == LINK_OPEN || st == LINK_FAILED) {
+        n = link_read(N.poll + N.poll_n, (int)sizeof N.poll - N.poll_n);
+        if (n <= 0) break;
+        N.poll_n += n;
+    }
+    if (st != LINK_FAILED) return; /* (the relay closes once it has answered) */
+    link_drop();
+    N.polling = 0;
+    N.poll_next = TickCount() + 180;
+    N.near_n = 0;
+    for (k = 0, at = 1; N.poll_n > 0 && k < N.poll[0] && N.near_n < MENU_NET_PEERS && at + 6 <= N.poll_n; k++) {
+        int len = N.poll[at + 5];
+        if (at + 6 + len > N.poll_n) break;
+        memcpy(N.near_code[N.near_n], N.poll + at, 4);
+        N.near_code[N.near_n][4] = 0;
+        who(N.near_name[N.near_n], MENU_NAME_MAX, N.poll + at + 6, len, N.poll[at + 4]);
+        N.near_n++;
+        at += 6 + len;
+    }
+    peers_to_menu();
+}
+
+/* The line at the top while playing over the network. */
+static void net_line(void)
+{
+    char line[sizeof G.scene.net_line];
+    unsigned long now = TickCount();
+    line[0] = 0;
+    if (N.begun) {
+        if (N.was_lost && !N.s.peer_lost) N.back_until = now + 150;
+        N.was_lost = N.s.peer_lost;
+        if (N.retry_until) snprintf(line, sizeof line, "%s", str_get(STR_NET_RECONNECTING));
+        else if (N.s.peer_lost) snprintf(line, sizeof line, "%s", str_get(STR_NET_PEER_LOST));
+        else if (now < N.back_until) snprintf(line, sizeof line, "%s", str_get(STR_NET_BACK));
+        else if (now < N.with_until && N.other[0]) snprintf(line, sizeof line, "%s%s", str_get(STR_NET_WITH), N.other);
+    }
+    if (strcmp(line, G.scene.net_line) != 0) {
+        memcpy(G.scene.net_line, line, sizeof line);
+        scene_invalidate(&G.scene);
+    }
+}
+
+/* The connection to the relay broke in a game it holds: connect again with the token, now and
+   then, for a while. Returns 1 while trying. */
+static int net_retry(int st)
+{
+    if (!N.retry_until) return 0;
+    if (TickCount() > N.retry_until) {
+        N.retry_until = 0;
+        net_fail(STR_MENU_NET_GONE);
+        return 1;
+    }
+    if (st == LINK_FAILED) link_drop();
+    if ((st == LINK_FAILED || st == LINK_NONE) && TickCount() >= N.retry_next) {
+        N.retry_next = TickCount() + 90;
+        N.head_n = 0;
+        tcp_rejoin(relay_address(), N.s.token);
+    }
+    return 1;
+}
+
+/* What the relay says before the game's bytes: 4 and a code to invite with, 0 (nobody waits with
+   the code, or the game was not held), 3 (back in the same game), or 1/2 (host or not), the
+   other's kind, the length of its name and the name. Returns how many bytes were used, or -1. */
+static int relay_head(const uint8_t *buf, int n)
+{
+    int used = 0, skip;
+    for (;;) {
+        while (used < n && N.head_n < (int)sizeof N.head) N.head[N.head_n++] = buf[used++];
+        if (!N.head_n) return used;
+        if (N.head[0] == 0) return -1;
+        if (N.head[0] == 4) {
+            if (N.head_n < 5) return used;
+            memcpy(G.menu.net_invite, N.head + 1, 4);
+            G.menu.net_invite[4] = 0;
+            net_message(STR_NET_INVITED);
+            skip = 5;
+        } else if (N.head[0] == 3 && N.role_known) {
+            N.retry_until = 0;
+            net_reconnected(&N.s);
+            skip = 1;
+            break;
+        } else {
+            if (N.head_n < 3 || N.head_n < 3 + N.head[2]) return used;
+            who(N.other, MENU_NAME_MAX, N.head + 3, N.head[2], N.head[1]);
+            net_init(&N.s, N.head[0] == 1, 3, N.fingerprint);
+            N.role_known = 1;
+            skip = 3 + N.head[2];
+            break;
+        }
+        memmove(N.head, N.head + skip, (size_t)(N.head_n - skip));
+        N.head_n -= skip;
+    }
+    /* the game's own bytes that came with the head */
+    if (N.head_n > skip) net_feed(&N.s, N.head + skip, N.head_n - skip);
+    N.head_n = -1; /* read: what comes now is the game's */
+    return used;
+}
+
 /* Bytes in and out, the Macs found, and the start of the chase once both are here. */
 static void net_pump(void)
 {
@@ -745,20 +913,21 @@ static void net_pump(void)
     int n, st;
     if (!N.active) return;
     if (G.menu.screen == MENU_NET && !N.begun) {
-        char names[LINK_PEERS][LINK_NAME_MAX];
-        int i, changed;
-        n = at_peers(names);
-        changed = n != G.menu.net_peers;
-        for (i = 0; i < n; i++)
-            if (strcmp(names[i], G.menu.net_peer[i]) != 0) {
-                memcpy(G.menu.net_peer[i], names[i], MENU_NAME_MAX);
-                changed = 1;
-            }
-        G.menu.net_peers = n;
-        if (changed) menu_net_refresh(&G.menu);
+        poll_near();
+        if (N.polling) { peers_to_menu(); return; }
+        peers_to_menu();
     }
     st = link_poll();
+    if (net_retry(st) && st != LINK_OPEN) { net_line(); return; }
     if (st == LINK_FAILED) {
+        if (N.role_known && link_is_tcp() && N.s.token[0] && N.s.status < NET_DESYNC) {
+            /* the relay holds the game a while: connect again */
+            N.retry_until = TickCount() + 55 * 60;
+            N.retry_next = 0;
+            net_retry(st);
+            net_line();
+            return;
+        }
         net_fail(N.begun || N.role_known ? STR_MENU_NET_GONE : STR_MENU_NET_NO_REPLY);
         return;
     }
@@ -767,28 +936,32 @@ static void net_pump(void)
     if (!N.role_known && !link_is_tcp()) { /* over AppleTalk the Mac that waited hosts */
         net_init(&N.s, link_is_host(), 3, N.fingerprint);
         N.role_known = 1;
+        N.head_n = -1;
     }
     while ((n = link_read(buf, sizeof buf)) > 0) {
         int at = 0;
-        while (!N.role_known && at < n) {
-            /* what the relay says first: 4 and the code to invite with, 0 when nobody waits with
-               the code typed in, then 1 (came first: hosts) or 2 */
-            if (buf[at] == 0) { net_fail(STR_NET_NO_CODE); return; }
-            if (buf[at] == 4) {
-                if (n - at < 5) break; /* the relay sends it in one piece */
-                memcpy(G.menu.net_invite, buf + at + 1, 4);
-                G.menu.net_invite[4] = 0;
-                at += 5;
-                net_message(STR_NET_INVITED);
-                continue;
-            }
-            net_init(&N.s, buf[at] == 1, 3, N.fingerprint);
-            N.role_known = 1;
-            at++;
+        N.last_rx = TickCount();
+        if (N.head_n >= 0) {
+            at = relay_head(buf, n);
+            if (at < 0) { N.retry_until = 0; net_fail(N.role_known ? STR_MENU_NET_GONE : STR_NET_NO_CODE); return; }
+            if (N.head_n >= 0) continue;
         }
-        if (N.role_known && at < n) net_feed(&N.s, buf + at, n - at);
+        if (at < n) net_feed(&N.s, buf + at, n - at);
     }
-    if (!N.role_known) return;
+    if (!N.role_known || N.head_n >= 0) return;
+    /* nothing from the relay for a while, and it has not said the other is away: this Mac's
+       connection is gone without MacTCP noticing yet */
+    if (link_is_tcp() && N.begun && N.s.token[0] && !N.s.peer_lost && TickCount() - N.last_rx > 8 * 60) {
+        link_drop();
+        N.retry_until = TickCount() + 55 * 60;
+        N.retry_next = 0;
+        net_line();
+        return;
+    }
+    if (N.s.status == NET_DESYNC) { /* tell the relay where, so the fault can be found */
+        net_report(&N.s, (uint32_t)(G.camp.progress.level >= 0 && G.camp.progress.level < LEVEL_COUNT ? LEVELS[G.camp.progress.level].id : 0));
+        net_flush();
+    }
     if (N.s.status >= NET_DESYNC) {
         net_fail(N.s.status == NET_DESYNC ? STR_MENU_NET_DESYNC : N.s.status == NET_MISMATCH ? STR_MENU_NET_OTHER : STR_MENU_NET_GONE);
         return;
@@ -803,6 +976,8 @@ static void net_pump(void)
     if (N.s.started && !N.begun) {
         progress_t p;
         N.begun = 1;
+        N.with_until = TickCount() + 300;
+        N.last_rx = TickCount();
         if (N.s.start.cont && progress_unpack(&p, N.s.start.progress, NET_START_BYTES) == 0) campaign_continue(&G.camp, &p, N.s.start.seed);
         else campaign_new(&G.camp, N.s.start.seed);
         campaign_set_split(&G.camp, 1); /* a picture each */
@@ -810,6 +985,7 @@ static void net_pump(void)
         G.menu.net_on = 1;
         close_menu();
     }
+    net_line();
     net_flush();
 }
 
@@ -831,7 +1007,14 @@ static void choose(int item)
 {
     int r;
     if (item >= MI_NET_PEER && item < MI_NET_PEER + MENU_NET_PEERS) {
-        r = at_join(item - MI_NET_PEER);
+        int i = item - MI_NET_PEER;
+        N.polling = 0;
+        N.connecting = 1;
+        N.role_known = N.begun = 0;
+        N.head_n = 0;
+        if (i < N.at_peers) r = at_join(i);
+        else r = i - N.at_peers < N.near_n ? tcp_join(relay_address(), N.near_code[i - N.at_peers], 1) : STR_NET_NO_CODE;
+        if (r) N.connecting = 0;
         net_message(r ? r : STR_MENU_NET_CONNECTING);
         return;
     }
@@ -842,7 +1025,11 @@ static void choose(int item)
         net_message(r ? r : STR_MENU_NET_LOOKING);
         break;
     case MI_NET_HOST:
+        N.polling = 0;
+        N.connecting = 1;
+        N.head_n = -1;
         r = at_host();
+        if (r) N.connecting = 0;
         net_message(r ? r : STR_MENU_NET_HOSTING);
         break;
     case MI_NET_INVITE:
@@ -850,8 +1037,12 @@ static void choose(int item)
         if (item == MI_NET_CODE && strlen(G.menu.net_code) != 4) break;
         if (!relay_address()[0]) { net_message(STR_NET_NO_RELAY); break; }
         N.role_known = N.begun = 0;
+        N.polling = 0;
+        N.connecting = 1;
+        N.head_n = 0;
         G.menu.net_invite[0] = 0;
         r = tcp_join(relay_address(), item == MI_NET_INVITE ? "*" : G.menu.net_code, item == MI_NET_CODE);
+        if (r) N.connecting = 0;
         net_message(r ? r : STR_MENU_NET_CONNECTING);
         break;
     case MI_NET_LEAVE: net_leave(); break;

@@ -558,6 +558,13 @@ API int msnt_net_step(void)
     return 1;
 }
 API void msnt_net_bye(void) { net_bye(&net); }
+/* Picking up a dropped connection (lockstep.h): the relay's token, and whether the other is away. */
+API const char *msnt_net_token(void) { return net.token; }
+API int msnt_net_peer_lost(void) { return net.peer_lost; }
+API uint32_t msnt_net_sim(void) { return net.sim; }
+API void msnt_net_reconnected(void) { net_reconnected(&net); }
+/* The games went apart: tell the relay, with the level it happened on. */
+API void msnt_net_report(void) { net_report(&net, (uint32_t)msnt_level_id(camp.progress.level)); }
 
 API uint32_t msnt_selftest(uint32_t seed, int32_t steps)
 {

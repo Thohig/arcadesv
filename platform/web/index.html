@@ -45,6 +45,8 @@
   #start .menu p.ask { text-align: center; }
   #start .menu p.code { text-align: center; font-size: clamp(26px, 4vw, 44px); letter-spacing: 0.12em; color: #2f6a72; margin: 0.2em 0 0.3em; }
   #start .menu p.link { text-align: center; font-size: clamp(11px, 1.2vw, 14px); word-break: break-all; user-select: all; color: #2f6a72; }
+  #start .menu input.name { display: block; margin: 0.2em auto 0.7em; width: 12em; text-align: center; font: inherit; font-size: clamp(16px, 2.2vw, 22px); padding: 2px 8px; border: 2px solid #d8a840; border-radius: 8px; background: #fffaf0; color: #2a2420; }
+  #netbar { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 40; display: none; padding: 6px 16px; border-radius: 10px; background: #2a2420e0; color: #fff6dc; font: italic clamp(14px, 1.8vw, 19px) Georgia, serif; pointer-events: none; text-align: center; max-width: 90vw; }
   #start .menu input.code { display: block; margin: 0.3em auto 0.6em; width: 5.2em; text-align: center; font: inherit; font-size: clamp(26px, 4vw, 44px); letter-spacing: 0.12em; padding: 2px 8px; border: 2px solid #d8a840; border-radius: 8px; background: #fffaf0; color: #2a2420; }
   #start .menu .item { display: block; width: 100%; margin: 2px 0; padding: 3px 16px; border: 0; border-radius: 8px; background: none; color: #2a2420; font: inherit; font-size: clamp(15px, 1.7vw, 20px); cursor: pointer; }
   #start .menu .item.sel { background: #d8a840; }
@@ -154,7 +156,8 @@
     <div class="acts"><button class="tb small" data-act="d" aria-label="Ner">▼</button><button class="tb" data-act="a" aria-label="Kasta">✦</button><button class="tb big" data-act="j" aria-label="Hoppa">▲</button></div>
     <div class="turn">Vänd telefonen på längden</div>
   </div>
-  <div id="start"><div class="menu">Laddar …</div></div>
+  <div id="netbar"></div>
+<div id="start"><div class="menu">Laddar …</div></div>
 </div>
 
 
@@ -828,7 +831,7 @@ function menuItems(screen) {
   if (screen === 'pause' && netPlay) return ['resume', 'sound', 'fullscreen', 'keys', 'howto', 'title'];
   if (screen === 'pause') return ['resume', ...(mode === MODE.PLAY ? ['restart', 'reread'] : []), 'howto', 'settings', 'title'];
   if (screen === 'howto') return ['howtonext', 'back'];
-  if (screen === 'net') return netPlay ? ['title'] : ['netinvite', 'netjoin', 'title'];
+  if (screen === 'net') return netPlay ? ['title'] : [...netNear.map((_, i) => 'near' + i), 'netinvite', 'netjoin', 'title'];
   if (screen === 'netjoin') return ['netgo', 'back'];
   if (screen === 'keys') return [...Array.from({ length: 10 }, (_, i) => 'bind' + i), 'keyreset', 'back'];
   if (screen === 'ask') return ['no', 'yes'];
@@ -884,6 +887,7 @@ function itemLabel(it) {
   if (it === 'net') return mstr('NET');
   if (it === 'netinvite') return nstr('INVITE');
   if (it === 'netjoin' || it === 'netgo') return nstr('JOIN_GO');
+  if (it.startsWith('near')) { const e = netNear[+it.slice(4)]; return e ? nstr('NEAR') + netWho(e.name, e.kind) : ''; }
   if (it === 'title' && (netPlay || menu.screen === 'net')) return mstr('NET_TITLE'); // nothing is saved
   if (it === 'players') return mstr(PLAYER_LABELS[players]);
   if (it === 'sound') return mstr(muted ? 'SOUND_OFF' : 'SOUND_ON');
@@ -999,6 +1003,13 @@ function drawMenu() {
     } else {
       if (netMsg) add('p', netText(netMsg), 'ask');
       add('p', mstr('NET_HELP'));
+      if (!netPlay) { // what the other one will see: kept in this browser
+        add('p', nstr('NAME'), 'ask');
+        const inp = add('input', '', 'name');
+        Object.assign(inp, { maxLength: 20, autocomplete: 'off', value: netName, placeholder: nstr('SOMEONE') });
+        inp.oninput = () => { netName = inp.value; localStorage.setItem('msnt-name', netName.trim()); };
+        inp.onkeydown = e => { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); inp.blur(); } };
+      }
     }
   }
   if (menu.screen === 'netjoin') {
@@ -1112,7 +1123,9 @@ function menuKey(k) {
       case 'howtonext': howtoPage = (howtoPage + 1) % HOWTO_PAGES; break;
       case 'keyreset': DEFAULT_KEYS.forEach((k, p) => Object.assign(playerKeys[p], k)); saveKeys(); menu.keyMsg = null; break;
       case 'back': return menuKey('back');
-      default: if (it.startsWith('maclink')) window.open(MAC_LINKS[+it.slice(7)][1], '_blank', 'noopener');
+      default:
+        if (it.startsWith('near') && netNear[+it.slice(4)]) return netConnect(netNear[+it.slice(4)].code, true);
+        if (it.startsWith('maclink')) window.open(MAC_LINKS[+it.slice(7)][1], '_blank', 'noopener');
       case 'title': return showTitle();
     }
   }
@@ -1419,7 +1432,8 @@ const STR_NAMES = ['ALREADY_HAVE', 'CREATURE_SLEEP', 'CREATURE_FALL', 'CREATURE_
   'HOWTO_0_TITLE', 'MENU_BONUS', 'BONUS_VOICES', 'BONUS_SPARES', 'MENU_PLAY', 'MENU_SETTINGS', 'SPLASH_SUB', 'SPLASH_PRESS',
   'END_TITLE', 'END_SOUNDS', 'END_VOICES', 'END_THANKS', 'TITLE_KNOCK', 'NET_INVITE'];
 // the net strings follow STR_NET_INVITE in the order of core/strings.h
-const NET_STR = ['INVITE', 'JOIN', 'CODE', 'INVITED', 'LINK', 'JOIN_ASK', 'JOIN_GO', 'NO_CODE', 'NO_RELAY'];
+const NET_STR = ['INVITE', 'JOIN', 'CODE', 'INVITED', 'LINK', 'JOIN_ASK', 'JOIN_GO', 'NO_CODE', 'NO_RELAY',
+  'WITH', 'KIND_WEB', 'KIND_MAC', 'KIND_SDL', 'SOMEONE', 'NEAR', 'RECONNECTING', 'PEER_LOST', 'BACK', 'NAME'];
 const nstr = name => str(STR.NET_INVITE + NET_STR.indexOf(name));
 const STR = {};
 // the menu strings, in the order of core/strings.h from STR_MENU_CONTINUE
@@ -1659,38 +1673,105 @@ function netFollowView(snap) {
   const t = core._msnt_view_target();
   netView = snap || netView === null ? t : netView + (t - netView) * 0.08;
 }
+// what the menu calls the other one: its name, or "en medspelare", and where it plays
+const netWho = (name, kind) => (name || nstr('SOMEONE')) + nstr(['KIND_WEB', 'KIND_MAC', 'KIND_SDL'][kind] || 'KIND_WEB');
+// a made-up name, like "Glada Ekorren", until the player writes its own (kept in this browser)
+const NAME_ADJ = ['Glada', 'Snabba', 'Modiga', 'Sömniga', 'Lustiga', 'Kloka', 'Busiga', 'Tysta', 'Pigga', 'Snälla', 'Nyfikna', 'Lilla'];
+const NAME_NOUN = ['Ekorren', 'Igelkotten', 'Grodan', 'Ugglan', 'Räven', 'Haren', 'Älgen', 'Fjärilen', 'Humlan', 'Trasten', 'Grävlingen', 'Skatan'];
+let netName = localStorage.getItem('msnt-name') || '';
+if (!netName) {
+  const r = crypto.getRandomValues(new Uint32Array(2));
+  netName = `${NAME_ADJ[r[0] % NAME_ADJ.length]} ${NAME_NOUN[r[1] % NAME_NOUN.length]}`;
+  localStorage.setItem('msnt-name', netName);
+}
+// the nearby list: those who wait with a code on the same network (the relay sees one address)
+let netNear = [];
+function netNearPoll() {
+  if (menu.screen !== 'net' || netPlay || !overlayShown() || !netRelayUrl()) { if (netNear.length && !netPlay) netNear = []; return; }
+  const ws = new WebSocket(`${netRelayUrl()}?near=1&v=3`);
+  ws.binaryType = 'arraybuffer';
+  ws.onmessage = e => {
+    const d = new Uint8Array(e.data), out = [];
+    for (let at = 1, k = 0; k < d[0] && at + 6 <= d.length; k++) {
+      const n = d[at + 5];
+      out.push({ code: String.fromCharCode(...d.subarray(at, at + 4)), kind: d[at + 4], name: new TextDecoder().decode(d.subarray(at + 6, at + 6 + n)) });
+      at += 6 + n;
+    }
+    if (JSON.stringify(out) === JSON.stringify(netNear) || menu.screen !== 'net' || netPlay) return;
+    const was = menu.items[menu.sel];
+    netNear = out;
+    menu.items = menuItems('net');
+    menu.sel = Math.max(0, menu.items.indexOf(was));
+    if (!document.activeElement || !document.activeElement.matches('input')) drawMenu(); // (not while a name is typed)
+  };
+  ws.onerror = () => {};
+}
+setInterval(netNearPoll, 3000);
+// the line at the top while playing over the network: whom with, and a broken connection
+function netBar() {
+  const el = $('netbar');
+  let t = '';
+  if (netPlay && netPlay.begun) {
+    const now = performance.now(), lost = core._msnt_net_peer_lost();
+    if (netPlay.wasLost && !lost) netPlay.backUntil = now + 2500;
+    netPlay.wasLost = lost;
+    t = netPlay.retry ? nstr('RECONNECTING') : lost ? nstr('PEER_LOST') : now < netPlay.backUntil ? nstr('BACK')
+      : now < netPlay.withUntil ? nstr('WITH') + netWho(netPlay.other, netPlay.kind) : '';
+  }
+  el.textContent = t;
+  el.style.display = t ? 'block' : 'none';
+}
+const NET_SILENT_MS = 8000, NET_HOLD_MS = 55000;
 // room "*": the relay gives a code to invite with; join: only someone already waiting there
 function netConnect(room, join) {
   netStop();
   const url = netRelayUrl();
   if (!url) { netMsg = 'n:NO_RELAY'; return openMenu('net'); }
-  const ws = new WebSocket(`${url}?room=${encodeURIComponent(room)}${join ? '&join=1' : ''}&v=2`);
-  ws.binaryType = 'arraybuffer';
-  netPlay = { ws, role: 0, begun: false, code: null, head: [], narrow: true };
+  netPlay = { ws: null, role: 0, begun: false, code: null, head: [], hdr: true, narrow: true, other: '', kind: 0,
+    retry: null, lastRx: performance.now(), withUntil: 0, backUntil: 0, wasLost: 0 };
+  netOpen(`${url}?room=${encodeURIComponent(room)}${join ? '&join=1' : ''}&v=3&name=${encodeURIComponent(netName.trim())}`);
   netMsg = 'NET_WAIT';
+  openMenu('net');
+}
+function netOpen(href) {
+  const ws = new WebSocket(href);
+  ws.binaryType = 'arraybuffer';
+  netPlay.ws = ws;
+  netPlay.hdr = true;
+  netPlay.head = [];
   ws.onmessage = e => {
     if (!netPlay || netPlay.ws !== ws) return;
+    netPlay.lastRx = performance.now();
     let d = new Uint8Array(e.data);
-    if (!netPlay.role) {
-      // what the relay says before the game's own bytes (tools/relay/relay.mjs): 4 and the
-      // code, 0 when nobody waits with the code, then 1 (host) or 2 and whether the other
-      // plays on a Mac
+    if (netPlay.hdr) {
+      // what the relay says before the game's own bytes (tools/relay/relay.mjs): 4 and the code,
+      // 0 when nobody waits with the code (or the game was not held), 3 when the game was
+      // picked up again, else 1 (host) or 2, the other's kind and its name
       const h = netPlay.head;
       h.push(...d);
       d = null;
       while (h.length) {
-        if (h[0] === 0) return netFail('n:NO_CODE');
+        if (h[0] === 0) return netFail(netPlay.role ? 'NET_GONE' : 'n:NO_CODE');
         if (h[0] === 4) {
           if (h.length < 5) return;
           netPlay.code = String.fromCharCode(...h.splice(0, 5).slice(1));
           drawMenu();
           continue;
         }
-        if (h.length < 2) return;
-        const [role, other] = h.splice(0, 2);
-        netPlay.role = role;
-        netPlay.narrow = other === 1;
-        core._msnt_net_open(role === 1 ? 1 : 0, NET_DELAY);
+        if (h[0] === 3 && netPlay.role) { // back in the same game
+          h.splice(0, 1);
+          netPlay.retry = null;
+          core._msnt_net_reconnected();
+        } else {
+          if (h.length < 3 || h.length < 3 + h[2]) return;
+          const [role, kind, n] = h.splice(0, 3);
+          netPlay.other = new TextDecoder().decode(new Uint8Array(h.splice(0, n)));
+          netPlay.role = role;
+          netPlay.kind = kind;
+          netPlay.narrow = kind !== 0;
+          core._msnt_net_open(role === 1 ? 1 : 0, NET_DELAY);
+        }
+        netPlay.hdr = false;
         d = new Uint8Array(h.splice(0)); // the game's own bytes that came along
         break;
       }
@@ -1703,17 +1784,40 @@ function netConnect(room, join) {
     }
     netPump();
   };
-  ws.onclose = () => { if (netPlay && netPlay.ws === ws) netFail(netPlay.role ? 'NET_GONE' : 'NET_NONE'); };
-  openMenu('net');
+  ws.onclose = () => {
+    if (!netPlay || netPlay.ws !== ws) return;
+    if (netPlay.role && netToken()) return netRetry(); // the relay holds the game a while
+    netFail(netPlay.role ? 'NET_GONE' : 'NET_NONE');
+  };
+}
+const netToken = () => core.UTF8ToString(core._msnt_net_token());
+// the connection broke (or has been silent too long): connect again with the token, for a while
+function netRetry() {
+  if (!netPlay.retry) netPlay.retry = { until: performance.now() + NET_HOLD_MS };
+  if (performance.now() > netPlay.retry.until) return netFail('NET_GONE');
+  const old = netPlay.ws;
+  netPlay.ws = null;
+  if (old && old.readyState < 2) old.close();
+  setTimeout(() => {
+    if (!netPlay || netPlay.ws) return;
+    netOpen(`${netRelayUrl()}?token=${encodeURIComponent(netToken())}&v=3`);
+    netPlay.lastRx = performance.now();
+  }, 1500);
 }
 function netFlush() {
   const n = core._msnt_net_take();
-  if (n && netPlay.ws.readyState === 1) { const b = core._msnt_net_buf(); netPlay.ws.send(core.HEAPU8.slice(b, b + n)); }
+  if (n && netPlay.ws && netPlay.ws.readyState === 1) { const b = core._msnt_net_buf(); netPlay.ws.send(core.HEAPU8.slice(b, b + n)); }
 }
 function netPump() {
   if (!netPlay || !netPlay.role) return;
+  netBar();
+  if (netPlay.retry) return; // (what would go out now goes after the connection is back)
   const st = core._msnt_net_status();
+  if (st === NET.DESYNC) { core._msnt_net_report(); netFlush(); }
   if (st >= NET.DESYNC) return netFail(['NET_DESYNC', 'NET_OTHER', 'NET_GONE', 'NET_GONE'][st - NET.DESYNC]);
+  // nothing from the relay for a while, and it has not said the other is away: this machine's
+  // connection is gone without the browser noticing yet
+  if (netToken() && !core._msnt_net_peer_lost() && performance.now() - netPlay.lastRx > NET_SILENT_MS) return netRetry();
   if (netPlay.role === 1 && st === NET.START_WAIT && !core._msnt_net_started()) {
     // the host chooses its own figure; the chase starts from 1-1
     seed = (crypto.getRandomValues(new Uint32Array(1))[0] >>> 0) || 1;
@@ -1721,6 +1825,7 @@ function netPump() {
   }
   if (core._msnt_net_started() && !netPlay.begun) {
     netPlay.begun = true;
+    netPlay.withUntil = performance.now() + 5000;
     core._msnt_net_begin();
     savesSeen = core._msnt_saves();
     begun();
@@ -1733,7 +1838,8 @@ function netStop() {
   const ws = netPlay.ws;
   if (netPlay.role) { core._msnt_net_bye(); netFlush(); }
   netPlay = null;
-  ws.close();
+  netBar();
+  if (ws) ws.close();
 }
 function netFail(m) {
   netStop();
@@ -4041,7 +4147,7 @@ createMsnt({ locateFile: f => CORE_STAMP.startsWith('@') ? f : `${f}?v=${CORE_ST
     // level i's geometry and decor (drawn again with the page's Math.random), and its region, kind and background
     showLevel: i => { core._msnt_show_level(i); loadLevelGeometry(snapshot()); return { region: REGION, kind: LEVEL_KIND, bg: VEC_BG[REGION] }; }, bgFile,
     levelCount: () => core._msnt_art_level_count(), wreathSvg, bonusPole, trollSvg, TROLL_POSES, BOULDER_SVG, bellStoneSvg };
-  window.MSNT_DEBUG = { endScreen: () => showTitle('end'), titleAt: ms => { titleMs = ms; }, core: () => core, net: () => netPlay, startAtLevel, startBonus, finale: (ph, t) => core._msnt_debug_finale(ph, t | 0), place: x => core._msnt_debug_place(x | 0), smooth: on => { smoothMotion = !!on; localStorage.setItem('msnt_smooth', on ? '1' : '0'); } }; // for testing from outside
+  window.MSNT_DEBUG = { endScreen: () => showTitle('end'), titleAt: ms => { titleMs = ms; }, core: () => core, net: () => netPlay, netInvite: () => netConnect('*', false), netJoin: c => netConnect(c, true), netDrop: () => netPlay && netPlay.ws && netPlay.ws.close(), netNear: () => netNear, netBar: () => $('netbar').textContent, startAtLevel, startBonus, finale: (ph, t) => core._msnt_debug_finale(ph, t | 0), place: x => core._msnt_debug_place(x | 0), smooth: on => { smoothMotion = !!on; localStorage.setItem('msnt_smooth', on ? '1' : '0'); } }; // for testing from outside
   if (TRAILER) { trailerMode(); return; }
   setMuted(muted);
   requestAnimationFrame(frame);

@@ -11,6 +11,12 @@
  * data channel or AppleTalk (ADSP): all keep order and lose nothing.
  *
  * Frames: u8 length of what follows, u8 type, payload; big-endian numbers.
+ *
+ * Through the relay (tools/relay/relay.mjs) a dropped connection can be picked up again: the
+ * relay keeps the other one waiting a while, the shell connects anew with the token the relay
+ * gave, and net_reconnected() asks the other side for the keys that were lost on the way (only
+ * whole frames ever cross the relay, and keys are sent again from the step the other side has).
+ * The relay's own frames have types from NET_RELAY_LOST up; the game never sends those.
  */
 #ifndef MSNT_LOCKSTEP_H
 #define MSNT_LOCKSTEP_H
@@ -18,12 +24,19 @@
 #include <stdint.h>
 #include "input.h"
 
-#define NET_PROTOCOL 2 /* 2: the progress grew with the bonus levels */
+#define NET_PROTOCOL 3 /* 2: the progress grew with the bonus levels; 3: picking up a dropped connection */
 #define NET_WINDOW 64 /* steps of keys kept; the delay must be well below this */
 #define NET_HASH_EVERY 50
 #define NET_START_BYTES 40 /* the host's progress bytes (campaign.h, PROGRESS_BYTES) */
 #define NET_OUT_MAX 2048
 #define NET_IN_MAX 512
+#define NET_TOKEN_LEN 16 /* the relay's token for connecting again */
+
+/* frames the relay sends (types it never passes on from a player, and one it keeps) */
+#define NET_RELAY_LOST 0x41 /* the other one's connection broke: the relay holds the game */
+#define NET_RELAY_BACK 0x42 /* the other one is back */
+#define NET_RELAY_TOKEN 0x43 /* this machine's token, to connect again with */
+#define NET_REPORT 0x50 /* to the relay: the games went apart (net_report); it is logged there */
 
 typedef enum {
     NET_HELLO_WAIT = 0, /* waiting for the other side's hello */
@@ -56,6 +69,9 @@ typedef struct {
     net_start start;
     int32_t started;
     uint32_t desync_step;
+    int32_t peer_lost; /* the relay says the other one's connection broke; it may come back */
+    int32_t resuming; /* keys were asked for again: until they come, later ones may come first */
+    char token[NET_TOKEN_LEN + 1]; /* from the relay: "" when it gives none */
     uint8_t out[NET_OUT_MAX];
     int32_t out_n;
     uint8_t in[NET_IN_MAX];
@@ -81,5 +97,12 @@ void net_next(net_session *n, input_t in[2]);
 /* After simulating a step: its hash, checked against the other side's every NET_HASH_EVERY. */
 void net_after_step(net_session *n, uint32_t hash);
 void net_bye(net_session *n);
+
+/* After connecting anew with the token: what came half over the old connection is dropped, and
+   the other side is asked for its keys from the step this side has got to. */
+void net_reconnected(net_session *n);
+/* The games went apart (NET_DESYNC): tell the relay, with `where` (the level's id, say), so the
+   step, both hashes and the build can be looked up there. */
+void net_report(net_session *n, uint32_t where);
 
 #endif

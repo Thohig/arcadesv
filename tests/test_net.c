@@ -43,6 +43,7 @@ static int next_rnd(int m) { rnd = rnd * 1103515245u + 12345u; return (int)((rnd
 
 /* Ticks both machines; returns the number of steps simulated on A. */
 static int clock_t_;
+static int wire_down; /* the connection is broken: what is sent is lost */
 static int run(int ticks, int jitter, int corrupt_at)
 {
     int t, end = clock_t_ + ticks;
@@ -63,10 +64,11 @@ static int run(int ticks, int jitter, int corrupt_at)
             game_step(&B, in);
             net_after_step(&NB, game_hash(&B));
         }
-        k = net_take(&NA, buf, sizeof buf);
-        wire_put(&AB, buf, k, t + 1 + next_rnd(jitter + 1));
+        k = wire_down ? 0 : net_take(&NA, buf, sizeof buf); /* (A cannot send while down: it keeps its bytes) */
+        if (!wire_down) wire_put(&AB, buf, k, t + 1 + next_rnd(jitter + 1));
         k = net_take(&NB, buf, sizeof buf);
-        wire_put(&BA, buf, k, t + 1 + next_rnd(jitter + 1));
+        if (!wire_down) wire_put(&BA, buf, k, t + 1 + next_rnd(jitter + 1));
+        if (wire_down) continue;
         wire_deliver(&AB, &NB, t);
         wire_deliver(&BA, &NA, t);
     }
@@ -124,6 +126,46 @@ static void test_lockstep_agrees(void)
     /* both machines have played exactly the same game */
     if (NA.sim == NB.sim) CHECK(game_hash(&A) == game_hash(&B));
     CHECK(A.players[0].b.x > FX(400) || A.players[0].horses < MAX_HORSES); /* the keys did something */
+}
+
+/* A's wifi drops for two seconds: what was on its way is lost both ways, the relay holds the
+   game (and says so to B), A connects again and asks for the keys it missed, B is told A is
+   back and does the same. Then they go on with the same game. */
+static void test_lockstep_reconnect(void)
+{
+    static const uint8_t lost[] = { 1, NET_RELAY_LOST }, back[] = { 1, NET_RELAY_BACK };
+    static const uint8_t token[] = { 17, NET_RELAY_TOKEN, 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o', 'p' };
+    uint8_t buf[NET_OUT_MAX];
+    int before, k;
+    link_up(3, 42, 42);
+    guest_starts();
+    net_feed(&NA, token, (int)sizeof token);
+    CHECK(strcmp(NA.token, "abcdefghijklmnop") == 0 && NA.status == NET_RUNNING);
+    run(10 * STEPS_PER_SECOND, 2, -1);
+    /* down: everything on the wire is lost, and nothing gets through for two seconds */
+    AB.n = BA.n = 0;
+    net_feed(&NB, lost, (int)sizeof lost);
+    CHECK(NB.peer_lost);
+    wire_down = 1;
+    before = (int)NA.sim;
+    run(2 * STEPS_PER_SECOND, 2, -1);
+    CHECK((int)NA.sim - before <= 8); /* the game waits for the keys it cannot get */
+    wire_down = 0;
+    /* up again: A connected anew, and the relay tells B */
+    net_reconnected(&NA);
+    net_feed(&NB, back, (int)sizeof back);
+    CHECK(!NB.peer_lost);
+    before = (int)NA.sim;
+    run(10 * STEPS_PER_SECOND, 2, -1);
+    printf("       %d steps in 10 s after the connection came back\n", (int)NA.sim - before);
+    CHECK((int)NA.sim - before > 7 * STEPS_PER_SECOND); /* (jitter up to 60 ms: a little slower) */
+    CHECK(NA.status == NET_RUNNING && NB.status == NET_RUNNING);
+    if (NA.sim == NB.sim) CHECK(game_hash(&A) == game_hash(&B));
+    /* the report for the relay is one frame of its own type */
+    net_take(&NA, buf, sizeof buf);
+    net_report(&NA, 0x31);
+    k = net_take(&NA, buf, sizeof buf);
+    CHECK(k == 26 && buf[0] == 25 && buf[1] == NET_REPORT && buf[21] == 0x31 && buf[25] == 1);
 }
 
 static void test_lockstep_desync_and_versions(void)
@@ -219,6 +261,7 @@ const test_case NET_TESTS[] = {
     { "network play: the rubber band and a picture each", test_split_rubber_band },
     { "network play: a picture each from level to level", test_split_campaign },
     { "lockstep: two machines play the same game", test_lockstep_agrees },
+    { "lockstep: a dropped connection is picked up again", test_lockstep_reconnect },
     { "lockstep: a desync, another build, goodbye", test_lockstep_desync_and_versions },
     { "lockstep: the build's fingerprint", test_fingerprint },
     { 0, 0 }

@@ -473,16 +473,63 @@ static void tcp_call(TCPiopb *pb, int cs)
     pb->tcpStream = L.stream;
 }
 
-static char hello[40]; /* the line the relay reads first: its room */
+static char hello[160]; /* the line the relay reads first: its room, this Mac's name, or a token */
+
+/* the owner name for the relay: Mac Roman's Swedish letters in UTF-8, the rest of what is not
+   a plain letter or digit as %XX */
+static void name_for_relay(char *out, int max)
+{
+    static const struct { uint8_t mac; const char *utf8; } ROMAN[] = {
+        { 0x80, "%C3%84" }, { 0x81, "%C3%85" }, { 0x83, "%C3%89" }, { 0x85, "%C3%96" }, { 0x8A, "%C3%A4" },
+        { 0x8C, "%C3%A5" }, { 0x8E, "%C3%A9" }, { 0x9A, "%C3%B6" }, { 0x86, "%C3%9C" }, { 0x9F, "%C3%BC" },
+    };
+    char name[LINK_NAME_MAX];
+    int i, k = 0;
+    unsigned r;
+    my_name(name, 25);
+    if (strcmp(name, "Macintosh") == 0) name[0] = 0; /* no owner name: the relay makes one up */
+    for (i = 0; name[i] && k < max - 7; i++) {
+        uint8_t c = (uint8_t)name[i];
+        if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '.') {
+            out[k++] = (char)c;
+            continue;
+        }
+        for (r = 0; r < sizeof ROMAN / sizeof ROMAN[0] && ROMAN[r].mac != c; r++) {}
+        if (r < sizeof ROMAN / sizeof ROMAN[0]) k += snprintf(out + k, (size_t)(max - k), "%s", ROMAN[r].utf8);
+        else if (c >= 32 && c < 127) k += snprintf(out + k, (size_t)(max - k), "%%%02X", c);
+    }
+    out[k] = 0;
+}
+
+static int tcp_open(const char *address);
 
 int tcp_join(const char *address, const char *room, int join)
+{
+    char name[80];
+    name_for_relay(name, sizeof name);
+    snprintf(hello, sizeof hello, "MSNT %s%s v3 kind=mac name=%s\n", room, join ? " join" : "", name);
+    return tcp_open(address);
+}
+
+int tcp_rejoin(const char *address, const char *token)
+{
+    snprintf(hello, sizeof hello, "MSNT - v3 token=%s\n", token);
+    return tcp_open(address);
+}
+
+int tcp_near(const char *address)
+{
+    snprintf(hello, sizeof hello, "MSNT - near\n");
+    return tcp_open(address);
+}
+
+static int tcp_open(const char *address)
 {
     uint32_t ip;
     uint16_t port;
     TCPiopb pb;
     if (parse_address(address, &ip, &port) != 0) return STR_MENU_NET_BAD_ADDRESS;
-    snprintf(hello, sizeof hello, "MSNT %s%s\n", room, join ? " join" : "");
-    link_close();
+    link_drop(); /* (the Macs found so far stay in the list) */
     if (!L.ipp_ref && OpenDriver("\p.IPP", &L.ipp_ref) != noErr) {
         L.ipp_ref = 0;
         return STR_MENU_NET_NO_TCP;
@@ -633,6 +680,15 @@ void link_close(void)
     L.state = LINK_NONE;
     L.host = 0;
     L.peers = 0;
+}
+
+void link_drop(void)
+{
+    at_close();
+    tcp_close();
+    L.kind = 0;
+    L.state = LINK_NONE;
+    L.host = 0;
 }
 
 void link_quit(void)

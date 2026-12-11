@@ -41,6 +41,7 @@ typedef struct {
     int debug;
     int low_detail; /* three merged background layers instead of six, for slow Macs */
     int clean; /* no plaques, messages or level name: for the trailer (tools/trailer.c) */
+    char net_line[96]; /* over the network: whom with, or a broken connection ("" for nothing) */
     int drawn_ms; /* clock_ms at the last draw */
     /* the title play's sounds that came due at the last draw (SFX_*), for the shell to play */
     int32_t title_sfx[4];

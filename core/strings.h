@@ -338,6 +338,14 @@ typedef enum {
     STR_NET_JOIN_GO,
     STR_NET_NO_CODE,
     STR_NET_NO_RELAY,
+    STR_NET_WITH,        /* "Du spelar med " and the other's name, when the chase starts */
+    STR_NET_KIND_WEB, STR_NET_KIND_MAC, STR_NET_KIND_SDL, /* after a name: where it plays */
+    STR_NET_SOMEONE,     /* the other, when it gave no name */
+    STR_NET_NEAR,        /* the nearby list: "Spela med " and a name */
+    STR_NET_RECONNECTING, /* this machine's connection broke: connecting again */
+    STR_NET_PEER_LOST,   /* the other's connection broke: waiting for it */
+    STR_NET_BACK,
+    STR_NET_NAME,        /* the name field on the net screen */
     STR_OWL_TIP, /* the owl, the first time it dives */
     STR_BUSH_TIP, /* the chases' bushes, the first time */
     STR_FOG_TIP, /* Tjärnen's fog, the first time */

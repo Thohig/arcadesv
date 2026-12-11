@@ -2189,6 +2189,7 @@ void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay ove
     if (!sc->clean) {
         draw_level_name(sc, d, overlay);
         draw_hud_message(sc, s, d);
+        if (sc->net_line[0]) s8_text_centered(d, &FONT_MAIN, SCREEN_W / 2, 104, sc->net_line, C_CREAM, C_INK);
         draw_bonus_hud(d, s);
     }
     if (sc->debug) draw_debug(sc, s, d);

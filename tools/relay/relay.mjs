@@ -20,7 +20,23 @@
 // - ?v=2 (the web version): the pairing byte is followed by one more, 1 if the other plays on
 //   a Mac or the SDL shell (a 640x480 picture), 0 in a browser.
 //
-// A few limits keep a relay open to the internet in check (below). Nothing is stored.
+// Version 3 (?v=3&name=…, or "MSNT 1234 join v3 kind=mac name=…") adds, when both players have it:
+// - names: the pairing byte is followed by the other's kind (0 web, 1 Mac, 2 SDL), the length
+//   of its name and the name (UTF-8, at most 24 bytes).
+// - nearby players: ?near=1 (or "MSNT - near") answers at once with those who wait with a code
+//   from the same public address (the same home network, most often): a count, then for each
+//   the four digits, its kind, the length of its name and the name. Then the relay closes.
+// - a dropped connection: the relay reads the game's frames (lockstep.h: a length byte, then
+//   that many bytes) and passes on only whole ones. Right after the pairing it sends each a
+//   token in a frame of its own (0x43). When one's connection breaks without the game's
+//   goodbye (type 5), the other gets the frame 0x41 and the game is held for HOLD_MAX; the one
+//   who dropped connects again with ?token=… (or "MSNT - v3 token=…"), gets 3, and the other
+//   gets 0x42. A token not known (any more) gets 0.
+// - reports: a frame of type 0x50 (lockstep.c, net_report) is not passed on but written to the
+//   log, and to the file given with --reports: when and where the games went apart, their
+//   hashes and the build. No addresses or names.
+//
+// A few limits keep a relay open to the internet in check (below). Nothing else is stored.
 // Node only: no packages.
 import http from 'node:http';
 import net from 'node:net';
@@ -36,11 +52,15 @@ const HTTP_PORT = +opt('--port', process.env.MSNT_PORT || 8660), TCP_PORT = +opt
 const HTTP_HOST = opt('--listen', process.env.MSNT_LISTEN || ''); // 127.0.0.1 behind Caddy
 const ORIGINS = (opt('--origins', process.env.MSNT_ORIGINS || '')).split(',').map(s => s.trim()).filter(Boolean);
 const NO_SITE = flag('--no-site') || process.env.MSNT_NO_SITE === '1';
+const REPORTS = opt('--reports', process.env.MSNT_REPORTS || '');
 const SITE = path.resolve(args[0] || new URL('../../build-web/site', import.meta.url).pathname);
 
 const MAX_CONNS = 400, MAX_PER_IP = 12;
 const WAIT_MAX = 30 * 60e3, IDLE_MAX = 120e3;
 const BYTES_PER_S = 16384, BYTES_BURST = 65536;
+const HOLD_MAX = 60e3, NEAR_MAX = 8, NAME_MAX = 24;
+const F_BYE = 5, F_LOST = 0x41, F_BACK = 0x42, F_TOKEN = 0x43, F_REPORT = 0x50;
+const KINDS = { web: 0, mac: 1, sdl: 2 };
 
 // ---------- pairing ----------
 const waiting = new Map(); // room -> a player alone in it
@@ -49,6 +69,22 @@ const perIp = new Map();
 let pairs = 0;
 const log = m => console.log(new Date().toISOString().slice(11, 19), m);
 const roomName = s => (s || 'msnt').replace(/[^\w*-]/g, '').slice(0, 24) || 'msnt';
+// a name to show the other: no control characters, at most NAME_MAX bytes of whole characters
+function cleanName(s) {
+  let out = '';
+  for (const ch of String(s || '').replace(/[\u0000-\u001f\u007f]/g, '').trim()) {
+    if (Buffer.byteLength(out + ch) > NAME_MAX) break;
+    out += ch;
+  }
+  return out;
+}
+// one who gives no name gets one made up, like "Glada Ekorren" (the web version suggests such a name too)
+const ADJ = ['Glada', 'Snabba', 'Modiga', 'Sömniga', 'Lustiga', 'Kloka', 'Busiga', 'Tysta', 'Pigga', 'Snälla', 'Nyfikna', 'Lilla'];
+const NOUN = ['Ekorren', 'Igelkotten', 'Grodan', 'Ugglan', 'Räven', 'Haren', 'Älgen', 'Fjärilen', 'Humlan', 'Trasten', 'Grävlingen', 'Skatan'];
+const madeUp = () => `${ADJ[crypto.randomInt(ADJ.length)]} ${NOUN[crypto.randomInt(NOUN.length)]}`;
+const nameBytes = p => Buffer.from(p.pname || (p.pname = madeUp()), 'utf8');
+const games = new Map(); // token -> the game a held or playing v3 pair is in
+let held = 0;
 
 function freeCode() {
   for (let i = 0; i < 200; i++) {
@@ -64,6 +100,7 @@ function arrive(room, p, join) {
     const code = freeCode();
     if (!code) { p.send(Buffer.from([0])); p.close(); return; }
     room = code;
+    p.invited = true;
     p.send(Buffer.concat([Buffer.from([4]), Buffer.from(code, 'latin1')]));
   }
   const other = waiting.get(room);
@@ -83,8 +120,11 @@ function arrive(room, p, join) {
   waiting.delete(room);
   pairs++;
   log(`${other.name} and ${p.name} play in "${room}"`);
-  other.send(other.v2 ? Buffer.from([1, p.kind === 'tcp' ? 1 : 0]) : Buffer.from([1]));
-  p.send(p.v2 ? Buffer.from([2, other.kind === 'tcp' ? 1 : 0]) : Buffer.from([2]));
+  const hello = (role, me, o) => me.v >= 3 ? Buffer.concat([Buffer.from([role, KINDS[o.kind] || 0, nameBytes(o).length]), nameBytes(o)])
+    : me.v >= 2 ? Buffer.from([role, o.kind !== 'web' ? 1 : 0]) : Buffer.from([role]);
+  other.send(hello(1, other, p));
+  p.send(hello(2, p, other));
+  if (other.v >= 3 && p.v >= 3) { startGame(room, other, p); return; }
   other.mate = p; p.mate = other;
   for (const [a, b] of [[other, p], [p, other]]) {
     a.onData = d => b.send(d);
@@ -94,12 +134,119 @@ function arrive(room, p, join) {
   }
 }
 
+// ---------- version 3: whole frames, a game held for a dropped connection, reports ----------
+const frameOf = (type, body = Buffer.alloc(0)) => Buffer.concat([Buffer.from([body.length + 1, type]), body]);
+
+function startGame(room, a, b) {
+  const g = { room, seat: [a, b], token: [], since: [0, 0] };
+  for (let i = 0; i < 2; i++) {
+    const t = crypto.randomBytes(12).toString('base64url').slice(0, 16);
+    g.token[i] = t;
+    games.set(t, g);
+  }
+  for (let i = 0; i < 2; i++) seat(g, i, g.seat[i]);
+  for (let i = 0; i < 2; i++) g.seat[i].send(frameOf(F_TOKEN, Buffer.from(g.token[i], 'latin1')));
+}
+
+// p takes seat i of the game: its whole frames go to the other seat, while that one is there
+function seat(g, i, p) {
+  g.seat[i] = p;
+  g.since[i] = 0;
+  p.game = g; p.seatNo = i;
+  p.mate = g.seat[1 - i];
+  if (p.mate) p.mate.mate = p;
+  let buf = Buffer.alloc(0);
+  p.onData = d => {
+    buf = buf.length ? Buffer.concat([buf, d]) : d;
+    let at = 0;
+    while (buf.length - at >= 1 && buf.length - at >= 1 + buf[at]) {
+      const n = buf[at];
+      if (!n) { p.close(); return; }
+      const f = buf.subarray(at, at + 1 + n), type = f[1];
+      at += 1 + n;
+      if (type === F_REPORT) report(g, p, f.subarray(2));
+      else if (type >= F_LOST && type <= F_TOKEN) continue; // the relay's own: not from a player
+      else {
+        if (type === F_BYE) p.bye = true;
+        const o = g.seat[1 - i];
+        if (o && !o.closed) o.send(Buffer.from(f));
+      }
+    }
+    buf = buf.subarray(at);
+  };
+  p.onClose = () => {
+    if (g.seat[i] !== p) return; // (taken over by a new connection)
+    const o = g.seat[1 - i];
+    if (p.bye || p.replaced) { endGame(g, `${p.name} left "${g.room}"`); return; }
+    g.seat[i] = null;
+    g.since[i] = Date.now();
+    held++;
+    log(`${p.name} dropped in "${g.room}": held`);
+    if (o && !o.closed) o.send(frameOf(F_LOST));
+    else if (!o) endGame(g, `both dropped in "${g.room}"`); // (both gone before either came back)
+  };
+  const early = p.early;
+  p.early = null;
+  if (early) for (const d of early) p.onData(d);
+}
+
+function endGame(g, why) {
+  if (g.over) return;
+  g.over = true;
+  log(why);
+  for (const t of g.token) games.delete(t);
+  for (let i = 0; i < 2; i++) {
+    if (g.since[i]) held--;
+    g.since[i] = 0;
+    const q = g.seat[i];
+    g.seat[i] = null;
+    if (q && !q.closed) q.close();
+  }
+}
+
+// a connection with a token: the seat it had, if the game still holds it
+function comeBack(token, p) {
+  const g = games.get(token);
+  if (!g || g.over) { p.send(Buffer.from([0])); p.close(); return; }
+  const i = g.token.indexOf(token), old = g.seat[i];
+  if (old && !old.closed) { old.replaced = true; old.onClose = null; old.close(); } // (the old one had not been noticed gone)
+  if (g.since[i]) held--;
+  p.send(Buffer.from([3]));
+  seat(g, i, p);
+  log(`${p.name} came back to "${g.room}"`);
+  const o = g.seat[1 - i];
+  if (o && !o.closed) o.send(frameOf(F_BACK));
+  else p.send(frameOf(F_LOST)); // the other is away too
+}
+
+function report(g, p, b) {
+  if (b.length < 24) return;
+  const u = k => b.readUInt32BE(k);
+  const kinds = g.seat.map(q => q ? q.kind : '?');
+  const r = { time: new Date().toISOString(), step: u(0), hash: u(4).toString(16), other_hash: u(8).toString(16),
+    build: u(12).toString(16), level: '0x' + u(16).toString(16), host: u(20) === 1, kinds };
+  log(`report: ${JSON.stringify(r)}`);
+  if (REPORTS) fs.appendFile(REPORTS, JSON.stringify(r) + '\n', () => {});
+}
+
+// those who wait with a code from the same address, for the nearby list
+function nearby(ip) {
+  const out = [];
+  for (const [room, w] of waiting) {
+    if (out.length >= NEAR_MAX) break;
+    if (w.closed || w.ip !== ip || !w.invited || w.v < 3) continue;
+    const nb = nameBytes(w);
+    out.push(Buffer.concat([Buffer.from(room, 'latin1'), Buffer.from([KINDS[w.kind] || 0, nb.length]), nb]));
+  }
+  return Buffer.concat([Buffer.from([out.length]), ...out]);
+}
+
 // Returns null when this address may not connect now.
 function player(name, ip, kind) {
   if (players.size >= MAX_CONNS || (perIp.get(ip) || 0) >= MAX_PER_IP) return null;
   perIp.set(ip, (perIp.get(ip) || 0) + 1);
   const now = Date.now();
-  const p = { name, ip, kind, v2: false, room: null, mate: null, closed: false, early: [], onData: null, onClose: null,
+  const p = { name, ip, kind, v: 1, pname: '', room: null, mate: null, closed: false, early: [], onData: null, onClose: null,
     since: now, last: now, tokens: BYTES_BURST, filled: now };
   players.add(p);
   p.data = d => {
@@ -124,18 +271,26 @@ function player(name, ip, kind) {
 setInterval(() => {
   const now = Date.now();
   for (const p of players) {
+    if (p.game) { // a v3 game: quiet both ways, or held for one who has not come back
+      const g = p.game, o = g.seat[1 - p.seatNo];
+      if (o && now - Math.max(p.last, o.last) > IDLE_MAX) endGame(g, `"${g.room}" let go (quiet)`);
+      else if (g.since[1 - p.seatNo] && now - g.since[1 - p.seatNo] > HOLD_MAX) endGame(g, `"${g.room}" let go (did not come back)`);
+      continue;
+    }
     if (p.mate ? now - Math.max(p.last, p.mate.last) > IDLE_MAX : now - p.since > WAIT_MAX) {
       log(`${p.name} let go (${p.mate ? 'quiet' : 'waited too long'})`);
       p.close();
     }
   }
-}, 10e3).unref();
+  for (const g of new Set(games.values())) // a game where both dropped
+    if (!g.seat[0] && !g.seat[1] && now - Math.max(g.since[0], g.since[1]) > HOLD_MAX) endGame(g, `"${g.room}" let go (nobody came back)`);
+}, 5e3).unref();
 
 // ---------- TCP: the Mac and the SDL shell ----------
 net.createServer(sock => {
   sock.setNoDelay(true);
-  const ip = sock.remoteAddress || '?';
-  const p = player(`tcp ${ip}`, ip, 'tcp');
+  const ip = (sock.remoteAddress || '?').replace(/^::ffff:/, '');
+  const p = player(`tcp ${ip}`, ip, 'mac');
   if (!p) { sock.destroy(); return; }
   p.send = d => { if (!sock.destroyed) sock.write(d); };
   p.close = () => sock.destroy();
@@ -149,7 +304,13 @@ net.createServer(sock => {
       const rest = head.subarray(nl + 1);
       head = null;
       if (line[0] !== 'MSNT') { sock.destroy(); return; }
-      arrive(roomName(line[1]), p, line[2] === 'join');
+      const w = line.slice(2), kv = k => { const e = w.find(x => x.startsWith(k + '=')); return e ? e.slice(k.length + 1) : null; };
+      if (w.includes('near')) { p.send(nearby(ip)); sock.end(); return; }
+      if (w.includes('v3')) p.v = 3;
+      if (kv('kind') === 'sdl') p.kind = 'sdl';
+      try { p.pname = cleanName(decodeURIComponent(kv('name') || '')); } catch { p.pname = ''; }
+      if (kv('token') && p.v >= 3) comeBack(kv('token'), p);
+      else arrive(roomName(line[1]), p, w.includes('join'));
       if (rest.length) p.data(rest);
       return;
     }
@@ -174,7 +335,7 @@ const server = http.createServer((req, res) => {
     let paired = 0;
     for (const p of players) if (p.mate) paired++;
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' });
-    res.end(JSON.stringify({ ok: true, waiting: waiting.size, playing: paired / 2, connections: players.size, pairs_since_start: pairs }));
+    res.end(JSON.stringify({ ok: true, waiting: waiting.size, playing: paired / 2, held, connections: players.size, pairs_since_start: pairs }));
     return;
   }
   if (NO_SITE) { res.writeHead(404).end('Reläet för Midsommarnattens tjuv'); return; }
@@ -191,17 +352,19 @@ server.on('upgrade', (req, sock) => {
   const u = new URL(req.url, 'http://x');
   const key = req.headers['sec-websocket-key'], origin = req.headers.origin;
   if (u.pathname !== '/net' || !key) { sock.destroy(); return; }
+  const near = u.searchParams.get('near') === '1';
   if (ORIGINS.length && origin && !ORIGINS.includes(origin)) {
     sock.end('HTTP/1.1 403 Forbidden\r\n\r\n');
     return;
   }
-  const ip = clientIp(req);
-  const p = player(`web ${ip}`, ip, 'web');
+  const ip = clientIp(req).replace(/^::ffff:/, '');
+  const p = near ? { closed: false } : player(`web ${ip}`, ip, 'web');
   if (!p) { sock.end('HTTP/1.1 503 Service Unavailable\r\n\r\n'); return; }
   const accept = crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
   sock.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`);
   sock.setNoDelay(true);
-  p.v2 = u.searchParams.get('v') === '2';
+  p.v = +u.searchParams.get('v') || 1;
+  p.pname = cleanName(u.searchParams.get('name'));
   const frame = (op, d) => {
     const n = d.length, h = n < 126 ? Buffer.from([0x80 | op, n])
       : n < 65536 ? Buffer.from([0x80 | op, 126, n >> 8, n & 255])
@@ -210,6 +373,7 @@ server.on('upgrade', (req, sock) => {
   };
   p.send = d => frame(2, d);
   p.close = () => { frame(8, Buffer.alloc(0)); sock.end(); };
+  if (near) { p.send(nearby(ip)); p.close(); return; }
   let buf = Buffer.alloc(0);
   sock.on('data', d => {
     buf = Buffer.concat([buf, d]);
@@ -233,7 +397,9 @@ server.on('upgrade', (req, sock) => {
   });
   sock.on('close', p.gone);
   sock.on('error', () => {});
-  arrive(roomName(u.searchParams.get('room')), p, u.searchParams.get('join') === '1');
+  const token = u.searchParams.get('token');
+  if (token && p.v >= 3) comeBack(token, p);
+  else arrive(roomName(u.searchParams.get('room')), p, u.searchParams.get('join') === '1');
 });
 server.listen(HTTP_PORT, HTTP_HOST || undefined, () => {
   let ips = [];

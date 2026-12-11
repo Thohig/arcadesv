@@ -35,8 +35,13 @@
 /* network play, below at net_connect */
 static struct {
     int fd, role, begun;
+    int head; /* still reading what the relay says first */
+    uint8_t hbuf[64];
+    int hn;
+    Uint64 retry_until; /* the connection broke: connecting again with the token until then */
+    char spec[160];
     net_session s;
-} N = { -1, 0, 0, { 0 } };
+} N = { -1, 0, 0, 0, { 0 }, 0, 0, { 0 }, { 0 } };
 #define NET_ON (N.begun)
 #else
 #define NET_ON 0
@@ -672,7 +677,8 @@ static void after_step(int was_playing)
 
 static int net_connect(const char *spec)
 {
-    char host[128], room[32] = "msnt", port[8] = "8661", line[48], *c;
+    char host[128], room[32] = "msnt", port[8] = "8661", line[128], *c;
+    const char *user = getenv("USER");
     struct addrinfo hints, *res, *a;
     int one = 1;
     snprintf(host, sizeof host, "%s", spec);
@@ -690,12 +696,49 @@ static int net_connect(const char *spec)
     freeaddrinfo(res);
     if (N.fd < 0) return -1;
     setsockopt(N.fd, IPPROTO_TCP, TCP_NODELAY, &one, sizeof one);
-    snprintf(line, sizeof line, "MSNT %s\n", room);
+    /* version 3 (tools/relay/relay.mjs): a name and a kind, or the token to come back with */
+    if (N.s.token[0]) snprintf(line, sizeof line, "MSNT - v3 token=%s\n", N.s.token);
+    else snprintf(line, sizeof line, "MSNT %s v3 kind=sdl name=%.24s\n", room, user && *user ? user : "");
     if (write(N.fd, line, strlen(line)) < 0) return -1;
     fcntl(N.fd, F_SETFL, fcntl(N.fd, F_GETFL) | O_NONBLOCK);
-    printf("Nätspel: väntar på medspelaren i \"%s\" ...\n", room);
+    snprintf(N.spec, sizeof N.spec, "%s", spec);
+    N.head = 1;
+    N.hn = 0;
+    if (!N.s.token[0]) printf("Nätspel: väntar på medspelaren i \"%s\" ...\n", room);
     fflush(stdout);
     return 0;
+}
+
+/* What the relay says before the game's bytes: 0 (nobody, or the game was not held), 3 (back in
+   the same game), or 1/2 (host or not), the other's kind and its name. Returns how many bytes of
+   buf it used, or -1 when the relay said no. */
+static int net_head(const uint8_t *buf, int n)
+{
+    int used = 0;
+    while (N.head && used < n && N.hn < (int)sizeof N.hbuf) N.hbuf[N.hn++] = buf[used++];
+    if (!N.hn) return used;
+    if (N.hbuf[0] == 0) return -1;
+    if (N.hbuf[0] == 3 && N.role) {
+        N.head = 0;
+        N.retry_until = 0;
+        net_reconnected(&N.s);
+        printf("Nätspel: förbindelsen är tillbaka\n");
+    } else {
+        static const char *const kinds[] = { "webben", "Mac", "dator" };
+        if (N.hn < 3 || N.hn < 3 + N.hbuf[2]) return used;
+        N.role = N.hbuf[0];
+        net_init(&N.s, N.role == 1, 3, net_fingerprint());
+        N.head = 0;
+        printf("Nätspel: du spelar med %.*s (%s)\n", N.hbuf[2] ? N.hbuf[2] : 13, N.hbuf[2] ? (const char *)N.hbuf + 3 : "en medspelare",
+               kinds[N.hbuf[1] < 3 ? N.hbuf[1] : 0]);
+    }
+    fflush(stdout);
+    /* (bytes after the head that were read into hbuf go to the game) */
+    {
+        int skip = N.hbuf[0] == 3 ? 1 : 3 + N.hbuf[2];
+        if (N.hn > skip) net_feed(&N.s, N.hbuf + skip, N.hn - skip);
+    }
+    return used;
 }
 
 static void net_end(string_id why)
@@ -703,6 +746,9 @@ static void net_end(string_id why)
     if (N.fd >= 0) close(N.fd);
     N.fd = -1;
     N.begun = 0;
+    N.role = 0;
+    N.retry_until = 0;
+    N.s.token[0] = 0;
     G.scene.view_on = 0;
     printf("Nätspel: %s\n", str_get(why));
     fflush(stdout);
@@ -714,21 +760,46 @@ static void net_pump(void)
 {
     uint8_t buf[NET_OUT_MAX];
     int n;
+    if (N.retry_until) { /* connecting again with the token, once a second */
+        static Uint64 next;
+        if (SDL_GetTicks() > N.retry_until) { N.retry_until = 0; N.s.token[0] = 0; net_end(STR_MENU_NET_GONE); return; }
+        if (N.fd >= 0 || SDL_GetTicks() < next) goto read;
+        next = SDL_GetTicks() + 1000;
+        if (net_connect(N.spec) != 0) return;
+    }
+read:
     if (N.fd < 0) return;
     while ((n = (int)read(N.fd, buf, sizeof buf)) > 0) {
         int at = 0;
-        if (!N.role) { /* the relay's first byte: 1 came first and hosts, 2 joins */
-            N.role = buf[0];
-            net_init(&N.s, N.role == 1, 3, net_fingerprint());
-            at = 1;
+        if (N.head) {
+            at = net_head(buf, n);
+            if (at < 0) { N.s.token[0] = 0; N.retry_until = 0; net_end(N.role ? STR_MENU_NET_GONE : STR_MENU_NET_NONE); return; }
+            if (N.head) continue;
         }
         net_feed(&N.s, buf + at, n - at);
     }
     if (n == 0 || (n < 0 && errno != EAGAIN && errno != EWOULDBLOCK)) {
+        if (N.role && N.s.token[0] && N.s.status < NET_DESYNC) { /* the relay holds the game a while */
+            close(N.fd);
+            N.fd = -1;
+            if (!N.retry_until) {
+                N.retry_until = SDL_GetTicks() + 55000;
+                printf("Nätspel: %s\n", str_get(STR_NET_RECONNECTING));
+                fflush(stdout);
+            }
+            return;
+        }
         net_end(N.role ? STR_MENU_NET_GONE : STR_MENU_NET_NONE);
         return;
     }
-    if (!N.role) return;
+    if (!N.role || N.head) return;
+    if (N.s.status == NET_DESYNC) {
+        uint8_t out[64];
+        int k;
+        net_report(&N.s, (uint32_t)(G.camp.progress.level >= 0 ? LEVELS[G.camp.progress.level].id : 0));
+        while ((k = net_take(&N.s, out, sizeof out)) > 0)
+            if (write(N.fd, out, (size_t)k) < 0) break;
+    }
     if (N.s.status >= NET_DESYNC) {
         net_end(N.s.status == NET_DESYNC ? STR_MENU_NET_DESYNC : N.s.status == NET_MISMATCH ? STR_MENU_NET_OTHER : STR_MENU_NET_GONE);
         return;
