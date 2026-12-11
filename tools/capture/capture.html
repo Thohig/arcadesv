@@ -365,7 +365,7 @@ log('captured Berget');
 // background layers (and the two merged ones for slow Macs), tinted like the web page.
 async function bgImage(bg, file) {
   const img = new Image();
-  img.src = `bg/${bg}/${file}`;
+  img.src = `bg/${bg}/${A.bgFile(bg, file)}`; // a region's vector set is .svg
   await img.decode();
   return img;
 }
@@ -440,13 +440,12 @@ tint = { tint: null };
   const g = doc.createElementNS(NS, 'g');
   g.innerHTML = doc.getElementById('gui').innerHTML;
   g.querySelectorAll('text').forEach(t => t.remove());
-  g.querySelector('#gHand').remove();
-  const vb = { x: 0, y: 0, w: 900, h: 64 };
+  g.querySelector('#gHand').remove(); // the Mac draws the hand, the wedge and the red ring itself
+  g.querySelector('#gWedge').remove();
+  const vb = { x: 0, y: 0, w: 900, h: 84 };
   const setBase = () => {
     g.querySelectorAll('.full').forEach(e => e.setAttribute('opacity', 0));
     for (let i = 0; i < 7; i++) g.querySelector('#fl' + i).setAttribute('style', DIM);
-    g.querySelector('#gKey').removeAttribute('style');
-    g.querySelector('#gSling').removeAttribute('style');
   };
   setBase();
   const base = await raster(g.innerHTML, vb, { tinted: false, scale: KG });
@@ -472,12 +471,11 @@ tint = { tint: null };
   for (let p = 0; p < 2; p++)
     for (let k = 0; k < 3; k++) await patch(`horse${p}_${k}`, () => g.querySelector(`#h${p}_${k} .full`).setAttribute('opacity', 1));
   for (let i = 0; i < 7; i++) await patch(`guiflower${i}`, () => g.querySelector('#fl' + i).removeAttribute('style'));
-  await patch('guikey_out', () => g.querySelector('#gKey').setAttribute('style', DIM));
-  await patch('guisling_wait', () => g.querySelector('#gSling').setAttribute('style', DIM));
+  // the medallion (page: GUI_CX, GUI_CY, GUI_R; the sack's count at +153, +12)
   manifest.gui = {
-    hand: [Math.round(482 * KG), Math.round(29 * KG), Math.round(11 * KG)],
-    sounds: [Math.round(543 * KG), Math.round(36 * KG)],
-    night: [Math.round(596 * KG), Math.round(34 * KG)]
+    hand: [Math.round(450 * KG), Math.round(30 * KG), Math.round(20 * 0.62 * KG)],
+    watch: [Math.round(20 * KG), Math.round(20 * 0.76 * KG)],
+    sounds: [Math.round(603 * KG), Math.round(42 * KG)]
   };
 }
 log('captured GUI');

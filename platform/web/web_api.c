@@ -110,6 +110,10 @@ API int msnt_mara(void)
     if (state.mara_t < MARA_WARN_TICKS) return 0;
     return (int)((int64_t)(state.mara_t - MARA_WARN_TICKS) * 1000 / (MARA_TICKS - MARA_WARN_TICKS));
 }
+/* Skogsrået's false twin in the meeting: where it stands, or -1 */
+API int msnt_rade_twin(void) { return state.rade.twin ? FX_INT(state.rade.twin_x) : -1; }
+/* How near the one behind on a ride is, 0..1000 */
+API int msnt_ride_chase(void) { return (int)((int64_t)state.ride_chase * 1000 / RIDE_CHASE_FULL); }
 /* Maran's early glimpse: how far her shadow has galloped over the sky, 0..1000, or -1 */
 API int msnt_mara_glimpse(void)
 {

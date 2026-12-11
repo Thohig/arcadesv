@@ -13,6 +13,10 @@
  * at her front only makes her laugh: one player holds her eyes while the other comes round
  * behind her. Now and then she turns to listen to the forest, her back to the players. Three
  * hits in the back, and she flees for good and drops the cowbell Mosslurven left with her.
+ * After the first hit she comes back with a false twin of leaves across the clearing, which always
+ * looks the other way: one back is always free to hit, but the twin's is only leaves. It
+ * flickers, and its feet do not touch the moss. Hit, it blows apart, and she turns to look at
+ * whoever was fooled. Each time she comes back, so does it.
  *
  * A wrong path (the map's "paths" layer) is a box: whoever follows it past its right edge with
  * the feet inside it has walked in a ring and is back where it began, on the ground.
@@ -233,6 +237,9 @@ static void meeting_step(game_state *s)
         if (r->t < RADE_FLEE_TICKS) r->x -= r->face * RADE_FLEE_SPEED;
         if (r->t >= RADE_HURT_TICKS) {
             r->x = FX(SPOT[h]);
+            r->twin_x = FX(s->level_length - SPOT[h]);
+            if (!r->twin && r->hits == 1) say(s, STR_RADE_TWIN);
+            r->twin = 1;
             r->face = n >= 0 ? side_of(s, s->players[n].b.x) : -1;
             r->listen_t = LISTEN_EVERY[h];
             phase(s, RADE_RISE);
@@ -242,6 +249,7 @@ static void meeting_step(game_state *s)
         if (r->t >= RADE_RISE_TICKS) phase(s, RADE_SING);
         break;
     case RADE_GIVEN:
+        r->twin = 0;
         r->x -= r->face * RADE_FLEE_SPEED;
         if (r->t >= RADE_GIVE_TICKS && !s->cleared) {
             int i;
@@ -277,6 +285,19 @@ int rade_hit(game_state *s, fx x, fx y, int owner)
     rade_t *r = &s->rade;
     int from;
     if (!r->count && !r->meet) return 0;
+    if (r->meet && r->twin && r->phase != RADE_HURT && r->phase != RADE_GIVEN && fx_abs(x - r->twin_x) <= FX(RADE_HIT_RADIUS) &&
+        fx_abs(y - FX(s->ground_y - RADE_HIT_Y)) <= FX(RADE_HIT_RADIUS + 20)) {
+        /* the false one: it blows apart, and she turns to whoever was fooled */
+        r->twin = 0;
+        game_emit(s, EV_TEXT, STR_RADE_SKEN, 0, r->twin_x, FX(s->ground_y - 160));
+        game_emit(s, EV_SOUND, SFX_SCARE, 0, r->twin_x, FX(s->ground_y));
+        if (owner >= 0 && owner < NUM_PLAYERS && (r->phase == RADE_SING || r->phase == RADE_LISTEN) && r->victim < 0 &&
+            side_of(s, s->players[owner].b.x) != r->face) {
+            r->listen_t = LISTEN_EVERY[r->hits < RADE_HITS ? r->hits : RADE_HITS - 1];
+            phase(s, RADE_TURN);
+        }
+        return 1;
+    }
     if (r->phase != RADE_SING && r->phase != RADE_RISE && r->phase != RADE_LISTEN) return 0;
     if (fx_abs(x - r->x) > FX(RADE_HIT_RADIUS) || fx_abs(y - FX(s->ground_y - RADE_HIT_Y)) > FX(RADE_HIT_RADIUS + 20))
         return 0;

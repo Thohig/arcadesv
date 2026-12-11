@@ -6,6 +6,7 @@
  * the islet drifts out to him in the silence, and a key thrown from it binds him twice, but it
  * goes back and under when he plays again. After three hits he gives back a stolen bell and
  * plays for a dance. Losing all horses starts the meeting over, as in a level.
+ * From the first hit he plays faster: the pads sink and rise twice the beat (lily_tempo).
  */
 #include "game.h"
 
@@ -119,7 +120,7 @@ static void drift_pad(game_state *s)
 static void hit(game_state *s)
 {
     nack_t *n = &s->nack;
-    int near = nack_on_pad(s, PLAYER_LASSE);
+    int near = nack_on_pad(s, PLAYER_LASSE), first = n->hits == 0;
     n->hits += near ? 2 : 1;
     clear_notes(s);
     game_emit(s, EV_SOUND, SFX_SCARE, 0, FX(NACK_X), FX(NACK_Y));
@@ -140,7 +141,7 @@ static void hit(game_state *s)
             }
     } else {
         phase(s, NACK_HURT);
-        game_emit(s, EV_TEXT, near ? STR_NACK_NEAR : STR_NACK_HIT, 0, FX(NACK_X - 160), FX(NACK_Y - 140));
+        game_emit(s, EV_TEXT, first ? STR_NACK_FASTER : near ? STR_NACK_NEAR : STR_NACK_HIT, 0, FX(NACK_X - 160), FX(NACK_Y - 140));
     }
 }
 

@@ -146,7 +146,7 @@ static int carries(const game_state *s, int lily, int32_t from, int32_t to)
     /* a moss mat does not follow the beat: waiting only sinks it, so one that is up will do */
     if (s->lilies[lily].beat == LILY_SOFT) return s->lilies[lily].depth <= GUNGFLY_HOLD_DEPTH / 2;
     for (t = from; t <= to; t++)
-        if (lily_depth(s->bonus.on ? (s->tick + t) * 2 : s->tick + t, s->lilies[lily].beat) > LILY_SOLID_DEPTH) return 0;
+        if (lily_depth((s->tick + t) * lily_tempo(s), s->lilies[lily].beat) > LILY_SOLID_DEPTH) return 0;
     return 1;
 }
 
@@ -1442,11 +1442,26 @@ static int32_t lane_cost(const bot_t *b, const game_state *s, int32_t z, int lan
         if (d > RIDE_LOOK) break;
         if (o->z == b->ignore_x && o->type != RIDE_WHIRL) continue; /* overlooked; a whirlpool is seen */
         near = RIDE_LOOK - (d > 0 ? d : 0); /* nearer counts more */
-        if (o->type == RIDE_WHIRL) cost += 1000 + near;
+        if (o->type == RIDE_WHIRL || o->type == RIDE_DROP) cost += 1000 + near; /* (a drop: only Majken's shot, or another lane) */
         else if (o->type == RIDE_BELL) cost -= 200 + near / 4;
         else cost += 150 + near / 4; /* a rock or a branch can be hopped or ducked, but why risk it */
     }
     return cost;
+}
+
+/* Majken on the rafts: a thing from above ahead, in any lane, close enough to shoot */
+static int drop_to_shoot(const bot_t *b, const game_state *s, int32_t z)
+{
+    int i;
+    if (!b->persona->attack) return 0;
+    for (i = 0; i < s->obstacle_count; i++) {
+        const obstacle_t *o = &s->obstacles[i];
+        int32_t d = o->z - z;
+        if (o->type != RIDE_DROP || o->gone || d < 60) continue;
+        if (d > CART_SHOOT * (b->persona->human ? 2 : 3) / 3) break;
+        return i != b->cart_skip;
+    }
+    return 0;
 }
 
 static input_t ride_decide(bot_t *b, const game_state *s)
@@ -1467,6 +1482,10 @@ static input_t ride_decide(bot_t *b, const game_state *s)
         if (q & IN_JUMP) hop_pending = 1;
     }
     if (r->crash > 0) return 0;
+    if (b->idx == PLAYER_MAJKEN && drop_to_shoot(b, s, z)) {
+        if (!b->attack_hold) in |= IN_ATTACK;
+        b->attack_hold = !b->attack_hold;
+    }
     /* a newly seen danger may be overlooked */
     for (i = 0; i < s->obstacle_count; i++) {
         const obstacle_t *o = &s->obstacles[i];
@@ -1549,7 +1568,7 @@ static input_t cart_decide(bot_t *b, const game_state *s)
             int32_t d = o->z - z;
             if (d < 0 || o->gone) continue;
             if (d > CART_SIGN) break;
-            if (o->type == RIDE_HEN && o->lane == lane && (!b->persona->attack || d < 200)) {
+            if ((o->type == RIDE_HEN || o->type == RIDE_DROP) && o->lane == lane && (!b->persona->attack || d < 200)) {
                 want = lane == 1 ? (o->lane + i) % 2 * 2 : 1;
                 danger = 1;
                 break;
@@ -1623,7 +1642,8 @@ static input_t cart_decide(bot_t *b, const game_state *s)
             b->jump_hold = 1;
         }
         if (o->type == RIDE_BEAM && b->idx == PLAYER_LASSE && d < RIDE_DUCK_AT) in |= IN_DOWN;
-        if ((o->type == RIDE_VITTRA || o->type == RIDE_HEN) && b->persona->attack && d > 60 && !(b->persona->human && d > CART_SHOOT * 2 / 3)) {
+        if ((o->type == RIDE_VITTRA || o->type == RIDE_HEN || (o->type == RIDE_DROP && b->idx == PLAYER_MAJKEN)) && b->persona->attack && d > 60 &&
+            !(b->persona->human && d > CART_SHOOT * 2 / 3)) {
             if (!b->attack_hold) in |= IN_ATTACK;
             b->attack_hold = !b->attack_hold;
         }

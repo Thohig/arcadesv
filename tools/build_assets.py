@@ -349,8 +349,8 @@ def main():
                     f"#define ART_{who.upper()}_RUN {d['runMax']}\n")
         g = manifest["gui"]
         f.write(f"#define ART_GUI_HAND_X {g['hand'][0]}\n#define ART_GUI_HAND_Y {g['hand'][1]}\n#define ART_GUI_HAND_LEN {g['hand'][2]}\n")
-        f.write(f"#define ART_GUI_SOUNDS_X {g['sounds'][0]}\n#define ART_GUI_SOUNDS_Y {g['sounds'][1]}\n")
-        f.write(f"#define ART_GUI_NIGHT_X {g['night'][0]}\n#define ART_GUI_NIGHT_Y {g['night'][1]}\n\n")
+        f.write(f"#define ART_GUI_WATCH_R {g['watch'][0]}\n#define ART_GUI_FACE_R {g['watch'][1]}\n")
+        f.write(f"#define ART_GUI_SOUNDS_X {g['sounds'][0]}\n#define ART_GUI_SOUNDS_Y {g['sounds'][1]}\n\n")
         f.write("/* Parallax of the background layers, in 1/100. */\nextern const uint8_t ART_BG_PARALLAX[ART_BG_LAYERS];\n")
         far = next(i for i in images if i["kind"] == "bgmerge" and i["name"].startswith("far"))
         mid = next(i for i in images if i["kind"] == "bgmerge" and i["name"].startswith("mid"))

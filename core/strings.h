@@ -184,6 +184,9 @@ typedef enum {
     STR_RADE_HIT,
     STR_RADE_LISTEN,
     STR_RADE_GIVES,
+    STR_NACK_FASTER,     /* Näcken's second phase: he plays faster */
+    STR_RADE_TWIN,       /* the meeting: two of her now, one false */
+    STR_RADE_SKEN,       /* the false one hit: only leaves */
     STR_WRONG_PATH,      /* a path that leads wrong (Skogen) */
     STR_STORY_SKOGEN_TITLE,
     STR_STORY_SKOGEN,
@@ -253,6 +256,13 @@ typedef enum {
     STR_CART_GAP,        /* not both hopped over a gap in the rails */
     STR_CART_VITTRA,     /* a vittra on the rails */
     STR_CART_SCARED,     /* a vittra on the rails scared off */
+    STR_DROP_SHOT,       /* Majken shot away something from above on a ride */
+    STR_DROP_HIT,        /* it came down on someone */
+    STR_CHASE_NEAR_FOX,  /* the one behind on a ride is near: a fox by the barrow */
+    STR_CHASE_NEAR_NACK, /* a näck under the stream */
+    STR_CHASE_NEAR_VITTRA, /* a vittra on its own track in the mine */
+    STR_CHASE_GRAB,      /* it caught up and took a stolen sound back */
+    STR_CHASE_NIP,       /* it caught up, but there was no sound to take */
     STR_BARROW_FENCE,    /* the wheelbarrow into a fence */
     STR_BARROW_HEN,      /* ... into a hen */
     STR_BARROW_LINE,     /* Majken caught by a washing line */

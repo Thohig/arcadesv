@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <title>Midsommarnattens tjuv</title>
 <link rel="preload" href="core.wasm" as="fetch" crossorigin>
-<link rel="preload" href="bg/manskensnatt/sky.png" as="image">
-<link rel="preload" href="bg/manskensnatt/l0.png" as="image">
-<link rel="preload" href="bg/manskensnatt/l1.png" as="image">
-<link rel="preload" href="bg/manskensnatt/l2.png" as="image">
-<link rel="preload" href="bg/manskensnatt/l3.png" as="image">
-<link rel="preload" href="bg/manskensnatt/l4.png" as="image">
+<link rel="preload" href="bg/titel/sky.svg" as="image">
+<link rel="preload" href="bg/titel/l0.svg" as="image">
+<link rel="preload" href="bg/titel/l1.svg" as="image">
+<link rel="preload" href="bg/titel/l2.svg" as="image">
+<link rel="preload" href="bg/titel/l3.svg" as="image">
+<link rel="preload" href="bg/titel/l4.svg" as="image">
 <style>
   body { margin: 0; background: #f4eedf; font-family: Georgia, serif; color: #2a2420; }
   .wrap { max-width: 980px; margin: 0 auto; padding: 12px 16px 20px; }
@@ -1222,9 +1222,6 @@ const ENEMY_SVG = {
 
 // ---------- allmoge GUI ----------
 const F = { red: '#c4374a', pink: '#e0788a', green: '#4f7d5a', lgreen: '#7fa66a', blue: '#2f5f7a', teal: '#4f8f9a', gold: '#e0b040', cream: '#f4ead0', dark: '#3a2a22' };
-function tulip(x, y, s, col) {
-  return `<g transform="translate(${x},${y}) scale(${s})"><path d="M0 0 C-10 -4 -12 -18 -6 -24 C-4 -16 -2 -14 0 -10 C2 -14 4 -16 6 -24 C12 -18 10 -4 0 0 Z" fill="${col}"/><path d="M0 -6 C-3 -12 -2 -20 0 -26 C2 -20 3 -12 0 -6 Z" fill="${F.gold}"/><path d="M0 0 V12" stroke="${F.green}" stroke-width="2.4"/></g>`;
-}
 function scroll(x, y, s, flip, col) {
   return `<g transform="translate(${x},${y}) scale(${flip * s},${s})"><path d="M0 0 C10 -2 22 -10 24 -20 C25 -26 20 -30 16 -27 C13 -25 14 -20 18 -20" fill="none" stroke="${col}" stroke-width="3.2" stroke-linecap="round"/><path d="M4 2 C14 4 26 2 32 -6 C27 -2 18 -1 8 -2 Z" fill="${F.green}"/><circle cx="34" cy="-8" r="2" fill="${F.gold}"/></g>`;
 }
@@ -1298,24 +1295,27 @@ const majkenFace = (x, y) => `<g transform="translate(${x},${y})"><path d="M-12 
 const DIM = 'filter:grayscale(1) brightness(0.6)';
 function dim(el, on) { if (on) el.setAttribute('style', DIM); else el.removeAttribute('style'); }
 const HUD_TEXT = `fill="${F.cream}" stroke="${INK}" stroke-width="3" stroke-linejoin="round" paint-order="stroke"`;
+// The medallion in the middle (docs/FORSLAG_HUD.md, C): the pocket watch with this region's
+// sixth of the night as a light wedge, the seven flowers as a wreath under it, the sack to the
+// right. Lasse and Majken keep their corners.
+const GUI_CX = 450, GUI_CY = 30, GUI_R = 20;
+const wreathAt = i => { const u = (i - 3) / 3.5; return [GUI_CX + u * 104, GUI_CY + 24 + 18 * (1 - u * u)]; };
 function buildGui() {
   let g = '';
+  const cx = GUI_CX, cy = GUI_CY, r = GUI_R;
   g += `<g transform="translate(33,29) scale(0.85)">${lasseFace(0, 0)}</g>`;
   g += heart('h0_0', 74, 43) + heart('h0_1', 104, 43) + heart('h0_2', 134, 43);
-  g += `<g id="gKey" transform="translate(172,26) rotate(-30) scale(0.62)"><rect x="-3" y="-4" width="6" height="26" rx="2" fill="#9aa4b0" stroke="${INK}" stroke-width="1.4"/><circle cx="0" cy="-9" r="7" fill="none" stroke="${INK}" stroke-width="3.8"/><circle cx="0" cy="-9" r="7" fill="none" stroke="#c4ccd6" stroke-width="1.8"/></g>`;
-  g += tulip(208, 36, 0.55, F.red);
   g += `<g transform="translate(867,29) scale(0.85)">${majkenFace(0, 0)}</g>`;
   g += heart('h1_0', 826, 43, true) + heart('h1_1', 796, 43, true) + heart('h1_2', 766, 43, true);
-  g += `<g id="gSling" transform="translate(730,30) scale(0.7)"><path d="M0 18 V2 M0 2 L-8 -12 M0 2 L8 -12" stroke="#8a5a32" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M-8 -12 Q0 -2 8 -12" stroke="${F.cream}" stroke-width="1.2" fill="none"/></g>`;
-  g += tulip(692, 36, 0.55, F.red);
-  FLOWERS.forEach(([id], i) => { g += `<g id="fl${i}" transform="translate(${292 + i * 25},46)">${flowerArt(id)}</g>`; });
-  g += `<g transform="translate(482,29)"><circle r="19" fill="${F.gold}"/><circle r="16.5" fill="#c99a30"/><circle r="14.5" fill="#fbf3dc"/>
-    <circle cx="-7" cy="-5" r="2.6" fill="#2f4a7a" opacity="0.6"/><circle cx="-6.4" cy="-5.6" r="2.3" fill="#fbf3dc"/><circle cx="7" cy="-5" r="2.8" fill="${F.gold}"/>
-    <g id="gHand"><path d="M0 0 L0 -11" stroke="${F.dark}" stroke-width="2" stroke-linecap="round"/></g><circle r="2" fill="${F.red}"/><rect x="-3" y="-25" width="6" height="5" rx="1.5" fill="${F.gold}"/></g>`;
-  g += `<g transform="translate(530,30) scale(0.8)"><path d="M-8 -12 h16 l-2 20 h-12 z" fill="${F.gold}" stroke="${F.dark}" stroke-width="1.2"/><path d="M-6 -4 h12" stroke="${F.red}" stroke-width="2"/><circle cy="11" r="2.6" fill="${F.dark}"/></g>
-    <text id="gSounds" x="543" y="36" font-family="Georgia, serif" font-size="16" ${HUD_TEXT}>× 0</text>
-    <text id="gNight" x="596" y="34" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="11" ${HUD_TEXT}>Skymning</text>
-    <text id="gLevel" x="16" y="74" font-family="Georgia, serif" font-style="italic" font-size="13" ${HUD_TEXT}></text>`;
+  g += `<path d="M${cx - 112} ${cy + 22} Q${cx} ${cy + 64} ${cx + 112} ${cy + 22}" stroke="${F.green}" stroke-width="2.5" fill="none"/>`;
+  FLOWERS.forEach(([id], i) => { const [x, y] = wreathAt(i); g += `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)})"><g id="fl${i}" transform="scale(0.95)">${flowerArt(id)}</g></g>`; });
+  g += `<g><circle id="gRing" cx="${cx}" cy="${cy}" r="${r}" fill="${F.gold}"/><circle cx="${cx}" cy="${cy}" r="${r * 0.87}" fill="#c99a30"/><circle cx="${cx}" cy="${cy}" r="${r * 0.76}" fill="#fbf3dc"/>
+    <path id="gWedge" fill="#f2dc90"/>
+    <circle cx="${cx - r * 0.42}" cy="${cy - r * 0.2}" r="${r * 0.13}" fill="#2f4a7a" opacity="0.6"/><circle cx="${cx - r * 0.39}" cy="${cy - r * 0.23}" r="${r * 0.11}" fill="#fbf3dc"/><circle cx="${cx + r * 0.42}" cy="${cy - r * 0.2}" r="${r * 0.14}" fill="${F.gold}"/>
+    <g id="gHand" transform="translate(${cx},${cy})"><path d="M0 0 L0 ${-r * 0.62}" stroke="${F.dark}" stroke-width="2" stroke-linecap="round"/></g><circle cx="${cx}" cy="${cy}" r="2" fill="${F.red}"/><rect x="${cx - 3}" y="${cy - r - 5}" width="6" height="5" rx="1.5" fill="${F.gold}"/></g>`;
+  g += `<g id="gSack" transform="translate(${cx + 140},${cy + 6})"><g transform="scale(0.8)"><path d="M-8 -12 h16 l-2 20 h-12 z" fill="${F.gold}" stroke="${F.dark}" stroke-width="1.2"/><path d="M-6 -4 h12" stroke="${F.red}" stroke-width="2"/><circle cy="11" r="2.6" fill="${F.dark}"/></g>
+    <text id="gSounds" x="13" y="6" font-family="Georgia, serif" font-size="16" ${HUD_TEXT}>× 0</text></g>
+    <text id="gLevel" x="${cx}" y="100" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="20" ${HUD_TEXT}></text>`;
   $('gui').innerHTML = g;
 }
 
@@ -1383,6 +1383,47 @@ const str = id => core.UTF8ToString(core._msnt_string(id));
 const mstr = name => str(STR.MENU + MENU_STR.indexOf(name));
 const fx = v => v / FX1;
 
+// ---------- smooth motion: drawn between the core's last two steps ----------
+// The core steps 50 times a second; a screen draws 60 or 120. So the page draws the world as
+// it was a fraction of a step ago, between the last two steps, and nothing jumps from frame
+// to frame. Only the drawing does this: the core, the keys and the network see the steps
+// themselves, so cross play with the Mac is untouched. A field that moved far in one step
+// (a new try, a level, a teleport) is not drawn between: it is where it is.
+let snapPrev = null, snapCur = null, snapMix = null, LERP = null;
+function lerpFields() {
+  const F = [], fxs = 65536, far = 80 * fxs; // fixed-point positions: at most 80 units a step
+  const H = SNAP.H;
+  for (const k of ['CAMERA', 'RIDE_Z', 'MOSS_LX', 'HORSE_X', 'HORSE_Y', 'TOMTE_X', 'RADE_X', 'LANTERN_X', 'LANTERN_Y']) F.push([H[k], far]);
+  for (let i = 0; i < 2; i++) { const o = SNAP.OFF_PLAYERS + i * SNAP.PLAYER; F.push([o, far], [o + 1, far]); }
+  F.push([SNAP.OFF_MOSS, far], [SNAP.OFF_MOSS + 1, far]);
+  for (let i = 0; i < SNAP.MAX_CREATURES; i++) { const o = SNAP.OFF_CREATURES + i * SNAP.CREATURE; F.push([o + 2, far], [o + 3, far]); }
+  for (let i = 0; i < SNAP.MAX_PROJ; i++) { const o = SNAP.OFF_PROJ + i * SNAP.PROJ; F.push([o + 3, far], [o + 4, far]); }
+  for (let i = 0; i < SNAP.MAX_SOUNDS; i++) { const o = SNAP.OFF_SOUNDS + i * SNAP.SOUND; F.push([o + 2, far], [o + 3, far]); }
+  for (let i = 0; i < SNAP.MAX_PICKUPS; i++) { const o = SNAP.OFF_PICKUPS + i * SNAP.PICKUP; F.push([o + 3, far], [o + 4, far]); }
+  for (let i = 0; i < SNAP.MAX_LILIES; i++) { const o = SNAP.OFF_LILIES + i * SNAP.LILY; F.push([o, 20], [o + 2, 20]); } // plain units
+  for (let i = 0; i < 2; i++) { const o = SNAP.OFF_RAFTS + i * SNAP.RAFT; F.push([o + 1, far], [o + 2, far]); }
+  return F;
+}
+function snapStepped(s) { // after each core step
+  if (!snapCur) snapCur = new Float64Array(SNAP.SIZE);
+  if (!snapPrev) snapPrev = new Float64Array(SNAP.SIZE);
+  const t = snapPrev; snapPrev = snapCur; snapCur = t;
+  snapCur.set(s);
+  snapCur.valid = true;
+  snapPrev.next = snapPrev.valid && snapPrev[SNAP.H.TICK] + 1 === snapCur[SNAP.H.TICK];
+}
+function snapBetween(s, a) { // the snapshot to draw: a = how far into the next step, 0..1
+  if (!snapCur || !snapCur.valid || !snapPrev.next || snapCur[SNAP.H.TICK] !== s[SNAP.H.TICK] || a >= 1) return s;
+  if (!LERP) LERP = lerpFields();
+  if (!snapMix) snapMix = new Float64Array(SNAP.SIZE);
+  snapMix.set(s);
+  for (const [i, far] of LERP) {
+    const p = snapPrev[i], c = snapCur[i];
+    if (p !== c && Math.abs(c - p) < far) snapMix[i] = p + (c - p) * a;
+  }
+  return snapMix;
+}
+
 function checkLayout() {
   const p = core._msnt_layout() >> 2, L = core.HEAP32;
   const want = [SNAP.VERSION, SNAP.SIZE, SNAP.OFF_PLAYERS, SNAP.PLAYER, SNAP.OFF_MOSS, SNAP.MOSS, SNAP.OFF_CREATURES,
@@ -1439,6 +1480,7 @@ function titStep(dt) {
 }
 let views = { creatures: [], proj: [], sounds: [], pickups: [] };
 let accumulator = 0, seed = 1;
+let smoothMotion = localStorage.getItem('msnt_smooth') !== '0'; // drawn between steps (MSNT_DEBUG.smooth)
 let atTitle = true, mode = MODE.PLAY, shownPage = -1, savesSeen = 0, prevTick = 0, levelShown = 0, dreamShown = 0;
 
 // ---------- the campaign: title, story pages, levels (core/campaign.c) ----------
@@ -1481,6 +1523,7 @@ function startBonus(r) {
 function showTitle(screen = 'splash', sel) {
   netStop();
   atTitle = true;
+  if (!capturing) setBg(levelBg());
   $('gLevel').textContent = ''; // the level behind the title is only a picture
   $('page').style.display = 'none';
   openMenu(screen, sel);
@@ -1503,6 +1546,7 @@ function startGame(cont) {
 }
 function begun() {
   atTitle = false; mode = -1; shownPage = -1;
+  levelShown = -1; // the first steps set the level up again, with its own background
   resume();
   afterSteps(snapshot());
 }
@@ -1605,7 +1649,7 @@ function afterSteps(s) {
   if (m === MODE.PAGE) { showPage(core._msnt_page()); mode = m; return; }
   $('page').style.display = 'none'; shownPage = -1;
   if (!inLevel(mode) || s[SNAP.H.TICK] < prevTick) {
-    if (core._msnt_level() !== levelShown || core._msnt_dream() !== dreamShown) loadLevelGeometry(s);
+    if (core._msnt_level() !== levelShown || core._msnt_dream() !== dreamShown || core._msnt_region() !== REGION) loadLevelGeometry(s); // (the region too: a level is loaded only after its story page)
     buildViews(s);
   } else if (core._msnt_dream() !== dreamShown) { // waking: the level as it was
     loadLevelGeometry(s);
@@ -1616,12 +1660,24 @@ function afterSteps(s) {
 }
 // a level's background id (docs/LEVEL_FORMAT.md): the prototype's six sets
 const BG_NAMES = [null, 'skymning', 'midnattsljus', 'gryning', 'manskensnatt', 'bauerdimma', 'bjorkhage'];
+// Every region has its own vector background (tools/bg_vector.py), a bonus level the same
+// region in a strawberry place's warm light, the title the farm by the tarn in moonlight and
+// the end screen the same farm at sunrise. Only the page chooses: the core never knows.
+const VEC_BG = [null, 'tradgarden', 'skogen', 'tjarnen', 'myren', 'berget', 'kullen'];
+function levelBg() {
+  if (atTitle) return mode === MODE.OVER ? 'slut' : 'titel';
+  const r = core._msnt_region();
+  if (r < 1 || r > 6) return 'titel'; // before the first level has been set up
+  return VEC_BG[r] + (levelShown < core._msnt_level_count() ? '' : '_bonus');
+}
+const bgFile = (k, f) => BG_NAMES.includes(k) ? f : f.replace('.png', '.svg'); // the prototype's sets are .png
 function loadLevelGeometry(s) {
   levelShown = core._msnt_level();
   dreamShown = core._msnt_dream();
-  const bg = BG_NAMES[core._msnt_background()];
+  const bg = levelBg();
   if (bg && !capturing) setBg(bg);
   $('gLevel').textContent = `${str(STR.LEVEL)} ${levelName(levelShown)}`;
+  levelNameAt = performance.now() / 1000; guiFlowers = s[SNAP.H.FLOWERS]; guiPop = -1;
   LEVEL = s[SNAP.H.LENGTH];
   REGION = core._msnt_region(); LEVEL_KIND = core._msnt_level_kind();
   platforms.length = 0;
@@ -2706,9 +2762,9 @@ function syncRade(s) {
   if (st < 0) { if (radeView) { radeView.g.remove(); radeView = null; } return; }
   if (!radeView || !radeView.g.isConnected) {
     const g = svgGroup('rade', `<g data-mist><ellipse cx="0" cy="-6" rx="46" ry="12" fill="#f4eedf" opacity="0.55"/><ellipse cx="-10" cy="-40" rx="30" ry="22" fill="#f4eedf" opacity="0.35"/></g>
-      <g data-f>${RADE_SVG}</g><g data-k>${RADE_BACK_SVG}</g><g data-n></g>
+      <g data-f>${RADE_SVG}</g><g data-k>${RADE_BACK_SVG}</g><g data-n></g><g data-tw>${RADE_SVG}</g>
       <g data-hits>${[0, 1, 2].map(i => `<circle cx="${(i - 1) * 16}" cy="-150" r="5" fill="#f4eedf" stroke="${INK}" stroke-width="1"/>`).join('')}</g>`);
-    radeView = { g, f: g.querySelector('[data-f]'), k: g.querySelector('[data-k]'), mist: g.querySelector('[data-mist]'), n: g.querySelector('[data-n]'),
+    radeView = { g, tw: g.querySelector('[data-tw]'), f: g.querySelector('[data-f]'), k: g.querySelector('[data-k]'), mist: g.querySelector('[data-mist]'), n: g.querySelector('[data-n]'),
       hits: [...g.querySelectorAll('[data-hits] circle')], hitsG: g.querySelector('[data-hits]') };
   }
   const v = radeView, phase = st & 15, hits = st >> 4, info = s[SNAP.H.RADE_INFO], face = info & 1 ? 1 : -1;
@@ -2739,6 +2795,16 @@ function syncRade(s) {
       return `<g transform="translate(${nx.toFixed(1)},${ny.toFixed(1)})" opacity="${(1 - k).toFixed(2)}"><ellipse cx="0" cy="0" rx="3.6" ry="2.6" fill="${INK}" transform="rotate(-20)"/><path d="M3 -1 V-14 q4 2 6 6" stroke="${INK}" stroke-width="1.3" fill="none"/></g>`; }).join('');
   } else v.n.innerHTML = '';
   v.g.setAttribute('transform', `translate(${x.toFixed(1)},${GROUND})`);
+  // her false twin of leaves: across the clearing, looking the other way, its feet off the moss,
+  // flickering like leaves in the wind
+  const twin = core._msnt_rade_twin(), twinShown = twin >= 0 && !back && phase !== RADE.RISE;
+  v.tw.style.display = twinShown ? '' : 'none';
+  if (twinShown) {
+    radePose(v.tw.firstChild, kind, tick + 0.37);
+    const tflip = -flip, flick = 0.55 + 0.25 * Math.sin(tick * 9) * Math.sin(tick * 2.3);
+    v.tw.setAttribute('transform', `translate(${(twin - x).toFixed(1)},${(-8 + Math.sin(tick * 2) * 3).toFixed(1)}) scale(${tflip.toFixed(3)},1)`);
+    v.tw.setAttribute('opacity', flick.toFixed(2));
+  }
 }
 
 let horseView = null;
@@ -3077,22 +3143,41 @@ function bonusHud() {
 function setHearts(i, hp) {
   for (let k = 0; k < 3; k++) { const el = $(`h${i}_${k}`); if (el) el.querySelector('.full').setAttribute('opacity', k < hp ? 1 : 0); }
 }
+// HUD timers run on the page's own clock: they never reach the input or the hash
+let guiFlowers = 0, guiPop = -1, guiPopAt = -1e9, levelNameAt = -1e9;
 function updateGui(s) {
   // behind the title screen and the end screen the level is only a picture
   const card = overlayShown() && (menu.screen === 'splash' || menu.screen === 'end');
   $('gui').style.display = $('hud').style.display = card ? 'none' : '';
   if (!s) return;
+  const t = performance.now() / 1000;
   setHearts(0, lasse.hp); setHearts(1, majken.hp);
   const got = s[SNAP.H.FLOWERS];
-  FLOWERS.forEach((_, i) => dim($('fl' + i), !((got >> i) & 1)));
+  const fresh = got & ~guiFlowers;
+  if (fresh) { guiPop = 31 - Math.clz32(fresh); guiPopAt = t; }
+  guiFlowers = got;
+  FLOWERS.forEach((_, i) => {
+    const el = $('fl' + i), pop = i === guiPop ? 1 + 0.5 * Math.max(0, 1 - (t - guiPopAt) * 2.5) : 1;
+    dim(el, !((got >> i) & 1));
+    el.setAttribute('transform', `scale(${(0.95 * pop).toFixed(3)})`);
+  });
   $('gSounds').textContent = '× ' + s[SNAP.H.SOUNDS];
-  const night = s[SNAP.H.NIGHT] / 10; // percent of the whole night: each region its sixth
-  $('gHand').setAttribute('transform', `rotate(${(-90 + night / 100 * 180).toFixed(1)})`);
-  $('gNight').textContent = str(s[SNAP.H.NIGHT_LABEL]);
-  let keyOut = false;
-  for (let i = 0; i < SNAP.MAX_PROJ; i++) { const o = SNAP.OFF_PROJ + i * SNAP.PROJ; if (s[o] && s[o + 1] === PROJ.KEY) keyOut = true; }
-  dim($('gKey'), keyOut);
-  dim($('gSling'), (majken.cool || 0) > 0.3);
+  // the hand goes over the whole night, from the moon (left) to the sun (right); the light
+  // wedge is this region's sixth of it, and from 75 % of the region the ring blinks red
+  const night = s[SNAP.H.NIGHT], region = Math.min(5, Math.floor(night * 6 / 1000)), part = (night * 6) % 1000;
+  $('gHand').setAttribute('transform', `translate(${GUI_CX},${GUI_CY}) rotate(${(-90 + night / 1000 * 180).toFixed(1)})`);
+  const rr = GUI_R * 0.76, pt = a => [GUI_CX + Math.cos(a * Math.PI / 180) * rr, GUI_CY + Math.sin(a * Math.PI / 180) * rr];
+  const [sx, sy] = pt(-180 + region * 30), [ex, ey] = pt(-150 + region * 30), hurry = part >= 750;
+  $('gWedge').setAttribute('d', `M${GUI_CX} ${GUI_CY} L${sx.toFixed(1)} ${sy.toFixed(1)} A${rr} ${rr} 0 0 1 ${ex.toFixed(1)} ${ey.toFixed(1)} Z`);
+  $('gWedge').setAttribute('fill', hurry ? '#f2b0a0' : '#f2dc90');
+  const blink = (hurry || freeze > 0) && Math.floor(t * 4) % 2;
+  $('gRing').setAttribute('fill', blink ? F.red : F.gold);
+  // "Bana 2-3" for three seconds as the level starts, and always behind the pause menu
+  const always = (overlayShown() && menu.screen === 'pause') || $('page').style.display === 'flex';
+  const named = $('gLevel').textContent && (always || t - levelNameAt < 3);
+  $('gLevel').setAttribute('display', named ? '' : 'none');
+  $('gLevel').setAttribute('opacity', always ? 1 : Math.max(0, Math.min(1, (3 - (t - levelNameAt)) / 0.5)).toFixed(2));
+  $('hudM').setAttribute('y', named ? 124 : 100); // Tomten's tip under the wreath, and under the name while it shows
   $('hudM').textContent = core._msnt_bonus(0) ? bonusHud() : expandKeys(str(s[SNAP.H.HUD_MESSAGE])); // Tomten names the keys as they are now
   $('dbg').textContent = `steg ${s[SNAP.H.TICK]}  frö ${seed}  hash ${(s[SNAP.H.HASH] >>> 0).toString(16).padStart(8, '0')}`;
 }
@@ -3101,7 +3186,7 @@ function updateGui(s) {
 // A point d units down the stream from the rafts and lx units sideways is drawn at k times its
 // size: k = F / (F + BACK + d). The rafts (d = 0) are near the bottom, the horizon far up.
 const RIDE = { HORIZON: 226, BOTTOM: 470, F: 240, BACK: 150, CX: 613 / 2, SIDE: 1.7, BANK: 205, SEE: 1600 };
-const RIDE_TYPES = ['rock', 'branch', 'whirl', 'log', 'bell', 'switch', 'beam', 'gap', 'vittra', 'fence', 'hen', 'line'];
+const RIDE_TYPES = ['rock', 'branch', 'whirl', 'log', 'bell', 'switch', 'beam', 'gap', 'vittra', 'fence', 'hen', 'line', 'drop'];
 const RIDE_LANE_W = 100, RIDE_MOSS_AHEAD = 650;
 let riding = false, rideViews = [], rideZ = 0, carting = false, barrowing = false;
 function rideProj(d, lx) {
@@ -3130,6 +3215,7 @@ const RIDE_SVG = {
     <g data-bob><path d="M-16 -8 C-18 -30 -10 -46 0 -46 C10 -46 18 -30 16 -8 Z" fill="#e0b040" stroke="${INK}" stroke-width="2.5"/>
     <circle cx="0" cy="-5" r="5" fill="#c08a20" stroke="${INK}" stroke-width="2"/><path d="M-6 -36 q4 -6 10 -4" stroke="#fbe6a0" stroke-width="3" fill="none"/>
     <path d="M24 -40 l4 -8 l4 8 l8 4 l-8 4 l-4 8 l-4 -8 l-8 -4 Z" fill="#fbf3dc"/></g>`,
+  drop: `<ellipse cx="0" cy="2" rx="22" ry="5" fill="#000" opacity="0.3"/><g data-bob><path d="M-3 -150 h6 v-4 h-6 Z M0 -154 V-118" stroke="#2f7f8f" stroke-width="5" stroke-linecap="round"/><path d="M0 -150 l-34 -10 l-2 8 Z M0 -150 l34 -10 l2 8 Z M0 -142 l-30 4 l0 7 Z M0 -142 l30 4 l0 7 Z" fill="#cfeaf2" stroke="${INK}" stroke-width="1.2" opacity="0.85"/><circle cx="0" cy="-158" r="5" fill="#2f7f8f" stroke="${INK}" stroke-width="1.2"/></g>`,
 };
 // the mine cart's tunnel (Berget 5-3): what is in it, drawn at k = 1 with the rails at 0,0
 const CART_THING_SVG = {
@@ -3153,6 +3239,7 @@ const CART_THING_SVG = {
     <path d="M-10 -56 L-4 -78 L2 -58 Z" fill="#4c4858" stroke="${INK}" stroke-width="2"/>
     <circle cx="-6" cy="-40" r="3.5" fill="#f4e27a"/><circle cx="6" cy="-40" r="3.5" fill="#f4e27a"/>
     <path d="M-18 -16 l-14 -8 M18 -16 l14 -8" stroke="#6e6a78" stroke-width="5" stroke-linecap="round"/>`,
+  drop: `<ellipse cx="0" cy="2" rx="22" ry="5" fill="#000" opacity="0.3"/><g data-bob><path d="M0 -150 Q-14 -166 -46 -160 Q-38 -150 -40 -140 Q-26 -148 -18 -138 Q-10 -148 0 -140 Q10 -148 18 -138 Q26 -148 40 -140 Q38 -150 46 -160 Q14 -166 0 -150 Z" fill="#3a3038" stroke="${INK}" stroke-width="1.5"/><path d="M-5 -152 l-2 -8 l5 4 M5 -152 l2 -8 l-5 4" fill="#3a3038" stroke="${INK}" stroke-width="1"/><circle cx="-3" cy="-148" r="1.4" fill="#e8c860"/><circle cx="3" cy="-148" r="1.4" fill="#e8c860"/></g>`,
 };
 // the wheelbarrow down the hill (Trädgården 1-2): what is on the path, at k = 1 with the ground at 0,0
 const BARROW_THING_SVG = {
@@ -3171,6 +3258,7 @@ const BARROW_THING_SVG = {
     <path d="M-60 -150 h34 l6 10 v30 h-46 v-30 Z" fill="#c4374a" stroke="${INK}" stroke-width="2"/>
     <path d="M30 -150 h44 v52 h-44 Z" fill="#4f8f9a" stroke="${INK}" stroke-width="2"/>
     <path d="M110 -154 h30 v36 h-30 Z" fill="#f4ead0" stroke="${INK}" stroke-width="2"/>`,
+  drop: `<ellipse cx="0" cy="2" rx="22" ry="5" fill="#000" opacity="0.3"/><g data-bob><path d="M-24 -146 Q-8 -158 14 -150 L40 -146 L14 -142 Q-8 -136 -24 -146 Z" fill="#1e2230" stroke="${INK}" stroke-width="1.5"/><path d="M-4 -148 Q8 -158 20 -148 Q8 -144 -4 -148 Z" fill="#f4f2ea"/><path d="M-6 -150 Q-20 -176 -40 -170 Q-26 -158 -6 -146 Z M2 -150 Q14 -176 34 -172 Q22 -158 6 -146 Z" fill="#26304a" stroke="${INK}" stroke-width="1.2"/><path d="M-24 -146 l-8 2" stroke="${INK}" stroke-width="2"/><circle cx="-18" cy="-148" r="1.4" fill="#fff"/></g>`,
 };
 // the barrow seen from behind: the tray, its one wheel ahead, and the handles back to Lasse
 const BARROW_SVG = `<ellipse cx="0" cy="8" rx="56" ry="10" fill="#000" opacity="0.3"/>
@@ -3208,6 +3296,7 @@ function buildRide(s) {
     const g = svgGroup('rideThings', (barrowing && BARROW_THING_SVG[type]) || (carting && !barrowing && CART_THING_SVG[type]) || RIDE_SVG[type]);
     rideViews[i] = { g, z: s[o], lane: s[o + 1], type, spin: g.querySelector('[data-spin]'), bob: g.querySelector('[data-bob]'), arrow: g.querySelector('[data-arrow]') };
   }
+  rideViews.chaser = svgGroup('rideFront', barrowing ? CHASER_SVG.fox : carting ? CHASER_SVG.vittra : CHASER_SVG.nack);
   if (barrowing) {
     // Majken sits in the barrow, Lasse pushes it from behind: the barrow's front edge goes over
     // her legs, and the handles in front of him
@@ -3317,6 +3406,7 @@ function syncRide(s) {
   rideViews.moss.setAttribute('transform', `translate(${mp.x.toFixed(1)},${mp.y.toFixed(1)}) scale(${mp.k.toFixed(3)})`);
   moss.x = mp.x; moss.y = mp.y; moss.k = mp.k * 1.2; moss.vx = 0; moss.vy = 0; moss.ground = true; moss.dir = 1;
   moss.g.style.display = s[SNAP.H.RIDE_END] > 60 ? 'none' : '';
+  syncChaser(t);
   if (barrowing) { syncBarrow(s); return; }
   if (carting) { syncCart(s); return; }
   [lasse, majken].forEach((c, i) => {
@@ -3328,6 +3418,22 @@ function syncRide(s) {
     c.dir = crash ? (Math.floor(crash / 6) % 2 ? -1 : 1) : (i ? -1 : 1);
     c.slideT = duck ? 0.3 : 0; c.pound = false; c.attackT = 0; c.blowT = 0;
   });
+}
+// the one behind (a fox, a näck, a vittra on its own track): it comes up beside them, on the
+// right edge, as a crash brings it nearer, and falls back out of the picture
+const CHASER_SVG = {
+  fox: `<path d="M-40 -10 Q-34 -40 0 -42 Q30 -44 44 -30 L60 -34 L50 -22 Q46 -8 30 -4 L-30 -4 Z" fill="#d0702a" stroke="${INK}" stroke-width="2"/><path d="M-40 -14 Q-70 -30 -88 -16 Q-70 -4 -40 -6 Z" fill="#d0702a" stroke="${INK}" stroke-width="2"/><path d="M-86 -16 l-10 2 l9 4 Z" fill="#f4efe2"/><path d="M34 -38 l4 -16 l8 14 Z M44 -34 l8 -14 l4 16 Z" fill="#b85a1e" stroke="${INK}" stroke-width="1.5"/><path d="M40 -26 Q52 -22 60 -30" fill="#f4efe2"/><circle cx="46" cy="-32" r="2" fill="${INK}"/><path d="M-24 -4 v10 M-10 -4 v12 M16 -4 v12 M28 -4 v10" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>`,
+  nack: `<ellipse cx="0" cy="0" rx="60" ry="10" fill="#0d2a33" opacity="0.6"/><path d="M-26 0 Q-24 -36 0 -38 Q24 -36 26 0 Z" fill="#2f5a46" stroke="${INK}" stroke-width="2"/><path d="M-24 -18 q-10 10 -4 24 M24 -18 q10 10 4 24 M-12 -34 q-2 16 -10 30 M12 -34 q2 16 10 30" stroke="#3f6a3a" stroke-width="3" fill="none"/><ellipse cx="-9" cy="-20" rx="5" ry="6" fill="#e8f0d0" stroke="${INK}" stroke-width="1.2"/><ellipse cx="9" cy="-20" rx="5" ry="6" fill="#e8f0d0" stroke="${INK}" stroke-width="1.2"/><circle cx="-8" cy="-19" r="2.2" fill="${INK}"/><circle cx="10" cy="-19" r="2.2" fill="${INK}"/><path d="M-60 0 q15 -6 30 0 M30 0 q15 -6 30 0" stroke="#cfe2ea" stroke-width="2" fill="none" opacity="0.7"/>`,
+  vittra: `<path d="M-40 -30 h80 l-8 30 h-64 Z" fill="#5a4a3a" stroke="${INK}" stroke-width="2"/><circle cx="-24" cy="2" r="7" fill="#3a3038" stroke="${INK}" stroke-width="1.5"/><circle cx="24" cy="2" r="7" fill="#3a3038" stroke="${INK}" stroke-width="1.5"/><path d="M-14 -30 Q-16 -54 0 -60 Q16 -54 14 -30 Z" fill="#7a8aa0" stroke="${INK}" stroke-width="1.6"/><path d="M-12 -52 Q0 -84 8 -88 Q10 -66 12 -52 Z" fill="#5a6a80" stroke="${INK}" stroke-width="1.4"/><ellipse cx="4" cy="-46" rx="4" ry="5" fill="#fff" stroke="${INK}" stroke-width="1"/><circle cx="5.5" cy="-45.5" r="2" fill="${INK}"/>`,
+};
+function syncChaser(t) {
+  const c = core._msnt_ride_chase() / 1000, g = rideViews.chaser;
+  if (!g) return;
+  if (c <= 0.05) { g.setAttribute('display', 'none'); return; }
+  const p = rideProj(-RIDE.BACK + 30 + c * 190, (barrowing ? 175 : carting ? 200 : 150));
+  const bob = Math.sin(t * (barrowing ? 14 : 5)) * 3;
+  g.setAttribute('display', '');
+  g.setAttribute('transform', `translate(${p.x.toFixed(1)},${(p.y + bob).toFixed(1)}) scale(${(p.k * 0.9).toFixed(3)})`);
 }
 function syncBarrow(s) {
   // the barrow lifts when Lasse hops; Majken sits in it, he holds the handles behind
@@ -3397,6 +3503,7 @@ function frame(now) {
         core._msnt_step(playerInput(lasse.ctrl), playerInput(majken.ctrl));
         for (const k in tapped) delete tapped[k];
         s = snapshot();
+        snapStepped(s);
         if (inLevel(mode)) takeEvents(s);
         afterSteps(s);
         accumulator -= STEP_MS; steps++;
@@ -3404,7 +3511,7 @@ function frame(now) {
       if (steps === 5) accumulator = 0;
     }
     if (!s) s = snapshot();
-    syncFromCore(s);
+    syncFromCore(playing && !netPlay && smoothMotion ? snapBetween(s, accumulator / STEP_MS) : s);
     titleStep(real);
     pumpMusic();
     for (const v of views.pickups) if (v) v.t += dt;
@@ -3452,14 +3559,21 @@ function frameView() {
 // ---------- backgrounds: the prototype's six pre-rendered sets, as files ----------
 const BG_INFO = {
   skymning: { tint: null, op: 0 }, midnattsljus: { tint: '#5a3e8a', op: 0.22 }, gryning: { tint: '#c86a3a', op: 0.14 },
-  manskensnatt: { tint: '#0e1e44', op: 0.4 }, bauerdimma: { tint: '#7a7a70', op: 0.16 }, bjorkhage: { tint: null, op: 0 }
+  manskensnatt: { tint: '#0e1e44', op: 0.4, light: true }, bauerdimma: { tint: '#7a7a70', op: 0.16 }, bjorkhage: { tint: null, op: 0 },
+  // the vector sets carry their own light: no tint
+  tradgarden: { tint: null }, skogen: { tint: null, light: true }, tjarnen: { tint: null, light: true },
+  myren: { tint: null, light: true }, berget: { tint: null, light: true }, kullen: { tint: null },
+  titel: { tint: null, light: true }, slut: { tint: null }
 };
+for (const k of VEC_BG.slice(1)) BG_INFO[k + '_bonus'] = BG_INFO[k];
 function setBg(k) {
   const b = BG_INFO[k];
-  $('skyimg').setAttribute('href', `bg/${k}/sky.png`);
-  for (let i = 0; i < 5; i++) document.querySelectorAll('.bgl' + i).forEach(im => im.setAttribute('href', `bg/${k}/l${i}.png`));
+  $('skyimg').setAttribute('href', `bg/${k}/${bgFile(k, 'sky.png')}`);
+  for (let i = 0; i < 5; i++) document.querySelectorAll('.bgl' + i).forEach(im => im.setAttribute('href', `bg/${k}/${bgFile(k, `l${i}.png`)}`));
   const t = $('tint'); if (b.tint) { t.setAttribute('fill', b.tint); t.setAttribute('opacity', b.op); } else t.setAttribute('fill', 'none');
-  $('hud').setAttribute('fill', k === 'manskensnatt' ? '#f4eedf' : '#2a2420');
+  $('hud').setAttribute('fill', b.light ? '#f4eedf' : '#2a2420');
+  // the drifting mist belongs to water and bog; on the farm it would hide the fence
+  $('mist').style.display = !BG_NAMES.includes(k) && !/^(tjarnen|myren|kullen|titel|slut)/.test(k) ? 'none' : '';
 }
 
 // ---------- start: load the core, take the level from it, then run ----------
@@ -3468,7 +3582,7 @@ createMsnt().then(m => {
   checkLayout();
   { const p = core._msnt_string_ids() >> 2; STR_NAMES.forEach((n, i) => { STR[n] = core.HEAP32[p + i]; }); }
   core._msnt_init(1);
-  setBg('manskensnatt');
+  setBg('titel');
   buildGui(); loadLevelGeometry(snapshot()); reset();
   // For tools/capture_art.py: the art builders, so the Mac and desktop versions can be drawn
   // from exactly the same pictures.
@@ -3476,13 +3590,13 @@ createMsnt().then(m => {
     bouquetSvg, NOTES_SVG, dalaHorse,
     BG_INFO, setBg, clockFx, buildLevel, platforms, waters, lilies, level: () => LEVEL, freeze: () => { capturing = true; },
     // level i's geometry and decor (drawn again with the page's Math.random), and its region, kind and background
-    showLevel: i => { core._msnt_show_level(i); loadLevelGeometry(snapshot()); return { region: REGION, kind: LEVEL_KIND, bg: BG_NAMES[core._msnt_background()] }; },
+    showLevel: i => { core._msnt_show_level(i); loadLevelGeometry(snapshot()); return { region: REGION, kind: LEVEL_KIND, bg: VEC_BG[REGION] }; }, bgFile,
     levelCount: () => core._msnt_art_level_count(), wreathSvg, bonusPole, trollSvg, TROLL_POSES, BOULDER_SVG, bellStoneSvg };
-  window.MSNT_DEBUG = { endScreen: () => showTitle('end'), titleAt: ms => { titleMs = ms; }, core: () => core, net: () => netPlay, startAtLevel, startBonus, finale: (ph, t) => core._msnt_debug_finale(ph, t | 0), place: x => core._msnt_debug_place(x | 0) }; // for testing from outside
+  window.MSNT_DEBUG = { endScreen: () => showTitle('end'), titleAt: ms => { titleMs = ms; }, core: () => core, net: () => netPlay, startAtLevel, startBonus, finale: (ph, t) => core._msnt_debug_finale(ph, t | 0), place: x => core._msnt_debug_place(x | 0), smooth: on => { smoothMotion = !!on; localStorage.setItem('msnt_smooth', on ? '1' : '0'); } }; // for testing from outside
   setMuted(muted);
   requestAnimationFrame(frame);
   // "Click to play" once the moonlit background is in, so the first picture is complete
-  const imgs = ['sky', 'l0', 'l1', 'l2', 'l3', 'l4'].map(n => { const i = new Image(); i.src = `bg/manskensnatt/${n}.png`; return i.decode().catch(() => {}); });
+  const imgs = ['sky', 'l0', 'l1', 'l2', 'l3', 'l4'].map(n => { const i = new Image(); i.src = `bg/titel/${n}.svg`; return i.decode().catch(() => {}); });
   Promise.race([Promise.all(imgs), new Promise(r => setTimeout(r, 4000))]).then(() => {
     if (atTitle) showTitle();
   });

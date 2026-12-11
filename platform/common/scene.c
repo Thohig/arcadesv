@@ -15,10 +15,11 @@
  */
 enum { K_INK, K_CREAM, K_RED, K_DARK, K_TEAL, K_GOLD, K_SKY, K_WATER, K_FOAM,
        K_ROCK, K_ROCK_HI, K_LEAF, K_LEAF_DARK, K_BANK, K_WOOD, K_WOOD_END, K_DEEP, K_REED, K_MOSSG,
-       K_TUNNEL, K_FLOOR, K_RAIL, K_LAMP, K_CART, K_COUNT };
+       K_TUNNEL, K_FLOOR, K_RAIL, K_LAMP, K_CART, K_WEDGE, K_WEDGE_HOT, K_COUNT };
 static const uint32_t WANT[K_COUNT] = { 0x2a2420, 0xf4ead0, 0xc4374a, 0x3a2a22, 0x4f8f9a, 0xe0b040, 0x0e1a36, 0x264656, 0xa8c8d0,
                                         0x7d838c, 0xa9b0b8, 0x5f8f4a, 0x3f6a35, 0x24392c, 0x7a5032, 0xc89a62, 0x14283c,
-                                        0x4f7d4a, 0x7a8a6a, 0x0c0b0e, 0x4a3a2c, 0x8a8580, 0xffd77a, 0x7a6a58 };
+                                        0x4f7d4a, 0x7a8a6a, 0x0c0b0e, 0x4a3a2c, 0x8a8580, 0xffd77a, 0x7a6a58,
+                                        0xf2dc90, 0xf2b0a0 };
 static uint8_t COL[K_COUNT];
 static uint8_t sky_top;
 static int palette_ready;
@@ -733,6 +734,13 @@ static void draw_rade(surface8 *d, const game_state *s)
         return;
     }
     sprite(d, id, x, y, flip);
+    /* her false twin of leaves: across the clearing, looking the other way, its feet off the moss,
+       and flickering (every few steps it is only its outline) */
+    if (r->meet && r->twin && id != ART_RADE_BACK0 && id != ART_RADE_BACK0 + 1 && r->phase != RADE_RISE) {
+        int tx = sx(r->twin_x), ty = y - wscale(8) + wave(s->tick * 4, wscale(3));
+        if ((s->tick / 3) % 4 == 0) sprite_mono(d, id, tx, ty, !flip, C_CREAM);
+        else sprite(d, id, tx, ty, !flip);
+    }
     if (r->meet)
         for (i = 0; i < RADE_HITS; i++) {
             int mx = x + wscale((i - 1) * 16), my = y - wscale(150);
@@ -1127,11 +1135,35 @@ static void ride_stream(surface8 *d, const game_state *s)
     }
 }
 
+/* RIDE_DROP: something hovering high over a lane, its shadow on the ground under it, and its
+   wings beating: a dragonfly over the stream (0), a bat in the mine (1), a magpie over the
+   path (2) */
+static void drop_draw(surface8 *d, int x, int y, fx k, int kind, int ms, int i)
+{
+    int hy = y - rk(k, 150) + wave(ms * 3 * 256 / 6283 + i * 50, rk(k, 4));
+    int flap = wave(ms * 14 * 256 / 6283 + i * 30, rk(k, 10));
+    uint8_t body = kind == 0 ? C_TEAL : C_DARK, wing = kind == 0 ? C_FOAM : C_DARK;
+    s8_ellipse(d, x, y + rk(k, 2), rk(k, 22), rk(k, 5) + 1, C_INK);
+    s8_triangle(d, x, hy, x - rk(k, 40), hy - rk(k, 12) - flap, x - rk(k, 36), hy + rk(k, 6), wing);
+    s8_triangle(d, x, hy, x + rk(k, 40), hy - rk(k, 12) - flap, x + rk(k, 36), hy + rk(k, 6), wing);
+    if (kind == 0) {
+        s8_rect(d, x - rk(k, 2), hy - rk(k, 4), rk(k, 4) + 1, rk(k, 34), body);
+        s8_disc(d, x, hy - rk(k, 6), rk(k, 5) + 1, body);
+    } else {
+        inked_ellipse(d, x, hy, rk(k, kind == 2 ? 22 : 12), rk(k, 8), body);
+        if (kind == 2) s8_ellipse(d, x + rk(k, 6), hy + rk(k, 1), rk(k, 10), rk(k, 4), C_CREAM);
+        s8_disc(d, x - rk(k, 4), hy - rk(k, 2), rk(k, 1) + 1, kind == 1 ? C_GOLD : C_CREAM);
+    }
+}
+
 static void ride_draw_thing(surface8 *d, const obstacle_t *o, rproj p, int ms, int i)
 {
     fx k = p.k;
     int x = p.x, y = p.y;
     switch (o->type) {
+    case RIDE_DROP:
+        drop_draw(d, x, y, k, 0, ms, i);
+        break;
     case RIDE_ROCK:
         s8_ellipse(d, x, y + rk(k, 4), rk(k, 56), rk(k, 10) + 1, C_FOAM);
         inked_ellipse(d, x, y - rk(k, 18), rk(k, 46), rk(k, 26), COL[K_ROCK]);
@@ -1244,6 +1276,9 @@ static void cart_draw_thing(surface8 *d, const game_state *s, const obstacle_t *
     fx k = p.k;
     int x = p.x, y = p.y;
     switch (o->type) {
+    case RIDE_DROP:
+        drop_draw(d, x, y, k, 1, ms, i);
+        break;
     case RIDE_ROCK: /* fallen stone where the track ends */
         inked_ellipse(d, x - rk(k, 30), y - rk(k, 20), rk(k, 40), rk(k, 26), COL[K_ROCK]);
         inked_ellipse(d, x + rk(k, 28), y - rk(k, 26), rk(k, 44), rk(k, 34), COL[K_ROCK]);
@@ -1329,6 +1364,9 @@ static void barrow_draw_thing(surface8 *d, const obstacle_t *o, int32_t dd, int 
     fx k = p.k;
     int x = p.x, y = p.y, w = rk(k, 4) + 1;
     switch (o->type) {
+    case RIDE_DROP:
+        drop_draw(d, x, y, k, 2, ms, i);
+        break;
     case RIDE_FENCE: /* a gärdesgård: posts, and the slanted rails */
         s8_rect(d, x - rk(k, 64) - w, y - rk(k, 58), 2 * w, rk(k, 58), COL[K_WOOD]);
         s8_rect(d, x + rk(k, 64) - w, y - rk(k, 58), 2 * w, rk(k, 58), COL[K_WOOD]);
@@ -1460,6 +1498,45 @@ static void cart_riders(scene_t *sc, surface8 *d, const game_state *s)
     cart_body(d, p, lift, 1);
 }
 
+/* The one behind on a ride, at the right edge as a crash brings it nearer: a fox by the barrow,
+   a näck's head in the stream, a vittra in a cart of its own in the mine. */
+static void draw_chaser(scene_t *sc, const game_state *s, surface8 *d)
+{
+    int32_t c = s->ride_chase * 1000 / RIDE_CHASE_FULL;
+    rproj p;
+    fx k;
+    int x, y;
+    if (c <= 50) return;
+    p = ride_proj(-R_BACK + 30 + c * 190 / 1000, FX(s->ride_barrow ? 175 : s->ride_cart ? 200 : 150));
+    k = p.k * 9 / 10;
+    x = p.x;
+    y = p.y + wave(sc->clock_ms * (s->ride_barrow ? 14 : 5) * 256 / 6283, 3);
+    if (s->ride_barrow) { /* the fox, running */
+        inked_ellipse(d, x - rk(k, 62), y - rk(k, 12), rk(k, 26), rk(k, 9), COL[K_RED]);
+        inked_ellipse(d, x, y - rk(k, 22), rk(k, 42), rk(k, 18), COL[K_RED]);
+        inked_ellipse(d, x + rk(k, 46), y - rk(k, 32), rk(k, 14), rk(k, 11), COL[K_RED]);
+        s8_triangle(d, x + rk(k, 36), y - rk(k, 40), x + rk(k, 40), y - rk(k, 56), x + rk(k, 46), y - rk(k, 40), C_INK);
+        s8_triangle(d, x + rk(k, 46), y - rk(k, 40), x + rk(k, 52), y - rk(k, 56), x + rk(k, 56), y - rk(k, 38), C_INK);
+        s8_disc(d, x - rk(k, 86), y - rk(k, 14), rk(k, 5) + 1, C_CREAM);
+        s8_disc(d, x + rk(k, 48), y - rk(k, 34), rk(k, 2) + 1, C_INK);
+    } else if (s->ride_cart) { /* the vittra in its cart */
+        s8_rect(d, x - rk(k, 40), y - rk(k, 30), rk(k, 80), rk(k, 30), C_INK);
+        s8_rect(d, x - rk(k, 38), y - rk(k, 28), rk(k, 76), rk(k, 26), COL[K_WOOD]);
+        inked_ellipse(d, x, y - rk(k, 44), rk(k, 14), rk(k, 16), COL[K_ROCK]);
+        s8_triangle(d, x - rk(k, 12), y - rk(k, 54), x + rk(k, 8), y - rk(k, 88), x + rk(k, 12), y - rk(k, 52), COL[K_ROCK]);
+        s8_disc(d, x + rk(k, 4), y - rk(k, 46), rk(k, 4) + 1, C_CREAM);
+        s8_disc(d, x + rk(k, 5), y - rk(k, 46), rk(k, 2) + 1, C_INK);
+    } else { /* the näck: a head in the water, and two eyes */
+        s8_ellipse(d, x, y, rk(k, 60), rk(k, 10) + 1, COL[K_DEEP]);
+        inked_ellipse(d, x, y - rk(k, 18), rk(k, 26), rk(k, 20), COL[K_MOSSG]);
+        s8_rect(d, x - rk(k, 28), y - rk(k, 4), rk(k, 56), rk(k, 8), COL[K_DEEP]);
+        s8_disc(d, x - rk(k, 9), y - rk(k, 20), rk(k, 5) + 1, C_CREAM);
+        s8_disc(d, x + rk(k, 9), y - rk(k, 20), rk(k, 5) + 1, C_CREAM);
+        s8_disc(d, x - rk(k, 8), y - rk(k, 19), rk(k, 2) + 1, C_INK);
+        s8_disc(d, x + rk(k, 10), y - rk(k, 19), rk(k, 2) + 1, C_INK);
+    }
+}
+
 static void draw_ride(scene_t *sc, const game_state *s, surface8 *d)
 {
     int32_t z = FX_INT(s->ride_z), moss_d = s->level_length - z + 60, i, k;
@@ -1491,7 +1568,7 @@ static void draw_ride(scene_t *sc, const game_state *s, surface8 *d)
 }
 
 /* The whole frame of a ride: everything moves, so every row is drawn and changed. */
-static void draw_level_name(const scene_t *sc, surface8 *d);
+static void draw_level_name(scene_t *sc, surface8 *d, int overlay);
 
 static void draw_ride_frame(scene_t *sc, const game_state *s, surface8 *d, scene_overlay overlay)
 {
@@ -1505,10 +1582,11 @@ static void draw_ride_frame(scene_t *sc, const game_state *s, surface8 *d, scene
     }
     s8_clip(d, 0, 0, d->w, d->h);
     draw_ride(sc, s, d);
+    draw_chaser(sc, s, d);
     draw_texts(sc, d);
     if (!sc->clean) {
         draw_plaques(sc, s, d);
-        draw_level_name(sc, d);
+        draw_level_name(sc, d, overlay);
     }
     if (sc->debug) draw_debug(sc, s, d);
     draw_overlay(sc, d, overlay);
@@ -1520,22 +1598,32 @@ static void draw_ride_frame(scene_t *sc, const game_state *s, surface8 *d, scene
 
 /* ---------------------------------------------------------------- the allmoge HUD */
 
+/* The ring blinks red while the watch holds the time, and from 75 % of the region's night
+   (in place of the word "Skynda på!") */
+static int medallion_blinks(const game_state *s) { return s->freeze > 0 || game_region_night_percent(s) >= 75; }
+
 /* Everything the plaques show, to tell whether they need drawing again. */
 static uint32_t hud_signature(scene_t *sc, const game_state *s)
 {
     uint32_t h = 2166136261u;
-    uint32_t v[9];
-    int i;
+    uint32_t v[8];
+    int i, fresh = s->flowers & ~sc->gui_flowers;
+    if (fresh) {
+        /* the flower just picked hops for 400 ms */
+        for (i = FLOWER_KINDS - 1; i > 0 && !(fresh >> i & 1); i--) {}
+        sc->pop_flower = i;
+        sc->pop_ms = sc->clock_ms;
+    }
+    sc->gui_flowers = s->flowers;
     v[0] = (uint32_t)s->players[0].horses;
     v[1] = (uint32_t)s->players[1].horses;
     v[2] = (uint32_t)s->flowers;
-    v[3] = (uint32_t)(count_projectiles(s, PROJ_KEY) > 0);
-    v[4] = (uint32_t)(s->players[1].cool > STEPS_PER_SECOND * 3 / 10);
+    v[3] = (uint32_t)(sc->pop_ms && sc->clock_ms - sc->pop_ms < 400 ? sc->pop_flower + 1 : 0);
+    v[4] = (uint32_t)s->night_region;
     v[5] = (uint32_t)(128 * game_night_percent(s) / 100);
     v[6] = (uint32_t)s->sounds_found;
-    v[7] = (uint32_t)game_night_label(s);
-    v[8] = (uint32_t)(s->freeze > 0 && (sc->clock_ms / 250) % 2);
-    for (i = 0; i < 9; i++) h = (h ^ v[i]) * 16777619u;
+    v[7] = (uint32_t)(medallion_blinks(s) ? 1 + (sc->clock_ms / 250) % 2 : 0);
+    for (i = 0; i < 8; i++) h = (h ^ v[i]) * 16777619u;
     return h;
 }
 
@@ -1543,31 +1631,43 @@ static void draw_plaques(scene_t *sc, const game_state *s, surface8 *d)
 {
     int i, p;
     char buf[32];
-    /* the plaques with empty horses, dim flowers, key and sling; then what differs from that */
+    int hop = sc->pop_ms && sc->clock_ms - sc->pop_ms < 400 ? sc->pop_flower : -1;
+    /* the corners with empty horses and the medallion with a grey wreath; then what differs */
     sprite(d, ART_GUI, 0, 0, 0);
     for (p = 0; p < NUM_PLAYERS; p++)
         for (i = 0; i < MAX_HORSES && i < s->players[p].horses; i++) sprite(d, ART_HORSE0_0 + p * 3 + i, 0, 0, 0);
     for (i = 0; i < FLOWER_KINDS; i++)
-        if (s->flowers & (1 << i)) sprite(d, ART_GUIFLOWER0 + i, 0, 0, 0);
-    if (count_projectiles(s, PROJ_KEY) > 0) sprite(d, ART_GUIKEY_OUT, 0, 0, 0);
-    if (s->players[1].cool > STEPS_PER_SECOND * 3 / 10) sprite(d, ART_GUISLING_WAIT, 0, 0, 0);
+        if (s->flowers & (1 << i)) sprite(d, ART_GUIFLOWER0 + i, 0, i == hop ? -3 : 0, 0);
     {
-        /* the hand turns from the moon (left) to the sun (right) */
-        int32_t a = -64 + 128 * game_night_percent(s) / 100;
-        int x = ART_GUI_HAND_X, y = ART_GUI_HAND_Y, dx = wave(a, ART_GUI_HAND_LEN), dy = -wave(a + 64, ART_GUI_HAND_LEN);
-        s8_line(d, x, y, x + dx, y + dy, C_DARK);
-        s8_line(d, x + 1, y, x + 1 + dx, y + dy, C_DARK);
-        if (s->freeze > 0 && (sc->clock_ms / 250) % 2) s8_ring(d, x, y, 14, C_RED);
+        /* the watch: this region's sixth of the night as a light wedge, three slices of 10
+           degrees (256 to a turn, 0 straight up); the hand goes over the whole night, from the
+           moon (left) to the sun (right) */
+        int x = ART_GUI_HAND_X, y = ART_GUI_HAND_Y, r = ART_GUI_FACE_R, k;
+        int32_t a0 = -64 + (s->night_region - 1) * 128 / 6, a = -64 + 128 * game_night_percent(s) / 100;
+        int blink = medallion_blinks(s) && (sc->clock_ms / 250) % 2;
+        uint8_t c = game_region_night_percent(s) >= 75 ? COL[K_WEDGE_HOT] : COL[K_WEDGE];
+        for (k = 0; k < 3; k++) {
+            int32_t b0 = a0 + k * 64 / 9, b1 = a0 + (k + 1) * 64 / 9;
+            s8_triangle(d, x, y, x + wave(b0, r), y - wave(b0 + 64, r), x + wave(b1, r), y - wave(b1 + 64, r), c);
+        }
+        {
+            int dx = wave(a, ART_GUI_HAND_LEN), dy = -wave(a + 64, ART_GUI_HAND_LEN);
+            s8_line(d, x, y, x + dx, y + dy, C_DARK);
+            s8_line(d, x + 1, y, x + 1 + dx, y + dy, C_DARK);
+        }
+        s8_disc(d, x, y, 1, C_RED);
+        if (blink) {
+            s8_ring(d, x, y, ART_GUI_WATCH_R, C_RED);
+            s8_ring(d, x, y, ART_GUI_WATCH_R - 1, C_RED);
+        }
     }
     snprintf(buf, sizeof buf, "× %d", (int)s->sounds_found);
     {
         /* light text with a dark edge: it lies straight on the picture */
-        int x = ART_GUI_SOUNDS_X - 4, y = ART_GUI_SOUNDS_Y - FONT_MAIN.ascent, k;
+        int x = ART_GUI_SOUNDS_X, y = ART_GUI_SOUNDS_Y - FONT_MAIN.ascent, k;
         for (k = 0; k < 4; k++) s8_text(d, &FONT_MAIN, x + (k == 0) - (k == 1), y + (k == 2) - (k == 3), buf, C_INK);
         s8_text(d, &FONT_MAIN, x, y, buf, C_CREAM);
     }
-    s8_text_centered(d, &FONT_SMALL, ART_GUI_NIGHT_X + 3, ART_GUI_NIGHT_Y - FONT_SMALL.ascent + 1, str_get(game_night_label(s)),
-                     C_CREAM, C_INK);
 }
 
 /* how close Mosslurven is */
@@ -1682,19 +1782,30 @@ static void draw_hud_message(const scene_t *sc, const game_state *s, surface8 *d
     if (m == STR_NONE) return;
     if (sc->menu) menu_expand_keys(sc->menu, str_get(m), text, (int)sizeof text);
     else snprintf(text, sizeof text, "%s", str_get(m));
-    s8_text_centered(d, &FONT_MAIN, SCREEN_W / 2, 50, text, C_CREAM, C_INK);
+    /* under the medallion's wreath, and under the level's name while it shows */
+    s8_text_centered(d, &FONT_MAIN, SCREEN_W / 2, sc->name_level == sc->level && sc->clock_ms - sc->name_ms < 3000 ? 78 : 62, text,
+                     C_CREAM, C_INK);
 }
 
-/* "Bana 3-2", small under Lasse's plaque */
-static void draw_level_name(const scene_t *sc, surface8 *d)
+/* "Bana 3-2" under the medallion for three seconds as a level starts, and behind the pause
+   menu. It returns whether it shows, so Tomten's tip can step down under it. */
+static int level_name_shows(scene_t *sc, int overlay)
+{
+    if (sc->level < 0 || sc->level >= LEVEL_COUNT) return 0; /* a bonus level has no number */
+    if (sc->level != sc->name_level) {
+        sc->name_level = sc->level;
+        sc->name_ms = sc->clock_ms;
+    }
+    return overlay == OVERLAY_PAUSE || sc->clock_ms - sc->name_ms < 3000;
+}
+
+static void draw_level_name(scene_t *sc, surface8 *d, int overlay)
 {
     char name[8], buf[24];
-    int k;
-    if (sc->level < 0 || sc->level >= LEVEL_COUNT) return; /* a bonus level has no number */
+    if (!level_name_shows(sc, overlay)) return;
     campaign_level_name(sc->level, name);
     snprintf(buf, sizeof buf, "%s %s", str_get(STR_LEVEL), name);
-    for (k = 0; k < 4; k++) s8_text(d, &FONT_SMALL, 10 + (k == 0) - (k == 1), 38 + (k == 2) - (k == 3), buf, C_INK);
-    s8_text(d, &FONT_SMALL, 10, 38, buf, C_CREAM);
+    s8_text_centered(d, &FONT_MAIN, SCREEN_W / 2, 58, buf, C_CREAM, C_INK);
 }
 
 static int wrapped_text(surface8 *d, const font_t *f, int x, int y, int w, const char *p, uint8_t c);
@@ -1964,9 +2075,9 @@ void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay ove
         d->touched = sc->touched;
     }
     if (!sc->clean) {
+        draw_level_name(sc, d, overlay);
         draw_hud_message(sc, s, d);
         draw_bonus_hud(d, s);
-        draw_level_name(sc, d);
     }
     if (sc->debug) draw_debug(sc, s, d);
     draw_overlay(sc, d, overlay);

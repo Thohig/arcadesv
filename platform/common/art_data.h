@@ -288,8 +288,6 @@ enum {
     ART_GUIFLOWER4,
     ART_GUIFLOWER5,
     ART_GUIFLOWER6,
-    ART_GUIKEY_OUT,
-    ART_GUISLING_WAIT,
     ART_PAGE0,
     ART_PAGE6,
     ART_PAGE7,
@@ -753,13 +751,13 @@ typedef struct {
 #define ART_MOSS_STRIDE 30
 #define ART_MOSS_WALK 100
 #define ART_MOSS_RUN 240
-#define ART_GUI_HAND_X 343
+#define ART_GUI_HAND_X 320
 #define ART_GUI_HAND_Y 21
-#define ART_GUI_HAND_LEN 8
-#define ART_GUI_SOUNDS_X 386
-#define ART_GUI_SOUNDS_Y 26
-#define ART_GUI_NIGHT_X 424
-#define ART_GUI_NIGHT_Y 24
+#define ART_GUI_HAND_LEN 9
+#define ART_GUI_WATCH_R 14
+#define ART_GUI_FACE_R 11
+#define ART_GUI_SOUNDS_X 429
+#define ART_GUI_SOUNDS_Y 30
 
 /* Parallax of the background layers, in 1/100. */
 extern const uint8_t ART_BG_PARALLAX[ART_BG_LAYERS];

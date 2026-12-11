@@ -64,7 +64,9 @@ typedef struct {
    mine cart's (VEHICLE_CART): a switch (any lane: the cart takes the track Majken chose), a low
    beam over the whole tunnel (only Lasse is hit), a gap in the rails (both must hop), a vittra on
    the rails (to be scared off); a rock is a fall of stone the track ends in. */
-typedef enum { RIDE_ROCK = 0, RIDE_BRANCH, RIDE_WHIRL, RIDE_LOG, RIDE_BELL, RIDE_SWITCH, RIDE_BEAM, RIDE_GAP, RIDE_VITTRA, RIDE_FENCE, RIDE_HEN, RIDE_LINE, RIDE_KINDS } ride_thing;
+typedef enum { RIDE_ROCK = 0, RIDE_BRANCH, RIDE_WHIRL, RIDE_LOG, RIDE_BELL, RIDE_SWITCH, RIDE_BEAM, RIDE_GAP, RIDE_VITTRA, RIDE_FENCE, RIDE_HEN, RIDE_LINE, RIDE_DROP, RIDE_KINDS } ride_thing;
+/* RIDE_DROP: something from above in a lane (a branch over the barrow, a dragonfly over the
+   stream, a bat in the mine): Majken shoots it away in time, or that lane is left */
 typedef enum { VEHICLE_RAFT = 0, VEHICLE_CART = 1, VEHICLE_BARROW = 2 } vehicle_kind;
 typedef struct {
     int32_t z, lane, type;
@@ -148,6 +150,8 @@ typedef struct {
     int32_t hits; /* the meeting: steel in her back */
     int32_t listen_t; /* the meeting: steps until she turns to listen to the forest */
     int32_t laugh_cool; /* steps until she laughs at steel again */
+    int32_t twin; /* the meeting, after the first hit: her false twin of leaves stands across the clearing */
+    fx twin_x; /* (it always looks the other way from her: one of the two backs is always free) */
     int32_t stop_x[MAX_RADE_STOPS];
 } rade_t;
 
@@ -453,6 +457,7 @@ typedef struct {
     raft_t rafts[NUM_PLAYERS];
     fx ride_moss_lx;
     int32_t ride_moss_lane;
+    int32_t ride_chase; /* how near the one behind is (a fox, a näck, a vittra): 0..RIDE_CHASE_FULL */
     int32_t obstacle_count;
     obstacle_t obstacles[MAX_OBSTACLES];
     int32_t ride_cart; /* one vehicle for both: the mine cart (VEHICLE_CART) or the wheelbarrow */
@@ -634,6 +639,7 @@ int over_water(const game_state *s, fx x);
 /* How far under the surface a pad on `beat` is at `tick`, and whether it trembles: the
    pads follow the music's beat, so this is known ahead (the computer player uses that). */
 int32_t lily_depth(int32_t tick, int32_t beat);
+int32_t lily_tempo(const game_state *s); /* 2: the pads go twice the beat */
 int lily_trembles(const game_state *s, const lily_t *l);
 void lilies_step(game_state *s);
 int body_wading(const game_state *s, const body_t *b); /* Mosslurven in the water */

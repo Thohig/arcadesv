@@ -4,7 +4,7 @@
      left, 40 the middle, 80 right) and hops the barrow over the fences; Majken sits high in it
      and ducks under the washing lines (over the whole path); a hen is shooed off ahead with the
      key or a cone, or steered round. The stolen sounds lie in the grass. -->
-<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="520" height="4" tilewidth="20" tileheight="20" infinite="0" nextlayerid="2" nextobjectid="18">
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="520" height="4" tilewidth="20" tileheight="20" infinite="0" nextlayerid="2" nextobjectid="22">
  <properties>
   <property name="length" type="int" value="10400"/>
   <property name="ground_y" type="int" value="380"/>
@@ -14,6 +14,10 @@
   <property name="vehicle" value="barrow"/>
  </properties>
  <objectgroup id="1" name="ride">
+  <object id="18" type="drop" x="1100" y="40"><point/></object>
+  <object id="19" type="drop" x="3400" y="0"><point/></object>
+  <object id="20" type="drop" x="6000" y="80"><point/></object>
+  <object id="21" type="drop" x="8650" y="0"><point/></object>
   <object id="1" type="fence" x="700" y="40"><point/></object>
   <object id="2" type="hen" x="1500" y="0"><point/></object>
   <object id="3" type="line" x="2200" y="40"><point/></object>

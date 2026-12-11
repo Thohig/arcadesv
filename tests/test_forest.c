@@ -161,6 +161,26 @@ static void test_rade_meeting(void)
     CHECK(S.cleared && S.sounds_found == 1);
 }
 
+/* after the first hit, a false twin of leaves stands across the clearing, looking the other way:
+   its back counts for nothing, it blows apart, and she turns to look at whoever was fooled */
+static void test_rade_twin(void)
+{
+    int n = 0;
+    forest(2, 6);
+    CHECK(!S.rade.twin);
+    S.rade.listen_t = 100000;
+    S.players[0].b.x = FX(250);
+    S.players[1].b.x = FX(450);
+    CHECK(rade_hit(&S, S.rade.x, FX(L.ground_y - RADE_HIT_Y), PLAYER_MAJKEN) && S.rade.hits == 1);
+    while (S.rade.phase != RADE_SING && n++ < 10 * STEPS_PER_SECOND) step_n(&S, 0, 0, 1);
+    CHECK(S.rade.twin && S.rade.twin_x == FX(L.length - 220));
+    S.rade.face = -1;
+    S.players[1].b.x = S.rade.x + FX(100); /* Majken behind her, so the twin looks at her */
+    S.rade.victim = -1;
+    CHECK(rade_hit(&S, S.rade.twin_x, FX(L.ground_y - RADE_HIT_Y), PLAYER_MAJKEN));
+    CHECK(!S.rade.twin && S.rade.hits == 1 && S.rade.phase == RADE_TURN);
+}
+
 /* now and then she turns to listen to the forest: her back to the nearest player */
 static void test_rade_listens(void)
 {
@@ -388,6 +408,7 @@ const test_case FOREST_TESTS[] = {
     { "a hand frees the one she draws", test_rade_hand },
     { "steel makes her turn and flee", test_rade_steel },
     { "the meeting: only her back counts", test_rade_meeting },
+    { "the meeting: her false twin is only leaves", test_rade_twin },
     { "the meeting: she listens to the forest", test_rade_listens },
     { "an old save goes on where it was", test_old_save },
     { "the computer gets through Skogen", test_forest_bots },

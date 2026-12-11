@@ -91,10 +91,13 @@ int32_t lily_depth(int32_t tick, int32_t beat)
     return 0;
 }
 
+/* The pads' tempo: twice the beat in a bonus level, and from Näcken's first hit, when he plays faster */
+int32_t lily_tempo(const game_state *s) { return s->bonus.on || (s->encounter && s->nack.hits >= 1) ? 2 : 1; }
+
 int lily_trembles(const game_state *s, const lily_t *l)
 {
     if (l->beat == LILY_SOFT) return l->depth > 0 && l->depth <= GUNGFLY_HOLD_DEPTH; /* sinking under a foot */
-    return lily_phase(s->tick, l->beat) >= MUSIC_STEPS_PER_ROW * MUSIC_ROWS_PER_BAR - LILY_WARN_STEPS;
+    return lily_phase(s->tick * lily_tempo(s), l->beat) >= MUSIC_STEPS_PER_ROW * MUSIC_ROWS_PER_BAR - LILY_WARN_STEPS;
 }
 
 /* A moss mat: deeper under a foot until it gives way, and up again when nobody is on it. */
@@ -130,7 +133,7 @@ void lilies_step(game_state *s)
             }
             continue;
         }
-        l->depth = lily_depth(s->bonus.on ? s->tick * 2 : s->tick, l->beat); /* a bonus level: twice the beat */
+        l->depth = lily_depth(s->tick * lily_tempo(s), l->beat);
         if (s->encounter) {
             /* only while Näcken plays: in the silence they come up and stay */
             int32_t want = nack_pads_sink(s) ? l->depth : 0;

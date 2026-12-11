@@ -14,7 +14,7 @@ PICKUP_TYPES = {"flower": 0, "berry": 1}
 LEVEL_KINDS = {"platform": 0, "ride": 1, "encounter": 2, "chase": 3, "skogsra": 4, "ringdans": 5, "bonus": 6, "troll": 7, "kulle": 8}
 TOMTE_TIPS = 14  # STR_TOMTE_0 .. in core/strings.h
 SPAWN_NAMES = ["lasse", "majken", "mosslurven"]
-RIDE_TYPES = {"rock": 0, "branch": 1, "whirl": 2, "log": 3, "bell": 4, "switch": 5, "beam": 6, "gap": 7, "vittra": 8, "fence": 9, "hen": 10, "line": 11}
+RIDE_TYPES = {"rock": 0, "branch": 1, "whirl": 2, "log": 3, "bell": 4, "switch": 5, "beam": 6, "gap": 7, "vittra": 8, "fence": 9, "hen": 10, "line": 11, "drop": 12}
 VEHICLES = {"raft": 0, "cart": 1, "barrow": 2}
 # Kullen's sound places: a plate with "chime", GIVES_* of its sound (core/campaign.h)
 CHIMES = {"bell": 1, "whistle": 2, "cowbell": 4, "churchbell": 8, "lur": 16, "fiddle": 256}

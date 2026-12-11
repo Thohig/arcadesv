@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Bäcken 3-2, a ride: x is the distance down the stream, y / 40 the lane (0 left, 1 middle, 2 right).
      A log lies across the whole stream; its lane does not matter. -->
-<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="600" height="6" tilewidth="20" tileheight="20" infinite="0" nextlayerid="3" nextobjectid="47">
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="600" height="6" tilewidth="20" tileheight="20" infinite="0" nextlayerid="3" nextobjectid="51">
  <properties>
   <property name="length" type="int" value="12000"/>
   <property name="ground_y" type="int" value="380"/>
@@ -10,6 +10,10 @@
   <property name="kind" value="ride"/>
  </properties>
  <objectgroup id="1" name="ride">
+  <object id="47" type="drop" x="1700" y="40"><point/></object>
+  <object id="48" type="drop" x="4650" y="80"><point/></object>
+  <object id="49" type="drop" x="8000" y="0"><point/></object>
+  <object id="50" type="drop" x="10050" y="0"><point/></object>
   <object id="10" type="rock" x="1400" y="40"><point/></object>
   <object id="11" type="rock" x="2000" y="0"><point/></object>
   <object id="12" type="rock" x="2000" y="80"><point/></object>

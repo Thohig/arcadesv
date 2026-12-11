@@ -295,6 +295,9 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define RIDE_WHIRL_LEN 260 /* a whirlpool is this long: a hop comes down in it */
 #define RIDE_CRASH_TICKS TICKS(1400) /* the gag: the raft spins and cannot be steered */
 #define RIDE_CRASH_NIGHT 2 /* what a crash costs: percent of the region's night */
+#define RIDE_CHASE_FULL 1000 /* the one behind on a ride: at this it is upon them */
+#define RIDE_CHASE_CRASH 400 /* a crash brings it this much nearer */
+#define RIDE_CHASE_EASE 1 /* and it falls behind again this much a step (50 a second) */
 #define RIDE_SEE 1600 /* how far down the stream the picture reaches */
 #define RIDE_MOSS_AHEAD 650 /* Mosslurven on his own leaf, this far ahead */
 #define RIDE_END_TICKS TICKS(2500) /* the level is done this long after the end of the stream */

@@ -53,6 +53,9 @@ typedef struct {
     int band; /* rows above this are the flat sky */
     uint8_t touched[SCREEN_H]; /* rows drawn over in the last frame */
     uint32_t hud_sig; /* what the plaques showed last frame */
+    /* the medallion's own timers, on the scene's clock (never the game's) */
+    int gui_flowers, pop_flower, pop_ms; /* the flower last picked hops for a moment */
+    int name_level, name_ms; /* "Bana 2-3" shows for three seconds as a level starts */
     uint8_t changed[SCREEN_H]; /* 1: the row may differ from the previous frame */
     int32_t phase[3]; /* walk cycle of each character, 1/65536 strides */
     int fps;
