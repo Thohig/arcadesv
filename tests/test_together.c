@@ -252,6 +252,22 @@ static void test_horse_ride_into_water(void)
     CHECK(S.horse.phase == HORSE_GRAZE && S.horse.x == FX(300));
 }
 
+/* A flower on the ground is picked from the horse's back as it runs past. */
+static void test_horse_picks_flowers(void)
+{
+    int i;
+    horse_setup();
+    S.pickups[0].active = 1;
+    S.pickups[0].kind = PICKUP_FLOWER;
+    S.pickups[0].flower = 3;
+    S.pickups[0].x = FX(600);
+    S.pickups[0].y = FX(L.ground_y);
+    mount_majken();
+    CHECK(majken()->horse);
+    for (i = 0; i < 2 * STEPS_PER_SECOND && S.pickups[0].active; i++) step_n(&S, 0, 0, 1);
+    CHECK(!S.pickups[0].active && (S.flowers & (1 << 3)));
+}
+
 /* Jumping off in time: far out over the water, higher than from the ground. */
 static void test_horse_jump_off(void)
 {
@@ -298,6 +314,7 @@ static void test_horse_not_from_the_side(void)
 const test_case TOGETHER_TESTS[] = {
     { "on Baeckahaesten into the water", test_horse_ride_into_water },
     { "off Baeckahaesten in time, far out over the water", test_horse_jump_off },
+    { "a flower on the ground is picked from Baeckahaesten's back", test_horse_picks_flowers },
     { "Baeckahaesten scatters creatures", test_horse_scatters_creatures },
     { "nobody gets on Baeckahaesten from the side", test_horse_not_from_the_side },
     { "two computer players carry each other over deep water", test_bots_carry_over },

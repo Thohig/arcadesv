@@ -291,7 +291,7 @@ static int32_t layer_sample(const layer *l, voice *v, int32_t j, int32_t n)
         }
         w = (int32_t)(v->noise & 0xFF) - 128;
         if (l->color) {
-            v->lp += ((w << 8) - v->lp) * l->color >> 8;
+            v->lp += ((w * 256) - v->lp) * l->color >> 8; /* w * 256, not <<: w may be negative */
             w = v->lp >> 8;
         }
         break;

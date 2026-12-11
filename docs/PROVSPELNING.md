@@ -35,6 +35,37 @@ För varje bana och spelartyp visar rapporten:
 
 Testjobbet kör 200 frön per spelartyp och lägger rapporten på körningens sammanfattningssida och som artefakt (`playtest-report`). Jobbet misslyckas om de vana spelarna klarar en bana mindre än 80 % av gångerna. PowerPC-jobbet kör 20 frön under QEMU, och rapporten måste vara identisk med den vanliga. Det visar att även datorspelarna räknar lika på Mac.
 
+## Buggjakt
+
+Tre program till letar efter fel som provspelningen inte ser. Bygg dem gärna också med `-fsanitize=address,undefined`, som fångar minnesfel och odefinierat beteende i C:
+
+```
+cmake -S . -B build-san -DCMAKE_BUILD_TYPE=Debug -DCMAKE_C_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=undefined"
+cmake --build build-san && ./build-san/core_tests && ./build-san/msnt_playtest 20 /dev/null
+./build-san/msnt_fuzz 40         # slumpade tangenttryck på varje bana, dröm och bonusbana
+./build-san/msnt_campaign 1 1    # ett barn och en medspelare spelar hela kampanjen
+```
+
+- `tools/fuzz.c` håller slumpade tangenter nedtryckta en stund i taget på alla banor, i Marans spegelvända dröm av varje plattformsbana och på bonusbanorna. Varje steg kontrollerar den att figurerna är kvar i banan och bilden, att farter och dalahästar håller sig inom gränserna och att natten inte blir negativ. Sedan spelar den samma tangenter igen och kontrollerar att spelet slutar likadant.
+- `tools/campaign_run.c` spelar hela kampanjen som spelet gör, från första sidan till slutsidan: sidor, banor, game over tillbaka till lyktan, gryningen tillbaka till regionen, bonusbanorna, drömmen (paret står stilla en gång per region) och finalen. Vid varje sida kontrollerar den att sparningen läses tillbaka likadant. Med par 3 trycker den slumpade tangenter i stället.
+
+**Buggjakten 2026-12-11:**
+
+| Kontroll | Resultat |
+| --- | --- |
+| Testerna under kontrollerna | 3 fel: odefinierat beteende, se nedan |
+| Slumpade tangenter, 1 680 körningar | inga fel |
+| Hela kampanjen, 30 frön × 3 par | alla 90 når slutsidan, på 18–21 spelminuter |
+| Hela kampanjen med slumpade tangenter, 3 × 500 spelminuter | inga fel, och omkring 400 game over och 80 gryningar var |
+| Alla banor, drömmar, bonusbanor och sidor ritade bildruta för bildruta | inga fel |
+
+Det som hittades och rättades:
+- **Vänsterskift av negativa tal** i `fx_div` (`core/fixed.h`) och i ljudens filter (`platform/common/sfx.c`). Det är odefinierat i C, men alla kompilatorer vi bygger med ger samma svar som en multiplikation, så resultatet ändrades inte.
+- **Kråkornas och irrblossens vinkel räknades över** efter drygt 5 minuter i samma bana, eftersom stegräknaren växer hela banan. Det är också odefinierat i C, men i praktiken gick talet runt och kråkan flög som vanligt. Nu räknas vinkeln utan tecken och går runt cirkeln, som `fx_sin` redan läste den.
+- **Den som rider på bäckahästen kunde inte plocka något på marken.** Plockandet mätte från ryttarens fötter, 50 px över marken, och blommor och smultron når bara 40–50 px. I ritten 4-2 kunde därför ingen ta någon blomma, och samma sak gällde hästen i Tjärnen 3-1. Nu räknas hästens fötter för den som rider. Självtestets kontrollsummor för Tjärnen 3-1 ändrades därför, eftersom de inspelade knapptrycken sätter en figur på hästen där.
+
+Var datorspelarna fastnar mer än 5 sekunder har jag också gått igenom. Det är där banorna är tänkta att ta tid: skogsråets stopp, det djupa vattnet, mörkret och stenarna. Inget av det var ett fel i spelet.
+
 ## Vad den har hittat
 
 **Fel som är rättat (2026-12-10):** om Mosslurven skuttade förbi fångstpunkten i ett "Nästan!" försvann han i dimman innan nära-fångsten. Han kunde då aldrig nås, och banan låste sig till gryningen. Det hände i ungefär en körning av 200. Nu börjar nära-fångsten även mitt i ett skutt, och ett test håller koll på det.

@@ -1,0 +1,81 @@
+/* Two computer players play the whole campaign from the first page to the last, as the game
+   does: pages, levels, game over back to the lantern, dawn back to the region, the bonus levels,
+   Maran's dream (they stand still once a region), the finale and the end page. It checks that
+   the save reads back the same at every page and that nobody leaves the level.
+   Usage: msnt_campaign [seed] [pair: 0 two experienced, 1 child + companion,
+   2 companion + child, 3 random keys (not meant to reach the end)]. Exit 1 if the campaign
+   does not reach the end (pairs 0-2) or a check fails. */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "game.h"
+#include "campaign.h"
+#include "bot.h"
+static campaign_t C; static bot_t B[2];
+static int problems;
+#define P(...) do { if (problems++ < 30) { printf("  "); printf(__VA_ARGS__); printf("\n"); } } while (0)
+int main(int argc, char **argv)
+{
+    uint32_t seed = argc > 1 ? (uint32_t)atoi(argv[1]) : 1;
+    int who = argc > 2 ? atoi(argv[2]) : 0; /* 0 two experienced, 1 child + companion, 2 companion + child */
+    const bot_persona *pl = who == 0 ? &BOT_EXPERIENCED : who == 1 ? &BOT_CHILD : &BOT_COMPANION;
+    const bot_persona *pm = who == 0 ? &BOT_EXPERIENCED : who == 1 ? &BOT_COMPANION : &BOT_CHILD;
+    long step; int last_mode = -1, last_level = -2, dawns = 0, losts = 0, bonuses = 0, dreams = 0, pages = 0;
+    int32_t last_tick = -1, was_dreaming = 0, still = 0, still_done_region = 0, page_t = 0;
+    uint8_t buf[PROGRESS_BYTES]; progress_t back;
+    campaign_new(&C, seed);
+    for (step = 0; step < (who == 3 ? 1500000L : 6000000L); step++) {
+        input_t in[2] = { 0, 0 };
+        int playing = C.mode == CAMP_PLAY || C.mode == CAMP_BONUS;
+        if (C.mode != last_mode || campaign_scene_level(&C) != last_level || (playing && C.game.tick < last_tick) || C.dreaming != was_dreaming) {
+            bot_init(&B[0], pl, 0, seed + (uint32_t)step);
+            bot_init(&B[1], pm, 1, seed + (uint32_t)step + 1);
+            if (C.mode == CAMP_PAGE) {
+                pages++;
+                progress_pack(&C.progress, buf);
+                if (progress_unpack(&back, buf, PROGRESS_BYTES) != 0 || memcmp(&back, &C.progress, sizeof back) != 0) P("save does not read back at page %d", (int)C.page);
+            }
+            if (C.mode == CAMP_DAWN) dawns++;
+            if (C.mode == CAMP_LOST) losts++;
+            if (C.mode == CAMP_BONUS && last_mode != CAMP_BONUS) bonuses++;
+            if (C.dreaming && !was_dreaming) dreams++;
+            if (C.mode == CAMP_PLAY && C.game.night_region != still_done_region) still = 0;
+            page_t = 0;
+        }
+        last_mode = C.mode; last_level = campaign_scene_level(&C); was_dreaming = C.dreaming;
+        last_tick = playing ? C.game.tick : -1;
+        if (C.mode == CAMP_OVER) break;
+        if (C.mode == CAMP_PAGE) { in[0] = (++page_t % 40) == 20 ? IN_JUMP : 0; }
+        else if (playing) {
+            /* once a region, in a platform level where Maran may come, they stand still a while */
+            if (C.mode == CAMP_PLAY && C.game.mara_ok && !C.dreaming && still_done_region != C.game.night_region &&
+                C.level.kind == LEVEL_PLATFORM && C.game.tick > 500 && C.game.players[0].b.ground && C.game.players[1].b.ground) {
+                if (++still > 25 * STEPS_PER_SECOND) { still_done_region = C.game.night_region; still = 0; }
+                in[0] = in[1] = 0;
+            } else if (who == 3) { /* random keys, held a while */
+                static input_t cur[2]; static int held[2]; static uint32_t r = 7; int k;
+                for (k = 0; k < 2; k++) if (held[k]-- <= 0) {
+                    r ^= r << 13; r ^= r >> 17; r ^= r << 5; r += seed;
+                    cur[k] = (input_t)(((r & 7) < 5 ? IN_RIGHT : (r & 7) == 5 ? IN_LEFT : 0) | ((r & 16) ? IN_JUMP : 0) | ((r & 0x60) == 0x60 ? IN_ATTACK : 0) | ((r & 0x380) == 0x380 ? IN_DOWN : 0));
+                    held[k] = 1 + (int)((r >> 12) % 25);
+                }
+                in[0] = cur[0]; in[1] = cur[1];
+            } else {
+                in[0] = bot_input(&B[0], &C.game);
+                in[1] = bot_input(&B[1], &C.game);
+            }
+        }
+        campaign_step(&C, in);
+        if (playing) {
+            int k;
+            for (k = 0; k < 2; k++) {
+                const player_t *p = &C.game.players[k];
+                if (p->horses < 0 || p->horses > MAX_HORSES + 9) P("horses %d", p->horses);
+                if (!C.game.ride && !C.game.bonus.on && (p->b.x < FX(-400) || p->b.x > FX(C.game.level_length + 400))) P("outside the level, level %d x %d", last_level, FX_INT(p->b.x));
+            }
+        }
+    }
+    printf("seed %u who %d: %s after %ld steps (%.0f min), level %d, pages %d, dawns %d, game overs %d, bonus %d, dreams %d, voices %d, problems %d\n",
+           (unsigned)seed, who, C.mode == CAMP_OVER ? "THE END" : "not finished", step, step / 50.0 / 60, (int)C.progress.level, pages, dawns, losts, bonuses, dreams, (int)C.progress.voices, problems);
+    return problems != 0 || (who != 3 && C.mode != CAMP_OVER);
+}

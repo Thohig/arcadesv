@@ -19,7 +19,7 @@ typedef int32_t fx;
 #define FX_FRAC(a, b) ((fx)(((int64_t)(a) * FX_ONE) / (b)))
 
 static inline fx fx_mul(fx a, fx b) { return (fx)(((int64_t)a * b) >> FX_SHIFT); }
-static inline fx fx_div(fx a, fx b) { return (fx)(((int64_t)a << FX_SHIFT) / b); }
+static inline fx fx_div(fx a, fx b) { return (fx)(((int64_t)a * FX_ONE) / b); } /* not <<: a may be negative */
 static inline fx fx_abs(fx a) { return a < 0 ? -a : a; }
 static inline fx fx_min(fx a, fx b) { return a < b ? a : b; }
 static inline fx fx_max(fx a, fx b) { return a > b ? a : b; }

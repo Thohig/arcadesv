@@ -167,10 +167,11 @@ static void move_hop(game_state *s, creature_t *e)
 
 static void move_hover(creature_t *e)
 {
-    fx a = WISP_ANGLE_STEP * e->t;
-    e->x = e->home_x + WISP_RX * fx_sin(a);
-    e->y = e->base_y + WISP_RY * fx_sin(2 * a);
-    e->dir = fx_sin(a + FX(64)) >= 0 ? 1 : -1; /* the way it is drifting */
+    /* unsigned: t grows all level, and the angle wraps round the circle (fx_sin reads it so) */
+    uint32_t a = (uint32_t)WISP_ANGLE_STEP * (uint32_t)e->t;
+    e->x = e->home_x + WISP_RX * fx_sin((fx)a);
+    e->y = e->base_y + WISP_RY * fx_sin((fx)(2u * a));
+    e->dir = fx_sin((fx)(a + (uint32_t)FX(64))) >= 0 ? 1 : -1; /* the way it is drifting */
 }
 
 /* Tomtens katt: runs after the nearest player on the ground (round the loop), and now and then
@@ -200,7 +201,7 @@ static void move_chase(game_state *s, creature_t *e)
 static void move_wave(creature_t *e)
 {
     e->x += CROW_SPEED * e->dir;
-    e->y = e->base_y + CROW_AMPLITUDE * fx_sin(CROW_ANGLE_STEP * e->t);
+    e->y = e->base_y + CROW_AMPLITUDE * fx_sin((fx)((uint32_t)CROW_ANGLE_STEP * (uint32_t)e->t)); /* wraps, as move_hover */
     if (fx_abs(e->x - e->home_x) > FX(CROW_RANGE)) e->dir = -e->dir;
 }
 
@@ -1087,14 +1088,16 @@ void pickups_step(game_state *s)
         if (!f->active) continue;
         for (k = 0; k < NUM_PLAYERS; k++) {
             player_t *p = &s->players[k];
+            /* on Bäckahästen's back the rider reaches down to the ground the horse runs on */
+            fx feet = p->b.y + (p->horse ? FX(HORSE_BACK) : 0);
             if (p->resting) continue;
             if (f->kind == PICKUP_BERRY && s->bonus.on) {
-                if (feet_dx(s, p->b.x, f->x) < FX(BERRY_DX) && fx_abs(p->b.y - f->y) < FX(BERRY_DY)) {
+                if (feet_dx(s, p->b.x, f->x) < FX(BERRY_DX) && fx_abs(feet - f->y) < FX(BERRY_DY)) {
                     bonus_berry(s, k, f);
                     break;
                 }
             } else if (f->kind == PICKUP_BERRY) {
-                if (feet_dx(s, p->b.x, f->x) < FX(BERRY_DX) && fx_abs(p->b.y - f->y) < FX(BERRY_DY) &&
+                if (feet_dx(s, p->b.x, f->x) < FX(BERRY_DX) && fx_abs(feet - f->y) < FX(BERRY_DY) &&
                     p->horses < MAX_HORSES) {
                     f->active = 0;
                     p->horses++;
@@ -1102,7 +1105,7 @@ void pickups_step(game_state *s)
                     game_emit(s, EV_SOUND, SFX_BERRY, k, f->x, f->y);
                     break;
                 }
-            } else if (feet_dx(s, p->b.x, f->x) < FX(FLOWER_DX) && fx_abs(p->b.y - f->y) < FX(FLOWER_DY)) {
+            } else if (feet_dx(s, p->b.x, f->x) < FX(FLOWER_DX) && fx_abs(feet - f->y) < FX(FLOWER_DY)) {
                 int bit = 1 << f->flower;
                 f->active = 0;
                 game_emit(s, EV_TEXT, STR_FLOWER_0 + f->flower, (s->flowers & bit) ? 1 : 0, f->x, f->y - FX(60));
