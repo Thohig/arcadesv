@@ -142,6 +142,15 @@ for (const type of ['lasse', 'majken', 'moss']) {
     }
     c.seed = c.glide = false;
   }
+  if (type === 'majken') // crawling on all fours: one turn of hands and knees
+    for (let i = 0; i < 4; i++) {
+      Object.assign(c, { x: 0, y: 0, vx: 70, vy: 0, dir: 1, ground: true, attackT: 0, blowT: 0, slideT: 0, pound: false,
+        hurtT: 0, scareT: 0, slipT: 0, hideT: 0, sinkT: 0, squash: 0, t: 0, phase: i * Math.PI / 4, blink: 5, crawl: true });
+      A.pose(c, 0);
+      c.g.style.opacity = 1;
+      await capture(`majken_crawl${i}`, c.g.outerHTML, vb, 0, 0, { kind: 'creature', who: 'crawl' });
+      c.crawl = false;
+    }
   c.g.remove();
   log('captured ' + type);
 }
@@ -309,6 +318,7 @@ await capture('stone', A.STONE_SVG, { x: -25, y: -36, w: 50, h: 42 }, 0, 0, { ki
 await capture('rock', A.ROCK_SVG, { x: -10, y: -12, w: 20, h: 14 }, 0, -4, { kind: 'item' });
 await capture('cliff', A.cliffSvg(72), { x: -20, y: -82, w: 40, h: 86 }, 0, 0, { kind: 'item' });
 await capture('roots', A.rootGateSvg(200), { x: -20, y: -205, w: 40, h: 214 }, 0, 0, { kind: 'item' });
+await capture('heap', A.heapSvg(230, 50), { x: -66, y: -242, w: 132, h: 246 }, 0, 0, { kind: 'item' }); // 5-1's heap, its crack at the foot
 for (let k = 0; k < 2; k++)
   await capture('plate' + k, A.PLATE_SVG(60).replace('#5c5a56" stroke-width="1.3" fill="none" data-rune', (k ? '#f2d27a' : '#5c5a56') + '" stroke-width="1.3" fill="none" data-rune'), { x: -2, y: -10, w: 64, h: 13 }, 0, 0, { kind: 'item' });
 {

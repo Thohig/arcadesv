@@ -387,7 +387,7 @@ static const char_art CHAR_ART[CHAR_COUNT] = {
 };
 
 typedef struct {
-    int pound, slide, attack, blow, hurt, scared, riding;
+    int pound, slide, attack, blow, hurt, scared, riding, crawl;
     int hang; /* Lasse or Majken under a giant dandelion seed in the air */
     int flee, hide, sink; /* Mosslurven: steps of leaping away, of hiding, of sinking away */
 } pose_flags;
@@ -427,6 +427,10 @@ static void draw_character(scene_t *sc, surface8 *d, const body_t *b, pose_flags
     if (f.hurt) {
         if ((f.hurt * 12 / STEPS_PER_SECOND) % 2) return; /* blinks while hurt */
         pose = POSE_HURT;
+    }
+    if (f.crawl && !f.hurt) { /* on all fours: hands and knees in turn, two to a stride */
+        sprite(d, ART_MAJKEN_CRAWL0 + ((*phase >> 13) & 3), sx(b->x), sy(b->y), b->dir < 0);
+        return;
     }
     if (f.hang && !f.hurt && !b->ground && b->type != CHAR_MOSS) { /* hanging from the stalk, legs dangling */
         sprite(d, (b->type == CHAR_LASSE ? ART_LASSE_HANG0 : ART_MAJKEN_HANG0) + (sc->clock_ms / 320) % 2, sx(b->x), sy(b->y), b->dir < 0);
@@ -848,7 +852,7 @@ static void draw_berget(scene_t *sc, surface8 *d, const game_state *s)
     for (i = 0; i < s->gate_count; i++) {
         const gate_t *g = &s->gates[i];
         int lift = g->plate < 0 ? 0 : (s->ground_y - g->top + 10) * g->open / GATE_OPEN_TICKS;
-        sprite(d, g->plate < 0 ? ART_CLIFF : ART_ROOTS, sx(FX(g->x)), sy(FX(s->ground_y - lift)), 0);
+        sprite(d, g->crack ? ART_HEAP : g->plate < 0 ? ART_CLIFF : ART_ROOTS, sx(FX(g->x)), sy(FX(s->ground_y - lift)), 0);
     }
     for (i = 0; i < s->stone_count; i++) {
         const stone_t *st = &s->stones[i];
@@ -1599,6 +1603,7 @@ void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay ove
         const player_t *p = &s->players[i];
         f.pound = p->pound;
         f.slide = p->slide > 0;
+        f.crawl = p->crawl;
         f.attack = p->attack;
         f.blow = p->blow > 0;
         f.hurt = p->hurt;

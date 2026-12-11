@@ -430,6 +430,7 @@ static int bubble_step(game_state *s, int i)
         int out = s->split ? o->x - p->b.x > FX(SPLIT_BUBBLE) : (p->b.x < left || p->b.x > right);
         p->outside = out ? p->outside + 1 : 0;
         if (p->outside < BUBBLE_DELAY || s->players[1 - i].bubble) return 0;
+        if (crack_between(s, p->b.x, o->x)) return 0; /* not past a heap: it waits there for her */
         p->bubble = 1;
         p->outside = 0;
         p->slide = p->pound = p->attack = p->blow = 0;
@@ -581,6 +582,7 @@ void players_step(game_state *s, const input_t in[NUM_PLAYERS])
         input_t k = in[i];
         int move = ((k & IN_RIGHT) ? 1 : 0) - ((k & IN_LEFT) ? 1 : 0);
         int lure = rade_lure(s, i), resist = 0;
+        p->crawl = 0; /* set again below, on her own two feet */
         if (lure) {
             /* Skogsrået draws them to her: they walk, and can only hold back a little */
             resist = (lure > 0 ? (k & IN_LEFT) : (k & IN_RIGHT)) != 0;
@@ -640,12 +642,16 @@ void players_step(game_state *s, const input_t in[NUM_PLAYERS])
         if (p->slide > 0) move = p->b.dir;
         if (p->hurt > 0) move = 0;
         if (i == PLAYER_LASSE) lasse_wading(s, p);
+        /* down on all fours: holding ↓ on the ground, and always under a heap */
+        if (i == PLAYER_MAJKEN && p->b.ground && p->slide <= 0 && !lure &&
+            ((k & IN_DOWN) || under_crack(s, p->b.x)) && !(pressed(k, p->prev_input, IN_DOWN) && fx_abs(p->b.vx) > fx_mul(body_tuning(&p->b)->walk_max, SLIDE_MIN_SPEED_MUL)))
+            p->crawl = 1; /* (pressed running, it is the slide) */
         {
             fx top = -body_tuning(&p->b)->jump;
             int carrying = i == PLAYER_LASSE && s->players[PLAYER_MAJKEN].riding;
             fx old_x = p->b.x;
             /* a new press is kept a few steps (JUMP_BUFFER_STEPS), so it is made on landing */
-            int tap = pressed(k, p->prev_input, IN_JUMP), no_jump = p->slide > 0;
+            int tap = pressed(k, p->prev_input, IN_JUMP), no_jump = p->slide > 0 || p->crawl;
             if (lure || no_jump) p->b.jbuf = 0;
             /* under a seed, holding jump in the air glides (heavier with her on his shoulders) */
             p->b.glide = (k & IN_JUMP) && !lure && seed_carried(s, i) ? (carrying ? 2 : 1) : 0;
@@ -653,7 +659,9 @@ void players_step(game_state *s, const input_t in[NUM_PLAYERS])
             else if (tap && !no_jump) p->b.jbuf = JUMP_BUFFER_STEPS;
             else if (p->b.jbuf > 0) p->b.jbuf--;
             rubber_band(s, i, old_x);
-            gates_block(s, &p->b.x, p->b.y, old_x, BODY_HALF_W); /* pressing on: up over the top it goes on at once */
+            if (p->crawl) p->b.vx = fx_clamp(p->b.vx, -(CRAWL_SPEED - ACCEL_GROUND), CRAWL_SPEED - ACCEL_GROUND); /* as the lure: this is the pace */
+            /* pressing on: up over the top it goes on at once; low, through a heap's crack */
+            gates_block(s, &p->b.x, p->b.y, old_x, BODY_HALF_W, i == PLAYER_MAJKEN && (p->crawl || p->slide > 0));
             stone_push(s, i, move, old_x); /* Majken: a stone stops her, and she pushes it */
             if (lure) {
                 /* body_step has already added one step of speed: take it off, so this is the pace */
@@ -670,7 +678,7 @@ void players_step(game_state *s, const input_t in[NUM_PLAYERS])
 
         if (p->cool > 0) p->cool--;
         if (i == PLAYER_LASSE) lasse_actions(s, p, hands(s, i, k));
-        else majken_actions(s, p, hands(s, i, k));
+        else majken_actions(s, p, hands(s, i, under_crack(s, p->b.x) ? (input_t)(k & ~IN_ATTACK) : k)); /* no room to shoot in there */
 
         if (p->attack > 0) p->attack--;
         if (p->blow > 0) p->blow--;

@@ -76,6 +76,10 @@ enum {
     ART_MAJKEN_HURT,
     ART_MAJKEN_HANG0,
     ART_MAJKEN_HANG1,
+    ART_MAJKEN_CRAWL0,
+    ART_MAJKEN_CRAWL1,
+    ART_MAJKEN_CRAWL2,
+    ART_MAJKEN_CRAWL3,
     ART_MOSS_IDLE0,
     ART_MOSS_IDLE1,
     ART_MOSS_IDLE2,
@@ -237,6 +241,7 @@ enum {
     ART_ROCK,
     ART_CLIFF,
     ART_ROOTS,
+    ART_HEAP,
     ART_PLATE0,
     ART_PLATE1,
     ART_CAVEROOF,
@@ -301,13 +306,13 @@ enum {
     ART_FG4_L1,
     ART_FG5_L1,
     ART_FG6_L1,
-    ART_LOG0_L11,
-    ART_LOG1_L11,
-    ART_GROUND_L11,
-    ART_FAR_L11,
-    ART_NEAR_L11,
-    ART_FG0_L11,
-    ART_FG1_L11,
+    ART_LOG0_L12,
+    ART_LOG1_L12,
+    ART_GROUND_L12,
+    ART_FAR_L12,
+    ART_NEAR_L12,
+    ART_FG0_L12,
+    ART_FG1_L12,
     ART_SKY_R2,
     ART_BG0_R2,
     ART_BG1_R2,
@@ -537,7 +542,7 @@ typedef struct {
 } art_level;
 
 #define ART_REGIONS 5
-#define ART_LEVELS 12
+#define ART_LEVELS 13
 #define ART_FIXED_COLOURS 96
 #define ART_BG_LAYERS 5
 #define ART_BG_PERIOD 1878

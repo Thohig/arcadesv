@@ -242,7 +242,7 @@ API int msnt_berget(int what, int i, int k)
         if (i < 0) return s->gate_count;
         if (i >= s->gate_count) return 0;
         g = &s->gates[i];
-        return k == 0 ? g->x : k == 1 ? g->top : k == 2 ? g->open : k == 3 ? g->plate : GATE_OPEN_TICKS;
+        return k == 0 ? g->x : k == 1 ? g->top : k == 2 ? g->open : k == 3 ? g->plate : k == 5 ? g->crack : GATE_OPEN_TICKS;
     }
     if (what == 2) {
         const plate_t *p;
@@ -502,7 +502,7 @@ API const int32_t *msnt_snapshot(void)
         o[11] = p->slide; o[12] = p->pound; o[13] = p->b.landed; o[14] = p->b.hold; o[15] = p->bubble;
         o[16] = p->resting;
         /* together, on the horse, carrying a giant dandelion seed and gliding under it */
-        o[17] = p->riding | (p->wading << 1) | (p->b.coast << 2) | (p->horse << 3) | ((p->seed > 0) << 4) | ((p->b.glide > 0) << 5);
+        o[17] = p->riding | (p->wading << 1) | (p->b.coast << 2) | (p->horse << 3) | ((p->seed > 0) << 4) | ((p->b.glide > 0) << 5) | (p->crawl << 6);
     }
     o = snap + OFF_MOSS;
     body(o, &s->moss.b);

@@ -184,6 +184,17 @@ Det kostar mer hästar än förut: de vana förlorar 5,5 per runda (3,3 förut) 
 
 Majkens datorspelare hoppar över en sten som ligger i vägen i stället för att knuffa den. Vid tornet ställer hon sig på stenen och hoppar när Lasse har burit henne under hällen. Lasse lyfter stenen när hon står på den, och det fungerar likadant om den andra är en person.
 
+### Berget 5-1 med springan (2026-12-11)
+
+Sist i banan står en hög med en springa vid foten. Majkens datorspelare kryper igenom och ställer sig på hällen bakom, och Lasse väntar framför högen.
+
+| 5-1 | van | girig | nybörjare | barn | nybörjare + medspelare | barn + medspelare | lugn + ivrig människa |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Klarad | 100 % | 99 % | 100 % | 73 % | 100 % | 93 % | 100 % |
+| Tid till nära-fångsten | 58 s | 59 s | 59 s | 80 s | 58 s | 77 s | 74 s |
+
+Springan tar ungefär 1,5 s mer än förut, och andelen klarade rundor är densamma.
+
 ### Natten i etapper (2026-12-11)
 
 Varje region har en egen tid för alla sina banor. Provspelningen rapporterar nu "Natten som gick åt" som andel av regionens tid. Summerat över regionens banor:

@@ -703,6 +703,38 @@ static int tower_work(bot_t *b, const game_state *s, const player_t *p, input_t 
     }
 }
 
+/*
+ * A heap with a crack at its foot, its plate on the far side: Majken crawls through (↓ from a
+ * little before it) and stands on the plate until the heap is up for good; Lasse waits (that is
+ * gate_work's waiting at a gate with a plate).
+ */
+#define CRACK_NEAR 400 /* she sees to the heap from this far */
+static int crack_work(bot_t *b, const game_state *s, const player_t *p, input_t *in)
+{
+    const body_t *me = &p->b;
+    int g;
+    if (b->idx != PLAYER_MAJKEN) return 0;
+    for (g = 0; g < s->gate_count; g++) {
+        const gate_t *gt = &s->gates[g];
+        const plate_t *pl;
+        fx gx = FX(gt->x), half = FX(gt->crack + BODY_HALF_W), mid;
+        if (!gt->crack || gt->plate < 0 || !gate_closed(s, g)) continue;
+        pl = &s->plates[gt->plate];
+        mid = FX((pl->x0 + pl->x1) / 2);
+        if (me->x < gx - half - FX(CRACK_NEAR) || me->x > mid + FX(60)) continue;
+        if (me->x < gx - half - FX(40)) {
+            *in = IN_RIGHT; /* up to it */
+            if (s->players[PLAYER_LASSE].b.x < me->x - FX(300)) return 0; /* (he first comes along) */
+        } else if (me->x < gx + half) {
+            *in = IN_RIGHT | IN_DOWN; /* down, and in */
+        } else {
+            *in = walk_to(me, mid, FX(4)); /* out, onto the plate, and stay */
+        }
+        return 1;
+    }
+    return 0;
+}
+
 /* At a closed gate: wait at one with a plate (the stone opens it), climb a cliff from the stone
    at its foot. 0 if no gate is in the way. */
 static int gate_work(bot_t *b, const game_state *s, const player_t *p, input_t *in)
@@ -754,8 +786,8 @@ static int gate_work(bot_t *b, const game_state *s, const player_t *p, input_t *
         }
     }
     if (s->gates[g].plate >= 0) {
-        if (s->players[!b->idx].b.x < me->x - FX(250)) return 0; /* the other one first */
-        *in = walk_to(me, gx - FX(70), FX(8));
+        if (s->players[!b->idx].b.x < me->x - FX(250) && !s->gates[g].crack) return 0; /* the other one first */
+        *in = walk_to(me, gx - FX(s->gates[g].crack + 70), FX(8));
         return 1;
     }
     st = stone_at_foot(s, g);
@@ -960,6 +992,7 @@ static input_t decide(bot_t *b, const game_state *s)
         input_t m = 0;
         if (p->riding) return (s->tick & 1) ? IN_JUMP : 0; /* off his shoulders: two climb better than one */
         if (tower_work(b, s, p, &m)) return m;
+        if (crack_work(b, s, p, &m)) return m;
         if (b->idx == PLAYER_LASSE && stone_work(b, s, p, &m)) return m;
         if (gate_work(b, s, p, &m)) return m;
     }

@@ -43,7 +43,7 @@ static void test_berget_level(void)
     game_init(&S, &L, 1);
     CHECK(L.region == 5 && L.kind == LEVEL_PLATFORM && LEVELS[k].page == PAGE_BERGET);
     CHECK(first_level_of(4) < k);
-    CHECK(S.stone_count == 4 && S.gate_count == 3 && S.plate_count == 2 && S.cave_count == 2);
+    CHECK(S.stone_count == 4 && S.gate_count == 4 && S.plate_count == 3 && S.cave_count == 2);
     for (g = 0; g < S.gate_count; g++) {
         CHECK(gate_closed(&S, g));
         if (S.gates[g].plate < 0) cliffs++;
@@ -67,7 +67,7 @@ static void test_stone_lift_carry_throw(void)
     fx x;
     berget(1);
     st = &S.stones[0];
-    st->x = FX(5300); /* open ground with nothing to land on */
+    st->x = FX(5560); /* open ground with nothing to land on */
     place(st->x - FX(20));
     run(0, 3);
     run(IN_DOWN, 1);
@@ -250,13 +250,13 @@ static void test_stone_push(void)
     const body_t *m = &S.players[PLAYER_MAJKEN].b;
     fx x;
     berget(1);
-    st = one_stone(FX(5300));
+    st = one_stone(FX(5560));
     place(FX(5000));
     put_majken(st->x - FX(70), FX(S.ground_y));
     run2(0, IN_RIGHT, 30);
-    CHECK(m->x == st->x - FX(STONE_W / 2 + BODY_HALF_W) && st->x == FX(5300)); /* stopped, leaning */
+    CHECK(m->x == st->x - FX(STONE_W / 2 + BODY_HALF_W) && st->x == FX(5560)); /* stopped, leaning */
     run2(0, IN_RIGHT, STONE_PUSH_DELAY + 50);
-    CHECK(st->x > FX(5330) && st->x < FX(5400) && st->ground && m->x == st->x - FX(STONE_W / 2 + BODY_HALF_W));
+    CHECK(st->x > FX(5590) && st->x < FX(5660) && st->ground && m->x == st->x - FX(STONE_W / 2 + BODY_HALF_W));
     /* let go: it stays */
     x = st->x;
     run2(0, 0, 20);
@@ -363,7 +363,7 @@ static void test_tower_set_down(void)
     stone_t *st;
     const body_t *m = &S.players[PLAYER_MAJKEN].b;
     berget(1);
-    st = one_stone(FX(5300));
+    st = one_stone(FX(5560));
     place(st->x - FX(30));
     put_majken(st->x, st->y - FX(STONE_H));
     run2(0, 0, 3);
@@ -465,6 +465,56 @@ static void test_berget_humans(void)
     CHECK(by_trying > 0);
 }
 
+/* The heap at the end of 5-1: Lasse does not get through; Majken walking is stopped too, but
+   crawls in (or slides in and crawls on), slowly and without jumping; on the plate past it the
+   heap rises for good. While it is down, the bubble does not take him past it. */
+static void test_crack(void)
+{
+    int g = 3;
+    const gate_t *gt;
+    const body_t *l = &S.players[PLAYER_LASSE].b, *m = &S.players[PLAYER_MAJKEN].b;
+    fx near, far;
+    berget(1);
+    gt = &S.gates[g];
+    CHECK(gt->crack == 50 && gt->plate == 2 && S.plates[2].latch);
+    near = FX(gt->x - gt->crack - BODY_HALF_W);
+    far = FX(gt->x + gt->crack + BODY_HALF_W);
+    /* he is stopped, and so is she on her feet */
+    place(near - FX(60));
+    run(IN_RIGHT, 60);
+    CHECK(l->x == near);
+    put_majken(near - FX(100), FX(S.ground_y));
+    run2(0, IN_RIGHT, 60);
+    CHECK(m->x == near && !S.players[PLAYER_MAJKEN].crawl);
+    /* on all fours she goes in, slowly, and does not jump */
+    run2(0, 0, 10); /* (pressing on the heap she still has her speed: ↓ would be a slide) */
+    run2(0, IN_RIGHT | IN_DOWN, 10);
+    CHECK(S.players[PLAYER_MAJKEN].crawl && m->x > near && fx_abs(m->vx) <= CRAWL_SPEED);
+    run2(0, IN_RIGHT | IN_JUMP, 5); /* inside she stays down without ↓ */
+    CHECK(S.players[PLAYER_MAJKEN].crawl && m->ground);
+    run2(0, IN_RIGHT, 100);
+    CHECK(m->x > far && !S.players[PLAYER_MAJKEN].crawl);
+    /* running in, a slide takes her under, and she crawls on from where it stops */
+    put_majken(near - FX(200), FX(S.ground_y));
+    S.players[PLAYER_MAJKEN].cool = 0;
+    run2(0, IN_RIGHT, 40);
+    run2(0, IN_RIGHT | IN_DOWN, 1);
+    CHECK(S.players[PLAYER_MAJKEN].slide > 0);
+    run2(0, IN_RIGHT, 140);
+    CHECK(m->x > far);
+    /* Lasse alone, far behind her: no bubble over the heap */
+    put_majken(far + FX(400), FX(S.ground_y));
+    run2(0, 0, BUBBLE_DELAY + 20);
+    CHECK(!S.players[PLAYER_LASSE].bubble && l->x < near + FX_ONE);
+    /* on the plate: up, and it stays up when she steps off */
+    put_majken(FX((S.plates[2].x0 + S.plates[2].x1) / 2), FX(S.ground_y));
+    run2(0, 0, GATE_OPEN_TICKS + 2);
+    CHECK(!gate_closed(&S, g));
+    put_majken(far + FX(300), FX(S.ground_y));
+    run2(IN_RIGHT, 0, 80);
+    CHECK(!gate_closed(&S, g) && l->x > far);
+}
+
 const test_case BERGET_TESTS[] = {
     { "Berget 5-1: stones, cliffs, a gate and two caves", test_berget_level },
     { "a stone: lifted, carried, set down, thrown, dropped", test_stone_lift_carry_throw },
@@ -475,6 +525,7 @@ const test_case BERGET_TESTS[] = {
     { "Majken pushes a stone, and climbs it", test_stone_push },
     { "the tower: Lasse lifts the stone she stands on", test_tower },
     { "the tower: set down with her on it", test_tower_set_down },
+    { "the heap: Majken crawls through its crack", test_crack },
     { "two bots get over Berget", test_berget_bots },
     { "two human-like bots learn Berget and get over it", test_berget_humans },
     { 0, 0 }

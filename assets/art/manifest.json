@@ -618,6 +618,42 @@
    "who": "hang"
   },
   {
+   "name": "majken_crawl0",
+   "w": 77,
+   "h": 62,
+   "ox": 20,
+   "oy": 48,
+   "kind": "creature",
+   "who": "crawl"
+  },
+  {
+   "name": "majken_crawl1",
+   "w": 83,
+   "h": 63,
+   "ox": 26,
+   "oy": 48,
+   "kind": "creature",
+   "who": "crawl"
+  },
+  {
+   "name": "majken_crawl2",
+   "w": 77,
+   "h": 62,
+   "ox": 20,
+   "oy": 48,
+   "kind": "creature",
+   "who": "crawl"
+  },
+  {
+   "name": "majken_crawl3",
+   "w": 83,
+   "h": 63,
+   "ox": 26,
+   "oy": 48,
+   "kind": "creature",
+   "who": "crawl"
+  },
+  {
    "name": "moss_idle0",
    "w": 117,
    "h": 148,
@@ -2075,6 +2111,14 @@
    "h": 222,
    "ox": 15,
    "oy": 212,
+   "kind": "item"
+  },
+  {
+   "name": "heap",
+   "w": 126,
+   "h": 246,
+   "ox": 63,
+   "oy": 243,
    "kind": "item"
   },
   {
@@ -4200,75 +4244,75 @@
    "parallax": 1.25
   },
   {
-   "name": "log0_l11",
+   "name": "log0_l12",
    "w": 103,
    "h": 58,
    "ox": 4,
    "oy": 9,
    "kind": "log",
-   "level": 11,
+   "level": 12,
    "index": 0
   },
   {
-   "name": "log1_l11",
+   "name": "log1_l12",
    "w": 103,
    "h": 58,
    "ox": 4,
    "oy": 9,
    "kind": "log",
-   "level": 11,
+   "level": 12,
    "index": 1
   },
   {
-   "name": "ground_l11",
+   "name": "ground_l12",
    "w": 1893,
    "h": 366,
    "ox": 417,
    "oy": -115,
    "kind": "ground",
-   "level": 11
+   "level": 12
   },
   {
-   "name": "far_l11",
+   "name": "far_l12",
    "w": 2279,
-   "h": 211,
+   "h": 212,
    "ox": 417,
-   "oy": -269,
+   "oy": -268,
    "kind": "deco",
-   "level": 11,
+   "level": 12,
    "parallax": 0.3,
    "layer": "far"
   },
   {
-   "name": "near_l11",
-   "w": 1493,
-   "h": 185,
-   "ox": 125,
-   "oy": -209,
+   "name": "near_l12",
+   "w": 1577,
+   "h": 198,
+   "ox": 141,
+   "oy": -197,
    "kind": "deco",
-   "level": 11,
+   "level": 12,
    "parallax": 0.6,
    "layer": "near"
   },
   {
-   "name": "fg0_l11",
-   "w": 85,
-   "h": 42,
-   "ox": -165,
-   "oy": -438,
+   "name": "fg0_l12",
+   "w": 55,
+   "h": 6,
+   "ox": -186,
+   "oy": -474,
    "kind": "fg",
-   "level": 11,
+   "level": 12,
    "index": 0,
    "parallax": 1.25
   },
   {
-   "name": "fg1_l11",
-   "w": 63,
-   "h": 6,
-   "ox": -978,
-   "oy": -474,
+   "name": "fg1_l12",
+   "w": 17,
+   "h": 3,
+   "ox": -1008,
+   "oy": -477,
    "kind": "fg",
-   "level": 11,
+   "level": 12,
    "index": 1,
    "parallax": 1.25
   },
@@ -4491,6 +4535,11 @@
   },
   {
    "index": 11,
+   "region": 5,
+   "kind": 1
+  },
+  {
+   "index": 12,
    "region": 1,
    "kind": 6
   }

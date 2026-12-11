@@ -123,7 +123,9 @@ def parse(path):
                                         num(o.get("y")) + num(o.get("height")), 1 if pr.get("latch") in ("true", "1", 1, True) else 0))
         elif name == "gates":
             for o in objs:
-                level["gates"].append((num(o.get("x")) + num(o.get("width")) // 2, num(o.get("y"))))
+                # a heap with a crack at its foot (crack: true): as wide as the rectangle
+                crack = num(o.get("width")) // 2 if props(o).get("crack") in ("true", "1") else 0
+                level["gates"].append((num(o.get("x")) + num(o.get("width")) // 2, num(o.get("y")), crack))
             level["gates"].sort()
         elif name == "cave":
             for o in objs:
@@ -226,8 +228,10 @@ def encode(level):
         sections.append(section("PLTE", struct.pack(">H", len(level["plates"]))
                                 + b"".join(struct.pack(">5h", *t) for t in level["plates"])))
     if level["gates"]:
+        # the crack came later: without one, the older 4 bytes a gate
+        cracked = any(t[2] for t in level["gates"])
         sections.append(section("GATE", struct.pack(">H", len(level["gates"]))
-                                + b"".join(struct.pack(">2h", *t) for t in level["gates"])))
+                                + b"".join(struct.pack(">3h", *t) if cracked else struct.pack(">2h", *t[:2]) for t in level["gates"])))
     if level["caves"]:
         sections.append(section("CAVE", struct.pack(">H", len(level["caves"]))
                                 + b"".join(struct.pack(">3h", *t) for t in level["caves"])))

@@ -40,11 +40,11 @@ Programmet jämför också varje bildruta med en fullständig omritning och slut
 
 | Bana | Full detalj | Låg detalj |
 | --- | --- | --- |
-| Tjärnen 3-1 | `e650b30d` | `d0d1fb0c` |
-| Bäcken 3-2 | `2cb27e79` | `1a223f4e` |
-| Gruvvagnen 5-3 | `bf17cc0b` | `bf17cc0b` |
+| Tjärnen 3-1 | `a35d5d9e` | `3bdfdef6` |
+| Bäcken 3-2 | `6b265829` | `80b5b21e` |
+| Gruvvagnen 5-3 | `e2541bbe` | `e2541bbe` |
 
-De ändrades senast med Bergtrollet 5-2, eftersom skylten med de stulna ljuden fick en plats till för näverluren. Gruvvagnen ritar ingen himmel, så de båda nivåerna blir likadana. Ändras de, så har bilden ändrats.
+De ändrades senast med krypandet (2026-12-11): Majkens krypbilder och högen i 5-1 är nya delade bilder, så den delade paletten blev en annan. Innan dess ändrades de med Bergtrollet 5-2, eftersom skylten med de stulna ljuden fick en plats till för näverluren. Gruvvagnen ritar ingen himmel, så de båda nivåerna blir likadana. Ändras de, så har bilden ändrats.
 
 I SDL-versionen tar gruvvagnen 70 µs per bildruta, mot 108 för Bäcken och 338 för Tjärnen. Gången ritas mest med enfärgade ytor och linjer, så den är billigare än bäcken. Den är inte mätt på en riktig Mac.
 

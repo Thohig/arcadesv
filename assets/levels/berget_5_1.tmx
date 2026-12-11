@@ -7,8 +7,10 @@
      that lets the last roots go lies up on a ledge (y = the ledge, latch: once the roots are up
      they stay up), higher than Majken reaches from Lasse's shoulders. She stands on the stone
      Lasse sets at goal_x 4560, he lifts it with her on it, and from up there she jumps onto the
-     ledge. -->
-<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="290" height="23" tilewidth="20" tileheight="20" infinite="0" nextlayerid="11" nextobjectid="45">
+     ledge. Last of all the heap (a gate with crack: true, as wide as the rectangle): Lasse does
+     not get through it, but Majken crawls (or slides) in through the crack at its foot and
+     stands on the latched plate on the far side, and the heap rises out of his way. -->
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="290" height="23" tilewidth="20" tileheight="20" infinite="0" nextlayerid="11" nextobjectid="47">
  <properties>
   <property name="length" type="int" value="5800"/>
   <property name="ground_y" type="int" value="380"/>
@@ -36,10 +38,12 @@
   <object id="13" x="1292" y="308" width="16" height="72"/>
   <object id="14" x="3242" y="180" width="16" height="200"/>
   <object id="15" x="4852" y="200" width="16" height="180"/>
+  <object id="45" x="5200" y="150" width="100" height="230"><properties><property name="crack" type="bool" value="true"/></properties></object>
  </objectgroup>
  <objectgroup id="5" name="plates">
   <object id="16" x="2900" y="376" width="60" height="4"><properties><property name="gate" type="int" value="1"/></properties></object>
   <object id="44" x="4700" y="186" width="60" height="4"><properties><property name="gate" type="int" value="2"/><property name="latch" type="bool" value="true"/></properties></object>
+  <object id="46" x="5370" y="376" width="60" height="4"><properties><property name="gate" type="int" value="3"/><property name="latch" type="bool" value="true"/></properties></object>
  </objectgroup>
  <objectgroup id="6" name="cave">
   <object id="17" x="2000" y="250" width="600" height="130"/>
@@ -51,7 +55,7 @@
   <object id="21" type="kraka" x="3300" y="240"><point/></object>
   <object id="22" type="vittra" x="3700" y="380"><point/></object>
   <object id="23" type="groda" x="4320" y="380"><point/></object>
-  <object id="24" type="vittra" x="5450" y="380"><point/></object>
+  <object id="24" type="vittra" x="5620" y="380"><point/></object>
  </objectgroup>
  <objectgroup id="8" name="pickups">
   <object id="25" type="flower" x="620" y="326"><properties><property name="flower" type="int" value="0"/></properties><point/></object>

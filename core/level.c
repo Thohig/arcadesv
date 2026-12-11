@@ -170,6 +170,8 @@ int level_load(level_t *out, const uint8_t *data, size_t size)
             for (k = 0; k < n; k++) {
                 out->gates[k].x = rd_i16(&sec);
                 out->gates[k].top = rd_i16(&sec);
+                /* added later: a heap's crack; an older file has 4 bytes a gate */
+                out->gates[k].crack = len == 2 + 4 * (uint32_t)n ? 0 : rd_i16(&sec);
             }
         } else if (tag == TAG('C', 'A', 'V', 'E')) {
             n = rd_u16(&sec);

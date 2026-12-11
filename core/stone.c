@@ -40,6 +40,7 @@ void stones_init(game_state *s, const level_t *lv)
     for (i = 0; i < lv->gate_count; i++) {
         s->gates[i].x = lv->gates[i].x;
         s->gates[i].top = lv->gates[i].top;
+        s->gates[i].crack = lv->gates[i].crack;
         s->gates[i].plate = -1;
     }
     s->plate_count = lv->plate_count;
@@ -108,7 +109,7 @@ static void carry_majken(game_state *s, const stone_t *st, fx x, fx top)
     if (!majken_on(s, x, top)) return;
     b->x += st->x - x;
     b->y = st->y - FX(STONE_H);
-    gates_block(s, &b->x, b->y, old, BODY_HALF_W);
+    gates_block(s, &b->x, b->y, old, BODY_HALF_W, 0);
 }
 
 int gate_closed(const game_state *s, int g)
@@ -117,20 +118,42 @@ int gate_closed(const game_state *s, int g)
 }
 
 /* Keeps a body of half width hw out of the closed gates, on the side it came from. 1 if it
-   was stopped. */
-int gates_block(const game_state *s, fx *x, fx y, fx old_x, int32_t hw)
+   was stopped. A low body (Majken crawling or sliding) goes through a heap's crack. */
+int gates_block(const game_state *s, fx *x, fx y, fx old_x, int32_t hw, int low)
 {
     int g, hit = 0;
     for (g = 0; g < s->gate_count; g++) {
         const gate_t *gt = &s->gates[g];
-        fx left = FX(gt->x - GATE_W / 2 - hw), right = FX(gt->x + GATE_W / 2 + hw);
+        int32_t half = gt->crack ? gt->crack : GATE_W / 2;
+        fx left = FX(gt->x - half - hw), right = FX(gt->x + half + hw);
         /* an open gate is up out of the way; over the top of a cliff one walks on */
-        if (!gate_closed(s, g) || y <= FX(gt->top) + FX_ONE) continue;
+        if (!gate_closed(s, g) || y <= FX(gt->top) + FX_ONE || (low && gt->crack)) continue;
         if (*x <= left || *x >= right) continue;
         *x = old_x <= FX(gt->x) ? left : right;
         hit = 1;
     }
     return hit;
+}
+
+/* Is x under a closed heap (its crack)? There Majken cannot stand up. */
+int under_crack(const game_state *s, fx x)
+{
+    int g;
+    for (g = 0; g < s->gate_count; g++) {
+        const gate_t *gt = &s->gates[g];
+        if (gt->crack && gate_closed(s, g) && x > FX(gt->x - gt->crack - BODY_HALF_W) && x < FX(gt->x + gt->crack + BODY_HALF_W)) return 1;
+    }
+    return 0;
+}
+
+/* Is a closed heap between a and b? */
+int crack_between(const game_state *s, fx a, fx b)
+{
+    int g;
+    fx lo = a < b ? a : b, hi = a < b ? b : a;
+    for (g = 0; g < s->gate_count; g++)
+        if (s->gates[g].crack && gate_closed(s, g) && FX(s->gates[g].x) > lo && FX(s->gates[g].x) < hi) return 1;
+    return 0;
 }
 
 void cave_disturb(game_state *s, fx x, fx y)
@@ -205,7 +228,7 @@ input_t stone_hands(game_state *s, int idx, input_t k, int32_t prev)
                 fx face = FX(s->gates[g].x) - FX(GATE_W / 2 + STONE_W / 2) * p->b.dir;
                 if (fx_abs(nx - face) < FX(STONE_W)) nx = face;
             }
-            gates_block(s, &nx, p->b.y, old, STONE_W / 2);
+            gates_block(s, &nx, p->b.y, old, STONE_W / 2, 0);
             {
                 fx x0 = st->x, top0 = st->y - FX(STONE_H);
                 st->holder = -1;
@@ -257,7 +280,7 @@ static int stone_can_slide(const game_state *s, const stone_t *st, fx dx)
     if (nx < FX(LEFT_LIMIT + STONE_W / 2) || nx > FX(s->level_length)) return 0;
     {
         fx gx = nx;
-        if (gates_block(s, &gx, st->y, st->x, STONE_W / 2)) return 0;
+        if (gates_block(s, &gx, st->y, st->x, STONE_W / 2, 0)) return 0;
     }
     for (i = 0; i < s->stone_count; i++) {
         const stone_t *o = &s->stones[i];
@@ -312,7 +335,7 @@ static void stone_fall(game_state *s, stone_t *st)
     st->x += st->vx;
     st->y += st->vy;
     st->x = fx_clamp(st->x, FX(LEFT_LIMIT), FX(s->level_length));
-    if (gates_block(s, &st->x, st->y, old_x, STONE_W / 2)) st->vx = -st->vx / 3;
+    if (gates_block(s, &st->x, st->y, old_x, STONE_W / 2, 0)) st->vx = -st->vx / 3;
     if (st->vy >= 0) {
         if (st->y >= ground) { st->y = ground; landed = 1; }
         for (i = 0; i < s->platform_count; i++) {

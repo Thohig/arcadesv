@@ -185,6 +185,7 @@ typedef struct {
     int32_t x, top; /* a wall from top down to the ground, GATE_W wide */
     int32_t plate; /* the plate that opens it, or -1: a cliff */
     int32_t open; /* steps it has been rising: open at GATE_OPEN_TICKS */
+    int32_t crack; /* a heap with a crack at its foot: half its width; Majken crawls through. 0: a plain gate */
 } gate_t;
 typedef enum { CAVE_STILL = 0, CAVE_CREAK, CAVE_FALL, CAVE_REST } cave_phase;
 typedef struct {
@@ -194,7 +195,7 @@ typedef struct {
     fx rock_y[CAVE_ROCKS], rock_vy[CAVE_ROCKS];
 } cave_t;
 typedef struct { int32_t x, y, goal_x; } level_stone_t;
-typedef struct { int32_t x, top; } level_gate_t;
+typedef struct { int32_t x, top, crack; } level_gate_t;
 typedef struct { int32_t x0, x1, roof; } level_cave_t;
 
 typedef enum { HORSE_GRAZE = 0, HORSE_REAR, HORSE_GALLOP, HORSE_DIVE, HORSE_GONE } horse_state;
@@ -281,6 +282,7 @@ typedef struct {
     int32_t horse; /* riding Bäckahästen */
     int32_t seed; /* steps left carrying a giant dandelion seed */
     int32_t push; /* Majken: steps she has been leaning on a stone (she pushes it after STONE_PUSH_DELAY) */
+    int32_t crawl; /* Majken: crawling (↓ on the ground, and always under a heap) */
 } player_t;
 
 typedef struct {
@@ -647,7 +649,9 @@ fx stone_landing(const game_state *s, const stone_t *self, const body_t *who, fx
 void stone_push(game_state *s, int idx, int move, fx old_x);
 int body_on_stone(const game_state *s, const body_t *b);
 int gate_closed(const game_state *s, int g);
-int gates_block(const game_state *s, fx *x, fx y, fx old_x, int32_t hw);
+int gates_block(const game_state *s, fx *x, fx y, fx old_x, int32_t hw, int low);
+int under_crack(const game_state *s, fx x);
+int crack_between(const game_state *s, fx a, fx b);
 void cave_disturb(game_state *s, fx x, fx y);
 int in_cave(const game_state *s, fx x); /* the cave over x, or -1 */
 void seeds_init(game_state *s, const level_t *lv);

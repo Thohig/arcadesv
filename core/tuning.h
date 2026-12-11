@@ -406,6 +406,10 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define GATE_W 16
 #define GATE_OPEN_TICKS TICKS(500) /* a gate rises this long when its plate is pressed */
 #define BODY_HALF_W 12 /* how far a player keeps off a gate */
+/* Majken crawls: ↓ on the ground (slowly, no jumping or shooting), through the crack at the
+   foot of a heap that nobody else gets through; sliding in she crawls on from where it stops */
+#define CRAWL_SPEED VEL(70)
+#define CRACK_H 44 /* the crack's height, for the pictures */
 #define CAVE_CREAK_TICKS TICKS(1300) /* from the creak to the rocks */
 #define CAVE_ROCK_DX 18
 #define CAVE_ROCK_HEAD 90
