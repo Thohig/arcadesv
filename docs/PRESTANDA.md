@@ -28,7 +28,13 @@ Sedan 2026-12-10 fyller bilden skärmens höjd, med skyltarna ovanpå (se nedan)
 ./build/platform/sdl/msnt_bench 3000 low
 ```
 
-Programmet jämför också varje bildruta med en fullständig omritning och slutar med en kontrollsumma över alla bildrutor. Kontrollsummorna är `cf30b26f` för full detalj och `1167c95f` för låg (sedan bilden fyller skärmens höjd). Ändras de, så har bilden ändrats.
+Med `ride` mäts färdbanan Bäcken 3-2 i stället, där båda styr från sida till sida och hoppar ibland:
+
+```bash
+./build/platform/sdl/msnt_bench 3000 full ride
+```
+
+Programmet jämför också varje bildruta med en fullständig omritning och slutar med en kontrollsumma över alla bildrutor. Med 1000 steg är kontrollsummorna `dac76483` (Tjärnen, full detalj), `91e9cd83` (Tjärnen, låg), `36170f5d` (Bäcken, full) och `0de0b63e` (Bäcken, låg). Sedan 2026-12-11 ritas Tjärnen med sina egna bilder; tidigare använde mätningen Trädgårdens. Ändras de, så har bilden ändrats.
 
 ## Vad som har gjorts
 
@@ -62,11 +68,22 @@ Det här är en grov modell, inte en mätning. Den antar:
 
 Rita, Körningar och Till skärmen är tid per bildruta.
 
+**Färdbanan** (mätt 2026-12-11, innan gruvvagnen och fler färdbanor bygger på samma perspektiv, se [PLAN_BANOR.md](PLAN_BANOR.md)). Bäcken 3-2 ritas med figurer framför bakgrunden. Per bildruta i 1000 steg:
+
+| | Byte | Körningar | Uppskattat på en 601 | Bildrutor per sekund |
+| --- | ---: | ---: | ---: | ---: |
+| Tjärnen 3-1, full detalj | 713 000 | 13 000 | 39 ms | cirka 26 |
+| Bäcken 3-2, full detalj | 735 000 | 6 200 | 32 ms | cirka 31 |
+| Tjärnen 3-1, låg detalj | 448 000 | 8 000 | 27 ms | cirka 37 |
+| Bäcken 3-2, låg detalj | 588 000 | 5 100 | 28 ms | cirka 35 |
+
+Enligt modellen kostar färdbanan alltså inte mer än en plattformsbana, och perspektivet kan användas för gruvvagnen. Den låga detaljen sparar däremot mycket mindre i färdbanan: bäcken och stränderna ritas lika med båda nivåerna. Hela skärmen ändras i varje bildruta, så alla 480 rader kopieras. Siffrorna är en modell; MSNTBench mäter nu båda banorna på riktiga Macar.
+
 Enligt modellen klarar en 601 alltså ungefär 25 bilder per sekund med full detalj och har marginal med låg detalj. En 603e, 604 eller G3 klarar full detalj med god marginal. Modellen kan lätt vara fel med en faktor två åt något håll, så de riktiga siffrorna måste komma från en mätning.
 
 ## Så mäts det på en riktig Mac
 
-- **MSNTBench** (diskavbilden `mac/msnt-bench.dsk` på Pages, länken "fartmätning" på spelsidan) ritar 500 bildrutor med full och med låg detalj och skriver ut tiden per bildruta och tabellen ovan. Ritningen är samma kod som i spelet, men utan kopieringen till skärmen.
+- **MSNTBench** (diskavbilden `mac/msnt-bench.dsk` på Pages, länken "fartmätning" på spelsidan) ritar 500 bildrutor av Tjärnen 3-1 och 500 av färdbanan Bäcken 3-2, med full och med låg detalj, och skriver ut tiden per bildruta och tabellen ovan. Ritningen är samma kod som i spelet, men utan kopieringen till skärmen.
 - **MSNT timing:** när spelet avslutas med Kommando-Q skrivs filen `MSNT timing` bredvid programmet. Den innehåller:
   - bildfrekvensen;
   - tiden för ritning och för kopiering till skärmen;
