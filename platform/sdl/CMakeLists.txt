@@ -9,14 +9,14 @@ endif()
 # Measures what a frame costs to draw (see platform/common/bench.c). Built from the common
 # sources again, with the draw counters on.
 set(COMMON ${CMAKE_SOURCE_DIR}/platform/common)
-add_executable(msnt_bench ${COMMON}/bench.c ${COMMON}/render8.c ${COMMON}/scene.c ${COMMON}/menu.c ${COMMON}/font_data.c
+add_executable(msnt_bench ${COMMON}/bench.c ${COMMON}/render8.c ${COMMON}/scene.c ${COMMON}/menu.c ${COMMON}/titleshow.c ${COMMON}/font_data.c
     ${COMMON}/font_small.c ${COMMON}/art_data.c ${COMMON}/art_regions.c)
 target_include_directories(msnt_bench PRIVATE ${COMMON})
 target_compile_definitions(msnt_bench PRIVATE MSNT_STATS)
 target_link_libraries(msnt_bench msnt_core msnt_levels)
 
 # the trailer: shots of the game played by the computer, drawn and mixed as the game does
-add_executable(msnt_trailer ${CMAKE_SOURCE_DIR}/tools/trailer.c ${COMMON}/render8.c ${COMMON}/scene.c ${COMMON}/menu.c ${COMMON}/font_data.c
+add_executable(msnt_trailer ${CMAKE_SOURCE_DIR}/tools/trailer.c ${COMMON}/render8.c ${COMMON}/scene.c ${COMMON}/menu.c ${COMMON}/titleshow.c ${COMMON}/font_data.c
     ${COMMON}/font_small.c ${COMMON}/art_data.c ${COMMON}/art_regions.c ${COMMON}/music.c ${COMMON}/sfx.c)
 target_include_directories(msnt_trailer PRIVATE ${COMMON})
 target_link_libraries(msnt_trailer msnt_core msnt_levels)

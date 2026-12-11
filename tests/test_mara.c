@@ -67,6 +67,18 @@ static void test_mara_comes(void)
 }
 
 /* in the dream the night stands still, a knock wakes, and the level is as it was */
+/* her shadow gallops once over the sky long before she comes, once a level */
+static void test_mara_glimpse(void)
+{
+    input_t step[NUM_PLAYERS] = { IN_RIGHT, 0 };
+    into_level(4);
+    while (C.game.mara_glimpse == 0 && C.game.mara_t < MARA_WARN_TICKS) still(1);
+    CHECK(C.game.mara_glimpse > 0 && C.game.mara_t == MARA_GLIMPSE_AT);
+    campaign_step(&C, step); /* a step: the stillness starts over */
+    still(MARA_GLIMPSE_TICKS + MARA_GLIMPSE_AT);
+    CHECK(C.game.mara_glimpse == 0 && C.game.mara_glimpsed); /* not twice */
+}
+
 static void test_mara_wake(void)
 {
     int32_t night, k;
@@ -147,6 +159,7 @@ static void test_mirror(void)
 
 const test_case MARA_TESTS[] = {
     { "Maran comes when both stand still", test_mara_comes },
+    { "her shadow once, long before she comes", test_mara_glimpse },
     { "the dream: the night stands still, a knock wakes", test_mara_wake },
     { "a dream voice at the level's start", test_mara_voice },
     { "only in platform levels, once a region", test_mara_where },

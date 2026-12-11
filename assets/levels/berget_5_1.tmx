@@ -2,7 +2,8 @@
 <!-- Berget 5-1: up the mountain past the vittror's tunnels. Two cliffs ("gates" without a
      plate) are climbed from a stone Lasse sets at their foot ("stones" with goal_x, a bot's
      hint); the roots of the vittror's gate rise while a stone lies on its plate ("plates", gate
-     = the gate's index from the left). In the two tunnels ("cave") the roof falls if one makes
+     = the gate's index from the left). That stone sits wedged in the rock (stuck: true): nobody
+     lifts or pushes it until Lasse belly flops beside it. In the two tunnels ("cave") the roof falls if one makes
      noise: a belly flop, a stone landing hard, the steel key. Last comes the tower: the plate
      that lets the last roots go lies up on a ledge (y = the ledge, latch: once the roots are up
      they stay up), higher than Majken reaches from Lasse's shoulders. She stands on the stone
@@ -10,7 +11,7 @@
      ledge. Last of all the heap (a gate with crack: true, as wide as the rectangle): Lasse does
      not get through it, but Majken crawls (or slides) in through the crack at its foot and
      stands on the latched plate on the far side, and the heap rises out of his way. -->
-<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="290" height="23" tilewidth="20" tileheight="20" infinite="0" nextlayerid="11" nextobjectid="47">
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="290" height="23" tilewidth="20" tileheight="20" infinite="0" nextlayerid="12" nextobjectid="48">
  <properties>
   <property name="length" type="int" value="5800"/>
   <property name="ground_y" type="int" value="380"/>
@@ -31,7 +32,7 @@
  <objectgroup id="3" name="stones">
   <object id="9" x="470" y="380"><properties><property name="goal_x" type="int" value="0"/></properties><point/></object>
   <object id="10" x="900" y="380"><properties><property name="goal_x" type="int" value="1274"/></properties><point/></object>
-  <object id="11" x="2520" y="380"><properties><property name="goal_x" type="int" value="2930"/></properties><point/></object>
+  <object id="11" x="2670" y="380"><properties><property name="goal_x" type="int" value="2930"/><property name="stuck" type="bool" value="true"/></properties><point/></object>
   <object id="12" x="4400" y="380"><properties><property name="goal_x" type="int" value="4560"/></properties><point/></object>
  </objectgroup>
  <objectgroup id="4" name="gates">
@@ -79,5 +80,9 @@
  <objectgroup id="9" name="checkpoints">
   <object id="42" x="2750" y="380"><point/></object>
   <object id="43" x="4380" y="380"><point/></object>
+ </objectgroup>
+ <!-- Tomten near the start with the region's tip (STR_TOMTE_0 + tip) -->
+ <objectgroup id="11" name="tomte">
+  <object id="47" x="380" y="380"><properties><property name="tip" type="int" value="12"/></properties><point/></object>
  </objectgroup>
 </map>

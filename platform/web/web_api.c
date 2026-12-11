@@ -14,6 +14,7 @@
 #include "campaign.h"
 #include "bot.h"
 #include "lockstep.h"
+#include "titleshow.h"
 
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
@@ -109,6 +110,12 @@ API int msnt_mara(void)
     if (state.mara_t < MARA_WARN_TICKS) return 0;
     return (int)((int64_t)(state.mara_t - MARA_WARN_TICKS) * 1000 / (MARA_TICKS - MARA_WARN_TICKS));
 }
+/* Maran's early glimpse: how far her shadow has galloped over the sky, 0..1000, or -1 */
+API int msnt_mara_glimpse(void)
+{
+    if (state.mara_glimpse <= 0) return -1;
+    return (int)((int64_t)(MARA_GLIMPSE_TICKS - state.mara_glimpse) * 1000 / MARA_GLIMPSE_TICKS);
+}
 API int msnt_level_region(int i) { return i >= 0 && i < LEVEL_COUNT ? LEVELS[i].region : campaign_bonus_region(i - LEVEL_COUNT); }
 /* The levels and then the bonus levels: the pictures tools/capture_art.py draws. */
 API int msnt_art_level_count(void) { return LEVEL_COUNT + campaign_bonus_count(); }
@@ -171,10 +178,12 @@ API void msnt_players(int players, uint32_t seed)
 static const int32_t string_ids[] = { STR_ALREADY_HAVE, STR_CREATURE_SLEEP, STR_CREATURE_FALL, STR_CREATURE_SCARED,
                                       STR_PAGE_NEXT, STR_TITLE, STR_KEYS_LASSE, STR_KEYS_MAJKEN, STR_MENU_CONTINUE,
                                       STR_LEVEL, STR_MENU_KEY_RESET, STR_MENU_KEY_PRESS,
-                                      STR_MENU_KEY_TAKEN, STR_KEY_LEFT, STR_KEY_SPACE, STR_MENU_PICK,
+                                      STR_MENU_KEY_TAKEN, STR_KEY_LEFT, STR_KEY_SPACE,
                                       STR_MENU_WEB_KEYS, STR_NAME_LASSE, STR_NAME_MAJKEN, STR_MENU_HOWTO,
                                       STR_MENU_HOWTO_NEXT, STR_HOWTO_HELP, STR_HOWTO_0_TITLE, STR_MENU_BONUS,
-                                      STR_BONUS_VOICES, STR_BONUS_SPARES };
+                                      STR_BONUS_VOICES, STR_BONUS_SPARES, STR_MENU_PLAY, STR_MENU_SETTINGS,
+                                      STR_SPLASH_SUB, STR_SPLASH_PRESS, STR_END_TITLE, STR_END_SOUNDS, STR_END_VOICES,
+                                      STR_END_THANKS, STR_TITLE_KNOCK };
 API const int32_t *msnt_string_ids(void) { return string_ids; }
 API int msnt_mode(void) { return camp.mode; }
 API int msnt_page(void) { return camp.page; }
@@ -202,8 +211,8 @@ API int msnt_seed(int i, int k)
     return k == 0 ? camp.level.seeds[i].x : camp.level.seeds[i].y;
 }
 /* Berget (stone.c). what 0 stones, 1 gates, 2 plates, 3 caves, 4 + cave: that cave's rocks.
-   i -1 gives the count. Stones: k 0 x, 1 y (16.16), 2 holder (-1 lying), 3 the church bell. Gates: 0 x, 1 top,
-   2 open (0..GATE_OPEN_TICKS), 3 plate (-1 a cliff), 4 GATE_OPEN_TICKS. Plates: 0 x0, 1 x1,
+   i -1 gives the count. Stones: k 0 x, 1 y (16.16), 2 holder (-1 lying), 3 the church bell, 4 wedged. Gates: 0 x, 1 top,
+   2 open (0..GATE_OPEN_TICKS), 3 plate (-1 a cliff), 4 GATE_OPEN_TICKS, 5 a heap's crack, 6 a gärdesgård. Plates: 0 x0, 1 x1,
    2 pressed (its gate rising or open), 3 its top (the ground, or a ledge). Caves: 0 x0, 1 x1, 2 roof, 3 phase, 4 steps in it.
    Rocks: 0 x, 1 y (16.16), 2 falling. */
 /* The mine cart (ride.c, VEHICLE_CART): k 0 on, 1 Majken's pick for the next switch (-1..1). */
@@ -235,6 +244,17 @@ API int msnt_kulle(int k, int i)
     }
     if (k == 12) return KULLE_POLE_X;
     return i >= 0 && i < KULLE_PILES ? kulle_pile_x(i) : 0;
+}
+
+/* For testing from the console (MSNT_DEBUG.place), as MSNT_SHOT_X in the SDL shell: both players
+   stand at x (Majken 40 behind). Never called by the game. */
+API void msnt_debug_place(int x)
+{
+    int k;
+    for (k = 0; k < NUM_PLAYERS; k++) {
+        state.players[k].b.x = FX(x - 40 * k);
+        state.players[k].b.vx = 0;
+    }
 }
 
 /* For testing from the console (MSNT_DEBUG.finale), as MSNT_SHOT_FINALE in the SDL shell: puts
@@ -291,14 +311,14 @@ API int msnt_berget(int what, int i, int k)
         if (i < 0) return s->stone_count;
         if (i >= s->stone_count) return 0;
         st = &s->stones[i];
-        return k == 0 ? st->x : k == 1 ? st->y : k == 2 ? st->holder : st->bell;
+        return k == 0 ? st->x : k == 1 ? st->y : k == 2 ? st->holder : k == 4 ? st->stuck : st->bell;
     }
     if (what == 1) {
         const gate_t *g;
         if (i < 0) return s->gate_count;
         if (i >= s->gate_count) return 0;
         g = &s->gates[i];
-        return k == 0 ? g->x : k == 1 ? g->top : k == 2 ? g->open : k == 3 ? g->plate : k == 5 ? g->crack : GATE_OPEN_TICKS;
+        return k == 0 ? g->x : k == 1 ? g->top : k == 2 ? g->open : k == 3 ? g->plate : k == 5 ? g->crack : k == 6 ? g->fence : GATE_OPEN_TICKS;
     }
     if (what == 2) {
         const plate_t *p;
@@ -373,6 +393,16 @@ API int msnt_show_level(int i)
 }
 /* Counts up whenever the progress should be saved; msnt_progress() then holds the bytes. */
 API int msnt_saves(void) { return camp.saves; }
+/* The title screen's play at `ms` (platform/common/titleshow.h): the fields of title_show_t. */
+API const int32_t *msnt_title_show(int ms)
+{
+    static title_show_t t;
+    title_show(ms, &t);
+    return &t.cam;
+}
+/* for the end screen: the sounds brought home and the voices won in the bonus levels */
+API int msnt_end_sounds(void) { return camp.progress.sounds; }
+API int msnt_end_voices(void) { return camp.progress.voices; }
 API uint8_t *msnt_progress(void)
 {
     progress_pack(&camp.progress, progress_buf);

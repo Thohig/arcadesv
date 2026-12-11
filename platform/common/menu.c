@@ -33,24 +33,29 @@ static void next_bonus(menu_t *m, int dir)
 
 void menu_open(menu_t *m, int screen)
 {
-    if (screen == MENU_KEYS || screen == MENU_ASK_NEW || screen == MENU_HOWTO) {
-        if (m->screen != MENU_KEYS && m->screen != MENU_ASK_NEW && m->screen != MENU_HOWTO) m->from = m->screen;
-    }
+    /* the screens under the title and the pause menu go back to the one they came from */
+    if ((screen == MENU_SETTINGS || screen == MENU_ASK_NEW || screen == MENU_HOWTO) && (m->screen == MENU_TITLE || m->screen == MENU_PAUSE))
+        m->from = m->screen;
+    if (screen == MENU_KEYS && m->screen != MENU_KEYS) m->keys_from = m->screen;
     m->screen = screen;
     m->count = 0;
     m->sel = 0;
     switch (screen) {
     case MENU_TITLE:
-        if (m->can_continue) add(m, MI_CONTINUE);
+        add(m, MI_PLAY);
+        if (m->can_continue) add(m, MI_NEW);
         if (m->can_continue && m->bonus_open) {
             if (!(m->bonus_open & (1 << (m->bonus_region - 1)))) next_bonus(m, 1);
             add(m, MI_BONUS);
         }
-        add(m, MI_NEW);
         if (m->can_net) add(m, MI_NET);
         add(m, MI_HOWTO);
-        settings(m);
+        add(m, MI_SETTINGS);
         if (m->can_quit) add(m, MI_QUIT);
+        break;
+    case MENU_SETTINGS:
+        settings(m);
+        add(m, MI_BACK);
         break;
     case MENU_PAUSE:
         add(m, MI_RESUME);
@@ -66,7 +71,7 @@ void menu_open(menu_t *m, int screen)
             add(m, MI_REREAD);
         }
         add(m, MI_HOWTO);
-        settings(m);
+        add(m, MI_SETTINGS);
         add(m, MI_TITLE);
         if (m->can_quit) add(m, MI_QUIT);
         break;
@@ -100,13 +105,24 @@ void menu_open(menu_t *m, int screen)
     }
 }
 
-/* back to the title or the pause, with the item that led away chosen */
-static void go_back(menu_t *m, int item)
+static void open_at(menu_t *m, int screen, int item)
 {
     int i;
-    menu_open(m, m->from ? m->from : MENU_TITLE);
+    menu_open(m, screen);
     for (i = 0; i < m->count; i++)
         if (m->items[i] == item) m->sel = i;
+}
+
+/* back to the title or the pause, with the item that led away chosen */
+static void go_back(menu_t *m, int item) { open_at(m, m->from ? m->from : MENU_TITLE, item); }
+
+/* from a screen with a Tillbaka row or Esc */
+static void back(menu_t *m)
+{
+    if (m->screen == MENU_KEYS) open_at(m, m->keys_from ? m->keys_from : MENU_SETTINGS, MI_KEYS);
+    else if (m->screen == MENU_HOWTO) go_back(m, MI_HOWTO);
+    else if (m->screen == MENU_SETTINGS) go_back(m, MI_SETTINGS);
+    else if (m->screen == MENU_ASK_NEW) go_back(m, MI_NEW);
 }
 
 static int change(menu_t *m, int item, int dir)
@@ -134,6 +150,14 @@ static int change(menu_t *m, int item, int dir)
 int menu_key(menu_t *m, int key)
 {
     int item;
+    if (m->screen == MENU_SPLASH) { /* any key: the menu */
+        menu_open(m, MENU_TITLE);
+        return MI_NONE;
+    }
+    if (m->screen == MENU_END) { /* any key: the title screen */
+        menu_open(m, MENU_SPLASH);
+        return MI_NONE;
+    }
     if (m->screen == MENU_CLOSED || m->count == 0) return MI_NONE;
     if (m->binding) { /* waiting for a key: only Esc, which gives up */
         if (key == MK_BACK) {
@@ -149,14 +173,12 @@ int menu_key(menu_t *m, int key)
     case MK_LEFT: return change(m, item, -1);
     case MK_RIGHT: return change(m, item, 1);
     case MK_BACK:
-        if (m->screen == MENU_KEYS) go_back(m, MI_KEYS);
-        else if (m->screen == MENU_HOWTO) go_back(m, MI_HOWTO);
-        else if (m->screen == MENU_ASK_NEW) go_back(m, MI_NEW);
-        else if (m->screen == MENU_PAUSE) return MI_RESUME;
+        if (m->screen == MENU_PAUSE) return MI_RESUME;
+        if (m->screen == MENU_TITLE) menu_open(m, MENU_SPLASH);
         else if (m->screen == MENU_NET) {
             go_back(m, MI_NET);
             return MI_NET_LEAVE;
-        }
+        } else back(m);
         return MI_NONE;
     case MK_OK:
         break;
@@ -175,8 +197,13 @@ int menu_key(menu_t *m, int key)
     case MI_KEYS:
         menu_open(m, MENU_KEYS);
         return MI_NONE;
+    case MI_SETTINGS:
+        menu_open(m, MENU_SETTINGS);
+        return MI_NONE;
+    case MI_PLAY:
+        return m->can_continue ? MI_CONTINUE : MI_NEW;
     case MI_BACK:
-        go_back(m, m->screen == MENU_HOWTO ? MI_HOWTO : MI_KEYS);
+        back(m);
         return MI_NONE;
     case MI_HOWTO:
         m->howto_page = 0;
@@ -271,6 +298,8 @@ const char *menu_label(const menu_t *m, int item)
     switch (item) {
     case MI_CONTINUE: id = STR_MENU_CONTINUE; break;
     case MI_NEW: id = STR_MENU_NEW; break;
+    case MI_PLAY: id = STR_MENU_PLAY; break;
+    case MI_SETTINGS: id = STR_MENU_SETTINGS; break;
     case MI_RESUME: id = STR_MENU_RESUME; break;
     case MI_RESTART: id = STR_MENU_RESTART; break;
     case MI_REREAD: id = STR_MENU_REREAD; break;
@@ -295,8 +324,10 @@ const char *menu_label(const menu_t *m, int item)
         static const string_id names[6] = { STR_STORY_BONUS_TRADGARDEN_TITLE, STR_STORY_BONUS_SKOGEN_TITLE, STR_STORY_BONUS_TJARNEN_TITLE,
                                             STR_STORY_BONUS_MYREN_TITLE, STR_STORY_BONUS_BERGET_TITLE, STR_STORY_BONUS_KULLEN_TITLE };
         static char bonus[80];
-        int r = m->bonus_region >= 1 && m->bonus_region <= 6 ? m->bonus_region : 1;
-        snprintf(bonus, sizeof bonus, "%s%s", str_get(STR_MENU_BONUS), str_get(names[r - 1]));
+        int r = m->bonus_region >= 1 && m->bonus_region <= 6 ? m->bonus_region : 1, k, open = 0;
+        for (k = 0; k < 6; k++) open += (m->bonus_open >> k) & 1;
+        /* and how many are open: the others wait for five kinds of flowers in their region */
+        snprintf(bonus, sizeof bonus, "%s%s (%d/6)", str_get(STR_MENU_BONUS), str_get(names[r - 1]), open);
         return bonus;
     }
     case MI_NET_RELAY: {

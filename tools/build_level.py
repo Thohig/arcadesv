@@ -12,7 +12,7 @@ import xml.etree.ElementTree as ET
 CREATURE_TYPES = {"vittra": 0, "groda": 1, "kraka": 2, "irrbloss": 3, "katt": 4}
 PICKUP_TYPES = {"flower": 0, "berry": 1}
 LEVEL_KINDS = {"platform": 0, "ride": 1, "encounter": 2, "chase": 3, "skogsra": 4, "ringdans": 5, "bonus": 6, "troll": 7, "kulle": 8}
-TOMTE_TIPS = 9  # STR_TOMTE_0 .. in core/strings.h
+TOMTE_TIPS = 14  # STR_TOMTE_0 .. in core/strings.h
 SPAWN_NAMES = ["lasse", "majken", "mosslurven"]
 RIDE_TYPES = {"rock": 0, "branch": 1, "whirl": 2, "log": 3, "bell": 4, "switch": 5, "beam": 6, "gap": 7, "vittra": 8, "fence": 9, "hen": 10, "line": 11}
 VEHICLES = {"raft": 0, "cart": 1, "barrow": 2}
@@ -116,7 +116,9 @@ def parse(path):
             level["rade"].sort()
         elif name == "stones":
             for o in objs:
-                level["stones"].append((num(o.get("x")), num(o.get("y")), num(props(o).get("goal_x", 0))))
+                # stuck: true: wedged in the rock, until a belly flop beside it knocks it loose
+                stuck = 1 if props(o).get("stuck") in ("true", "1") else 0
+                level["stones"].append((num(o.get("x")), num(o.get("y")), num(props(o).get("goal_x", 0)), stuck))
         elif name == "plates":
             for o in objs:
                 x = num(o.get("x"))
@@ -130,7 +132,9 @@ def parse(path):
             for o in objs:
                 # a heap with a crack at its foot (crack: true): as wide as the rectangle
                 crack = num(o.get("width")) // 2 if props(o).get("crack") in ("true", "1") else 0
-                level["gates"].append((num(o.get("x")) + num(o.get("width")) // 2, num(o.get("y")), crack))
+                # a gärdesgård (fence: true): only Majken's slide tackle gets under it
+                fence = 1 if props(o).get("fence") in ("true", "1") else 0
+                level["gates"].append((num(o.get("x")) + num(o.get("width")) // 2, num(o.get("y")), crack, fence))
             level["gates"].sort()
         elif name == "cave":
             for o in objs:
@@ -226,8 +230,10 @@ def encode(level):
             fail("a dark level needs a lantern layer")
         sections.append(section("DARK", struct.pack(">2h", *level["lantern"])))
     if level["stones"]:
+        # stuck came later: without a stuck one, the older 6 bytes a stone
+        stuck = any(t[3] for t in level["stones"])
         sections.append(section("STON", struct.pack(">H", len(level["stones"]))
-                                + b"".join(struct.pack(">3h", *t) for t in level["stones"])))
+                                + b"".join(struct.pack(">4h", *t) if stuck else struct.pack(">3h", *t[:3]) for t in level["stones"])))
     if level["plates"]:
         for x0, x1, g, _y, _latch, _chime in level["plates"]:
             if not 0 <= g < len(level["gates"]):
@@ -239,8 +245,9 @@ def encode(level):
     if level["gates"]:
         # the crack came later: without one, the older 4 bytes a gate
         cracked = any(t[2] for t in level["gates"])
+        fenced = any(t[3] for t in level["gates"])  # and the fence later still: 8 bytes
         sections.append(section("GATE", struct.pack(">H", len(level["gates"]))
-                                + b"".join(struct.pack(">3h", *t) if cracked else struct.pack(">2h", *t[:2]) for t in level["gates"])))
+                                + b"".join(struct.pack(">4h", *t) if fenced else struct.pack(">3h", *t[:3]) if cracked else struct.pack(">2h", *t[:2]) for t in level["gates"])))
     if level["caves"]:
         sections.append(section("CAVE", struct.pack(">H", len(level["caves"]))
                                 + b"".join(struct.pack(">3h", *t) for t in level["caves"])))

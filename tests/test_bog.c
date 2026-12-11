@@ -108,6 +108,7 @@ static void test_lantern(void)
 {
     int i, keys = 0;
     bog(5);
+    S.tomte.count = 0; /* (his tip near the start would cover the lantern's) */
     S.players[0].b.x = FX(250);
     S.players[1].b.x = FX(80);
     step_n(&S, IN_RIGHT, 0, 1);
@@ -144,7 +145,7 @@ static void test_lantern(void)
     CHECK(S.lantern_holder == PLAYER_LASSE);
 }
 
-/* the will-o'-wisp hangs in the air in a figure eight round its place; a cone knocks it away */
+/* the will-o'-wisp hangs in the air in a figure eight round its place */
 static void test_wisp(void)
 {
     creature_t *e = &S.creatures[0];
@@ -168,8 +169,37 @@ static void test_wisp(void)
     CHECK(maxx - minx > FX(2 * WISP_RX - 4) && maxx - minx <= FX(2 * WISP_RX) + FX_ONE);
     CHECK(maxy - miny > FX(2 * WISP_RY - 4) && maxy - miny <= FX(2 * WISP_RY) + FX_ONE);
     CHECK(CREATURE_FLIES(e) && CREATURE_DEFS[CREATURE_WISP].move == MOVE_HOVER);
-    creature_stun(&S, e, STUN_FALL);
+    creature_stun(&S, e, STUN_FALL); /* only light: a knock goes through it */
+    CHECK(e->stun == 0);
+    creature_stun(&S, e, STUN_SLEEP);
     CHECK(e->stun > 0);
+}
+
+/* Steel and cones go through a will-o'-wisp; Majken's dandelion seeds drift up to it and put it
+   to sleep, even hanging high over the water. */
+static void test_wisp_only_seeds(void)
+{
+    creature_t *e = &S.creatures[0];
+    int i, slept = 0;
+    bog(6);
+    e->active = 1;
+    e->type = CREATURE_WISP;
+    e->x = e->home_x = FX(860);
+    e->y = e->base_y = FX(240);
+    e->platform = -1;
+    S.players[PLAYER_LASSE].b.x = FX(700); /* away from the lantern: free hands */
+    S.players[PLAYER_MAJKEN].b.x = FX(720);
+    S.players[PLAYER_LASSE].b.dir = S.players[PLAYER_MAJKEN].b.dir = 1;
+    step_n(&S, IN_ATTACK, IN_ATTACK, 1); /* the key and a cone */
+    step_n(&S, 0, 0, 60);
+    CHECK(e->active && !e->gone && e->stun == 0);
+    step_n(&S, 0, IN_DOWN, 1);
+    step_n(&S, 0, IN_DOWN | IN_ATTACK, 1); /* the dandelion */
+    for (i = 0; i < 80 && !slept; i++) {
+        step_n(&S, 0, 0, 1);
+        if (e->stun > 0 && e->stun_kind == STUN_SLEEP) slept = 1;
+    }
+    CHECK(slept);
 }
 
 static void ring(uint32_t seed)
@@ -279,5 +309,6 @@ const test_case BOG_TESTS[] = {
     { "a moss mat holds long enough to hop across", test_moss_mat_crossing },
     { "the lantern: taken, carried, set down, dropped", test_lantern },
     { "the will-o'-wisp hovers in a figure eight", test_wisp },
+    { "only the dandelion's seeds reach a will-o'-wisp", test_wisp_only_seeds },
     { 0, 0 }
 };

@@ -610,7 +610,7 @@ static void open_menu(int screen)
     G.menu.in_level = G.camp.mode == CAMP_PLAY;
     G.menu.low_detail = G.scene.low_detail;
     menu_open(&G.menu, screen);
-    G.overlay = screen == MENU_TITLE ? OVERLAY_TITLE : OVERLAY_PAUSE;
+    G.overlay = screen == MENU_TITLE || screen == MENU_SPLASH || screen == MENU_END ? OVERLAY_TITLE : OVERLAY_PAUSE;
 }
 
 static void close_menu(void)
@@ -624,7 +624,23 @@ static void close_menu(void)
     G.held[1] = read_player(km, G.menu.keys[1]);
 }
 
-static void to_title(void) { open_menu(MENU_TITLE); }
+static void to_title(void) { open_menu(MENU_SPLASH); }
+
+/* the whole story is told: the end screen, with what came home */
+static void to_end(void)
+{
+    G.menu.end_sounds = (int)G.camp.progress.sounds;
+    G.menu.end_voices = (int)G.camp.progress.voices;
+    open_menu(MENU_END);
+}
+
+/* At the title the picture is the first level's (the title screen shows its page's picture);
+   on the end screen it is the last level's. */
+static int shown_level(void)
+{
+    if (G.overlay == OVERLAY_TITLE && G.menu.screen != MENU_END) return 0;
+    return campaign_scene_level(&G.camp);
+}
 
 /* the computer plays the other figure when one person plays */
 static void start_bot(void)
@@ -904,6 +920,7 @@ static void handle_key(int code, int modifiers)
     }
     if (G.overlay != OVERLAY_NONE) {
         int mk = menu_key_of(code);
+        if (!mk && (G.menu.screen == MENU_SPLASH || G.menu.screen == MENU_END)) mk = MK_OK; /* any key */
         if (mk) choose(menu_key(&G.menu, mk));
     } else if (code == K_ESCAPE) {
         open_menu(MENU_PAUSE);
@@ -1085,11 +1102,12 @@ int main(void)
             if (G.camp.mode == CAMP_TITLE) to_title(); /* a bonus level played again is over */
             if (G.camp.mode == CAMP_OVER) {
                 forget_progress(); /* the whole story is told: nothing to continue */
-                to_title();
+                to_end();
             }
             scene_update(&G.scene, ms);
         } else {
             acc = 0;
+            scene_update(&G.scene, ms); /* the title's play goes on */
         }
         music_pump(G.overlay == OVERLAY_NONE || N.begun, acc);
 
@@ -1111,7 +1129,7 @@ int main(void)
         }
 
         t1 = now_us();
-        scene_set_level(&G.scene, campaign_scene_level(&G.camp));
+        scene_set_level(&G.scene, shown_level());
         if (scene_palette_serial() != G.palette_serial) palette_apply();
         if (G.overlay == OVERLAY_TITLE) scene_draw_page(&G.scene, &G.surface, -1, G.overlay);
         else if (G.camp.mode == CAMP_PAGE) scene_draw_page(&G.scene, &G.surface, G.camp.page, G.overlay);

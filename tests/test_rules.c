@@ -122,7 +122,7 @@ static void test_pocket_watch(void)
     step_n(&S, IN_DOWN, 0, 1);
     step_n(&S, IN_DOWN | IN_ATTACK, 0, 1);
     CHECK(S.freeze > 0);
-    CHECK(S.night - night >= NIGHT_PERCENT(8));
+    CHECK(S.night - night < NIGHT_PERCENT(1)); /* nothing at once: the hands race while it holds */
     ex = e->x;
     mx = S.moss.b.x;
     step_n(&S, 0, IN_RIGHT, 100);
@@ -132,6 +132,42 @@ static void test_pocket_watch(void)
     step_n(&S, 0, 0, 60);
     CHECK(S.freeze == 0);
     CHECK(e->x != ex);
+    CHECK(S.night - night >= NIGHT_PERCENT(WATCH_NIGHT_COST - 1)); /* about 6 % more than the steps */
+}
+
+/* Five kinds of flowers in a level open the region's bonus level; all seven still give the
+   horses back */
+static void test_five_flowers(void)
+{
+    int i, said = 0;
+    fresh();
+    S.flowers = 0x0F; /* four kinds */
+    drop_flower(&S, S.players[0].b.x);
+    for (i = 0; i < 20 && !S.bouquet; i++) {
+        step_n(&S, 0, 0, 1);
+        said |= had_event(EV_TEXT, STR_BONUS_FLOWERS);
+    }
+    CHECK(S.bouquet && said);
+    CHECK(S.flowers != (1 << FLOWER_KINDS) - 1);
+}
+
+/* While the watch holds him, the one who reaches him takes a sound from his sack: once. */
+static void test_pocket_watch_grab(void)
+{
+    int i, grabs = 0;
+    fresh();
+    S.players[1].b.x = FX(300);
+    S.moss.b.x = FX(500);
+    step_n(&S, IN_DOWN, 0, 1);
+    step_n(&S, IN_DOWN | IN_ATTACK, 0, 1);
+    CHECK(S.freeze > 0);
+    for (i = 0; i < 120 && S.freeze > 0; i++) {
+        step_n(&S, 0, IN_RIGHT, 1);
+        if (had_event(EV_TEXT, STR_WATCH_GRAB)) grabs++;
+    }
+    CHECK(grabs == 1);
+    CHECK(S.sound_items[0].active || S.sounds_found == 1);
+    CHECK(S.moss.drop_cool > 0); /* his own "Nästan!" drops nothing right after */
 }
 
 /* ---------------------------------------------------------------- Majken */
@@ -486,6 +522,8 @@ const test_case RULE_TESTS[] = {
     { "steel key scares creatures away", test_key_scares_creatures },
     { "belly flop knocks over creatures within 150 px", test_belly_flop },
     { "pocket watch freezes all but the players", test_pocket_watch },
+    { "pocket watch: a sound from his sack, once", test_pocket_watch_grab },
+    { "five kinds of flowers open the bonus level", test_five_flowers },
     { "slingshot: at most three cones", test_slingshot_max_three },
     { "slingshot knocks creatures over", test_slingshot_knocks_over },
     { "dandelion puts creatures to sleep", test_dandelion_sleep },

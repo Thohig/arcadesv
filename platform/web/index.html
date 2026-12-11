@@ -33,13 +33,26 @@
   #start .menu p.ask { text-align: center; }
   #start .menu .item { display: block; width: 100%; margin: 2px 0; padding: 3px 16px; border: 0; border-radius: 8px; background: none; color: #2a2420; font: inherit; font-size: clamp(15px, 1.7vw, 20px); cursor: pointer; }
   #start .menu .item.sel { background: #d8a840; }
-  #start .menu .item .arrow { display: inline-block; margin-left: 0.3em; padding: 0 0.45em; border-radius: 6px; }
-  #start .menu .item .arrow:hover { background: #f4eedf; }
   #start .menu .keycols { display: flex; gap: 12px; }
   #start .menu .keycols > div { flex: 1; }
   #start .menu .keycols h3 { margin: 0.2em 0; font-weight: normal; font-style: italic; color: #b8323a; font-size: clamp(15px, 1.7vw, 20px); }
   #start .menu .howto { white-space: pre-line; min-height: 15em; }
   #start .menu .howto h3 { display: flex; justify-content: space-between; margin: 0.2em 0 0.5em; font-weight: normal; color: #2f6f78; font-size: clamp(15px, 1.7vw, 20px); }
+  #start.card { background: none; }
+  #start.card:not(.end) { padding: 3% 0 4%; box-sizing: border-box; }
+  #start.card:not(.end) .menu { height: 100%; max-height: none; display: flex; flex-direction: column; align-items: center; }
+  #start.card:not(.end) p.press { margin-top: auto; }
+  #start.card.end { background: rgba(42,36,32,0.72); }
+  #start.card .menu { background: none; box-shadow: none; border: 0; min-width: 0; width: min(760px, 92%); max-height: 96%; padding: 0; overflow: visible; }
+  #start.card h1 { margin: 0; font-size: clamp(30px, 6vw, 66px); color: #f4eedf; letter-spacing: 0.02em; text-shadow: 0 0 2px #2a2420, 2px 2px 0 #2a2420, -2px -2px 0 #2a2420, 2px -2px 0 #2a2420, -2px 2px 0 #2a2420; border-bottom: 4px solid #d8a840; display: inline-block; padding: 0 0.4em 0.08em; }
+  #start.card p { text-align: center; color: #f4eedf; text-shadow: 1px 1px 0 #2a2420, -1px -1px 0 #2a2420, 1px -1px 0 #2a2420, -1px 1px 0 #2a2420; font-size: clamp(14px, 1.7vw, 21px); }
+  #start.card p.sub { margin: 0.4em 0 0.8em; font-style: italic; }
+  #start.card .art { background: #f4eedf; border: 4px solid #d8a840; border-radius: 14px; padding: 6px; box-shadow: 0 4px 24px rgba(0,0,0,0.35); }
+  #start.card .art svg { display: block; width: 100%; height: auto; }
+  #start.card p.stat { margin: 0.6em 0 0; }
+  #start.card p.thanks { margin: 0.5em 0 0; color: #e8c060; font-style: italic; }
+  #start.card p.press { display: inline-block; margin: 1.4em 0 0; padding: 0.2em 1.2em; border-radius: 10px; background: #f4eedf; color: #2f6a72; text-shadow: none; font-style: italic; animation: msnt-blink 1.6s ease-in-out infinite; }
+  @keyframes msnt-blink { 50% { opacity: 0.45; } }
   #start .menu p.warn { text-align: center; color: #b8323a; }
   #start .menu .help { margin: 0.7em 0 0; color: #2f6a72; font-style: italic; font-size: clamp(11px, 1.1vw, 14px); }
   .keys { display: flex; gap: 24px; flex-wrap: wrap; margin-top: 10px; font-size: 14px; }
@@ -99,6 +112,8 @@
       <rect id="maraShade" x="0" y="0" width="900" height="460" fill="url(#maraEdge)" opacity="0"/>
       <path id="maraRider" fill="#07060e" opacity="0" d="M-60 0 C-52 -10 -40 -16 -26 -18 L-10 -20 C-4 -30 2 -36 10 -38 C16 -46 22 -48 26 -44 L22 -38 C30 -34 34 -26 30 -20 L44 -22 C54 -24 62 -20 66 -14 L58 -12 C52 -16 44 -14 40 -10 L38 0 L46 22 L40 24 L30 4 L-8 6 L-22 24 L-28 22 L-20 4 C-34 4 -48 6 -60 0 Z M-4 -22 C-8 -36 -6 -50 2 -60 C8 -66 14 -64 14 -56 C12 -48 8 -40 6 -30 Z"/></g>
     
+    <clipPath id="frontClip"><rect x="-3000" y="0" width="7000" height="460"/></clipPath>
+    <g id="front" clip-path="url(#frontClip)"></g>
     <rect id="tint" x="0" y="0" width="900" height="460" fill="none" style="pointer-events:none"/>
     <rect id="shadeL" x="0" y="-500" width="0" height="1460" fill="#0d1830" opacity="0.6"/>
     <rect id="shadeR" x="0" y="-500" width="0" height="1460" fill="#0d1830" opacity="0.6"/>
@@ -117,7 +132,7 @@
   <div id="start"><div class="menu">Laddar …</div></div>
 </div>
 <div class="wrap">
-  <h1>Midsommarnattens tjuv – Tjärnen 3-1</h1>
+  <h1>Midsommarnattens tjuv</h1>
   <p style="font-size:13px;color:#6a5a4a;margin:8px 0 0">Standardtangenterna. Var och en kan välja egna under <i>Tangenter</i> i menyn.</p>
   <div class="keys">
     <div><b>Pappa Lasse</b>: <kbd>A</kbd> <kbd>D</kbd> gå (håll in för att springa), <kbd>W</kbd> hoppa, <kbd>E</kbd> kasta stålnyckeln, <kbd>S</kbd> i luften magplask, <kbd>S</kbd>+<kbd>E</kbd> farfars fickur, <kbd>E</kbd> med Majken på axlarna axelkastet</div>
@@ -125,13 +140,6 @@
     <div><b>Tillsammans</b>: hoppa ner på Lasse så sitter Majken på hans axlar. Därifrån når <kbd>↑</kbd> högt, <kbd>↓</kbd> tar henne ner och <kbd>Enter</kbd> skjuter. Med henne på axlarna vadar Lasse genom djupt vatten. <b>Bäckahästen</b>: hoppa upp på ryggen, och hoppa av före vattnet.</div>
   </div>
   <p style="font-size:13px;color:#6a5a4a;margin:8px 0 0">Spelreglerna räknas av samma C-kod som Mac OS 7-versionen (WebAssembly). <kbd>Esc</kbd> paus, <kbd>R</kbd> börjar om, <kbd>M</kbd> ljud av och på, <kbd>F</kbd> helskärm, <kbd>F1</kbd> visar steg och kontrollsumma. Mac OS 7.5–9 (PowerPC): <a href="https://infinitemac.org/1996/System%207.5.3%20-%20PowerPC?infinite_hd=false&amp;saved_hd=false&amp;disk_url=https%3A%2F%2Fthohig.github.io%2Farcadesv%2Fmac%2Femu%2Fmidsommarnattens-tjuv.zip" target="_blank">spela i Infinite Mac</a> (<a href="https://infinitemac.org/1996/System%207.5.3%20-%20PowerPC?infinite_hd=false&amp;saved_hd=false&amp;disk_url=https%3A%2F%2Fthohig.github.io%2Farcadesv%2Fmac%2Femu%2Fmsnt-selftest.zip" target="_blank">självtest</a>, <a href="https://infinitemac.org/1996/System%207.5.3%20-%20PowerPC?infinite_hd=false&amp;saved_hd=false&amp;disk_url=https%3A%2F%2Fthohig.github.io%2Farcadesv%2Fmac%2Femu%2Fmsnt-bench.zip" target="_blank">fartmätning</a>), <a href="mac/midsommarnattens-tjuv.zip">program (zip)</a>, <a href="mac/midsommarnattens-tjuv.dsk">diskavbild</a>, <a href="mac/midsommarnattens-tjuv.bin">MacBinary</a>.</p>
-  <div class="modes">Bakgrund: <button data-bg="skymning">1. Grön skymning</button><button data-bg="midnattsljus">2. Midsommarnattens ljus</button><button data-bg="gryning">3. Gryning vid kullen</button><button data-bg="manskensnatt" class="on">4. Månsken vid tjärnen</button><button data-bg="bauerdimma">5. Bauers dimskog</button><button data-bg="bjorkhage">6. Björkhage i sommardag</button></div>
-  <div class="modes">Visa rörelse:
-    <button data-demo="play" class="on">Spela själv</button>
-    <button data-demo="walk">Gå</button>
-    <button data-demo="run">Spring</button>
-    <button data-demo="jump">Hoppa</button>
-  </div>
   <div class="modes"><button id="soundBtn">Ljud: på</button><button id="fullBtn">Helskärm</button></div>
 </div>
 
@@ -778,29 +786,27 @@ function resume() {
   stage.focus({ preventScroll: true });
 }
 function pause() {
-  if (demo !== 'play' || overlayShown() || !core) return;
-  pickLevel = currentLevel(); // the picker starts at the level being played
+  if (overlayShown() || !core) return;
   openMenu('pause');
 }
 
 // ---------- the title and pause menus: the same choices as platform/common/menu.c ----------
-const menu = { screen: null, from: 'title', sel: 0, items: [], binding: null, keyMsg: null };
+// splash: the title screen, and end: the end screen, have no items; any key goes on from them
+const menu = { screen: null, from: 'title', keysFrom: 'settings', sel: 0, items: [], binding: null, keyMsg: null };
 let players = +localStorage.getItem('msnt-players') || 0; // 0 two, 1 one as Lasse, 2 one as Majken
 const PLAYER_LABELS = ['PLAYERS_TWO', 'PLAYERS_LASSE', 'PLAYERS_MAJKEN'];
 function menuItems(screen) {
-  const settings = ['players', 'sound', 'fullscreen', 'keys'];
-  if (screen === 'title') return [...(savedProgress() ? ['continue'] : []), ...(bonusOpen() ? ['bonus'] : []), 'new', 'pick', ...(NET_HERE ? ['net'] : []), 'howto', ...settings];
+  if (screen === 'title') return ['play', ...(savedProgress() ? ['new'] : []), ...(bonusOpen() ? ['bonus'] : []), ...(NET_HERE ? ['net'] : []), 'howto', 'settings'];
+  if (screen === 'settings') return ['players', 'sound', 'fullscreen', 'keys', 'back'];
   // over the network nothing may change the chase on one machine only
   if (screen === 'pause' && netPlay) return ['resume', 'sound', 'fullscreen', 'keys', 'howto', 'title'];
-  if (screen === 'pause') return ['resume', ...(mode === MODE.PLAY ? ['restart', 'reread'] : []), 'pick', 'howto', ...settings, 'title'];
+  if (screen === 'pause') return ['resume', ...(mode === MODE.PLAY ? ['restart', 'reread'] : []), 'howto', 'settings', 'title'];
   if (screen === 'howto') return ['howtonext', 'back'];
   if (screen === 'net') return ['title'];
   if (screen === 'keys') return [...Array.from({ length: 10 }, (_, i) => 'bind' + i), 'keyreset', 'back'];
   if (screen === 'ask') return ['no', 'yes'];
   return [];
 }
-// The level picker on the title: starts a new chase at any level, while the game is made.
-let pickLevel = 0;
 function levelName(i) {
   const r = core._msnt_level_region(i);
   if (i >= core._msnt_level_count()) return str(core._msnt_bonus_title(r)); // a bonus level
@@ -814,7 +820,7 @@ function currentLevel() {
   const l = (b[p + 4] << 24 | b[p + 5] << 16 | b[p + 6] << 8 | b[p + 7]) | 0;
   return l >= 0 && l < core._msnt_level_count() ? l : 0;
 }
-// A saved chase that starts at the page before level i, with a fresh night, in the progress
+// For testing (MSNT_DEBUG.startAtLevel): a saved chase that starts at the page before level i, with a fresh night, in the progress
 // buffer: version 3, where the levels are their fixed ids (core/campaign.c)
 function levelStart(i) {
   const id = core._msnt_level_id(i), b = core._msnt_progress_buffer(), v = [id, 0, 0, id, 0, 0, 3, 0, 0];
@@ -833,9 +839,14 @@ let howtoPage = 0;
 const expandKeys = t => t.replace(/\{([LM])([0-4])\}/g, (_, p, a) => keyName(playerKeys[p === 'M' ? 1 : 0][KEY_ACTIONS[a]]));
 function itemLabel(it) {
   if (it === 'howto') return str(STR.MENU_HOWTO);
+  if (it === 'play') return str(STR.MENU_PLAY);
+  if (it === 'settings') return str(STR.MENU_SETTINGS);
   if (it === 'howtonext') return str(STR.MENU_HOWTO_NEXT);
-  if (it === 'pick') return str(STR.MENU_PICK) + levelName(pickLevel);
-  if (it === 'bonus') { pickBonus = nextBonus(0); return str(STR.MENU_BONUS) + str(core._msnt_bonus_title(pickBonus)); }
+  if (it === 'bonus') { // and how many are open: the others wait for five kinds of flowers in their region
+    pickBonus = nextBonus(0);
+    let open = 0; for (let b = bonusOpen(); b; b &= b - 1) open++;
+    return str(STR.MENU_BONUS) + str(core._msnt_bonus_title(pickBonus)) + ` (${open}/6)`;
+  }
   if (it === 'keyreset') return str(STR.MENU_KEY_RESET);
   if (it.startsWith('bind')) {
     const i = +it.slice(4), a = KEY_ACTIONS[i % 5];
@@ -849,7 +860,9 @@ function itemLabel(it) {
     keys: 'KEYS', title: 'TITLE', yes: 'YES', no: 'NO', back: 'BACK' }[it]);
 }
 function openMenu(screen, selItem) {
-  if (screen === 'keys' || screen === 'ask' || screen === 'howto') { if (menu.screen === 'title' || menu.screen === 'pause') menu.from = menu.screen; }
+  // the screens under the title and the pause menu go back to the one they came from
+  if ((screen === 'settings' || screen === 'ask' || screen === 'howto') && (menu.screen === 'title' || menu.screen === 'pause')) menu.from = menu.screen;
+  if (screen === 'keys' && menu.screen !== 'keys') menu.keysFrom = menu.screen;
   menu.screen = screen;
   menu.binding = null; menu.keyMsg = null;
   menu.items = menuItems(screen);
@@ -857,12 +870,78 @@ function openMenu(screen, selItem) {
   drawMenu();
   $('start').style.display = '';
 }
+// ---------- the title screen's play: Mosslurven teases the camera (platform/common/titleshow.c) ----------
+// The same play as on the Mac, from the same C code. The camera and he are in world units; at
+// the glass he is in the units of the seen part, from its left edge (x = SEEN_INSET).
+const TS = { GONE: 0, HIDE: 1, JUMP: 2, FLEE: 3, WALK: 4, DANCE: 5, IDLE: 6, KNOCK: 7 };
+const TITLE_BASE = 600; // the world x of the camera at rest: in level 1-1, past its first steps
+let titleMs = 0, titleKnocks = 0, showMoss = null, bigMoss = null;
+function titlePlaying() { return overlayShown() && menu.screen === 'splash'; }
+function titleStep(real) {
+  const on = titlePlaying();
+  for (const c of [lasse, majken, moss]) if (c) c.g.style.display = on ? 'none' : '';
+  if (!on) {
+    if (showMoss) { showMoss.g.remove(); chars.splice(chars.indexOf(showMoss), 1); showMoss = null; }
+    if (bigMoss) { bigMoss.g.remove(); chars.splice(chars.indexOf(bigMoss), 1); bigMoss = null; }
+    $('front').innerHTML = ''; titleMs = 0; titleKnocks = 0;
+    return;
+  }
+  if (!showMoss) showMoss = makeChar('moss', 0);
+  if (!bigMoss) { bigMoss = makeChar('moss', 0); $('front').appendChild(bigMoss.g); bigMoss.parts.shadow.setAttribute('display', 'none'); }
+  titleMs += real;
+  const p = core._msnt_title_show(Math.floor(titleMs)) >> 2, H = core.HEAP32;
+  const t = { cam: H[p], pose: H[p + 1], x: H[p + 2], y: H[p + 3], dir: H[p + 4], vx: H[p + 5], vy: H[p + 6], k: H[p + 7],
+    big: H[p + 8], knocks: H[p + 9], kx: H[p + 10], ky: H[p + 11], kms: H[p + 12] };
+  camX = TITLE_BASE + t.cam;
+  const c = t.big ? bigMoss : showMoss;
+  showMoss.g.style.display = !t.big && t.pose !== TS.GONE ? '' : 'none';
+  bigMoss.g.style.display = t.big ? '' : 'none';
+  c.x = t.big ? SEEN_INSET + t.x : TITLE_BASE + t.x; c.y = t.y; c.dir = t.dir; c.k = t.big ? t.big / 100 : 1;
+  c.vx = t.vx; c.vy = t.vy; c.ground = t.pose !== TS.JUMP;
+  c.slipT = t.pose === TS.FLEE ? 1 : 0;
+  c.danceT = t.pose === TS.DANCE ? (c.danceT || 0) + real / 1000 : 0;
+  c.hideT = t.pose === TS.HIDE ? (t.k >= 1000 ? Math.max(0.34, (c.hideT || 0) + real / 1000) : 0.34 * t.k / 1000) : 0;
+  // a knock: the picture shakes, and rings spread on the glass where his nose hit
+  if (t.knocks > titleKnocks) shake = 8;
+  titleKnocks = t.knocks;
+  const f = $('front');
+  f.querySelectorAll('.knock').forEach(e => e.remove());
+  if (t.knocks && t.kms < 900) {
+    const g = document.createElementNS(NS, 'g'), r = 6 + t.kms / 30, x = SEEN_INSET + t.kx;
+    g.setAttribute('class', 'knock');
+    g.innerHTML = `<circle cx="${x}" cy="${t.ky}" r="${r}" fill="none" stroke="#f4eedf" stroke-width="2.5" opacity="${(1 - t.kms / 900).toFixed(2)}"/>`
+      + (r > 10 ? `<circle cx="${x}" cy="${t.ky}" r="${r - 6}" fill="none" stroke="${INK}" stroke-width="1.5" opacity="${(1 - t.kms / 900).toFixed(2)}"/>` : '')
+      + (t.kms < 600 ? `<text x="${x}" y="${t.ky - 40 - t.kms / 30}" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="24" fill="#f4eedf" stroke="${INK}" stroke-width="4" paint-order="stroke">${str(STR.TITLE_KNOCK)}</text>` : '');
+    f.appendChild(g);
+  }
+}
+
+// The title screen and the end screen: a picture from the story pages (the end screen), and any key goes on.
+function drawCard(el) {
+  const end = menu.screen === 'end';
+  const add = (tag, text, cls) => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; el.appendChild(e); return e; };
+  add('h1', str(end ? STR.END_TITLE : STR.TITLE));
+  if (!end) add('p', str(STR.SPLASH_SUB), 'sub');
+  if (end) {
+    const art = add('div', '', 'art');
+    art.innerHTML = `<svg viewBox="0 0 ${PAGE_W} ${PAGE_H}" xmlns="${NS}">${pageArt(3)}</svg>`;
+    add('p', str(STR.END_SOUNDS) + core._msnt_end_sounds(), 'stat');
+    const v = core._msnt_end_voices();
+    if (v > 0) add('p', str(STR.END_VOICES) + v, 'stat');
+    add('p', str(STR.END_THANKS), 'thanks');
+  }
+  add('p', str(STR.SPLASH_PRESS), 'press');
+}
 function drawMenu() {
   const el = $('start').querySelector('.menu');
   el.innerHTML = '';
+  const card = menu.screen === 'splash' || menu.screen === 'end';
+  $('start').classList.toggle('card', card);
+  $('start').classList.toggle('end', menu.screen === 'end');
+  if (card) return drawCard(el);
   const add = (tag, text, cls) => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; el.appendChild(e); return e; };
   add('h2', menu.screen === 'pause' ? mstr('PAUSE') : menu.screen === 'keys' ? mstr('KEYS') : menu.screen === 'net' ? mstr('NET')
-    : menu.screen === 'howto' ? str(STR.MENU_HOWTO) : str(STR.TITLE));
+    : menu.screen === 'howto' ? str(STR.MENU_HOWTO) : menu.screen === 'settings' ? str(STR.MENU_SETTINGS) : str(STR.TITLE));
   if (menu.screen === 'howto') {
     const page = add('div', '', 'howto'), h = document.createElement('h3');
     h.append(str(STR.HOWTO_0_TITLE + 2 * howtoPage), Object.assign(document.createElement('span'), { textContent: `${howtoPage + 1} / ${HOWTO_PAGES}` }));
@@ -901,15 +980,6 @@ function drawMenu() {
       el.querySelectorAll('.item').forEach((x, k) => x.classList.toggle('sel', k === i));
     };
     b.onclick = e => { e.stopPropagation(); menu.sel = i; menuKey('ok'); };
-    if (it === 'pick') {
-      // ‹ and › change the level with the mouse too; a click on the words starts it
-      for (const [ch, k] of [['‹', 'left'], ['›', 'right']]) {
-        const a = document.createElement('span');
-        a.className = 'arrow'; a.textContent = ch;
-        a.onclick = e => { e.stopPropagation(); menu.sel = i; menuKey(k); };
-        b.appendChild(a);
-      }
-    }
   });
   if (menu.keyMsg !== null) add('p', str(menu.keyMsg), 'warn');
   else add('p', menu.screen === 'howto' ? str(STR.HOWTO_HELP) : mstr('HELP'), 'help');
@@ -934,32 +1004,35 @@ function setPlayers(p) {
   core._msnt_players(players, seed ^ 0x5eed);
 }
 function menuKey(k) {
+  if (menu.screen === 'splash') return openMenu('title'); // any key
+  if (menu.screen === 'end') return openMenu('splash');
   const it = menu.items[menu.sel];
   if (k === 'up') menu.sel = (menu.sel + menu.items.length - 1) % menu.items.length;
   else if (k === 'down') menu.sel = (menu.sel + 1) % menu.items.length;
   else if (k === 'left' || k === 'right') {
     if (menu.screen === 'howto') howtoPage = (howtoPage + (k === 'left' ? HOWTO_PAGES - 1 : 1)) % HOWTO_PAGES;
     else if (it === 'players') setPlayers(players + (k === 'left' ? -1 : 1));
-    else if (it === 'pick') { const n = core._msnt_level_count(); pickLevel = (pickLevel + (k === 'left' ? n - 1 : 1)) % n; }
     else if (it === 'bonus') pickBonus = nextBonus(k === 'left' ? -1 : 1);
     else if (it === 'sound') setMuted(!muted);
     else if (it.startsWith('bind')) { const i = +it.slice(4); menu.sel = menu.items.indexOf('bind' + ((i + 5) % 10)); }
     else return;
   } else if (k === 'back') {
-    if (menu.screen === 'keys') return openMenu(menu.from, 'keys');
+    if (menu.screen === 'keys') return openMenu(menu.keysFrom, 'keys');
+    if (menu.screen === 'settings') return openMenu(menu.from, 'settings');
+    if (menu.screen === 'title') return openMenu('splash');
     if (menu.screen === 'howto') return openMenu(menu.from, 'howto');
     if (menu.screen === 'ask') return openMenu(menu.from, 'new');
     if (menu.screen === 'pause') return resume();
-    if (menu.screen === 'net') return showTitle();
+    if (menu.screen === 'net') return showTitle('title', 'net');
     return;
   } else if (k === 'ok') {
     if (it.startsWith('bind')) { menu.binding = it; menu.keyMsg = STR.MENU_KEY_PRESS; drawMenu(); return; }
     switch (it) {
+      case 'play': return startGame(!!savedProgress());
       case 'continue': return startGame(true);
       case 'bonus': return startBonus(pickBonus);
       case 'new': if (savedProgress()) return openMenu('ask'); return startGame(false);
       case 'yes': return startGame(false);
-      case 'pick': return startAtLevel(pickLevel);
       case 'net': return netConnect();
       case 'no': return openMenu(menu.from, 'new');
       case 'resume': return resume();
@@ -969,10 +1042,11 @@ function menuKey(k) {
       case 'sound': setMuted(!muted); break;
       case 'fullscreen': toggleFullscreen(); break;
       case 'keys': return openMenu('keys');
+      case 'settings': return openMenu('settings');
       case 'howto': howtoPage = 0; return openMenu('howto');
       case 'howtonext': howtoPage = (howtoPage + 1) % HOWTO_PAGES; break;
       case 'keyreset': DEFAULT_KEYS.forEach((k, p) => Object.assign(playerKeys[p], k)); saveKeys(); menu.keyMsg = null; break;
-      case 'back': return openMenu(menu.from, menu.screen === 'howto' ? 'howto' : 'keys');
+      case 'back': return menuKey('back');
       case 'title': return showTitle();
     }
   }
@@ -983,15 +1057,19 @@ const MENU_KEYS = { arrowup: 'up', w: 'up', arrowdown: 'down', s: 'down', arrowl
 window.addEventListener('keydown', e => {
   if (e.target.closest && e.target.closest('input, textarea, select')) return;
   const kk = e.key.toLowerCase();
-  if (isGameKey(kk) && demo === 'play') e.preventDefault();
-  if (overlayShown() && demo === 'play' && menu.binding !== null) {
+  if (isGameKey(kk)) e.preventDefault();
+  if (overlayShown() && menu.binding !== null) {
     // the keys screen waits for a key: Esc gives up
     e.preventDefault();
     if (!e.repeat) bindKey(kk);
     return;
   }
-  if (overlayShown() && demo === 'play') {
+  if (overlayShown()) {
     if (!core || !menu.screen || e.key === 'F1') return;
+    if (menu.screen === 'splash' || menu.screen === 'end') { // any key
+      if (!e.repeat && !['f', 'm', 'shift', 'control', 'alt', 'meta'].includes(kk)) { e.preventDefault(); menuKey('ok'); }
+      if (kk !== 'f' && kk !== 'm') return;
+    }
     if (e.repeat && MENU_KEYS[kk] !== 'up' && MENU_KEYS[kk] !== 'down') return;
     if (MENU_KEYS[kk]) { e.preventDefault(); menuKey(MENU_KEYS[kk]); }
     return;
@@ -1009,40 +1087,8 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) pause
 $('start').addEventListener('click', e => {
   if (!core) return;
   if (e.target === $('start') && menu.screen === 'pause') resume(); // a click beside the menu
+  else if (menu.screen === 'splash' || menu.screen === 'end') menuKey('ok'); // a click anywhere goes on
 });
-
-// ---------- prototype physics: used only by the 'Visa rörelse' demo modes ----------
-// ---------- physics ----------
-const G = 980;
-function physics(c, dt, move, wantJump) {
-  const d = c.def;
-  if (move !== 0) {
-    c.hold += dt; c.dir = move;
-    const target = (c.hold > 0.55 ? d.runMax : d.walkMax) * move;
-    c.vx += Math.sign(target - c.vx) * Math.min(Math.abs(target - c.vx), (c.ground ? 520 : 300) * dt);
-  } else {
-    c.hold = 0;
-    c.vx -= Math.sign(c.vx) * Math.min(Math.abs(c.vx), (c.ground ? 700 : 200) * dt);
-  }
-  if (wantJump && c.ground) { c.vy = -d.jump; c.ground = false; c.squash = -0.12; }
-  c.vy += G * dt;
-  const oldY = c.y;
-  c.x += c.vx * dt; c.y += c.vy * dt;
-  c.x = Math.max(20, Math.min(LEVEL + 200, c.x));
-  let landed = false;
-  if (c.vy >= 0) {
-    if (c.y >= GROUND) { c.y = GROUND; landed = true; }
-    for (const p of platforms) {
-      if (c.x > p.x - 4 && c.x < p.x + p.w + 4 && oldY <= p.y + 1 && c.y >= p.y) { c.y = p.y; landed = true; }
-    }
-  }
-  if (landed) { if (!c.ground && c.vy > 250) c.squash = 0.14; if (c.pound) { c.pound = false; c.squash = 0.25; shockwave(c); } c.vy = 0; c.ground = true; }
-  else if (c.ground && c.vy > 60) c.ground = false;
-  if (c.ground && c.y < GROUND) {
-    const on = platforms.some(p => c.x > p.x - 4 && c.x < p.x + p.w + 4 && Math.abs(c.y - p.y) < 1);
-    if (!on) c.ground = false;
-  }
-}
 
 // ---------- posing ----------
 function setT(c, k, t) { const el = c.parts[k]; if (el) el.setAttribute('transform', (c.base[k] || '') + ' ' + t); }
@@ -1160,18 +1206,6 @@ function msg(x, y, text, light) {
   t.setAttribute('font-family', 'Georgia, serif'); t.setAttribute('font-style', 'italic'); t.setAttribute('font-size', '22'); t.setAttribute('fill', INK); t.setAttribute('text-anchor', 'middle');
   if (light) { t.setAttribute('fill', '#f4eedf'); t.setAttribute('stroke', INK); t.setAttribute('stroke-width', 4); t.setAttribute('paint-order', 'stroke'); }
   t.textContent = text; $('fx').appendChild(t); msgs.push({ t, x, y, life: 1.6 });
-}
-
-// ---------- demo poses ----------
-function demoMove(c, dt) {
-  const want = demo === 'walk' ? c.def.walkMax : demo === 'run' ? c.def.runMax : 0;
-  if (demo === 'jump') {
-    physics(c, dt, 0, c.ground && (c.jt = (c.jt || 0) + dt) > 0.5 && !(c.jt = 0));
-    if (c.ground) c.vx = 0;
-  } else {
-    c.vx = want; c.hold = demo === 'run' ? 1 : 0; c.dir = 1;
-    c.phase += 0;
-  }
 }
 
 // ---------- small väsen ----------
@@ -1302,8 +1336,9 @@ const STUN = { NONE: 0, FALL: 1, SLEEP: 2 };
 // string ids, taken from the core at start (msnt_string_ids in web_api.c, same order)
 const STR_NAMES = ['ALREADY_HAVE', 'CREATURE_SLEEP', 'CREATURE_FALL', 'CREATURE_SCARED', 'PAGE_NEXT', 'TITLE', 'KEYS_LASSE',
   'KEYS_MAJKEN', 'MENU', 'LEVEL', 'MENU_KEY_RESET', 'MENU_KEY_PRESS', 'MENU_KEY_TAKEN', 'KEY_LEFT',
-  'KEY_SPACE', 'MENU_PICK', 'MENU_WEB_KEYS', 'NAME_LASSE', 'NAME_MAJKEN', 'MENU_HOWTO', 'MENU_HOWTO_NEXT', 'HOWTO_HELP',
-  'HOWTO_0_TITLE', 'MENU_BONUS', 'BONUS_VOICES', 'BONUS_SPARES'];
+  'KEY_SPACE', 'MENU_WEB_KEYS', 'NAME_LASSE', 'NAME_MAJKEN', 'MENU_HOWTO', 'MENU_HOWTO_NEXT', 'HOWTO_HELP',
+  'HOWTO_0_TITLE', 'MENU_BONUS', 'BONUS_VOICES', 'BONUS_SPARES', 'MENU_PLAY', 'MENU_SETTINGS', 'SPLASH_SUB', 'SPLASH_PRESS',
+  'END_TITLE', 'END_SOUNDS', 'END_VOICES', 'END_THANKS', 'TITLE_KNOCK'];
 const STR = {};
 // the menu strings, in the order of core/strings.h from STR_MENU_CONTINUE
 const MENU_STR = ['CONTINUE', 'NEW', 'RESUME', 'RESTART', 'REREAD', 'PLAYERS_TWO', 'PLAYERS_LASSE', 'PLAYERS_MAJKEN',
@@ -1357,7 +1392,7 @@ function checkLayout() {
 }
 
 // ---------- state shown on the page ----------
-let demo = 'play';
+let capturing = false; // set by tools/capture: the game stands still
 let msgs = [], camX = 0, shake = 0, freeze = 0, dawnT = 0, debug = false;
 let lasse, majken, moss;
 
@@ -1443,12 +1478,12 @@ function startBonus(r) {
   core._msnt_step(0, 0);
   begun();
 }
-function showTitle() {
+function showTitle(screen = 'splash', sel) {
   netStop();
   atTitle = true;
   $('gLevel').textContent = ''; // the level behind the title is only a picture
   $('page').style.display = 'none';
-  openMenu('title');
+  openMenu(screen, sel);
 }
 function startGame(cont) {
   seed = (crypto.getRandomValues(new Uint32Array(1))[0] >>> 0) || 1;
@@ -1520,10 +1555,9 @@ function netPump() {
   const st = core._msnt_net_status();
   if (st >= NET.DESYNC) return netFail(['NET_DESYNC', 'NET_OTHER', 'NET_GONE', 'NET_GONE'][st - NET.DESYNC]);
   if (netPlay.role === 1 && st === NET.START_WAIT && !core._msnt_net_started()) {
-    // the host chooses: the level in the picker (a new chase from 1-1), and its own figure
-    if (pickLevel > 0) levelStart(pickLevel);
+    // the host chooses its own figure; the chase starts from 1-1
     seed = (crypto.getRandomValues(new Uint32Array(1))[0] >>> 0) || 1;
-    core._msnt_net_host_start(pickLevel > 0 ? 1 : 0, players === 2 ? 1 : 0, seed);
+    core._msnt_net_host_start(0, players === 2 ? 1 : 0, seed);
   }
   if (core._msnt_net_started() && !netPlay.begun) {
     netPlay.begun = true;
@@ -1565,7 +1599,8 @@ function afterSteps(s) {
   const m = core._msnt_mode();
   // a chase over the network is not saved: it would take the place of this machine's own
   if (core._msnt_saves() !== savesSeen) { savesSeen = core._msnt_saves(); if (!netPlay) saveProgress(); }
-  if (m === MODE.OVER) { if (!netPlay) localStorage.removeItem(SAVE_KEY); mode = m; showTitle(); return; }
+  // the whole story is told: the end screen, then the title
+  if (m === MODE.OVER) { if (!netPlay) localStorage.removeItem(SAVE_KEY); mode = m; showTitle('end'); return; }
   if (m === MODE.TITLE) { mode = m; showTitle(); return; } // a bonus level from the title is over: the save stays
   if (m === MODE.PAGE) { showPage(core._msnt_page()); mode = m; return; }
   $('page').style.display = 'none'; shownPage = -1;
@@ -1585,7 +1620,7 @@ function loadLevelGeometry(s) {
   levelShown = core._msnt_level();
   dreamShown = core._msnt_dream();
   const bg = BG_NAMES[core._msnt_background()];
-  if (bg && demo !== 'capture') setBg(bg);
+  if (bg && !capturing) setBg(bg);
   $('gLevel').textContent = `${str(STR.LEVEL)} ${levelName(levelShown)}`;
   LEVEL = s[SNAP.H.LENGTH];
   REGION = core._msnt_region(); LEVEL_KIND = core._msnt_level_kind();
@@ -1634,25 +1669,12 @@ function buildViews(s) {
 }
 function reset() {
   accumulator = 0;
-  if (demo === 'play') {
-    // the first level behind the title, until a game starts
-    core._msnt_init(1);
-    mode = MODE.PLAY; prevTick = 0;
-    buildViews(snapshot());
-    showTitle();
-  } else {
-    $('chars').innerHTML = ''; chars.length = 0; clearViews();
-    msgs.forEach(m => m.t.remove()); msgs = []; dawnT = 0;
-    lasse = makeChar('lasse', 160, 'demo');
-    majken = makeChar('majken', 430, 'demo');
-    moss = makeChar('moss', 700, 'demo');
-  }
+  // the first level behind the title, until a game starts
+  core._msnt_init(1);
+  mode = MODE.PLAY; prevTick = 0;
+  buildViews(snapshot());
+  showTitle();
 }
-document.querySelectorAll('[data-demo]').forEach(b => b.onclick = () => {
-  document.querySelectorAll('[data-demo]').forEach(x => x.classList.remove('on')); b.classList.add('on');
-  demo = b.dataset.demo; camX = 0; $('page').style.display = 'none'; reset(); stage.focus(); if (demo !== 'play') $('start').style.display = 'none';
-});
-
 // ---------- input: held keys, plus taps shorter than one step ----------
 function playerInput(k) {
   const on = key => !!keys[key] || !!tapped[key];
@@ -1664,7 +1686,7 @@ window.addEventListener('keydown', e => {
   if (e.key === 'F1') { debug = !debug; $('dbg').setAttribute('display', debug ? '' : 'none'); e.preventDefault(); }
   if (e.repeat || e.target.closest && e.target.closest('input, textarea, select')) return;
   if (overlayShown()) return;
-  if (kk === 'r' && demo === 'play' && mode === MODE.PLAY && !netPlay) { core._msnt_restart_level(); savesSeen = core._msnt_saves(); afterSteps(snapshot()); }
+  if (kk === 'r' && mode === MODE.PLAY && !netPlay) { core._msnt_restart_level(); savesSeen = core._msnt_saves(); afterSteps(snapshot()); }
   if (kk === 'm') setMuted(!muted);
   if (kk === 'f') toggleFullscreen();
 });
@@ -1718,8 +1740,8 @@ function pumpMusic() {
   if (!musicGain) { musicGain = audio.createGain(); musicGain.gain.value = 0.55; musicGain.connect(master); }
   const rate = core._msnt_sfx_rate(), now = audio.currentTime;
   if (musicAt < now + 0.02) musicAt = now + 0.06; // the first time, or after the tab slept
-  const running = demo === 'play' && !overlayShown() && !atTitle && inLevel(mode);
-  const paused = demo === 'play' && menu.screen === 'pause' && inLevel(mode);
+  const running = !overlayShown() && !atTitle && inLevel(mode);
+  const paused = menu.screen === 'pause' && inLevel(mode);
   const latency = audio.outputLatency || audio.baseLatency || 0;
   while (musicAt < now + MUSIC_AHEAD) {
     // the first sample is heard at musicAt; the core's last step was `accumulator` ms ago
@@ -2122,13 +2144,16 @@ function syncDark(s) {
   ringLights.forEach(p => { h += `<circle cx="${p.x.toFixed(0)}" cy="${(p.y - 4).toFixed(0)}" r="48" fill="url(#hole)"/>`; });
   for (let i = 0; i < SNAP.MAX_CREATURES; i++) {
     const o = SNAP.OFF_CREATURES + i * SNAP.CREATURE;
+    // a lulled one burns still and wide, like a lantern: it lights the way over the pool
     if (s[o] && CREATURE_TYPES[s[o + 1]] === 'irrbloss')
-      h += `<circle cx="${fx(s[o + 2]).toFixed(0)}" cy="${(fx(s[o + 3]) - 10).toFixed(0)}" r="55" fill="url(#hole)"/>`;
+      h += `<circle cx="${fx(s[o + 2]).toFixed(0)}" cy="${(fx(s[o + 3]) - 10).toFixed(0)}" r="${s[o + 6] > 0 && s[o + 7] === STUN.SLEEP ? 130 : 55}" fill="url(#hole)"/>`;
   }
   $('darkHoles').innerHTML = h;
 }
 
 // ---- Berget: stones, cliffs, the roots' gate, the plate, the caves ----
+// a wedged stone (stuck in the map): rock wedges on each side and a crack under it, until a belly flop
+const WEDGE_SVG = `<g class="wedge" style="display:none"><path d="M-17 1 L-29 1 L-18 -15 Z M17 1 L29 1 L18 -15 Z" fill="#6f6c66" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/><path d="M-11 2 L-4 6 L8 3" fill="none" stroke="${INK}" stroke-width="1.3"/></g>`;
 const STONE_SVG = `<path d="M-18 0 Q-21 -14 -12 -25 Q-2 -32 9 -28 Q19 -22 19 -9 Q19 0 15 0 Z" fill="#8d8a84" stroke="${INK}" stroke-width="1.5"/>
   <path d="M-12 -22 Q-2 -29 8 -25" fill="none" stroke="#b9b5ab" stroke-width="2.5" stroke-linecap="round"/>
   <path d="M-16 -4 Q-8 -9 -1 -6" fill="none" stroke="#6c6a64" stroke-width="1.5"/>
@@ -2174,6 +2199,27 @@ const STAND_SVG = `<path d="M8 0 L14 -66 M52 0 L46 -66" stroke="#e8e0cc" stroke-
   <path d="M8 0 L14 -66 M52 0 L46 -66" stroke="${INK}" stroke-width="1" stroke-dasharray="3 7" fill="none"/>
   <path d="M8 -70 L52 -64" stroke="#8a6a44" stroke-width="4" stroke-linecap="round"/>
   <path d="M30 -67 v8 q0 4 -3 4" fill="none" stroke="#5c5a56" stroke-width="1.6"/>`;
+// Trädgården: a gärdesgård, h high. The posts and the fence on either side stand still; the gate
+// between them (its rails, the lowest high enough for a slide tackle under it) rises when opened.
+const FENCE_POLE = '#9a7a52', FENCE_POLE_DARK = '#6a4a2e';
+function fencePole(x0, y0, x1, y1, w) {
+  return `<path d="M${x0} ${y0} L${x1} ${y1}" stroke="${INK}" stroke-width="${w + 2}" stroke-linecap="round"/><path d="M${x0} ${y0} L${x1} ${y1}" stroke="${FENCE_POLE}" stroke-width="${w}" stroke-linecap="round"/>`;
+}
+function fencePostsSvg(h) {
+  let s = '';
+  for (const k of [-1, 1]) {
+    s += fencePole(k * 22, 4, k * 22, -h - 10, 4) + fencePole(k * 28, 4, k * 28, -h - 6, 3);
+    for (let x = 34; x < 90; x += 12) s += fencePole(k * x, 2, k * (x + 22), -h * 0.85, 3); // the slanting poles
+    s += `<path d="M${k * 24} ${-h * 0.5} Q${k * 25} ${-h * 0.45} ${k * 24} ${-h * 0.4}" fill="none" stroke="#5c7a3a" stroke-width="2"/>`; // the withy band
+  }
+  return s;
+}
+function fenceGateSvg(h) {
+  let s = '';
+  for (const y of [-26, -h * 0.5, -h + 10]) s += fencePole(-20, y, 20, y, 4);
+  s += fencePole(-18, -26, 18, -h + 10, 3) + fencePole(-16, -26, -16, -h + 10, 3) + fencePole(16, -26, 16, -h + 10, 3);
+  return s;
+}
 function rootGateSvg(h) {
   let s = '';
   for (let k = 0; k < 4; k++) {
@@ -2523,12 +2569,13 @@ function syncFeast(s) {
 // where the night is turned inside out and Mosslurven is bigger and darker
 function syncMara() {
   const near = inLevel(mode) ? core._msnt_mara() / 1000 : 0, dream = inLevel(mode) && !!core._msnt_dream();
+  const glimpse = inLevel(mode) && near === 0 && !dream ? core._msnt_mara_glimpse() / 1000 : -1; // her early shadow
   $('svg').classList.toggle('dream', dream);
-  $('mara').setAttribute('display', near > 0 || dream ? '' : 'none');
+  $('mara').setAttribute('display', near > 0 || dream || glimpse >= 0 ? '' : 'none');
   $('maraShade').setAttribute('opacity', (dream ? 0.55 : near * 0.9).toFixed(3));
-  const rx = 960 - near * 1080, ry = 70 + Math.sin(near * 18) * 6;
+  const run = glimpse >= 0 ? glimpse : near, rx = 960 - run * 1080, ry = (glimpse >= 0 ? 40 : 70) + Math.sin(run * 18) * 6;
   $('maraRider').setAttribute('transform', `translate(${rx.toFixed(1)},${ry.toFixed(1)}) scale(-1.1,1.1)`);
-  $('maraRider').setAttribute('opacity', near > 0 && !dream ? Math.min(0.85, near * 2).toFixed(3) : '0');
+  $('maraRider').setAttribute('opacity', glimpse >= 0 ? '0.4' : near > 0 && !dream ? Math.min(0.85, near * 2).toFixed(3) : '0');
   if (moss) { moss.k = dream ? 1.35 : 1; moss.g.style.filter = dream ? 'brightness(0.3) saturate(0.4)' : ''; }
 }
 function syncDawn() {
@@ -2570,12 +2617,13 @@ function syncBerget() {
     }
     for (let i = 0; i < ng; i++) {
       const x = core._msnt_berget(1, i, 0), top = core._msnt_berget(1, i, 1), cliff = core._msnt_berget(1, i, 3) < 0;
-      const crack = core._msnt_berget(1, i, 5);
-      const g = svgGroup('stones', crack ? heapSvg(GROUND - top, crack, REGION === 6) : REGION === 2 ? trunkSvg(GROUND - top) : cliff ? cliffSvg(GROUND - top) : REGION === 6 ? chairsGateSvg(GROUND - top) : rootGateSvg(GROUND - top));
+      const crack = core._msnt_berget(1, i, 5), fence = core._msnt_berget(1, i, 6);
+      if (fence) svgGroup('stones', fencePostsSvg(GROUND - top)).setAttribute('transform', `translate(${x},${GROUND})`);
+      const g = svgGroup('stones', fence ? fenceGateSvg(GROUND - top) : crack ? heapSvg(GROUND - top, crack, REGION === 6) : REGION === 2 ? trunkSvg(GROUND - top) : cliff ? cliffSvg(GROUND - top) : REGION === 6 ? chairsGateSvg(GROUND - top) : rootGateSvg(GROUND - top));
       g.setAttribute('transform', `translate(${x},${GROUND})`);
       v.gates.push({ g, x, top, cliff });
     }
-    for (let i = 0; i < n; i++) v.stones.push(svgGroup('stones', core._msnt_berget(0, i, 3) ? bellStoneSvg() : STONE_SVG));
+    for (let i = 0; i < n; i++) v.stones.push(svgGroup('stones', (core._msnt_berget(0, i, 3) ? bellStoneSvg() : STONE_SVG) + WEDGE_SVG));
     bergetViews = v;
   }
   const v = bergetViews, t = performance.now() / 1000;
@@ -2584,6 +2632,8 @@ function syncBerget() {
     const rang = core._msnt_berget(0, i, 3) ? core._msnt_troll(6) : 0; // the church bell swings after a ring
     const tilt = held ? Math.sin(t * 4) * 2 : rang > 0 ? Math.sin(t * 18) * rang / 4 : 0;
     g.setAttribute('transform', `translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${tilt.toFixed(1)} 0 -20)`);
+    const wedge = g.querySelector('.wedge'), stuck = !!core._msnt_berget(0, i, 4);
+    if (wedge && (wedge.style.display === 'none') === stuck) wedge.style.display = stuck ? '' : 'none';
   });
   v.gates.forEach((gt, i) => {
     if (gt.cliff) return;
@@ -2737,7 +2787,6 @@ function shockwaveFx(x, y) {
   g.setAttribute('transform', `translate(${x},${y})`); $('fx').appendChild(g);
   let t = 0; const iv = setInterval(() => { t += 0.05; g.firstChild.setAttribute('rx', 20 + t * 260); g.setAttribute('opacity', 1 - t * 2.5); if (t > 0.4) { clearInterval(iv); g.remove(); } }, 50);
 }
-function shockwave(c) { shockwaveFx(c.x, c.y); } // used by the demo physics
 // the finale: he sneezes, and the bouquet's flowers fly off every way and fall
 function flowerBurst(x, y) {
   for (let i = 0; i < 7; i++) {
@@ -3025,8 +3074,10 @@ function setHearts(i, hp) {
   for (let k = 0; k < 3; k++) { const el = $(`h${i}_${k}`); if (el) el.querySelector('.full').setAttribute('opacity', k < hp ? 1 : 0); }
 }
 function updateGui(s) {
-  $('gui').style.display = demo === 'play' ? '' : 'none';
-  if (demo !== 'play' || !s) return;
+  // behind the title screen and the end screen the level is only a picture
+  const card = overlayShown() && (menu.screen === 'splash' || menu.screen === 'end');
+  $('gui').style.display = $('hud').style.display = card ? 'none' : '';
+  if (!s) return;
   setHearts(0, lasse.hp); setHearts(1, majken.hp);
   const got = s[SNAP.H.FLOWERS];
   FLOWERS.forEach((_, i) => dim($('fl' + i), !((got >> i) & 1)));
@@ -3310,9 +3361,9 @@ let last = performance.now();
 function frame(now) {
   const real = Math.min(250, now - last); last = now;
   const dt = Math.min(0.033, real / 1000);
-  const playing = demo === 'play' && !overlayShown();
+  const playing = !overlayShown();
   let s = null;
-  if (demo === 'play') {
+  if (!capturing) {
     if (netPlay && netPlay.begun) {
       // one step of this machine's keys per 20 ms (none while a menu is open: the game goes on),
       // and every step both machines' keys are here for
@@ -3350,11 +3401,9 @@ function frame(now) {
     }
     if (!s) s = snapshot();
     syncFromCore(s);
+    titleStep(real);
     pumpMusic();
     for (const v of views.pickups) if (v) v.t += dt;
-  } else {
-    for (const c of chars) demoMove(c, dt);
-    camX = 0;
   }
   updateGui(s);
   for (const c of chars) pose(c, dt);
@@ -3367,20 +3416,9 @@ function frame(now) {
   $('far').setAttribute('transform', `translate(${(-camX * 0.3).toFixed(1)},0)`);
   $('near').setAttribute('transform', `translate(${(-camX * 0.6).toFixed(1)},0)`);
   $('fg').setAttribute('transform', `translate(${(-camX * 1.25).toFixed(1)},0)`);
-  const scroll = demo === 'play' || demo === 'jump' ? camX : (now / 1000) * (demo === 'run' ? 200 : 95);
-  [0.08, 0.16, 0.28, 0.42, 0.6].forEach((f, i) => $('bg' + i).setAttribute('transform', `translate(${(-((scroll * f) % 1800)).toFixed(1)},0)`));
+  [0.08, 0.16, 0.28, 0.42, 0.6].forEach((f, i) => $('bg' + i).setAttribute('transform', `translate(${(-((camX * f) % 1800)).toFixed(1)},0)`));
   frameView();
   $('mist').setAttribute('transform', `translate(${(-(now / 60) % 600).toFixed(1)},0)`);
-  if (demo !== 'play' && demo !== 'jump') {
-    const off = (now / 1000) * (demo === 'run' ? 200 : 95);
-    $('ground').setAttribute('transform', `translate(${(-(off % 400)).toFixed(1)},0)`);
-    $('platforms').setAttribute('transform', `translate(${(-(off % 400)).toFixed(1)},0)`);
-    $('far').setAttribute('transform', `translate(${(-(off * 0.3 % 300)).toFixed(1)},0)`);
-    $('near').setAttribute('transform', `translate(${(-(off * 0.6 % 480)).toFixed(1)},0)`);
-    $('fg').setAttribute('transform', `translate(${(-(off * 1.25 % 1400)).toFixed(1)},0)`);
-  } else {
-    $('ground').removeAttribute('transform'); $('platforms').removeAttribute('transform');
-  }
   requestAnimationFrame(frame);
 }
 
@@ -3392,7 +3430,7 @@ function frame(now) {
 const VIEW_W = 900, SEEN_W = 613, SEEN_INSET = (VIEW_W - SEEN_W) / 2;
 let viewSig = '';
 function frameView() {
-  const left = demo === 'play' ? Math.min(camX, SEEN_INSET) : SEEN_INSET;
+  const left = Math.min(camX, SEEN_INSET);
   const aspect = stage.clientWidth / Math.max(1, stage.clientHeight);
   const w = Math.max(SEEN_W, Math.min(VIEW_W, aspect * 460));
   const x = left + SEEN_W / 2 - w / 2;
@@ -3417,10 +3455,8 @@ function setBg(k) {
   $('skyimg').setAttribute('href', `bg/${k}/sky.png`);
   for (let i = 0; i < 5; i++) document.querySelectorAll('.bgl' + i).forEach(im => im.setAttribute('href', `bg/${k}/l${i}.png`));
   const t = $('tint'); if (b.tint) { t.setAttribute('fill', b.tint); t.setAttribute('opacity', b.op); } else t.setAttribute('fill', 'none');
-  document.querySelectorAll('[data-bg]').forEach(x => x.classList.toggle('on', x.dataset.bg === k));
   $('hud').setAttribute('fill', k === 'manskensnatt' ? '#f4eedf' : '#2a2420');
 }
-document.querySelectorAll('[data-bg]').forEach(b => b.onclick = () => { setBg(b.dataset.bg); stage.focus(); });
 
 // ---------- start: load the core, take the level from it, then run ----------
 createMsnt().then(m => {
@@ -3434,11 +3470,11 @@ createMsnt().then(m => {
   // from exactly the same pictures.
   window.MSNT_ART = { pageArt, PAGE_REGION, PAGE_W, PAGE_H, maypole, CHARS, makeChar, pose, chars, TIT_SVG, titPose, HORSE_SVG, horsePose, TOMTE_SVG, tomtePose, RADE_SVG, RADE_BACK_SVG, radePose, BIG_SEED_SVG, HAND_LANTERN_SVG, lyktgubbeSvg, STONE_SVG, ROCK_SVG, cliffSvg, rootGateSvg, heapSvg, chairsGateSvg, junkShelfSvg, nestPileSvg, JUNK, STAND_SVG, standItemSvg, PLATE_SVG, ENEMY_SVG, PROJ_SVG, NACK_SVG, NACK_MOUTH, BERRY_SVG, soundItemSvg, flowerArt, FLOWERS,
     bouquetSvg, NOTES_SVG, dalaHorse,
-    BG_INFO, setBg, clockFx, buildLevel, platforms, waters, lilies, level: () => LEVEL, freeze: () => { demo = 'capture'; },
+    BG_INFO, setBg, clockFx, buildLevel, platforms, waters, lilies, level: () => LEVEL, freeze: () => { capturing = true; },
     // level i's geometry and decor (drawn again with the page's Math.random), and its region, kind and background
     showLevel: i => { core._msnt_show_level(i); loadLevelGeometry(snapshot()); return { region: REGION, kind: LEVEL_KIND, bg: BG_NAMES[core._msnt_background()] }; },
     levelCount: () => core._msnt_art_level_count(), wreathSvg, bonusPole, trollSvg, TROLL_POSES, BOULDER_SVG, bellStoneSvg };
-  window.MSNT_DEBUG = { core: () => core, net: () => netPlay, startAtLevel, startBonus, finale: (ph, t) => core._msnt_debug_finale(ph, t | 0) }; // for testing from outside
+  window.MSNT_DEBUG = { endScreen: () => showTitle('end'), titleAt: ms => { titleMs = ms; }, core: () => core, net: () => netPlay, startAtLevel, startBonus, finale: (ph, t) => core._msnt_debug_finale(ph, t | 0), place: x => core._msnt_debug_place(x | 0) }; // for testing from outside
   setMuted(muted);
   requestAnimationFrame(frame);
   // "Click to play" once the moonlit background is in, so the first picture is complete

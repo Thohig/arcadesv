@@ -69,10 +69,46 @@ static void blow_dandelion(game_state *s, int idx)
 
 /* ------------------------------------------------------------------ creatures */
 
+/* Dandelion seeds drift to a will-o'-wisp's light like moths, so a blow reaches one hanging
+   over the water: towards the nearest awake one in reach, a little every step. */
+static void seed_to_light(game_state *s, projectile_t *p)
+{
+    int j, best = -1;
+    fx bd = FX(SEED_LIGHT_REACH);
+    for (j = 0; j < MAX_CREATURES; j++) {
+        const creature_t *e = &s->creatures[j];
+        fx d;
+        if (!e->active || e->gone || e->stun > 0 || !CREATURE_LIGHT(e)) continue;
+        d = fx_abs(e->x - p->x) + fx_abs(e->y - p->y);
+        if (d < bd) {
+            bd = d;
+            best = j;
+        }
+    }
+    if (best >= 0) {
+        const creature_t *e = &s->creatures[best];
+        /* a spring towards the light, with its own drag so the seed settles instead of circling */
+        p->vx = p->vx - p->vx / SEED_LIGHT_DAMP + (e->x - p->x) / SEED_LIGHT_SPRING;
+        p->vy = p->vy - p->vy / SEED_LIGHT_DAMP + (e->y - p->y) / SEED_LIGHT_SPRING - SEED_GRAVITY;
+    }
+}
+
+static int flower_kinds(int32_t flowers)
+{
+    int n = 0;
+    for (; flowers; flowers &= flowers - 1) n++;
+    return n;
+}
+
 void creature_stun(game_state *s, creature_t *e, int kind)
 {
     if (e->gone) return;
-    e->stun = kind == STUN_SLEEP ? STUN_SLEEP_TICKS : STUN_FALL_TICKS;
+    if (CREATURE_LIGHT(e)) {
+        if (kind != STUN_SLEEP) return; /* only the seeds reach a light */
+        /* lulled, it lets go of what it lured with, as the steel once scared it out */
+        if (e->stun <= 0 && rng_chance(&s->rng, SCARE_FLOWER_CHANCE, 100)) drop_flower(s, e->x);
+    }
+    e->stun = kind != STUN_SLEEP ? STUN_FALL_TICKS : CREATURE_LIGHT(e) ? WISP_SLEEP_TICKS : STUN_SLEEP_TICKS;
     e->stun_kind = kind;
     game_emit(s, EV_SOUND, SFX_STUN, kind, e->x, e->y);
 }
@@ -107,7 +143,7 @@ void drop_flower(game_state *s, fx x)
 void creature_scare(game_state *s, creature_t *e)
 {
     fx mid;
-    if (e->gone) return;
+    if (e->gone || CREATURE_LIGHT(e)) return;
     if (s->bonus.on) {
         creature_stun(s, e, STUN_FALL); /* it cannot run off a picture that loops */
         return;
@@ -121,11 +157,11 @@ void creature_scare(game_state *s, creature_t *e)
 }
 
 const creature_def CREATURE_DEFS[CREATURE_KINDS] = {
-    [CREATURE_VITTRA] = { MOVE_PATROL, 0 },
-    [CREATURE_FROG] = { MOVE_HOP, 0 },
-    [CREATURE_CROW] = { MOVE_WAVE, 1 },
-    [CREATURE_WISP] = { MOVE_HOVER, 1 },
-    [CREATURE_CAT] = { MOVE_CHASE, 0 },
+    [CREATURE_VITTRA] = { MOVE_PATROL, 0, 0 },
+    [CREATURE_FROG] = { MOVE_HOP, 0, 0 },
+    [CREATURE_CROW] = { MOVE_WAVE, 1, 0 },
+    [CREATURE_WISP] = { MOVE_HOVER, 1, 1 },
+    [CREATURE_CAT] = { MOVE_CHASE, 0, 0 },
 };
 
 static void move_patrol(game_state *s, creature_t *e)
@@ -240,7 +276,7 @@ void creatures_step(game_state *s)
             if (e->gone) break;
             if (feet_dx(s, p->b.x, e->x) < FX(TOUCH_DX) &&
                 fx_abs((p->b.y - FX(30)) - (e->y - FX(12))) < FX(TOUCH_DY)) {
-                if (p->slide > 0 || p->pound || p->horse) { creature_scare(s, e); continue; }
+                if (p->horse || ((p->slide > 0 || p->pound) && !CREATURE_LIGHT(e))) { creature_scare(s, e); continue; }
                 if (e->stun > 0 || s->freeze > 0) continue;
                 if (s->bonus.on && p->hurt <= 0 && !p->resting && !p->bubble) {
                     bonus_hurt(s, k);
@@ -325,6 +361,7 @@ static void shockwave(game_state *s, player_t *p)
             creature_stun(s, e, STUN_FALL);
     }
     if (fx_abs(s->moss.b.x - p->b.x) < FX(POUND_MOSS_RADIUS)) moss_scare(s);
+    if (s->stone_count) stones_pound(s, p->b.x, p->b.y);
 }
 
 void player_landed(game_state *s, player_t *p)
@@ -384,8 +421,7 @@ static void lasse_actions(game_state *s, player_t *p, input_t in)
         shoulder_throw(s, p);
     } else if (attack && (in & IN_DOWN) && p->b.ground && p->cool <= 0) {
         s->freeze = WATCH_FREEZE_TICKS;
-        s->night += NIGHT_OF(s, WATCH_NIGHT_COST);
-        if (s->night > s->night_full) s->night = s->night_full;
+        s->watch_grab = 0;
         p->cool = WATCH_COOLDOWN;
         game_emit(s, EV_TEXT, STR_WATCH, 0, p->b.x, p->b.y - FX(150));
         game_emit(s, EV_WATCH, 0, 0, p->b.x, p->b.y - FX(170));
@@ -670,8 +706,9 @@ void players_step(game_state *s, const input_t in[NUM_PLAYERS])
             else if (p->b.jbuf > 0) p->b.jbuf--;
             rubber_band(s, i, old_x);
             if (p->crawl) p->b.vx = fx_clamp(p->b.vx, -(CRAWL_SPEED - ACCEL_GROUND), CRAWL_SPEED - ACCEL_GROUND); /* as the lure: this is the pace */
-            /* pressing on: up over the top it goes on at once; low, through a heap's crack */
-            gates_block(s, &p->b.x, p->b.y, old_x, BODY_HALF_W, i == PLAYER_MAJKEN && (p->crawl || p->slide > 0));
+            /* pressing on: up over the top it goes on at once; low, through a heap's crack; sliding,
+               under a gärdesgård */
+            gates_block(s, &p->b.x, p->b.y, old_x, BODY_HALF_W, i != PLAYER_MAJKEN ? 0 : p->slide > 0 ? 2 : p->crawl ? 1 : 0);
             stone_push(s, i, move, old_x); /* Majken: a stone stops her, and she pushes it */
             if (lure) {
                 /* body_step has already added one step of speed: take it off, so this is the pace */
@@ -721,6 +758,26 @@ void drop_sound_item(game_state *s, fx x, fx y)
             it->vx = SOUND_DROP_VX;
             it->vy = SOUND_DROP_VY;
             it->t = 0;
+            return;
+        }
+    }
+}
+
+/* While the pocket watch holds him still: the first player to reach him takes a stolen sound
+   out of his sack. Afterwards his own "Nästan!" drops nothing for a while. */
+void moss_watch_grab(game_state *s)
+{
+    moss_t *m = &s->moss;
+    int k;
+    if (s->watch_grab || m->ending) return;
+    for (k = 0; k < NUM_PLAYERS; k++) {
+        const body_t *b = &s->players[k].b;
+        if (fx_abs(b->x - m->b.x) < FX(WATCH_GRAB_NEAR) && fx_abs(b->y - m->b.y) < FX(WATCH_GRAB_HIGH)) {
+            s->watch_grab = 1;
+            m->drop_cool = MOSS_DROP_COOLDOWN;
+            drop_sound_item(s, m->b.x - FX(30), m->b.y - FX(60));
+            game_emit(s, EV_TEXT, STR_WATCH_GRAB, 0, m->b.x, m->b.y - FX(140));
+            game_emit(s, EV_SOUND, SFX_ALMOST, 0, m->b.x, m->b.y);
             return;
         }
     }
@@ -972,7 +1029,7 @@ void projectiles_step(game_state *s)
             p->y += p->vy;
             for (j = 0; j < MAX_CREATURES; j++) {
                 creature_t *e = &s->creatures[j];
-                if (near_creature(s, e, p->x, p->y, CONE_HIT_RADIUS)) {
+                if (!CREATURE_LIGHT(e) && near_creature(s, e, p->x, p->y, CONE_HIT_RADIUS)) { /* a cone flies through a light */
                     creature_stun(s, e, STUN_FALL);
                     if (CREATURE_FLIES(e)) creature_scare(s, e);
                     done = 1;
@@ -1031,6 +1088,7 @@ void projectiles_step(game_state *s)
         } else {
             p->vy += SEED_GRAVITY;
             p->vx = fx_mul(p->vx, SEED_DRAG);
+            seed_to_light(s, p);
             p->x += p->vx;
             p->y += p->vy;
             for (j = 0; j < MAX_CREATURES; j++) {
@@ -1111,6 +1169,11 @@ void pickups_step(game_state *s)
                 game_emit(s, EV_TEXT, STR_FLOWER_0 + f->flower, (s->flowers & bit) ? 1 : 0, f->x, f->y - FX(60));
                 game_emit(s, EV_SOUND, SFX_FLOWER, f->flower, f->x, f->y);
                 s->flowers |= bit;
+                if (!s->bouquet && flower_kinds(s->flowers) >= BONUS_FLOWERS) {
+                    /* enough kinds to open the region's bonus level once the level is done */
+                    s->bouquet = 1;
+                    game_emit(s, EV_TEXT, STR_BONUS_FLOWERS, 0, (s->players[0].b.x + s->players[1].b.x) / 2, FX(190));
+                }
                 if (s->flowers == (1 << FLOWER_KINDS) - 1) {
                     s->bouquet = 1;
                     s->players[0].horses = MAX_HORSES;

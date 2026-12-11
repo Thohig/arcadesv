@@ -26,6 +26,15 @@
 #include "game.h"
 #include "campaign.h"
 
+/* "It is stuck": said when someone tries to lift or push a wedged stone, now and then. */
+static void stone_stuck_say(game_state *s, stone_t *st, int idx)
+{
+    if (st->stuck_said > 0) return;
+    st->stuck_said = STONE_STUCK_SAY;
+    game_emit(s, EV_TEXT, STR_STONE_STUCK, idx, st->x, st->y - FX(120));
+    game_emit(s, EV_SOUND, SFX_PIP, idx, st->x, st->y);
+}
+
 void stones_init(game_state *s, const level_t *lv)
 {
     int i;
@@ -35,6 +44,7 @@ void stones_init(game_state *s, const level_t *lv)
         st->x = FX(lv->stones[i].x);
         st->y = FX(lv->stones[i].y);
         st->goal_x = lv->stones[i].goal_x;
+        st->stuck = lv->stones[i].stuck;
         st->holder = -1;
     }
     s->gate_count = lv->gate_count;
@@ -42,6 +52,7 @@ void stones_init(game_state *s, const level_t *lv)
         s->gates[i].x = lv->gates[i].x;
         s->gates[i].top = lv->gates[i].top;
         s->gates[i].crack = lv->gates[i].crack;
+        s->gates[i].fence = lv->gates[i].fence;
         s->gates[i].plate = -1;
     }
     s->plate_count = lv->plate_count;
@@ -119,7 +130,8 @@ int gate_closed(const game_state *s, int g)
 }
 
 /* Keeps a body of half width hw out of the closed gates, on the side it came from. 1 if it
-   was stopped. A low body (Majken crawling or sliding) goes through a heap's crack. */
+   was stopped. A low body (low 1: Majken crawling or sliding) goes through a heap's crack; only
+   her slide tackle (low 2) gets under a gärdesgård's lowest rail. */
 int gates_block(const game_state *s, fx *x, fx y, fx old_x, int32_t hw, int low)
 {
     int g, hit = 0;
@@ -128,7 +140,7 @@ int gates_block(const game_state *s, fx *x, fx y, fx old_x, int32_t hw, int low)
         int32_t half = gt->crack ? gt->crack : GATE_W / 2;
         fx left = FX(gt->x - half - hw), right = FX(gt->x + half + hw);
         /* an open gate is up out of the way; over the top of a cliff one walks on */
-        if (!gate_closed(s, g) || y <= FX(gt->top) + FX_ONE || (low && gt->crack)) continue;
+        if (!gate_closed(s, g) || y <= FX(gt->top) + FX_ONE || (low && gt->crack) || (low == 2 && gt->fence)) continue;
         if (*x <= left || *x >= right) continue;
         *x = old_x <= FX(gt->x) ? left : right;
         hit = 1;
@@ -300,6 +312,10 @@ input_t stone_hands(game_state *s, int idx, input_t k, int32_t prev)
         stone_t *st = &s->stones[i];
         if (st->holder >= 0 || !st->ground || fx_abs(st->x - p->b.x) > FX(STONE_REACH) || fx_abs(st->y - p->b.y) > FX(6))
             continue;
+        if (st->stuck) {
+            stone_stuck_say(s, st, idx);
+            return (input_t)(k & ~IN_DOWN);
+        }
         st->holder = idx;
         st->thrown = 0;
         game_emit(s, EV_SOUND, SFX_POUND, idx, st->x, st->y);
@@ -316,6 +332,19 @@ input_t stone_hands(game_state *s, int idx, input_t k, int32_t prev)
         return (input_t)(k & ~IN_DOWN);
     }
     return k;
+}
+
+/* A belly flop beside a wedged stone knocks it loose (actors.c's shockwave calls this). */
+void stones_pound(game_state *s, fx x, fx y)
+{
+    int i;
+    for (i = 0; i < s->stone_count; i++) {
+        stone_t *st = &s->stones[i];
+        if (!st->stuck || fx_abs(st->x - x) > FX(STONE_LOOSEN_DX) || fx_abs(st->y - y) > FX(STONE_LOOSEN_DY)) continue;
+        st->stuck = 0;
+        game_emit(s, EV_TEXT, STR_STONE_LOOSE, 0, st->x, st->y - FX(120));
+        game_emit(s, EV_SOUND, SFX_SLIDE, 0, st->x, st->y);
+    }
 }
 
 /* Can the stone go dx along the ground? Not into a gate or another stone, nor with something on it. */
@@ -364,6 +393,10 @@ void stone_push(game_state *s, int idx, int move, fx old_x)
         if (b->vx * side < 0) b->vx = 0;
         if (move != -side || !b->ground || p->seed > 0 || lantern_held(s, idx) || p->hurt > 0) continue;
         leaning = 1;
+        if (st->stuck) {
+            if (++p->push >= STONE_PUSH_DELAY) stone_stuck_say(s, st, idx);
+            continue;
+        }
         if (++p->push < STONE_PUSH_DELAY || !stone_can_slide(s, st, STONE_PUSH_SPEED * -side)) continue;
         if (p->push == STONE_PUSH_DELAY) game_emit(s, EV_SOUND, SFX_SLIDE, idx, st->x, st->y);
         st->x += STONE_PUSH_SPEED * -side;
@@ -483,7 +516,7 @@ static void plates_gates_step(game_state *s)
             if (gt->open == 0) game_emit(s, EV_SOUND, SFX_PIP, 0, FX(gt->x), FX(gt->top));
             gt->open++;
             if (pl->latch && gt->open == GATE_OPEN_TICKS && !pl->chime)
-                game_emit(s, EV_TEXT, gt->crack ? STR_HEAP_UP : STR_ROOTS_GONE, 0, FX(gt->x), FX(gt->top - 30));
+                game_emit(s, EV_TEXT, gt->crack ? STR_HEAP_UP : gt->fence ? STR_FENCE_OPEN : STR_ROOTS_GONE, 0, FX(gt->x), FX(gt->top - 30));
         } else if (!pressed && gt->open > 0) {
             gt->open -= 2;
             if (gt->open < 0) gt->open = 0;
@@ -558,7 +591,10 @@ static void caves_step(game_state *s)
 
 void stones_step(game_state *s)
 {
+    int i;
     if (!s->stone_count && !s->gate_count && !s->cave_count) return;
+    for (i = 0; i < s->stone_count; i++)
+        if (s->stones[i].stuck_said > 0) s->stones[i].stuck_said--;
     stones_move(s);
     plates_gates_step(s);
     caves_step(s);

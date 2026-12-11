@@ -1,6 +1,7 @@
 /*
  * Maran (docs/PLAN_SPELET.md, "Maran"): when both players have stood still on the ground for
- * MARA_TICKS in a platform level, she rides them into a dream. The level is the one they are
+ * MARA_TICKS in a platform level, she rides them into a dream. The first time they stand still
+ * a while in a level her shadow gallops once over the sky, a hint long before she comes. The level is the one they are
  * in, mirrored (level_mirror), so they run back towards its start, and Mosslurven, bigger and
  * darker, hunts them from behind with a rubber band that keeps him just behind the last one.
  * Who is caught wakes (the water only puts one back on the bank); who reaches the start finds
@@ -14,6 +15,7 @@
 void mara_watch(game_state *s, const input_t in[NUM_PLAYERS])
 {
     int k, still = s->mara_ok && !s->dream && !s->cleared && !s->dawn && !s->lost;
+    if (s->mara_glimpse > 0) s->mara_glimpse--;
     for (k = 0; k < NUM_PLAYERS && still; k++) {
         const player_t *p = &s->players[k];
         if (in[k] || !p->b.ground || p->hurt > 0 || p->resting || p->bubble) still = 0;
@@ -23,6 +25,11 @@ void mara_watch(game_state *s, const input_t in[NUM_PLAYERS])
         return;
     }
     s->mara_t++;
+    if (s->mara_t == MARA_GLIMPSE_AT && !s->mara_glimpsed) {
+        s->mara_glimpsed = 1;
+        s->mara_glimpse = MARA_GLIMPSE_TICKS;
+        game_emit(s, EV_SOUND, SFX_NEIGH, -1, s->camera_x + FX(VIEW_W / 2), FX(s->ground_y - 200));
+    }
     if (s->mara_t == MARA_WARN_TICKS) {
         game_emit(s, EV_SOUND, SFX_NEIGH, -1, s->camera_x + FX(VIEW_W / 2), FX(s->ground_y - 200));
         game_emit(s, EV_TEXT, STR_MARA_NEAR, 0, s->camera_x + FX(VIEW_W / 2), FX(s->ground_y - 200));

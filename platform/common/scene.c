@@ -4,6 +4,7 @@
 #include "scene.h"
 #include "campaign.h"
 #include "art_data.h"
+#include "titleshow.h"
 
 /* ---------------------------------------------------------------- palette */
 
@@ -892,6 +893,24 @@ static void draw_berget(scene_t *sc, surface8 *d, const game_state *s)
         const gate_t *g = &s->gates[i];
         int lift = g->plate < 0 ? 0 : (s->ground_y - g->top + 10) * g->open / GATE_OPEN_TICKS;
         int kullen = s->night_region == 6; /* there the gates are old chairs, the heaps stolen things */
+        if (g->fence) { /* Trädgården: a gärdesgård; its posts stand, the gate between them rises */
+            int x = sx(FX(g->x)), top = sy(FX(g->top)), bot = sy(FX(s->ground_y)), h = bot - top, k, xx, up = sy(FX(s->ground_y - lift)) - bot;
+            for (k = -1; k <= 1; k += 2) {
+                s8_rect(d, x + k * 22 - 2, top - 10, 5, h + 12, C_INK);
+                s8_rect(d, x + k * 22 - 1, top - 9, 3, h + 10, COL[K_WOOD]);
+                for (xx = 34; xx < 90; xx += 12) {
+                    s8_line(d, x + k * xx, bot, x + k * (xx + 22), bot - h * 85 / 100, C_INK);
+                    s8_line(d, x + k * xx + 1, bot, x + k * (xx + 22) + 1, bot - h * 85 / 100, COL[K_WOOD]);
+                }
+            }
+            for (k = 0; k < 3; k++) {
+                int y = (k == 0 ? bot - 26 : k == 1 ? bot - h / 2 : top + 10) + up;
+                s8_rect(d, x - 20, y - 2, 40, 5, C_INK);
+                s8_rect(d, x - 19, y - 1, 38, 3, COL[K_WOOD]);
+            }
+            s8_line(d, x - 18, bot - 26 + up, x + 18, top + 10 + up, C_INK);
+            continue;
+        }
         if (s->night_region == 2) { /* Skogen 2-2: a spruce trunk, with the stubs of dead branches */
             int x = sx(FX(g->x)), top = sy(FX(g->top)), bot = sy(FX(s->ground_y)), y;
             s8_rect(d, x - 9, top, 18, bot - top, C_INK);
@@ -911,6 +930,15 @@ static void draw_berget(scene_t *sc, surface8 *d, const game_state *s)
         /* the church bell trembles a while after a ring */
         int dx = st->bell && s->troll.rang > 0 && st->holder < 0 ? (int)(sc->clock_ms / 50 % 3) - 1 : 0;
         sprite(d, st->bell ? ART_BELLSTONE : ART_STONE, sx(st->x) + dx, sy(st->y), 0);
+        if (st->stuck) { /* wedged: a rock wedge on each side, and a crack in the ground under it */
+            int x = sx(st->x), y = sy(st->y), k;
+            for (k = -1; k <= 1; k += 2) {
+                s8_triangle(d, x + k * 16, y + 1, x + k * 28, y + 1, x + k * 17, y - 15, C_INK);
+                s8_triangle(d, x + k * 17, y, x + k * 26, y, x + k * 18, y - 12, COL[K_ROCK]);
+            }
+            s8_line(d, x - 10, y + 2, x - 3, y + 6, C_INK);
+            s8_line(d, x - 3, y + 6, x + 8, y + 3, C_INK);
+        }
     }
     for (i = 0; i < s->cave_count; i++) {
         const cave_t *c = &s->caves[i];
@@ -970,7 +998,8 @@ static void draw_darkness(scene_t *sc, surface8 *d, const game_state *s)
     }
     for (i = 0; i < MAX_CREATURES && n < MAX_LIGHTS; i++) {
         const creature_t *e = &s->creatures[i];
-        if (e->active && e->type == CREATURE_WISP) { cx[n] = sx(e->x); cy[n] = sy(e->y - FX(10)); r[n++] = wscale(45); }
+        /* a lulled one burns still and wide, like a lantern: it lights the way over the pool */
+        if (e->active && e->type == CREATURE_WISP) { cx[n] = sx(e->x); cy[n] = sy(e->y - FX(10)); r[n++] = wscale(e->stun > 0 && e->stun_kind == STUN_SLEEP ? 110 : 45); }
     }
     for (y = 0; y < SCREEN_H; y++) {
         int x0[MAX_LIGHTS], x1[MAX_LIGHTS], m = 0, x = 0, k;
@@ -1552,10 +1581,19 @@ static void draw_dream(surface8 *d)
 }
 
 /* Maran near: the hooves are heard, the edges go dark and her shadow rides over the sky */
+static void draw_mara_rider(surface8 *d, int x, int y);
 static void draw_mara(surface8 *d, const game_state *s)
 {
-    int near, w, x, y;
-    if (s->dream || s->mara_t < MARA_WARN_TICKS) return;
+    int near, w;
+    if (s->dream) return;
+    if (s->mara_t < MARA_WARN_TICKS) {
+        /* her early glimpse: the shadow gallops once, high over the sky */
+        if (s->mara_glimpse > 0) {
+            near = (MARA_GLIMPSE_TICKS - s->mara_glimpse) * 256 / MARA_GLIMPSE_TICKS;
+            draw_mara_rider(d, SCREEN_W + 60 - (SCREEN_W + 120) * near / 256, 40 + ((s->tick >> 2) & 1) * 2);
+        }
+        return;
+    }
     near = (s->mara_t - MARA_WARN_TICKS) * 256 / (MARA_TICKS - MARA_WARN_TICKS); /* 0..256 */
     w = SCREEN_W * near / 640;
     if (w > 0) {
@@ -1563,8 +1601,11 @@ static void draw_mara(surface8 *d, const game_state *s)
         s8_dither_rect(d, SCREEN_W - w, 0, w, SCREEN_H, C_INK);
     }
     /* the mare and her rider, right to left over the sky */
-    x = SCREEN_W + 60 - (SCREEN_W + 120) * near / 256;
-    y = 70 + ((s->tick >> 2) & 1) * 2;
+    draw_mara_rider(d, SCREEN_W + 60 - (SCREEN_W + 120) * near / 256, 70 + ((s->tick >> 2) & 1) * 2);
+}
+
+static void draw_mara_rider(surface8 *d, int x, int y)
+{
     s8_ellipse(d, x, y, 34, 12, C_INK); /* the body */
     s8_triangle(d, x - 30, y - 6, x - 52, y - 22, x - 40, y + 2, C_INK); /* neck and head */
     s8_triangle(d, x - 52, y - 22, x - 60, y - 14, x - 46, y - 12, C_INK);
@@ -1671,7 +1712,7 @@ static void draw_menu(surface8 *d, const menu_t *m)
     const int lh = 24, klh = 22;
     int w = m->screen == MENU_KEYS ? 600 : 440, x = (SCREEN_W - w) / 2, h, y, i = 0, body = 0, rows = m->count;
     string_id head = m->screen == MENU_PAUSE ? STR_MENU_PAUSE : m->screen == MENU_KEYS ? STR_MENU_KEYS : m->screen == MENU_NET ? STR_MENU_NET
-                   : m->screen == MENU_HOWTO ? STR_MENU_HOWTO : STR_TITLE;
+                   : m->screen == MENU_HOWTO ? STR_MENU_HOWTO : m->screen == MENU_SETTINGS ? STR_MENU_SETTINGS : STR_TITLE;
     string_id note = m->screen == MENU_NET ? (m->net_msg ? (string_id)m->net_msg : STR_MENU_NET_MAC_HELP) : STR_NONE;
     s8_dither_rect(d, 0, 0, SCREEN_W, SCREEN_H, C_INK);
     if (m->screen == MENU_KEYS) {
@@ -1743,10 +1784,15 @@ static void draw_menu(surface8 *d, const menu_t *m)
         s8_text_centered(d, &FONT_SMALL, SCREEN_W / 2, y + 12, str_get(STR_MENU_HELP), C_TEAL, C_TEAL);
 }
 
+static void draw_splash(surface8 *d);
+static void draw_end(surface8 *d, const menu_t *m);
+
 static void draw_overlay(const scene_t *sc, surface8 *d, scene_overlay o)
 {
     if (o == OVERLAY_NONE || !sc->menu || sc->menu->screen == MENU_CLOSED) return;
-    draw_menu(d, sc->menu);
+    if (sc->menu->screen == MENU_SPLASH) draw_splash(d);
+    else if (sc->menu->screen == MENU_END) draw_end(d, sc->menu);
+    else draw_menu(d, sc->menu);
 }
 
 static void draw_debug(scene_t *sc, const game_state *s, surface8 *d)
@@ -1982,6 +2028,120 @@ static const int16_t PAGE_ART[PAGE_COUNT] = {
 #define PAGE_ART_W 480
 #define PAGE_ART_H 150
 
+/* A story page's picture in a cream frame, its top left at (x, y). */
+static void framed_art(surface8 *d, int page, int x, int y)
+{
+    const uint8_t *data;
+    const uint32_t *rows;
+    if (art_codes(&ART_SPRITES[PAGE_ART[page]], &data, &rows) != 0) return; /* its region is not at hand */
+    s8_round_rect(d, x - 8, y - 8, PAGE_ART_W + 16, PAGE_ART_H + 16, 10, C_CREAM);
+    s8_round_rect(d, x - 3, y - 3, PAGE_ART_W + 6, PAGE_ART_H + 6, 4, C_GOLD);
+    sprite(d, PAGE_ART[page], x, y, 0);
+}
+
+/* A small cream plaque with one line on it, centred on cx. */
+static void plaque(surface8 *d, int cx, int y, const char *text, uint8_t c)
+{
+    int w = s8_text_width(&FONT_MAIN, text) + 40;
+    s8_round_rect(d, cx - w / 2, y - 6, w, FONT_MAIN.line_height + 12, 10, C_CREAM);
+    s8_text_centered(d, &FONT_MAIN, cx, y, text, c, c);
+}
+
+/* The name as big as it fits, cream on ink, with a gold line under it. Returns the y under it. */
+static int big_name(surface8 *d, int y, const char *name, uint8_t c, uint8_t outline)
+{
+    int w = s8_text_width(&FONT_MAIN, name), k = w > 0 ? (SCREEN_W - 60) / w : 3;
+    if (k > 3) k = 3;
+    if (k < 1) k = 1;
+    s8_text_big_centered(d, &FONT_MAIN, SCREEN_W / 2, y, k, k, name, c, outline);
+    y += FONT_MAIN.line_height * k + 4;
+    s8_round_rect(d, SCREEN_W / 2 - 150, y, 300, 4, 2, C_GOLD);
+    return y + 14;
+}
+
+/* The title screen (menu.h MENU_SPLASH), over the play: the name and what to do. */
+static void draw_splash(surface8 *d)
+{
+    int y = big_name(d, 34, str_get(STR_TITLE), C_CREAM, C_INK);
+    s8_text_centered(d, &FONT_MAIN, SCREEN_W / 2, y, str_get(STR_SPLASH_SUB), C_CREAM, C_INK);
+    plaque(d, SCREEN_W / 2, SCREEN_H - 40, str_get(STR_SPLASH_PRESS), C_TEAL);
+}
+
+/* world units to screen pixels, for the close-up (in units from the seen part's corner) */
+static int vs(int units) { return units * VIEW_SCALE_NUM / VIEW_SCALE_DEN; }
+
+/* Mosslurven teasing the camera (titleshow.h), over the region's picture. */
+static void draw_title_show(scene_t *sc, surface8 *d)
+{
+    title_show_t t;
+    int ms = sc->clock_ms - sc->drawn_ms;
+    const fx base = FX(3900) - FX(287) / 2; /* world x where the seen part starts with the camera at rest */
+    if (ms < 0 || ms > 250) ms = 0;
+    sc->drawn_ms = sc->clock_ms;
+    title_show(sc->clock_ms, &t);
+    /* a knock shakes the picture */
+    if (t.knock_ms >= 0 && t.knock_ms < 160) shake_dx = (t.knock_ms / 40 % 2) ? 3 : -3;
+    cam_x = base + FX(t.cam) + FX(287) / 2 + FX(shake_dx);
+    s8_rect(d, 0, 0, SCREEN_W, SCREEN_H, sky_top);
+    draw_background(d, sc->low_detail);
+    if (t.big) {
+        const art_sprite *a;
+        s8_sprite_t sp;
+        int id = ART_MOSS_IDLE0 + (sc->clock_ms % 2618) * 4 / 2618;
+        a = &ART_SPRITES[id];
+        sp.w = a->w;
+        sp.h = a->h;
+        sp.ox = a->ox;
+        sp.oy = a->oy;
+        if (art_codes(a, &sp.data, &sp.rows) == 0) s8_sprite_scaled(d, &sp, vs(t.x) + shake_dx, vs(t.y), t.dir < 0, t.big);
+    } else if (t.pose != TS_GONE) {
+        body_t b;
+        pose_flags f;
+        memset(&b, 0, sizeof b);
+        memset(&f, 0, sizeof f);
+        b.type = CHAR_MOSS;
+        b.x = base + FX(t.x);
+        b.y = FX(t.y);
+        b.vx = FX(t.vx) / STEPS_PER_SECOND;
+        b.vy = FX(t.vy);
+        b.dir = t.dir;
+        b.ground = t.pose != TS_JUMP;
+        if (t.pose == TS_FLEE) f.flee = 1;
+        if (t.pose == TS_HIDE) f.hide = t.k >= 1000 ? MOSS_HIDE_IN : 1 + t.k * (MOSS_HIDE_IN - 1) / 1000;
+        if (t.pose == TS_DANCE) f.finale = 5;
+        draw_character(sc, d, &b, f, ms);
+    }
+    /* where the knuckles hit: rings on the glass, and the word */
+    if (t.knocks && t.knock_ms < 900) {
+        int x = vs(t.knock_x), y = vs(t.knock_y), r = 6 + t.knock_ms / 30;
+        s8_ring(d, x, y, r, C_CREAM);
+        if (r > 10) s8_ring(d, x, y, r - 6, C_INK);
+        if (t.knock_ms < 600) s8_text_centered(d, &FONT_MAIN, x, y - 40 - t.knock_ms / 30, str_get(STR_TITLE_KNOCK), C_CREAM, C_INK);
+    }
+    shake_dx = 0;
+}
+
+/* The end screen (MENU_END): the feast, what came home, and thanks. */
+static void draw_end(surface8 *d, const menu_t *m)
+{
+    char buf[80];
+    int y;
+    s8_dither_rect(d, 0, 0, SCREEN_W, SCREEN_H, C_INK);
+    y = big_name(d, 30, str_get(STR_END_TITLE), C_RED, C_CREAM);
+    framed_art(d, PAGE_END, (SCREEN_W - PAGE_ART_W) / 2, y + 8);
+    y += 8 + PAGE_ART_H + 24;
+    snprintf(buf, sizeof buf, "%s%d", str_get(STR_END_SOUNDS), m->end_sounds);
+    s8_text_centered(d, &FONT_MAIN, SCREEN_W / 2, y, buf, C_CREAM, C_INK);
+    y += FONT_MAIN.line_height + 4;
+    if (m->end_voices > 0) {
+        snprintf(buf, sizeof buf, "%s%d", str_get(STR_END_VOICES), m->end_voices);
+        s8_text_centered(d, &FONT_MAIN, SCREEN_W / 2, y, buf, C_CREAM, C_INK);
+        y += FONT_MAIN.line_height + 4;
+    }
+    s8_text_centered(d, &FONT_MAIN, SCREEN_W / 2, y + 10, str_get(STR_END_THANKS), C_GOLD, C_INK);
+    plaque(d, SCREEN_W / 2, SCREEN_H - 50, str_get(STR_SPLASH_PRESS), C_TEAL);
+}
+
 void scene_draw_page(scene_t *sc, surface8 *d, int page, scene_overlay overlay)
 {
     /* nearly the whole screen: the text above, the picture under it */
@@ -1989,7 +2149,8 @@ void scene_draw_page(scene_t *sc, surface8 *d, int page, scene_overlay overlay)
     const int art_y = py0 + ph - 40 - PAGE_ART_H;
     int text_end;
     uint32_t shown = (uint32_t)(page + 2) | (uint32_t)overlay << 8 | (sc->menu && overlay ? menu_sig(sc->menu) << 10 : 0);
-    if (sc->page_shown == shown) {
+    int playing = page < 0 && overlay && sc->menu && sc->menu->screen == MENU_SPLASH; /* the title's play moves */
+    if (sc->page_shown == shown && !playing) {
         memset(sc->changed, 0, sizeof sc->changed);
         return;
     }
@@ -1999,6 +2160,10 @@ void scene_draw_page(scene_t *sc, surface8 *d, int page, scene_overlay overlay)
     /* the picture: the forest of the region, still, as on a page in a book */
     cam_x = FX(300 + (page < 0 ? 4 : page) * 900);
     shake_dx = shake_dy = 0;
+    if (playing) {
+        draw_title_show(sc, d);
+        goto done;
+    }
     s8_rect(d, 0, 0, SCREEN_W, SCREEN_H, sky_top);
     draw_background(d, sc->low_detail);
     if (page < 0) goto done; /* just the picture, behind the title */

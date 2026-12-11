@@ -1,6 +1,7 @@
 /*
  * Tomten in Trädgården (1-1): the farm's gnome shows the players the moss trail and teaches the
- * controls one at a time. He waits at a stop of the level (the map's "tomte" layer) with a tip,
+ * controls one at a time. In the first level of each later region he waits once more, near the
+ * start, with a tip on what that region is about. He waits at a stop of the level (the map's "tomte" layer) with a tip,
  * which the HUD shows while the leading player is near him. When the players have passed him
  * he trots on to his next stop, so the tips come in the order the level needs them. Stops the
  * players have already run past are skipped on the way.

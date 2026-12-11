@@ -548,6 +548,17 @@ static int stone_work(bot_t *b, const game_state *s, const player_t *p, input_t 
     if (best < 0) return 0;
     {
         const stone_t *st = &s->stones[best];
+        if (st->stuck) {
+            /* wedged: a belly flop beside it, from the side he comes from */
+            fx stand = st->x + (me->x < st->x ? -FX(50) : FX(50));
+            if (!me->ground) {
+                *in = me->vy > 0 && !p->pound ? IN_DOWN : 0;
+                return 1;
+            }
+            *in = walk_to(me, stand, FX(8));
+            if (!*in && fx_abs(me->vx) < VEL(40)) b->jump_hold = 10, *in = IN_JUMP;
+            return 1;
+        }
         if (me->ground && st->y - me->y > FX(6) && fx_abs(st->x - me->x) < FX(STONE_W)) {
             /* up on it: off the nearer side first, or he steps to and fro on top of it */
             *in = me->x >= st->x ? IN_RIGHT : IN_LEFT;
@@ -739,6 +750,72 @@ static int crack_work(bot_t *b, const game_state *s, const player_t *p, input_t 
         } else {
             *in = walk_to(me, mid, FX(4)); /* out, onto the plate, and stay */
             if (!*in && me->ground && pl->chime) *in = hands_down(b); /* a sound place: play it */
+        }
+        return 1;
+    }
+    return 0;
+}
+
+/*
+ * A gärdesgård with its gate, the gate's plate on the far side: Majken takes a run and slide
+ * tackles under it (↓ pressed at speed); stopped at it, she backs off for a new run. Past it she
+ * stands on the plate until the gate is open for good; Lasse waits at it (gate_work).
+ */
+/* an awake creature on the ground this close: it is dealt with first (jumped over, shot) */
+static int creature_near(const game_state *s, fx x, fx within)
+{
+    int i;
+    for (i = 0; i < MAX_CREATURES; i++) {
+        const creature_t *e = &s->creatures[i];
+        if (e->active && !e->gone && e->stun <= 0 && !CREATURE_FLIES(e) && fx_abs(e->x - x) < within) return 1;
+    }
+    return 0;
+}
+
+/* a ↓ it decided that still waits out its reaction time */
+static int queued_down(const bot_t *b)
+{
+    int i;
+    for (i = 0; i < BOT_MAX_DELAY; i++)
+        if (b->queue[i] & IN_DOWN) return 1;
+    return 0;
+}
+
+#define FENCE_RUN 220 /* her run starts this far before it */
+#define FENCE_SLIDE_AT 50 /* ↓ this far before it */
+static int fence_work(bot_t *b, const game_state *s, const player_t *p, input_t *in)
+{
+    const body_t *me = &p->b;
+    int g, react = b->persona->human && b->delay ? b->delay : b->persona->reaction;
+    if (b->idx != PLAYER_MAJKEN) return 0;
+    for (g = 0; g < s->gate_count; g++) {
+        const gate_t *gt = &s->gates[g];
+        const plate_t *pl;
+        fx gx = FX(gt->x), mid, left = FX(gt->x - GATE_W / 2 - BODY_HALF_W);
+        if (!gt->fence || gt->plate < 0 || !gate_closed(s, g)) continue;
+        pl = &s->plates[gt->plate];
+        mid = FX((pl->x0 + pl->x1) / 2);
+        if (me->x < gx - FX(CRACK_NEAR) || me->x > mid + FX(200)) continue; /* (a slide may carry her well past the plate) */
+        if (me->x <= gx && p->slide <= 0 && creature_near(s, me->x, FX(180))) return 0; /* that first: the run waits */
+        if (me->x > gx) {
+            /* out, onto the plate, and stay: out of a slide she brakes against her speed */
+            fx dx = mid - me->x;
+            if (fx_abs(dx) < FX(50) && fx_mul(dx, me->vx) > 0 && fx_abs(me->vx) > VEL(40)) *in = me->vx > 0 ? IN_LEFT : IN_RIGHT;
+            else *in = walk_to(me, mid, FX(10));
+        } else if (p->slide > 0 || queued_down(b)) {
+            *in = IN_RIGHT; /* under it, or the ↓ is on its way */
+        } else if (b->retreat) {
+            *in = IN_LEFT; /* back for a new run */
+            if (me->x < left - FX(FENCE_RUN)) b->retreat = 0;
+        } else if (me->x >= left - FX(2)) {
+            b->retreat = 1; /* stopped at it */
+            *in = IN_LEFT;
+        } else if (me->x + me->vx * react > left - FX(FENCE_SLIDE_AT) && me->vx > fx_mul(body_tuning(me)->walk_max, SLIDE_MIN_SPEED_MUL) && p->cool <= 0) {
+            /* (where it will be when the ↓ arrives after its reaction time) */
+            *in = IN_RIGHT | IN_DOWN;
+        } else {
+            *in = IN_RIGHT;
+            if (me->x < left - FX(FENCE_RUN) && s->players[PLAYER_LASSE].b.x < me->x - FX(300)) return 0; /* (he first comes along) */
         }
         return 1;
     }
@@ -1179,6 +1256,7 @@ static input_t decide(bot_t *b, const game_state *s)
         if (p->riding) return (s->tick & 1) ? IN_JUMP : 0; /* off his shoulders: two climb better than one */
         if (tower_work(b, s, p, &m)) return m;
         if (crack_work(b, s, p, &m)) return m;
+        if (fence_work(b, s, p, &m)) return m;
         if (chime_work(b, s, p, &m)) return m;
         if (b->idx == PLAYER_LASSE && stone_work(b, s, p, &m)) return m;
         if (gate_work(b, s, p, &m)) return m;
@@ -1244,7 +1322,16 @@ static input_t decide(bot_t *b, const game_state *s)
         int can_attack = ps->attack && p->cool == 0 && !p->attack;
         if (b->idx == PLAYER_MAJKEN && cones_out(s, b->idx) >= CONE_MAX) can_attack = 0;
         if (b->idx == PLAYER_LASSE && cones_out(s, b->idx) >= 1) can_attack = 0; /* the key is out */
-        if (CREATURE_FLIES(e)) {
+        if (CREATURE_LIGHT(e)) {
+            /* a will-o'-wisp: only Majken's dandelion reaches it, its seeds drift up to the light */
+            if (b->idx == PLAYER_MAJKEN && ps->attack && me->ground && p->cool == 0 && !lantern_held(s, b->idx) &&
+                p->seed <= 0 && near < FX(SEED_LIGHT_REACH - 60)) {
+                in |= IN_DOWN | IN_ATTACK;
+                move = 0;
+            } else if (in_the_way(e, me->y) && near < FX(90)) {
+                move = 0; /* wait for it to drift up */
+            }
+        } else if (CREATURE_FLIES(e)) {
             /* a crow low in front: Lasse throws the key up at it, Majken waits for it to rise */
             if (in_the_way(e, me->y) && near < FX(120)) {
                 if (can_attack && b->idx == PLAYER_LASSE) in |= IN_ATTACK;

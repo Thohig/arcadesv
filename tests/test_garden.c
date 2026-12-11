@@ -64,6 +64,46 @@ static void test_tomte_skips(void)
 }
 
 /* he waits for them, then runs; close behind him he is faster than they are */
+/* 1-1's gärdesgård: nobody walks or crawls under it, Majken's slide tackle does; on the latch
+   beyond it its gate opens for good */
+static void test_fence(void)
+{
+    gate_t *g;
+    player_t *m;
+    int i;
+    garden(0, 1);
+    CHECK(S.gate_count == 1 && S.gates[0].fence && S.gates[0].plate == 0 && S.plates[0].latch);
+    g = &S.gates[0];
+    m = &S.players[PLAYER_MAJKEN];
+    for (i = 0; i < MAX_CREATURES; i++) S.creatures[i].active = 0;
+    S.tomte.count = 0;
+    S.players[PLAYER_LASSE].b.x = FX(g->x - 200);
+    m->b.x = FX(g->x - 60);
+    for (i = 0; i < 60; i++) {
+        input_t in[NUM_PLAYERS] = { 0, IN_RIGHT | IN_DOWN }; /* crawling */
+        game_step(&S, in);
+    }
+    CHECK(m->b.x < FX(g->x));
+    m->b.x = FX(g->x - 220);
+    m->b.vx = 0;
+    for (i = 0; i < 200 && m->b.x < FX(g->x + 50); i++) {
+        input_t in[NUM_PLAYERS] = { 0, IN_RIGHT };
+        if (m->b.x > FX(g->x - 70) && m->slide <= 0 && m->cool <= 0) in[1] |= IN_DOWN; /* the slide */
+        game_step(&S, in);
+    }
+    CHECK(m->b.x > FX(g->x));
+    for (i = 0; i < 4 * STEPS_PER_SECOND; i++) { /* to the middle of the latch, and stand */
+        fx mid = FX((S.plates[0].x0 + S.plates[0].x1) / 2);
+        input_t in[NUM_PLAYERS] = { 0, m->b.x < mid - FX(6) ? IN_RIGHT : m->b.x > mid + FX(6) ? IN_LEFT : 0 };
+        game_step(&S, in);
+    }
+    for (i = 0; i < 2 * GATE_OPEN_TICKS; i++) {
+        input_t in[NUM_PLAYERS] = { IN_RIGHT, 0 };
+        game_step(&S, in);
+    }
+    CHECK(g->open == GATE_OPEN_TICKS);
+}
+
 static void test_chase_runs(void)
 {
     fx x0, gap0;
@@ -191,6 +231,7 @@ static void test_garden_bots(void)
 
 const test_case GARDEN_TESTS[] = {
     { "Trädgården's levels load", test_garden_levels },
+    { "the gärdesgård: only the slide tackle gets under it", test_fence },
     { "Tomten trots on to his next stop", test_tomte_walks_on },
     { "Tomten skips the stops left behind", test_tomte_skips },
     { "the chase: he waits, then runs", test_chase_runs },

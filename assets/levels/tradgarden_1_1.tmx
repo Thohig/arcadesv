@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Trädgården 1-1: from the maypole through the garden and over the meadow. Tomten waits at each stop of the "tomte" layer with a tip (STR_TOMTE_0 + tip) and teaches the controls one at a time; Mosslurven waits past the last stop. Platforms are hay racks and fences. -->
-<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="280" height="23" tilewidth="20" tileheight="20" infinite="0" nextlayerid="7" nextobjectid="52">
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="280" height="23" tilewidth="20" tileheight="20" infinite="0" nextlayerid="9" nextobjectid="54">
  <properties>
   <property name="length" type="int" value="5600"/>
   <property name="ground_y" type="int" value="380"/>
@@ -63,6 +63,15 @@
   <object id="49" type="berry" x="3100" y="380"><point/></object>
   <object id="50" type="berry" x="3620" y="324"><point/></object>
   <object id="51" type="berry" x="4760" y="320"><point/></object>
+ </objectgroup>
+ <!-- the gärdesgård after Tomten's tip on the slide tackle (gates, fence: true): too tight to
+      crawl under and too high to jump; Majken runs and slides under its lowest rail, stands on
+      the gate's latch beyond it ("plates", gate 0), and the gate opens for Lasse for good -->
+ <objectgroup id="7" name="gates">
+  <object id="52" x="3172" y="240" width="16" height="140"><properties><property name="fence" type="bool" value="true"/></properties></object>
+ </objectgroup>
+ <objectgroup id="8" name="plates">
+  <object id="53" x="3202" y="376" width="70" height="4"><properties><property name="gate" type="int" value="0"/><property name="latch" type="bool" value="true"/></properties></object>
  </objectgroup>
  <!-- a lantern half way: a game over starts again there -->
  <objectgroup id="6" name="checkpoints">

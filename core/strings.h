@@ -12,6 +12,8 @@ typedef enum {
     STR_ESCAPED,         /* Mosslurven reaches the end of the level */
     STR_MOSS_SCARED,     /* hit by steel or a cone */
     STR_WATCH,           /* pocket watch used */
+    STR_WATCH_GRAB,
+    STR_BONUS_FLOWERS,   /* enough kinds of flowers to open the bonus level */      /* a sound taken from his sack while he stands still */
     STR_DANDELION,       /* dandelion blown */
     STR_LASSE_RESPAWN,
     STR_MAJKEN_RESPAWN,
@@ -57,7 +59,7 @@ typedef enum {
     STR_STORY_TJARNEN,
     STR_STORY_DAWN_TITLE,  /* the night ran out: the region starts over */
     STR_STORY_DAWN,
-    STR_STORY_END_TITLE,   /* the end of what is made so far */
+    STR_STORY_END_TITLE,   /* the last page, before the end screen */
     STR_STORY_END,
     STR_RIDE_ROCK,       /* the gags when a raft crashes on a ride */
     STR_RIDE_BRANCH,
@@ -133,6 +135,11 @@ typedef enum {
     STR_TOMTE_6,
     STR_TOMTE_7,
     STR_TOMTE_8,
+    STR_TOMTE_9, /* the first level of each later region: what it is about */
+    STR_TOMTE_10,
+    STR_TOMTE_11,
+    STR_TOMTE_12,
+    STR_TOMTE_13,
     STR_CHASE_TIP,       /* the chase over the meadow */
     STR_CHASE_HIT,
     STR_CHASE_GIVES,
@@ -150,7 +157,6 @@ typedef enum {
     STR_KEY_DOWN,
     STR_KEY_ATTACK,
     STR_KEY_SPACE,       /* names of keys without a letter */
-    STR_MENU_PICK,       /* the web page's level picker: "Börja på bana " */
     STR_MENU_WEB_KEYS,   /* the web page's own keys */
     STR_MENU_HOWTO,      /* "Så spelar man": pages of help from the title and pause menus */
     STR_MENU_HOWTO_NEXT,
@@ -188,6 +194,8 @@ typedef enum {
     STR_STORY_BERGET_TITLE,
     STR_STORY_BERGET,
     STR_STONE_LIFTED,
+    STR_STONE_STUCK,
+    STR_STONE_LOOSE,
     STR_STONE_TIP,
     STR_CAVE_CREAK,
     STR_STORY_RING_TITLE,
@@ -265,6 +273,8 @@ typedef enum {
     STR_STORY_TROLLET,
     STR_HEAP_UP,         /* the plate past a heap has lifted it for good */
     STR_CRACK_TIP,
+    STR_FENCE_TIP,
+    STR_FENCE_OPEN,      /* the plate past a gärdesgård has opened its gate for good */
     STR_CHIME_RUNG,      /* Kullen: a sound place played */
     STR_CHIME_TIP,
     STR_STORY_KULLEN_TITLE,
@@ -290,6 +300,15 @@ typedef enum {
     STR_STORY_GRYNING_TITLE,
     STR_STORY_GRYNING,
     STR_BONUS_RAIN, /* Kullen's bonus level: a shelf came down */
+    STR_MENU_PLAY,       /* title: continue the saved chase, or start one */
+    STR_MENU_SETTINGS,   /* title and pause: players, sound, detail, fullscreen and keys */
+    STR_SPLASH_SUB,      /* the title screen (menu.h MENU_SPLASH), under the name */
+    STR_SPLASH_PRESS,
+    STR_END_TITLE,       /* the end screen (MENU_END), after the last page */
+    STR_END_SOUNDS,      /* the number follows */
+    STR_END_VOICES,
+    STR_END_THANKS,
+    STR_TITLE_KNOCK,     /* the title screen: Mosslurven knocks on the glass */
     STR_COUNT
 } string_id;
 

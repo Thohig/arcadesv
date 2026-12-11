@@ -147,6 +147,8 @@ int level_load(level_t *out, const uint8_t *data, size_t size)
                 out->stones[k].x = rd_i16(&sec);
                 out->stones[k].y = rd_i16(&sec);
                 out->stones[k].goal_x = rd_i16(&sec);
+                /* added later: wedged until a belly flop; an older file has 6 bytes a stone */
+                out->stones[k].stuck = len == 2 + 6 * (uint32_t)n ? 0 : rd_i16(&sec);
             }
         } else if (tag == TAG('P', 'L', 'T', 'E')) {
             n = rd_u16(&sec);
@@ -175,6 +177,8 @@ int level_load(level_t *out, const uint8_t *data, size_t size)
                 out->gates[k].top = rd_i16(&sec);
                 /* added later: a heap's crack; an older file has 4 bytes a gate */
                 out->gates[k].crack = len == 2 + 4 * (uint32_t)n ? 0 : rd_i16(&sec);
+                /* later still: a gärdesgård (8 bytes a gate) */
+                out->gates[k].fence = len == 2 + 8 * (uint32_t)n ? rd_i16(&sec) : 0;
             }
         } else if (tag == TAG('C', 'A', 'V', 'E')) {
             n = rd_u16(&sec);

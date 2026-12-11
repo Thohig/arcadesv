@@ -8,7 +8,7 @@
      crawls through and plays it, and the heap rises out of Lasse's way. Two cliffs are climbed
      from a stone Lasse sets at their foot (goal_x), and in three places the piles of things come
      down if one makes noise ("cave"); a third waits on the last climb to the top. -->
-<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="340" height="23" tilewidth="20" tileheight="20" infinite="0" nextlayerid="11" nextobjectid="58">
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="340" height="23" tilewidth="20" tileheight="20" infinite="0" nextlayerid="12" nextobjectid="59">
  <properties>
   <property name="length" type="int" value="6800"/>
   <property name="ground_y" type="int" value="380"/>
@@ -89,5 +89,9 @@
  <objectgroup id="9" name="checkpoints">
   <object id="56" x="2900" y="380"><point/></object>
   <object id="57" x="4400" y="380"><point/></object>
+ </objectgroup>
+ <!-- Tomten near the start with the region's tip (STR_TOMTE_0 + tip) -->
+ <objectgroup id="11" name="tomte">
+  <object id="58" x="380" y="380"><properties><property name="tip" type="int" value="13"/></properties><point/></object>
  </objectgroup>
 </map>

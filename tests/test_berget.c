@@ -54,7 +54,7 @@ static void test_berget_level(void)
     CHECK(S.plates[1].latch && S.plates[1].y == S.ground_y - 190);
     CHECK(L.check_count == 2);
     /* a level without stones has none */
-    level_load(&L, LEVELS[0].data, *LEVELS[0].size);
+    level_load(&L, LEVELS[3].data, *LEVELS[3].size); /* Skogen 2-1 */
     game_init(&S, &L, 1);
     CHECK(S.stone_count == 0 && S.gate_count == 0 && S.cave_count == 0);
 }
@@ -468,6 +468,29 @@ static void test_berget_humans(void)
 /* The heap at the end of 5-1: Lasse does not get through; Majken walking is stopped too, but
    crawls in (or slides in and crawls on), slowly and without jumping; on the plate past it the
    heap rises for good. While it is down, the bubble does not take him past it. */
+/* 5-1's third stone sits wedged: lifting and pushing only say so, until a belly flop beside it */
+static void test_stuck_stone(void)
+{
+    stone_t *st;
+    int i, said = 0;
+    berget(1);
+    st = &S.stones[2];
+    CHECK(st->stuck && !S.stones[0].stuck);
+    place(st->x - FX(20));
+    run(0, 2);
+    run(IN_DOWN, 1);
+    for (i = 0; i < S.event_count; i++) said |= S.events[i].type == EV_TEXT && S.events[i].id == STR_STONE_STUCK;
+    CHECK(said && st->holder < 0);
+    place(st->x - FX(60));
+    run(IN_JUMP, 12);
+    run(IN_DOWN, 1);
+    for (i = 0; i < 80 && st->stuck; i++) run(0, 1);
+    CHECK(!st->stuck);
+    place(st->x - FX(20));
+    run(IN_DOWN, 1);
+    CHECK(st->holder == PLAYER_LASSE);
+}
+
 static void test_crack(void)
 {
     int g = 3;
@@ -526,6 +549,7 @@ const test_case BERGET_TESTS[] = {
     { "the tower: Lasse lifts the stone she stands on", test_tower },
     { "the tower: set down with her on it", test_tower_set_down },
     { "the heap: Majken crawls through its crack", test_crack },
+    { "a wedged stone: a belly flop knocks it loose", test_stuck_stone },
     { "two bots get over Berget", test_berget_bots },
     { "two human-like bots learn Berget and get over it", test_berget_humans },
     { 0, 0 }

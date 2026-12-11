@@ -4,10 +4,17 @@
  * reads its own keys, passes them in as menu_key values and does what the chosen item says.
  * scene.c draws it.
  *
- *   title: Fortsätt jakten, Bonusbana: <namn> (← → among the open ones), Ny jakt (asks first
- *          if a chase is saved), Spelare, Ljud, Detaljnivå, Helskärm, Tangenter, Avsluta
- *   pause: Fortsätt, Börja om banan, Läs sidan igen, Spelare, Ljud, Detaljnivå, Helskärm,
- *          Tangenter, Till titeln, Avsluta
+ *   splash: the title screen (the name, the picture of the theft, "Tryck på en tangent").
+ *          Any key opens the title menu; Esc there comes back here. The shell passes every
+ *          key as MK_OK.
+ *   title: Spela (continues the saved chase, or starts one: returns MI_CONTINUE or MI_NEW),
+ *          Ny jakt (only with a saved chase; asks first), Bonusbana: <namn> (← → among the
+ *          open ones), Spela över nätet, Så spelar man, Inställningar, Avsluta
+ *   pause: Fortsätt, Börja om banan, Läs sidan igen, Så spelar man, Inställningar,
+ *          Till titeln, Avsluta
+ *   settings: Spelare, Ljud, Detaljnivå, Helskärm, Tangenter, Tillbaka
+ *   end:   the end screen after the last page: end_sounds and end_voices, set by the shell.
+ *          Any key goes on to the title screen.
  *   howto: "Så spelar man", HOWTO_PAGES pages turned with ← → or Nästa sida, and Tillbaka.
  *   keys:  the five keys of each figure (two columns), Standardtangenter, Tillbaka. Choosing a
  *          key waits for the next key pressed: the shell passes it to menu_bind, or -1 if it
@@ -25,7 +32,8 @@
 
 #include <stdint.h>
 
-typedef enum { MENU_CLOSED = 0, MENU_TITLE, MENU_PAUSE, MENU_KEYS, MENU_ASK_NEW, MENU_NET, MENU_HOWTO } menu_screen;
+typedef enum { MENU_CLOSED = 0, MENU_TITLE, MENU_PAUSE, MENU_KEYS, MENU_ASK_NEW, MENU_NET, MENU_HOWTO, MENU_SPLASH, MENU_SETTINGS,
+               MENU_END } menu_screen;
 
 typedef enum {
     MI_NONE = -1,
@@ -52,6 +60,8 @@ typedef enum {
     MI_HOWTO, /* title and pause: how to play */
     MI_HOWTO_NEXT, /* howto: the next page */
     MI_BONUS, /* title: the bonus level of region bonus_region again */
+    MI_PLAY, /* title: never returned (MI_CONTINUE or MI_NEW instead) */
+    MI_SETTINGS, /* title and pause: to the settings screen */
     MI_NET_PEER, /* net: play with the Mac found first; MI_NET_PEER + i for the others */
     MI_BIND = MI_NET_PEER + 4, /* keys: MI_BIND + player * KA_COUNT + action */
     MI_COUNT = MI_BIND + 10
@@ -99,6 +109,8 @@ typedef struct {
     int binding; /* the MI_BIND item waiting for a key, or 0 */
     int key_msg; /* string_id shown on the keys screen, or 0 */
     int howto_page; /* the page of "Så spelar man" shown */
+    int keys_from; /* where the keys screen goes back to */
+    int end_sounds, end_voices; /* shown on the end screen: set by the shell before menu_open */
 } menu_t;
 
 void menu_open(menu_t *m, int screen);

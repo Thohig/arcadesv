@@ -288,7 +288,7 @@ Attackerna skrämmer bort väsen i stället för att döda dem, i linje med folk
 | --- | --- | --- | --- |
 | Pappa Lasse | Stålnyckelkast | E | Nyckeln flyger som en bumerang och kommer tillbaka. Små väsen den passerar skräms bort. En nyckel åt gången |
 | Pappa Lasse | Magplask | S i luften | Tung landning som skakar marken. Väsen i närheten ramlar omkull |
-| Pappa Lasse | Farfars fickur | S + E på marken | Alla väsen och Mosslurven står still i 3 sekunder, men natten går 8 procent närmare gryningen |
+| Pappa Lasse | Farfars fickur | S + E på marken | Alla väsen och Mosslurven står still i 3 sekunder medan natten rusar (6 procent av områdets natt). Den som hinner fram till Mosslurven tar ett stulet ljud ur hans säck, en gång per fickur |
 | Majken | Slangbella med kottar | Enter | Snabba skott, högst tre i luften. Väsen ramlar, kråkor skräms bort |
 | Majken | Glidtackling | ↓ i spring | Glider fram lågt och knuffar bort väsen i vägen |
 | Majken | Maskrosblås | ↓ + Enter på marken | Ett moln av maskrosfrön som sövar alla väsen det når i 3,5 sekunder |

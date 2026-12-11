@@ -174,7 +174,12 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 
 /* ---- Lasse: grandfather's pocket watch ---- */
 #define WATCH_FREEZE_TICKS TICKS(3000)
-#define WATCH_NIGHT_COST 8 /* percent of the region's night */
+/* percent of the region's night, gone while the watch holds things still: its hands race */
+#define WATCH_NIGHT_COST 6
+/* while he stands still, the one who reaches him takes a stolen sound out of his sack (once a
+   freeze): this close, and this far up or down */
+#define WATCH_GRAB_NEAR 80
+#define WATCH_GRAB_HIGH 120
 #define WATCH_COOLDOWN TICKS(1000)
 
 /* ---- Majken: slingshot ---- */
@@ -205,6 +210,11 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define BLOW_TICKS TICKS(500)
 #define BLOW_COOLDOWN TICKS(1200)
 #define SEED_HAND_Y 52
+/* the seeds drift to a will-o'-wisp's light (Myren) from this far (|dx| + |dy|): a spring (its
+   distance / SPRING a step, and gravity undone) with drag (1 / DAMP of the speed a step) */
+#define SEED_LIGHT_REACH 260
+#define SEED_LIGHT_SPRING 60
+#define SEED_LIGHT_DAMP 8
 
 /* ---- small creatures ---- */
 #define STUN_FALL_TICKS TICKS(1800)
@@ -230,6 +240,8 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
    about 5 s (256 / 250 turns a step... 1.024 in 1/256 turns, so 250 steps a loop). */
 #define WISP_RX 40
 #define WISP_RY 14
+/* lulled by the dandelion it sleeps this long, and burns as a lantern meanwhile (Myren's dark) */
+#define WISP_SLEEP_TICKS TICKS(12000)
 #define WISP_ANGLE_STEP FX_FRAC(1024, 1000)
 
 /* ---- Mosslurven ---- */
@@ -328,6 +340,10 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 /* ---- Maran and her dream (mara.c) ---- */
 #define MARA_WARN_TICKS TICKS(12000) /* both still this long: hooves, the edges darken, her shadow */
 #define MARA_TICKS TICKS(20000) /* and this long: she rides them into the dream */
+/* long before that, the first time in a level: her shadow gallops once over the sky, so the
+   players learn she is there before she comes */
+#define MARA_GLIMPSE_AT TICKS(5000)
+#define MARA_GLIMPSE_TICKS TICKS(1600)
 #define DREAM_WAIT_TICKS TICKS(2500) /* Mosslurven waits this long before he hunts */
 #define DREAM_MOSS_START 20
 #define DREAM_FAR 200 /* further behind the last one than this he races */
@@ -455,6 +471,11 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define STONE_W 36
 #define STONE_H 30 /* a step: Lasse jumps 55 and Majken 70, so a stone helps over 80 */
 #define STONE_REACH 34 /* he lifts a stone this close to his feet */
+/* a wedged stone ("stuck" in the map): a belly flop landing this close knocks it loose; trying it
+   says "it is stuck" at most once in this long */
+#define STONE_LOOSEN_DX 90
+#define STONE_LOOSEN_DY 40
+#define STONE_STUCK_SAY TICKS(4000)
 #define STONE_CARRY_Y 104 /* its feet over his, carried over his head */
 #define STONE_PUT 34 /* set down this far in front of him */
 #define STONE_THROW_VX VEL(260)
@@ -538,6 +559,7 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define FLOWER_DX 24
 #define FLOWER_DY 50
 #define FLOWER_KINDS 7
+#define BONUS_FLOWERS 5 /* kinds in one level that open the region's bonus level */
 
 /* ---- night ---- */
 /* The night in stages (decided 2026-12-11): each region owns a sixth of the clock face and has a

@@ -6,7 +6,7 @@
      each stop of the "rade" layer and draws away the one who has strayed from the other.
      Twice a giant dandelion seed stands by an updraft ("seeds" and "wind"): who takes it and
      glides into the wind is lifted to the treetops, where a berry and a flower wait. -->
-<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="290" height="23" tilewidth="20" tileheight="20" infinite="0" nextlayerid="11" nextobjectid="80">
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="290" height="23" tilewidth="20" tileheight="20" infinite="0" nextlayerid="12" nextobjectid="81">
  <properties>
   <property name="length" type="int" value="5800"/>
   <property name="ground_y" type="int" value="380"/>
@@ -93,5 +93,9 @@
  <objectgroup id="10" name="checkpoints">
   <object id="900" x="2500" y="380"><point/></object>
   <object id="901" x="4400" y="380"><point/></object>
+ </objectgroup>
+ <!-- Tomten near the start with the region's tip (STR_TOMTE_0 + tip) -->
+ <objectgroup id="11" name="tomte">
+  <object id="80" x="380" y="380"><properties><property name="tip" type="int" value="9"/></properties><point/></object>
  </objectgroup>
 </map>

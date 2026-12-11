@@ -195,7 +195,7 @@ static void end_bonus(campaign_t *c)
     }
 }
 
-/* A full bouquet in a level opens the region's bonus level, the first time. */
+/* BONUS_FLOWERS kinds of flowers in a level open the region's bonus level, the first time. */
 static int opens_bonus(const campaign_t *c, int region)
 {
     return c->game.bouquet && region >= 1 && region <= NIGHT_REGIONS && BONUS_LEVELS[region - 1].data &&

@@ -38,6 +38,8 @@ static void test_menu_players(void)
     m.sound = -1;
     m.low_detail = -1;
     menu_open(&m, MENU_TITLE);
+    while (m.items[m.sel] != MI_SETTINGS) menu_key(&m, MK_DOWN);
+    CHECK(menu_key(&m, MK_OK) == MI_NONE && m.screen == MENU_SETTINGS);
     for (i = 0; i < m.count && m.items[i] != MI_PLAYERS; i++) menu_key(&m, MK_DOWN);
     CHECK(m.items[m.sel] == MI_PLAYERS);
     CHECK(menu_key(&m, MK_RIGHT) == MI_PLAYERS && m.players == PLAYERS_LASSE);
@@ -101,7 +103,7 @@ static void test_menu_keys(void)
     m.sound = 1;
     m.low_detail = -1;
     menu_set_default_keys(&m, KEYS);
-    menu_open(&m, MENU_TITLE);
+    menu_open(&m, MENU_SETTINGS);
     while (m.items[m.sel] != MI_KEYS) menu_key(&m, MK_DOWN);
     menu_key(&m, MK_OK);
     CHECK(m.screen == MENU_KEYS && m.count == 2 * KA_COUNT + 2 && m.items[0] == MI_BIND);
@@ -149,7 +151,7 @@ static void test_menu_keys(void)
     CHECK(menu_key(&m, MK_OK) == MI_KEY_RESET && memcmp(m.keys, KEYS, sizeof KEYS) == 0);
     for (i = 0; i < m.count && m.items[i] != MI_BACK; i++) {}
     CHECK(i == m.count - 1);
-    CHECK(menu_key(&m, MK_BACK) == MI_NONE && m.screen == MENU_TITLE && m.items[m.sel] == MI_KEYS);
+    CHECK(menu_key(&m, MK_BACK) == MI_NONE && m.screen == MENU_SETTINGS && m.items[m.sel] == MI_KEYS);
 }
 
 static const char *test_key_name(int code)
@@ -183,6 +185,38 @@ static void test_menu_expand_keys(void)
 }
 
 /* "Så spelar man" from the title: pages turn both ways and wrap, and Esc goes back to it. */
+/* The title screen leads to the menu; Spela continues or starts; the settings go back where
+   they came from; the end screen leads to the title screen. */
+static void test_menu_title(void)
+{
+    menu_t m;
+    memset(&m, 0, sizeof m);
+    m.sound = 1;
+    m.low_detail = -1;
+    menu_open(&m, MENU_SPLASH);
+    CHECK(m.count == 0 && menu_key(&m, MK_OK) == MI_NONE && m.screen == MENU_TITLE);
+    CHECK(m.items[0] == MI_PLAY && m.items[1] == MI_HOWTO && m.items[2] == MI_SETTINGS && m.count == 3);
+    CHECK(menu_key(&m, MK_OK) == MI_NEW); /* nothing saved: a new chase */
+    m.can_continue = 1;
+    menu_open(&m, MENU_TITLE);
+    CHECK(m.items[1] == MI_NEW && menu_key(&m, MK_OK) == MI_CONTINUE);
+    menu_key(&m, MK_UP); /* Inställningar */
+    CHECK(m.items[m.sel] == MI_SETTINGS && menu_key(&m, MK_OK) == MI_NONE && m.screen == MENU_SETTINGS);
+    CHECK(m.items[0] == MI_PLAYERS && m.items[m.count - 1] == MI_BACK);
+    CHECK(menu_key(&m, MK_BACK) == MI_NONE && m.screen == MENU_TITLE && m.items[m.sel] == MI_SETTINGS);
+    CHECK(menu_key(&m, MK_BACK) == MI_NONE && m.screen == MENU_SPLASH);
+
+    m.in_level = 1; /* from the pause menu, back to it */
+    menu_open(&m, MENU_PAUSE);
+    while (m.items[m.sel] != MI_SETTINGS) menu_key(&m, MK_DOWN);
+    menu_key(&m, MK_OK);
+    while (m.items[m.sel] != MI_BACK) menu_key(&m, MK_DOWN);
+    CHECK(menu_key(&m, MK_OK) == MI_NONE && m.screen == MENU_PAUSE && m.items[m.sel] == MI_SETTINGS);
+
+    menu_open(&m, MENU_END);
+    CHECK(menu_key(&m, MK_OK) == MI_NONE && m.screen == MENU_SPLASH);
+}
+
 static void test_menu_howto(void)
 {
     menu_t m;
@@ -212,6 +246,7 @@ static void test_menu_howto(void)
 }
 
 const test_case MENU_TESTS[] = {
+    { "the title screen, Spela, the settings and the end screen", test_menu_title },
     { "Så spelar man: pages, and back to the menu", test_menu_howto },
     { "Tomten's tips name the keys chosen", test_menu_expand_keys },
     { "the keys screen: choose, swap, refuse, reset, keep", test_menu_keys },

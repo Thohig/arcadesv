@@ -282,7 +282,7 @@ static void open_menu(int screen)
     G.menu.in_level = G.camp.mode == CAMP_PLAY;
     G.menu.low_detail = G.scene.low_detail;
     menu_open(&G.menu, screen);
-    G.overlay = screen == MENU_TITLE ? OVERLAY_TITLE : OVERLAY_PAUSE;
+    G.overlay = screen == MENU_TITLE || screen == MENU_SPLASH || screen == MENU_END ? OVERLAY_TITLE : OVERLAY_PAUSE;
 }
 
 static void close_menu(void)
@@ -295,7 +295,23 @@ static void close_menu(void)
     G.held[1] = read_player(ks, 1);
 }
 
-static void to_title(void) { open_menu(MENU_TITLE); }
+static void to_title(void) { open_menu(MENU_SPLASH); }
+
+/* the whole story is told: the end screen, with what came home */
+static void to_end(void)
+{
+    G.menu.end_sounds = (int)G.camp.progress.sounds;
+    G.menu.end_voices = (int)G.camp.progress.voices;
+    open_menu(MENU_END);
+}
+
+/* At the title the picture is the first level's (the title screen shows its page's picture);
+   on the end screen it is the last level's. */
+static int shown_level(void)
+{
+    if (G.overlay == OVERLAY_TITLE && G.menu.screen != MENU_END) return 0;
+    return campaign_scene_level(&G.camp);
+}
 
 /* the computer plays the other figure when one person plays */
 static void start_bot(void)
@@ -432,6 +448,7 @@ static void handle_events(void)
             }
             if (G.overlay != OVERLAY_NONE) {
                 int mk = menu_key_of(k);
+                if (!mk && (G.menu.screen == MENU_SPLASH || G.menu.screen == MENU_END)) mk = MK_OK; /* any key */
                 if (mk) choose(menu_key(&G.menu, mk));
             } else if (NET_ON) {
                 /* over the network nothing may change the chase on one machine only */
@@ -461,7 +478,8 @@ static void handle_events(void)
    MSNT_SHOT_HORSE: Majken starts on Bäckahästen (with MSNT_SHOT_X near it).
    MSNT_SHOT_GLIDE=x: once Lasse has a giant dandelion seed he glides, going right up to x.
    MSNT_SHOT_PAGE (-1: the title) with MSNT_SHOT_MENU (a menu_screen) draws a page or a
-   menu; MSNT_SHOT_BIND: the keys screen waiting for a key; MSNT_SHOT_HOWTO: a page of Så spelar man. */
+   menu; MSNT_SHOT_BIND: the keys screen waiting for a key; MSNT_SHOT_HOWTO: a page of Så spelar man;
+   MSNT_SHOT_MS: that moment of the title's play (titleshow.h). */
 static int shot_frames(void)
 {
     const char *n = getenv("MSNT_SHOT_STEPS");
@@ -506,6 +524,7 @@ static void scripted_frames(void)
             G.menu.sel = G.menu.count - 2;
         }
         if (getenv("MSNT_SHOT_LEVEL")) scene_set_level(&G.scene, atoi(getenv("MSNT_SHOT_LEVEL"))); /* the region the page leads into */
+        if (getenv("MSNT_SHOT_MS")) G.scene.clock_ms = G.scene.drawn_ms = atoi(getenv("MSNT_SHOT_MS")); /* a moment of the title's play */
         scene_draw_page(&G.scene, &G.surface, page, G.overlay);
         take_shot();
         return;
@@ -759,11 +778,12 @@ static void frame(void)
         if (G.camp.mode == CAMP_TITLE) to_title(); /* a bonus level played again is over */
         if (G.camp.mode == CAMP_OVER) {
             remove(G.save_path); /* the whole story is told: nothing to continue */
-            to_title();
+            to_end();
         }
         scene_update(&G.scene, ms);
     } else {
         G.accumulator = 0;
+        scene_update(&G.scene, ms); /* the title's play goes on */
     }
     audio_pump(G.overlay == OVERLAY_NONE || NET_ON, (int32_t)(G.accumulator * MUSIC_RATE / SDL_GetPerformanceFrequency()));
 
@@ -775,7 +795,7 @@ static void frame(void)
         G.fps_ms -= 1000;
     }
 
-    scene_set_level(&G.scene, campaign_scene_level(&G.camp));
+    scene_set_level(&G.scene, shown_level());
     if (scene_palette_serial() != G.palette_serial) set_palette();
     if (G.overlay == OVERLAY_TITLE) scene_draw_page(&G.scene, &G.surface, -1, G.overlay);
     else if (G.camp.mode == CAMP_PAGE) scene_draw_page(&G.scene, &G.surface, G.camp.page, G.overlay);

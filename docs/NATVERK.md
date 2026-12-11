@@ -12,7 +12,7 @@ Två personer spelar på varsin dator: den ena är Lasse och den andra Majken. B
 
    Reläet skriver ut adressen, till exempel `http://192.168.1.20:8660/`. Spelet måste vara byggt i `build-web/site`.
 2. Öppna den adressen i webbläsaren på båda datorerna. En av dem kan vara samma dator som reläet.
-3. Välj **Spela över nätet** i titelmenyn på båda. Den som kommer först väljer bana och figur. Om banväljaren står på 1-1 blir det en ny jakt från början, annars en jakt från den banan. Figuren ställs in med **Spelare**: väljer man Majken får den andra Lasse, annars tvärtom.
+3. Välj **Spela över nätet** i titelmenyn på båda. Den som kommer först väljer figur, och jakten börjar från början. Figuren ställs in med **Spelare** under **Inställningar**: väljer man Majken får den andra Lasse, annars tvärtom.
 
 Båda tangentuppsättningarna styr ens egen figur. Esc öppnar menyn, men spelet går vidare under tiden. Ingenting sparas, så ens egen sparade jakt finns kvar.
 

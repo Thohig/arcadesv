@@ -175,6 +175,8 @@ typedef struct {
     int32_t holder; /* the player carrying it over his head, or -1 */
     int32_t goal_x; /* where the map wants it (a bot's hint), or 0 */
     int32_t bell; /* the church bell (troll.c): carried like a stone, and it rings */
+    int32_t stuck; /* wedged in the rock: nobody lifts or pushes it until a belly flop beside it */
+    int32_t stuck_said; /* steps until "it is stuck" may be said again */
 } stone_t;
 typedef struct {
     int32_t x0, x1, gate; /* pressed, it opens gate */
@@ -188,6 +190,7 @@ typedef struct {
     int32_t plate; /* the plate that opens it, or -1: a cliff */
     int32_t open; /* steps it has been rising: open at GATE_OPEN_TICKS */
     int32_t crack; /* a heap with a crack at its foot: half its width; Majken crawls through. 0: a plain gate */
+    int32_t fence; /* a gärdesgård with its gate: only Majken's slide tackle gets under its lowest rail */
 } gate_t;
 typedef enum { CAVE_STILL = 0, CAVE_CREAK, CAVE_FALL, CAVE_REST } cave_phase;
 typedef struct {
@@ -196,8 +199,8 @@ typedef struct {
     int32_t rock_x[CAVE_ROCKS];
     fx rock_y[CAVE_ROCKS], rock_vy[CAVE_ROCKS];
 } cave_t;
-typedef struct { int32_t x, y, goal_x; } level_stone_t;
-typedef struct { int32_t x, top, crack; } level_gate_t;
+typedef struct { int32_t x, y, goal_x, stuck; } level_stone_t;
+typedef struct { int32_t x, top, crack, fence; } level_gate_t;
 typedef struct { int32_t x0, x1, roof; } level_cave_t;
 
 typedef enum { HORSE_GRAZE = 0, HORSE_REAR, HORSE_GALLOP, HORSE_DIVE, HORSE_GONE, HORSE_STAND } horse_state;
@@ -349,10 +352,13 @@ typedef struct {
     int32_t move; /* creature_move */
     int32_t flies; /* in the air: a horse runs under it, a cone also knocks it away, and the
                       computer player looks out for it at head height */
+    int32_t light; /* only light (the will-o'-wisp): steel, cones, stones, a belly flop and a slide
+                      go straight through it; only the dandelion's seeds put it to sleep */
 } creature_def;
 
 extern const creature_def CREATURE_DEFS[CREATURE_KINDS];
 #define CREATURE_FLIES(e) (CREATURE_DEFS[(e)->type].flies)
+#define CREATURE_LIGHT(e) (CREATURE_DEFS[(e)->type].light)
 typedef enum { STUN_NONE = 0, STUN_FALL = 1, STUN_SLEEP = 2 } stun_kind;
 
 typedef struct {
@@ -502,13 +508,14 @@ typedef struct {
     pickup_t pickups[MAX_PICKUPS];
 
     int32_t flowers; /* bitmask of FLOWER_* picked */
-    int32_t bouquet; /* all seven were picked in this level (it opens the region's bonus level) */
+    int32_t bouquet; /* BONUS_FLOWERS kinds were picked in this level (it opens the region's bonus level) */
     int32_t spare; /* spare horses won in the bonus levels: one comes running to a player out of horses */
     int32_t sounds_found;
     int32_t night; /* steps gone of this region's night; night_full: the trail goes cold */
     int32_t night_full; /* this region's night in steps (REGION_NIGHT_S) */
     int32_t night_region; /* 1..6: which sixth of the clock face */
     int32_t freeze; /* steps left of the pocket watch */
+    int32_t watch_grab; /* a sound has been taken from his sack in this freeze */
     int32_t dawn; /* the night ran out */
     int32_t catch_x; /* where Mosslurven waits at the end of the level */
     int32_t cleared; /* the level is done */
@@ -518,6 +525,8 @@ typedef struct {
     /* Maran (mara.c) */
     int32_t mara_ok; /* the campaign lets her come in this level */
     int32_t mara_t; /* steps both have stood still on the ground */
+    int32_t mara_glimpse; /* steps left of her shadow galloping past once, early, as a hint; 0: none */
+    int32_t mara_glimpsed; /* that hint has been seen in this level */
     int32_t mara_rides; /* she came: the campaign starts the dream */
     int32_t dream; /* this is her dream: the level mirrored, Mosslurven behind */
     int32_t dream_t;
@@ -743,6 +752,8 @@ void pickups_step(game_state *s);
 void creature_stun(game_state *s, creature_t *e, int kind);
 void creature_scare(game_state *s, creature_t *e);
 void moss_scare(game_state *s);
+void moss_watch_grab(game_state *s);
+void stones_pound(game_state *s, fx x, fx y);
 void player_hurt(game_state *s, int idx, fx from_x);
 void player_landed(game_state *s, player_t *p);
 int count_projectiles(const game_state *s, int type);

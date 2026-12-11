@@ -69,6 +69,8 @@ typedef struct {
 void s8_sprite(surface8 *s, const s8_sprite_t *sp, int x, int y, int flip);
 /* The same, drawing every pixel in one colour (for blinking and silhouettes). */
 void s8_sprite_mono(surface8 *s, const s8_sprite_t *sp, int x, int y, int flip, uint8_t c);
+/* The same, `pct` percent of its size (nearest pixel): slow, for one big figure on the title. */
+void s8_sprite_scaled(surface8 *s, const s8_sprite_t *sp, int x, int y, int flip, int pct);
 
 /* UTF-8 text. Returns the width in pixels. */
 int s8_text_width(const font_t *f, const char *utf8);
@@ -76,5 +78,8 @@ int s8_text(surface8 *s, const font_t *f, int x, int y, const char *utf8, uint8_
 /* Text with a one-pixel outline, readable on any background. */
 void s8_text_outlined(surface8 *s, const font_t *f, int x, int y, const char *utf8, uint8_t c, uint8_t outline);
 void s8_text_centered(surface8 *s, const font_t *f, int cx, int y, const char *utf8, uint8_t c, uint8_t outline);
+/* Text with every font pixel drawn k x k, centred on cx, with an outline `o` pixels wide (none
+   if outline == c). For the names on the title and end screens. */
+void s8_text_big_centered(surface8 *s, const font_t *f, int cx, int y, int k, int o, const char *utf8, uint8_t c, uint8_t outline);
 
 #endif

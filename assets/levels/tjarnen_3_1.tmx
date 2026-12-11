@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="270" height="23" tilewidth="20" tileheight="20" infinite="0" nextlayerid="8" nextobjectid="999">
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="270" height="23" tilewidth="20" tileheight="20" infinite="0" nextlayerid="9" nextobjectid="1001">
  <properties>
   <property name="length" type="int" value="5400"/>
   <property name="ground_y" type="int" value="380"/>
@@ -86,5 +86,9 @@
  <!-- a lantern between the two tarns: a game over starts again there -->
  <objectgroup id="7" name="checkpoints">
   <object id="900" x="2900" y="380"><point/></object>
+ </objectgroup>
+ <!-- Tomten near the start with the region's tip (STR_TOMTE_0 + tip) -->
+ <objectgroup id="8" name="tomte">
+  <object id="1000" x="380" y="380"><properties><property name="tip" type="int" value="10"/></properties><point/></object>
  </objectgroup>
 </map>

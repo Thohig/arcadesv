@@ -2,7 +2,7 @@
  * The bonus levels: one picture that loops, an hourglass of a minute, and midsummer
  * strawberries in rounds (docs/PLAN_SPELET.md, fas D).
  *
- * A level that is cleared with all seven flowers in the bouquet opens the region's bonus level
+ * A level that is cleared with BONUS_FLOWERS kinds of flowers picked opens the region's bonus level
  * (campaign.c). There the night stands still and nobody can lose: a creature's touch takes no
  * horse, but knocks the last BONUS_LOSE strawberries one picked away. A round is BONUS_ROUND
  * strawberries at spots of the map (its berries); when the last of a round is picked the next

@@ -173,6 +173,11 @@ void game_step(game_state *s, const input_t in[NUM_PLAYERS])
         } else {
             s->freeze--;
             s->moss.b.vx = 0;
+            /* the watch's hands race: the night goes on faster while things stand still */
+            s->night += NIGHT_OF(s, WATCH_NIGHT_COST) / WATCH_FREEZE_TICKS;
+            if (s->night > s->night_full) s->night = s->night_full;
+            if (!s->chase.on && !s->kulle.on && !s->dream && !s->rade.meet && !s->ring.meet && !s->bonus.on && !s->troll.on)
+                moss_watch_grab(s);
         }
         tomte_step(s);
     }
@@ -303,7 +308,8 @@ string_id game_hud_message(const game_state *s)
         int i;
         for (i = 0; i < s->gate_count; i++) {
             const gate_t *gt = &s->gates[i];
-            if (gt->crack && gate_closed(s, i) && FX(gt->x) - lead < FX(360) && FX(gt->x) - lead > FX(-200)) return STR_CRACK_TIP;
+            if ((gt->crack || gt->fence) && gate_closed(s, i) && FX(gt->x) - lead < FX(360) && FX(gt->x) - lead > FX(-200))
+                return gt->fence ? STR_FENCE_TIP : STR_CRACK_TIP;
         }
         for (i = 0; i < s->plate_count; i++) {
             const plate_t *pl = &s->plates[i];

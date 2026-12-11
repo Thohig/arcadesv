@@ -247,6 +247,38 @@ void s8_text_centered(surface8 *s, const font_t *f, int cx, int y, const char *p
     else s8_text(s, f, x, y, p, c);
 }
 
+static void text_big(surface8 *s, const font_t *f, int x, int y, int k, const char *p, uint8_t c)
+{
+    while (*p) {
+        uint32_t cp;
+        const font_glyph *g;
+        p = utf8_next(p, &cp);
+        g = find_glyph(f, cp);
+        if (!g) continue;
+        {
+            int row_bytes = (g->w + 7) / 8, gy, gx;
+            const uint8_t *bits = f->bits + g->offset;
+            for (gy = 0; gy < g->h; gy++)
+                for (gx = 0; gx < g->w; gx++)
+                    if (bits[gy * row_bytes + (gx >> 3)] & (0x80 >> (gx & 7)))
+                        s8_rect(s, x + (g->x + gx) * k, y + (g->y + gy) * k, k, k, c);
+        }
+        x += g->advance * k;
+    }
+}
+
+void s8_text_big_centered(surface8 *s, const font_t *f, int cx, int y, int k, int o, const char *p, uint8_t c, uint8_t outline)
+{
+    int x = cx - s8_text_width(f, p) * k / 2;
+    if (outline != c) {
+        int dx, dy;
+        for (dy = -o; dy <= o; dy += o)
+            for (dx = -o; dx <= o; dx += o)
+                if (dx || dy) text_big(s, f, x + dx, y + dy, k, p, outline);
+    }
+    text_big(s, f, x, y, k, p, c);
+}
+
 /* ---------------------------------------------------------------- sprites */
 
 /*
@@ -349,4 +381,45 @@ void s8_sprite(surface8 *s, const s8_sprite_t *sp, int x, int y, int flip) { spr
 void s8_sprite_mono(surface8 *s, const s8_sprite_t *sp, int x, int y, int flip, uint8_t c)
 {
     sprite_rows(s, sp, x, y, flip, 1, c);
+}
+
+void s8_sprite_scaled(surface8 *s, const s8_sprite_t *sp, int x, int y, int flip, int pct)
+{
+    int w = sp->w * pct / 100, h = sp->h * pct / 100;
+    int left = flip ? x - (sp->w - 1 - sp->ox) * pct / 100 : x - sp->ox * pct / 100;
+    int top = y - sp->oy * pct / 100, dy;
+    if (pct <= 0 || left >= s->clip_x1 || left + w <= s->clip_x0) return;
+    for (dy = 0; dy < h; dy++) {
+        int yy = top + dy, r = dy * 100 / pct, px = 0;
+        const uint8_t *p;
+        uint8_t *row;
+        if (yy < s->clip_y0 || yy >= s->clip_y1 || r >= sp->h) continue;
+        TOUCH(s, yy, yy + 1);
+        p = sp->data + sp->rows[r];
+        row = s->pixels + yy * s->pitch;
+        for (;;) {
+            int op = *p++, n, d0, d1, dx;
+            if (op == 0) break;
+            if (op < 0x80) {
+                px += op;
+                continue;
+            }
+            n = op & 0x3F;
+            if (n == 0) {
+                n = p[0] | p[1] << 8;
+                p += 2;
+            }
+            /* the screen pixels whose source pixel is in this run */
+            d0 = (px * pct + 99) / 100;
+            d1 = ((px + n) * pct + 99) / 100;
+            for (dx = d0; dx < d1; dx++) {
+                int i = dx * 100 / pct - px, xx = flip ? left + w - 1 - dx : left + dx;
+                if (i < 0) i = 0;
+                if (i >= n) i = n - 1;
+                if (xx >= s->clip_x0 && xx < s->clip_x1) row[xx] = op >= 0xC0 ? p[0] : p[i];
+            }
+            p += op >= 0xC0 ? 1 : n;
+            px += n;
+        }
+    }
 }

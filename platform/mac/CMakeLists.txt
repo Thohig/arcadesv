@@ -29,7 +29,7 @@ target_link_libraries(MSNTSelftest msnt_core msnt_levels)
 
 # What a frame costs to draw on this Mac, at both detail levels (platform/common/bench.c).
 set(COMMON ${CMAKE_SOURCE_DIR}/platform/common)
-add_application(MSNTBench ${COMMON}/bench.c ${COMMON}/render8.c ${COMMON}/scene.c ${COMMON}/menu.c ${COMMON}/font_data.c
+add_application(MSNTBench ${COMMON}/bench.c ${COMMON}/render8.c ${COMMON}/scene.c ${COMMON}/menu.c ${COMMON}/titleshow.c ${COMMON}/font_data.c
     ${COMMON}/font_small.c ${COMMON}/art_data.c art_res.c bench.r ${ART_REGIONS_RSRC} CONSOLE)
 target_include_directories(MSNTBench PRIVATE ${COMMON})
 target_compile_definitions(MSNTBench PRIVATE MSNT_STATS MSNT_MAC)
