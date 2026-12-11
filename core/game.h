@@ -679,6 +679,7 @@ void bonus_init(game_state *s, const level_t *lv);
 void bonus_step(game_state *s); /* before the players move: the wreaths carry who stands on them */
 void bonus_berry(game_state *s, int idx, pickup_t *f); /* player idx picked strawberry f */
 void bonus_hurt(game_state *s, int idx); /* a creature touched player idx */
+void bonus_rain(game_state *s, int32_t x0, int32_t x1); /* Kullen's: a shelf over x0..x1 came down */
 int32_t bonus_wreath_x(const game_state *s, int i, int32_t ahead); /* wreath i's left edge `ahead` steps from now */
 void troll_init(game_state *s);
 void troll_step(game_state *s);

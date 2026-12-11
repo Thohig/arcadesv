@@ -5,7 +5,9 @@
      before the water both must jump off, onto the moss mats ("lilies", soft) and over to the far
      bank, and the horse comes up past the pool to be mounted again. Who stays on falls in: it
      costs a little of the night, never a horse (as everywhere in a level with `scroll`, which
-     here only carries on one left far behind). After the last pool it stops before the catch. -->
+     here only carries on one left far behind). After the last pool it stops before the catch.
+     It is the dark of 4-1: the lantern lies between the players and the horse, and who carries it
+     keeps it on the horse's back. The will-o'-wisps over the pools light the way down. -->
 <map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="320" height="23" tilewidth="20" tileheight="20" infinite="0" nextlayerid="9" nextobjectid="200">
  <properties>
   <property name="length" type="int" value="6400"/>
@@ -13,12 +15,16 @@
   <property name="region" type="int" value="4"/>
   <property name="background" type="int" value="5"/>
   <property name="scroll" type="int" value="60"/>
+  <property name="dark" type="int" value="1"/>
  </properties>
  <objectgroup id="2" name="spawns">
   <object id="1" name="lasse" x="120" y="380"><point/></object>
   <object id="2" name="majken" x="70" y="380"><point/></object>
   <object id="3" name="mosslurven" x="800" y="380"><point/></object>
   <object id="4" name="backahast" x="300" y="380"><point/></object>
+ </objectgroup>
+ <objectgroup id="8" name="lantern">
+  <object id="35" x="200" y="380"><point/></object>
  </objectgroup>
  <objectgroup id="4" name="water">
   <object id="5" x="1200" y="380" width="200" height="40"/>

@@ -289,6 +289,7 @@ typedef enum {
     STR_STORY_SOLUPPGANG,
     STR_STORY_GRYNING_TITLE,
     STR_STORY_GRYNING,
+    STR_BONUS_RAIN, /* Kullen's bonus level: a shelf came down */
     STR_COUNT
 } string_id;
 

@@ -16,7 +16,14 @@
  *
  * Trädgården's: the maypole in the middle turns, and the wreaths on its arms swing round it.
  * They are platforms that carry whoever stands on them; up there Tomtens katt cannot reach.
+ *
+ * Myren's: the will-o'-wisps drift to the strawberries and hang over them, but every other one
+ * leads wrong, out over the pool where the moss mats sink and no strawberry lies.
+ *
+ * Kullen's: a stomp under a shelf of stolen things brings them down (stone.c), and with them a
+ * rain of BONUS_RAIN strawberries, outside the round, but the noise wakes a vittra in the heap.
  */
+#include <string.h>
 #include "game.h"
 
 fx game_wrap(const game_state *s, fx x)
@@ -118,6 +125,81 @@ static int stands_on(const game_state *s, const body_t *b, const platform_t *p)
     return b->ground && b->y == FX(p->y) && b->x > FX(p->x - PLATFORM_EDGE) && b->x < FX(p->x + p->w + PLATFORM_EDGE);
 }
 
+/* Myren's: wisp j hangs over a strawberry on firm ground (even j) or out over the pool where
+   none lies (odd j), and drifts there at WISP_LEAD_SPEED. */
+static void wisps_lead(game_state *s)
+{
+    int i, j = 0, k, n;
+    for (i = 0; i < MAX_CREATURES; i++) {
+        creature_t *e = &s->creatures[i];
+        fx tx = e->home_x, ty = e->base_y, d;
+        if (!e->active || e->gone || e->type != CREATURE_WISP) continue;
+        if (j % 2 == 0) {
+            /* the (j/2)-th strawberry lying on firm ground, counted round */
+            for (n = 0, k = 0; k < MAX_PICKUPS; k++)
+                if (s->pickups[k].active && s->pickups[k].kind == PICKUP_BERRY && over_water(s, s->pickups[k].x) < 0) n++;
+            if (n > 0) {
+                int want = (j / 2) % n;
+                for (k = 0; k < MAX_PICKUPS; k++) {
+                    const pickup_t *f = &s->pickups[k];
+                    if (!f->active || f->kind != PICKUP_BERRY || over_water(s, f->x) >= 0) continue;
+                    if (want-- == 0) {
+                        tx = f->x;
+                        ty = f->y - FX(WISP_LEAD_UP);
+                        break;
+                    }
+                }
+            }
+        } else if (s->water_count > 0) {
+            /* out over the pool, a quarter in from one end or the other, round by round */
+            const water_t *w = &s->waters[0];
+            int32_t q = (w->x1 - w->x0) / 4;
+            tx = FX(((s->bonus.rounds + j / 2) % 2) ? w->x1 - q : w->x0 + q);
+            ty = FX(s->ground_y - WISP_LEAD_UP);
+        }
+        d = game_dx(s, tx, e->home_x);
+        e->home_x = game_wrap(s, e->home_x + (d > WISP_LEAD_SPEED ? WISP_LEAD_SPEED : d < -WISP_LEAD_SPEED ? -WISP_LEAD_SPEED : d));
+        d = ty - e->base_y;
+        e->base_y += d > WISP_LEAD_SPEED ? WISP_LEAD_SPEED : d < -WISP_LEAD_SPEED ? -WISP_LEAD_SPEED : d;
+        j++;
+    }
+}
+
+void bonus_rain(game_state *s, int32_t x0, int32_t x1)
+{
+    int i, k, n = 0, vittror = 0, nearest = 0;
+    fx mid = FX((x0 + x1) / 2);
+    if (!s->bonus.on || s->bonus.over) return;
+    /* the strawberries land on the ground under the shelf, in free places from the back */
+    for (k = MAX_PICKUPS - 1; k >= BONUS_ROUND && n < BONUS_RAIN; k--) {
+        pickup_t *f = &s->pickups[k];
+        if (f->active) continue;
+        f->active = 1;
+        f->kind = PICKUP_BERRY;
+        f->flower = 1;
+        f->x = FX(x0 + 20 + (x1 - x0 - 40) * n / (BONUS_RAIN - 1));
+        f->y = FX(s->ground_y);
+        n++;
+    }
+    /* a vittra wakes in the heap and runs at the nearer player */
+    for (i = 0; i < MAX_CREATURES; i++)
+        if (s->creatures[i].active && !s->creatures[i].gone && s->creatures[i].type == CREATURE_VITTRA) vittror++;
+    if (fx_abs(game_dx(s, s->players[1].b.x, mid)) < fx_abs(game_dx(s, s->players[0].b.x, mid))) nearest = 1;
+    for (i = 0; i < MAX_CREATURES && vittror < BONUS_VITTROR_MAX; i++) {
+        creature_t *e = &s->creatures[i];
+        if (e->active) continue;
+        memset(e, 0, sizeof *e);
+        e->active = 1;
+        e->type = CREATURE_VITTRA;
+        e->x = e->home_x = mid;
+        e->y = e->base_y = FX(s->ground_y);
+        e->platform = -1;
+        e->dir = game_dx(s, s->players[nearest].b.x, mid) < 0 ? -1 : 1;
+        break;
+    }
+    game_emit(s, EV_TEXT, STR_BONUS_RAIN, 0, mid, FX(200));
+}
+
 void bonus_step(game_state *s)
 {
     bonus_t *b = &s->bonus;
@@ -135,6 +217,7 @@ void bonus_step(game_state *s)
             p->x = nx;
         }
     }
+    if (s->night_region == 4) wisps_lead(s);
     if (b->over) {
         if (++b->over >= BONUS_END_TICKS && !s->cleared) {
             s->cleared = 1;
@@ -156,7 +239,7 @@ void bonus_step(game_state *s)
 void bonus_berry(game_state *s, int idx, pickup_t *f)
 {
     bonus_t *b = &s->bonus;
-    int32_t together;
+    int32_t together, rain = f->flower == 1; /* from Kullen's shelves: not one of the round */
     f->active = 0;
     b->berries[idx]++;
     game_emit(s, EV_SOUND, SFX_BERRY, idx, f->x, f->y);
@@ -165,7 +248,7 @@ void bonus_berry(game_state *s, int idx, pickup_t *f)
         b->horses++;
         game_emit(s, EV_TEXT, STR_BONUS_HORSE, 0, f->x, f->y - FX(40));
     }
-    if (--b->left <= 0) {
+    if (!rain && --b->left <= 0) {
         b->rounds++;
         b->next = BONUS_NEXT_ROUND;
         game_emit(s, EV_TEXT, STR_BONUS_ROUND, 0, FX(s->level_length / 2), FX(160));

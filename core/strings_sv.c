@@ -421,4 +421,5 @@ const char *const STRINGS_SV[STR_COUNT] = {
         "– Den som hon tittar på får hålla hennes blick, sa pappa, medan den andra smyger runt. "
         "Ett skogsrå är vackert bara framifrån. Ryggen är ihålig som en murken stubbe, och den "
         "vill hon aldrig visa. En träff i ryggen, så flyr hon.",
+    [STR_BONUS_RAIN] = "Smultronregn! Men en vittra vaknade.",
 };

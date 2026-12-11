@@ -704,9 +704,11 @@ function buildLevel() {
   });
   $('lilies').innerHTML = lp;
   let p = '';
+  const glide = !dreamShown && levelShown < core._msnt_level_count() && core._msnt_level_id(levelShown) === 0x23; // Glidflykten 2-2
   for (const pl of platforms) {
     const x = pl.x, y = pl.y, w = pl.w;
     if (garden) { p += hayRack(x, y, w); continue; }
+    if (glide) { p += spruceTop(x, y, w); continue; }
     let bark = '';
     for (let k = 0; k < 3; k++) {
       const yy = y + 5 + k * 4;
@@ -2330,6 +2332,31 @@ function pageFig(type, o, x, y, s = 0.6, dir = 1) {
 }
 const run = (type, ph) => ({ vx: CHARS[type].runMax, phase: ph });
 const walk = (type, ph) => ({ vx: CHARS[type].walkMax, phase: ph });
+// Glidflykten 2-2: the top of a spruce, the dense upper boughs one stands on (y), with the tip
+// above and the trunk going down into the dark. Fits the log capture box (x-20..x+w+30, y-40..).
+function spruceTop(x, y, w) {
+  const cx = x + w / 2, D = '#2c4a3a', M = '#3d6650', L = '#5a8a62';
+  const foot = GROUND + 2; // the trunk stands on the moss
+  let g = `<path d="M${cx - 5} ${y + 30} L${cx - 7} ${foot} L${cx + 7} ${foot} L${cx + 5} ${y + 30} Z" fill="#5e3c22" stroke="${INK}" stroke-width="1.4"/>`;
+  // the boughs below, widest at the bottom, in three tiers
+  [[y + 46, w * 0.72], [y + 28, w * 0.62], [y + 10, w * 0.56]].forEach(([yy, half], k) => {
+    let d = `M${cx - half} ${yy}`;
+    const n = 7;
+    for (let i = 1; i <= n; i++) {
+      const xx = cx - half + (2 * half * i) / n;
+      d += ` L${xx - half / n} ${yy - 6 - (i % 2) * 3} L${xx} ${yy + (i % 2 ? 2 : -1)}`;
+    }
+    d += ` L${cx} ${yy - 22} Z`;
+    g += `<path d="${d}" fill="${k === 2 ? M : D}" stroke="${INK}" stroke-width="1.4" stroke-linejoin="round"/>`;
+  });
+  // the top: a flat crown of boughs to stand on, and the tip
+  g += `<path d="M${x - 6} ${y + 2} Q${x + w * 0.2} ${y - 6} ${cx} ${y - 4} Q${x + w * 0.8} ${y - 6} ${x + w + 6} ${y + 2} L${x + w - 4} ${y + 8} L${x + w * 0.7} ${y + 5} L${cx} ${y + 10} L${x + w * 0.3} ${y + 5} L${x + 4} ${y + 8} Z" fill="${M}" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/>`;
+  g += `<path d="M${cx - 9} ${y - 3} L${cx} ${y - 36} L${cx + 9} ${y - 3} Z" fill="${L}" stroke="${INK}" stroke-width="1.4" stroke-linejoin="round"/>`;
+  g += `<path d="M${x + 6} ${y - 1} q${w * 0.2} -4 ${w * 0.4} -2 M${cx + 6} ${y - 2} q${w * 0.18} -3 ${w * 0.36} 1" stroke="${L}" stroke-width="1.6" fill="none"/>`;
+  for (let i = 0; i < 4; i++) g += `<circle cx="${x + w * (0.15 + 0.23 * i)}" cy="${y + 4 + (i % 2) * 2}" r="2.2" fill="#8a5a32" stroke="${INK}" stroke-width="0.7"/>`; // cones
+  return `<g>${g}</g>`;
+}
+
 function spruce(x, h, c, ground = PG) {
   let o = `<path d="M${x} ${ground} V${ground - h * 0.15}" stroke="#4a3a2a" stroke-width="${(h * 0.05).toFixed(1)}"/>`;
   for (let k = 0; k < 4; k++) {

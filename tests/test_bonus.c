@@ -333,7 +333,66 @@ static void test_bonus_rocks_beat(void)
     CHECK(falls >= 2 * S.cave_count && off_beat == 0);
 }
 
+/* Kullen's: a shelf that comes down rains strawberries outside the round, and wakes a vittra */
+static void test_bonus_rain(void)
+{
+    int k, i, rain = 0, vittror = 0, left, had;
+    CHECK(level_load(&L, BONUS_LEVELS[5].data, *BONUS_LEVELS[5].size) == 0);
+    game_init(&S, &L, 3);
+    CHECK(S.cave_count > 0);
+    for (i = 0; i < MAX_CREATURES; i++)
+        if (S.creatures[i].active && S.creatures[i].type == CREATURE_VITTRA) vittror--;
+    cave_disturb(&S, FX((S.caves[0].x0 + S.caves[0].x1) / 2), FX(S.ground_y - 10));
+    for (k = 0; k < CAVE_CREAK_TICKS + 2 && S.caves[0].phase != CAVE_FALL; k++) game_step(&S, (input_t[2]){ 0, 0 });
+    CHECK(S.caves[0].phase == CAVE_FALL);
+    for (i = 0; i < MAX_PICKUPS; i++)
+        if (S.pickups[i].active && S.pickups[i].flower == 1) {
+            rain++;
+            CHECK(S.pickups[i].x >= FX(S.caves[0].x0) && S.pickups[i].x <= FX(S.caves[0].x1));
+        }
+    for (i = 0; i < MAX_CREATURES; i++)
+        if (S.creatures[i].active && S.creatures[i].type == CREATURE_VITTRA) vittror++;
+    CHECK(rain == BONUS_RAIN && vittror == 1);
+    /* picking one of them leaves the round as it was */
+    left = S.bonus.left;
+    had = S.bonus.berries[0];
+    for (i = 0; i < MAX_PICKUPS; i++)
+        if (S.pickups[i].active && S.pickups[i].flower == 1) {
+            bonus_berry(&S, 0, &S.pickups[i]);
+            break;
+        }
+    CHECK(S.bonus.left == left && S.bonus.berries[0] == had + 1);
+}
+
+/* Myren's: half the wisps hang over strawberries on firm ground, the others over the pool */
+static void test_bonus_wisps(void)
+{
+    int k, i, j = 0, over_berry = 0, over_pool = 0;
+    CHECK(level_load(&L, BONUS_LEVELS[3].data, *BONUS_LEVELS[3].size) == 0);
+    game_init(&S, &L, 4);
+    for (k = 0; k < 5 * STEPS_PER_SECOND; k++) game_step(&S, (input_t[2]){ 0, 0 });
+    for (i = 0; i < MAX_CREATURES; i++) {
+        const creature_t *e = &S.creatures[i];
+        int near = 0, m;
+        if (!e->active || e->type != CREATURE_WISP) continue;
+        for (m = 0; m < MAX_PICKUPS; m++) {
+            const pickup_t *f = &S.pickups[m];
+            if (f->active && fx_abs(game_dx(&S, f->x, e->home_x)) < FX(4) && over_water(&S, f->x) < 0) near = 1;
+        }
+        if (j % 2 == 0) over_berry += near;
+        else {
+            over_pool += over_water(&S, e->home_x) >= 0;
+            for (m = 0; m < MAX_PICKUPS; m++) /* and no strawberry under it */
+                CHECK(!S.pickups[m].active || fx_abs(game_dx(&S, S.pickups[m].x, e->home_x)) >= FX(20));
+        }
+        j++;
+    }
+    CHECK(j == 3 && over_berry == 2 && over_pool == 1);
+}
+
 const test_case BONUS_TESTS[] = {
+    { "Kullen's bonus: a shelf rains strawberries and wakes a vittra", test_bonus_rain },
+    { "Myren's bonus: every other wisp leads out over the pool", test_bonus_wisps },
     { "Berget's bonus: the roofs fall on the beat", test_bonus_rocks_beat },
     { "the other regions' bonus levels", test_region_bonus },
     { "Tjärnen's bonus: the pads on twice the beat", test_bonus_lilies },

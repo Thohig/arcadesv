@@ -31,10 +31,7 @@ Det som saknas för att det ska bli ett helt spel (2026-12-11, efter finalen):
 
 - **Prov på riktiga Macar.** Inget av det som byggts 2026-12-11 har körts på en riktig PowerPC-Mac. Mac-bygget går igenom, och fartmätningen är gjord i modellen ([PRESTANDA.md](PRESTANDA.md)).
 - **Sagoboksidornas bilder** är ritade 2026-12-11, men inte de fria målningarna från planen. Beslut 2026-12-11: egna bilder i spelets stil i stället för att ladda ner målningarna (se *Sagoboksidornas bilder* nedan).
-- **Mindre avvikelser från planerna** (står vid varje del i PLAN_BANOR och nedan):
-  - Ritten på bäckahästen ligger inte i mörker. Därför syns Myrens dimband som en grå yta i SDL och på Mac.
-  - Glidflyktens grenar är Skogens vanliga stockar.
-  - I bonusbanorna ger en spark på Kullen inget regn av smultron, och irrblossen i Myren leder inte medvetet fel.
+- **Mindre avvikelser från planerna:** de fyra som var kvar är byggda 2026-12-11 (se *Byggt 2026-12-11, efter finalen*). Det som återstår står vid varje del i PLAN_BANOR och nedan.
 - **Inte provat:** drömmen och finalen över nätet, och finalen spelad hela vägen på webben (festen är sedd där genom felsökningskroken `MSNT_DEBUG.finale`).
 - **Manual och släpp.**
 
@@ -45,6 +42,10 @@ Det som saknas för att det ska bli ett helt spel (2026-12-11, efter finalen):
 - **Bergets bonusbana:** taken rasar i takt. De knarrar en takt och faller på första slaget var fjärde takt, och grottorna turas om en takt i taget. Oväsen får dem inte att rasa där. Kullens bonusbana rasar fortfarande vid oväsen.
 - **Festen i finalen:** en midsommarstång reser sig mitt på toppen. Gästerna kommer in från kanterna: Tomten, skogsrået och två lyktgubbar dansar runt stången ett varv på fyra takter, Näcken spelar fiol på sin sten och bergtrollet stampar takten. Gåvorna läggs undan. Festen varar 14 s i stället för 8. Gästernas platser räknas i kärnan (`kulle_guest`), så webben och SDL/Mac ritar dem likadant, men inget i reglerna beror på dem.
 - **Sagoboksidornas bilder:** varje sida har en bild, 480 × 150, ritad av spelets egna figurer, väsen och föremål i regionens färger (`pageArt` i `platform/web/index.html`). På webben ligger den under texten. I SDL och på Mac är sidans ruta nu nästan hela skärmen, så att texten blir kortare och bilden får plats under den. Bilderna fångas som regionens egna (`kind` `page`), så en Mac behöver bara ha en regions sidor i minnet. Gryningens sida kan komma var som helst, så dess bild är gemensam.
+- **Ritten på bäckahästen i mörker:** 4-2 ligger i 4-1:s mörker. Den som bär lyktan behåller den på hästen, och irrblossen över gölarna lyser upp vägen.
+- **Glidflyktens grantoppar:** grenarna i 2-2 är egna grantoppar i stället för stockar.
+- **Kullens bonusbana:** när en hylla rasar faller tre smultron med sakerna, utanför omgången, men en vittra vaknar i högen (högst fyra vittror). Datorspelarna plockar 18,4 smultron mot förut 10,7.
+- **Myrens bonusbana:** irrblossen driver till smultronen och hänger över dem, men vartannat leder ut över gölen där gungflyna sjunker och inget smultron ligger. Datorspelarna plockar 9,3 mot förut 8,8.
 - **Trailern** (`tools/trailer.c`, `tools/trailer/`): en lång version på 75 s och en kort på 15 s, inspelade ur spelet med datorspelarna. Den långa följer förslaget: den stilla trädgården, stölden, regionerna medan musiken växer, två spelare, Maran, gryningen, gåvan och festen, och titeln. Texterna ligger på ett mörkt band i nederkant. Den korta har en bild av varje sorts bana, festen och titeln.
 
 ## 2. Beslut som behövs innan arbetet börjar
@@ -296,7 +297,7 @@ Alla är public domain. Göteborgs konstmuseums skarpare foto av Josephsons *Nä
     - Regionens tips visas inte i bonusbanorna.
     - Datorspelarna tar sig över gölen åt höger, runt loopen.
     - Datorspelarna plockar 8–18 smultron per minut, och Trädgården ger 14,5.
-    - *Avvikelser:* i Berget rasar stenarna inte i takt. På Kullen ger en spark inget regn av smultron. I Myren leder irrblossen inte medvetet fel. Skogens fröer räcker 10 s, som i 2-1.
+    - *Avvikelser:* Skogens fröer räcker 10 s, som i 2-1. Bergets stenar i takt, Kullens smultronregn och Myrens irrbloss som leder fel byggdes 2026-12-11. "Sparken" på Kullen är magplasket under en hylla, som redan fick sakerna att rasa.
   - *Inte gjort än:* de extra tonerna sparas men hörs ännu inte i musiken (`platform/common/music.c`).
   - *Loopen:* x räknas modulo bredden för figurer, väsen och skott, och avståndskontrollerna i loopläget räknar avståndet runt kanten. Det som står nära en kant ritas två gånger. Billigt på en 601, eftersom bakgrunden inte skrollar.
 - **Maran:** står spelarna stilla för länge rider hon in dem i en baklängesvärld. Beslutat 2026-12-10: i drömmen jagar Mosslurven spelarna.

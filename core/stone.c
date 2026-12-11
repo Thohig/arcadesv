@@ -513,6 +513,7 @@ static void caves_step(game_state *s)
                 }
                 c->phase = CAVE_FALL;
                 c->t = 0;
+                if (s->bonus.on && s->night_region == 6) bonus_rain(s, c->x0, c->x1); /* Kullen's: strawberries too */
             }
             break;
         case CAVE_FALL: {

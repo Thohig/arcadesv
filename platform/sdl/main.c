@@ -456,6 +456,7 @@ static void handle_events(void)
    MSNT_SHOT_STEPS steps with both players running right (from MSNT_SHOT_X, if set), then saves
    the frame and quits. MSNT_SHOT_LEVEL picks a level from the list, by its place in LEVELS (1: the wheelbarrow 1-2, a ride).
    MSNT_SHOT_TOGETHER: Majken starts on Lasse's shoulders and he only walks. MSNT_SHOT_IDLE: nobody moves.
+   MSNT_SHOT_RAIN: a stomp under the first shelf (Kullen's bonus level: strawberries rain).
    MSNT_SHOT_DREAM: in Maran's dream. MSNT_SHOT_MARA=n: Maran near, as after n still steps (with MSNT_SHOT_IDLE).
    MSNT_SHOT_HORSE: Majken starts on Bäckahästen (with MSNT_SHOT_X near it).
    MSNT_SHOT_GLIDE=x: once Lasse has a giant dandelion seed he glides, going right up to x.
@@ -540,6 +541,8 @@ static void scripted_frames(void)
         }
         if (ph == KULLE_SAD) g->kulle.gift_holder[GIFT_NOTES] = PLAYER_MAJKEN;
     }
+    if (getenv("MSNT_SHOT_RAIN") && g->cave_count) /* Kullen's bonus: a stomp under the first shelf */
+        cave_disturb(g, FX((g->caves[0].x0 + g->caves[0].x1) / 2), FX(g->ground_y - 10));
     if (getenv("MSNT_SHOT_MARA")) { /* Maran near: both have stood still this many steps */
         g->mara_ok = 1;
         g->mara_t = atoi(getenv("MSNT_SHOT_MARA"));
@@ -561,6 +564,7 @@ static void scripted_frames(void)
         m->y = g->horse.y - FX(HORSE_BACK + 4);
         m->vy = FX(1);
         m->ground = 0;
+        if (g->dark) g->lantern_holder = PLAYER_MAJKEN; /* the dark ride: she has the lantern */
     }
     for (i = 0; i < n; i++) {
         input_t in[NUM_PLAYERS];

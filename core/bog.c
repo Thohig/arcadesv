@@ -40,7 +40,8 @@ void lantern_step(game_state *s)
     if (s->lantern_holder == -2) return;
     if (s->lantern_holder >= 0) {
         player_t *p = &s->players[s->lantern_holder];
-        if (p->resting || p->bubble || p->horse) lantern_put_down(s, s->lantern_holder);
+        /* on Bäckahästen in the dark ride (4-2) it is kept: the horse needs no hands */
+        if (p->resting || p->bubble || (p->horse && !s->scroll)) lantern_put_down(s, s->lantern_holder);
         else {
             s->lantern_x = p->b.x;
             s->lantern_y = p->b.y;
