@@ -35,12 +35,12 @@ static void test_forest_levels(void)
 {
     forest(0, 1);
     CHECK(L.region == 2 && L.background == 2 && L.kind == LEVEL_PLATFORM);
-    CHECK(LEVELS[first_level_of(2)].page == PAGE_SKOGEN && LEVELS[first_level_of(2) + 1].page == PAGE_RADET);
+    CHECK(LEVELS[first_level_of(2)].page == PAGE_SKOGEN && LEVELS[first_level_of(2) + 1].page == PAGE_FROET && LEVELS[first_level_of(2) + 2].page == PAGE_RADET);
     CHECK(L.rade_count == 3 && S.rade.count == 3 && S.rade.phase == RADE_AWAY && !S.rade.meet);
     CHECK(L.wrong_count == 3 && S.wrong_count == 3 && S.wrongs[0].x0 == 1300 && S.wrongs[0].x1 == 1900);
     CHECK(L.seed_count == 2 && S.seed_count == 2 && S.seeds[0].x == 1960 && S.seeds[0].y == 380);
     CHECK(L.wind_count == 2 && S.winds[0].x0 == 2000 && S.winds[0].y0 == 110 && S.winds[0].x1 == 2120 && S.winds[0].lift == 130);
-    forest(1, 1);
+    forest(2, 1);
     CHECK(L.kind == LEVEL_RADE && S.rade.meet && S.rade.phase == RADE_SING && S.moss.escaped);
     CHECK(game_hud_message(&S) == STR_RADE_MEET_TIP);
     /* the order of the game: Trädgården, Skogen, Tjärnen */
@@ -127,7 +127,7 @@ static void test_rade_steel(void)
 static void test_rade_meeting(void)
 {
     int n = 0, i;
-    forest(1, 6);
+    forest(2, 6);
     S.rade.listen_t = 100000;
     S.players[0].b.x = FX(250);
     S.players[1].b.x = FX(450); /* behind her */
@@ -164,7 +164,7 @@ static void test_rade_meeting(void)
 /* now and then she turns to listen to the forest: her back to the nearest player */
 static void test_rade_listens(void)
 {
-    forest(1, 7);
+    forest(2, 7);
     S.rade.listen_t = 2;
     step_n(&S, 0, 0, 2);
     CHECK(S.rade.phase == RADE_LISTEN && S.rade.face == 1 && S.rade.victim < 0);

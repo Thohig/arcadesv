@@ -319,6 +319,14 @@ const char *const STRINGS_SV[STR_COUNT] = {
         "– Hoppa i, sa pappa, så kör jag!\n\n"
         "Majken satte sig i kärran, och så bar det av nerför backen, förbi gärdesgårdarna och "
         "hönsen och tvätten som hängde på tork.",
+    [STR_GLIDE_SHOVE] = "Vinden blåser på!",
+    [STR_STORY_FROET_TITLE] = "Över trädtopparna",
+    [STR_STORY_FROET] =
+        "Mosslurven klättrade upp i den högsta granen och hoppade, och ett maskrosfrö stort som ett "
+        "paraply bar honom bort över skogen.\n\n"
+        "– Där står fler, sa Majken och pekade.\n\n"
+        "De tog var sitt frö och sprang. Vinden lyfte dem över trädtopparna, högt över mossan, "
+        "där kråkorna flög och någon sjöng långt borta.",
     [STR_CART_SWITCH] = "Växeln slår om!",
     [STR_HEAP_UP] = "Högen reser sig ur vägen för gott!",
     [STR_CRACK_TIP] = "Majken kryper genom springan med ↓. Pappa är för stor!",

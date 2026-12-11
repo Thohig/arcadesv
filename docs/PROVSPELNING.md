@@ -296,6 +296,12 @@ Planens mål var 45–50 s, 2–3 snubbel för de vana och 0–1 för barnen. F�
 
 De andra tretton banornas siffror är oförändrade.
 
+### Glidflykten 2-2 (2026-12-11)
+
+Alla sju sorters spelare klarar glidflykten. De tar omkring 50 s och plockar 5,8–6,3 av 7 sorters blommor. Natten de använder är 33–35 % av Skogens 240 s: 21 % är banans egen tid, och resten är knuffar från marken, mest efter att kråkorna har slagit ner dem. Barnen använder omkring 60 % av natten i hela Skogen.
+
+Första versionen visade att datorspelarna gick längs marken under träden. Därför stänger granstammarna nu marken. Den visade också att skogsrået kunde hålla Lasse mot en stam för alltid när Majken satt på hans axlar, och det är rättat. De andra banornas siffror är oförändrade, också i 2-1 och 2-3.
+
 ### Skottkärran 1-2 (2026-12-11)
 
 Alla sju sorters spelare klarar skottkärran. De vana tar alla tre ljuden på 35,0 s utan att krascha. Barnen tar 36,4 s och använder 17 % av Trädgårdens natt. Med 1-1 och jakten, som nu är 1-3, använder barnen ungefär 45 % av natten. Den lugna och ivriga människan tar 2,25 ljud. Banan är lätt, som en första färdbana ska vara.

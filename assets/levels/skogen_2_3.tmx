@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Skogen 2-2, the meeting with Skogsrået: one picture, a clearing among the spruces. She
+     stands at RADE_SPOTS (core/tuning.h) and looks at the nearest player; steel counts only in
+     her hollow back. The stump on the right is a way round behind her. -->
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="31" height="23" tilewidth="20" tileheight="20" infinite="0" nextlayerid="4" nextobjectid="10">
+ <properties>
+  <property name="length" type="int" value="613"/>
+  <property name="ground_y" type="int" value="380"/>
+  <property name="region" type="int" value="2"/>
+  <property name="background" type="int" value="2"/>
+  <property name="kind" value="skogsra"/>
+ </properties>
+ <objectgroup id="1" name="platforms">
+  <object id="1" x="500" y="330" width="80" height="20"/>
+ </objectgroup>
+ <objectgroup id="2" name="spawns">
+  <object id="2" name="lasse" x="95" y="380"><point/></object>
+  <object id="3" name="majken" x="50" y="380"><point/></object>
+  <object id="4" name="mosslurven" x="0" y="380"><point/></object>
+ </objectgroup>
+ <objectgroup id="3" name="pickups">
+  <object id="5" type="berry" x="540" y="330"><point/></object>
+ </objectgroup>
+</map>

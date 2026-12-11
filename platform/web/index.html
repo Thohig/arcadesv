@@ -2111,6 +2111,16 @@ function cliffSvg(h) {
     <path d="M-9 ${-h * 0.25} l9 -4 M-6 ${-h * 0.62} l12 3 M-2 ${-h + 10} l7 4" stroke="#5c5a56" stroke-width="1.5" fill="none"/>
     <path d="M-11 ${-h + 6} Q-4 ${-h - 4} 6 ${-h} L14 ${-h + 8} Q4 ${-h + 2} -11 ${-h + 6} Z" fill="#6f8a4a"/>`;
 }
+// Skogen 2-2: a spruce trunk from the gate's top to the ground, with stubs of dead branches
+function trunkSvg(h) {
+  let s = `<rect x="-8" y="${-h}" width="16" height="${h}" fill="#7a5636" stroke="${INK}" stroke-width="1.6"/>
+    <rect x="-6" y="${-h}" width="4" height="${h}" fill="#a0764a"/>`;
+  for (let y = -h + 14, k = 0; y < -10; y += 26, k++) {
+    const side = k % 2 ? 1 : -1;
+    s += `<path d="M${side * 7} ${y} l${side * 13} -8" stroke="${INK}" stroke-width="3" stroke-linecap="round"/><path d="M${side * 7} ${y} l${side * 13} -8" stroke="#7a5636" stroke-width="1.6" stroke-linecap="round"/>`;
+  }
+  return s;
+}
 // Kullen: a gate of old chairs piled up, the legs every way; it rises when its sound is played
 function chairsGateSvg(h) {
   let s = '';
@@ -2271,7 +2281,7 @@ function syncBerget() {
     for (let i = 0; i < ng; i++) {
       const x = core._msnt_berget(1, i, 0), top = core._msnt_berget(1, i, 1), cliff = core._msnt_berget(1, i, 3) < 0;
       const crack = core._msnt_berget(1, i, 5);
-      const g = svgGroup('stones', crack ? heapSvg(GROUND - top, crack, REGION === 6) : cliff ? cliffSvg(GROUND - top) : REGION === 6 ? chairsGateSvg(GROUND - top) : rootGateSvg(GROUND - top));
+      const g = svgGroup('stones', crack ? heapSvg(GROUND - top, crack, REGION === 6) : REGION === 2 ? trunkSvg(GROUND - top) : cliff ? cliffSvg(GROUND - top) : REGION === 6 ? chairsGateSvg(GROUND - top) : rootGateSvg(GROUND - top));
       g.setAttribute('transform', `translate(${x},${GROUND})`);
       v.gates.push({ g, x, top, cliff });
     }

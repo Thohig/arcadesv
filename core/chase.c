@@ -137,6 +137,17 @@ void chase_dawn(game_state *s)
         if (p->resting || p->bubble || p->riding || p->b.x >= left) continue;
         p->b.x = left;
         if (p->b.vx < 0) p->b.vx = 0;
+        if (!s->chase.on) {
+            /* the glide: the wind carries one left behind on; who has fallen to the forest floor
+               pays a little of the night, once each time (held at the edge, nothing more) */
+            int again = p->shoved > 0;
+            p->shoved = DAWN_SHOVE_TICKS;
+            if (again || p->b.y < FX(s->ground_y)) continue; /* gliding a little behind is free */
+            s->night += NIGHT_OF(s, GLIDE_SHOVE_NIGHT);
+            game_emit(s, EV_TEXT, STR_GLIDE_SHOVE, 0, p->b.x + FX(160), p->b.y - FX(150));
+            game_emit(s, EV_SOUND, SFX_ALMOST, k, p->b.x, p->b.y);
+            continue;
+        }
         if (p->shoved > 0) continue;
         p->shoved = DAWN_SHOVE_TICKS;
         if (s->flowers) {

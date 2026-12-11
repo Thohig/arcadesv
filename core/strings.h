@@ -237,6 +237,9 @@ typedef enum {
     STR_BARROW_SCARED,   /* a hen shooed off */
     STR_STORY_KARRAN_TITLE,
     STR_STORY_KARRAN,
+    STR_GLIDE_SHOVE,     /* the glide: one left behind is carried on by the wind */
+    STR_STORY_FROET_TITLE,
+    STR_STORY_FROET,
     STR_CART_SWITCH,     /* the cart takes another track */
     STR_STORY_GRUVAN_TITLE,
     STR_STORY_GRUVAN,

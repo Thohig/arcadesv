@@ -4,12 +4,12 @@ Ett 2D-plattformsspel för två spelare på samma tangentbord, för Mac OS 7 på
 
 **Spela testversionen:** https://thohig.github.io/arcadesv/
 
-Spelet har sexton banor av planerade 18, i sex regioner:
+Spelet har sjutton banor av planerade 18, i sex regioner:
 
 | Region | Banor |
 | --- | --- |
 | 1. Trädgården | 1-1 Trädgården med Tomten, 1-2 skottkärran nerför backen, 1-3 jakten över ängen |
-| 2. Skogen | 2-1 Skogen med skogsrået och glidflykten, 2-2 mötet med skogsrået |
+| 2. Skogen | 2-1 Skogen med skogsrået, 2-2 glidflykten över trädtopparna, 2-3 mötet med skogsrået |
 | 3. Tjärnen | 3-1 Tjärnen, 3-2 färdbanan Bäcken, 3-3 mötet med Näcken |
 | 4. Myren | 4-1 Myren i mörker, 4-2 lyktgubbarnas ringdans |
 | 5. Berget | 5-1 Berget med stenar och grottor, 5-2 mötet med bergtrollet, 5-3 gruvvagnen |

@@ -945,6 +945,79 @@ static input_t bonus_decide(bot_t *b, const game_state *s, const player_t *p)
    run from under the falling rocks and keep off the troll's body. */
 /* Mot soluppgången (6-3): the one nearer his pile goes and stands by it; the other waits by
    the pile he will dash to. While he runs, both stay where they are. */
+/* The glide over the treetops (Skogen 2-2): take a seed, and glide on. On the forest floor it
+   goes to the updraft before the next trunk and jumps into it; on a treetop it jumps off the
+   end; in the air it holds jump, and stays in an updraft until it has lifted it high. */
+static int glide_work(bot_t *b, const game_state *s, const player_t *p, input_t *in)
+{
+    const body_t *me = &p->b;
+    int i, want_jump = 0;
+    if (!s->scroll || s->chase.on || p->riding || p->horse) return 0;
+    if (p->seed <= 0) {
+        int best = -1;
+        fx bd = FX(500);
+        for (i = 0; i < s->seed_count; i++) {
+            fx d = fx_abs(FX(s->seeds[i].x) - me->x);
+            if (s->seeds[i].regrow == 0 && d < bd && gate_ahead(s, fx_min(me->x, FX(s->seeds[i].x)), me->y, d) < 0) {
+                bd = d;
+                best = i;
+            }
+        }
+        if (best < 0) return 0;
+        *in = walk_to(me, FX(s->seeds[best].x), FX(4));
+        b->jump_hold = 0;
+        return 1;
+    }
+    *in = IN_RIGHT;
+    if (!me->ground) {
+        /* in the air: glide; over an updraft, stay in it until high enough */
+        for (i = 0; i < s->wind_count; i++) {
+            const wind_t *w = &s->winds[i];
+            if (me->x >= FX(w->x0) && me->x <= FX(w->x1) && me->y > FX(w->y0 + 50)) {
+                *in = walk_to(me, FX((w->x0 + w->x1) / 2), FX(20));
+                break;
+            }
+        }
+        *in |= IN_JUMP;
+        b->jump_hold = 1;
+        return 1;
+    }
+    if (me->y >= FX(s->ground_y)) {
+        /* on the forest floor: to the updraft ahead (before the trunk), and up into it */
+        fx wx = -1;
+        for (i = 0; i < s->wind_count; i++) {
+            const wind_t *w = &s->winds[i];
+            if (FX(w->x1) > me->x && gate_ahead(s, me->x, me->y, FX(w->x1) - me->x) < 0) {
+                wx = FX((w->x0 + w->x1) / 2);
+                break;
+            }
+        }
+        if (wx >= 0) {
+            *in = walk_to(me, wx, FX(16));
+            want_jump = fx_abs(me->x - wx) < FX(30);
+        }
+    } else {
+        /* on a treetop: off its end */
+        for (i = 0; i < s->platform_count; i++) {
+            const platform_t *t = &s->platforms[i];
+            if (me->y == FX(t->y) && me->x >= FX(t->x) && me->x <= FX(t->x + t->w)) {
+                want_jump = me->x > FX(t->x + t->w - 24);
+                break;
+            }
+        }
+    }
+    if (want_jump) {
+        if (b->jump_hold) b->jump_hold = 0; /* let go first: a jump is a new press */
+        else {
+            *in |= IN_JUMP;
+            b->jump_hold = 1;
+        }
+    } else {
+        b->jump_hold = 0;
+    }
+    return 1;
+}
+
 static input_t kulle_decide(bot_t *b, const game_state *s, const player_t *p)
 {
     const kulle_t *k = &s->kulle;
@@ -1031,6 +1104,10 @@ static input_t decide(bot_t *b, const game_state *s)
         return soon >= edge - FX(HORSE_OFF_BEFORE) ? IN_JUMP : 0;
     }
 
+    {
+        input_t m = 0;
+        if (glide_work(b, s, p, &m)) return m;
+    }
     if (s->stone_count || s->gate_count) {
         input_t m = 0;
         if (p->riding) return (s->tick & 1) ? IN_JUMP : 0; /* off his shoulders: two climb better than one */
@@ -1431,6 +1508,6 @@ input_t bot_input(bot_t *b, const game_state *s)
     out = (input_t)((out & (IN_JUMP | IN_ATTACK | IN_DOWN)) | (now & (IN_LEFT | IN_RIGHT)));
     /* It does not glide: a giant dandelion seed it walks into it lets go of at once (attack),
        so its hands are free for the creatures. */
-    if (s->players[b->idx].seed > 0) out = (input_t)((out & ~IN_ATTACK) | (s->tick & 1 ? IN_ATTACK : 0));
+    if (s->players[b->idx].seed > 0 && !(s->scroll && !s->chase.on)) out = (input_t)((out & ~IN_ATTACK) | (s->tick & 1 ? IN_ATTACK : 0));
     return out;
 }

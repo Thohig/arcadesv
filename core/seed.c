@@ -39,6 +39,7 @@ void seeds_step(game_state *s)
         player_t *p = &s->players[k];
         if (p->seed <= 0) continue;
         if (p->resting || p->bubble || p->horse) p->seed = 1; /* gone with the next count */
+        else if (s->scroll && !s->chase.on) continue; /* the glide: it lasts the whole level */
         if (--p->seed == 0) {
             p->seed = 1;
             seed_let_go(s, k);

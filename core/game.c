@@ -77,7 +77,8 @@ void game_init_carry(game_state *s, const level_t *lv, uint32_t seed, const carr
     if (lv->kind == LEVEL_TROLL) troll_init(s);
     if (lv->kind == LEVEL_CHASE) chase_init(s);
     if (lv->kind == LEVEL_KULLE) kulle_init(s);
-    s->scroll = lv->kind == LEVEL_CHASE && lv->scroll > 0 ? VEL(lv->scroll) : 0;
+    /* a picture that moves by itself: the dawn chase (6-2), and the glide over the treetops (2-2) */
+    s->scroll = (lv->kind == LEVEL_CHASE || lv->kind == LEVEL_PLATFORM) && lv->scroll > 0 ? VEL(lv->scroll) : 0;
     if (lv->kind == LEVEL_RIDE) {
         ride_init(s, lv);
         return; /* no creatures or pickups on the stream */
@@ -105,8 +106,9 @@ static void camera_step(game_state *s)
     fx target = fx_clamp(mid - FX(VIEW_W / 2), 0, most);
     fx before = s->camera_x;
     s->camera_x += fx_mul(target - s->camera_x, CAMERA_FOLLOW);
-    /* the dawn chase: once he runs, the picture moves on by itself (faster if they are ahead) */
-    if (s->scroll && s->chase.running && !s->moss.ending && s->camera_x < before + s->scroll)
+    /* the dawn chase: once he runs, the picture moves on by itself (faster if they are ahead);
+       the glide, a little after the start */
+    if (s->scroll && !s->moss.ending && (s->chase.on ? s->chase.running : s->tick >= GLIDE_SCROLL_WAIT) && s->camera_x < before + s->scroll)
         s->camera_x = fx_min(before + s->scroll, most);
 }
 

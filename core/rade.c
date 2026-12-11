@@ -112,10 +112,11 @@ static void sing(game_state *s)
     int k, v = r->victim;
     if (v >= 0) {
         player_t *p = &s->players[v], *o = &s->players[1 - v];
-        if (!present(s, v) || p->riding) {
+        if (!present(s, v) || p->riding || fx_abs(p->b.x - r->x) >= 2 * FX(RADE_REACH)) {
+            /* gone, up on the other's shoulders, or carried far from her (by the wind, 2-2) */
             r->victim = -1;
-        } else if (present(s, 1 - v) && !o->riding && fx_abs(o->b.x - p->b.x) < FX(RADE_HAND_DX) &&
-                   fx_abs(o->b.y - p->b.y) < FX(RADE_HAND_DY)) {
+        } else if (present(s, 1 - v) && (o->riding || (fx_abs(o->b.x - p->b.x) < FX(RADE_HAND_DX) &&
+                   fx_abs(o->b.y - p->b.y) < FX(RADE_HAND_DY)))) { /* on the shoulders, the hand is held */
             r->victim = -1;
             r->free_t[v] = RADE_FREE_TICKS;
             game_emit(s, EV_TEXT, STR_RADE_HAND, 0, p->b.x, p->b.y - FX(110));

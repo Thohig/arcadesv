@@ -82,6 +82,8 @@
 #define GLIDE_FALL_CARRY VEL(100) /* Lasse with Majken on his shoulders falls faster */
 #define GLIDE_SPEED VEL(150) /* the fastest it goes sideways */
 #define WIND_ACC ACC(500) /* an updraft turns the fall into a rise this fast */
+#define GLIDE_SCROLL_WAIT TICKS(3000) /* the glide (Skogen 2-2): the picture moves on after this */
+#define GLIDE_SHOVE_NIGHT 1 /* one carried on by the wind from the forest floor loses this percent of the night */
 
 /* ---- characters ---- */
 typedef enum { CHAR_LASSE = 0, CHAR_MAJKEN = 1, CHAR_MOSS = 2, CHAR_COUNT } char_type;

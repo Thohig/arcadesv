@@ -877,6 +877,18 @@ static void draw_berget(scene_t *sc, surface8 *d, const game_state *s)
         const gate_t *g = &s->gates[i];
         int lift = g->plate < 0 ? 0 : (s->ground_y - g->top + 10) * g->open / GATE_OPEN_TICKS;
         int kullen = s->night_region == 6; /* there the gates are old chairs, the heaps stolen things */
+        if (s->night_region == 2) { /* Skogen 2-2: a spruce trunk, with the stubs of dead branches */
+            int x = sx(FX(g->x)), top = sy(FX(g->top)), bot = sy(FX(s->ground_y)), y;
+            s8_rect(d, x - 9, top, 18, bot - top, C_INK);
+            s8_rect(d, x - 7, top, 14, bot - top, COL[K_WOOD]);
+            s8_rect(d, x - 7, top, 4, bot - top, COL[K_WOOD_END]);
+            for (y = top + 14; y < bot - 10; y += 26) {
+                int side = (y / 26) & 1 ? 1 : -1;
+                s8_line(d, x + side * 7, y, x + side * 20, y - 8, C_INK);
+                s8_line(d, x + side * 7, y + 1, x + side * 20, y - 7, COL[K_WOOD]);
+            }
+            continue;
+        }
         sprite(d, g->crack ? (kullen ? ART_JUNKHEAP : ART_HEAP) : g->plate < 0 ? ART_CLIFF : kullen ? ART_CHAIRS : ART_ROOTS, sx(FX(g->x)), sy(FX(s->ground_y - lift)), 0);
     }
     for (i = 0; i < s->stone_count; i++) {
