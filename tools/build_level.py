@@ -9,7 +9,7 @@ import struct
 import sys
 import xml.etree.ElementTree as ET
 
-CREATURE_TYPES = {"vittra": 0, "groda": 1, "kraka": 2, "irrbloss": 3, "katt": 4}
+CREATURE_TYPES = {"vittra": 0, "groda": 1, "kraka": 2, "irrbloss": 3, "katt": 4, "gravling": 5}
 PICKUP_TYPES = {"flower": 0, "berry": 1}
 LEVEL_KINDS = {"platform": 0, "ride": 1, "encounter": 2, "chase": 3, "skogsra": 4, "ringdans": 5, "bonus": 6, "troll": 7, "kulle": 8}
 TOMTE_TIPS = 14  # STR_TOMTE_0 .. in core/strings.h

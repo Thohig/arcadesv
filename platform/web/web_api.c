@@ -284,6 +284,10 @@ API int msnt_cart(int k) { return k == 0 ? state.ride_cart : k == 1 ? state.cart
 /* Bergtrollet (troll.c): k 0 on, 1 phase, 2 steps in it, 3 rings, 4 x (16.16), 5 face, 6 steps
    since the bell rang (down from TROLL_RING_SHOW), 7 boulder rolling, 8 its x (16.16), 9 its
    turn (16.16, 256 a turn), 10 rocks, 15 TROLL_ROCKS, 16 + j rock j's x, 24 + j its y (16.16). */
+/* the badger's hole i: its centre x in px, or -1 */
+API int msnt_hole(int i) { return i >= 0 && i < MAX_HOLES && state.hole_age[i] ? state.hole_x[i] : -1; }
+API int msnt_hole_count(void) { return MAX_HOLES; }
+
 API int msnt_troll(int k)
 {
     const troll_t *t = &state.troll;
@@ -601,7 +605,7 @@ API const int32_t *msnt_snapshot(void)
         o[11] = p->slide; o[12] = p->pound; o[13] = p->b.landed; o[14] = p->b.hold; o[15] = p->bubble;
         o[16] = p->resting;
         /* together, on the horse, carrying a giant dandelion seed and gliding under it */
-        o[17] = p->riding | (p->wading << 1) | (p->b.coast << 2) | (p->horse << 3) | ((p->seed > 0) << 4) | ((p->b.glide > 0) << 5) | (p->crawl << 6);
+        o[17] = p->riding | (p->wading << 1) | (p->b.coast << 2) | (p->horse << 3) | ((p->seed > 0) << 4) | ((p->b.glide > 0) << 5) | (p->crawl << 6) | ((p->stuck > 0) << 7);
     }
     o = snap + OFF_MOSS;
     body(o, &s->moss.b);

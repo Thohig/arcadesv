@@ -217,6 +217,17 @@ for (const type of ['vittra', 'groda', 'kraka', 'irrbloss']) {
   run.style.display = ''; sit.style.display = 'none';
   await capture('katt_fall', `<g transform="rotate(90 0 -10)">${g.innerHTML}</g>`, evb, 0, 0, { kind: 'creature', who: 'katt', frame: 'fall' });
 }
+// the badger: ambling (0) and digging (1), and knocked over
+{
+  const g = doc.createElementNS(NS, 'g');
+  g.innerHTML = A.ENEMY_SVG.gravling;
+  const walk = g.querySelector('[data-walk]'), dig = g.querySelector('[data-dig]');
+  await capture('gravling0', g.innerHTML, evb, 0, 0, { kind: 'creature', who: 'gravling', frame: 0 });
+  walk.style.display = 'none'; dig.style.display = '';
+  await capture('gravling1', g.innerHTML, evb, 0, 0, { kind: 'creature', who: 'gravling', frame: 1 });
+  walk.style.display = ''; dig.style.display = 'none';
+  await capture('gravling_fall', `<g transform="rotate(90 0 -10)">${g.innerHTML}</g>`, evb, 0, 0, { kind: 'creature', who: 'gravling', frame: 'fall' });
+}
 // Bergtrollet (5-2), facing left, its feet at 0: one picture per pose; the boulder in four turns,
 // and the church bell as it lies in the meeting, its rim at 0
 for (const pose of A.TROLL_POSES)

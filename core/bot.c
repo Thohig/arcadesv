@@ -1385,6 +1385,17 @@ static input_t decide(bot_t *b, const game_state *s)
         }
     }
 
+    /* the badger's holes: jump over the one ahead; Lasse coming down over one fills it */
+    if (move && me->ground && p->stuck <= 0) {
+        int h;
+        for (h = 0; h < MAX_HOLES; h++) {
+            fx d = (FX(s->hole_x[h]) - me->x) * move;
+            if (s->hole_age[h] && d > FX(HOLE_W / 2 + 6) && d < FX(HOLE_W / 2 + 40) && sees(b, s, FX(s->hole_x[h]))) b->jump_hold = 14;
+        }
+    } else if (b->idx == PLAYER_LASSE && !me->ground && me->vy > 0 && hole_at(s, me->x) >= 0 && !s->players[PLAYER_MAJKEN].riding) {
+        in |= IN_DOWN;
+    }
+
     /* pickups: berries when hurt, and with greed every flower; only what one jump reaches */
     if (ps->greed) {
         const char_tuning *t = body_tuning(me);

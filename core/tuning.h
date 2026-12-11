@@ -607,6 +607,15 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define BONUS_WREATH_W 70
 #define BONUS_WREATH_RX 150 /* how far from the pole the wreaths swing */
 #define BONUS_WREATH_STEP 45 /* the wreaths hang this much above each other: Lasse jumps 55 */
+#define BADGER_SPEED VEL(28) /* the badger ambles */
+#define BADGER_RANGE 150 /* this far each way from where it lives */
+#define BADGER_DIG_EVERY TICKS(5500) /* it digs a hole this often, */
+#define BADGER_DIG_TICKS TICKS(1100) /* standing still this long to dig it */
+#define HOLE_W 30 /* a hole in the ground is this wide; a player who walks into it falls in */
+#define HOLE_DEPTH 16 /* and sinks this deep */
+#define HOLE_STUCK TICKS(1300) /* climbing out takes this long (no horse is lost) */
+#define HOLE_SPACING 60 /* no hole is dug this close to another, nor to water */
+#define HOLE_FILL_REACH 46 /* a belly flop fills the holes this near */
 #define CAT_SPEED VEL(120) /* Tomtens katt: after the nearest one on the ground */
 #define CAT_RUN_TICKS TICKS(3500) /* it runs this long, */
 #define CAT_SIT_TICKS TICKS(1600) /* then sits and washes a paw */

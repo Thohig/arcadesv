@@ -324,6 +324,7 @@ typedef enum {
     STR_END_VOICES,
     STR_END_THANKS,
     STR_TITLE_KNOCK,     /* the title screen: Mosslurven knocks on the glass */
+    STR_HOLE_TIP, STR_HOLE_FILLED,
     STR_COUNT
 } string_id;
 

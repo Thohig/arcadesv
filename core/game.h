@@ -18,6 +18,7 @@
 
 #define MAX_PLATFORMS 64
 #define MAX_CREATURES 64
+#define MAX_HOLES 6
 #define MAX_PROJECTILES 32
 #define MAX_SOUND_ITEMS 32
 #define MAX_PICKUPS 64
@@ -331,6 +332,8 @@ typedef struct {
     int32_t push; /* Majken: steps she has been leaning on a stone (she pushes it after STONE_PUSH_DELAY) */
     int32_t crawl; /* Majken: crawling (↓ on the ground, and always under a heap) */
     int32_t shoved; /* steps until the dawn light at the picture's edge can cost another flower */
+    int32_t stuck; /* steps left climbing out of a badger's hole */
+    int32_t hole_out; /* the hole just climbed out of, + 1: it does not catch again while still over it */
 } player_t;
 
 typedef struct {
@@ -349,7 +352,7 @@ typedef struct {
     int32_t sink; /* steps sinking into the moss at the end (0: not yet) */
 } moss_t;
 
-typedef enum { CREATURE_VITTRA = 0, CREATURE_FROG = 1, CREATURE_CROW = 2, CREATURE_WISP = 3, CREATURE_CAT = 4, CREATURE_KINDS } creature_type;
+typedef enum { CREATURE_VITTRA = 0, CREATURE_FROG = 1, CREATURE_CROW = 2, CREATURE_WISP = 3, CREATURE_CAT = 4, CREATURE_BADGER = 5, CREATURE_KINDS } creature_type;
 
 /* How the small creatures move, and what they are (actors.c, CREATURE_DEFS). A new small
    creature is a row in the table and, if it moves in a new way, one more `move`. The meetings
@@ -359,7 +362,8 @@ typedef enum {
     MOVE_HOP, /* hops now and then, back towards home when too far */
     MOVE_WAVE, /* flies to and fro in a wave around its height */
     MOVE_HOVER, /* hangs in the air and draws a slow figure eight around its place (the will-o'-wisp) */
-    MOVE_CHASE /* runs after the nearest player on the ground, and now and then sits (Tomtens katt) */
+    MOVE_CHASE, /* runs after the nearest player on the ground, and now and then sits (Tomtens katt) */
+    MOVE_DIG /* ambles to and fro on the ground and now and then digs a hole in it (the badger) */
 } creature_move;
 
 typedef struct {
@@ -521,6 +525,9 @@ typedef struct {
     player_t players[NUM_PLAYERS];
     moss_t moss;
     creature_t creatures[MAX_CREATURES];
+    /* the badger's holes in the ground: centre x in px, and steps since dug (0: no hole) */
+    int32_t hole_x[MAX_HOLES], hole_age[MAX_HOLES];
+    int32_t hole_tips; /* 1: the holes were explained; 2: filling one was praised */
     projectile_t projectiles[MAX_PROJECTILES];
     sound_item_t sound_items[MAX_SOUND_ITEMS];
     pickup_t pickups[MAX_PICKUPS];
@@ -652,6 +659,9 @@ int over_water(const game_state *s, fx x);
 /* How far under the surface a pad on `beat` is at `tick`, and whether it trembles: the
    pads follow the music's beat, so this is known ahead (the computer player uses that). */
 int32_t lily_depth(int32_t tick, int32_t beat);
+int hole_at(const game_state *s, fx x); /* the badger's hole at x, or -1 */
+void holes_fill(game_state *s, fx x, int32_t reach); /* a belly flop at x fills the holes within reach */
+void holes_step(game_state *s); /* players falling into them */
 int32_t lily_tempo(const game_state *s, const lily_t *l); /* 2: the pad goes twice the beat */
 int lily_trembles(const game_state *s, const lily_t *l);
 void lilies_step(game_state *s);

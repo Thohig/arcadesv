@@ -186,6 +186,7 @@ const creature_def CREATURE_DEFS[CREATURE_KINDS] = {
     [CREATURE_CROW] = { MOVE_WAVE, 1, 0 },
     [CREATURE_WISP] = { MOVE_HOVER, 1, 1 },
     [CREATURE_CAT] = { MOVE_CHASE, 0, 0 },
+    [CREATURE_BADGER] = { MOVE_DIG, 0, 0 },
 };
 
 static void move_patrol(game_state *s, creature_t *e)
@@ -258,6 +259,97 @@ static void move_chase(game_state *s, creature_t *e)
     }
 }
 
+/* ---------- the badger and its holes ---------- */
+int hole_at(const game_state *s, fx x)
+{
+    int i;
+    for (i = 0; i < MAX_HOLES; i++)
+        if (s->hole_age[i] && fx_abs(x - FX(s->hole_x[i])) < FX(HOLE_W / 2)) return i;
+    return -1;
+}
+
+static void dig(game_state *s, creature_t *e)
+{
+    int i, slot = 0;
+    int32_t x = FX_INT(e->x);
+    for (i = 0; i < MAX_HOLES; i++)
+        if (s->hole_age[i] && s->hole_x[i] - x < HOLE_SPACING && x - s->hole_x[i] < HOLE_SPACING) return;
+    for (i = 0; i < s->water_count; i++)
+        if (x > s->waters[i].x0 - HOLE_SPACING && x < s->waters[i].x1 + HOLE_SPACING) return;
+    if (x < 200 || x > s->level_length - 200) return; /* never at the start or the end */
+    /* a free place, or the oldest hole caves in for the new one */
+    for (i = 0; i < MAX_HOLES; i++) {
+        if (!s->hole_age[i]) { slot = i; break; }
+        if (s->hole_age[i] > s->hole_age[slot]) slot = i;
+    }
+    s->hole_x[slot] = x;
+    s->hole_age[slot] = 1;
+    game_emit(s, EV_SOUND, SFX_RUSTLE, 0, e->x, e->y);
+    if (!(s->hole_tips & 1)) {
+        s->hole_tips |= 1;
+        game_emit(s, EV_TEXT, STR_HOLE_TIP, 0, e->x, FX(s->ground_y - 60));
+    }
+}
+
+static void move_dig(game_state *s, creature_t *e)
+{
+    int32_t phase = e->t % (BADGER_DIG_EVERY + BADGER_DIG_TICKS);
+    if (phase >= BADGER_DIG_EVERY) { /* digging */
+        if (phase == BADGER_DIG_EVERY + BADGER_DIG_TICKS - 1) dig(s, e);
+        return;
+    }
+    e->x += BADGER_SPEED * e->dir;
+    if (fx_abs(e->x - e->home_x) > FX(BADGER_RANGE) || over_water(s, e->x + FX(16) * e->dir) >= 0) {
+        e->dir = -e->dir;
+        e->x += BADGER_SPEED * e->dir;
+    }
+}
+
+void holes_fill(game_state *s, fx x, int32_t reach)
+{
+    int i, k, filled = 0;
+    for (i = 0; i < MAX_HOLES; i++) {
+        if (!s->hole_age[i] || fx_abs(x - FX(s->hole_x[i])) >= FX(reach)) continue;
+        s->hole_age[i] = 0;
+        filled = 1;
+        for (k = 0; k < NUM_PLAYERS; k++) /* whoever sat in it is out */
+            if (s->players[k].stuck > 0 && hole_at(s, s->players[k].b.x) < 0) s->players[k].stuck = 0;
+    }
+    if (filled && !(s->hole_tips & 2)) {
+        s->hole_tips |= 2;
+        game_emit(s, EV_TEXT, STR_HOLE_FILLED, 0, x, FX(s->ground_y - 60));
+    }
+}
+
+/* Walking into a hole, one falls in and climbs out a moment later (no horse is lost). */
+void holes_step(game_state *s)
+{
+    int i, h;
+    for (i = 0; i < MAX_HOLES; i++)
+        if (s->hole_age[i] && s->hole_age[i] < 0x7fffffff) s->hole_age[i]++;
+    for (i = 0; i < NUM_PLAYERS; i++) {
+        player_t *p = &s->players[i];
+        if (p->stuck > 0) {
+            if (--p->stuck == 0) {
+                p->hole_out = hole_at(s, p->b.x) + 1;
+                p->b.vy = -RESPAWN_HOP; /* a little hop up out of it */
+                p->b.ground = 0;
+            }
+            continue;
+        }
+        h = hole_at(s, p->b.x);
+        if (h < 0) { p->hole_out = 0; continue; }
+        if (h + 1 == p->hole_out || p->resting || p->bubble || p->horse || p->riding || !p->b.ground ||
+            p->b.y != FX(s->ground_y) || s->freeze > 0)
+            continue;
+        p->stuck = HOLE_STUCK;
+        p->b.x = FX(s->hole_x[h]);
+        p->b.vx = 0;
+        p->slide = 0;
+        game_emit(s, EV_SOUND, SFX_TUMBLE, i, p->b.x, p->b.y);
+    }
+}
+
 static void move_wave(creature_t *e)
 {
     e->x += CROW_SPEED * e->dir;
@@ -291,6 +383,7 @@ void creatures_step(game_state *s)
             case MOVE_WAVE: move_wave(e); break;
             case MOVE_HOVER: move_hover(e); break;
             case MOVE_CHASE: move_chase(s, e); break;
+            case MOVE_DIG: move_dig(s, e); break;
             default: break;
             }
         }
@@ -388,6 +481,7 @@ static void shockwave(game_state *s, player_t *p)
             creature_stun(s, e, STUN_FALL);
     }
     if (fx_abs(s->moss.b.x - p->b.x) < FX(POUND_MOSS_RADIUS)) moss_scare(s);
+    holes_fill(s, p->b.x, HOLE_FILL_REACH);
     if (s->stone_count) stones_pound(s, p->b.x, p->b.y);
 }
 
@@ -711,6 +805,11 @@ void players_step(game_state *s, const input_t in[NUM_PLAYERS])
             no_jump_help(p);
             p->prev_input = k;
             continue;
+        }
+        if (p->stuck > 0) { /* in the badger's hole: only throwing and shooting until out */
+            move = 0;
+            k &= ~(input_t)(IN_JUMP | IN_DOWN);
+            p->b.jbuf = 0;
         }
         if (p->slide > 0) move = p->b.dir;
         if (p->hurt > 0) move = 0;

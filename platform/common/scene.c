@@ -546,7 +546,10 @@ static void draw_creature(surface8 *d, const creature_t *e, int frozen)
     if (x < -60 || x > SCREEN_W + 60) return;
     if (e->stun > 0 && e->stun_kind == STUN_FALL)
         id = e->type == CREATURE_VITTRA ? ART_VITTRA_FALL : e->type == CREATURE_FROG ? ART_GRODA_FALL
-           : e->type == CREATURE_WISP ? ART_IRRBLOSS_FALL : e->type == CREATURE_CAT ? ART_KATT_FALL : ART_KRAKA_FALL;
+           : e->type == CREATURE_WISP ? ART_IRRBLOSS_FALL : e->type == CREATURE_CAT ? ART_KATT_FALL
+           : e->type == CREATURE_BADGER ? ART_GRAVLING_FALL : ART_KRAKA_FALL;
+    else if (e->type == CREATURE_BADGER) /* ambles, and now and then stands digging */
+        id = e->stun <= 0 && e->t % (BADGER_DIG_EVERY + BADGER_DIG_TICKS) >= BADGER_DIG_EVERY ? ART_GRAVLING1 : ART_GRAVLING0;
     else if (e->type == CREATURE_CAT) /* sits a while and washes a paw, then runs */
         id = e->stun <= 0 && e->t % (CAT_RUN_TICKS + CAT_SIT_TICKS) >= CAT_RUN_TICKS ? ART_KATT1 : ART_KATT0;
     else if (e->type == CREATURE_VITTRA)
@@ -565,6 +568,24 @@ static void draw_creature(surface8 *d, const creature_t *e, int frozen)
     else if (frozen) label = "II";
     else if (e->stun > 0) label = str_get(e->stun_kind == STUN_SLEEP ? STR_CREATURE_SLEEP : STR_CREATURE_FALL);
     if (label) s8_text_centered(d, &FONT_MAIN, x, y - 48, label, C_CREAM, C_INK);
+}
+
+/* The badger's holes: a pit of dark earth with the earth thrown up beside it. */
+static void draw_holes(surface8 *d, const game_state *s)
+{
+    int i;
+    for (i = 0; i < MAX_HOLES; i++) {
+        int x, y, rx;
+        if (!s->hole_age[i]) continue;
+        x = sx(FX(s->hole_x[i]));
+        y = sy(FX(s->ground_y + 3));
+        rx = wscale(HOLE_W / 2 + 2);
+        if (x < -40 || x > SCREEN_W + 40) continue;
+        s8_ellipse(d, x + rx + wscale(7), y - wscale(2), wscale(8), wscale(4), COL[K_WOOD]);
+        s8_ellipse(d, x, y, rx + 1, wscale(7) + 1, C_INK);
+        s8_ellipse(d, x, y, rx, wscale(7), COL[K_WOOD]);
+        s8_ellipse(d, x, y + 1, rx - wscale(4), wscale(4), COL[K_TUNNEL]);
+    }
 }
 
 /* ---------------------------------------------------------------- the bonus level */
@@ -1997,6 +2018,7 @@ void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay ove
     draw_ring(sc, d, s);
     draw_wreaths(d, s);
     draw_items(d, s);
+    draw_holes(d, s);
     for (i = 0; i < MAX_CREATURES; i++)
         if (s->creatures[i].active) {
             creature_t e = s->creatures[i];
@@ -2044,6 +2066,7 @@ void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay ove
             draw_character(sc, d, &b, f, ms);
         } else {
             body_t b = p->b;
+            if (p->stuck > 0) b.y += FX(HOLE_DEPTH); /* down in the badger's hole */
             draw_character(sc, d, &b, f, ms);
             if ((b.x += bonus_ghost(s, b.x)) != p->b.x) draw_character(sc, d, &b, f, ms); /* round the loop */
         }

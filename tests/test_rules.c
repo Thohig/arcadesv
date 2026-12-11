@@ -1,4 +1,5 @@
 /* Attacks, creatures, lives, pickups and Mosslurven. */
+#include <stdlib.h>
 #include <string.h>
 #include "test.h"
 
@@ -515,7 +516,57 @@ static void test_night_and_dawn(void)
     CHECK(had_event(EV_DAWN, 0));
 }
 
+/* The badger digs holes; walking into one, Lasse falls in and climbs out a moment later
+   without losing a horse; jumping over one passes it; a belly flop fills it */
+static void test_badger_holes(void)
+{
+    creature_t *e;
+    int i, h = -1, horses, stuck = 0;
+    fresh();
+    e = add_creature(&S, CREATURE_BADGER, 700, 380, -1);
+    for (i = 0; i < 10 * STEPS_PER_SECOND && h < 0; i++) {
+        step_n(&S, 0, 0, 1);
+        for (h = 0; h < MAX_HOLES && !S.hole_age[h]; h++) {}
+        if (h == MAX_HOLES) h = -1;
+    }
+    CHECK(h >= 0 && abs(S.hole_x[h] - 700) <= BADGER_RANGE + 2);
+    if (h < 0) return;
+    CHECK(S.hole_tips & 1);
+    e->active = 0; /* out of the way */
+    /* walk into it */
+    S.players[0].b.x = FX(S.hole_x[h] - 50);
+    S.players[1].b.x = FX(S.hole_x[h] - 400);
+    horses = S.players[0].horses;
+    for (i = 0; i < 2 * STEPS_PER_SECOND && !stuck; i++) {
+        step_n(&S, IN_RIGHT, 0, 1);
+        stuck = S.players[0].stuck > 0;
+    }
+    CHECK(stuck && S.players[0].b.x == FX(S.hole_x[h]));
+    step_n(&S, IN_RIGHT | IN_JUMP, 0, HOLE_STUCK / 2);
+    CHECK(S.players[0].b.x == FX(S.hole_x[h])); /* still in it */
+    step_n(&S, IN_RIGHT, 0, HOLE_STUCK);
+    CHECK(S.players[0].stuck == 0 && S.players[0].b.x > FX(S.hole_x[h] + HOLE_W / 2));
+    CHECK(S.players[0].horses == horses);
+    /* jumping over it, nothing happens */
+    S.players[0].b.x = FX(S.hole_x[h] - 70);
+    step_n(&S, IN_RIGHT, 0, 10);
+    step_n(&S, IN_RIGHT | IN_JUMP, 0, 1);
+    for (i = 0; i < STEPS_PER_SECOND; i++) {
+        step_n(&S, IN_RIGHT, 0, 1);
+        CHECK(S.players[0].stuck == 0);
+    }
+    /* a belly flop on it fills it */
+    S.players[0].b.x = FX(S.hole_x[h] + 10);
+    S.players[0].b.y = FX(380 - 90);
+    S.players[0].b.vx = S.players[0].b.vy = 0;
+    S.players[0].b.ground = 0;
+    for (i = 0; i < STEPS_PER_SECOND && !S.players[0].b.ground; i++) step_n(&S, IN_DOWN, 0, 1);
+    step_n(&S, 0, 0, 2);
+    CHECK(!S.hole_age[h] && (S.hole_tips & 2) && S.players[0].stuck == 0);
+}
+
 const test_case RULE_TESTS[] = {
+    { "the badger digs holes, and a belly flop fills them", test_badger_holes },
     { "steel key flies like a boomerang", test_key_boomerang },
     { "Mosslurven hides in the moss and the great tit pips", test_moss_hides },
     { "steel key finds a moving owner", test_key_returns_to_moving_owner },

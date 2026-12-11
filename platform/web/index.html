@@ -90,6 +90,7 @@
       <g id="troll"></g>
       <g id="seeds"></g>
       <g id="lanterns"></g>
+      <g id="holes"></g>
       <g id="enemies"></g>
       <g id="chars"></g>
       <g id="rideFront"></g>
@@ -1066,6 +1067,7 @@ const MENU_KEYS = { arrowup: 'up', w: 'up', arrowdown: 'down', s: 'down', arrowl
 // browser lets a page make sound only after the player has done something)
 window.addEventListener('keydown', () => audioStart(), { capture: true });
 window.addEventListener('pointerdown', () => audioStart(), { capture: true });
+window.addEventListener('touchend', () => audioStart(), { capture: true });
 window.addEventListener('keydown', e => {
   if (e.target.closest && e.target.closest('input, textarea, select')) return;
   const kk = e.key.toLowerCase();
@@ -1222,6 +1224,9 @@ function msg(x, y, text, light) {
 
 // ---------- small väsen ----------
 const ENEMY_SVG = {
+  // the badger (Trädgården 1-3): grey and grizzled, a white face with a black stripe through the
+  // eye; data-walk as it ambles, data-dig head down with earth flying behind it
+  gravling: `<g><g data-walk><path d="M-14 -4 l-2 4 h5 M-6 -4 l1 4 h5 M6 -4 l-1 4 h5 M13 -5 l2 5 h4" stroke="${INK}" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="-2" cy="-11" rx="19" ry="9" fill="#7a746e" stroke="${INK}" stroke-width="1.5"/><path d="M-16 -15 q4 -3 8 -1 M-8 -18 q4 -3 8 -1 M0 -18 q4 -3 8 -1" stroke="#c8c2b8" stroke-width="1.2" fill="none" stroke-linecap="round"/><path d="M-20 -12 q-5 -2 -6 1" stroke="${INK}" stroke-width="1.4" fill="none"/><path d="M10 -17 Q21 -20 29 -9 Q21 -4 10 -6 Z" fill="#f2efe6" stroke="${INK}" stroke-width="1.4" stroke-linejoin="round"/><path d="M12 -15 Q21 -17 27 -10 Q20 -11 12 -10 Z" fill="#2a2420"/><circle cx="17" cy="-12" r="1.3" fill="#f2efe6"/><circle cx="28.5" cy="-9" r="2" fill="#2a2420"/><circle cx="12" cy="-17" r="2.6" fill="#2a2420" stroke="${INK}" stroke-width="0.8"/></g><g data-dig style="display:none"><circle cx="-28" cy="-22" r="2.6" fill="#6a4a2a"/><circle cx="-34" cy="-14" r="2" fill="#6a4a2a"/><circle cx="-24" cy="-30" r="1.8" fill="#6a4a2a"/><path d="M-12 -4 l-2 4 h5 M-4 -4 l1 4 h5" stroke="${INK}" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><g transform="rotate(14 0 -8)"><ellipse cx="-2" cy="-12" rx="19" ry="9" fill="#7a746e" stroke="${INK}" stroke-width="1.5"/><path d="M-16 -16 q4 -3 8 -1 M-8 -19 q4 -3 8 -1 M0 -19 q4 -3 8 -1" stroke="#c8c2b8" stroke-width="1.2" fill="none" stroke-linecap="round"/><path d="M10 -17 Q21 -20 29 -9 Q21 -4 10 -6 Z" fill="#f2efe6" stroke="${INK}" stroke-width="1.4" stroke-linejoin="round"/><path d="M12 -15 Q21 -17 27 -10 Q20 -11 12 -10 Z" fill="#2a2420"/><circle cx="28.5" cy="-9" r="2" fill="#2a2420"/><circle cx="12" cy="-17" r="2.6" fill="#2a2420" stroke="${INK}" stroke-width="0.8"/></g><path d="M18 0 l3 -6 M22 0 l3 -6 M26 0 l2 -5" stroke="${INK}" stroke-width="1.6" fill="none" stroke-linecap="round"/><ellipse cx="22" cy="1" rx="9" ry="2.6" fill="#6a4a2a"/></g></g>`,
   // Tomtens katt (the bonus level in Trädgården): grey with darker stripes; data-run when it runs
   // after someone, data-sit when it sits and washes a paw
   katt: `<g><g data-run><path d="M-16 -12 Q-30 -16 -28 -34 Q-27 -38 -24 -36 Q-24 -22 -14 -17" fill="#7a7068" stroke="${INK}" stroke-width="1.4"/><ellipse cx="-1" cy="-12" rx="17" ry="8.5" fill="#8a8078" stroke="${INK}" stroke-width="1.5"/><path d="M-9 -19 q2 6 0 12 M-3 -20 q2 6 0 13 M3 -20 q2 6 0 12" stroke="#5a504a" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M-12 -5 l-3 5 h5 M-5 -5 l1 5 h4 M6 -5 l-2 5 h5 M11 -6 l3 6 h4" stroke="${INK}" stroke-width="1.6" fill="none" stroke-linejoin="round"/><circle cx="16" cy="-21" r="8" fill="#8a8078" stroke="${INK}" stroke-width="1.5"/><path d="M10 -26 l1 -9 l5 6 Z M17 -28 l5 -7 l2 9 Z" fill="#8a8078" stroke="${INK}" stroke-width="1.2" stroke-linejoin="round"/><path d="M12 -27 l1 -4 l2 3 Z" fill="#e8a0a8"/><ellipse cx="19" cy="-22" rx="1.6" ry="2.4" fill="#d8c040" stroke="${INK}" stroke-width="0.6"/><path d="M19 -22 v-1.6" stroke="${INK}" stroke-width="0.9"/><path d="M23 -18 l1 1 M21 -17 l7 -1 M21 -16 l7 2" stroke="${INK}" stroke-width="0.6"/></g><g data-sit style="display:none"><path d="M-4 0 Q-20 2 -18 -10" fill="none" stroke="${INK}" stroke-width="3.6" stroke-linecap="round"/><path d="M-4 0 Q-20 2 -18 -10" fill="none" stroke="#7a7068" stroke-width="2" stroke-linecap="round"/><path d="M-10 0 Q-12 -22 2 -26 Q12 -22 10 0 Z" fill="#8a8078" stroke="${INK}" stroke-width="1.5"/><path d="M-5 -16 q3 4 0 9 M1 -18 q3 5 0 11" stroke="#5a504a" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="3" cy="-31" r="8" fill="#8a8078" stroke="${INK}" stroke-width="1.5"/><path d="M-3 -36 l0 -9 l6 6 Z M5 -38 l5 -7 l2 9 Z" fill="#8a8078" stroke="${INK}" stroke-width="1.2" stroke-linejoin="round"/><path d="M1 -33 q2 -2 3 0 M7 -33 q2 -2 3 0" stroke="${INK}" stroke-width="1" fill="none"/><ellipse cx="10" cy="-22" rx="3" ry="4" fill="#8a8078" stroke="${INK}" stroke-width="1.1"/><path d="M8 -27 q4 -1 6 2" stroke="#e8a0a8" stroke-width="1.4" fill="none"/></g></g>`,
@@ -1357,7 +1362,7 @@ const MENU_STR = ['CONTINUE', 'NEW', 'RESUME', 'RESTART', 'REREAD', 'PLAYERS_TWO
   'SOUND_ON', 'SOUND_OFF', 'DETAIL_FULL', 'DETAIL_LOW', 'FULLSCREEN', 'KEYS', 'TITLE', 'QUIT', 'NEW_ASK', 'YES', 'NO',
   'BACK', 'PAUSE', 'HELP', 'SOLO_NOTE', 'SHELL_KEYS', 'NET', 'NET_HELP', 'NET_WAIT', 'NET_NONE', 'NET_GONE', 'NET_OTHER',
   'NET_DESYNC', 'NET_TITLE'];
-const CREATURE_TYPES = ['vittra', 'groda', 'kraka', 'irrbloss', 'katt'];
+const CREATURE_TYPES = ['vittra', 'groda', 'kraka', 'irrbloss', 'katt', 'gravling'];
 
 // Must match platform/web/web_api.c; checked against msnt_layout() at start.
 const SNAP = {
@@ -1762,11 +1767,22 @@ window.addEventListener('keydown', e => {
 // ---------- sound: the Mac's effects, synthesized by the same C code ----------
 let audio = null, master = null, muted = localStorage.getItem('msnt-mute') === '1', playingSfx = 0;
 const sfxBuffers = [];
+// Safari is stricter than Chrome: a context made at a key may still stand still ('suspended',
+// or 'interrupted' when another app took the sound), and it wants to have played something
+// during the key itself. So every key and click wakes it, and the first plays a silent sample.
+function audioWake() {
+  if (audio.state !== 'running' && audio.resume) audio.resume().catch(() => {});
+  const b = audio.createBuffer(1, 1, audio.sampleRate || 44100), src = audio.createBufferSource();
+  src.buffer = b;
+  src.connect(audio.destination);
+  src.start(0);
+}
 function audioStart() {
-  if (audio) { if (audio.state === 'suspended') audio.resume(); return; }
+  if (audio) { if (audio.state !== 'running') audioWake(); return; }
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC || !core) return;
   audio = new AC();
+  audioWake();
   master = audio.createGain();
   master.gain.value = muted ? 0 : 0.6;
   master.connect(audio.destination);
@@ -2955,6 +2971,16 @@ function splashFx(x, y, big = 1) {
     if (t > 0.45) { clearInterval(iv); g.remove(); }
   }, 50);
 }
+// the badger's holes: a dark pit in the ground with the earth thrown up beside it
+let holesSig = '';
+function syncHoles() {
+  const xs = [];
+  for (let i = 0; i < core._msnt_hole_count(); i++) { const x = core._msnt_hole(i); if (x >= 0) xs.push(x); }
+  const sig = xs.join(',');
+  if (sig === holesSig) return;
+  holesSig = sig;
+  $('holes').innerHTML = xs.map(x => `<g transform="translate(${x},${GROUND})"><ellipse cx="0" cy="3" rx="${HOLE_W / 2 + 2}" ry="7" fill="#6a4a2a" stroke="${INK}" stroke-width="1.4"/><ellipse cx="0" cy="4" rx="${HOLE_W / 2 - 2}" ry="4.5" fill="#1e1610"/><path d="M${HOLE_W / 2 + 2} 1 q8 -9 16 0 Z M${-HOLE_W / 2 - 14} 2 q6 -6 11 0 Z" fill="#7a5a36" stroke="${INK}" stroke-width="1"/></g>`).join('');
+}
 function syncFromCore(s) {
   syncLilies(s);
   // players and Mosslurven
@@ -2967,6 +2993,7 @@ function syncFromCore(s) {
     c.riding = !!(s[o + 17] & 1); c.wading = !!(s[o + 17] & 2); c.thrown = !!(s[o + 17] & 4);
     c.onHorse = !!(s[o + 17] & 8);
     c.seed = !!(s[o + 17] & 16); c.glide = !!(s[o + 17] & 32); c.crawl = !!(s[o + 17] & 64);
+    if (s[o + 17] & 128) c.y += HOLE_DEPTH; // down in the badger's hole, climbing out
     if (c.onHorse) { c.riding = true; c.y += HORSE_SIT_DY; } // astride, the legs behind the horse
     // on his shoulders she is drawn behind him: his head in front of her lap
     if (i === 1 && (c.g.nextSibling === lasse.g) !== c.riding) {
@@ -3010,6 +3037,7 @@ function syncFromCore(s) {
   // the chase: he throws moss back over his shoulder
   if (s[SNAP.H.CHASE] >= 0 && (s[SNAP.H.CHASE] & 8)) moss.attackT = 0.2;
 
+  syncHoles();
   // small creatures
   for (let i = 0; i < SNAP.MAX_CREATURES; i++) {
     const o = SNAP.OFF_CREATURES + i * SNAP.CREATURE;
@@ -3027,6 +3055,11 @@ function syncFromCore(s) {
     v.body.setAttribute('transform', `scale(${dir < 0 ? -1 : 1},1)` + (stun > 0 && kind === STUN.FALL ? ' rotate(90 0 -10)' : ''));
     v.label.textContent = gone ? str(STR.CREATURE_SCARED) : freeze > 0 ? '⏸' : stun > 0 ? str(kind === STUN.SLEEP ? STR.CREATURE_SLEEP : STR.CREATURE_FALL) : '';
     if (type === 'irrbloss') { const gl = v.body.querySelector('[data-glow]'); if (gl) gl.setAttribute('opacity', (0.22 + Math.sin(t * 9 + i) * 0.08).toFixed(2)); }
+    if (type === 'gravling') {
+      const dig = (s[o + 5] % (BADGER_WALK + BADGER_DIG)) >= BADGER_WALK && !stun;
+      v.body.querySelector('[data-walk]').style.display = dig ? 'none' : '';
+      v.body.querySelector('[data-dig]').style.display = dig ? '' : 'none';
+    }
     if (type === 'katt') {
       const sit = (s[o + 5] % (CAT_RUN + CAT_SIT)) >= CAT_RUN && !stun;
       v.body.querySelector('[data-run]').style.display = sit ? 'none' : '';
@@ -3077,6 +3110,7 @@ function syncFromCore(s) {
 
 // ---------- the bonus level (core/bonus.c): the turning maypole's wreaths, and the loop ----------
 const CAT_RUN = 175, CAT_SIT = 80; // CAT_RUN_TICKS and CAT_SIT_TICKS in core/tuning.h, in steps
+const BADGER_WALK = 275, BADGER_DIG = 55, HOLE_W = 30, HOLE_DEPTH = 16; // BADGER_DIG_EVERY, BADGER_DIG_TICKS, HOLE_W and HOLE_DEPTH in core/tuning.h
 const RIBBONS = ['#3f6ab0', '#e0b040', '#c84a3a', '#f4eedf'];
 let wreathViews = null, ghostN = 0;
 // The picture loops: what is near one edge is also drawn at the other, a copy shifted by its width.

@@ -23,7 +23,7 @@
  <objectgroup id="3" name="creatures">
   <object id="9" type="kraka" x="1100" y="230"><point/></object>
   <object id="10" type="groda" x="1500" y="380"><point/></object>
-  <object id="11" type="vittra" x="2200" y="380"><point/></object>
+  <object id="11" type="gravling" x="2200" y="380"><point/></object>
   <object id="12" type="kraka" x="2700" y="240"><point/></object>
   <object id="13" type="vittra" x="3200" y="380"><point/></object>
  </objectgroup>

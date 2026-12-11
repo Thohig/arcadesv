@@ -155,6 +155,7 @@ void game_step(game_state *s, const input_t in[NUM_PLAYERS])
         bonus_step(s);
         lilies_step(s);
         players_step(s, in);
+        holes_step(s);
         wrong_paths_step(s, old_x);
         seeds_step(s);
         stones_step(s);

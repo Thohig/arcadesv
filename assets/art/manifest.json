@@ -1488,6 +1488,36 @@
    "frame": "fall"
   },
   {
+   "name": "gravling0",
+   "w": 61,
+   "h": 24,
+   "ox": 28,
+   "oy": 22,
+   "kind": "creature",
+   "who": "gravling",
+   "frame": 0
+  },
+  {
+   "name": "gravling1",
+   "w": 70,
+   "h": 37,
+   "ox": 37,
+   "oy": 33,
+   "kind": "creature",
+   "who": "gravling",
+   "frame": 1
+  },
+  {
+   "name": "gravling_fall",
+   "w": 24,
+   "h": 60,
+   "ox": 12,
+   "oy": 38,
+   "kind": "creature",
+   "who": "gravling",
+   "frame": "fall"
+  },
+  {
    "name": "troll_stand",
    "w": 122,
    "h": 213,
