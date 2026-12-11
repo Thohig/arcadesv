@@ -313,6 +313,17 @@ const char *const STRINGS_SV[STR_COUNT] = {
     [STR_CRACK_TIP] = "Majken kryper genom springan med ↓. Pappa är för stor!",
     [STR_CHIME_RUNG] = "Det klingar över kullen, och sakerna svarar!",
     [STR_CHIME_TIP] = "Ställ dig vid ställningen och tryck ↓: ljudet väcker sakerna på kullen.",
+    [STR_CHASE_HILLTOP] = "Upp mot toppen av kullen …",
+    [STR_DAWN_SHOVE] = "Gryningsljuset knuffar på!",
+    [STR_DAWN_FLOWER] = "Gryningsljuset knuffar på, och en blomma föll!",
+    [STR_DAWN_CHASE_TIP] = "Han springer mot toppen! Häng med solen och träffa honom med nyckeln eller kottarna.",
+    [STR_STORY_GRYNING_TITLE] = "Gryningsjakten",
+    [STR_STORY_GRYNING] =
+        "Högst upp på kullen glimmade något, och där sprang Mosslurven med speldosan under armen. "
+        "Bakom Lasse och Majken steg solen upp över skogen.\n\n"
+        "– Nu kan han inte gömma sig längre, sa pappa. Solen hinner ifatt honom.\n\n"
+        "Men solen hann ifatt dem också. Den som blev efter fick gryningsljuset i ryggen, och det "
+        "knuffade på.",
     [STR_STORY_KULLEN_TITLE] = "Mosslurvens kulle",
     [STR_STORY_KULLEN] =
         "Bakom berget sluttade marken ner mot en mossig kulle, och himlen bakom den hade börjat "

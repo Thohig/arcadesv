@@ -84,6 +84,8 @@
         <rect x="-2000" y="-1000" width="12000" height="2400" fill="#050a18" opacity="0.84" mask="url(#darkMask)"/></g>
       <g id="handLantern"></g>
       <g id="fx"></g>
+      <g id="dawn" display="none"><defs><linearGradient id="dawnGlow"><stop offset="0" stop-color="#ffe9a8" stop-opacity="0.95"/><stop offset="0.7" stop-color="#ffd77a" stop-opacity="0.75"/><stop offset="1" stop-color="#ffd77a" stop-opacity="0"/></linearGradient></defs>
+        <rect id="dawnRect" x="0" y="-400" width="460" height="1400" fill="url(#dawnGlow)"/></g>
     </g>
     <g id="fg"></g>
     
@@ -2155,12 +2157,28 @@ function heapSvg(h, half, junk) {
 }
 const PLATE_SVG = w => `<path d="M0 0 Q2 -6 10 -7 L${w - 10} -7 Q${w - 2} -6 ${w} 0 Z" fill="#9a968c" stroke="${INK}" stroke-width="1.3"/>
   <path d="M${w / 2 - 6} -4 l6 -2 l6 2 M${w / 2} -6 v3" stroke="#5c5a56" stroke-width="1.3" fill="none" data-rune="1"/>`;
+// Kullen: a fall zone is a long shelf of planks on birch posts, with stolen things stacked on it
+const SHELF_TILE = 78;
+function junkShelfSvg(w) { // a tile of the shelf, its left end at 0, the plank's top at 0
+  let s = `<rect x="0" y="0" width="${w}" height="7" fill="#9a7048" stroke="${INK}" stroke-width="1.4"/>`;
+  for (let x = 13, k = 0; x < w; x += 26, k++)
+    s += `<g transform="translate(${x},-9) rotate(${(k % 3) * 9 - 9})">${JUNK[k % JUNK.length]}</g>`;
+  return s + `<path d="M8 7 l6 10 M${w - 8} 7 l-6 10" stroke="#6a4a2e" stroke-width="2.4"/>`;
+}
 function caveBackSvg(x0, x1, roof) {
   const w = x1 - x0, h = GROUND - roof;
+  if (REGION === 6) // only the posts: nothing dark under a shelf
+    return `<path d="M${x0 + 4} ${roof + 4} L${x0 + 2} ${GROUND + 2} M${x1 - 4} ${roof + 4} L${x1 - 2} ${GROUND + 2}" stroke="#e8e2d4" stroke-width="5"/>
+      <path d="M${x0 + 4} ${roof + 30} h3 M${x0 + 2} ${roof + 70} h3 M${x1 - 5} ${roof + 50} h3" stroke="${INK}" stroke-width="1.6"/>`;
   return `<rect x="${x0}" y="${roof - 4}" width="${w}" height="${h + 8}" fill="#2c2a30" opacity="0.72"/>
     <path d="M${x0 - 30} ${GROUND} Q${x0 - 34} ${roof + h * 0.3} ${x0 + 10} ${roof} L${x0 + 10} ${GROUND} Z M${x1 + 30} ${GROUND} Q${x1 + 34} ${roof + h * 0.3} ${x1 - 10} ${roof} L${x1 - 10} ${GROUND} Z" fill="#55534e" stroke="${INK}" stroke-width="1.5"/>`;
 }
 function caveRoofSvg(x0, x1, roof) {
+  if (REGION === 6) {
+    let s = '';
+    for (let x = x0; x < x1; x += SHELF_TILE) s += `<g transform="translate(${x},${roof})">${junkShelfSvg(Math.min(SHELF_TILE, x1 - x))}</g>`;
+    return s;
+  }
   let d = `M${x0 - 20} ${roof - 70} L${x1 + 20} ${roof - 70} L${x1 + 20} ${roof}`;
   for (let x = x1; x > x0; x -= 26) {
     const k = Math.round(x / 26) % 3;
@@ -2169,6 +2187,13 @@ function caveRoofSvg(x0, x1, roof) {
   d += ` L${x0 - 20} ${roof} Z`;
   return `<path d="${d}" fill="#605d57" stroke="${INK}" stroke-width="1.5"/>
     <path d="M${x0} ${roof - 40} Q${(x0 + x1) / 2} ${roof - 56} ${x1} ${roof - 38}" stroke="#4a4844" stroke-width="2" fill="none"/>`;
+}
+// the dawn chase: the light at the picture's left edge that pushes whoever is left behind
+function syncDawn() {
+  const t = performance.now() / 1000;
+  const x = core._msnt_dawn(), g = $('dawn');
+  g.setAttribute('display', x < 0 ? 'none' : '');
+  if (x >= 0) $('dawnRect').setAttribute('x', (x - 420 + Math.sin(t * 5) * 4).toFixed(1));
 }
 let bergetViews = null;
 function syncBerget() {
@@ -2182,7 +2207,7 @@ function syncBerget() {
       svgGroup('caveBack', caveBackSvg(x0, x1, roof));
       const roofG = svgGroup('caveRoof', caveRoofSvg(x0, x1, roof));
       const rocks = [];
-      for (let j = 0; j < core._msnt_berget(4 + i, -1, 0); j++) rocks.push(svgGroup('caveRoof', ROCK_SVG));
+      for (let j = 0; j < core._msnt_berget(4 + i, -1, 0); j++) rocks.push(svgGroup('caveRoof', REGION === 6 ? JUNK[j % JUNK.length] : ROCK_SVG));
       const dust = svgGroup('caveRoof', '');
       v.caves.push({ roofG, rocks, dust, x0, x1, roof });
     }
@@ -2485,6 +2510,7 @@ function syncFromCore(s) {
   ringLights = syncRing();
   syncSeeds(s);
   syncBerget();
+  syncDawn();
   syncBonus(s);
   syncTroll();
   syncLanterns();
@@ -2972,7 +2998,7 @@ createMsnt().then(m => {
   buildGui(); loadLevelGeometry(snapshot()); reset();
   // For tools/capture_art.py: the art builders, so the Mac and desktop versions can be drawn
   // from exactly the same pictures.
-  window.MSNT_ART = { CHARS, makeChar, pose, chars, TIT_SVG, titPose, HORSE_SVG, horsePose, TOMTE_SVG, tomtePose, RADE_SVG, RADE_BACK_SVG, radePose, BIG_SEED_SVG, HAND_LANTERN_SVG, lyktgubbeSvg, STONE_SVG, ROCK_SVG, cliffSvg, rootGateSvg, heapSvg, chairsGateSvg, STAND_SVG, standItemSvg, PLATE_SVG, ENEMY_SVG, PROJ_SVG, NACK_SVG, NACK_MOUTH, BERRY_SVG, soundItemSvg, flowerArt, FLOWERS,
+  window.MSNT_ART = { CHARS, makeChar, pose, chars, TIT_SVG, titPose, HORSE_SVG, horsePose, TOMTE_SVG, tomtePose, RADE_SVG, RADE_BACK_SVG, radePose, BIG_SEED_SVG, HAND_LANTERN_SVG, lyktgubbeSvg, STONE_SVG, ROCK_SVG, cliffSvg, rootGateSvg, heapSvg, chairsGateSvg, junkShelfSvg, JUNK, STAND_SVG, standItemSvg, PLATE_SVG, ENEMY_SVG, PROJ_SVG, NACK_SVG, NACK_MOUTH, BERRY_SVG, soundItemSvg, flowerArt, FLOWERS,
     BG_INFO, setBg, clockFx, buildLevel, platforms, waters, lilies, level: () => LEVEL, freeze: () => { demo = 'capture'; },
     // level i's geometry and decor (drawn again with the page's Math.random), and its region, kind and background
     showLevel: i => { core._msnt_show_level(i); loadLevelGeometry(snapshot()); return { region: REGION, kind: LEVEL_KIND, bg: BG_NAMES[core._msnt_background()] }; },

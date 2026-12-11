@@ -242,6 +242,12 @@ typedef enum {
     STR_CHIME_TIP,
     STR_STORY_KULLEN_TITLE,
     STR_STORY_KULLEN,
+    STR_CHASE_HILLTOP,   /* the dawn chase: he is up on the top of the hill */
+    STR_DAWN_SHOVE,      /* the dawn light at the picture's edge pushes one along */
+    STR_DAWN_FLOWER,     /* ... and a flower falls */
+    STR_DAWN_CHASE_TIP,
+    STR_STORY_GRYNING_TITLE,
+    STR_STORY_GRYNING,
     STR_COUNT
 } string_id;
 

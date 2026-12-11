@@ -57,6 +57,7 @@ def parse(path):
         "kind": LEVEL_KINDS[mp.get("kind", "platform")],
         "catch_x": num(mp.get("catch_x", 0)),
         "vehicle": VEHICLES[mp.get("vehicle", "raft")],
+        "scroll": num(mp.get("scroll", 0)),
         "spawns": {},
         "platforms": [],
         "creatures": [],
@@ -200,8 +201,10 @@ def encode(level):
     sections = [
         section("META", struct.pack(">4h", level["length"], level["ground_y"], level["region"], level["background"])),
         # the vehicle only when it is not the raft, so older rides stay byte for byte the same
+        # (and a chase's moving picture after it, only when there is one)
         section("GOAL", struct.pack(">2h", level["kind"], level["catch_x"])
-                + (struct.pack(">h", level["vehicle"]) if level["vehicle"] else b"")),
+                + (struct.pack(">h", level["vehicle"]) if level["vehicle"] or level["scroll"] else b"")
+                + (struct.pack(">h", level["scroll"]) if level["scroll"] else b"")),
         section("SPWN", struct.pack(">3h", *[level["spawns"][n] for n in SPAWN_NAMES])),
         section("PLAT", struct.pack(">H", len(level["platforms"]))
                 + b"".join(struct.pack(">3h", *p) for p in level["platforms"])),

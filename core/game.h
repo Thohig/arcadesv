@@ -285,6 +285,7 @@ typedef struct {
     int32_t seed; /* steps left carrying a giant dandelion seed */
     int32_t push; /* Majken: steps she has been leaning on a stone (she pushes it after STONE_PUSH_DELAY) */
     int32_t crawl; /* Majken: crawling (↓ on the ground, and always under a heap) */
+    int32_t shoved; /* steps until the dawn light at the picture's edge can cost another flower */
 } player_t;
 
 typedef struct {
@@ -447,6 +448,7 @@ typedef struct {
     /* Berget (stone.c) */
     int32_t stone_count, stone_lifted;
     int32_t chimes; /* Kullen: GIVES_* of the sound places played, the instruments heard */
+    fx scroll; /* the dawn chase: the picture moves on this much a step once he runs; 0 elsewhere */
     stone_t stones[MAX_STONES];
     int32_t plate_count;
     plate_t plates[MAX_PLATES];
@@ -505,6 +507,7 @@ typedef struct {
     int32_t kind; /* level_kind */
     int32_t catch_x; /* where the near-capture happens */
     int32_t vehicle; /* a ride's: vehicle_kind */
+    int32_t scroll; /* a chase whose picture moves on by itself (Kullen 6-2): its speed, px/s, or 0 */
     int32_t spawn_x[3]; /* lasse, majken, mosslurven */
     int32_t horse_x; /* where Bäckahästen grazes; 0: none */
     int32_t platform_count;
@@ -656,6 +659,7 @@ int gates_block(const game_state *s, fx *x, fx y, fx old_x, int32_t hw, int low)
 int under_crack(const game_state *s, fx x);
 int crack_between(const game_state *s, fx a, fx b);
 int chime_ring(game_state *s, int idx);
+void chase_dawn(game_state *s);
 void cave_disturb(game_state *s, fx x, fx y);
 int in_cave(const game_state *s, fx x); /* the cave over x, or -1 */
 void seeds_init(game_state *s, const level_t *lv);

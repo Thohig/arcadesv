@@ -836,6 +836,12 @@ static void draw_berget_back(surface8 *d, const game_state *s)
         if (x1 < 0 || x0 > SCREEN_W) continue;
         if (x0 < 0) x0 = 0;
         if (x1 > SCREEN_W) x1 = SCREEN_W;
+        if (s->night_region == 6) { /* Kullen: a shelf on birch posts, nothing dark under it */
+            int a = sx(FX(c->x0 + 2)), b = sx(FX(c->x1 - 6));
+            if (a >= 0 && a < SCREEN_W - 3) s8_rect(d, a, y0, 3, y1 - y0, C_CREAM);
+            if (b >= 0 && b < SCREEN_W - 3) s8_rect(d, b, y0, 3, y1 - y0, C_CREAM);
+            continue;
+        }
         s8_dither_rect(d, x0, y0, x1 - x0, y1 - y0, C_INK);
     }
     for (i = 0; i < s->plate_count; i++) {
@@ -871,15 +877,15 @@ static void draw_berget(scene_t *sc, surface8 *d, const game_state *s)
     }
     for (i = 0; i < s->cave_count; i++) {
         const cave_t *c = &s->caves[i];
-        int shake = c->phase == CAVE_CREAK ? (int)(sc->clock_ms / 40 % 3) - 1 : 0, x;
+        int shake = c->phase == CAVE_CREAK ? (int)(sc->clock_ms / 40 % 3) - 1 : 0, x, kullen = s->night_region == 6;
         if (sx(FX(c->x1)) < 0 || sx(FX(c->x0)) > SCREEN_W) continue;
-        for (x = c->x0; x < c->x1; x += 78) sprite(d, ART_CAVEROOF, sx(FX(x)) + shake, sy(FX(c->roof)), 0);
+        for (x = c->x0; x < c->x1; x += 78) sprite(d, kullen ? ART_JUNKSHELF : ART_CAVEROOF, sx(FX(x)) + shake, sy(FX(c->roof)), 0);
         for (j = 0; j < CAVE_ROCKS; j++) {
             if (c->phase == CAVE_CREAK && !sc->low_detail) { /* dust trickles where they will come down */
                 int y = sy(FX(c->roof + 8)) + (int)((sc->clock_ms / 30 + (uint32_t)j * 7) % 40);
                 s8_rect(d, sx(FX(c->rock_x[j])), y, 2, 2, C_CREAM);
             }
-            if (c->phase == CAVE_FALL && c->rock_y[j] < FX(s->ground_y)) sprite(d, ART_ROCK, sx(FX(c->rock_x[j])), sy(c->rock_y[j]), 0);
+            if (c->phase == CAVE_FALL && c->rock_y[j] < FX(s->ground_y)) sprite(d, kullen ? ART_JUNKFALL0 + (j & 3) : ART_ROCK, sx(FX(c->rock_x[j])), sy(c->rock_y[j]), 0);
         }
     }
 }
@@ -1387,6 +1393,21 @@ static void draw_plaques(scene_t *sc, const game_state *s, surface8 *d)
 }
 
 /* how close Mosslurven is */
+/* the dawn chase: the light at the picture's left edge that pushes whoever is left behind, a
+   band of gold that thins out to the right, and shimmers a little */
+static void draw_dawn_edge(surface8 *d, const game_state *s)
+{
+    int w, y0 = sy(FX(VIEW_TOP)), h = SCREEN_H - y0, k;
+    if (!s->scroll || !s->chase.running || s->moss.ending) return;
+    w = sx(game_seen_left(s) + FX(DAWN_EDGE));
+    if (w < 2) return;
+    s8_dither_rect(d, 0, y0, w, h, C_GOLD);
+    for (k = 0; k < 4; k++) { /* thinning lines of light beyond the band */
+        int x = w + 3 + k * 5 + (int)((s->tick >> 2) + (uint32_t)k) % 2;
+        s8_dither_rect(d, x, y0 + (k & 1), 1, h - (k & 1), C_GOLD);
+    }
+}
+
 static void draw_hud_message(const scene_t *sc, const game_state *s, surface8 *d)
 {
     string_id m = game_hud_message(s);
@@ -1644,6 +1665,7 @@ void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay ove
     S8_STAT_KIND(4);
     draw_foreground(d);
     draw_darkness(sc, d, s);
+    draw_dawn_edge(d, s);
     S8_STAT_KIND(5);
     draw_effects(sc, d);
     draw_texts(sc, d);

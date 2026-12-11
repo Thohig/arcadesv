@@ -264,6 +264,12 @@ void player_hurt(game_state *s, int idx, fx from_x)
     p->pound = 0;
     p->slide = 0;
     if (s->bonus.on) return; /* a bonus level takes no horses (bonus_hurt took the strawberries) */
+    if (s->scroll) { /* the dawn chase cannot be lost: a knock costs a little of the night */
+        s->night += NIGHT_OF(s, DAWN_HURT_NIGHT);
+        if (s->night > s->night_full) s->night = s->night_full;
+        game_emit(s, EV_SOUND, SFX_HURT, idx, p->b.x, p->b.y);
+        return;
+    }
     p->horses--;
     seed_let_go(s, idx); /* the knock blows the seed away */
     lantern_put_down(s, idx); /* and drops the lantern */

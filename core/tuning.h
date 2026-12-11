@@ -331,6 +331,12 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define CHASE_THROW_VY VEL(-300)
 #define CHASE_FLIGHT TICKS(950) /* about how long a throw flies to the ground */
 #define CHASE_POSE_TICKS TICKS(300)
+/* the dawn chase (Kullen 6-2): the picture moves on by itself; whoever is left at its left edge
+   is pushed along by the dawn light and drops a flower (never a horse: it cannot be lost) */
+#define DAWN_EDGE 24 /* from the left edge of the narrowest picture */
+#define DAWN_SHOVE_TICKS TICKS(2500) /* at most one flower this often */
+#define DAWN_HURT_NIGHT 1 /* a knock costs this percent of the night instead of a horse */
+#define DAWN_TROT VEL(125) /* on the hill he carries his heavy piles: slower than they run */
 #define MOSSBALL_GRAVITY ACC(700)
 #define MOSSBALL_HIT_DX 16
 #define MOSSBALL_HIT_DY 28

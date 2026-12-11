@@ -338,6 +338,8 @@ for (let k = 0; k < 2; k++)
   const tile = `<path d="M0 -70 L78 -70 L78 0${teeth} L0 0 Z" fill="#605d57"/><path d="M0 -70 L78 -70 M78 0${teeth}" fill="none" stroke="#2a2420" stroke-width="1.5"/>`;
   await capture('caveroof', tile, { x: 0, y: -70, w: 78, h: 86 }, 0, 0, { kind: 'item' });
 }
+await capture('junkshelf', A.junkShelfSvg(78), { x: 0, y: -26, w: 78, h: 44 }, 0, 0, { kind: 'item' });
+for (let k = 0; k < 4; k++) await capture('junkfall' + k, A.JUNK[k], { x: -14, y: -14, w: 28, h: 24 }, 0, 0, { kind: 'item' });
 log('captured Berget');
 
 // ---------------------------------------------------------------- the levels and the regions

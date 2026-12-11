@@ -84,7 +84,7 @@ void chase_step(game_state *s)
         m->ending_t = 0;
         m->catcher = -1;
         m->b.dir = 1;
-        game_emit(s, EV_TEXT, STR_CHASE_FOREST, 0, m->b.x, m->b.y - FX(150));
+        game_emit(s, EV_TEXT, s->scroll ? STR_CHASE_HILLTOP : STR_CHASE_FOREST, 0, m->b.x, m->b.y - FX(150));
         moss_step(s);
         return;
     }
@@ -103,9 +103,12 @@ void chase_step(game_state *s)
         game_emit(s, EV_SOUND, SFX_ALMOST, 0, m->b.x, m->b.y);
     }
 
+    /* on the hill the piles of stolen things come down behind him as he runs past */
+    if (s->scroll) cave_disturb(s, m->b.x, m->b.y);
+
     if (dist < FX(CHASE_NEAR)) target = CHASE_RUN;
     else if (dist > FX(CHASE_FAR)) target = CHASE_WALK;
-    else target = CHASE_TROT;
+    else target = s->scroll ? DAWN_TROT : CHASE_TROT;
     if (c->pose) target = fx_min(target, CHASE_WALK); /* he slows down to throw */
     m->b.dir = 1;
     m->b.hold = target > t->walk_max ? (RUN_HOLD_MS / STEP_MS) + 1 : 0;
@@ -117,5 +120,31 @@ void chase_step(game_state *s)
     if (c->throw_t == 0 && c->hits < CHASE_HITS && dist < FX(CHASE_FAR) && (k = target_player(s)) >= 0) {
         throw_moss(s, k);
         c->throw_t = THROW_EVERY[c->hits];
+    }
+}
+
+/*
+ * The dawn chase (Kullen 6-2): the picture moves on by itself, and whoever is left at its left
+ * edge is pushed along by the dawn light, dropping a flower now and then.
+ */
+void chase_dawn(game_state *s)
+{
+    fx left = game_seen_left(s) + FX(DAWN_EDGE);
+    int k;
+    for (k = 0; k < NUM_PLAYERS; k++) {
+        player_t *p = &s->players[k];
+        if (p->shoved > 0) p->shoved--;
+        if (p->resting || p->bubble || p->riding || p->b.x >= left) continue;
+        p->b.x = left;
+        if (p->b.vx < 0) p->b.vx = 0;
+        if (p->shoved > 0) continue;
+        p->shoved = DAWN_SHOVE_TICKS;
+        if (s->flowers) {
+            s->flowers &= s->flowers - 1; /* the first kind picked falls */
+            game_emit(s, EV_TEXT, STR_DAWN_FLOWER, 0, p->b.x + FX(160), p->b.y - FX(150));
+        } else {
+            game_emit(s, EV_TEXT, STR_DAWN_SHOVE, 0, p->b.x + FX(160), p->b.y - FX(150));
+        }
+        game_emit(s, EV_SOUND, SFX_ALMOST, k, p->b.x, p->b.y);
     }
 }

@@ -119,7 +119,60 @@ static void test_kullen_bots(void)
     CHECK(all == 8);
 }
 
+/* 6-2: the picture waits until he runs, then moves on by itself; whoever is left at its edge is
+   pushed along and drops a flower, at most one so often; a knock takes no horse */
+static void test_dawn_chase(void)
+{
+    int k = first_level_of(6) + 1, i;
+    fx cam;
+    CHECK(level_load(&L, LEVELS[k].data, *LEVELS[k].size) == 0);
+    CHECK(L.kind == LEVEL_CHASE && L.scroll > 0 && LEVELS[k].page == PAGE_GRYNING && LEVELS[k].id == 0x62);
+    game_init(&S, &L, 1);
+    for (i = 0; i < MAX_CREATURES; i++) S.creatures[i].active = 0;
+    CHECK(S.scroll > 0);
+    run2(0, 0, 50);
+    CHECK(!S.chase.running && S.camera_x == 0); /* nobody came yet */
+    run2(IN_RIGHT, IN_RIGHT, 120);
+    CHECK(S.chase.running);
+    cam = S.camera_x;
+    S.flowers = 5;
+    run2(0, 0, 200); /* standing still: the picture goes on without them */
+    CHECK(S.camera_x >= cam + 200 * S.scroll - FX(1));
+    CHECK(S.players[0].b.x >= game_seen_left(&S) + FX(DAWN_EDGE) - FX(1));
+    CHECK(S.flowers == 0); /* two shoves, one flower each (both pushed at once) */
+    i = S.players[0].horses;
+    player_hurt(&S, 0, S.players[0].b.x + FX(10));
+    CHECK(S.players[0].horses == i && !S.lost);
+}
+
+/* bots of all kinds get up to the top of the hill */
+static void test_dawn_bots(void)
+{
+    static const bot_persona *const P[4][2] = {
+        { &BOT_EXPERIENCED, &BOT_EXPERIENCED }, { &BOT_BEGINNER, &BOT_COMPANION },
+        { &BOT_CHILD, &BOT_COMPANION }, { &BOT_HUMAN_CALM, &BOT_HUMAN_EAGER } };
+    int seed, cleared = 0;
+    for (seed = 1; seed <= 8; seed++) {
+        bot_t a, b;
+        int n = 0, k = first_level_of(6) + 1;
+        level_load(&L, LEVELS[k].data, *LEVELS[k].size);
+        game_init(&S, &L, seed);
+        bot_init(&a, P[seed % 4][0], PLAYER_LASSE, seed);
+        bot_init(&b, P[seed % 4][1], PLAYER_MAJKEN, seed + 7);
+        while (n++ < 6000 && !S.cleared && !S.lost) {
+            input_t in[NUM_PLAYERS];
+            in[0] = bot_input(&a, &S);
+            in[1] = bot_input(&b, &S);
+            game_step(&S, in);
+        }
+        cleared += S.cleared;
+    }
+    CHECK(cleared == 8);
+}
+
 const test_case KULLEN_TESTS[] = {
+    { "Gryningsjakten 6-2: the picture moves on, the dawn light pushes", test_dawn_chase },
+    { "bots of all kinds get through the dawn chase", test_dawn_bots },
     { "Kullen 6-1: five sound places and a heap", test_kullen_level },
     { "a sound place: ↓ plays it, and its gate rises for good", test_chime },
     { "bots play the sound places and get over Kullen", test_kullen_bots },

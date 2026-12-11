@@ -254,6 +254,11 @@ enum {
     ART_PLATE0,
     ART_PLATE1,
     ART_CAVEROOF,
+    ART_JUNKSHELF,
+    ART_JUNKFALL0,
+    ART_JUNKFALL1,
+    ART_JUNKFALL2,
+    ART_JUNKFALL3,
     ART_GUI,
     ART_HORSE0_0,
     ART_HORSE0_1,
@@ -315,13 +320,13 @@ enum {
     ART_FG4_L1,
     ART_FG5_L1,
     ART_FG6_L1,
-    ART_LOG0_L13,
-    ART_LOG1_L13,
-    ART_GROUND_L13,
-    ART_FAR_L13,
-    ART_NEAR_L13,
-    ART_FG0_L13,
-    ART_FG1_L13,
+    ART_LOG0_L14,
+    ART_LOG1_L14,
+    ART_GROUND_L14,
+    ART_FAR_L14,
+    ART_NEAR_L14,
+    ART_FG0_L14,
+    ART_FG1_L14,
     ART_SKY_R2,
     ART_BG0_R2,
     ART_BG1_R2,
@@ -504,6 +509,27 @@ enum {
     ART_FG8_L12,
     ART_FG9_L12,
     ART_FG10_L12,
+    ART_LOG0_L13,
+    ART_LOG1_L13,
+    ART_LOG2_L13,
+    ART_LOG3_L13,
+    ART_LOG4_L13,
+    ART_LOG5_L13,
+    ART_LOG6_L13,
+    ART_LOG7_L13,
+    ART_LOG8_L13,
+    ART_LOG9_L13,
+    ART_GROUND_L13,
+    ART_FG0_L13,
+    ART_FG1_L13,
+    ART_FG2_L13,
+    ART_FG3_L13,
+    ART_FG4_L13,
+    ART_FG5_L13,
+    ART_FG6_L13,
+    ART_FG7_L13,
+    ART_FG8_L13,
+    ART_FG9_L13,
     ART_COUNT
 };
 
@@ -576,7 +602,7 @@ typedef struct {
 } art_level;
 
 #define ART_REGIONS 6
-#define ART_LEVELS 14
+#define ART_LEVELS 15
 #define ART_FIXED_COLOURS 96
 #define ART_BG_LAYERS 5
 #define ART_BG_PERIOD 1878

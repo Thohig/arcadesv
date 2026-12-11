@@ -199,6 +199,13 @@ API int msnt_seed(int i, int k)
    2 pressed (its gate rising or open), 3 its top (the ground, or a ledge). Caves: 0 x0, 1 x1, 2 roof, 3 phase, 4 steps in it.
    Rocks: 0 x, 1 y (16.16), 2 falling. */
 /* The mine cart (ride.c, VEHICLE_CART): k 0 on, 1 Majken's pick for the next switch (-1..1). */
+/* the dawn chase: where the dawn light at the picture's left edge reaches, in world x, or -1 */
+API int msnt_dawn(void)
+{
+    if (!state.scroll || !state.chase.running || state.moss.ending) return -1;
+    return FX_INT(game_seen_left(&state) + FX(DAWN_EDGE));
+}
+
 API int msnt_cart(int k) { return k == 0 ? state.ride_cart : k == 1 ? state.cart_choice : 0; }
 
 /* Bergtrollet (troll.c): k 0 on, 1 phase, 2 steps in it, 3 rings, 4 x (16.16), 5 face, 6 steps

@@ -280,3 +280,19 @@ Datorspelarna fick lära sig tre saker. Den som anfaller tar väsen nära först
 
 Första försöket var för lätt (barnen 95 %, de vana 44 s), och med fler väsen blev det för svårt (barnen 1–25 %). Barnen fastnade när en groda eller en vittra stod mellan en kontrollpunkt och ett ljudställe, eller vid stenen som de behöver till en klippa. Banan har nu sina väsen där de inte stänger vägen.
 
+### Gryningsjakten 6-2 (2026-12-11)
+
+Bilden rullar av sig själv när Mosslurven springer. Den som blir efter knuffas fram av gryningsljuset och tappar en blomma. Banan går inte att förlora.
+
+| 6-2 | van | girig | nybörjare | barn | nybörjare + medspelare | barn + medspelare | lugn + ivrig människa |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Klarad | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % |
+| Tid till nära-fångsten | 43 s | 43 s | 45 s | 46 s | 48 s | 48 s | 43 s |
+| Stulna ljud | 2,1 | 2,1 | 1,5 | 0 | 0,4 | 0 | 1,6 |
+| Sorters blommor kvar | 1,5 | 1,7 | 1,7 | 1,1 | 1,6 | 0,3 | 1,6 |
+| Natten som gick åt | 19 % | 19 % | 21 % | 26 % | 23 % | 25 % | 20 % |
+
+Planens mål var 45–50 s, 2–3 snubbel för de vana och 0–1 för barnen. Först fick de vana bara 0,1 ljud. Mosslurven travade lika fort som de springer, så de kom aldrig nära, och elva smällar kostade en femtedel av natten. På kullen travar han nu långsammare, och en smäll kostar 1 % av natten. Blommorna blir få, eftersom gryningsljuset tar en sort varje gång någon blir efter. Barnen blir efter mest. Tillsammans med 6-1 använder barnen ungefär 40 % av kullens 6 minuter, så 6-3 har gott om tid kvar.
+
+De andra tretton banornas siffror är oförändrade.
+
