@@ -351,6 +351,32 @@ static void test_seed_treetop(void)
     CHECK(px(S.players[0].b.x) > 2100 && px(S.players[0].b.x) < 2240);
 }
 
+/* A downdraft (negative lift) presses a glider down faster than a plain glide. */
+static void test_seed_downdraft(void)
+{
+    fx plain, pressed;
+    seed_ground();
+    S.players[0].seed = SEED_CARRY_TICKS;
+    S.players[0].b.y = FX(150);
+    S.players[0].b.ground = 0;
+    step_n(&S, IN_JUMP, 0, 40);
+    plain = S.players[0].b.vy;
+    seed_ground();
+    S.wind_count = 1;
+    S.winds[0].x0 = px(S.players[0].b.x) - 60;
+    S.winds[0].x1 = px(S.players[0].b.x) + 60;
+    S.winds[0].y0 = 100;
+    S.winds[0].y1 = L.ground_y + 10;
+    S.winds[0].lift = -130;
+    S.players[0].seed = SEED_CARRY_TICKS;
+    S.players[0].b.y = FX(150);
+    S.players[0].b.ground = 0;
+    step_n(&S, IN_JUMP, 0, 40);
+    pressed = S.players[0].b.vy;
+    CHECK(pressed > plain);
+    CHECK(pressed <= VEL(130) + FX_ONE / 8);
+}
+
 static void test_seed_wind(void)
 {
     int i;
@@ -414,6 +440,7 @@ const test_case FOREST_TESTS[] = {
     { "the computer gets through Skogen", test_forest_bots },
     { "a giant dandelion seed: taking it and gliding", test_seed_take_and_glide },
     { "an updraft lifts the one gliding", test_seed_wind },
+    { "a downdraft presses the one gliding down", test_seed_downdraft },
     { "2-1: up to the treetop under the seed", test_seed_treetop },
     { "both hands on the seed's stalk", test_seed_hands },
     { 0, 0 }

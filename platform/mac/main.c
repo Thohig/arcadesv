@@ -652,7 +652,7 @@ static void to_end(void)
    on the end screen it is the last level's. */
 static int shown_level(void)
 {
-    if (G.overlay == OVERLAY_TITLE && G.menu.screen != MENU_END) return 0;
+    if (G.overlay == OVERLAY_TITLE) return scene_title_level(G.menu.screen == MENU_END);
     return campaign_scene_level(&G.camp);
 }
 

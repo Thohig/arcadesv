@@ -7,7 +7,7 @@
      `gates`: walls, so the forest floor is no way on), or takes a new seed there: it costs time, never a
      horse; who is left behind is carried on by the wind. Crows fly in the air, and skogsrået
      sings from a treetop and draws away the one who glides alone. -->
-<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="270" height="23" tilewidth="20" tileheight="20" infinite="0" nextlayerid="9" nextobjectid="200">
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="270" height="23" tilewidth="20" tileheight="20" infinite="0" nextlayerid="9" nextobjectid="202">
  <properties>
   <property name="length" type="int" value="5400"/>
   <property name="ground_y" type="int" value="380"/>
@@ -80,6 +80,8 @@
   <object id="50" x="2810" y="80" width="110" height="300"><properties><property name="lift" type="int" value="140"/></properties></object>
   <object id="51" x="3690" y="80" width="110" height="300"><properties><property name="lift" type="int" value="140"/></properties></object>
   <object id="52" x="4560" y="100" width="80" height="280"><properties><property name="lift" type="int" value="100"/></properties></object>
+  <object id="200" x="2255" y="90" width="100" height="290"><properties><property name="lift" type="int" value="-130"/></properties></object>
+  <object id="201" x="3150" y="90" width="95" height="290"><properties><property name="lift" type="int" value="-130"/></properties></object>
  </objectgroup>
  <objectgroup id="8" name="gates">
   <object id="53" x="1162" y="240" width="16" height="140"/>

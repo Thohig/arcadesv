@@ -309,10 +309,15 @@ def main():
             assert ids[b["name"]] == ids[a["name"]] + 1, (kind, match)  # consecutive
         return (ids[found[0]["name"]] if found else -1), len(found)
 
+    def bgset(tag, r):
+        if f"sky{tag}_r{r}" not in ids:
+            return (-1, -1, -1, -1)
+        assert [ids[f"bg{k}{tag}_r{r}"] for k in range(5)] == list(range(ids[f"bg0{tag}_r{r}"], ids[f"bg0{tag}_r{r}"] + 5))
+        return (ids[f"sky{tag}_r{r}"], ids[f"bg0{tag}_r{r}"], ids[f"far{tag}_r{r}"], ids[f"mid{tag}_r{r}"])
+
     region_rows = []
     for r in regions:
-        region_rows.append((r, ids[f"sky_r{r}"], ids[f"bg0_r{r}"], ids[f"far_r{r}"], ids[f"mid_r{r}"]))
-        assert [ids[f"bg{k}_r{r}"] for k in range(5)] == list(range(ids[f"bg0_r{r}"], ids[f"bg0_r{r}"] + 5))
+        region_rows.append((r,) + tuple(bgset(tag, r) for tag in ("", "_b", "_t", "_e")))
     level_rows = []
     for lv in levels:
         L = lv["index"]
@@ -336,8 +341,11 @@ def main():
             f.write(f"    {c_name(img['name'])},\n")
         f.write("    ART_COUNT\n};\n\n")
         f.write("enum {\n" + "".join(f"    POSE_{p.upper()} = {i},\n" for i, p in enumerate(POSES)) + "};\n\n")
-        f.write("/* A region's backgrounds (bg0..bg4 follow each other) and its palette. */\n")
-        f.write("typedef struct {\n    int16_t region; /* 1..6 */\n    int16_t sky, bg0, far, mid;\n} art_region;\n\n")
+        f.write("/* A set of backgrounds: the sky, five layers (bg0..bg4 follow each other), and the two\n"
+                "   merged ones for slow Macs; -1: none. */\n")
+        f.write("typedef struct {\n    int16_t sky, bg0, far, mid;\n} art_bgset;\n\n")
+        f.write("/* A region's backgrounds, its bonus levels', and (Tjärnen) the title's, (Kullen) the end's. */\n")
+        f.write("typedef struct {\n    int16_t region; /* 1..6 */\n    art_bgset bg, bonus, title, end;\n} art_region;\n\n")
         f.write("/* A level's own pictures: first id and count (-1 / 0: none). Ground -1: a ride. */\n")
         f.write("typedef struct {\n    int16_t region; /* slot in ART_REGION */\n    int16_t ground;\n"
                 "    int16_t log0, logs, lily0, lilies, fg0, fgs;\n"
@@ -380,7 +388,7 @@ def main():
         f.write("const uint8_t ART_BG_PARALLAX[ART_BG_LAYERS] = { " + ", ".join(map(str, par)) + " };\n\n")
         f.write("const art_region ART_REGION[ART_REGIONS] = {\n")
         for row in region_rows:
-            f.write("    { %d, %d, %d, %d, %d },\n" % row)
+            f.write("    { %d, " % row[0] + ", ".join("{ %d, %d, %d, %d }" % s for s in row[1:]) + " },\n")
         f.write("};\n\nconst art_level ART_LEVEL[ART_LEVELS] = {\n")
         for slot, g, logs, lilies, fgs, deco in level_rows:
             f.write(f"    {{ {slot}, {g}, {logs[0]}, {logs[1]}, {lilies[0]}, {lilies[1]}, {fgs[0]}, {fgs[1]}, "

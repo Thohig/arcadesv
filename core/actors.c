@@ -108,6 +108,7 @@ void creature_stun(game_state *s, creature_t *e, int kind)
         /* lulled, it lets go of what it lured with, as the steel once scared it out */
         if (e->stun <= 0 && rng_chance(&s->rng, SCARE_FLOWER_CHANCE, 100)) drop_flower(s, e->x);
     }
+    if (e->type == CREATURE_OWL && e->hop != OWL_PERCHED) e->hop = OWL_RISING; /* knocked out of its dive */
     e->stun = kind != STUN_SLEEP ? STUN_FALL_TICKS : CREATURE_LIGHT(e) ? WISP_SLEEP_TICKS : STUN_SLEEP_TICKS;
     e->stun_kind = kind;
     game_emit(s, EV_SOUND, SFX_STUN, kind, e->x, e->y);
@@ -187,6 +188,7 @@ const creature_def CREATURE_DEFS[CREATURE_KINDS] = {
     [CREATURE_WISP] = { MOVE_HOVER, 1, 1 },
     [CREATURE_CAT] = { MOVE_CHASE, 0, 0 },
     [CREATURE_BADGER] = { MOVE_DIG, 0, 0 },
+    [CREATURE_OWL] = { MOVE_PERCH, 1, 0 },
 };
 
 static void move_patrol(game_state *s, creature_t *e)
@@ -242,6 +244,24 @@ static void move_chase(game_state *s, creature_t *e)
     int k, best = -1;
     fx bd = 0;
     int32_t phase = e->t % (CAT_RUN_TICKS + CAT_SIT_TICKS);
+    if (s->bonus.on && s->night_region == 6) {
+        /* Kullen's bonus level: it goes for the round's strawberries, and takes one it reaches */
+        for (k = 0; k < MAX_PICKUPS; k++) {
+            const pickup_t *f = &s->pickups[k];
+            fx d;
+            if (!f->active || f->kind != PICKUP_BERRY || f->flower == 1 || f->y < FX(s->ground_y - 10)) continue;
+            d = fx_abs(game_dx(s, f->x, e->x));
+            if (best < 0 || d < bd) { best = k; bd = d; }
+        }
+        if (best < 0) return;
+        if (bd <= BONUS_CAT_SPEED) {
+            bonus_stolen(s, &s->pickups[best]);
+            return;
+        }
+        e->dir = game_dx(s, s->pickups[best].x, e->x) < 0 ? -1 : 1;
+        e->x += BONUS_CAT_SPEED * e->dir;
+        return;
+    }
     if (phase >= CAT_RUN_TICKS) return; /* sitting */
     for (k = 0; k < NUM_PLAYERS; k++) {
         const player_t *p = &s->players[k];
@@ -288,6 +308,121 @@ static void dig(game_state *s, creature_t *e)
     if (!(s->hole_tips & 1)) {
         s->hole_tips |= 1;
         game_emit(s, EV_TEXT, STR_HOLE_TIP, 0, e->x, FX(s->ground_y - 60));
+    }
+}
+
+/* The owl. On its branch it watches who stands still under the open sky (owls_watch); after
+   OWL_STILL it hoots, spreads its wings, and dives at the spot where that one stood. Whoever
+   moves on in time, or stands under a platform, is not there when it comes. Then it flies back
+   up and rests a while. */
+static void move_perch(game_state *s, creature_t *e)
+{
+    int k, best = -1;
+    switch (e->hop) {
+    case OWL_PERCHED:
+        e->x = e->home_x;
+        e->y = e->base_y;
+        if (e->wait > 0) { e->wait--; return; }
+        for (k = 0; k < NUM_PLAYERS; k++) {
+            const player_t *p = &s->players[k];
+            if (p->still < OWL_STILL || fx_abs(p->b.x - e->home_x) > FX(OWL_RANGE)) continue;
+            if (best < 0 || p->still > s->players[best].still) best = k;
+        }
+        if (best < 0) return;
+        /* where that one stands now is where it will dive */
+        e->hop = OWL_WARNING;
+        e->wait = OWL_WARN;
+        e->vx = s->players[best].b.x;
+        e->vy = s->players[best].b.y - FX(24);
+        e->dir = e->vx < e->x ? -1 : 1;
+        game_emit(s, EV_SOUND, SFX_HOOT, best, e->x, e->y);
+        if (!s->owl_tip) {
+            s->owl_tip = 1;
+            game_emit(s, EV_TEXT, STR_OWL_TIP, 0, e->x, e->y);
+        }
+        return;
+    case OWL_WARNING: {
+        fx dx, dy, d;
+        int32_t n;
+        if (--e->wait > 0) return;
+        dx = e->vx - e->x;
+        dy = e->vy - e->y;
+        d = fx_abs(dx) > fx_abs(dy) ? fx_abs(dx) + fx_abs(dy) / 2 : fx_abs(dy) + fx_abs(dx) / 2; /* about the distance */
+        n = d / OWL_DIVE_SPEED + 1;
+        e->vx = dx / n;
+        e->vy = dy / n;
+        e->wait = n + TICKS(200); /* and a little past the spot */
+        e->hop = OWL_DIVING;
+        return;
+    }
+    case OWL_DIVING:
+        e->x += e->vx;
+        e->y += e->vy;
+        if (e->y > FX(s->ground_y - 14)) e->y = FX(s->ground_y - 14); /* skims the ground */
+        if (--e->wait <= 0) e->hop = OWL_RISING;
+        return;
+    default: { /* OWL_RISING: back up to the branch */
+        fx dx = e->home_x - e->x, dy = e->base_y - e->y;
+        fx d = fx_abs(dx) > fx_abs(dy) ? fx_abs(dx) : fx_abs(dy);
+        if (d <= OWL_RISE_SPEED) {
+            e->x = e->home_x;
+            e->y = e->base_y;
+            e->hop = OWL_PERCHED;
+            e->wait = OWL_REST;
+            e->dir = -e->dir;
+            return;
+        }
+        e->x += (fx)((int64_t)dx * OWL_RISE_SPEED / d);
+        e->y += (fx)((int64_t)dy * OWL_RISE_SPEED / d);
+        e->dir = dx < 0 ? -1 : 1;
+        return;
+    }
+    }
+}
+
+/* The chases' bushes: the short way along the ground. Lasse pushes through at full speed
+   and leaves it swaying; Majken creeps through, so she does better over the logs above. */
+void bushes_step(game_state *s)
+{
+    int k, i;
+    for (i = 0; i < s->bush_count; i++)
+        if (s->bush_shake[i] > 0) s->bush_shake[i]--;
+    for (k = 0; k < NUM_PLAYERS; k++) {
+        player_t *p = &s->players[k];
+        if (p->resting || p->bubble || p->riding || p->b.y < FX(s->ground_y - 30)) continue;
+        for (i = 0; i < s->bush_count; i++) {
+            if (p->b.x < FX(s->bush_x0[i] - BODY_HALF_W) || p->b.x > FX(s->bush_x1[i] + BODY_HALF_W)) continue;
+            if (!s->bush_tip) {
+                s->bush_tip = 1;
+                game_emit(s, EV_TEXT, STR_BUSH_TIP, 0, FX((s->bush_x0[i] + s->bush_x1[i]) / 2), FX(s->ground_y - 160));
+            }
+            if (k == PLAYER_LASSE) {
+                if (fx_abs(p->b.vx) > BUSH_CREEP && !s->bush_shake[i]) game_emit(s, EV_SOUND, SFX_RUSTLE, k, p->b.x, p->b.y);
+                if (fx_abs(p->b.vx) > BUSH_CREEP) s->bush_shake[i] = BUSH_SHAKE;
+            } else {
+                p->b.vx = fx_clamp(p->b.vx, -BUSH_CREEP, BUSH_CREEP);
+            }
+        }
+    }
+}
+
+/* Who stands still on the ground with nothing over the head, and for how long (the owl). */
+void owls_watch(game_state *s)
+{
+    int k, i;
+    for (k = 0; k < NUM_PLAYERS; k++) {
+        player_t *p = &s->players[k];
+        int covered = 0;
+        if (!p->b.ground || fx_abs(p->b.vx) > OWL_MOVING || p->resting || p->bubble || p->horse || p->riding) {
+            p->still = 0;
+            continue;
+        }
+        for (i = 0; i < s->platform_count && !covered; i++) {
+            const platform_t *pl = &s->platforms[i];
+            int32_t feet = FX_INT(p->b.y);
+            covered = p->b.x >= FX(pl->x) && p->b.x <= FX(pl->x + pl->w) && pl->y < feet - 40 && pl->y > feet - OWL_COVER;
+        }
+        p->still = covered ? 0 : p->still + 1;
     }
 }
 
@@ -384,6 +519,7 @@ void creatures_step(game_state *s)
             case MOVE_HOVER: move_hover(e); break;
             case MOVE_CHASE: move_chase(s, e); break;
             case MOVE_DIG: move_dig(s, e); break;
+            case MOVE_PERCH: move_perch(s, e); break;
             default: break;
             }
         }
@@ -780,6 +916,7 @@ void players_step(game_state *s, const input_t in[NUM_PLAYERS])
         if (p->horse) {
             /* on Bäckahästen: it decides where to go; jump to get off, and throw or shoot */
             if (pressed(k, p->prev_input, IN_JUMP)) horse_jump_off(s, i);
+            else if (pressed(k, p->prev_input, IN_DOWN)) horse_calm_press(s, i);
             if (p->cool > 0) p->cool--;
             if (i == PLAYER_LASSE) lasse_actions(s, p, k & IN_ATTACK);
             else majken_actions(s, p, k & IN_ATTACK);
@@ -1276,7 +1413,7 @@ void pickups_step(game_state *s)
             fx feet = p->b.y + (p->horse ? FX(HORSE_BACK) : 0);
             if (p->resting) continue;
             if (f->kind == PICKUP_BERRY && s->bonus.on) {
-                if (feet_dx(s, p->b.x, f->x) < FX(BERRY_DX) && fx_abs(feet - f->y) < FX(BERRY_DY)) {
+                if (bonus_lit(s) && feet_dx(s, p->b.x, f->x) < FX(BERRY_DX) && fx_abs(feet - f->y) < FX(BERRY_DY)) {
                     bonus_berry(s, k, f);
                     break;
                 }

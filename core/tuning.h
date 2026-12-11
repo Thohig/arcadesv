@@ -137,6 +137,15 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define HORSE_NO_WATER_TICKS TICKS(3000)
 /* the ride over the bog (Myren 4-2): a platform level with `scroll` and the horse */
 #define HORSE_WAIT_TICKS TICKS(2500) /* with one on its back, it waits this long for the other */
+/* Over the bog (4-2) it bolts now and then: the one in front calms it with ↓ in an even beat. */
+#define HORSE_BOLT_SPEED VEL(400)
+#define HORSE_BOLT_TICKS TICKS(3000)
+#define HORSE_BOLT_FIRST TICKS(600) /* galloping this long before it first may bolt */
+#define HORSE_BOLT_EVERY TICKS(4000) /* and again after this much more galloping */
+#define HORSE_BOLT_ROOM 500 /* only with the next pool at least this far ahead */
+#define HORSE_CALM_PRESSES 3
+#define HORSE_BEAT_MIN TICKS(240) /* presses closer than this are no beat: start again */
+#define HORSE_BEAT_MAX TICKS(900) /* and further apart than this neither */
 #define HORSE_SEAT2_BACK 34 /* the second rider sits this far behind its middle */
 #define HORSE_UP_BEYOND 70 /* it comes up this far past the far bank of the pool */
 #define HORSE_UP_TICKS TICKS(1500) /* after this long under the water */
@@ -603,6 +612,10 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define BONUS_END_TICKS TICKS(4000) /* the result stays on screen before the next page */
 #define BONUS_NEXT_ROUND TICKS(1200) /* a pause before the next round's strawberries come */
 #define BONUS_ROUND_TICKS TICKS(20000) /* a round not all picked in this long gives way to the next */
+/* Each bonus level's own rule (fas 5). Skogen's: the strawberries show only on the beat. */
+#define BONUS_BEAT TICKS(1600)
+#define BONUS_BEAT_LIT TICKS(1000) /* of each beat, showing (and pickable) this long */
+#define BONUS_CAT_SPEED VEL(70) /* Kullen's: Tomtens katt goes for the strawberries, slowly */
 #define BONUS_WREATH_ROUND TICKS(7000) /* the maypole turns once round in this long */
 #define BONUS_WREATH_W 70
 #define BONUS_WREATH_RX 150 /* how far from the pole the wreaths swing */
@@ -616,6 +629,20 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define HOLE_STUCK TICKS(1300) /* climbing out takes this long (no horse is lost) */
 #define HOLE_SPACING 60 /* no hole is dug this close to another, nor to water */
 #define HOLE_FILL_REACH 46 /* a belly flop fills the holes this near */
+
+/* The owl (Skogen): it sits on a branch and watches who stands still under the open sky. */
+#define OWL_RANGE 330 /* px either side of its branch that it watches */
+#define OWL_STILL TICKS(1800) /* standing still this long gets its notice */
+#define OWL_WARN TICKS(800) /* it hoots and spreads its wings before it dives */
+#define OWL_DIVE_SPEED VEL(420)
+#define OWL_RISE_SPEED VEL(150)
+#define OWL_REST TICKS(3500) /* back on the branch it rests before it watches again */
+#define OWL_COVER 220 /* a platform this far above the head is cover */
+#define OWL_MOVING FX_FRAC(1, 4) /* slower than this, a player is standing still */
+
+/* The chases' bushes: Lasse pushes them aside at full speed, Majken creeps through. */
+#define BUSH_CREEP VEL(55)
+#define BUSH_SHAKE TICKS(600)
 #define CAT_SPEED VEL(120) /* Tomtens katt: after the nearest one on the ground */
 #define CAT_RUN_TICKS TICKS(3500) /* it runs this long, */
 #define CAT_SIT_TICKS TICKS(1600) /* then sits and washes a paw */

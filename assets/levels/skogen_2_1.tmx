@@ -6,7 +6,7 @@
      each stop of the "rade" layer and draws away the one who has strayed from the other.
      Twice a giant dandelion seed stands by an updraft ("seeds" and "wind"): who takes it and
      glides into the wind is lifted to the treetops, where a berry and a flower wait. -->
-<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="290" height="23" tilewidth="20" tileheight="20" infinite="0" nextlayerid="12" nextobjectid="81">
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="290" height="23" tilewidth="20" tileheight="20" infinite="0" nextlayerid="12" nextobjectid="904">
  <properties>
   <property name="length" type="int" value="5800"/>
   <property name="ground_y" type="int" value="380"/>
@@ -59,6 +59,8 @@
   <object id="36" type="groda" x="3240" y="380"><point/></object>
   <object id="37" type="vittra" x="3420" y="380"><point/></object>
   <object id="38" type="kraka" x="3980" y="230"><point/></object>
+  <object id="902" type="uggla" x="2850" y="120"><point/></object>
+  <object id="903" type="uggla" x="4450" y="120"><point/></object>
   <object id="39" type="vittra" x="4280" y="318"><point/></object>
   <object id="40" type="groda" x="4500" y="380"><point/></object>
   <object id="41" type="vittra" x="4780" y="380"><point/></object>

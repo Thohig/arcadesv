@@ -358,7 +358,7 @@ static void to_end(void)
    on the end screen it is the last level's. */
 static int shown_level(void)
 {
-    if (G.overlay == OVERLAY_TITLE && G.menu.screen != MENU_END) return 0;
+    if (G.overlay == OVERLAY_TITLE) return scene_title_level(G.menu.screen == MENU_END);
     return campaign_scene_level(&G.camp);
 }
 
@@ -571,7 +571,7 @@ static void scripted_frames(void)
             menu_net_refresh(&G.menu);
             G.menu.sel = G.menu.count - 2;
         }
-        if (getenv("MSNT_SHOT_LEVEL")) scene_set_level(&G.scene, atoi(getenv("MSNT_SHOT_LEVEL"))); /* the region the page leads into */
+        scene_set_level(&G.scene, getenv("MSNT_SHOT_LEVEL") ? atoi(getenv("MSNT_SHOT_LEVEL")) : shown_level()); /* the region the page leads into */
         if (getenv("MSNT_SHOT_MS")) G.scene.clock_ms = G.scene.drawn_ms = atoi(getenv("MSNT_SHOT_MS")); /* a moment of the title's play */
         scene_draw_page(&G.scene, &G.surface, page, G.overlay);
         take_shot();

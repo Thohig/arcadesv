@@ -189,6 +189,14 @@ int level_load(level_t *out, const uint8_t *data, size_t size)
                 out->caves[k].x1 = rd_i16(&sec);
                 out->caves[k].roof = rd_i16(&sec);
             }
+        } else if (tag == TAG('B', 'U', 'S', 'H')) {
+            n = rd_u16(&sec);
+            if (n > MAX_BUSHES) return -4;
+            out->bush_count = n;
+            for (k = 0; k < n; k++) {
+                out->bush_x0[k] = rd_i16(&sec);
+                out->bush_x1[k] = rd_i16(&sec);
+            }
         } else if (tag == TAG('D', 'A', 'R', 'K')) {
             out->dark = 1;
             out->lantern_x = rd_i16(&sec);
@@ -280,7 +288,7 @@ void level_mirror(level_t *lv)
     }
     lv->creature_count = lv->pickup_count = lv->obstacle_count = 0;
     lv->tomte_count = lv->rade_count = lv->wrong_count = lv->check_count = 0;
-    lv->stone_count = lv->plate_count = lv->gate_count = lv->cave_count = 0;
+    lv->stone_count = lv->plate_count = lv->gate_count = lv->cave_count = lv->bush_count = 0;
     lv->dark = 0;
     lv->lantern_x = lv->lantern_y = 0;
     lv->horse_x = 0;

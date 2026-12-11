@@ -12,8 +12,6 @@
 <link rel="preload" href="bg/titel/l4.svg" as="image">
 <style>
   body { margin: 0; background: #f4eedf; font-family: Georgia, serif; color: #2a2420; }
-  .wrap { max-width: 980px; margin: 0 auto; padding: 12px 16px 20px; }
-  h1 { font-weight: normal; font-style: italic; font-size: 22px; margin: 4px 0 8px; }
   #stage { width: 100vw; height: 100vh; height: 100dvh; position: relative; overflow: hidden; background: #0d1830; outline: none; display: flex; align-items: center; justify-content: center; }
   #stage svg { display: block; width: 100%; height: 100%; }
   #stage:fullscreen { width: 100%; border: 0; border-radius: 0; background: #000; display: flex; align-items: center; }
@@ -58,9 +56,7 @@
   @keyframes msnt-blink { 50% { opacity: 0.45; } }
   #start .menu p.warn { text-align: center; color: #b8323a; }
   #start .menu .help { margin: 0.7em 0 0; color: #2f6a72; font-style: italic; font-size: clamp(11px, 1.1vw, 14px); }
-  .keys { display: flex; gap: 24px; flex-wrap: wrap; margin-top: 10px; font-size: 14px; }
   kbd { border: 1px solid #2a2420; border-radius: 4px; padding: 1px 6px; font-family: Georgia, serif; font-size: 13px; background: #fbf7ec; }
-  .modes { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 14px; }
   button { font: inherit; font-size: 14px; padding: 4px 12px; border: 1px solid #2a2420; background: transparent; border-radius: 6px; cursor: pointer; }
   button.on { background: #2a2420; color: #f4eedf; }
   /* Maran's dream: the night turned inside out */
@@ -102,6 +98,7 @@
       <g id="berries"></g>
       <g id="stones"></g>
       <g id="caveRoof"></g>
+      <g id="bushes"></g>
       <g id="waterfront"></g>
       <g id="dark" display="none"><defs><radialGradient id="hole"><stop offset="0" stop-color="#000"/><stop offset="0.55" stop-color="#000"/><stop offset="1" stop-color="#fff"/></radialGradient>
         <mask id="darkMask" maskUnits="userSpaceOnUse" x="-2000" y="-1000" width="12000" height="2400"><rect x="-2000" y="-1000" width="12000" height="2400" fill="#fff"/><g id="darkHoles"></g></mask></defs>
@@ -118,6 +115,7 @@
     
     <clipPath id="frontClip"><rect x="-3000" y="0" width="7000" height="460"/></clipPath>
     <g id="front" clip-path="url(#frontClip)"></g>
+    <g id="weather" style="pointer-events:none"></g>
     <rect id="tint" x="0" y="0" width="900" height="460" fill="none" style="pointer-events:none"/>
     <rect id="shadeL" x="0" y="-500" width="0" height="1460" fill="#0d1830" opacity="0.6"/>
     <rect id="shadeR" x="0" y="-500" width="0" height="1460" fill="#0d1830" opacity="0.6"/>
@@ -134,17 +132,6 @@
   </svg>
   <div id="page"><div class="paper"><h2></h2><div class="text"></div><div class="art"></div><div class="next"></div></div></div>
   <div id="start"><div class="menu">Laddar …</div></div>
-</div>
-<div class="wrap">
-  <h1>Midsommarnattens tjuv</h1>
-  <p style="font-size:13px;color:#6a5a4a;margin:8px 0 0">Standardtangenterna. Var och en kan välja egna under <i>Tangenter</i> i menyn.</p>
-  <div class="keys">
-    <div><b>Pappa Lasse</b>: <kbd>A</kbd> <kbd>D</kbd> gå (håll in för att springa), <kbd>W</kbd> hoppa, <kbd>E</kbd> kasta stålnyckeln, <kbd>S</kbd> i luften magplask, <kbd>S</kbd>+<kbd>E</kbd> farfars fickur, <kbd>E</kbd> med Majken på axlarna axelkastet</div>
-    <div><b>Majken</b>: <kbd>←</kbd> <kbd>→</kbd> gå (håll in för att springa), <kbd>↑</kbd> hoppa, <kbd>Enter</kbd> slangbella, <kbd>↓</kbd> i spring glidtackling, <kbd>↓</kbd>+<kbd>Enter</kbd> maskrosblås</div>
-    <div><b>Tillsammans</b>: hoppa ner på Lasse så sitter Majken på hans axlar. Därifrån når <kbd>↑</kbd> högt, <kbd>↓</kbd> tar henne ner och <kbd>Enter</kbd> skjuter. Med henne på axlarna vadar Lasse genom djupt vatten. <b>Bäckahästen</b>: hoppa upp på ryggen, och hoppa av före vattnet.</div>
-  </div>
-  <p style="font-size:13px;color:#6a5a4a;margin:8px 0 0">Spelreglerna räknas av samma C-kod som Mac OS 7-versionen (WebAssembly). <kbd>Esc</kbd> paus, <kbd>R</kbd> börjar om, <kbd>M</kbd> ljud av och på, <kbd>F</kbd> helskärm, <kbd>F1</kbd> visar steg och kontrollsumma. Mac OS 7.5–9 (PowerPC): <a href="https://infinitemac.org/1996/System%207.5.3%20-%20PowerPC?infinite_hd=false&amp;saved_hd=false&amp;disk_url=https%3A%2F%2Fthohig.github.io%2Farcadesv%2Fmac%2Femu%2Fmidsommarnattens-tjuv.zip" target="_blank">spela i Infinite Mac</a> (<a href="https://infinitemac.org/1996/System%207.5.3%20-%20PowerPC?infinite_hd=false&amp;saved_hd=false&amp;disk_url=https%3A%2F%2Fthohig.github.io%2Farcadesv%2Fmac%2Femu%2Fmsnt-selftest.zip" target="_blank">självtest</a>, <a href="https://infinitemac.org/1996/System%207.5.3%20-%20PowerPC?infinite_hd=false&amp;saved_hd=false&amp;disk_url=https%3A%2F%2Fthohig.github.io%2Farcadesv%2Fmac%2Femu%2Fmsnt-bench.zip" target="_blank">fartmätning</a>), <a href="mac/midsommarnattens-tjuv.zip">program (zip)</a>, <a href="mac/midsommarnattens-tjuv.dsk">diskavbild</a>, <a href="mac/midsommarnattens-tjuv.bin">MacBinary</a>.</p>
-  <div class="modes"><button id="soundBtn">Ljud: på</button><button id="fullBtn">Helskärm</button></div>
 </div>
 
 
@@ -636,11 +623,14 @@ function buildLevel() {
     // "to the hill", and flowers grow along its logs
     for (let x = 300; x < LEVEL - 200; x += rnd(90, 150)) g += mossTuft(x);
     // the updrafts: fluff rising in them, all the way up to the treetops
+    // (a downdraft, negative lift: brown leaves tumbling down instead)
     for (const w of winds)
       for (let k = 0; k < 12; k++) {
-        const x = rnd(w.x0 + 8, w.x1 - 8), dur = rnd(2.6, 4.6).toFixed(1), at = (-rnd(0, 4.6)).toFixed(1);
-        g += `<g opacity="0"><circle r="2.3" fill="#fbf7ec"/><path d="M0 0 l-3 -4 M0 0 l3 -4 M0 0 v-5" stroke="#fbf7ec" stroke-width="0.8"/>`
-          + `<animateTransform attributeName="transform" type="translate" values="${x.toFixed(1)} ${w.y1}; ${(x + rnd(-16, 16)).toFixed(1)} ${w.y0}" dur="${dur}s" begin="${at}s" repeatCount="indefinite"/>`
+        const x = rnd(w.x0 + 8, w.x1 - 8), dur = rnd(2.6, 4.6).toFixed(1), at = (-rnd(0, 4.6)).toFixed(1), down = w.lift < 0;
+        const [from, to] = down ? [w.y0, w.y1] : [w.y1, w.y0];
+        g += (down ? `<g opacity="0"><path d="M-4 0 q4 -4 8 0 q-4 4 -8 0 Z" fill="#b07a3a" stroke="${INK}" stroke-width="0.5"><animateTransform attributeName="transform" type="rotate" values="0;360" dur="1.4s" repeatCount="indefinite"/></path>`
+          : `<g opacity="0"><circle r="2.3" fill="#fbf7ec"/><path d="M0 0 l-3 -4 M0 0 l3 -4 M0 0 v-5" stroke="#fbf7ec" stroke-width="0.8"/>`)
+          + `<animateTransform attributeName="transform" type="translate" values="${x.toFixed(1)} ${from}; ${(x + rnd(-16, 16)).toFixed(1)} ${to}" dur="${dur}s" begin="${at}s" repeatCount="indefinite"/>`
           + `<animate attributeName="opacity" values="0;0.85;0.85;0" dur="${dur}s" begin="${at}s" repeatCount="indefinite"/></g>`;
       }
     for (const w of wrongPaths) {
@@ -748,7 +738,13 @@ function buildLevel() {
   $('platforms').innerHTML = p;
   wreathViews = null;
   let f = '';
-  for (let x = 200; x < LEVEL + 800; x += rnd(500, 900)) f += Math.random() < 0.5 ? fern(x, 470, rnd(50, 70)) : `<g opacity="0.95">${bush(x, 478)}${bush(x + 26, 480)}</g>`;
+  // the foreground, each region its own: ferns and bushes, reeds at the water, cotton grass on the bog, stones on the mountain
+  const reed = x => { let r = ''; for (let k = 0; k < 6; k++) { const h = rnd(60, 95), xx = x + k * 7; r += `<path d="M${xx} 470 q${rnd(-6, 6)} -${h / 2} ${rnd(-4, 4)} -${h}" stroke="#55683a" stroke-width="3" fill="none"/>`; if (k % 3 === 1) r += `<rect x="${xx - 3}" y="${470 - h - 2}" width="6" height="18" rx="3" fill="#6a4a2a" stroke="${INK}" stroke-width="1"/>`; } return r; };
+  const cotton = x => { let r = ''; for (let k = 0; k < 5; k++) { const xx = x + k * 9, h = rnd(30, 55); r += `<path d="M${xx} 470 v-${h}" stroke="#6f7a45" stroke-width="2"/><circle cx="${xx}" cy="${470 - h - 4}" r="6" fill="#f4eedf" stroke="${INK}" stroke-width="0.8"/>`; } return r; };
+  const fgRock = x => `<path d="M${x} 474 q4 -26 30 -30 q30 -2 36 30 Z" fill="#7d7a72" stroke="${INK}" stroke-width="1.8"/><path d="M${x + 14} 456 q10 -8 22 -4" stroke="#a5a196" stroke-width="2" fill="none"/>`;
+  const fgArt = x => REGION === 3 ? reed(x) : REGION === 4 ? cotton(x) : REGION === 5 ? fgRock(x)
+    : Math.random() < 0.5 ? fern(x, 470, rnd(50, 70)) : `<g opacity="0.95">${bush(x, 478)}${bush(x + 26, 480)}</g>`;
+  for (let x = 200; x < LEVEL + 800; x += rnd(500, 900)) f += fgArt(x);
   $('fg').innerHTML = f;
 }
 // ---------- input ----------
@@ -801,7 +797,8 @@ let players = +localStorage.getItem('msnt-players') || 0; // 0 two, 1 one as Las
 const PLAYER_LABELS = ['PLAYERS_TWO', 'PLAYERS_LASSE', 'PLAYERS_MAJKEN'];
 function menuItems(screen) {
   if (screen === 'title') return ['play', ...(savedProgress() ? ['new'] : []), ...(bonusOpen() ? ['bonus'] : []), ...(netRelayUrl() ? ['net'] : []), 'howto', 'settings'];
-  if (screen === 'settings') return ['players', 'sound', 'fullscreen', 'keys', 'back'];
+  if (screen === 'settings') return ['players', 'sound', 'fullscreen', 'keys', 'mac', 'back'];
+  if (screen === 'mac') return [...MAC_LINKS.map((_, i) => 'maclink' + i), 'back'];
   // over the network nothing may change the chase on one machine only
   if (screen === 'pause' && netPlay) return ['resume', 'sound', 'fullscreen', 'keys', 'howto', 'title'];
   if (screen === 'pause') return ['resume', ...(mode === MODE.PLAY ? ['restart', 'reread'] : []), 'howto', 'settings', 'title'];
@@ -820,11 +817,6 @@ function levelName(i) {
   return `${r}-${n}`;
 }
 // The level of the chase going on: the first number of the progress bytes.
-function currentLevel() {
-  const p = core._msnt_progress(), b = core.HEAPU8;
-  const l = (b[p + 4] << 24 | b[p + 5] << 16 | b[p + 6] << 8 | b[p + 7]) | 0;
-  return l >= 0 && l < core._msnt_level_count() ? l : 0;
-}
 // For testing (MSNT_DEBUG.startAtLevel): a saved chase that starts at the page before level i, with a fresh night, in the progress
 // buffer: version 3, where the levels are their fixed ids (core/campaign.c)
 function levelStart(i) {
@@ -842,7 +834,14 @@ function startAtLevel(i) {
 const HOWTO_PAGES = 5;
 let howtoPage = 0;
 const expandKeys = t => t.replace(/\{([LM])([0-4])\}/g, (_, p, a) => keyName(playerKeys[p === 'M' ? 1 : 0][KEY_ACTIONS[a]]));
+// The Mac OS 7.5–9 version (PowerPC), built by the same workflow: to play in Infinite Mac, or to download.
+const EMU = z => `https://infinitemac.org/1996/System%207.5.3%20-%20PowerPC?infinite_hd=false&saved_hd=false&disk_url=${encodeURIComponent(`https://thohig.github.io/arcadesv/mac/emu/${z}`)}`;
+const MAC_LINKS = [['Spela i Infinite Mac', EMU('midsommarnattens-tjuv.zip')], ['Ladda ner programmet (zip)', 'mac/midsommarnattens-tjuv.zip'],
+  ['Ladda ner diskavbilden', 'mac/midsommarnattens-tjuv.dsk'], ['Ladda ner MacBinary', 'mac/midsommarnattens-tjuv.bin'],
+  ['Självtest i Infinite Mac', EMU('msnt-selftest.zip')], ['Fartmätning i Infinite Mac', EMU('msnt-bench.zip')]];
 function itemLabel(it) {
+  if (it === 'mac') return 'Mac-versionen';
+  if (it.startsWith('maclink')) return MAC_LINKS[+it.slice(7)][0];
   if (it === 'howto') return str(STR.MENU_HOWTO);
   if (it === 'play') return str(STR.MENU_PLAY);
   if (it === 'settings') return str(STR.MENU_SETTINGS);
@@ -945,7 +944,7 @@ function drawCard(el) {
     if (v > 0) add('p', str(STR.END_VOICES) + v, 'stat');
     add('p', str(STR.END_THANKS), 'thanks');
   }
-  add('p', str(STR.SPLASH_PRESS), 'press');
+  add('p', matchMedia('(pointer: coarse)').matches ? 'Tryck på skärmen' : str(STR.SPLASH_PRESS), 'press'); // a phone has no keys
 }
 function drawMenu() {
   const el = $('start').querySelector('.menu');
@@ -956,7 +955,7 @@ function drawMenu() {
   if (card) return drawCard(el);
   const add = (tag, text, cls) => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; el.appendChild(e); return e; };
   add('h2', menu.screen === 'pause' ? mstr('PAUSE') : menu.screen === 'keys' ? mstr('KEYS') : menu.screen === 'net' || menu.screen === 'netjoin' ? mstr('NET')
-    : menu.screen === 'howto' ? str(STR.MENU_HOWTO) : menu.screen === 'settings' ? str(STR.MENU_SETTINGS) : str(STR.TITLE));
+    : menu.screen === 'howto' ? str(STR.MENU_HOWTO) : menu.screen === 'settings' ? str(STR.MENU_SETTINGS) : menu.screen === 'mac' ? 'Mac-versionen' : str(STR.TITLE));
   if (menu.screen === 'howto') {
     const page = add('div', '', 'howto'), h = document.createElement('h3');
     h.append(str(STR.HOWTO_0_TITLE + 2 * howtoPage), Object.assign(document.createElement('span'), { textContent: `${howtoPage + 1} / ${HOWTO_PAGES}` }));
@@ -1052,6 +1051,7 @@ function menuKey(k) {
   } else if (k === 'back') {
     if (menu.screen === 'keys') return openMenu(menu.keysFrom, 'keys');
     if (menu.screen === 'settings') return openMenu(menu.from, 'settings');
+    if (menu.screen === 'mac') return openMenu('settings', 'mac');
     if (menu.screen === 'title') return openMenu('splash');
     if (menu.screen === 'howto') return openMenu(menu.from, 'howto');
     if (menu.screen === 'ask') return openMenu(menu.from, 'new');
@@ -1079,11 +1079,13 @@ function menuKey(k) {
       case 'sound': setMuted(!muted); break;
       case 'fullscreen': toggleFullscreen(); break;
       case 'keys': return openMenu('keys');
+      case 'mac': return openMenu('mac');
       case 'settings': return openMenu('settings');
       case 'howto': howtoPage = 0; return openMenu('howto');
       case 'howtonext': howtoPage = (howtoPage + 1) % HOWTO_PAGES; break;
       case 'keyreset': DEFAULT_KEYS.forEach((k, p) => Object.assign(playerKeys[p], k)); saveKeys(); menu.keyMsg = null; break;
       case 'back': return menuKey('back');
+      default: if (it.startsWith('maclink')) window.open(MAC_LINKS[+it.slice(7)][1], '_blank', 'noopener');
       case 'title': return showTitle();
     }
   }
@@ -1252,6 +1254,9 @@ function msg(x, y, text, light) {
 
 // ---------- small väsen ----------
 const ENEMY_SVG = {
+  // the owl (Skogen 2-1): grey-brown with ear tufts and big yellow eyes. data-sit on its
+  // branch, data-warn wings spread as it hoots, data-fly in the dive and on the way back up
+  uggla: `<g><g data-sit><path d="M-18 -2 h36" stroke="#5a4028" stroke-width="5" stroke-linecap="round"/><ellipse cx="0" cy="-20" rx="13" ry="18" fill="#8a7458" stroke="${INK}" stroke-width="1.5"/><path d="M-9 -14 q9 6 18 0 M-8 -8 q8 5 16 0 M-7 -2 q7 4 14 0" stroke="#5e4c38" stroke-width="1.2" fill="none"/><path d="M-11 -34 l-3 -9 l8 5 Z M11 -34 l3 -9 l-8 5 Z" fill="#8a7458" stroke="${INK}" stroke-width="1.3" stroke-linejoin="round"/><circle cx="-5" cy="-29" r="5" fill="#f2d24a" stroke="${INK}" stroke-width="1.2"/><circle cx="5" cy="-29" r="5" fill="#f2d24a" stroke="${INK}" stroke-width="1.2"/><circle cx="-4.5" cy="-29" r="2.2" fill="#1e1610"/><circle cx="5.5" cy="-29" r="2.2" fill="#1e1610"/><path d="M-2 -25 l2 4 l2 -4 Z" fill="#d89a30" stroke="${INK}" stroke-width="0.8"/><path d="M-6 -2 v3 M-3 -2 v3 M3 -2 v3 M6 -2 v3" stroke="#d89a30" stroke-width="1.4"/></g><g data-warn style="display:none"><path d="M-18 -2 h36" stroke="#5a4028" stroke-width="5" stroke-linecap="round"/><path d="M-10 -26 Q-30 -40 -40 -18 Q-30 -22 -26 -12 Q-20 -18 -10 -12 Z M10 -26 Q30 -40 40 -18 Q30 -22 26 -12 Q20 -18 10 -12 Z" fill="#7a6448" stroke="${INK}" stroke-width="1.4" stroke-linejoin="round"/><ellipse cx="0" cy="-20" rx="13" ry="18" fill="#8a7458" stroke="${INK}" stroke-width="1.5"/><path d="M-11 -34 l-3 -9 l8 5 Z M11 -34 l3 -9 l-8 5 Z" fill="#8a7458" stroke="${INK}" stroke-width="1.3" stroke-linejoin="round"/><circle cx="-5" cy="-29" r="6" fill="#ffe066" stroke="${INK}" stroke-width="1.2"/><circle cx="5" cy="-29" r="6" fill="#ffe066" stroke="${INK}" stroke-width="1.2"/><circle cx="-4.5" cy="-29" r="1.6" fill="#1e1610"/><circle cx="5.5" cy="-29" r="1.6" fill="#1e1610"/><path d="M-2 -25 l2 4 l2 -4 Z" fill="#d89a30" stroke="${INK}" stroke-width="0.8"/><text x="22" y="-46" font-family="Georgia, serif" font-style="italic" font-size="13" fill="${INK}">hoo-hoo</text></g><g data-fly style="display:none"><path d="M-6 -16 Q-26 -34 -42 -24 Q-30 -20 -28 -12 Q-18 -14 -6 -8 Z M6 -16 Q26 -34 42 -24 Q30 -20 28 -12 Q18 -14 6 -8 Z" fill="#7a6448" stroke="${INK}" stroke-width="1.4" stroke-linejoin="round"/><ellipse cx="0" cy="-12" rx="11" ry="14" fill="#8a7458" stroke="${INK}" stroke-width="1.5"/><circle cx="-4" cy="-17" r="4.5" fill="#f2d24a" stroke="${INK}" stroke-width="1.1"/><circle cx="4" cy="-17" r="4.5" fill="#f2d24a" stroke="${INK}" stroke-width="1.1"/><circle cx="-4" cy="-16" r="2" fill="#1e1610"/><circle cx="4" cy="-16" r="2" fill="#1e1610"/><path d="M-2 -13 l2 4 l2 -4 Z" fill="#d89a30" stroke="${INK}" stroke-width="0.8"/><path d="M-5 1 l-2 5 M-2 2 v5 M2 2 v5 M5 1 l2 5" stroke="#d89a30" stroke-width="1.6" stroke-linecap="round"/></g></g>`,
   // the badger (Trädgården 1-3): grey and grizzled, a white face with a black stripe through the
   // eye; data-walk as it ambles, data-dig head down with earth flying behind it
   gravling: `<g><g data-walk><path d="M-14 -4 l-2 4 h5 M-6 -4 l1 4 h5 M6 -4 l-1 4 h5 M13 -5 l2 5 h4" stroke="${INK}" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="-2" cy="-11" rx="19" ry="9" fill="#7a746e" stroke="${INK}" stroke-width="1.5"/><path d="M-16 -15 q4 -3 8 -1 M-8 -18 q4 -3 8 -1 M0 -18 q4 -3 8 -1" stroke="#c8c2b8" stroke-width="1.2" fill="none" stroke-linecap="round"/><path d="M-20 -12 q-5 -2 -6 1" stroke="${INK}" stroke-width="1.4" fill="none"/><path d="M10 -17 Q21 -20 29 -9 Q21 -4 10 -6 Z" fill="#f2efe6" stroke="${INK}" stroke-width="1.4" stroke-linejoin="round"/><path d="M12 -15 Q21 -17 27 -10 Q20 -11 12 -10 Z" fill="#2a2420"/><circle cx="17" cy="-12" r="1.3" fill="#f2efe6"/><circle cx="28.5" cy="-9" r="2" fill="#2a2420"/><circle cx="12" cy="-17" r="2.6" fill="#2a2420" stroke="${INK}" stroke-width="0.8"/></g><g data-dig style="display:none"><circle cx="-28" cy="-22" r="2.6" fill="#6a4a2a"/><circle cx="-34" cy="-14" r="2" fill="#6a4a2a"/><circle cx="-24" cy="-30" r="1.8" fill="#6a4a2a"/><path d="M-12 -4 l-2 4 h5 M-4 -4 l1 4 h5" stroke="${INK}" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><g transform="rotate(14 0 -8)"><ellipse cx="-2" cy="-12" rx="19" ry="9" fill="#7a746e" stroke="${INK}" stroke-width="1.5"/><path d="M-16 -16 q4 -3 8 -1 M-8 -19 q4 -3 8 -1 M0 -19 q4 -3 8 -1" stroke="#c8c2b8" stroke-width="1.2" fill="none" stroke-linecap="round"/><path d="M10 -17 Q21 -20 29 -9 Q21 -4 10 -6 Z" fill="#f2efe6" stroke="${INK}" stroke-width="1.4" stroke-linejoin="round"/><path d="M12 -15 Q21 -17 27 -10 Q20 -11 12 -10 Z" fill="#2a2420"/><circle cx="28.5" cy="-9" r="2" fill="#2a2420"/><circle cx="12" cy="-17" r="2.6" fill="#2a2420" stroke="${INK}" stroke-width="0.8"/></g><path d="M18 0 l3 -6 M22 0 l3 -6 M26 0 l2 -5" stroke="${INK}" stroke-width="1.6" fill="none" stroke-linecap="round"/><ellipse cx="22" cy="1" rx="9" ry="2.6" fill="#6a4a2a"/></g></g>`,
@@ -1393,18 +1398,18 @@ const MENU_STR = ['CONTINUE', 'NEW', 'RESUME', 'RESTART', 'REREAD', 'PLAYERS_TWO
   'SOUND_ON', 'SOUND_OFF', 'DETAIL_FULL', 'DETAIL_LOW', 'FULLSCREEN', 'KEYS', 'TITLE', 'QUIT', 'NEW_ASK', 'YES', 'NO',
   'BACK', 'PAUSE', 'HELP', 'SOLO_NOTE', 'SHELL_KEYS', 'NET', 'NET_HELP', 'NET_WAIT', 'NET_NONE', 'NET_GONE', 'NET_OTHER',
   'NET_DESYNC', 'NET_TITLE'];
-const CREATURE_TYPES = ['vittra', 'groda', 'kraka', 'irrbloss', 'katt', 'gravling'];
+const CREATURE_TYPES = ['vittra', 'groda', 'kraka', 'irrbloss', 'katt', 'gravling', 'uggla'];
 
 // Must match platform/web/web_api.c; checked against msnt_layout() at start.
 const SNAP = {
-  VERSION: 11,
+  VERSION: 12,
   H: { TICK: 0, CAMERA: 1, NIGHT: 2, FREEZE: 3, FLOWERS: 4, SOUNDS: 5, DAWN: 6, EVENTS: 7, LENGTH: 8, GROUND: 9,
        PLATFORMS: 10, NIGHT_LABEL: 11, HUD_MESSAGE: 12, NIGHT_PERCENT: 13, HASH: 14, WATERS: 15, LILIES: 16,
        RIDE: 17, RIDE_Z: 18, RIDE_END: 19, MOSS_LX: 20, OBSTACLES: 21,
        NACK: 22, NACK_T: 23, HORSE: 24, HORSE_X: 25, HORSE_Y: 26, HORSE_T: 27,
        TOMTE: 28, TOMTE_X: 29, TOMTE_T: 30, CHASE: 31, RADE: 32, RADE_X: 33, RADE_T: 34, RADE_INFO: 35, SEEDS: 36,
        LANTERN: 37, LANTERN_X: 38, LANTERN_Y: 39 },
-  HEADER: 40, RAFT: 8, OBST: 4, MAX_OBST: 128, PLAYER: 18, MOSS: 14, CREATURE: 10, PROJ: 10, SOUND: 6, PICKUP: 6, EVENT: 6, PLATFORM: 4, WATER: 2, LILY: 4,
+  HEADER: 40, RAFT: 8, OBST: 4, MAX_OBST: 128, PLAYER: 18, MOSS: 14, CREATURE: 11, PROJ: 10, SOUND: 6, PICKUP: 6, EVENT: 6, PLATFORM: 4, WATER: 2, LILY: 4,
   MAX_CREATURES: 64, MAX_PROJ: 32, MAX_SOUNDS: 32, MAX_PICKUPS: 64, MAX_EVENTS: 48, MAX_PLATFORMS: 64, MAX_WATERS: 4,
   MAX_LILIES: 32
 };
@@ -1717,7 +1722,7 @@ function showPage(n) {
   for (const t of paras) { const el = document.createElement('p'); el.textContent = t; $('page').querySelector('.text').appendChild(el); }
   $('page').querySelector('.art').innerHTML = `<svg viewBox="0 0 ${PAGE_W} ${PAGE_H}" xmlns="${NS}">${pageArt(n)}</svg>`;
   $('page').querySelector('.next').textContent = str(STR.PAGE_NEXT);
-  $('gLevel').textContent = `${str(STR.LEVEL)} ${levelName(currentLevel())}`; // the level the page leads to
+  $('gLevel').textContent = `${str(STR.LEVEL)} ${levelName(core._msnt_level())}`; // the level the page leads to (the core knows it; the saved bytes may be older)
   $('page').style.display = 'flex';
 }
 // After core steps: follow the campaign's mode, save at checkpoints, start a level's views.
@@ -1752,12 +1757,71 @@ function levelBg() {
   if (r < 1 || r > 6) return 'titel'; // before the first level has been set up
   return VEC_BG[r] + (levelShown < core._msnt_level_count() ? '' : '_bonus');
 }
+// ---------- fas 6: the landscape that turns halfway, and the weather (the web's own pictures only) ----------
+let bgSwap = null;
+const bgLayers = () => ['skyimg', 'bg0', 'bg1', 'bg2', 'bg3', 'bg4'].map($);
+function bgSwapStep() {
+  if (!bgSwap || bgSwap.done || atTitle || camX + 450 < bgSwap.at) return;
+  bgSwap.done = true;
+  const to = bgSwap.to;
+  bgLayers().forEach(el => { el.style.transition = 'opacity 0.8s'; el.style.opacity = '0'; });
+  setTimeout(() => { if (!bgSwap || bgSwap.to !== to) return; setBg(to); bgLayers().forEach(el => { el.style.opacity = '1'; }); }, 850);
+}
+// Skogen: a gust now and then sends leaves through; Berget: a thin rain; Trädgården: moths in the dusk
+let weather = { kind: 0, parts: [], gust: 0 };
+function weatherInit(r) {
+  const kind = r === 2 ? 1 : r === 5 ? 2 : r === 1 ? 3 : 0;
+  const g = $('weather');
+  g.innerHTML = '';
+  weather = { kind, parts: [], gust: 6 };
+  const n = kind === 2 ? 60 : kind === 1 ? 14 : kind === 3 ? 8 : 0;
+  for (let i = 0; i < n; i++) {
+    const el = document.createElementNS(NS, kind === 2 ? 'line' : 'path');
+    if (kind === 2) { el.setAttribute('stroke', '#c8d0dc'); el.setAttribute('stroke-width', '1.2'); el.setAttribute('opacity', '0.45'); }
+    else if (kind === 1) { el.setAttribute('d', 'M0 0 q5 -6 10 0 q-5 6 -10 0 Z'); el.setAttribute('fill', i % 2 ? '#c89a3a' : '#8a6a2a'); el.setAttribute('stroke', INK); el.setAttribute('stroke-width', '0.6'); }
+    else { el.setAttribute('d', 'M-3 0 q3 -4 6 0 q-3 3 -6 0 Z'); el.setAttribute('fill', '#f4eedf'); el.setAttribute('opacity', '0.8'); }
+    g.appendChild(el);
+    weather.parts.push({ el, x: Math.random() * 900, y: Math.random() * 460, v: 0.5 + Math.random(), t: Math.random() * 6 });
+  }
+}
+function weatherStep(dt) {
+  const w = weather;
+  if (!w.kind) return;
+  $('weather').style.display = atTitle ? 'none' : '';
+  if (w.kind === 1) { w.gust -= dt; if (w.gust < -2.5) w.gust = 8 + Math.random() * 8; }
+  for (const p of w.parts) {
+    p.t += dt;
+    if (w.kind === 2) { // rain, slanting a little
+      p.y += 520 * p.v * dt; p.x -= 80 * dt;
+      if (p.y > 460) { p.y -= 480; p.x = Math.random() * 960; }
+      p.el.setAttribute('x1', p.x.toFixed(1)); p.el.setAttribute('y1', p.y.toFixed(1));
+      p.el.setAttribute('x2', (p.x - 3).toFixed(1)); p.el.setAttribute('y2', (p.y + 14).toFixed(1));
+      continue;
+    }
+    if (w.kind === 1) { // leaves: only while the gust blows, from the left
+      if (w.gust > 0) { p.el.style.display = 'none'; p.x = -20 - Math.random() * 300; p.y = 60 + Math.random() * 260; continue; }
+      p.el.style.display = '';
+      p.x += 320 * p.v * dt; p.y += Math.sin(p.t * 3) * 40 * dt + 25 * dt;
+    } else { // moths, wandering
+      p.x += Math.cos(p.t * 1.3 + p.v * 4) * 30 * dt; p.y += Math.sin(p.t * 2.1 + p.v) * 25 * dt;
+      if (p.y < 120) p.y = 120; if (p.y > 360) p.y = 360;
+      if (p.x < 0) p.x += 900; if (p.x > 900) p.x -= 900;
+    }
+    p.el.setAttribute('transform', `translate(${(viewX + p.x).toFixed(1)},${p.y.toFixed(1)}) rotate(${(p.t * 120 % 360).toFixed(0)})`);
+  }
+}
 const bgFile = (k, f) => BG_NAMES.includes(k) ? f : f.replace('.png', '.svg'); // the prototype's sets are .png
 function loadLevelGeometry(s) {
   levelShown = core._msnt_level();
   dreamShown = core._msnt_dream();
   const bg = levelBg();
   if (bg && !capturing) setBg(bg);
+  bgLayers().forEach(el => { el.style.transition = ''; el.style.opacity = ''; });
+  // the last level of a region turns into the next region's landscape, three quarters of the way
+  const r = core._msnt_region(), n = core._msnt_level_count();
+  bgSwap = r >= 1 && r < 6 && core._msnt_level_kind() === 0 && levelShown + 1 < n && core._msnt_level_region(levelShown + 1) !== r && !core._msnt_dream()
+    ? { at: s[SNAP.H.LENGTH] * 0.72, to: VEC_BG[r + 1], done: false } : null;
+  weatherInit(r);
   $('gLevel').textContent = `${str(STR.LEVEL)} ${levelName(levelShown)}`;
   levelNameAt = performance.now() / 1000; guiFlowers = s[SNAP.H.FLOWERS]; guiPop = -1;
   LEVEL = s[SNAP.H.LENGTH];
@@ -1921,9 +1985,7 @@ function setMuted(m) {
   muted = m;
   localStorage.setItem('msnt-mute', m ? '1' : '0');
   if (master) master.gain.value = m ? 0 : 0.6;
-  $('soundBtn').textContent = m ? 'Ljud: av' : 'Ljud: på';
 }
-$('soundBtn').onclick = () => { setMuted(!muted); stage.focus({ preventScroll: true }); };
 
 // ---------- fullscreen ----------
 function toggleFullscreen() {
@@ -1931,7 +1993,6 @@ function toggleFullscreen() {
   if (fs) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
   else (stage.requestFullscreen || stage.webkitRequestFullscreen).call(stage);
 }
-$('fullBtn').onclick = () => { toggleFullscreen(); stage.focus({ preventScroll: true }); };
 stage.addEventListener('dblclick', toggleFullscreen);
 
 // ---------- small views created on demand ----------
@@ -2907,9 +2968,14 @@ function syncHorse(s) {
   if (!horseView || !horseView.g.isConnected) horseView = { g: svgGroup('proj', `<g data-h>${HORSE_SVG}</g>`), phase: 0 };
   const g = horseView.g, state = st - 1, x = fx(s[SNAP.H.HORSE_X]), y = fx(s[SNAP.H.HORSE_Y]), t = s[SNAP.H.HORSE_T] / SPS;
   g.style.display = state === 4 ? 'none' : '';
-  if (state === 2) horseView.phase += 0.33;
+  const bolt = core._msnt_horse_bolt(0) > 0; // bolting over the bog: wilder legs, and it shudders
+  if (state === 2) horseView.phase += bolt ? 0.5 : 0.33;
   horsePose(g.firstChild, ['graze', 'rear', 'run', 'dive'][Math.min(state, 3)], t, horseView.phase);
-  g.setAttribute('transform', `translate(${x.toFixed(1)},${y.toFixed(1)})`);
+  const jolt = bolt ? ` rotate(${(Math.sin(t * 40) * 4).toFixed(1)})` : '';
+  g.setAttribute('transform', `translate(${x.toFixed(1)},${y.toFixed(1)})${jolt}`);
+  let mark = g.querySelector('[data-bolt]');
+  if (bolt && !mark) { mark = document.createElementNS(NS, 'g'); mark.setAttribute('data-bolt', ''); g.appendChild(mark); }
+  if (mark) mark.innerHTML = bolt ? `<text x="0" y="-118" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="16" fill="${INK}">${'↓ '.repeat(core._msnt_horse_bolt(1)) + '· '.repeat(Math.max(0, 3 - core._msnt_horse_bolt(1)))}</text>` : '';
 }
 
 function syncNack(s) {
@@ -3046,8 +3112,43 @@ function syncHoles() {
   holesSig = sig;
   $('holes').innerHTML = xs.map(x => `<g transform="translate(${x},${GROUND})"><ellipse cx="0" cy="3" rx="${HOLE_W / 2 + 2}" ry="7" fill="#6a4a2a" stroke="${INK}" stroke-width="1.4"/><ellipse cx="0" cy="4" rx="${HOLE_W / 2 - 2}" ry="4.5" fill="#1e1610"/><path d="M${HOLE_W / 2 + 2} 1 q8 -9 16 0 Z M${-HOLE_W / 2 - 14} 2 q6 -6 11 0 Z" fill="#7a5a36" stroke="${INK}" stroke-width="1"/></g>`).join('');
 }
+// The chases' bushes, in front of the figures: round clumps of hazel with a few leaves, that
+// sway after Lasse has pushed through
+let bushesSig = '', bushViews = [];
+function bushSvg(w) {
+  const n = Math.max(2, Math.round(w / 46)), parts = [];
+  for (let k = 0; k < n; k++) {
+    const cx = (k + 0.5) * w / n, r = w / n * 0.72 + (k % 2) * 6;
+    parts.push(`<circle cx="${cx.toFixed(1)}" cy="${(-r * 0.8).toFixed(1)}" r="${r.toFixed(1)}" fill="${k % 2 ? '#4f7d4a' : '#3f6a35'}" stroke="${INK}" stroke-width="1.6"/>`);
+  }
+  for (let k = 0; k < n * 3; k++) {
+    const x = 8 + (k * 37) % Math.max(1, w - 16), y = -10 - (k * 23) % 40;
+    parts.push(`<path d="M${x} ${y} q4 -5 8 0 q-4 5 -8 0 Z" fill="#7aa85e"/>`);
+  }
+  return `<g data-sway>${parts.join('')}</g>`;
+}
+function syncBushes() {
+  let sig = '';
+  for (let i = 0; core._msnt_bush(i, 0) >= 0; i++) sig += core._msnt_bush(i, 0) + ':' + core._msnt_bush(i, 1) + ',';
+  if (sig !== bushesSig) {
+    bushesSig = sig;
+    $('bushes').innerHTML = '';
+    bushViews = [];
+    for (let i = 0; core._msnt_bush(i, 0) >= 0; i++) {
+      const x0 = core._msnt_bush(i, 0), w = core._msnt_bush(i, 1) - x0;
+      const g = svgGroup('bushes', bushSvg(w));
+      g.setAttribute('transform', `translate(${x0},${GROUND + 4})`);
+      bushViews.push(g.querySelector('[data-sway]'));
+    }
+  }
+  bushViews.forEach((v, i) => {
+    const t = core._msnt_bush(i, 2) / SPS;
+    v.setAttribute('transform', t > 0 ? `skewX(${(Math.sin(t * 24) * t * 14).toFixed(1)})` : '');
+  });
+}
 function syncFromCore(s) {
   syncLilies(s);
+  syncBushes();
   // players and Mosslurven
   [lasse, majken].forEach((c, i) => {
     const o = SNAP.OFF_PLAYERS + i * SNAP.PLAYER;
@@ -3125,6 +3226,10 @@ function syncFromCore(s) {
       v.body.querySelector('[data-walk]').style.display = dig ? 'none' : '';
       v.body.querySelector('[data-dig]').style.display = dig ? '' : 'none';
     }
+    if (type === 'uggla') { // OWL_PERCHED, OWL_WARNING, OWL_DIVING, OWL_RISING (core/game.h)
+      const st = s[o + 10], pose = stun ? 'fly' : st === 1 ? 'warn' : st >= 2 ? 'fly' : 'sit';
+      for (const n of ['sit', 'warn', 'fly']) v.body.querySelector(`[data-${n}]`).style.display = n === pose ? '' : 'none';
+    }
     if (type === 'katt') {
       const sit = (s[o + 5] % (CAT_RUN + CAT_SIT)) >= CAT_RUN && !stun;
       v.body.querySelector('[data-run]').style.display = sit ? 'none' : '';
@@ -3158,7 +3263,8 @@ function syncFromCore(s) {
     v.g.setAttribute('transform', `translate(${fx(s[o + 2]).toFixed(1)},${fx(s[o + 3]).toFixed(1)}) rotate(${(s[o + 4] / SPS * 200 % 360).toFixed(0)})`);
   }
 
-  // flowers and wild strawberries
+  // flowers and wild strawberries (in Skogen's bonus level they glow only on the beat)
+  const lit = core._msnt_bonus_lit();
   for (let i = 0; i < SNAP.MAX_PICKUPS; i++) {
     const o = SNAP.OFF_PICKUPS + i * SNAP.PICKUP;
     let v = views.pickups[i];
@@ -3170,6 +3276,7 @@ function syncFromCore(s) {
     }
     const x = fx(s[o + 3]), y = fx(s[o + 4]);
     v.g.setAttribute('transform', kind === 1 ? `translate(${x},${y - 2})` : `translate(${x},${y}) rotate(${(Math.sin(v.t * 2) * 6).toFixed(1)})`);
+    v.g.style.opacity = kind === 1 && !lit ? 0.15 : '';
   }
 }
 
@@ -3262,7 +3369,7 @@ function setHearts(i, hp) {
 let guiFlowers = 0, guiPop = -1, guiPopAt = -1e9, levelNameAt = -1e9;
 function updateGui(s) {
   // behind the title screen and the end screen the level is only a picture
-  const card = overlayShown() && (menu.screen === 'splash' || menu.screen === 'end');
+  const card = overlayShown() && (atTitle || menu.screen === 'splash' || menu.screen === 'end');
   $('gui').style.display = $('hud').style.display = card ? 'none' : '';
   if (!s) return;
   const t = performance.now() / 1000;
@@ -3649,6 +3756,8 @@ function frame(now) {
     $('bg' + i).setAttribute('transform', `translate(${at.toFixed(1)},0)`);
   });
   $('mist').setAttribute('transform', `translate(${(-(now / 60) % 600).toFixed(1)},0)`);
+  bgSwapStep();
+  weatherStep(Math.min(dt, 0.1));
   requestAnimationFrame(frame);
 }
 

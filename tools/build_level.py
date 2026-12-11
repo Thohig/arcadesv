@@ -9,7 +9,7 @@ import struct
 import sys
 import xml.etree.ElementTree as ET
 
-CREATURE_TYPES = {"vittra": 0, "groda": 1, "kraka": 2, "irrbloss": 3, "katt": 4, "gravling": 5}
+CREATURE_TYPES = {"vittra": 0, "groda": 1, "kraka": 2, "irrbloss": 3, "katt": 4, "gravling": 5, "uggla": 6}
 PICKUP_TYPES = {"flower": 0, "berry": 1}
 LEVEL_KINDS = {"platform": 0, "ride": 1, "encounter": 2, "chase": 3, "skogsra": 4, "ringdans": 5, "bonus": 6, "troll": 7, "kulle": 8}
 TOMTE_TIPS = 14  # STR_TOMTE_0 .. in core/strings.h
@@ -77,6 +77,7 @@ def parse(path):
         "plates": [],
         "gates": [],
         "caves": [],
+        "bushes": [],
     }
     for group in root.findall("objectgroup"):
         name = group.get("name")
@@ -136,6 +137,12 @@ def parse(path):
                 fence = 1 if props(o).get("fence") in ("true", "1") else 0
                 level["gates"].append((num(o.get("x")) + num(o.get("width")) // 2, num(o.get("y")), crack, fence))
             level["gates"].sort()
+        elif name == "bushes":
+            # a chase's bush: Lasse pushes through it, Majken creeps
+            for o in objs:
+                x = num(o.get("x"))
+                level["bushes"].append((x, x + num(o.get("width"))))
+            level["bushes"].sort()
         elif name == "cave":
             for o in objs:
                 x = num(o.get("x"))
@@ -157,9 +164,9 @@ def parse(path):
         elif name == "wind":
             for o in objs:
                 x, y = num(o.get("x")), num(o.get("y"))
-                lift = int(props(o).get("lift", 80))
-                if not 0 < lift <= 400:
-                    fail(f"wind lift {lift} is not 1..400 px/s")
+                lift = int(props(o).get("lift", 80))  # negative: a downdraft that presses a glider down
+                if not -400 <= lift <= 400 or lift == 0:
+                    fail(f"wind lift {lift} is not -400..400 px/s (and not 0)")
                 level["wind"].append((x, y, x + num(o.get("width")), y + num(o.get("height")), lift))
         elif name == "paths":
             for o in objs:
@@ -248,6 +255,9 @@ def encode(level):
         fenced = any(t[3] for t in level["gates"])  # and the fence later still: 8 bytes
         sections.append(section("GATE", struct.pack(">H", len(level["gates"]))
                                 + b"".join(struct.pack(">4h", *t) if fenced else struct.pack(">3h", *t[:3]) if cracked else struct.pack(">2h", *t[:2]) for t in level["gates"])))
+    if level["bushes"]:
+        sections.append(section("BUSH", struct.pack(">H", len(level["bushes"]))
+                                + b"".join(struct.pack(">2h", *t) for t in level["bushes"])))
     if level["caves"]:
         sections.append(section("CAVE", struct.pack(">H", len(level["caves"]))
                                 + b"".join(struct.pack(">3h", *t) for t in level["caves"])))

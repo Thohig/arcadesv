@@ -2,7 +2,7 @@
 <!-- Kullens bonusbana, bland de stulna sakerna: one picture that loops (core/bonus.c). Two shelves
      of stolen things on birch posts (caves): a noise under one brings the things down. Vittror
      guard the heaps on the ground, and strawberries lie among them and on the benches. -->
-<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="31" height="23" tilewidth="20" tileheight="20" infinite="0" nextlayerid="12" nextobjectid="200">
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="31" height="23" tilewidth="20" tileheight="20" infinite="0" nextlayerid="12" nextobjectid="201">
  <properties>
   <property name="length" type="int" value="613"/>
   <property name="ground_y" type="int" value="380"/>
@@ -25,6 +25,7 @@
  </objectgroup>
  <objectgroup id="3" name="creatures">
   <object id="10" type="vittra" x="200" y="380"><point/></object>
+  <object id="200" type="katt" x="120" y="380"><point/></object>
   <object id="11" type="vittra" x="420" y="380"><point/></object>
   <object id="12" type="vittra" x="560" y="380"><point/></object>
  </objectgroup>

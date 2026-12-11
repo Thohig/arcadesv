@@ -252,6 +252,38 @@ static void test_horse_ride_into_water(void)
     CHECK(S.horse.phase == HORSE_GRAZE && S.horse.x == FX(300));
 }
 
+/* Over the bog it bolts: the one in front calms it with four presses of the down key on an
+   even beat; pressing too fast starts the count again, and the one behind cannot calm it. */
+static void test_horse_bolt_calm(void)
+{
+    int k;
+    horse_setup();
+    mount_majken();
+    S.horse.phase = HORSE_GALLOP;
+    S.horse.bolt = HORSE_BOLT_TICKS;
+    for (k = 0; k < HORSE_CALM_PRESSES - 1; k++) {
+        horse_calm_press(&S, PLAYER_MAJKEN);
+        S.horse.calm_t = HORSE_BEAT_MIN + 2;
+    }
+    CHECK(S.horse.bolt > 0 && S.horse.calm == HORSE_CALM_PRESSES - 1);
+    S.horse.calm_t = 2; /* too fast: no beat */
+    horse_calm_press(&S, PLAYER_MAJKEN);
+    CHECK(S.horse.bolt > 0 && S.horse.calm == 1);
+    horse_calm_press(&S, PLAYER_LASSE); /* not on it in front */
+    CHECK(S.horse.calm == 1);
+    for (k = 0; k < HORSE_CALM_PRESSES - 1; k++) {
+        S.horse.calm_t = HORSE_BEAT_MIN + 2;
+        horse_calm_press(&S, PLAYER_MAJKEN);
+    }
+    CHECK(S.horse.bolt == 0 && S.horse.bolt_next == HORSE_BOLT_EVERY);
+    /* bolting it runs faster than it gallops */
+    S.horse.bolt = HORSE_BOLT_TICKS;
+    S.scroll = 1;
+    S.horse.bolt_next = 0;
+    step_n(&S, 0, 0, STEPS_PER_SECOND);
+    CHECK(S.horse.phase != HORSE_GALLOP || S.horse.vx > HORSE_SPEED);
+}
+
 /* A flower on the ground is picked from the horse's back as it runs past. */
 static void test_horse_picks_flowers(void)
 {
@@ -313,6 +345,7 @@ static void test_horse_not_from_the_side(void)
 
 const test_case TOGETHER_TESTS[] = {
     { "on Baeckahaesten into the water", test_horse_ride_into_water },
+    { "over the bog the horse bolts, and down on a beat calms it", test_horse_bolt_calm },
     { "off Baeckahaesten in time, far out over the water", test_horse_jump_off },
     { "a flower on the ground is picked from Baeckahaesten's back", test_horse_picks_flowers },
     { "Baeckahaesten scatters creatures", test_horse_scatters_creatures },

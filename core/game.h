@@ -36,6 +36,7 @@
 #define MAX_PLATES 8 /* the plates and Kullen's sound places */
 #define MAX_GATES 8
 #define MAX_CAVES 4
+#define MAX_BUSHES 6 /* the chases' bushes: Lasse pushes through, Majken creeps */
 #define CAVE_ROCKS 4
 #define MAX_CHECKPOINTS 8
 #define MAX_BONUS_SPOTS 24 /* where a bonus level's strawberries may lie */
@@ -173,7 +174,8 @@ typedef struct {
     int32_t regrow;
 } seed_spot_t;
 
-/* An updraft: a glider with the feet inside the box rises, towards `lift` px/s. */
+/* An updraft: a glider with the feet inside the box rises, towards `lift` px/s; a negative
+   lift is a downdraft (Skogen 2-2), that presses a glider down towards -lift px/s. */
 typedef struct {
     int32_t x0, y0, x1, y1, lift;
 } wind_t;
@@ -187,6 +189,7 @@ typedef struct {
     int32_t bell; /* the church bell (troll.c): carried like a stone, and it rings */
     int32_t stuck; /* wedged in the rock: nobody lifts or pushes it until a belly flop beside it */
     int32_t stuck_said; /* steps until "it is stuck" may be said again */
+    fx home_x, home_y; /* where the map laid it: Berget's bonus level lays it there again each round */
 } stone_t;
 typedef struct {
     int32_t x0, x1, gate; /* pressed, it opens gate */
@@ -221,6 +224,11 @@ typedef struct {
     int32_t t; /* steps in this state */
     int32_t rider; /* the player on its back, or -1 */
     int32_t rider2; /* the ride over the bog (Myren 4-2): the second, behind, or -1 */
+    int32_t bolt; /* over the bog: steps left of it bolting, faster than ever towards the next pool */
+    int32_t bolt_next; /* steps of galloping until it may bolt (again) */
+    int32_t calm; /* ↓ presses on the beat by the one in front, towards HORSE_CALM_PRESSES */
+    int32_t calm_t; /* steps since the last of them */
+    int32_t bolt_tip; /* the bolting was explained */
 } horse_t;
 
 /* A bonus level (bonus.c): one picture that loops, out to the right and in from the left. An
@@ -242,6 +250,7 @@ typedef struct {
     int32_t pole_x; /* the maypole, in the middle (0: none) */
     int32_t wreath_count, wreath_first; /* the wreaths are the last platforms */
     fx turn; /* the maypole's turn, 256 a round */
+    int32_t stolen_tip; /* Kullen's: the cat's thieving was explained */
 } bonus_t;
 
 /* Bergtrollet (troll.c), the meeting in Berget 5-2: one picture before Bergaporten. The troll
@@ -332,6 +341,7 @@ typedef struct {
     int32_t push; /* Majken: steps she has been leaning on a stone (she pushes it after STONE_PUSH_DELAY) */
     int32_t crawl; /* Majken: crawling (↓ on the ground, and always under a heap) */
     int32_t shoved; /* steps until the dawn light at the picture's edge can cost another flower */
+    int32_t still; /* steps standing still on the ground with nothing overhead: the owl watches */
     int32_t stuck; /* steps left climbing out of a badger's hole */
     int32_t hole_out; /* the hole just climbed out of, + 1: it does not catch again while still over it */
 } player_t;
@@ -352,7 +362,7 @@ typedef struct {
     int32_t sink; /* steps sinking into the moss at the end (0: not yet) */
 } moss_t;
 
-typedef enum { CREATURE_VITTRA = 0, CREATURE_FROG = 1, CREATURE_CROW = 2, CREATURE_WISP = 3, CREATURE_CAT = 4, CREATURE_BADGER = 5, CREATURE_KINDS } creature_type;
+typedef enum { CREATURE_VITTRA = 0, CREATURE_FROG = 1, CREATURE_CROW = 2, CREATURE_WISP = 3, CREATURE_CAT = 4, CREATURE_BADGER = 5, CREATURE_OWL = 6, CREATURE_KINDS } creature_type;
 
 /* How the small creatures move, and what they are (actors.c, CREATURE_DEFS). A new small
    creature is a row in the table and, if it moves in a new way, one more `move`. The meetings
@@ -363,7 +373,8 @@ typedef enum {
     MOVE_WAVE, /* flies to and fro in a wave around its height */
     MOVE_HOVER, /* hangs in the air and draws a slow figure eight around its place (the will-o'-wisp) */
     MOVE_CHASE, /* runs after the nearest player on the ground, and now and then sits (Tomtens katt) */
-    MOVE_DIG /* ambles to and fro on the ground and now and then digs a hole in it (the badger) */
+    MOVE_DIG, /* ambles to and fro on the ground and now and then digs a hole in it (the badger) */
+    MOVE_PERCH /* sits on a branch and dives at whoever stands still below it (the owl) */
 } creature_move;
 
 typedef struct {
@@ -374,6 +385,8 @@ typedef struct {
                       go straight through it; only the dandelion's seeds put it to sleep */
 } creature_def;
 
+/* the owl, in its creature's hop */
+enum { OWL_PERCHED = 0, OWL_WARNING = 1, OWL_DIVING = 2, OWL_RISING = 3 };
 extern const creature_def CREATURE_DEFS[CREATURE_KINDS];
 #define CREATURE_FLIES(e) (CREATURE_DEFS[(e)->type].flies)
 #define CREATURE_LIGHT(e) (CREATURE_DEFS[(e)->type].light)
@@ -392,6 +405,7 @@ typedef struct {
     int32_t stun_kind;
     int32_t gone; /* scared away, falling off screen */
     int32_t held; /* moved by a meeting (the troll's vittra, Näcken's frogs), not by its kind */
+    int32_t wait; /* owl: steps left of what it is doing; hop says what: OWL_PERCHED .. OWL_RISING */
 } creature_t;
 
 typedef enum { PROJ_KEY = 0, PROJ_CONE = 1, PROJ_SEED = 2, PROJ_NOTE = 3, PROJ_MOSS = 4 } proj_type;
@@ -448,6 +462,7 @@ typedef enum {
     SFX_JINGLE, SFX_COWBELL, SFX_FIDDLE, SFX_WHISTLE, SFX_LUR, /* Kullen's sound places, one per instrument */
     SFX_SWITCH, SFX_RAIL, SFX_CLATTER, SFX_SUNRISE, SFX_SNEEZE, SFX_TUMBLE,
     SFX_KNOCK, SFX_GIGGLE, SFX_RUSTLE, /* the title screen: knuckles on the glass, Mosslurven's titter, the moss */
+    SFX_HOOT, /* the owl, before it dives */
     SFX_COUNT
 } sound_effect;
 
@@ -515,6 +530,10 @@ typedef struct {
     gate_t gates[MAX_GATES];
     int32_t cave_count;
     cave_t caves[MAX_CAVES];
+    int32_t bush_count;
+    int32_t bush_x0[MAX_BUSHES], bush_x1[MAX_BUSHES];
+    int32_t bush_shake[MAX_BUSHES]; /* steps left of it swaying after Lasse pushed through */
+    int32_t bush_tip; /* the bushes were explained */
     bonus_t bonus;
     troll_t troll;
     kulle_t kulle;
@@ -528,6 +547,7 @@ typedef struct {
     /* the badger's holes in the ground: centre x in px, and steps since dug (0: no hole) */
     int32_t hole_x[MAX_HOLES], hole_age[MAX_HOLES];
     int32_t hole_tips; /* 1: the holes were explained; 2: filling one was praised */
+    int32_t owl_tip; /* the owl was explained */
     projectile_t projectiles[MAX_PROJECTILES];
     sound_item_t sound_items[MAX_SOUND_ITEMS];
     pickup_t pickups[MAX_PICKUPS];
@@ -617,6 +637,8 @@ typedef struct {
     level_gate_t gates[MAX_GATES];
     int32_t cave_count;
     level_cave_t caves[MAX_CAVES];
+    int32_t bush_count;
+    int32_t bush_x0[MAX_BUSHES], bush_x1[MAX_BUSHES];
 } level_t;
 
 /* level.c: parse a binary level. Returns 0 on success. */
@@ -662,6 +684,8 @@ int32_t lily_depth(int32_t tick, int32_t beat);
 int hole_at(const game_state *s, fx x); /* the badger's hole at x, or -1 */
 void holes_fill(game_state *s, fx x, int32_t reach); /* a belly flop at x fills the holes within reach */
 void holes_step(game_state *s); /* players falling into them */
+void owls_watch(game_state *s);
+void bushes_step(game_state *s); /* Lasse pushes through a bush; Majken creeps through it */ /* who has stood still under the open sky, and for how long */
 int32_t lily_tempo(const game_state *s, const lily_t *l); /* 2: the pad goes twice the beat */
 int lily_trembles(const game_state *s, const lily_t *l);
 void lilies_step(game_state *s);
@@ -716,7 +740,9 @@ void stones_step(game_state *s);
 void bonus_init(game_state *s, const level_t *lv);
 void bonus_step(game_state *s); /* before the players move: the wreaths carry who stands on them */
 void bonus_berry(game_state *s, int idx, pickup_t *f); /* player idx picked strawberry f */
-void bonus_hurt(game_state *s, int idx); /* a creature touched player idx */
+void bonus_hurt(game_state *s, int idx);
+int bonus_lit(const game_state *s); /* Skogen's bonus level: are the strawberries showing (on the beat)? */
+void bonus_stolen(game_state *s, pickup_t *f); /* Kullen's: the cat took a strawberry of the round */ /* a creature touched player idx */
 void bonus_rain(game_state *s, int32_t x0, int32_t x1); /* Kullen's: a shelf over x0..x1 came down */
 int32_t bonus_wreath_x(const game_state *s, int i, int32_t ahead); /* wreath i's left edge `ahead` steps from now */
 void troll_init(game_state *s);
@@ -767,6 +793,7 @@ void level_mirror(level_t *lv); /* level.c: x becomes length - x, and only the g
 void horse_init(game_state *s, int32_t home);
 void horse_step(game_state *s);
 void horse_jump_off(game_state *s, int idx);
+void horse_calm_press(game_state *s, int idx); /* ↓ on its back: calms it when it bolts */
 int nack_playing(const game_state *s); /* the fiddle is heard */
 int nack_pads_sink(const game_state *s);
 int nack_choir_sings(const game_state *s); /* the frogs keep his time: no silence */ /* the pads go under on the beat */

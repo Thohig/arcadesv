@@ -25,7 +25,7 @@
 #endif
 
 enum {
-    SNAP_VERSION = 11,
+    SNAP_VERSION = 12,
     /* header */
     SNAP_H_TICK = 0, SNAP_H_CAMERA, SNAP_H_NIGHT, SNAP_H_FREEZE, SNAP_H_FLOWERS, SNAP_H_SOUNDS, SNAP_H_DAWN,
     SNAP_H_EVENTS, SNAP_H_LENGTH, SNAP_H_GROUND, SNAP_H_PLATFORMS, SNAP_H_NIGHT_LABEL, SNAP_H_HUD_MESSAGE,
@@ -39,7 +39,7 @@ enum {
     /* moss: x y vx vy dir ground slip scare escaped landed wait ending */
     SNAP_MOSS = 14,
     /* creatures: active type x y dir t stun stun_kind gone base_y */
-    SNAP_CREATURE = 10,
+    SNAP_CREATURE = 11,
     /* projectiles: active type owner x y vx vy t life */
     SNAP_PROJ = 10,
     /* sound items: active kind x y t */
@@ -288,6 +288,19 @@ API int msnt_cart(int k) { return k == 0 ? state.ride_cart : k == 1 ? state.cart
 /* the badger's hole i: its centre x in px, or -1 */
 API int msnt_hole(int i) { return i >= 0 && i < MAX_HOLES && state.hole_age[i] ? state.hole_x[i] : -1; }
 API int msnt_hole_count(void) { return MAX_HOLES; }
+
+/* Skogen's bonus level: are the strawberries showing (on the beat)? 1 elsewhere. */
+API int msnt_bonus_lit(void) { return bonus_lit(&state); }
+
+/* Over the bog: steps left of the horse bolting (0: it gallops as it should), and the calming presses. */
+API int msnt_horse_bolt(int k) { return k ? state.horse.calm : state.horse.bolt; }
+
+/* The chases' bushes: k 0 the left end, 1 the right end, 2 steps left of swaying; -1: none. */
+API int msnt_bush(int i, int k)
+{
+    if (i < 0 || i >= state.bush_count) return -1;
+    return k == 0 ? state.bush_x0[i] : k == 1 ? state.bush_x1[i] : state.bush_shake[i];
+}
 
 API int msnt_troll(int k)
 {
@@ -621,6 +634,7 @@ API const int32_t *msnt_snapshot(void)
         o = snap + OFF_CREATURES + i * SNAP_CREATURE;
         o[0] = e->active; o[1] = e->type; o[2] = e->x; o[3] = e->y; o[4] = e->dir; o[5] = e->t;
         o[6] = e->stun; o[7] = e->stun_kind; o[8] = e->gone; o[9] = e->base_y;
+        o[10] = e->hop; /* the frog's steps on the ground; the owl's OWL_* */
     }
     for (i = 0; i < MAX_PROJECTILES; i++) {
         const projectile_t *p = &s->projectiles[i];

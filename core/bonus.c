@@ -67,6 +67,37 @@ static void new_round(game_state *s)
     b->left = n;
     b->next = 0;
     b->round_t = BONUS_ROUND_TICKS;
+    /* Berget's: the stones are laid back where they lay, the stair is to be built again */
+    if (s->night_region == 5)
+        for (i = 0; i < s->stone_count; i++) {
+            stone_t *st = &s->stones[i];
+            if (st->holder >= 0) continue;
+            st->x = st->home_x;
+            st->y = st->home_y;
+            st->vx = st->vy = 0;
+            st->thrown = 0;
+            st->ground = 1;
+        }
+}
+
+/* Skogen's bonus level: the strawberries show, and can be picked, only on the beat. */
+int bonus_lit(const game_state *s)
+{
+    if (!s->bonus.on || s->night_region != 2) return 1;
+    return s->bonus.t % BONUS_BEAT < BONUS_BEAT_LIT;
+}
+
+/* Kullen's: Tomtens katt took a strawberry of the round before anyone did. */
+void bonus_stolen(game_state *s, pickup_t *f)
+{
+    bonus_t *b = &s->bonus;
+    f->active = 0;
+    game_emit(s, EV_SOUND, SFX_SCARE, 0, f->x, f->y);
+    if (!b->stolen_tip) {
+        b->stolen_tip = 1;
+        game_emit(s, EV_TEXT, STR_BONUS_CAT, 0, f->x, f->y - FX(60));
+    }
+    if (--b->left <= 0) b->round_t = 1; /* the round is gone: the next comes (no voice) */
 }
 
 /* how high wreath i hangs, in BONUS_WREATH_STEP: the next one up is a quarter turn on */
@@ -117,6 +148,8 @@ void bonus_init(game_state *s, const level_t *lv)
     }
     new_round(s);
     game_emit(s, EV_TEXT, STR_BONUS_START, 0, FX(s->level_length / 2), FX(160));
+    if (lv->region == 2) game_emit(s, EV_TEXT, STR_BONUS_BEAT, 0, FX(s->level_length / 2), FX(200));
+    if (lv->region == 5 && s->stone_count) game_emit(s, EV_TEXT, STR_BONUS_STONES, 0, FX(s->level_length / 2), FX(200));
 }
 
 /* who stands on platform p (feet on its top, inside it) */

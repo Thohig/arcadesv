@@ -228,6 +228,16 @@ for (const type of ['vittra', 'groda', 'kraka', 'irrbloss']) {
   walk.style.display = ''; dig.style.display = 'none';
   await capture('gravling_fall', `<g transform="rotate(90 0 -10)">${g.innerHTML}</g>`, evb, 0, 0, { kind: 'creature', who: 'gravling', frame: 'fall' });
 }
+// the owl: on its branch (0), hooting with its wings spread (1), and in the dive (2)
+{
+  const g = doc.createElementNS(NS, 'g');
+  g.innerHTML = A.ENEMY_SVG.uggla;
+  const poses = ['sit', 'warn', 'fly'].map(n => g.querySelector(`[data-${n}]`));
+  for (let f = 0; f < 3; f++) {
+    poses.forEach((p, i) => { p.style.display = i === f ? '' : 'none'; });
+    await capture('uggla' + f, g.innerHTML, evb, 0, 0, { kind: 'creature', who: 'uggla', frame: f });
+  }
+}
 // Bergtrollet (5-2), facing left, its feet at 0: one picture per pose; the boulder in four turns,
 // and the church bell as it lies in the meeting, its rim at 0
 for (const pose of A.TROLL_POSES)
@@ -380,13 +390,13 @@ async function bgImage(bg, file) {
   await img.decode();
   return img;
 }
-async function captureRegion(r, bg) {
+async function captureRegion(r, bg, tag = '') {
   {
     const c = document.createElement('canvas'); c.width = 640; c.height = Math.ceil(460 * K);
     const ctx = c.getContext('2d');
     ctx.drawImage(await bgImage(bg, 'sky.png'), 0, 0, Math.round(1800 * K), c.height);
     applyTint(ctx, c.width, c.height);
-    await save(`sky_r${r}`, c, { kind: 'sky', region: r, ox: 0, oy: 0 });
+    await save(`sky${tag}_r${r}`, c, { kind: 'sky', region: r, ox: 0, oy: 0 });
   }
   const PARALLAX = [0.08, 0.16, 0.28, 0.42, 0.6];
   for (let i = 0; i < 5; i++) {
@@ -395,7 +405,7 @@ async function captureRegion(r, bg) {
     ctx.drawImage(await bgImage(bg, `l${i}.png`), 0, 0, c.width, c.height);
     applyTint(ctx, c.width, c.height);
     const k = crop(c, true);
-    await save(`bg${i}_r${r}`, k.c, { kind: 'bg', region: r, layer: i, parallax: PARALLAX[i], ox: 0, oy: -k.y0 });
+    await save(`bg${i}${tag}_r${r}`, k.c, { kind: 'bg', region: r, layer: i, parallax: PARALLAX[i], ox: 0, oy: -k.y0 });
   }
   // For slow Macs (scene.c's low detail): the sky and layers 0-3 as one opaque far layer, and
   // layers 2-3 as one middle layer. Fewer, larger layers mean fewer pixels drawn per frame.
@@ -405,10 +415,14 @@ async function captureRegion(r, bg) {
     for (const f of files) ctx.drawImage(await bgImage(bg, f), 0, 0, c.width, c.height);
     applyTint(ctx, c.width, c.height);
     const k = crop(c, true);
-    await save(`${name}_r${r}`, k.c, { kind: 'bgmerge', region: r, parallax, ox: 0, oy: -k.y0 });
+    await save(`${name}${tag}_r${r}`, k.c, { kind: 'bgmerge', region: r, parallax, ox: 0, oy: -k.y0 });
   }
   log(`captured the backgrounds of region ${r} (${bg})`);
 }
+// Besides its own set, a region's block holds its bonus levels' strawberry set (_b), and
+// Tjärnen's the title's moonlit farm (_t), Kullen's the end's sunrise (_e): each where the
+// Mac has that region's palette and pictures at hand (scene.c, bg_set).
+const EXTRA_SETS = { 3: [['titel', '_t']], 6: [['slut', '_e']] };
 for (let L = 0; L < A.levelCount(); L++) {
   seed = 31 + 1000 * L; // the same decor every time
   const info = A.showLevel(L);
@@ -417,6 +431,8 @@ for (let L = 0; L < A.levelCount(); L++) {
   if (!manifest.regions.includes(info.region)) {
     manifest.regions.push(info.region);
     await captureRegion(info.region, info.bg);
+    await captureRegion(info.region, info.bg + '_bonus', '_b');
+    for (const [bg, tag] of EXTRA_SETS[info.region] || []) await captureRegion(info.region, bg, tag);
   }
   if (info.kind === 1) continue; // a ride is drawn with shapes in front of the backgrounds
   const meta = (kind, extra) => Object.assign({ kind, level: L }, extra);

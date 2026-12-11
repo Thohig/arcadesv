@@ -3,7 +3,7 @@
      Mosslurven runs; whoever is left at its left edge is pushed along by the dawn light and drops
      a flower. He runs round the hill for the top and throws moss back; the piles of stolen things
      he runs past come down ("cave"). It cannot be lost. -->
-<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="340" height="23" tilewidth="20" tileheight="20" infinite="0" nextlayerid="7" nextobjectid="41">
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="340" height="23" tilewidth="20" tileheight="20" infinite="0" nextlayerid="8" nextobjectid="45">
  <properties>
   <property name="length" type="int" value="6800"/>
   <property name="ground_y" type="int" value="380"/>
@@ -23,6 +23,10 @@
   <object id="8" x="4950" y="304" width="150" height="20"></object>
   <object id="9" x="5600" y="312" width="160" height="20"></object>
   <object id="10" x="6150" y="300" width="140" height="20"></object>
+  <object id="43" x="2730" y="292" width="140" height="20"/>
+ </objectgroup>
+ <objectgroup id="7" name="bushes">
+  <object id="44" x="2750" y="340" width="100" height="40"/>
  </objectgroup>
  <objectgroup id="2" name="spawns">
   <object id="11" name="lasse" x="140" y="380"><point/></object>
@@ -47,6 +51,7 @@
   <object id="24" type="flower" x="780" y="300"><properties><property name="flower" type="int" value="0"/></properties><point/></object>
   <object id="25" type="flower" x="1960" y="274"><properties><property name="flower" type="int" value="1"/></properties><point/></object>
   <object id="26" type="flower" x="3160" y="280"><properties><property name="flower" type="int" value="2"/></properties><point/></object>
+  <object id="42" type="berry" x="2800" y="292"><point/></object>
   <object id="27" type="flower" x="4360" y="292"><properties><property name="flower" type="int" value="3"/></properties><point/></object>
   <object id="28" type="flower" x="5010" y="278"><properties><property name="flower" type="int" value="4"/></properties><point/></object>
   <object id="29" type="flower" x="5660" y="286"><properties><property name="flower" type="int" value="5"/></properties><point/></object>

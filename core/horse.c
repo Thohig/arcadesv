@@ -21,6 +21,25 @@ void horse_init(game_state *s, int32_t home)
     h->t = 0;
     h->rider = -1;
     h->rider2 = -1;
+    h->bolt = h->calm = h->calm_t = 0;
+    if (!h->bolt_next) h->bolt_next = HORSE_BOLT_FIRST;
+}
+
+/* The one in front pressed ↓ on its back: on an even beat, three calm a bolting horse. */
+void horse_calm_press(game_state *s, int idx)
+{
+    horse_t *h = &s->horse;
+    if (h->bolt <= 0 || h->rider != idx) return;
+    if (h->calm > 0 && (h->calm_t < HORSE_BEAT_MIN || h->calm_t > HORSE_BEAT_MAX)) h->calm = 0; /* no beat: again */
+    h->calm++;
+    h->calm_t = 0;
+    game_emit(s, EV_SOUND, SFX_PIP, idx, h->x, h->y);
+    if (h->calm >= HORSE_CALM_PRESSES) {
+        h->bolt = 0;
+        h->calm = 0;
+        h->bolt_next = HORSE_BOLT_EVERY;
+        game_emit(s, EV_TEXT, STR_HORSE_CALM, 0, h->x, h->y - FX(170));
+    }
 }
 
 /* The first water ahead of x, or -1. */
@@ -96,7 +115,27 @@ void horse_step(game_state *s)
         break;
     case HORSE_GALLOP: {
         int w = water_ahead(s, h->x);
-        h->vx = fx_min(h->vx + HORSE_ACCEL, HORSE_SPEED);
+        if (bog_ride(s)) {
+            /* now and then it bolts, with a pool far enough ahead to calm it before it */
+            if (h->bolt > 0) {
+                h->bolt--;
+                h->calm_t++;
+                if (h->bolt == 0) h->bolt_next = HORSE_BOLT_EVERY;
+            } else if (h->bolt_next > 0) {
+                h->bolt_next--;
+            } else if (w >= 0 && s->waters[w].x0 - FX_INT(h->x) > HORSE_BOLT_ROOM) {
+                h->bolt = HORSE_BOLT_TICKS;
+                h->calm = h->calm_t = 0;
+                game_emit(s, EV_SOUND, SFX_NEIGH, 0, h->x, h->y);
+                if (!h->bolt_tip) {
+                    h->bolt_tip = 1;
+                    game_emit(s, EV_TEXT, STR_HORSE_BOLT, 0, h->x, h->y - FX(170));
+                }
+            }
+        }
+        if (h->bolt > 0) h->vx = fx_min(h->vx + HORSE_ACCEL, HORSE_BOLT_SPEED);
+        else if (h->vx > HORSE_SPEED) h->vx = fx_max(h->vx - HORSE_ACCEL, HORSE_SPEED);
+        else h->vx = fx_min(h->vx + HORSE_ACCEL, HORSE_SPEED);
         h->x += h->vx;
         /* it runs straight through the small creatures: they scatter */
         for (i = 0; i < MAX_CREATURES; i++) {

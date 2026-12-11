@@ -238,6 +238,11 @@ static const sfx_def DEFS[SFX_COUNT] = {
     /* SFX_RUSTLE: the moss rustles as he goes into it or out of it */
     { { { 0, 260, 1800, 1200, W_NOISE, 30, 40, E_LINEAR, C_LINEAR, 55, 0, 0, 0 },
         { 120, 300, 1600, 1000, W_NOISE, 26, 50, E_LINEAR, C_LINEAR, 45, 0, 0, 0 } } },
+    /* SFX_HOOT: the owl, "hoo ... hoo-hoo", soft and low, with a little breath in it */
+    { { { 0, 260, 392, 370, W_SINE, 40, 40, E_LINEAR, C_OUT, 0, 5, 6, 0 },
+        { 380, 140, 370, 350, W_SINE, 34, 25, E_LINEAR, C_OUT, 0, 5, 6, 0 },
+        { 560, 260, 370, 340, W_SINE, 36, 30, E_LINEAR, C_OUT, 0, 5, 6, 0 },
+        { 0, 820, 900, 700, W_NOISE, 4, 60, E_LINEAR, C_LINEAR, 40, 0, 0, 0 } } },
 };
 
 static int32_t samples_at(int32_t ms, int32_t rate) { return ms * rate / 1000; }
@@ -496,6 +501,7 @@ static const sfx_policy POLICY[SFX_COUNT] = {
     { 150, 24 }, /* SFX_KNOCK */
     { 800, 30 }, /* SFX_GIGGLE */
     { 400, 40 }, /* SFX_RUSTLE */
+    { 1500, 20 }, /* SFX_HOOT */
 };
 
 #define HEAT_COOL_MS 800 /* one start's worth of heat cools off in this long */

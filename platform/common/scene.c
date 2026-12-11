@@ -26,6 +26,7 @@ static int palette_ready;
 static int region_slot = -1; /* in ART_REGION: whose palette and backgrounds are shown */
 static unsigned palette_serial;
 static const art_region *RG = &ART_REGION[0];
+static const art_bgset *BG = &ART_REGION[0].bg; /* the backgrounds shown: RG's own, its bonus set, the title's or the end's */
 static const art_level *LV = &ART_LEVEL[0];
 #define C_INK COL[K_INK]
 #define C_CREAM COL[K_CREAM]
@@ -79,10 +80,10 @@ static int art_codes(const art_sprite *a, const uint8_t **data, const uint32_t *
 
 /* Level `level`'s pictures, and its region's backgrounds and palette. A new region's
    pictures are fetched here (from disk on a Mac): the shells change level behind a page. */
+static void bg_set(const art_bgset *set);
+
 static void select_level(int level)
 {
-    const uint8_t *p;
-    const uint32_t *rows;
     if (!palette_ready) build_palette();
     LV = &ART_LEVEL[level >= 0 && level < ART_LEVELS ? level : 0];
     if (LV->region == region_slot) return;
@@ -90,14 +91,36 @@ static void select_level(int level)
     RG = &ART_REGION[region_slot];
     palette_serial++;
     region_px_slot = art_region_open(region_slot, &region_px) == 0 ? region_slot : -1;
+    BG = 0;
+    bg_set(&RG->bg);
+}
+
+/* Which of the region's background sets is shown (its own when that one has none). */
+static void bg_set(const art_bgset *set)
+{
+    const uint8_t *p;
+    const uint32_t *rows;
+    if (set->sky < 0) set = &RG->bg;
+    if (set == BG) return;
+    BG = set;
     /* the colour of the sky's top row fills the screen above the pictures */
     /* first code of the row: literal or fill, short (1 byte) or long (3 bytes) */
-    if (art_codes(&ART_SPRITES[RG->sky], &p, &rows) != 0) {
+    if (art_codes(&ART_SPRITES[BG->sky], &p, &rows) != 0) {
         sky_top = COL[K_SKY];
         return;
     }
     p += rows[0];
     sky_top = p[0] < 0x80 ? COL[K_SKY] : (p[0] & 0x3F) ? p[1] : p[3];
+}
+
+/* The level whose region holds the title's pictures (Tjärnen) or the end's (Kullen): the shells
+   show it behind the title, so that the right region's pictures and palette are at hand. */
+int scene_title_level(int end)
+{
+    int i, region = end ? 6 : 3;
+    for (i = 0; i < ART_LEVELS; i++)
+        if (ART_REGION[ART_LEVEL[i].region].region == region) return i;
+    return 0;
 }
 
 const rgb8 *scene_palette(void)
@@ -272,22 +295,22 @@ static int layers(int low, int L[6])
 {
     int i;
     if (low) {
-        L[0] = RG->far;
-        L[1] = RG->bg0 + 4;
+        L[0] = BG->far;
+        L[1] = BG->bg0 + 4;
         return 2;
     }
-    L[0] = RG->sky;
-    for (i = 0; i < ART_BG_LAYERS; i++) L[1 + i] = RG->bg0 + i;
+    L[0] = BG->sky;
+    for (i = 0; i < ART_BG_LAYERS; i++) L[1 + i] = BG->bg0 + i;
     return 6;
 }
 
 /* in 1/100 of the camera's movement; -1: fixed to the screen */
 static int parallax(int id)
 {
-    if (id == RG->sky) return -1;
-    if (id == RG->far) return ART_FAR_PARALLAX;
-    if (id == RG->mid) return ART_MID_PARALLAX;
-    return ART_BG_PARALLAX[id - RG->bg0];
+    if (id == BG->sky) return -1;
+    if (id == BG->far) return ART_FAR_PARALLAX;
+    if (id == BG->mid) return ART_MID_PARALLAX;
+    return ART_BG_PARALLAX[id - BG->bg0];
 }
 
 /* the level's decor between the backgrounds and the level, moving slower than the level */
@@ -532,7 +555,7 @@ static void draw_horse(scene_t *sc, surface8 *d, const horse_t *h)
     if (!h->home || h->phase == HORSE_GONE) return;
     if (h->phase == HORSE_GRAZE) id = ART_HORSE_GRAZE0 + (sc->clock_ms / 1200) % 2;
     else if (h->phase == HORSE_REAR) id = ART_HORSE_REAR;
-    else if (h->phase == HORSE_GALLOP) id = ART_HORSE_RUN0 + (sc->clock_ms / 80) % 4;
+    else if (h->phase == HORSE_GALLOP) id = ART_HORSE_RUN0 + (sc->clock_ms / (h->bolt > 0 ? 50 : 80)) % 4; /* bolting: wilder */
     else id = ART_HORSE_DIVE;
     sprite(d, id, sx(h->x), sy(h->y), 0);
 }
@@ -544,7 +567,9 @@ static void draw_creature(surface8 *d, const creature_t *e, int frozen)
     int x = sx(e->x), y = sy(e->y), id;
     const char *label = 0;
     if (x < -60 || x > SCREEN_W + 60) return;
-    if (e->stun > 0 && e->stun_kind == STUN_FALL)
+    if (e->type == CREATURE_OWL) /* on its branch, hooting, or on the wing (also when knocked) */
+        id = e->stun > 0 || e->hop >= OWL_DIVING ? ART_UGGLA2 : e->hop == OWL_WARNING ? ART_UGGLA1 : ART_UGGLA0;
+    else if (e->stun > 0 && e->stun_kind == STUN_FALL)
         id = e->type == CREATURE_VITTRA ? ART_VITTRA_FALL : e->type == CREATURE_FROG ? ART_GRODA_FALL
            : e->type == CREATURE_WISP ? ART_IRRBLOSS_FALL : e->type == CREATURE_CAT ? ART_KATT_FALL
            : e->type == CREATURE_BADGER ? ART_GRAVLING_FALL : ART_KRAKA_FALL;
@@ -571,6 +596,24 @@ static void draw_creature(surface8 *d, const creature_t *e, int frozen)
 }
 
 /* The badger's holes: a pit of dark earth with the earth thrown up beside it. */
+/* The chases' bushes, in front of the figures: round clumps, swaying after Lasse pushed through */
+static void draw_bushes(surface8 *d, const game_state *s)
+{
+    int i, k;
+    for (i = 0; i < s->bush_count; i++) {
+        int x0 = sx(FX(s->bush_x0[i])), x1 = sx(FX(s->bush_x1[i])), y = sy(FX(s->ground_y + 4));
+        int w = x1 - x0, n = w / 32 > 2 ? w / 32 : 2, sway = 0;
+        if (x1 < -40 || x0 > SCREEN_W + 40) continue;
+        if (s->bush_shake[i] > 0) sway = (s->bush_shake[i] / 3 % 2 ? 1 : -1) * (1 + s->bush_shake[i] / 10);
+        for (k = 0; k < n; k++) {
+            int r = w / n * 7 / 10 + (k % 2) * 4, cx = x0 + (2 * k + 1) * w / (2 * n) + sway;
+            s8_disc(d, cx, y - r * 8 / 10, r + 1, C_INK);
+            s8_disc(d, cx, y - r * 8 / 10, r, COL[k % 2 ? K_REED : K_LEAF_DARK]);
+            s8_disc(d, cx - r / 3, y - r, r / 4, COL[K_LEAF]);
+        }
+    }
+}
+
 static void draw_holes(surface8 *d, const game_state *s)
 {
     int i;
@@ -642,7 +685,8 @@ static void draw_items(surface8 *d, const game_state *s)
     int i;
     for (i = 0; i < MAX_PICKUPS; i++) {
         const pickup_t *p = &s->pickups[i];
-        if (p->active) sprite(d, p->kind == PICKUP_BERRY ? ART_BERRY : ART_FLOWER0 + p->flower, sx(p->x), sy(p->y), 0);
+        if (p->active && (p->kind != PICKUP_BERRY || bonus_lit(s) || (s->tick / 6) % 4 == 0)) /* off the beat: a faint flicker */
+            sprite(d, p->kind == PICKUP_BERRY ? ART_BERRY : ART_FLOWER0 + p->flower, sx(p->x), sy(p->y), 0);
     }
     for (i = 0; i < MAX_SOUND_ITEMS; i++) {
         const sound_item_t *it = &s->sound_items[i];
@@ -793,7 +837,10 @@ static void draw_seeds(scene_t *sc, surface8 *d, const game_state *s)
             int speed = 60 + (k * 37) % 50; /* px a second */
             int up = (int)(((int64_t)sc->clock_ms * speed / 1000 + k * 53) % h);
             int x = w->x0 + 8 + (k * 41) % (wdt - 16) + wave((int32_t)(sc->clock_ms / 16 + k * 40), 6);
-            s8_disc(d, sx(FX(x)), sy(FX(w->y1 - up)), 2, C_CREAM);
+            if (w->lift < 0) /* a downdraft: brown leaves falling */
+                s8_ellipse(d, sx(FX(x)), sy(FX(w->y0 + up)), 3, 2, COL[K_WOOD_END]);
+            else
+                s8_disc(d, sx(FX(x)), sy(FX(w->y1 - up)), 2, C_CREAM);
         }
     }
 }
@@ -1959,6 +2006,7 @@ void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay ove
     pose_flags f;
     sc->drawn_ms = sc->clock_ms;
     select_level(sc->level);
+    bg_set(sc->level >= LEVEL_COUNT ? &RG->bonus : &RG->bg); /* a bonus level: the strawberry patch */
     cam_x = sc->view_on ? game_seen_left_of(sc->view_x) : game_seen_left(s);
     shake_dx = shake_dy = 0;
     if (sc->shake_ms > 0) {
@@ -2078,6 +2126,7 @@ void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay ove
             s8_disc(d, bx - r / 3, by - r / 2, 3, C_CREAM);
         }
     }
+    draw_bushes(d, s);
     draw_hand_lantern(sc, d, s);
     draw_berget(sc, d, s);
     draw_horse(sc, d, &s->horse); /* in front of its rider */
@@ -2210,7 +2259,7 @@ static void draw_title_show(scene_t *sc, surface8 *d)
 {
     title_show_t t;
     int ms = sc->clock_ms - sc->drawn_ms;
-    const fx base = FX(3900) - FX(287) / 2; /* world x where the seen part starts with the camera at rest */
+    const fx base = FX(1125) - FX(287) / 2; /* the camera at rest: the cottage across the water in the middle */
     if (ms < 0 || ms > 250) ms = 0;
     sc->title_sfx_n = ms > 0 ? title_show_sounds(sc->drawn_ms, sc->clock_ms, sc->title_sfx, 4) : 0;
     sc->drawn_ms = sc->clock_ms;
@@ -2290,11 +2339,14 @@ void scene_draw_page(scene_t *sc, surface8 *d, int page, scene_overlay overlay)
         memset(sc->changed, 0, sizeof sc->changed);
         return;
     }
-    select_level(sc->level);
+    select_level(sc->level); /* behind the title: scene_title_level's, which the shell gave */
+    /* the title's moonlit farm by Tjärnen, or the end's sunrise over it from Kullen */
+    bg_set(page >= 0 ? &RG->bg : sc->menu && sc->menu->screen == MENU_END ? &RG->end : &RG->title);
     s8_clip(d, 0, 0, d->w, d->h);
     d->touched = 0;
     /* the picture: the forest of the region, still, as on a page in a book */
-    cam_x = FX(300 + (page < 0 ? 4 : page) * 900);
+    /* the title: the cottage across the water in the middle (layer 1 at 0.16: 1125 * 0.16 = 180) */
+    cam_x = FX(page < 0 ? 1125 : 300 + page * 900);
     shake_dx = shake_dy = 0;
     if (playing) {
         draw_title_show(sc, d);

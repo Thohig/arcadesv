@@ -367,6 +367,8 @@ const char *const STRINGS_SV[STR_COUNT] = {
         "hönsen och tvätten som hängde på tork.",
     [STR_GLIDE_SHOVE] = "Vinden blåser på!",
     [STR_HORSE_SHOVE] = "Skynda efter hästen!",
+    [STR_HORSE_BOLT] = "Hästen skenar! Den som sitter främst lugnar den med ↓, lugnt i takt.",
+    [STR_HORSE_CALM] = "Hästen lugnar sig.",
     [STR_HORSE_UP] = "Hästen kliver upp ur gölen!",
     [STR_STORY_HASTEN_TITLE] = "Den vita hästen",
     [STR_STORY_HASTEN] =
@@ -397,6 +399,8 @@ const char *const STRINGS_SV[STR_COUNT] = {
     [STR_NET_JOIN_GO] = "Gå med",
     [STR_NET_NO_CODE] = "Ingen väntar med den koden. Kontrollera siffrorna och försök igen.",
     [STR_NET_NO_RELAY] = "Nätspel över internet är inte igång än.",
+    [STR_BUSH_TIP] = "Lasse tränger sig genom busken. Majken kryper, eller hoppar över.",
+    [STR_OWL_TIP] = "Ugglan dyker mot den som står still! Håll dig i rörelse, eller stå under grenarna.",
     [STR_FENCE_OPEN] = "Grinden står öppen för gott!",
     [STR_CHIME_RUNG] = "Det klingar över kullen, och sakerna svarar!",
     [STR_CHIME_TIP] = "Ställ dig vid ställningen och tryck ↓: ljudet väcker sakerna på kullen.",
@@ -459,6 +463,9 @@ const char *const STRINGS_SV[STR_COUNT] = {
         "Ett skogsrå är vackert bara framifrån. Ryggen är ihålig som en murken stubbe, och den "
         "vill hon aldrig visa. En träff i ryggen, så flyr hon.",
     [STR_BONUS_RAIN] = "Smultronregn! Men en vittra vaknade.",
+    [STR_BONUS_BEAT] = "Smultronen syns bara i takt med musiken.",
+    [STR_BONUS_CAT] = "Tomtens katt snor smultronen ingen hunnit ta!",
+    [STR_BONUS_STONES] = "Stenarna läggs tillbaka varje runda. Bygg trappan igen!",
     [STR_MENU_PLAY] = "Spela",
     [STR_MENU_SETTINGS] = "Inställningar",
     [STR_SPLASH_SUB] = "En saga om en midsommarnatt, för en eller två",

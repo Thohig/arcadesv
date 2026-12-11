@@ -96,6 +96,8 @@ void scene_draw_page(scene_t *sc, surface8 *dst, int page, scene_overlay overlay
 /* The level about to be played or being played: its pictures, its name in the corner, and its
    region's palette. Call it when its page is shown, so the palette changes behind the page. */
 void scene_set_level(scene_t *sc, int level);
+/* The level to show behind the title (0) or the end (1): its region holds their pictures. */
+int scene_title_level(int end);
 const rgb8 *scene_palette(void); /* 256 entries: the palette of the region shown */
 unsigned scene_palette_serial(void); /* changes when scene_palette does: set the screen's colours again */
 

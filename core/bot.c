@@ -1076,7 +1076,7 @@ static int glide_work(bot_t *b, const game_state *s, const player_t *p, input_t 
         /* in the air: glide; over an updraft, stay in it until high enough */
         for (i = 0; i < s->wind_count; i++) {
             const wind_t *w = &s->winds[i];
-            if (me->x >= FX(w->x0) && me->x <= FX(w->x1) && me->y > FX(w->y0 + 50)) {
+            if (w->lift > 0 && me->x >= FX(w->x0) && me->x <= FX(w->x1) && me->y > FX(w->y0 + 50)) {
                 *in = walk_to(me, FX((w->x0 + w->x1) / 2), FX(20));
                 break;
             }
@@ -1090,7 +1090,7 @@ static int glide_work(bot_t *b, const game_state *s, const player_t *p, input_t 
         fx wx = -1;
         for (i = 0; i < s->wind_count; i++) {
             const wind_t *w = &s->winds[i];
-            if (FX(w->x1) > me->x && gate_ahead(s, me->x, me->y, FX(w->x1) - me->x) < 0) {
+            if (w->lift > 0 && FX(w->x1) > me->x && gate_ahead(s, me->x, me->y, FX(w->x1) - me->x) < 0) {
                 wx = FX((w->x0 + w->x1) / 2);
                 break;
             }
@@ -1275,11 +1275,14 @@ static input_t decide(bot_t *b, const game_state *s)
     if (rade_help(b, s, p, &in)) return in;
     if (p->horse) {
         /* on Bäckahästen: off before the water, allowing for the reaction time */
-        fx edge = FX(30000), soon = me->x + HORSE_SPEED * ps->reaction;
+        fx edge = FX(30000), soon = me->x + fx_max(s->horse.vx, HORSE_SPEED) * ps->reaction;
         for (i = 0; i < s->water_count; i++)
             if (FX(s->waters[i].x0) > me->x && FX(s->waters[i].x0) < edge) edge = FX(s->waters[i].x0);
         b->jump_hold = 0;
-        return soon >= edge - FX(HORSE_OFF_BEFORE) ? IN_JUMP : 0;
+        if (soon >= edge - FX(HORSE_OFF_BEFORE)) return IN_JUMP;
+        /* bolting: the one in front calms it, ↓ on an even beat (held two steps) */
+        if (s->horse.bolt > 0 && s->horse.rider == b->idx) return (s->tick % (HORSE_BEAT_MIN + TICKS(80))) < 2 ? IN_DOWN : 0;
+        return 0;
     }
 
     {
@@ -1394,6 +1397,17 @@ static input_t decide(bot_t *b, const game_state *s)
         }
     } else if (b->idx == PLAYER_LASSE && !me->ground && me->vy > 0 && hole_at(s, me->x) >= 0 && !s->players[PLAYER_MAJKEN].riding) {
         in |= IN_DOWN;
+    }
+
+    /* the owl: whoever has stood still a while under one steps on before it dives */
+    if (!move && p->still > OWL_STILL / 2) {
+        for (i = 0; i < MAX_CREATURES; i++) {
+            const creature_t *e = &s->creatures[i];
+            if (e->active && !e->gone && e->type == CREATURE_OWL && fx_abs(me->x - e->home_x) <= FX(OWL_RANGE + 40)) {
+                move = 1; /* on along the level */
+                break;
+            }
+        }
     }
 
     /* pickups: berries when hurt, and with greed every flower; only what one jump reaches */

@@ -275,6 +275,8 @@ typedef enum {
     STR_STORY_KARRAN,
     STR_GLIDE_SHOVE,     /* the glide: one left behind is carried on by the wind */
     STR_HORSE_SHOVE,     /* the ride over the bog: one left behind */
+    STR_HORSE_BOLT, /* the horse bolts over the bog, the first time */
+    STR_HORSE_CALM, /* and is calmed */
     STR_HORSE_UP,        /* the horse up on the far bank */
     STR_STORY_HASTEN_TITLE,
     STR_STORY_HASTEN,
@@ -314,6 +316,9 @@ typedef enum {
     STR_STORY_GRYNING_TITLE,
     STR_STORY_GRYNING,
     STR_BONUS_RAIN, /* Kullen's bonus level: a shelf came down */
+    STR_BONUS_BEAT, /* Skogen's: the strawberries show on the beat */
+    STR_BONUS_CAT, /* Kullen's: the cat takes the strawberries */
+    STR_BONUS_STONES, /* Berget's: the stones are laid out again each round */
     STR_MENU_PLAY,       /* title: continue the saved chase, or start one */
     STR_MENU_SETTINGS,   /* title and pause: players, sound, detail, fullscreen and keys */
     STR_SPLASH_SUB,      /* the title screen (menu.h MENU_SPLASH), under the name */
@@ -333,6 +338,8 @@ typedef enum {
     STR_NET_JOIN_GO,
     STR_NET_NO_CODE,
     STR_NET_NO_RELAY,
+    STR_OWL_TIP, /* the owl, the first time it dives */
+    STR_BUSH_TIP, /* the chases' bushes, the first time */
     STR_COUNT
 } string_id;
 

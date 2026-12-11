@@ -518,6 +518,81 @@ static void test_night_and_dawn(void)
 
 /* The badger digs holes; walking into one, Lasse falls in and climbs out a moment later
    without losing a horse; jumping over one passes it; a belly flop fills it */
+/* The owl: it dives at whoever stands still under the open sky, after a hoot; whoever moves on
+   in time, or stands under a platform, is safe. */
+static void test_owl(void)
+{
+    creature_t *e;
+    int i, warned = -1, horses;
+    fresh();
+    e = add_creature(&S, CREATURE_OWL, 600, 150, -1);
+    S.players[0].b.x = FX(620);
+    S.players[1].b.x = FX(1600); /* far from its branch */
+    horses = S.players[0].horses;
+    for (i = 0; i < OWL_STILL + 20 && warned < 0; i++) {
+        step_n(&S, 0, 0, 1);
+        if (e->hop == OWL_WARNING) warned = i;
+    }
+    CHECK(warned >= OWL_STILL - 5 && S.owl_tip == 1);
+    /* standing still: it comes */
+    step_n(&S, 0, 0, OWL_WARN + 2 * STEPS_PER_SECOND);
+    CHECK(S.players[0].horses == horses - 1);
+
+    /* moving on when it hoots: it dives at the empty spot */
+    fresh();
+    e = add_creature(&S, CREATURE_OWL, 600, 150, -1);
+    S.players[0].b.x = FX(620);
+    S.players[1].b.x = FX(1600);
+    horses = S.players[0].horses;
+    for (i = 0; i < OWL_STILL + 20 && e->hop != OWL_WARNING; i++) step_n(&S, 0, 0, 1);
+    CHECK(e->hop == OWL_WARNING);
+    step_n(&S, IN_RIGHT, 0, OWL_WARN + 2 * STEPS_PER_SECOND);
+    CHECK(S.players[0].horses == horses);
+    step_n(&S, 0, 0, 3 * STEPS_PER_SECOND);
+    CHECK(e->hop == OWL_PERCHED && e->x == e->home_x && e->y == e->base_y); /* back on its branch */
+
+    /* under a platform nothing happens, however long */
+    fresh();
+    e = add_creature(&S, CREATURE_OWL, 600, 150, -1);
+    S.platforms[0].x = 560;
+    S.platforms[0].y = 300;
+    S.platforms[0].w = 120;
+    S.platform_count = 1;
+    S.players[0].b.x = FX(620);
+    S.players[1].b.x = FX(1600);
+    step_n(&S, 0, 0, 3 * OWL_STILL);
+    CHECK(e->hop == OWL_PERCHED && S.players[0].still == 0);
+
+    /* a cone knocks it out of its dive, and it goes back up */
+    fresh();
+    e = add_creature(&S, CREATURE_OWL, 600, 150, -1);
+    S.players[0].b.x = FX(620);
+    S.players[1].b.x = FX(1600);
+    for (i = 0; i < OWL_STILL + OWL_WARN + 20 && e->hop != OWL_DIVING; i++) step_n(&S, 0, 0, 1);
+    CHECK(e->hop == OWL_DIVING);
+    creature_stun(&S, e, STUN_FALL);
+    CHECK(e->hop == OWL_RISING);
+}
+
+/* A chase's bush: Lasse runs through it at full speed, Majken creeps. */
+static void test_bush(void)
+{
+    fresh();
+    S.bush_count = 1;
+    S.bush_x0[0] = 600;
+    S.bush_x1[0] = 800;
+    S.players[0].b.x = FX(560);
+    S.players[1].b.x = FX(1500);
+    step_n(&S, IN_RIGHT, 0, 2 * STEPS_PER_SECOND);
+    CHECK(S.players[0].b.x > FX(800) && S.bush_tip == 1);
+    S.players[1].b.x = FX(560);
+    step_n(&S, 0, IN_RIGHT, STEPS_PER_SECOND);
+    CHECK(S.players[1].b.x < FX(700)); /* creeping: about BUSH_CREEP */
+    CHECK(fx_abs(S.players[1].b.vx) <= BUSH_CREEP);
+    step_n(&S, 0, IN_RIGHT, 6 * STEPS_PER_SECOND);
+    CHECK(S.players[1].b.x > FX(800)); /* she gets through */
+}
+
 static void test_badger_holes(void)
 {
     creature_t *e;
@@ -567,6 +642,8 @@ static void test_badger_holes(void)
 
 const test_case RULE_TESTS[] = {
     { "the badger digs holes, and a belly flop fills them", test_badger_holes },
+    { "the owl dives at whoever stands still in the open", test_owl },
+    { "a chase's bush: Lasse pushes through, Majken creeps", test_bush },
     { "steel key flies like a boomerang", test_key_boomerang },
     { "Mosslurven hides in the moss and the great tit pips", test_moss_hides },
     { "steel key finds a moving owner", test_key_returns_to_moving_owner },

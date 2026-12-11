@@ -333,6 +333,63 @@ static void test_bonus_rocks_beat(void)
     CHECK(falls >= 2 * S.cave_count && off_beat == 0);
 }
 
+/* Skogen's: the strawberries show, and can be picked, only on the beat */
+static void test_bonus_beat(void)
+{
+    int i, f = -1;
+    CHECK(level_load(&L, BONUS_LEVELS[1].data, *BONUS_LEVELS[1].size) == 0);
+    game_init(&S, &L, 4);
+    no_creatures();
+    for (i = 0; i < MAX_PICKUPS && f < 0; i++)
+        if (S.pickups[i].active) f = i;
+    CHECK(f >= 0);
+    while (bonus_lit(&S)) step_n(&S, 0, 0, 1);
+    S.players[0].b.x = S.pickups[f].x;
+    S.players[0].b.y = S.pickups[f].y;
+    step_n(&S, 0, 0, 1);
+    CHECK(S.pickups[f].active && S.bonus.berries[0] == 0); /* dark: not there to pick */
+    while (!bonus_lit(&S)) {
+        S.players[0].b.x = S.pickups[f].x;
+        S.players[0].b.y = S.pickups[f].y;
+        step_n(&S, 0, 0, 1);
+    }
+    S.players[0].b.x = S.pickups[f].x;
+    S.players[0].b.y = S.pickups[f].y;
+    step_n(&S, 0, 0, 1);
+    CHECK(!S.pickups[f].active && S.bonus.berries[0] == 1);
+}
+
+/* Kullen's: Tomtens katt takes the round's strawberries lying on the ground */
+static void test_bonus_cat_steals(void)
+{
+    int i, cat = -1, left;
+    CHECK(level_load(&L, BONUS_LEVELS[5].data, *BONUS_LEVELS[5].size) == 0);
+    game_init(&S, &L, 5);
+    for (i = 0; i < MAX_CREATURES; i++)
+        if (S.creatures[i].active && S.creatures[i].type == CREATURE_CAT) cat = i;
+    CHECK(cat >= 0);
+    S.players[0].b.x = S.players[1].b.x = FX(5);
+    left = S.bonus.left;
+    step_n(&S, 0, 0, 20 * STEPS_PER_SECOND);
+    CHECK(S.bonus.left < left || S.bonus.next > 0); /* it took some, or the whole round */
+    CHECK(S.bonus.berries[0] == 0 && S.bonus.berries[1] == 0);
+}
+
+/* Berget's: each new round lays the stones back where they lay */
+static void test_bonus_stones_back(void)
+{
+    fx x0;
+    CHECK(level_load(&L, BONUS_LEVELS[4].data, *BONUS_LEVELS[4].size) == 0);
+    game_init(&S, &L, 6);
+    CHECK(S.stone_count > 0);
+    x0 = S.stones[0].x;
+    S.stones[0].x += FX(120);
+    S.bonus.left = 1;
+    S.bonus.next = 1;
+    step_n(&S, 0, 0, 1);
+    CHECK(S.stones[0].x == x0);
+}
+
 /* Kullen's: a shelf that comes down rains strawberries outside the round, and wakes a vittra */
 static void test_bonus_rain(void)
 {
@@ -392,6 +449,9 @@ static void test_bonus_wisps(void)
 
 const test_case BONUS_TESTS[] = {
     { "Kullen's bonus: a shelf rains strawberries and wakes a vittra", test_bonus_rain },
+    { "Skogen bonus: strawberries on the beat", test_bonus_beat },
+    { "Kullen bonus: the cat steals strawberries", test_bonus_cat_steals },
+    { "Berget bonus: stones laid back each round", test_bonus_stones_back },
     { "Myren's bonus: every other wisp leads out over the pool", test_bonus_wisps },
     { "Berget's bonus: the roofs fall on the beat", test_bonus_rocks_beat },
     { "the other regions' bonus levels", test_region_bonus },

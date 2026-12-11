@@ -46,6 +46,8 @@ void stones_init(game_state *s, const level_t *lv)
         st->goal_x = lv->stones[i].goal_x;
         st->stuck = lv->stones[i].stuck;
         st->holder = -1;
+        st->home_x = st->x;
+        st->home_y = st->y;
     }
     s->gate_count = lv->gate_count;
     for (i = 0; i < lv->gate_count; i++) {
@@ -59,6 +61,11 @@ void stones_init(game_state *s, const level_t *lv)
     for (i = 0; i < lv->plate_count; i++) {
         s->plates[i] = lv->plates[i];
         if (lv->plates[i].gate >= 0 && lv->plates[i].gate < s->gate_count) s->gates[lv->plates[i].gate].plate = i;
+    }
+    s->bush_count = lv->bush_count;
+    for (i = 0; i < lv->bush_count; i++) {
+        s->bush_x0[i] = lv->bush_x0[i];
+        s->bush_x1[i] = lv->bush_x1[i];
     }
     s->cave_count = lv->cave_count;
     for (i = 0; i < lv->cave_count; i++) {
