@@ -185,6 +185,8 @@ typedef enum {
     STR_RADE_LISTEN,
     STR_RADE_GIVES,
     STR_NACK_FASTER,     /* Näcken's second phase: he plays faster */
+    STR_NACK_CHOIR,      /* the frog choir keeps his time: no silence */
+    STR_NACK_FROGS_DIVE, /* the frogs dived: the silence may come */
     STR_RADE_TWIN,       /* the meeting: two of her now, one false */
     STR_RADE_SKEN,       /* the false one hit: only leaves */
     STR_WRONG_PATH,      /* a path that leads wrong (Skogen) */
@@ -205,6 +207,7 @@ typedef enum {
     STR_STORY_RING,
     STR_RING_SHOW,
     STR_RING_ON,
+    STR_RING_TURN,       /* the ring turns back */
     STR_RING_LAUGH,
     STR_RING_WRONG,
     STR_RING_RIGHT,
@@ -246,6 +249,8 @@ typedef enum {
     STR_STORY_BONUS_KULLEN,
     STR_TROLL_ROARS,     /* Bergtrollet bends down and roars */
     STR_TROLL_EARS,      /* the bell by its ears */
+    STR_TROLL_VITTRA,    /* a vittra comes for the bell */
+    STR_TROLL_VITTRA_BELL, /* she has it */
     STR_TROLL_FAR,       /* the bell rang while it roared, but too far from it */
     STR_TROLL_LAUGH,     /* the bell rang while it did not roar */
     STR_TROLL_FLEES,     /* the third ring: it flees and drops the horn */

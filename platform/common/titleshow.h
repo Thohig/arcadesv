@@ -47,4 +47,8 @@ typedef struct {
 
 void title_show(int32_t ms, title_show_t *t);
 
+/* The play's sounds (SFX_*) whose moments fall after `from` and up to `to`, in the same ms as
+   title_show (the play repeats): writes at most `max` to `ids` and returns how many. */
+int title_show_sounds(int32_t from, int32_t to, int32_t *ids, int max);
+
 #endif

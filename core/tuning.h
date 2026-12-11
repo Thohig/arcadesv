@@ -325,6 +325,9 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define NACK_PAD_REACH 62 /* the pad by the islet drifts out to this far left of him in the silence */
 #define NACK_PAD_DRIFT 1 /* units a step */
 #define NACK_DANCE_HOP VEL(260) /* the players hop on every beat when he gives up the bell */
+#define NACK_FROGS 3 /* the frog choir, from his first hit, on the bank behind the start */
+#define NACK_FROG_X { 18, 38, 58 }
+#define NACK_FROG_AWAY TICKS(9000) /* scared, they stay under this long */
 #define NOTE_AIM_Y 16
 #define NOTE_HIT_DX 18
 #define NOTE_HIT_DY 30
@@ -470,6 +473,7 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define RING_HIT_RADIUS 28
 #define RING_SEE 45 /* the lantern shows a face within this of its bearer */
 #define RING_LAUGH_COOL TICKS(2500)
+#define RING_TURN_PCT 50 /* from the first hit, the chance the ring turns back at a swap */
 /* Berget (core/stone.c) */
 #define STONE_W 36
 #define STONE_H 30 /* a step: Lasse jumps 55 and Majken 70, so a stone helps over 80 */
@@ -505,6 +509,8 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
    rows of the music), after creaking for a bar */
 #define CAVE_BEAT_BAR (6 * MUSIC_STEPS_PER_ROW)
 #define CAVE_BEAT_TICKS (4 * CAVE_BEAT_BAR)
+#define BOT_THROW_FAR 170 /* a bot throws at a creature from between these */
+#define BOT_THROW_NEAR 70
 #define RING_BOT_LOOK TICKS(1400) /* a bot with the lantern stays this long under each */
 #define RING_BOT_THROW 110 /* a bot throws from this far off */
 
@@ -527,13 +533,21 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define TROLL_ROLL_TICKS TICKS(1600)
 #define TROLL_BOULDER_R 17
 #define TROLL_BOULDER_SPEED { VEL(130), VEL(150), VEL(170) }
-#define TROLL_ROAR_TICKS { TICKS(3600), TICKS(3200), TICKS(2800) } /* bent down, ears free */
+#define TROLL_ROAR_TICKS { TICKS(3600), TICKS(3600), TICKS(3600) } /* bent down, ears free */
 #define TROLL_EARS_TICKS TICKS(2200)
 #define TROLL_RING_NEAR 140 /* the bell rings this close to it: it counts */
 #define TROLL_FLEE_TICKS TICKS(3500) /* the level is done this long after the third ring */
 #define TROLL_LAUGH_COOL TICKS(2500)
 #define TROLL_RING_SHOW TICKS(900) /* the bell swings this long after a ring */
 #define TROLL_BELL_HIT 22 /* steel or a cone this close to the bell's middle rings it */
+#define TROLL_TWO_BOULDERS 2 /* from this many rings it rolls a second boulder after the first */
+#define TROLL_BOULDER_GAP TICKS(1500) /* that long after */
+#define TROLL_BOULDER2_PCT 65 /* and slower, this much of the first one's speed */
+#define TROLL_VITTRA_FIRST TICKS(2500) /* from the first ring, the vittra comes this long after */
+#define TROLL_VITTRA_AWAY TICKS(8000) /* scared off, she comes again this long after */
+#define TROLL_VITTRA_SPEED VEL(45) /* to the bell */
+#define TROLL_VITTRA_DRAG VEL(28) /* and off with it, to the left edge */
+#define TROLL_VITTRA_GRAB 14 /* this close to the bell she takes it */
 #define TROLL_BOT_PUT 95 /* a bot sets the bell down this far before the troll */
 
 /* ---- the paths that lead wrong, Skogen ---- */

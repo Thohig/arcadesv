@@ -299,6 +299,9 @@ API int msnt_troll(int k)
     case 8: return t->boulder_x;
     case 9: return t->boulder_turn;
     case 10: return t->rocks;
+    case 11: return t->boulder2;
+    case 12: return t->boulder2_x;
+    case 13: return t->boulder2_turn;
     case 15: return TROLL_ROCKS;
     default:
         if (k >= 16 && k < 16 + TROLL_ROCKS) return t->rock_x[k - 16];
@@ -398,6 +401,10 @@ API int msnt_show_level(int i)
 /* Counts up whenever the progress should be saved; msnt_progress() then holds the bytes. */
 API int msnt_saves(void) { return camp.saves; }
 /* The title screen's play at `ms` (platform/common/titleshow.h): the fields of title_show_t. */
+/* the title play's sounds between two moments: their count, the ids at msnt_title_sfx_ids */
+static int32_t title_sfx[8];
+API int msnt_title_sounds(int from, int to) { return title_show_sounds(from, to, title_sfx, 8); }
+API const int32_t *msnt_title_sfx_ids(void) { return title_sfx; }
 API const int32_t *msnt_title_show(int ms)
 {
     static title_show_t t;

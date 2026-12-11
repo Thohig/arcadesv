@@ -42,6 +42,9 @@ typedef struct {
     int low_detail; /* three merged background layers instead of six, for slow Macs */
     int clean; /* no plaques, messages or level name: for the trailer (tools/trailer.c) */
     int drawn_ms; /* clock_ms at the last draw */
+    /* the title play's sounds that came due at the last draw (SFX_*), for the shell to play */
+    int32_t title_sfx[4];
+    int title_sfx_n;
     /*
      * Above the pictures the screen is one flat sky colour with the plaques on it, and almost
      * nothing there changes. scene_draw redraws only the rows that something was drawn over in

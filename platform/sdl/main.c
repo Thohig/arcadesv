@@ -258,6 +258,14 @@ static void play_sounds(void)
         if (G.camp.game.events[i].type == EV_SOUND) play_sfx(G.camp.game.events[i].id);
 }
 
+/* the title play's sounds, which the last draw found due */
+static void play_title_sounds(void)
+{
+    int i;
+    for (i = 0; i < G.scene.title_sfx_n; i++) play_sfx(G.scene.title_sfx[i]);
+    G.scene.title_sfx_n = 0;
+}
+
 static int in_level(void);
 
 /* `running`: a level is being stepped; `since`: samples (at MUSIC_RATE) since its last step */
@@ -843,6 +851,7 @@ static void frame(void)
     else {
         scene_set_lanterns(&G.scene, G.camp.level.check_count, G.camp.level.check_x, G.camp.check_next);
         scene_draw(&G.scene, &G.camp.game, &G.surface, G.overlay);
+        play_title_sounds();
     }
     present();
 }

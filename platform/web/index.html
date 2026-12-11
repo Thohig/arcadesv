@@ -71,7 +71,7 @@
     <defs>
       <pattern id="paper" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#ece4cc"/><circle cx="1" cy="1" r="0.5" fill="#d8cfb4"/></pattern>
     </defs>
-    <image id="skyimg" href="" x="0" y="0" width="1800" height="460"/><g id="bg0"><image class="bgl0" href="" x="0" y="0" width="1800" height="460"/><image class="bgl0" href="" x="1800" y="0" width="1800" height="460"/></g><g id="bg1"><image class="bgl1" href="" x="0" y="0" width="1800" height="460"/><image class="bgl1" href="" x="1800" y="0" width="1800" height="460"/></g><g id="bg2"><image class="bgl2" href="" x="0" y="0" width="1800" height="460"/><image class="bgl2" href="" x="1800" y="0" width="1800" height="460"/></g><g id="bg3"><image class="bgl3" href="" x="0" y="0" width="1800" height="460"/><image class="bgl3" href="" x="1800" y="0" width="1800" height="460"/></g><g id="bg4"><image class="bgl4" href="" x="0" y="0" width="1800" height="460"/><image class="bgl4" href="" x="1800" y="0" width="1800" height="460"/></g><g id="far"></g><g id="near"></g>
+    <image id="skyimg" href="" x="0" y="0" width="1800" height="460" preserveAspectRatio="none"/><g id="bg0"><image class="bgl0" href="" x="0" y="0" width="1800" height="460"/><image class="bgl0" href="" x="1800" y="0" width="1800" height="460"/></g><g id="bg1"><image class="bgl1" href="" x="0" y="0" width="1800" height="460"/><image class="bgl1" href="" x="1800" y="0" width="1800" height="460"/></g><g id="bg2"><image class="bgl2" href="" x="0" y="0" width="1800" height="460"/><image class="bgl2" href="" x="1800" y="0" width="1800" height="460"/></g><g id="bg3"><image class="bgl3" href="" x="0" y="0" width="1800" height="460"/><image class="bgl3" href="" x="1800" y="0" width="1800" height="460"/></g><g id="bg4"><image class="bgl4" href="" x="0" y="0" width="1800" height="460"/><image class="bgl4" href="" x="1800" y="0" width="1800" height="460"/></g><g id="far"></g><g id="near"></g>
     <g id="mist"><ellipse cx="300" cy="350" rx="500" ry="14" fill="#f4eedf" opacity="0.4"/><ellipse cx="900" cy="362" rx="600" ry="10" fill="#f4eedf" opacity="0.35"/></g>
     <g id="ride" display="none"><g id="rideStream"></g><g id="rideThings"></g><g id="rideRafts"></g></g>
     <g id="world">
@@ -888,7 +888,13 @@ function titleStep(real) {
   }
   if (!showMoss) showMoss = makeChar('moss', 0);
   if (!bigMoss) { bigMoss = makeChar('moss', 0); $('front').appendChild(bigMoss.g); bigMoss.parts.shadow.setAttribute('display', 'none'); }
+  const was = Math.floor(titleMs);
   titleMs += real;
+  // the play's sounds: the moss, his leaps and titters, and his knuckles on the glass
+  if (real > 0 && real < 250) {
+    const n = core._msnt_title_sounds(was, Math.floor(titleMs)), q = core._msnt_title_sfx_ids() >> 2;
+    for (let i = 0; i < n; i++) playSfx(core.HEAP32[q + i]);
+  }
   const p = core._msnt_title_show(Math.floor(titleMs)) >> 2, H = core.HEAP32;
   const t = { cam: H[p], pose: H[p + 1], x: H[p + 2], y: H[p + 3], dir: H[p + 4], vx: H[p + 5], vy: H[p + 6], k: H[p + 7],
     big: H[p + 8], knocks: H[p + 9], kx: H[p + 10], ky: H[p + 11], kms: H[p + 12] };
@@ -3109,9 +3115,9 @@ function syncTroll() {
     host.innerHTML = '';
     const g = svgGroup('troll', '');
     const poses = TROLL_POSES.map(p => { const e = svgGroup('troll', trollSvg(p)); g.appendChild(e); return e; });
-    const boulder = svgGroup('troll', BOULDER_SVG), rocks = [];
+    const boulder = svgGroup('troll', BOULDER_SVG), boulder2 = svgGroup('troll', BOULDER_SVG), rocks = [];
     for (let j = 0; j < core._msnt_troll(15); j++) rocks.push(svgGroup('troll', ROCK_SVG));
-    trollViews = { g, poses, boulder, rocks };
+    trollViews = { g, poses, boulder, boulder2, rocks };
   }
   const v = trollViews, phase = core._msnt_troll(1), t = core._msnt_troll(2), x = fx(core._msnt_troll(4)), face = core._msnt_troll(5);
   // 0 walk, 1 stomp, 2 roll, 3 roar, 4 ears, 5 flee
@@ -3124,6 +3130,10 @@ function syncTroll() {
     v.boulder.setAttribute('display', '');
     v.boulder.setAttribute('transform', `translate(${fx(core._msnt_troll(8)).toFixed(1)},${GROUND - 17}) rotate(${(core._msnt_troll(9) / FX1 * 360 / 256).toFixed(0)})`);
   } else v.boulder.setAttribute('display', 'none');
+  if (core._msnt_troll(11)) { // the second one, after the second ring
+    v.boulder2.setAttribute('display', '');
+    v.boulder2.setAttribute('transform', `translate(${fx(core._msnt_troll(12)).toFixed(1)},${GROUND - 17}) rotate(${(core._msnt_troll(13) / FX1 * 360 / 256).toFixed(0)})`);
+  } else v.boulder2.setAttribute('display', 'none');
   v.rocks.forEach((r, j) => {
     const ry = fx(core._msnt_troll(24 + j));
     const on = core._msnt_troll(10) && ry < GROUND;
@@ -3527,33 +3537,53 @@ function frame(now) {
   $('far').setAttribute('transform', `translate(${(-camX * 0.3).toFixed(1)},0)`);
   $('near').setAttribute('transform', `translate(${(-camX * 0.6).toFixed(1)},0)`);
   $('fg').setAttribute('transform', `translate(${(-camX * 1.25).toFixed(1)},0)`);
-  [0.08, 0.16, 0.28, 0.42, 0.6].forEach((f, i) => $('bg' + i).setAttribute('transform', `translate(${(-((camX * f) % 1800)).toFixed(1)},0)`));
   frameView();
+  // each layer's two tiles start at or left of the view's edge, so a wide window is covered too
+  [0.08, 0.16, 0.28, 0.42, 0.6].forEach((f, i) => {
+    const p = ((camX * f) % 1800 + 1800) % 1800, at = viewX - (((viewX + p) % 1800) + 1800) % 1800;
+    $('bg' + i).setAttribute('transform', `translate(${at.toFixed(1)},0)`);
+  });
   $('mist').setAttribute('transform', `translate(${(-(now / 60) % 600).toFixed(1)},0)`);
   requestAnimationFrame(frame);
 }
 
-// ---------- framing: the same picture as on the Mac ----------
+// ---------- framing: the same picture as on the Mac, when a Mac may be playing ----------
 // The core's camera spans the prototype's 900 units, but the Mac shows only the middle
-// SEEN_W of it (game_seen_left), and the bubble keeps the players inside that. The web shows
-// the same part at the window's full height; a wider window sees more at the sides, toned
-// down so it is clear where the play area ends. The GUI lies over the play area, as on the Mac.
+// SEEN_W of it (game_seen_left), and the bubble keeps the players inside that. In network
+// play the other computer may be a Mac (the protocol does not say), so the web then shows the
+// same part at the window's full height; a wider window sees more at the sides, toned down so
+// it is clear where the play area ends. Played here alone or two at one keyboard, nobody needs
+// to see the same: the web fills the whole window with the level. Only the picture differs;
+// the rules are the same either way. The GUI lies over the play area.
 const VIEW_W = 900, SEEN_W = 613, SEEN_INSET = (VIEW_W - SEEN_W) / 2;
-let viewSig = '';
+let viewSig = '', viewX = 0;
 function frameView() {
   const left = Math.min(camX, SEEN_INSET);
   const aspect = stage.clientWidth / Math.max(1, stage.clientHeight);
-  const w = Math.max(SEEN_W, Math.min(VIEW_W, aspect * 460));
-  const x = left + SEEN_W / 2 - w / 2;
-  const sig = `${x.toFixed(1)} 0 ${w.toFixed(1)} 460`;
+  const wide = !netPlay;
+  const w = Math.max(SEEN_W, wide ? aspect * 460 : Math.min(VIEW_W, aspect * 460));
+  let x = left + SEEN_W / 2 - w / 2;
+  if (wide && !atTitle) { // not past the ends of the level, when it is wider than the window
+    x = Math.min(x, LEVEL - camX - w);
+    x = Math.max(x, -camX);
+  }
+  viewX = x;
+  const sig = `${x.toFixed(1)} 0 ${w.toFixed(1)} 460 ${wide}`;
   if (sig === viewSig) return;
   viewSig = sig;
-  $('svg').setAttribute('viewBox', sig);
+  $('svg').setAttribute('viewBox', `${x.toFixed(1)} 0 ${w.toFixed(1)} 460`);
   $('tint').setAttribute('x', x.toFixed(1)); $('tint').setAttribute('width', w.toFixed(1));
+  // the sky stands still: stretched over the whole view
+  $('skyimg').setAttribute('x', x.toFixed(1)); $('skyimg').setAttribute('width', Math.max(1800, w).toFixed(1));
   // the shades reach well past the view, over what a still wider window shows beside it
-  $('shadeL').setAttribute('x', (left - 3000).toFixed(1)); $('shadeL').setAttribute('width', 3000);
-  $('shadeR').setAttribute('x', (left + SEEN_W).toFixed(1)); $('shadeR').setAttribute('width', 3000);
-  $('overlay').setAttribute('transform', `translate(${left.toFixed(1)},0) scale(${SEEN_W / VIEW_W})`);
+  $('shadeL').setAttribute('x', (left - 3000).toFixed(1)); $('shadeL').setAttribute('width', wide ? 0 : 3000);
+  $('shadeR').setAttribute('x', (left + SEEN_W).toFixed(1)); $('shadeR').setAttribute('width', wide ? 0 : 3000);
+  if (wide) { // the GUI across the window, up to its full size, centred beyond that
+    const gw = Math.min(w, VIEW_W);
+    $('overlay').setAttribute('transform', `translate(${(x + (w - gw) / 2).toFixed(1)},0) scale(${gw / VIEW_W})`);
+  } else {
+    $('overlay').setAttribute('transform', `translate(${left.toFixed(1)},0) scale(${SEEN_W / VIEW_W})`);
+  }
 }
 
 // ---------- backgrounds: the prototype's six pre-rendered sets, as files ----------

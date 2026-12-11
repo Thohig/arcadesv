@@ -919,6 +919,15 @@ static void play_sounds(void)
         if (G.camp.game.events[i].type == EV_SOUND && G.menu.sound) sound_play(G.camp.game.events[i].id);
 }
 
+/* the title play's sounds, which the last draw found due */
+static void play_title_sounds(void)
+{
+    int i;
+    for (i = 0; i < G.scene.title_sfx_n; i++)
+        if (G.menu.sound) sound_play(G.scene.title_sfx[i]);
+    G.scene.title_sfx_n = 0;
+}
+
 static void handle_key(int code, int modifiers)
 {
     if ((modifiers & cmdKey) && code == K_Q) {
@@ -1149,6 +1158,7 @@ int main(void)
         else {
             scene_set_lanterns(&G.scene, G.camp.level.check_count, G.camp.level.check_x, G.camp.check_next);
             scene_draw(&G.scene, &G.camp.game, &G.surface, G.overlay);
+            play_title_sounds();
         }
         t2 = now_us();
         if (G.in_front) blit();

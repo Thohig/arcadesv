@@ -158,6 +158,7 @@ static void test_meeting_bell(void)
     meeting(5);
     sounds = S.sounds_found;
     S.nack.hits = NACK_HITS - 1;
+    S.nack.choir_away = 60 * STEPS_PER_SECOND; /* the frogs under all along */
     until_phase(NACK_SILENT, 20 * STEPS_PER_SECOND);
     clear_notes();
     lasse_on_islet();
@@ -174,6 +175,60 @@ static void test_meeting_bell(void)
     }
     step_n(&S, 0, 0, NACK_GIVE_TICKS);
     CHECK(S.cleared && S.sounds_found == sounds + 1);
+}
+
+/* From the first hit the frog choir keeps his time: no silence while it sings; one frog
+   knocked down and they all dive, and the silence can come again. */
+static void test_meeting_choir(void)
+{
+    int i, sung = 0, c;
+    meeting(6);
+    S.nack.hits = 1;
+    S.players[PLAYER_LASSE].b.x = S.players[PLAYER_MAJKEN].b.x = FX(340); /* on the islet, away from them */
+    step_n(&S, 0, 0, 2);
+    CHECK(nack_choir_sings(&S));
+    for (i = 0; i < 20 * STEPS_PER_SECOND && !S.nack.choir_tires; i++) {
+        clear_notes();
+        step_n(&S, 0, 0, 1);
+        CHECK(S.nack.phase != NACK_SILENT);
+        if (S.nack.phase == NACK_BOW) sung = 1;
+    }
+    CHECK(sung && S.nack.choir_tires); /* he lowered the bow, and played a round more */
+    c = S.nack.choir[1];
+    creature_stun(&S, &S.creatures[c], STUN_FALL); /* a cone */
+    step_n(&S, 0, 0, 1);
+    CHECK(!nack_choir_sings(&S) && S.nack.choir_away > 0);
+    for (i = 0; i < NACK_FROGS; i++) CHECK(S.nack.choir[i] < 0);
+    for (i = 0; i < 20 * STEPS_PER_SECOND && S.nack.phase != NACK_SILENT; i++) {
+        clear_notes();
+        step_n(&S, 0, 0, 1);
+    }
+    CHECK(S.nack.phase == NACK_SILENT);
+    for (i = 0; i < NACK_FROG_AWAY + 10; i++) step_n(&S, 0, 0, 1);
+    CHECK(nack_choir_sings(&S)); /* up again */
+    /* running into one scares them too, and costs no horse */
+    {
+        int horses = S.players[PLAYER_MAJKEN].horses;
+        S.players[PLAYER_MAJKEN].b.x = S.creatures[S.nack.choir[0]].x;
+        S.players[PLAYER_MAJKEN].b.y = FX(S.ground_y);
+        S.players[PLAYER_MAJKEN].hurt = 0;
+        step_n(&S, 0, 0, 2);
+        CHECK(!nack_choir_sings(&S) && S.players[PLAYER_MAJKEN].horses == horses);
+    }
+}
+
+/* left alone, the choir holds off one silence, and then tires and dives by itself */
+static void test_meeting_choir_tires(void)
+{
+    int i;
+    meeting(7);
+    S.nack.hits = 1;
+    S.players[PLAYER_LASSE].b.x = S.players[PLAYER_MAJKEN].b.x = FX(340);
+    for (i = 0; i < 40 * STEPS_PER_SECOND && S.nack.phase != NACK_SILENT; i++) {
+        clear_notes();
+        step_n(&S, 0, 0, 1);
+    }
+    CHECK(S.nack.phase == NACK_SILENT && !nack_choir_sings(&S) && S.nack.choir_away > 0);
 }
 
 /* the computer players win the meeting */
@@ -203,6 +258,8 @@ const test_case ENCOUNTER_TESTS[] = {
     { "the meeting level loads", test_meeting_level },
     { "Näcken falls silent and the pads stay up", test_meeting_silence },
     { "the key binds him only in the silence", test_meeting_key },
+    { "the frog choir keeps Näcken's time", test_meeting_choir },
+    { "the frog choir tires after one round", test_meeting_choir_tires },
     { "he lowers the bow before the silence", test_meeting_bow },
     { "the pad drifts out and binds him twice", test_meeting_pad },
     { "notes hurt, cones shoot them down", test_meeting_notes },

@@ -93,6 +93,9 @@ typedef struct {
     int32_t note_t; /* steps until the next note */
     int32_t laugh_cool; /* steps until he laughs at a key again */
     int32_t pad, pad_home; /* the pad that drifts out to him in the silence (-1: none) */
+    int32_t choir[NACK_FROGS]; /* from the first hit, the frog choir: creature slots, or -1 */
+    int32_t choir_away; /* steps until the frogs come up again after they dived */
+    int32_t choir_tires; /* the choir kept his time once: next time it dives by itself */
 } nack_t;
 
 /* Tomten (tomte.c, Trädgården): he waits at a stop with a tip, and when the players have passed
@@ -135,6 +138,8 @@ typedef struct {
     int32_t slot[RING_LIGHTS]; /* each lantern man's place on the ring */
     int32_t swap_a, swap_b, swap_t, next_swap; /* two changing places, or -1 */
     int32_t laugh_cool;
+    int32_t dir; /* the ring's way round, 1 or -1: from the first hit it turns back now and then */
+    int32_t turned; /* steps since it last turned back (for the picture and the text) */
 } ring_t;
 
 typedef enum { RADE_AWAY = 0, RADE_RISE, RADE_SING, RADE_TURN, RADE_LISTEN, RADE_FLEE, RADE_HURT, RADE_GIVEN, RADE_GONE } rade_phase;
@@ -257,6 +262,11 @@ typedef struct {
     fx boulder_x; /* the boulder rolling along the ground, while boulder is set */
     int32_t boulder;
     fx boulder_turn; /* its roll, 256 a turn (for the picture) */
+    int32_t boulder2; /* from the first ring, a second boulder after the first */
+    fx boulder2_x, boulder2_turn;
+    int32_t vittra; /* from the first ring, a vittra after the bell: creature slot, or -1 */
+    int32_t vittra_away; /* steps until she comes again after she was scared off */
+    int32_t vittra_drag; /* she has the bell and drags it off */
 } troll_t;
 
 /* Mot soluppgången (kulle.c), 6-3: Mosslurven hides in the piles round his nest on the top of
@@ -377,6 +387,7 @@ typedef struct {
     int32_t stun;
     int32_t stun_kind;
     int32_t gone; /* scared away, falling off screen */
+    int32_t held; /* moved by a meeting (the troll's vittra, Näcken's frogs), not by its kind */
 } creature_t;
 
 typedef enum { PROJ_KEY = 0, PROJ_CONE = 1, PROJ_SEED = 2, PROJ_NOTE = 3, PROJ_MOSS = 4 } proj_type;
@@ -431,7 +442,9 @@ typedef enum {
     SFX_STUN, SFX_SCARE, SFX_HURT, SFX_ALMOST, SFX_FLOWER, SFX_BERRY, SFX_SOUND_FOUND,
     SFX_ALL_FLOWERS, SFX_SPLASH, SFX_PIP, SFX_NEIGH, SFX_SING, SFX_BELL, SFX_ROAR,
     SFX_JINGLE, SFX_COWBELL, SFX_FIDDLE, SFX_WHISTLE, SFX_LUR, /* Kullen's sound places, one per instrument */
-    SFX_SWITCH, SFX_RAIL, SFX_CLATTER, SFX_SUNRISE, SFX_SNEEZE, SFX_TUMBLE, SFX_COUNT
+    SFX_SWITCH, SFX_RAIL, SFX_CLATTER, SFX_SUNRISE, SFX_SNEEZE, SFX_TUMBLE,
+    SFX_KNOCK, SFX_GIGGLE, SFX_RUSTLE, /* the title screen: knuckles on the glass, Mosslurven's titter, the moss */
+    SFX_COUNT
 } sound_effect;
 
 typedef struct {
@@ -639,7 +652,7 @@ int over_water(const game_state *s, fx x);
 /* How far under the surface a pad on `beat` is at `tick`, and whether it trembles: the
    pads follow the music's beat, so this is known ahead (the computer player uses that). */
 int32_t lily_depth(int32_t tick, int32_t beat);
-int32_t lily_tempo(const game_state *s); /* 2: the pads go twice the beat */
+int32_t lily_tempo(const game_state *s, const lily_t *l); /* 2: the pad goes twice the beat */
 int lily_trembles(const game_state *s, const lily_t *l);
 void lilies_step(game_state *s);
 int body_wading(const game_state *s, const body_t *b); /* Mosslurven in the water */
@@ -745,7 +758,8 @@ void horse_init(game_state *s, int32_t home);
 void horse_step(game_state *s);
 void horse_jump_off(game_state *s, int idx);
 int nack_playing(const game_state *s); /* the fiddle is heard */
-int nack_pads_sink(const game_state *s); /* the pads go under on the beat */
+int nack_pads_sink(const game_state *s);
+int nack_choir_sings(const game_state *s); /* the frogs keep his time: no silence */ /* the pads go under on the beat */
 int nack_on_pad(const game_state *s, int idx); /* a player stands on the drifting pad */
 
 /* actors.c */
@@ -757,6 +771,8 @@ void sound_items_step(game_state *s);
 void pickups_step(game_state *s);
 void creature_stun(game_state *s, creature_t *e, int kind);
 void creature_scare(game_state *s, creature_t *e);
+int creature_add(game_state *s, int type, fx x); /* a held creature on the ground; its slot, or -1 */
+int creature_there(const game_state *s, int slot); /* still in the picture, not scared off */
 void moss_scare(game_state *s);
 void moss_watch_grab(game_state *s);
 void stones_pound(game_state *s, fx x, fx y);

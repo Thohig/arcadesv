@@ -11,6 +11,7 @@
  * the one carrying it has only one hand free and cannot throw, so one lights the way and the
  * other strikes. The right one three times, and they scatter and drop the whistle. A wrong one
  * laughs, and they dance again; so does a dance nobody strikes in. The night is the price.
+ * From the first hit the ring now and then turns back the other way as two change places.
  */
 #include "game.h"
 
@@ -41,6 +42,7 @@ void ring_init(game_state *s, const level_t *lv)
     r->right = rng_range(&s->rng, 0, RING_LIGHTS);
     for (i = 0; i < RING_LIGHTS; i++) r->slot[i] = i;
     r->swap_a = r->swap_b = r->picked = -1;
+    r->dir = 1;
     phase(s, RING_SHOW);
     /* Mosslurven has slipped past already */
     s->moss.escaped = 1;
@@ -99,7 +101,8 @@ void ring_step(game_state *s)
         }
         break;
     case RING_DANCE:
-        r->base += SPIN[h];
+        r->base += SPIN[h] * r->dir;
+        r->turned++;
         if (r->swap_a >= 0) {
             if (++r->swap_t >= SWAP[h]) r->swap_a = r->swap_b = -1;
         } else if (--r->next_swap <= 0 && r->t < DANCE[h] - SWAP[h]) {
@@ -114,6 +117,12 @@ void ring_step(game_state *s)
             r->slot[r->swap_b] = t;
             r->swap_t = 0;
             r->next_swap = SWAP_EVERY[h];
+            if (r->hits >= 1 && rng_chance(&s->rng, RING_TURN_PCT, 100)) {
+                r->dir = -r->dir; /* and the ring turns back */
+                if (r->turned > TICKS(4000)) say(s, STR_RING_TURN);
+                r->turned = 0;
+                game_emit(s, EV_SOUND, SFX_PIP, 0, FX(RING_CX), FX(RING_CY));
+            }
         }
         if (r->t >= DANCE[h] && r->swap_a < 0) {
             game_emit(s, EV_SOUND, SFX_PIP, 0, FX(RING_CX), FX(RING_CY));

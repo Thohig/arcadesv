@@ -223,6 +223,21 @@ static const sfx_def DEFS[SFX_COUNT] = {
         { 420, 200, 140, 50, W_SINE, 56, 3, E_PLUCK, C_OUT, 0, 0, 0, 0 },
         { 420, 90, 1500, 700, W_NOISE, 28, 3, E_PLUCK, C_LINEAR, 56, 0, 0, 0 },
         { 560, 90, 880, 860, W_TRIANGLE, 20, 3, E_PLUCK, C_LINEAR, 0, 0, 0, 0 } } },
+    /* SFX_KNOCK: Mosslurven knocks on the glass in front of the camera: a hard little tick of
+       the knuckle, a dull thump of the pane, and the glass ringing briefly over it */
+    { { { 0, 14, 4500, 3000, W_NOISE, 34, 4, E_PLUCK, C_LINEAR, 200, 0, 0, 0 },
+        { 0, 80, 240, 170, W_SINE, 34, 4, E_PLUCK, C_OUT, 0, 0, 0, 0 },
+        { 0, 230, 1865, 1850, W_SINE, 22, 4, E_PLUCK, C_LINEAR, 0, 0, 0, 0 },
+        { 0, 160, 2794, 2780, W_SINE, 12, 4, E_PLUCK, C_LINEAR, 0, 0, 0, 0 },
+        { 0, 110, 4186, 4170, W_SINE, 6, 4, E_PLUCK, C_LINEAR, 0, 0, 0, 0 } } },
+    /* SFX_GIGGLE: Mosslurven titters, "hi-hi-hi", each a little lower, with a breath */
+    { { { 0, 80, 950, 1150, W_TRIANGLE, 36, 8, E_PLUCK, C_IN, 0, 18, 14, 0 },
+        { 130, 80, 880, 1060, W_TRIANGLE, 33, 8, E_PLUCK, C_IN, 0, 18, 14, 0 },
+        { 260, 130, 820, 960, W_TRIANGLE, 30, 8, E_PLUCK, C_IN, 0, 18, 14, 0 },
+        { 0, 400, 2500, 2000, W_NOISE, 5, 30, E_LINEAR, C_LINEAR, 60, 0, 0, 0 } } },
+    /* SFX_RUSTLE: the moss rustles as he goes into it or out of it */
+    { { { 0, 260, 1800, 1200, W_NOISE, 30, 40, E_LINEAR, C_LINEAR, 55, 0, 0, 0 },
+        { 120, 300, 1600, 1000, W_NOISE, 26, 50, E_LINEAR, C_LINEAR, 45, 0, 0, 0 } } },
 };
 
 static int32_t samples_at(int32_t ms, int32_t rate) { return ms * rate / 1000; }
@@ -478,6 +493,9 @@ static const sfx_policy POLICY[SFX_COUNT] = {
     { 2000, 0 }, /* SFX_SUNRISE */
     { 800, 30 }, /* SFX_SNEEZE */
     { 400, 30 }, /* SFX_TUMBLE */
+    { 150, 24 }, /* SFX_KNOCK */
+    { 800, 30 }, /* SFX_GIGGLE */
+    { 400, 40 }, /* SFX_RUSTLE */
 };
 
 #define HEAT_COOL_MS 800 /* one start's worth of heat cools off in this long */

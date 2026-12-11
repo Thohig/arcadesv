@@ -140,6 +140,30 @@ void drop_flower(game_state *s, fx x)
     }
 }
 
+int creature_add(game_state *s, int type, fx x)
+{
+    int i;
+    for (i = 0; i < MAX_CREATURES; i++) {
+        creature_t *e = &s->creatures[i];
+        if (e->active) continue;
+        *e = (creature_t){ 0 };
+        e->active = 1;
+        e->type = type;
+        e->x = e->home_x = x;
+        e->y = e->base_y = FX(s->ground_y);
+        e->platform = -1;
+        e->dir = 1;
+        e->held = 1;
+        return i;
+    }
+    return -1;
+}
+
+int creature_there(const game_state *s, int slot)
+{
+    return slot >= 0 && s->creatures[slot].active && !s->creatures[slot].gone;
+}
+
 void creature_scare(game_state *s, creature_t *e)
 {
     fx mid;
@@ -256,6 +280,8 @@ void creatures_step(game_state *s)
             continue;
         } else if (s->freeze > 0) {
             /* the pocket watch holds everything still */
+        } else if (e->held && e->stun <= 0) {
+            /* a meeting moves it (troll.c, encounter.c) */
         } else if (e->stun > 0) {
             if (--e->stun == 0) e->stun_kind = STUN_NONE;
         } else {
@@ -276,7 +302,8 @@ void creatures_step(game_state *s)
             if (e->gone) break;
             if (feet_dx(s, p->b.x, e->x) < FX(TOUCH_DX) &&
                 fx_abs((p->b.y - FX(30)) - (e->y - FX(12))) < FX(TOUCH_DY)) {
-                if (p->horse || ((p->slide > 0 || p->pound) && !CREATURE_LIGHT(e))) { creature_scare(s, e); continue; }
+                /* a meeting's thief or choir is no fighter: whoever runs into it scares it off */
+                if (p->horse || (e->held && e->stun <= 0) || ((p->slide > 0 || p->pound) && !CREATURE_LIGHT(e))) { creature_scare(s, e); continue; }
                 if (e->stun > 0 || s->freeze > 0) continue;
                 if (s->bonus.on && p->hurt <= 0 && !p->resting && !p->bubble) {
                     bonus_hurt(s, k);

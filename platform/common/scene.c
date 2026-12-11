@@ -977,6 +977,7 @@ static void draw_troll(surface8 *d, const game_state *s)
         sprite(d, POSE[pose], sx(t->x), sy(FX(s->ground_y)) - bob, t->face > 0);
     }
     if (t->boulder) sprite(d, ART_BOULDER0 + (int)((-(t->boulder_turn >> FX_SHIFT) >> 4) & 3), sx(t->boulder_x), sy(FX(s->ground_y - TROLL_BOULDER_R)), 0);
+    if (t->boulder2) sprite(d, ART_BOULDER0 + (int)((-(t->boulder2_turn >> FX_SHIFT) >> 4) & 3), sx(t->boulder2_x), sy(FX(s->ground_y - TROLL_BOULDER_R)), 0);
     if (t->rocks)
         for (j = 0; j < TROLL_ROCKS; j++)
             if (t->rock_y[j] < FX(s->ground_y)) sprite(d, ART_ROCK, sx(FX(t->rock_x[j])), sy(t->rock_y[j]), 0);
@@ -2188,6 +2189,7 @@ static void draw_title_show(scene_t *sc, surface8 *d)
     int ms = sc->clock_ms - sc->drawn_ms;
     const fx base = FX(3900) - FX(287) / 2; /* world x where the seen part starts with the camera at rest */
     if (ms < 0 || ms > 250) ms = 0;
+    sc->title_sfx_n = ms > 0 ? title_show_sounds(sc->drawn_ms, sc->clock_ms, sc->title_sfx, 4) : 0;
     sc->drawn_ms = sc->clock_ms;
     title_show(sc->clock_ms, &t);
     /* a knock shakes the picture */

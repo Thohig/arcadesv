@@ -6,7 +6,12 @@
  * the islet drifts out to him in the silence, and a key thrown from it binds him twice, but it
  * goes back and under when he plays again. After three hits he gives back a stolen bell and
  * plays for a dance. Losing all horses starts the meeting over, as in a level.
- * From the first hit he plays faster: the pads sink and rise twice the beat (lily_tempo).
+ * From the first hit he plays faster: the pad in his water sinks and rises twice the beat
+ * (lily_tempo), and a
+ * frog choir comes up on the bank behind the start and croaks his time: while it sings, the
+ * silence does not come, and he plays a round more before the choir tires and dives by itself.
+ * One player turns and scares the frogs under (a cone, steel or running into one, and all of
+ * them dive) to have the silence a round sooner; the other waits on the islet with the key.
  */
 #include "game.h"
 
@@ -14,6 +19,7 @@ static const int32_t PLAY[NACK_HITS] = NACK_PLAY_TICKS;
 static const int32_t SILENT[NACK_HITS] = NACK_SILENT_TICKS;
 static const int32_t NOTE_EVERY[NACK_HITS] = NACK_NOTE_TICKS;
 static const fx NOTE_SPEED[NACK_HITS] = NACK_NOTE_SPEED;
+static const int32_t FROG_X[NACK_FROGS] = NACK_FROG_X;
 
 #define BEAT (MUSIC_STEPS_PER_ROW * MUSIC_ROWS_PER_BEAT)
 #define BAR (MUSIC_STEPS_PER_ROW * MUSIC_ROWS_PER_BAR)
@@ -25,6 +31,7 @@ void encounter_init(game_state *s)
     s->nack.phase = NACK_PLAY;
     s->nack.note_t = NACK_FIRST_NOTE;
     s->nack.pad = -1;
+    for (i = 0; i < NACK_FROGS; i++) s->nack.choir[i] = -1;
     /* the pad in the water before his stone */
     for (i = 0; i < s->lily_count; i++)
         if (s->water_count >= 2 && s->lilies[i].x >= s->waters[1].x0) s->nack.pad = i;
@@ -58,6 +65,49 @@ static void phase(game_state *s, int p)
 {
     s->nack.phase = p;
     s->nack.t = 0;
+}
+
+int nack_choir_sings(const game_state *s)
+{
+    int i;
+    for (i = 0; i < NACK_FROGS; i++)
+        if (creature_there(s, s->nack.choir[i]) && s->creatures[s->nack.choir[i]].stun <= 0) return 1;
+    return 0;
+}
+
+/* The frog choir: up on the bank from the first hit; one of them knocked down or scared, and
+   they all dive and stay under a while. */
+static void choir_step(game_state *s, int tired)
+{
+    nack_t *n = &s->nack;
+    int i, out = tired, here = 0;
+    if (n->hits < 1 || n->phase == NACK_GIVEN) return;
+    for (i = 0; i < NACK_FROGS; i++) {
+        int c = n->choir[i];
+        if (creature_there(s, c)) {
+            here++;
+            if (s->creatures[c].stun > 0) out = 1;
+        } else if (c >= 0) {
+            out = 1;
+        }
+    }
+    if (out) {
+        for (i = 0; i < NACK_FROGS; i++) {
+            if (creature_there(s, n->choir[i])) creature_scare(s, &s->creatures[n->choir[i]]);
+            n->choir[i] = -1;
+        }
+        n->choir_away = NACK_FROG_AWAY;
+        n->choir_tires = 0;
+        game_emit(s, EV_SPLASH, 0, 0, FX(FROG_X[1]), FX(s->ground_y));
+        game_emit(s, EV_TEXT, STR_NACK_FROGS_DIVE, 0, FX(FROG_X[1] + 40), FX(s->ground_y - 120));
+        return;
+    }
+    if (here || (n->choir_away > 0 && --n->choir_away > 0)) return;
+    for (i = 0; i < NACK_FROGS; i++) {
+        n->choir[i] = creature_add(s, CREATURE_FROG, FX(FROG_X[i]));
+        if (n->choir[i] >= 0) s->creatures[n->choir[i]].t = i * 7; /* not all croak at once */
+    }
+    game_emit(s, EV_TEXT, STR_NACK_CHOIR, 0, FX(FROG_X[1] + 40), FX(s->ground_y - 120));
 }
 
 /* a note from his fiddle at one of the players */
@@ -157,6 +207,7 @@ void encounter_step(game_state *s)
     n->t++;
     if (n->laugh_cool > 0) n->laugh_cool--;
     drift_pad(s);
+    choir_step(s, 0);
     switch (n->phase) {
     case NACK_PLAY:
     case NACK_BOW:
@@ -171,8 +222,15 @@ void encounter_step(game_state *s)
             }
             /* he slows and lowers the bow: the silence is coming */
             if (n->t >= PLAY[h] - NACK_BOW_TICKS) phase(s, NACK_BOW);
+        } else if (n->t >= NACK_BOW_TICKS && s->tick % BAR == 0 && nack_choir_sings(s) && !n->choir_tires) {
+            phase(s, NACK_PLAY); /* the choir keeps his time: he plays a round more */
+            n->note_t = NOTE_EVERY[h];
+            n->choir_tires = 1;
         } else if (n->t >= NACK_BOW_TICKS && s->tick % BAR == 0) {
-            /* the silence comes at the start of a bar, so the music stops on the beat */
+            /* the silence comes at the start of a bar, so the music stops on the beat; a choir
+               that kept his time once is tired now, and dives by itself */
+            if (nack_choir_sings(s)) choir_step(s, 1);
+            n->choir_tires = 0;
             phase(s, NACK_SILENT);
             game_emit(s, EV_TEXT, STR_NACK_SILENT, 0, FX(NACK_X - 160), FX(NACK_Y - 140));
         }

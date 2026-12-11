@@ -299,7 +299,32 @@ static void test_ring_lantern(void)
     CHECK(ring_revealed(&S, 2) && shown <= 2);
 }
 
+/* from the first hit the ring now and then turns back the other way */
+static void test_ring_turns(void)
+{
+    int n, back = 0;
+    ring(4);
+    S.ring.hits = 1;
+    for (n = 0; n < 4 && !back; n++) {
+        int i;
+        run_to(RING_DANCE);
+        for (i = 0; i < 30 * STEPS_PER_SECOND && S.ring.phase == RING_DANCE; i++) {
+            step_n(&S, 0, 0, 1);
+            if (S.ring.dir < 0) back = 1;
+        }
+        run_to(RING_SHOW);
+    }
+    CHECK(back);
+    ring(4); /* before the first hit, never */
+    run_to(RING_DANCE);
+    for (n = 0; n < 30 * STEPS_PER_SECOND && S.ring.phase == RING_DANCE; n++) {
+        step_n(&S, 0, 0, 1);
+        CHECK(S.ring.dir == 1);
+    }
+}
+
 const test_case BOG_TESTS[] = {
+    { "the ring dance turns back from the first hit", test_ring_turns },
     { "Myren 4-2: the ring dance stays in the picture", test_ring_level },
     { "the ring dance: picks count only when they stop", test_ring_picks },
     { "the ring dance: three right picks give the whistle", test_ring_given },

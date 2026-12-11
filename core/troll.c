@@ -16,6 +16,11 @@
  * alone with the computer one can do both, slower. After three rings it flees into the mountain
  * and drops the birch-bark horn (näverluren) Mosslurven had left with it.
  *
+ * From the first ring it gets angrier: it rolls a second boulder after the first, and a vittra
+ * comes for the bell and drags it off towards the left edge. One player scares her (a cone
+ * knocks her down a while; steel, running into her, a slide or a belly flop drives her off),
+ * the other rings.
+ *
  * Losing all horses starts the meeting over, as in a level.
  */
 #include "game.h"
@@ -54,6 +59,7 @@ void troll_init(game_state *s)
     t->on = 1;
     t->x = FX(TROLL_HOME_X);
     t->face = -1;
+    t->vittra = -1;
     phase(s, TROLL_WALK);
     /* the church bell, where Mosslurven dropped it */
     if (s->stone_count < MAX_STONES) {
@@ -110,6 +116,7 @@ void troll_ring(game_state *s, fx x)
         } else {
             phase(s, TROLL_EARS);
             say(s, STR_TROLL_EARS);
+            if (t->hits == 1) t->vittra_away = TROLL_VITTRA_FIRST; /* angrier: she comes soon */
         }
         return;
     }
@@ -175,20 +182,67 @@ static void rocks_step(game_state *s)
     if (!falling && t->phase != TROLL_STOMP) t->rocks = 0;
 }
 
-static void boulder_step(game_state *s)
+static void roll(game_state *s, int32_t *on, fx *x, fx *turn, fx speed)
 {
-    troll_t *t = &s->troll;
     int k;
-    if (!t->boulder) return;
-    t->boulder_x -= BOULDER_SPEED[level(t)];
-    t->boulder_turn -= BOULDER_SPEED[level(t)] * 256 / (2 * 3 * TROLL_BOULDER_R);
+    if (!*on) return;
+    *x -= speed;
+    *turn -= speed * 256 / (2 * 3 * TROLL_BOULDER_R);
     for (k = 0; k < NUM_PLAYERS; k++) {
         const player_t *p = &s->players[k];
         if (p->resting || p->bubble || p->hurt > 0) continue;
-        if (fx_abs(p->b.x - t->boulder_x) < FX(TROLL_BOULDER_R + 6) && p->b.y > FX(s->ground_y - 2 * TROLL_BOULDER_R + 4))
-            player_hurt(s, k, t->boulder_x);
+        if (fx_abs(p->b.x - *x) < FX(TROLL_BOULDER_R + 6) && p->b.y > FX(s->ground_y - 2 * TROLL_BOULDER_R + 4))
+            player_hurt(s, k, *x);
     }
-    if (t->boulder_x < -FX(2 * TROLL_BOULDER_R)) t->boulder = 0;
+    if (*x < -FX(2 * TROLL_BOULDER_R)) *on = 0;
+}
+
+static void boulder_step(game_state *s)
+{
+    troll_t *t = &s->troll;
+    roll(s, &t->boulder, &t->boulder_x, &t->boulder_turn, BOULDER_SPEED[level(t)]);
+    /* the second one slower: a different time to jump, not the same jump twice */
+    roll(s, &t->boulder2, &t->boulder2_x, &t->boulder2_turn, BOULDER_SPEED[level(t)] * TROLL_BOULDER2_PCT / 100);
+}
+
+/* From the first ring: the vittra after the bell. She walks to it lying on the ground, takes it
+   and drags it to the left edge; knocked down she lets go, scared off she comes again later. */
+static void vittra_step(game_state *s)
+{
+    troll_t *t = &s->troll;
+    int bi = troll_bell(s);
+    creature_t *e;
+    stone_t *b;
+    if (t->hits < 1 || t->phase == TROLL_FLEE || bi < 0) return;
+    b = &s->stones[bi];
+    if (!creature_there(s, t->vittra)) {
+        if (t->vittra >= 0) { /* scared off: she lets go, and comes again */
+            t->vittra = -1;
+            t->vittra_drag = 0;
+            t->vittra_away = TROLL_VITTRA_AWAY;
+        }
+        if (t->vittra_away > 0 && --t->vittra_away > 0) return;
+        t->vittra = creature_add(s, CREATURE_VITTRA, FX(6));
+        if (t->vittra >= 0) say(s, STR_TROLL_VITTRA);
+        return;
+    }
+    e = &s->creatures[t->vittra];
+    if (e->stun > 0 || s->freeze > 0 || b->holder >= 0 || !b->ground) {
+        t->vittra_drag = 0; /* knocked down, or Lasse has it: she lets go */
+        return;
+    }
+    if (!t->vittra_drag) {
+        e->dir = b->x > e->x ? 1 : -1;
+        e->x += e->dir * TROLL_VITTRA_SPEED;
+        if (fx_abs(b->x - e->x) < FX(TROLL_VITTRA_GRAB)) {
+            t->vittra_drag = 1;
+            say(s, STR_TROLL_VITTRA_BELL);
+        }
+    } else if (e->x > FX(14)) {
+        e->dir = -1;
+        e->x -= TROLL_VITTRA_DRAG;
+        b->x = e->x + FX(TROLL_VITTRA_GRAB);
+    }
 }
 
 /* whoever touches the troll is knocked back from it */
@@ -254,7 +308,14 @@ void troll_step(game_state *s)
             t->boulder_turn = 0;
             game_emit(s, EV_SOUND, SFX_POUND, 0, t->boulder_x, FX(s->ground_y));
         }
-        if (t->t >= TROLL_ROLL_TICKS) phase(s, TROLL_WALK);
+        /* angrier from the first ring: a second one after it */
+        if (t->hits >= TROLL_TWO_BOULDERS && t->t == TROLL_ROLL_UP + TROLL_BOULDER_GAP && !t->boulder2) {
+            t->boulder2 = 1;
+            t->boulder2_x = t->x - FX(TROLL_W / 2 + TROLL_BOULDER_R);
+            t->boulder2_turn = 0;
+            game_emit(s, EV_SOUND, SFX_POUND, 0, t->boulder2_x, FX(s->ground_y));
+        }
+        if (t->t >= TROLL_ROLL_TICKS + (t->hits >= TROLL_TWO_BOULDERS ? TROLL_BOULDER_GAP : 0)) phase(s, TROLL_WALK);
         break;
     case TROLL_ROAR:
         if (t->t >= ROAR[level(t)]) phase(s, TROLL_WALK);
@@ -283,5 +344,6 @@ void troll_step(game_state *s)
     }
     rocks_step(s);
     boulder_step(s);
+    vittra_step(s);
     touch(s);
 }

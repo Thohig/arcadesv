@@ -144,6 +144,55 @@ static void test_troll_flees(void)
     CHECK(S.cleared && S.sounds_found == 1);
 }
 
+/* From the first ring: a second boulder after the first, and a vittra that drags the bell off
+   to the left until she is knocked down or scared */
+static void test_troll_angrier(void)
+{
+    int n = 0, e;
+    stone_t *b;
+    meeting(3);
+    S.troll.hits = 1;
+    S.troll.phase = TROLL_ROLL;
+    S.troll.t = 0;
+    S.players[0].b.x = S.players[1].b.x = FX(30); /* out of the way */
+    while (S.troll.phase == TROLL_ROLL && n++ < TICKS(5000)) {
+        step_n(&S, 0, 0, 1);
+        S.players[0].hurt = S.players[1].hurt = 0;
+        S.players[0].horses = S.players[1].horses = 3;
+    }
+    CHECK(S.troll.boulder2 || S.troll.boulder2_x < S.troll.x);
+    S.troll.vittra_away = 1;
+    S.troll.phase = TROLL_EARS; /* it holds its ears a while: no more moves meanwhile */
+    S.troll.t = 0;
+    b = bell();
+    b->x = FX(250);
+    S.players[0].b.x = S.players[1].b.x = FX(420);
+    step_n(&S, 0, 0, 2);
+    e = S.troll.vittra;
+    CHECK(creature_there(&S, e));
+    for (n = 0; n < TICKS(9000) && !S.troll.vittra_drag; n++) {
+        S.troll.phase = TROLL_EARS;
+        S.troll.t = 0;
+        step_n(&S, 0, 0, 1);
+    }
+    CHECK(S.troll.vittra_drag);
+    {
+        fx before = b->x;
+        int i;
+        for (i = 0; i < TICKS(1000); i++) {
+            S.troll.t = 0;
+            step_n(&S, 0, 0, 1);
+        }
+        CHECK(b->x < before - FX(15)); /* off with it */
+    }
+    creature_stun(&S, &S.creatures[e], STUN_FALL);
+    step_n(&S, 0, 0, 1);
+    CHECK(!S.troll.vittra_drag); /* she lets go */
+    creature_scare(&S, &S.creatures[e]);
+    step_n(&S, 0, 0, 2);
+    CHECK(S.troll.vittra < 0 && S.troll.vittra_away > 0);
+}
+
 /* two computer players: Lasse carries the bell to the troll, and they ring it when it roars */
 static void test_troll_bots(void)
 {
@@ -170,6 +219,7 @@ const test_case TROLL_TESTS[] = {
     { "the meeting with Bergtrollet", test_troll_level },
     { "the bell by its ears while it roars", test_troll_ring },
     { "steel or a cone rings the bell", test_troll_bell_rings },
+    { "angrier: two boulders and a vittra after the bell", test_troll_angrier },
     { "the bell landing hard rings", test_troll_bell_thrown },
     { "the troll's boulder", test_troll_boulder },
     { "the troll's stamp brings rocks down", test_troll_stomp },

@@ -146,7 +146,7 @@ static int carries(const game_state *s, int lily, int32_t from, int32_t to)
     /* a moss mat does not follow the beat: waiting only sinks it, so one that is up will do */
     if (s->lilies[lily].beat == LILY_SOFT) return s->lilies[lily].depth <= GUNGFLY_HOLD_DEPTH / 2;
     for (t = from; t <= to; t++)
-        if (lily_depth((s->tick + t) * lily_tempo(s), s->lilies[lily].beat) > LILY_SOLID_DEPTH) return 0;
+        if (lily_depth((s->tick + t) * lily_tempo(s, &s->lilies[lily]), s->lilies[lily].beat) > LILY_SOLID_DEPTH) return 0;
     return 1;
 }
 
@@ -343,6 +343,18 @@ static input_t encounter_decide(bot_t *b, const game_state *s, const player_t *p
         const projectile_t *n = &s->projectiles[i];
         fx dx = n->x - me->x;
         if (n->active && n->type == PROJ_NOTE && dx > FX(-10) && dx < close) close = dx;
+    }
+    /* the frog choir on the bank behind: Majken turns and shoots them under from the islet,
+       and still hops over the notes that come at her back */
+    if (b->idx == PLAYER_MAJKEN && nack_choir_sings(s)) {
+        if (close < FX(30 + 2 * b->persona->reaction) && close > FX(-40)) {
+            b->jump_hold = 12;
+            return IN_JUMP;
+        }
+        /* a cone reaches them from her spot: she only turns round (a tap, so she does not run
+           off the islet into the water) */
+        if (me->dir > 0) return (s->tick & 3) == 0 ? IN_LEFT : 0;
+        return p->cool == 0 && !p->attack && cones_out(s, b->idx) == 0 ? IN_ATTACK : 0;
     }
     if (b->idx == PLAYER_LASSE) {
         /* the key, when the fiddle is silent; a beginner is sometimes slow to notice */
@@ -1173,6 +1185,20 @@ static input_t kulle_decide(bot_t *b, const game_state *s, const player_t *p)
     return walk_to(me, FX(kulle_pile_x(kulle_flee_to(k->pile, ob->x))), FX(8));
 }
 
+/* A creature a meeting sets on them (the troll's vittra, Näcken's frogs): stand off it, facing
+   it, and throw. */
+static input_t throw_at(bot_t *b, const game_state *s, const player_t *p, fx x)
+{
+    const body_t *me = &p->b;
+    fx dx = x - me->x;
+    int face = dx > 0 ? 1 : -1;
+    if (absx(dx) > FX(BOT_THROW_FAR)) return face > 0 ? IN_RIGHT : IN_LEFT;
+    if (absx(dx) < FX(BOT_THROW_NEAR)) return face > 0 ? IN_LEFT : IN_RIGHT;
+    if (me->dir != face) return face > 0 ? IN_RIGHT : IN_LEFT;
+    if (p->cool == 0 && !p->attack && cones_out(s, b->idx) == 0 && me->ground) return IN_ATTACK;
+    return 0;
+}
+
 static input_t troll_decide(bot_t *b, const game_state *s, const player_t *p)
 {
     const troll_t *t = &s->troll;
@@ -1184,6 +1210,11 @@ static input_t troll_decide(bot_t *b, const game_state *s, const player_t *p)
     if (t->phase == TROLL_FLEE) return 0;
     /* a boulder rolling at it: over it */
     if (t->boulder && me->ground && t->boulder_x > me->x - FX(8) && t->boulder_x - me->x < FX(70)) return IN_JUMP;
+    if (t->boulder2 && me->ground && t->boulder2_x > me->x - FX(8) && t->boulder2_x - me->x < FX(70)) return IN_JUMP;
+    /* and never walk into one from behind as it rolls away */
+    if ((t->boulder && t->boulder_x < me->x && me->x - t->boulder_x < FX(60)) ||
+        (t->boulder2 && t->boulder2_x < me->x && me->x - t->boulder2_x < FX(60)))
+        return 0;
     /* rocks coming down on it: out from under them */
     if (t->rocks)
         for (j = 0; j < TROLL_ROCKS; j++)
@@ -1191,6 +1222,10 @@ static input_t troll_decide(bot_t *b, const game_state *s, const player_t *p)
                 return FX(t->rock_x[j]) >= me->x ? IN_LEFT : IN_RIGHT;
     /* the troll's body */
     if (me->x > t->x - FX(TROLL_W / 2 + 24)) return IN_LEFT;
+    /* the vittra after the bell: Majken drives her off (alone, whoever is free) */
+    if (creature_there(s, t->vittra) && s->creatures[t->vittra].stun <= 0 &&
+        (b->idx == PLAYER_MAJKEN || s->players[PLAYER_MAJKEN].resting) && !(bell && bell->holder == b->idx))
+        return throw_at(b, s, p, s->creatures[t->vittra].x);
     placed = bell && bell->holder < 0 && bell->ground && absx(bell->x - t->x) < FX(TROLL_RING_NEAR - 25);
     can = bell && p->cool == 0 && !p->attack && cones_out(s, b->idx) < (b->idx == PLAYER_MAJKEN ? CONE_MAX : 1);
     if (b->idx == PLAYER_LASSE && bell && bell->holder == b->idx) {

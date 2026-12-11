@@ -1,6 +1,7 @@
 /* The title screen's little play: see titleshow.h. */
 #include <string.h>
 #include "titleshow.h"
+#include "game.h"
 
 #define GROUND_Y 380
 
@@ -137,4 +138,33 @@ void title_show(int32_t ms, title_show_t *t)
         t->dir = 1;
         t->k = lerp(ms, 22600, 23200, 0, 1000);
     }
+}
+
+/* The play's sounds, at their moments in a round */
+static const int32_t CUES[][2] = {
+    { 3350, SFX_RUSTLE }, /* found out: up out of the moss */
+    { 3400, SFX_JUMP },
+    { 7950, SFX_RUSTLE }, /* behind its back */
+    { 8000, SFX_JUMP },
+    { 8300, SFX_GIGGLE },
+    { 11050, SFX_GIGGLE }, /* he slips off from the lunge */
+    { 15000, SFX_KNOCK }, /* knock, knock, knock on the glass */
+    { 15450, SFX_KNOCK },
+    { 15900, SFX_KNOCK },
+    { 16500, SFX_GIGGLE }, /* and a grin */
+    { 22650, SFX_RUSTLE }, /* down into the moss again */
+};
+
+int title_show_sounds(int32_t from, int32_t to, int32_t *ids, int max)
+{
+    int32_t round;
+    int n = 0, i;
+    if (to <= from || from < 0) return 0;
+    if (to - from > TITLE_SHOW_MS) from = to - TITLE_SHOW_MS;
+    for (round = from / TITLE_SHOW_MS; round <= to / TITLE_SHOW_MS; round++)
+        for (i = 0; i < (int)(sizeof CUES / sizeof CUES[0]) && n < max; i++) {
+            int32_t at = round * TITLE_SHOW_MS + CUES[i][0];
+            if (at > from && at <= to) ids[n++] = CUES[i][1];
+        }
+    return n;
 }
