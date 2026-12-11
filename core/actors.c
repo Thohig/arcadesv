@@ -264,6 +264,7 @@ void player_hurt(game_state *s, int idx, fx from_x)
     p->pound = 0;
     p->slide = 0;
     if (s->bonus.on) return; /* a bonus level takes no horses (bonus_hurt took the strawberries) */
+    if (s->dream) return; /* a dream takes nothing: back on the bank, and Mosslurven comes closer */
     if (s->kulle.on) return; /* on the top no one is to lose: a knock only pushes */
     if (s->scroll) { /* the dawn chase cannot be lost: a knock costs a little of the night */
         s->night += NIGHT_OF(s, DAWN_HURT_NIGHT);

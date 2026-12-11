@@ -63,6 +63,7 @@ typedef struct {
     int32_t bonus_open; /* bit r - 1: region r's bonus level is open (it can be played from the title) */
     int32_t voices; /* whole rounds picked in the bonus levels: voices in the music */
     int32_t spare; /* spare horses won there, not yet used */
+    int32_t mara; /* bit r - 1: Maran has come in region r (she comes once a region) */
 } progress_t;
 
 typedef struct {
@@ -83,6 +84,8 @@ typedef struct {
     int32_t bonus_only; /* played again from the title: back there after it */
     int32_t bonus_last; /* opened by the last level: the end page after it */
     game_state check;
+    int32_t dreaming; /* in Maran's dream: `level` is mirrored, and `awake` is the level as it was */
+    game_state awake;
 } campaign_t;
 
 extern const level_info LEVELS[];

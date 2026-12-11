@@ -232,3 +232,56 @@ int level_load(level_t *out, const uint8_t *data, size_t size)
     if (out->length <= 0 || out->ground_y <= 0) return -6;
     return 0;
 }
+
+/* Maran's dream (mara.c): the level the other way round. x becomes length - x, so the players
+   run back towards the level's start; only the ground, the water, the pads, the platforms and
+   the seeds and updrafts stay, and only the water that has pads. Who and what lived there is gone, and so are the gates. */
+void level_mirror(level_t *lv)
+{
+    int32_t L = lv->length, i, t;
+    for (i = 0; i < lv->platform_count; i++) lv->platforms[i].x = L - lv->platforms[i].x - lv->platforms[i].w;
+    for (i = 0; i < lv->water_count; i++) {
+        t = lv->waters[i].x0;
+        lv->waters[i].x0 = L - lv->waters[i].x1;
+        lv->waters[i].x1 = L - t;
+    }
+    /* the water and the pads from the left again, as the rest of the core expects them */
+    for (i = 0; i < lv->water_count / 2; i++) {
+        water_t w = lv->waters[i];
+        lv->waters[i] = lv->waters[lv->water_count - 1 - i];
+        lv->waters[lv->water_count - 1 - i] = w;
+    }
+    for (i = 0; i < lv->lily_count; i++) lv->lilies[i].x = L - lv->lilies[i].x - lv->lilies[i].w;
+    /* water with no pads, that Lasse wades through with her on his shoulders: dry in the dream */
+    for (i = t = 0; i < lv->water_count; i++) {
+        int j, pads = 0;
+        for (j = 0; j < lv->lily_count; j++)
+            if (lv->lilies[j].x >= lv->waters[i].x0 && lv->lilies[j].x < lv->waters[i].x1) pads = 1;
+        if (pads) lv->waters[t++] = lv->waters[i];
+    }
+    lv->water_count = t;
+    for (i = 0; i < lv->lily_count / 2; i++) {
+        lily_t l = lv->lilies[i];
+        int32_t beat = l.beat; /* the beats stay in the order one steps on the pads */
+        lv->lilies[i] = lv->lilies[lv->lily_count - 1 - i];
+        lv->lilies[lv->lily_count - 1 - i] = l;
+        lv->lilies[lv->lily_count - 1 - i].beat = lv->lilies[i].beat;
+        lv->lilies[i].beat = beat;
+    }
+    for (i = 0; i < lv->seed_count; i++) lv->seeds[i].x = L - lv->seeds[i].x;
+    for (i = 0; i < lv->wind_count; i++) {
+        t = lv->winds[i].x0;
+        lv->winds[i].x0 = L - lv->winds[i].x1;
+        lv->winds[i].x1 = L - t;
+    }
+    lv->creature_count = lv->pickup_count = lv->obstacle_count = 0;
+    lv->tomte_count = lv->rade_count = lv->wrong_count = lv->check_count = 0;
+    lv->stone_count = lv->plate_count = lv->gate_count = lv->cave_count = 0;
+    lv->dark = 0;
+    lv->lantern_x = lv->lantern_y = 0;
+    lv->horse_x = 0;
+    lv->catch_x = 0;
+    lv->spawn_x[0] = DREAM_SPAWN_X;
+    lv->spawn_x[1] = DREAM_SPAWN_X - 50;
+    lv->spawn_x[2] = DREAM_MOSS_START;
+}

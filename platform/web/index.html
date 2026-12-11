@@ -46,6 +46,8 @@
   .modes { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 14px; }
   button { font: inherit; font-size: 14px; padding: 4px 12px; border: 1px solid #2a2420; background: transparent; border-radius: 6px; cursor: pointer; }
   button.on { background: #2a2420; color: #f4eedf; }
+  /* Maran's dream: the night turned inside out */
+  #svg.dream > *:not(#overlay):not(defs):not(#mara) { filter: hue-rotate(190deg) saturate(0.5) brightness(0.6) contrast(1.15); }
 </style>
 </head>
 <body>
@@ -89,6 +91,9 @@
         <rect id="dawnRect" x="0" y="-400" width="460" height="1400" fill="url(#dawnGlow)"/></g>
     </g>
     <g id="fg"></g>
+    <g id="mara" display="none" style="pointer-events:none"><defs><radialGradient id="maraEdge" cx="0.5" cy="0.5" r="0.75"><stop offset="0.45" stop-color="#05040c" stop-opacity="0"/><stop offset="1" stop-color="#05040c" stop-opacity="0.95"/></radialGradient></defs>
+      <rect id="maraShade" x="0" y="0" width="900" height="460" fill="url(#maraEdge)" opacity="0"/>
+      <path id="maraRider" fill="#07060e" opacity="0" d="M-60 0 C-52 -10 -40 -16 -26 -18 L-10 -20 C-4 -30 2 -36 10 -38 C16 -46 22 -48 26 -44 L22 -38 C30 -34 34 -26 30 -20 L44 -22 C54 -24 62 -20 66 -14 L58 -12 C52 -16 44 -14 40 -10 L38 0 L46 22 L40 24 L30 4 L-8 6 L-22 24 L-28 22 L-20 4 C-34 4 -48 6 -60 0 Z M-4 -22 C-8 -36 -6 -50 2 -60 C8 -66 14 -64 14 -56 C12 -48 8 -40 6 -30 Z"/></g>
     
     <rect id="tint" x="0" y="0" width="900" height="460" fill="none" style="pointer-events:none"/>
     <rect id="shadeL" x="0" y="-500" width="0" height="1460" fill="#0d1830" opacity="0.6"/>
@@ -1380,7 +1385,7 @@ function titStep(dt) {
 }
 let views = { creatures: [], proj: [], sounds: [], pickups: [] };
 let accumulator = 0, seed = 1;
-let atTitle = true, mode = MODE.PLAY, shownPage = -1, savesSeen = 0, prevTick = 0, levelShown = 0;
+let atTitle = true, mode = MODE.PLAY, shownPage = -1, savesSeen = 0, prevTick = 0, levelShown = 0, dreamShown = 0;
 
 // ---------- the campaign: title, story pages, levels (core/campaign.c) ----------
 const SAVE_KEY = 'msnt-progress';
@@ -1545,7 +1550,10 @@ function afterSteps(s) {
   if (m === MODE.PAGE) { showPage(core._msnt_page()); mode = m; return; }
   $('page').style.display = 'none'; shownPage = -1;
   if (!inLevel(mode) || s[SNAP.H.TICK] < prevTick) {
-    if (core._msnt_level() !== levelShown) loadLevelGeometry(s);
+    if (core._msnt_level() !== levelShown || core._msnt_dream() !== dreamShown) loadLevelGeometry(s);
+    buildViews(s);
+  } else if (core._msnt_dream() !== dreamShown) { // waking: the level as it was
+    loadLevelGeometry(s);
     buildViews(s);
   }
   mode = m;
@@ -1555,6 +1563,7 @@ function afterSteps(s) {
 const BG_NAMES = [null, 'skymning', 'midnattsljus', 'gryning', 'manskensnatt', 'bauerdimma', 'bjorkhage'];
 function loadLevelGeometry(s) {
   levelShown = core._msnt_level();
+  dreamShown = core._msnt_dream();
   const bg = BG_NAMES[core._msnt_background()];
   if (bg && demo !== 'capture') setBg(bg);
   $('gLevel').textContent = `${str(STR.LEVEL)} ${levelName(levelShown)}`;
@@ -2241,6 +2250,18 @@ function syncKulle() {
 }
 
 // the dawn chase: the light at the picture's left edge that pushes whoever is left behind
+// Maran: the hooves, the edges going dark and her shadow riding over the sky; then the dream,
+// where the night is turned inside out and Mosslurven is bigger and darker
+function syncMara() {
+  const near = inLevel(mode) ? core._msnt_mara() / 1000 : 0, dream = inLevel(mode) && !!core._msnt_dream();
+  $('svg').classList.toggle('dream', dream);
+  $('mara').setAttribute('display', near > 0 || dream ? '' : 'none');
+  $('maraShade').setAttribute('opacity', (dream ? 0.55 : near * 0.9).toFixed(3));
+  const rx = 960 - near * 1080, ry = 70 + Math.sin(near * 18) * 6;
+  $('maraRider').setAttribute('transform', `translate(${rx.toFixed(1)},${ry.toFixed(1)}) scale(-1.1,1.1)`);
+  $('maraRider').setAttribute('opacity', near > 0 && !dream ? Math.min(0.85, near * 2).toFixed(3) : '0');
+  if (moss) { moss.k = dream ? 1.35 : 1; moss.g.style.filter = dream ? 'brightness(0.3) saturate(0.4)' : ''; }
+}
 function syncDawn() {
   const t = performance.now() / 1000;
   const x = core._msnt_dawn(), g = $('dawn');
@@ -2568,6 +2589,7 @@ function syncFromCore(s) {
   syncTroll();
   syncLanterns();
   syncDark(s);
+  syncMara();
   // the chase: he throws moss back over his shoulder
   if (s[SNAP.H.CHASE] >= 0 && (s[SNAP.H.CHASE] & 8)) moss.attackT = 0.2;
 

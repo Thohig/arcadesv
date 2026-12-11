@@ -318,11 +318,14 @@ static void start_note(music_t *m, int c, int note)
     v->release = -1;
 }
 
+/* The song's row r, or in Maran's dream the rows from the back: the music box's tune backwards */
+static int cell(const music_t *m, int c, int32_t r) { return grid[c][m->reverse ? rows - 1 - r : r]; }
+
 static void play_row(music_t *m, int32_t r)
 {
     int c;
     for (c = 0; c < MUSIC_CHANNELS; c++) {
-        int e = grid[c][r];
+        int e = cell(m, c, r);
         if (e == NOTE_OFF) {
             if (m->voice[c].sample >= 0 && m->voice[c].release < 0) m->voice[c].release = 0;
         } else if (e != NOTE_HOLD) {
@@ -463,7 +466,7 @@ void music_seek(music_t *m, int32_t pos)
             int32_t r = m->row - k, at;
             int e;
             if (r < 0) r += rows;
-            e = grid[c][r];
+            e = cell(m, (int)c, r);
             if (e == NOTE_HOLD) continue;
             at = row_start(r) - (m->row - k < 0 ? len : 0);
             if (e == NOTE_OFF) {
@@ -508,16 +511,22 @@ void music_track(music_t *m, const campaign_t *c, int running, int32_t ahead)
 {
     int level = c->mode == CAMP_PLAY || c->mode == CAMP_DAWN || c->mode == CAMP_LOST || c->mode == CAMP_BONUS;
     int32_t gives = campaign_instruments(c->progress.level);
+    int dream = level && c->dreaming;
+    if (dream != m->reverse) { /* into the dream or out of it: the tune turns, from where it is */
+        m->reverse = dream;
+        music_seek(m, m->pos);
+    }
     /* on Mosslurven's hill everything is still, but for his music box: each sound place played
        brings its instrument back */
     if (level && c->level_loaded >= 0 && LEVELS[c->level_loaded].region == 6 && c->game.plate_count)
         gives = (gives & ~(GIVES_BELL | GIVES_WHISTLE | GIVES_COWBELL | GIVES_FIDDLE | GIVES_LUR)) | c->game.chimes;
     /* on the top, as he sits down tired and the sun comes up, only his music box plays */
     if (level && c->game.kulle.on && c->game.kulle.phase == KULLE_SIT) gives = 0;
+    if (dream) gives = 0; /* in Maran's dream only the music box, backwards */
     music_set_found(m, gives, 0);
     /* Näcken plays along by the water in the tarn's levels; once he is met, the fiddle stays */
     music_set_fiddle(m, (gives & GIVES_FIDDLE) ||
-                            (level && c->level_loaded >= 0 && LEVELS[c->level_loaded].region == 3 &&
+                            (level && !dream && c->level_loaded >= 0 && LEVELS[c->level_loaded].region == 3 &&
                              (!c->game.encounter || nack_playing(&c->game))), 0);
     if (running && level) music_follow(m, c->game.tick, ahead);
     else m->nudge = 0;

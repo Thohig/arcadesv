@@ -41,6 +41,7 @@ typedef struct {
     int32_t nudge; /* -1, 0 or 1: the song's clock is pulled towards the core's */
     int32_t count; /* samples rendered, for the nudges */
     int32_t paused; /* renders silence and stands still */
+    int32_t reverse; /* Maran's dream: the rows are played from the back */
 } music_t;
 
 /* Builds the instruments and the song on the first call, then starts `m` at the beginning. */

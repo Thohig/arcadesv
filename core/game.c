@@ -151,6 +151,7 @@ void game_step(game_state *s, const input_t in[NUM_PLAYERS])
         fx old_x[NUM_PLAYERS];
         int k;
         for (k = 0; k < NUM_PLAYERS; k++) old_x[k] = s->players[k].b.x;
+        mara_watch(s, in);
         bonus_step(s);
         lilies_step(s);
         players_step(s, in);
@@ -164,6 +165,7 @@ void game_step(game_state *s, const input_t in[NUM_PLAYERS])
             horse_step(s);
             if (s->chase.on) chase_step(s);
             else if (s->kulle.on) kulle_step(s);
+            else if (s->dream) dream_step(s);
             else if (!s->rade.meet && !s->ring.meet && !s->bonus.on && !s->troll.on) moss_step(s);
             rade_step(s);
             ring_step(s);
@@ -175,7 +177,7 @@ void game_step(game_state *s, const input_t in[NUM_PLAYERS])
         tomte_step(s);
     }
 
-    if (!s->dawn && !s->bonus.on) { /* in a bonus level the night stands still */
+    if (!s->dawn && !s->bonus.on && !s->dream) { /* in a bonus level and in a dream the night stands still */
         if (s->night < s->night_full) s->night++;
         if (s->night >= s->night_full) {
             s->dawn = 1;

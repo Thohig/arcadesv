@@ -19,7 +19,7 @@ Läget 2026-12-11. Det som finns, och som fungerar på webben, i SDL och på Mac
 
 Det som saknas för att det ska bli ett helt spel:
 
-- Inga banor: skottkärran 1-2, glidflykten 2-2 och ritten på bäckahästen 4-2 är byggda 2026-12-11, så alla 18 finns (planen står i [PLAN_BANOR.md](PLAN_BANOR.md)); mötet med bergtrollet 5-2, gruvvagnen 5-3 och hela Kullen (6-1, 6-2 och 6-3) är byggda 2026-12-11, Marans drömbana;
+- Inga banor: skottkärran 1-2, glidflykten 2-2 och ritten på bäckahästen 4-2 är byggda 2026-12-11, så alla 18 finns (planen står i [PLAN_BANOR.md](PLAN_BANOR.md)); mötet med bergtrollet 5-2, gruvvagnen 5-3 och hela Kullen (6-1, 6-2 och 6-3) är byggda 2026-12-11, och Marans drömbana är byggd 2026-12-11;
 - finalen;
 - Mosslurvens sista animationer: sorgsen, räcka fram speldosan och dansa;
 - målningarna på sagoboksidorna;
@@ -267,6 +267,23 @@ Alla är public domain. Göteborgs konstmuseums skarpare foto av Josephsons *Nä
   - *Musiken:* speldosans visa baklänges; `music.c` stegar raderna bakifrån.
   - *Utlösaren:* båda spelarnas tangenter släppta och båda på marken i 20 sekunder, bara i plattformsbanor och högst en gång per region (en bit i sparfilen). Efter 12 sekunder hörs hovar, bilden mörknar i kanterna och Marans skugga syns; en knapptryckning avbryter. Den som väntar på den andra spelaren utlöser inget, och pausen stoppar räkningen.
   - *Nytt att rita:* Maran som en mörk ryttare, och en mörkare palett för Mosslurven. Arbetet är medelstort; tyngdkraft upp och ner och att spola tiden bakåt valdes bort.
+  - *Byggt 2026-12-11:* `core/mara.c`, `level_mirror` i `core/level.c`, och drömmen i `campaign.c`.
+    - Utlösaren räknar steg då båda spelarnas tangenter är släppta och båda står på marken. Efter 12 s hörs gnägget, texten "Hör ni hovarna?" visas, kanterna mörknar och Marans skugga rider över himlen. Efter 20 s rider hon in dem.
+    - Hon kommer bara i plattformsbanor som inte rullar. Hon kommer en gång per region, både när man klarar drömmen och när man blir tagen. Det sparas i bitarna 8–13 av sparfilens ord för de öppnade bonusbanorna, så sparfilen är fortfarande version 3.
+    - Under drömmen sparas banan som den var (`campaign_t.awake`). Efter drömmen laddas den igen, och spelet går vidare därifrån. Natten står still i drömmen, och inget kostar en dalahäst.
+    - Mosslurven svävar i den sista spelarens höjd. Är han mer än 200 px efter rusar han, och närmare springer han 140 px/s, lite långsammare än Lasse. Vid vatten stannar han 120 px före stranden.
+    - Den som ramlar i vattnet hamnar på stranden igen, och då viker Mosslurven undan. Den som blinkar efter en smäll kan inte bli tagen.
+    - Den som når banans början får en drömstämma (`voices` + 1), likadan som en hel omgång smultron i en bonusbana.
+    - Musiken spelar bara speldosan, och raderna spelas bakifrån (`music.c`).
+    - *Avvikelser:*
+      - Drömmen är banan som man somnade i, inte den som man nyss klarade.
+      - Mosslurven jagar med egen kod i `mara.c`, inte med jaktkoden från ängen, och han kastar ingen mossa.
+      - Vatten utan näckrosblad, där Lasse vadar med Majken på axlarna, är torrt i drömmen. Bladen behåller sin takt i den ordning man kliver på dem.
+      - Väsen, blommor, stenar, grindar och lyktor finns inte i drömmen, och den är inte mörk.
+      - Maran har ingen egen bild. På webben är hon en svart siluett, och i SDL och på Mac är hon byggd av ellipser och trianglar.
+      - På webben är Mosslurven större och mörkare. I SDL och på Mac är han en bred svart skugga.
+      - Drömstämman hörs ännu inte i musiken, precis som bonusbanornas stämmor.
+      - Drömmen över nätet är inte provad.
 - **Färdbanorna som väntat:** trädgården, skogen och myren.
 - **Tävlingsläge:** den som plockar flest blommor på en bana vinner sagoboksidan. Det passar bäst i bonusbanorna, där båda har samma skärm och samma tid och räkningen syns: den som har flest smultron vinner.
 - **Lasse kastar upp Majken** (axelkastet).

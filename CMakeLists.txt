@@ -31,6 +31,7 @@ add_library(msnt_core STATIC
     core/troll.c
     core/kulle.c
     core/bonus.c
+    core/mara.c
     core/stone.c
     core/seed.c core/bog.c
     core/chase.c
@@ -77,6 +78,7 @@ if(MSNT_TESTS AND NOT EMSCRIPTEN)
     tests/test_berget.c
     tests/test_kullen.c
     tests/test_bonus.c
+    tests/test_mara.c
     tests/test_troll.c
     tests/test_cart.c
     tests/test_strings.c platform/common/font_data.c platform/common/font_small.c platform/common/sfx.c)

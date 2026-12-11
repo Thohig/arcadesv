@@ -275,6 +275,10 @@ const char *const STRINGS_SV[STR_COUNT] = {
     [STR_SPARE_HORSE] = "Reservhästen kommer springande!",
     [STR_BONUS_VOICES] = "Nya stämmor: ",
     [STR_BONUS_SPARES] = "Reservhästar: ",
+    [STR_DREAM_BEGINS] = "Maran red in er i drömmen. Spring!",
+    [STR_DREAM_WOKE] = "Ni vaknade med ett ryck. Det var bara en dröm.",
+    [STR_DREAM_VOICE] = "En drömton! Speldosan fick en ny stämma.",
+    [STR_MARA_NEAR] = "Hör ni hovarna?",
     [STR_STORY_BONUS_TRADGARDEN_TITLE] = "Kring midsommarstången",
     [STR_STORY_BONUS_TRADGARDEN] =
         "Sju sorters blommor låg i Majkens bukett, och då hände något. Midsommarstången på gården "

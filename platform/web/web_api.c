@@ -102,6 +102,13 @@ API void msnt_restart_level(void) { campaign_restart_level(&camp); }
 /* The level list, for the title menu's level picker (a help while the game is made). */
 API int msnt_level_count(void) { return LEVEL_COUNT; }
 API int msnt_level_id(int i) { return i >= 0 && i < LEVEL_COUNT ? LEVELS[i].id : -1; }
+/* Maran: 1 in her dream; and how near she is, 0..1000 from the hooves until she rides them in */
+API int msnt_dream(void) { return camp.dreaming && state.dream; }
+API int msnt_mara(void)
+{
+    if (state.mara_t < MARA_WARN_TICKS) return 0;
+    return (int)((int64_t)(state.mara_t - MARA_WARN_TICKS) * 1000 / (MARA_TICKS - MARA_WARN_TICKS));
+}
 API int msnt_level_region(int i) { return i >= 0 && i < LEVEL_COUNT ? LEVELS[i].region : campaign_bonus_region(i - LEVEL_COUNT); }
 /* The levels and then the bonus levels: the pictures tools/capture_art.py draws. */
 API int msnt_art_level_count(void) { return LEVEL_COUNT + campaign_bonus_count(); }

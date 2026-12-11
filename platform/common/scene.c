@@ -391,6 +391,7 @@ typedef struct {
     int hang; /* Lasse or Majken under a giant dandelion seed in the air */
     int flee, hide, sink; /* Mosslurven: steps of leaping away, of hiding, of sinking away */
     int sit; /* Mosslurven: sitting down, tired (6-3) */
+    int dream; /* Mosslurven in Maran's dream: bigger, and dark all through */
 } pose_flags;
 
 /* Like the prototype's pose(), but choosing one of the captured poses. */
@@ -436,6 +437,14 @@ static void draw_character(scene_t *sc, surface8 *d, const body_t *b, pose_flags
     }
     if (f.hang && !f.hurt && !b->ground && b->type != CHAR_MOSS) { /* hanging from the stalk, legs dangling */
         sprite(d, (b->type == CHAR_LASSE ? ART_LASSE_HANG0 : ART_MAJKEN_HANG0) + (sc->clock_ms / 320) % 2, sx(b->x), sy(b->y), b->dir < 0);
+        return;
+    }
+    if (f.dream) { /* a shadow, drawn a little wider and taller than himself */
+        int k, x = sx(b->x), y = sy(b->y);
+        for (k = -1; k <= 1; k++) {
+            sprite_mono(d, a->first + pose, x + k * 3, y, b->dir < 0, C_INK);
+            sprite_mono(d, a->first + pose, x + k * 3, y - 4, b->dir < 0, C_INK);
+        }
         return;
     }
     sprite(d, a->first + pose, sx(b->x), sy(b->y), b->dir < 0);
@@ -1527,6 +1536,39 @@ static void draw_plaques(scene_t *sc, const game_state *s, surface8 *d)
 /* how close Mosslurven is */
 /* the dawn chase: the light at the picture's left edge that pushes whoever is left behind, a
    band of gold that thins out to the right, and shimmers a little */
+/* Maran's dream: the level behind the figures goes dark, half the pixels */
+static void draw_dream(surface8 *d)
+{
+    int y0 = sy(FX(VIEW_TOP));
+    s8_dither_rect(d, 0, y0, SCREEN_W, SCREEN_H - y0, C_INK);
+}
+
+/* Maran near: the hooves are heard, the edges go dark and her shadow rides over the sky */
+static void draw_mara(surface8 *d, const game_state *s)
+{
+    int near, w, x, y;
+    if (s->dream || s->mara_t < MARA_WARN_TICKS) return;
+    near = (s->mara_t - MARA_WARN_TICKS) * 256 / (MARA_TICKS - MARA_WARN_TICKS); /* 0..256 */
+    w = SCREEN_W * near / 640;
+    if (w > 0) {
+        s8_dither_rect(d, 0, 0, w, SCREEN_H, C_INK);
+        s8_dither_rect(d, SCREEN_W - w, 0, w, SCREEN_H, C_INK);
+    }
+    /* the mare and her rider, right to left over the sky */
+    x = SCREEN_W + 60 - (SCREEN_W + 120) * near / 256;
+    y = 70 + ((s->tick >> 2) & 1) * 2;
+    s8_ellipse(d, x, y, 34, 12, C_INK); /* the body */
+    s8_triangle(d, x - 30, y - 6, x - 52, y - 22, x - 40, y + 2, C_INK); /* neck and head */
+    s8_triangle(d, x - 52, y - 22, x - 60, y - 14, x - 46, y - 12, C_INK);
+    s8_triangle(d, x + 28, y - 4, x + 50, y + 8, x + 30, y + 6, C_INK); /* the tail */
+    s8_rect(d, x - 26, y + 8, 4, 20, C_INK); /* legs, at a gallop */
+    s8_rect(d, x - 12, y + 8, 4, 16, C_INK);
+    s8_rect(d, x + 10, y + 8, 4, 18, C_INK);
+    s8_rect(d, x + 22, y + 8, 4, 14, C_INK);
+    s8_triangle(d, x - 6, y - 8, x + 8, y - 8, x, y - 40, C_INK); /* the rider, hunched */
+    s8_disc(d, x - 2, y - 42, 6, C_INK);
+}
+
 static void draw_dawn_edge(surface8 *d, const game_state *s)
 {
     int w, y0 = sy(FX(VIEW_TOP)), h = SCREEN_H - y0, k;
@@ -1759,6 +1801,8 @@ void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay ove
     f.sink = s->moss.sink;
     f.sit = s->kulle.on && s->kulle.phase == KULLE_SIT;
     f.attack = s->chase.pose; /* the chase: throwing moss back */
+    f.dream = s->dream;
+    if (s->dream) draw_dream(d); /* behind those who are hunted */
     if (!s->moss.escaped) draw_character(sc, d, &s->moss.b, f, ms);
     draw_tit(sc, d, &s->moss, s->kulle.on && s->kulle.phase <= KULLE_PEEK ? kulle_pile_x(s->kulle.pile) : -1, ms);
     memset(&f, 0, sizeof f);
@@ -1799,6 +1843,7 @@ void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay ove
     draw_foreground(d);
     draw_darkness(sc, d, s);
     draw_dawn_edge(d, s);
+    draw_mara(d, s);
     S8_STAT_KIND(5);
     draw_effects(sc, d);
     draw_texts(sc, d);

@@ -296,6 +296,25 @@ Planens mål var 45–50 s, 2–3 snubbel för de vana och 0–1 för barnen. F�
 
 De andra tretton banornas siffror är oförändrade.
 
+### Marans drömbana (2026-12-11)
+
+Drömmen ingår inte i provspelningens rapport. Jag körde två datorspelare genom drömmen i varje plattformsbana där Maran kan komma, 30 körningar var. Siffrorna visar hur ofta de kom fram till banans början:
+
+| Bana | Två vana | Nybörjare + van | Två barn | Tid för de vana |
+| --- | --- | --- | --- | --- |
+| Trädgården 1-1 | 100 % | 33 % | 23 % | 27 s |
+| Skogen 2-1 | 100 % | 33 % | 23 % | 28 s |
+| Tjärnen 3-1 | 100 % | 50 % | 46 % | 29 s |
+| Myren 4-1 | 100 % | 93 % | 86 % | 36 s |
+| Berget 5-1 | 100 % | 33 % | 23 % | 28 s |
+| Kullen 6-1 | 100 % | 33 % | 20 % | 33 s |
+
+- Nybörjarna och barnen stannar ibland upp, som människor gör, och då hinner Mosslurven ifatt. Att han springer 140 px/s i stället för 150 ändrade inget.
+- I Myren och Tjärnen är det lättare, eftersom han stannar vid vattnet.
+- Först kom ingen fram i Tjärnen. Bladen sjönk i fel ordning för den som gick åt andra hållet, och den som ramlade i vattnet knuffades bakåt in i honom.
+
+De 18 vanliga banornas siffror är oförändrade.
+
 ### Bonusbanorna (2026-12-11)
 
 Bonusbanorna ingår inte i provspelningens rapport. Jag körde dem med två datorspelare, 40 körningar var, en vuxen och ett barn eller två vuxna. Siffrorna är smultron som de fick behålla per minut:

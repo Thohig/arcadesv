@@ -456,6 +456,7 @@ static void handle_events(void)
    MSNT_SHOT_STEPS steps with both players running right (from MSNT_SHOT_X, if set), then saves
    the frame and quits. MSNT_SHOT_LEVEL picks a level from the list, by its place in LEVELS (1: the wheelbarrow 1-2, a ride).
    MSNT_SHOT_TOGETHER: Majken starts on Lasse's shoulders and he only walks. MSNT_SHOT_IDLE: nobody moves.
+   MSNT_SHOT_DREAM: in Maran's dream. MSNT_SHOT_MARA=n: Maran near, as after n still steps (with MSNT_SHOT_IDLE).
    MSNT_SHOT_HORSE: Majken starts on Bäckahästen (with MSNT_SHOT_X near it).
    MSNT_SHOT_GLIDE=x: once Lasse has a giant dandelion seed he glides, going right up to x.
    MSNT_SHOT_PAGE (-1: the title) with MSNT_SHOT_MENU (a menu_screen) draws a page or a
@@ -517,7 +518,13 @@ static void scripted_frames(void)
     }
     scene_set_level(&G.scene, getenv("MSNT_SHOT_LEVEL") ? atoi(getenv("MSNT_SHOT_LEVEL")) : 0);
     set_palette();
+    if (getenv("MSNT_SHOT_DREAM")) level_mirror(&G.level); /* Maran's dream: the level mirrored */
     game_init(g, &G.level, G.seed);
+    if (getenv("MSNT_SHOT_DREAM")) dream_init(g);
+    if (getenv("MSNT_SHOT_MARA")) { /* Maran near: both have stood still this many steps */
+        g->mara_ok = 1;
+        g->mara_t = atoi(getenv("MSNT_SHOT_MARA"));
+    }
     { /* the lanterns behind the start are lit, as if the players had passed them */
         int lit = 0, from = getenv("MSNT_SHOT_X") ? atoi(getenv("MSNT_SHOT_X")) : 0;
         while (lit < G.level.check_count && G.level.check_x[lit] <= from + 200) lit++;

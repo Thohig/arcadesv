@@ -88,6 +88,10 @@ static void start_level(campaign_t *c)
 {
     const progress_t *p = &c->progress;
     carry_t carry;
+    if (c->dreaming) { /* a new try from inside the dream: the level as it is, not mirrored */
+        c->dreaming = 0;
+        c->level_loaded = -1;
+    }
     if (c->level_loaded != p->level) {
         if (level_load(&c->level, LEVELS[p->level].data, *LEVELS[p->level].size) != 0) {
             c->mode = CAMP_OVER;
@@ -102,10 +106,54 @@ static void start_level(campaign_t *c)
     /* a different seed for every level and every try, the same on every machine */
     game_init_carry(&c->game, &c->level, c->seed ^ ((uint32_t)p->level * 0x9e3779b9u) ^ ((uint32_t)c->saves << 16),
                     &carry);
+    /* Maran comes once a region, and only in a level one walks through */
+    c->game.mara_ok = c->level.kind == LEVEL_PLATFORM && !c->level.scroll &&
+                      !(p->mara & (1 << (LEVELS[p->level].region - 1)));
     c->check_next = 0;
     c->has_check = 0;
     c->mode = CAMP_PLAY;
     c->t = 0;
+}
+
+/* Maran came: the level as it is now is kept, and its mirror image is the dream. */
+static void dream(campaign_t *c)
+{
+    progress_t *p = &c->progress;
+    carry_t carry;
+    c->awake = c->game;
+    c->awake.mara_rides = c->awake.mara_t = c->awake.mara_ok = 0;
+    c->check.mara_ok = 0; /* nor again after a game over */
+    p->mara |= 1 << (LEVELS[p->level].region - 1);
+    c->saves++;
+    level_mirror(&c->level);
+    carry.night = c->game.night;
+    carry.sounds = c->game.sounds_found;
+    carry.split = c->split;
+    carry.spare = c->game.spare;
+    game_init_carry(&c->game, &c->level, c->seed ^ 0x6d617261u ^ ((uint32_t)c->saves << 16), &carry);
+    dream_init(&c->game);
+    c->dreaming = 1;
+}
+
+/* The dream is over: the level as it was, and a dream voice for who reached its start. */
+static void wake(campaign_t *c)
+{
+    progress_t *p = &c->progress;
+    int reached = c->game.dream_end == DREAM_REACHED;
+    game_state *g = &c->game;
+    c->dreaming = 0;
+    if (level_load(&c->level, LEVELS[p->level].data, *LEVELS[p->level].size) != 0) {
+        c->mode = CAMP_OVER;
+        return;
+    }
+    c->level_loaded = p->level;
+    *g = c->awake;
+    g->event_count = 0;
+    if (reached && p->voices < VOICES_MAX) {
+        p->voices++;
+        c->saves++;
+    }
+    game_emit(g, EV_TEXT, reached ? STR_DREAM_VOICE : STR_DREAM_WOKE, 0, g->players[0].b.x, g->players[0].b.y - FX(150));
 }
 
 /* The bonus level of region c->bonus, from its start. */
@@ -265,6 +313,14 @@ void campaign_step(campaign_t *c, const input_t in[NUM_PLAYERS])
         break;
     case CAMP_PLAY:
         game_step(&c->game, in);
+        if (c->dreaming) {
+            if (c->game.dream_end) wake(c);
+            break;
+        }
+        if (c->game.mara_rides) {
+            dream(c);
+            break;
+        }
         light_lanterns(c);
         if (c->game.cleared) {
             int region = LEVELS[p->level].region, bonus = opens_bonus(c, region);
@@ -395,7 +451,7 @@ static int32_t level_of_id(int32_t id)
 }
 
 /* "MSNS", then nine fields as big-endian 32-bit words: the level, night and sounds, where dawn
-   sends you back to, the version, and (from version 3) the open bonus levels and voices | spare
+   sends you back to, the version, and (from version 3) the open bonus levels | the regions Maran came in << 8, and voices | spare
    horses << 16. From version 3 the levels are their ids (level_info.id), not their places in
    LEVELS. Version 2 and older were the first seven words alone (32 bytes), with places. */
 void progress_pack(const progress_t *p, uint8_t out[PROGRESS_BYTES])
@@ -405,7 +461,7 @@ void progress_pack(const progress_t *p, uint8_t out[PROGRESS_BYTES])
     v[0] = level_id(p->level); v[1] = p->night; v[2] = p->sounds;
     v[3] = level_id(p->region_level); v[4] = p->region_night; v[5] = p->region_sounds;
     v[6] = PROGRESS_VERSION;
-    v[7] = p->bonus_open;
+    v[7] = p->bonus_open | (p->mara << 8);
     v[8] = (p->voices & 0xffff) | (p->spare << 16);
     memcpy(out, "MSNS", 4);
     for (i = 0; i < 9; i++) {
@@ -435,6 +491,7 @@ int progress_unpack(progress_t *p, const uint8_t *in, int32_t len)
         p->region_level = level_of_id(v[3]);
     }
     p->bonus_open = v[7] & ((1 << NIGHT_REGIONS) - 1);
+    p->mara = (v[7] >> 8) & ((1 << NIGHT_REGIONS) - 1);
     p->voices = v[8] & 0xffff;
     p->spare = (v[8] >> 16) & 0xffff;
     if (p->voices > VOICES_MAX) p->voices = VOICES_MAX;

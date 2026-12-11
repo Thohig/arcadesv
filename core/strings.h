@@ -216,6 +216,10 @@ typedef enum {
     STR_BONUS_TIME,      /* the hourglass ran out */
     STR_SPARE_HORSE,     /* a spare horse comes running to one out of horses */
     STR_BONUS_VOICES,    /* the result: "Nya stämmor:" and the number */
+    STR_DREAM_BEGINS, /* Maran's dream starts */
+    STR_DREAM_WOKE, /* Mosslurven caught one: they wake */
+    STR_DREAM_VOICE, /* they reached the start: a dream voice */
+    STR_MARA_NEAR, /* the hooves: move, or she comes */
     STR_BONUS_SPARES,    /* the result: "Reservhästar:" and the number */
     STR_STORY_BONUS_TRADGARDEN_TITLE,
     STR_STORY_BONUS_TRADGARDEN,

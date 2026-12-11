@@ -503,6 +503,13 @@ typedef struct {
     int32_t lost; /* both players ran out of horses: the level starts over */
     int32_t split; /* network play: each player has a picture of their own (see game_view_target) */
     fx camera_x;
+    /* Maran (mara.c) */
+    int32_t mara_ok; /* the campaign lets her come in this level */
+    int32_t mara_t; /* steps both have stood still on the ground */
+    int32_t mara_rides; /* she came: the campaign starts the dream */
+    int32_t dream; /* this is her dream: the level mirrored, Mosslurven behind */
+    int32_t dream_t;
+    int32_t dream_end; /* DREAM_CAUGHT or DREAM_REACHED: the campaign wakes them */
 
     /* events produced by the last step, read by the shell */
     int32_t event_count;
@@ -692,6 +699,13 @@ void seeds_step(game_state *s);
 void seed_let_go(game_state *s, int idx);
 int seed_carried(const game_state *s, int idx); /* glides under a seed (Lasse also under hers) */
 int in_wind(const game_state *s, const body_t *b); /* the updraft the feet are in, or -1 */
+
+/* mara.c */
+enum { DREAM_CAUGHT = 1, DREAM_REACHED = 2 };
+void mara_watch(game_state *s, const input_t in[NUM_PLAYERS]);
+void dream_init(game_state *s);
+void dream_step(game_state *s);
+void level_mirror(level_t *lv); /* level.c: x becomes length - x, and only the ground and the water stay */
 
 /* horse.c */
 void horse_init(game_state *s, int32_t home);

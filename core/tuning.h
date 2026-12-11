@@ -325,6 +325,21 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 /* ---- the chase, Trädgården's meeting (chase.c) ----
    He runs for the forest at the end of the level. Close behind him he is faster than both
    players, far ahead he slows down: the key and the cones must do it. */
+/* ---- Maran and her dream (mara.c) ---- */
+#define MARA_WARN_TICKS TICKS(12000) /* both still this long: hooves, the edges darken, her shadow */
+#define MARA_TICKS TICKS(20000) /* and this long: she rides them into the dream */
+#define DREAM_WAIT_TICKS TICKS(2500) /* Mosslurven waits this long before he hunts */
+#define DREAM_MOSS_START 20
+#define DREAM_FAR 200 /* further behind the last one than this he races */
+#define DREAM_RACE VEL(280)
+#define DREAM_RUN VEL(140) /* close: a little slower than Lasse runs (LASSE_RUN 185) */
+#define DREAM_WADE VEL(50) /* while the last one is on the water, or just over it */
+#define DREAM_BANK_KEEP 120 /* and he stops this far before it: who falls in comes up on the bank */
+#define DREAM_ACCEL VEL(12)
+#define DREAM_CATCH 24
+#define DREAM_GOAL 160 /* this near the level's start (its far end, mirrored) the dream is won */
+#define DREAM_SPAWN_X 220 /* where Lasse starts; Majken a little behind */
+
 #define CHASE_HITS 3
 #define CHASE_START 280 /* he waits this far ahead until someone comes */
 #define CHASE_NEAR 130 /* closer than this he runs from them: within a cone's reach, at the edge of the key's */
