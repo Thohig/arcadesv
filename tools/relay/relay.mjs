@@ -38,6 +38,22 @@
 //   log, and to the file given with --reports: when and where the games went apart, their
 //   hashes and the build. No addresses or names.
 //
+// Waiting open to all (docs/PLAN_MEDSPELARE.md), for the web with v=3. Nothing here reaches a
+// client that does not ask for it; the Mac's TCP line has none of it yet:
+// - build=<hex>: the core's fingerprint (net_fingerprint). Only equal builds are listed for each
+//   other, since unequal ones refuse to play together anyway.
+// - room=*&open=1&build=…: the wait is listed. After 4 and the code the relay sends 5, the length
+//   of the made-up name and the name, the one the list shows. At most OPEN_PER_IP open from one
+//   address and OPEN_WAIT_MAX long; a wait that may not be open (too many, no build) waits as
+//   with only the code, and gets no 5.
+// - list=1&build=…: answers at once with LIST_MARK (0xA1, so that a page can tell this relay from
+//   an older one, which would take list=1 for the room "msnt"), a count, and for each of at most
+//   LIST_MAX open waits with that build, longest first: the four digits, its kind, flags (1: quick
+//   play), seconds waited (2 bytes, big endian), the length of its name and the name. Then it
+//   closes. One joins with the code, as always.
+// - list=1 and near=1 together: at most ASK_PER_S a second from one address (ASK_BURST at once),
+//   else 503 (on TCP: closed with no answer).
+//
 // Phones as game pads for a big screen (?pad=…, text frames; platform/web/pad.html). Apart from
 // the rooms above, and the relay computes nothing here either:
 // - The screen asks with ?pad=tv and gets "c" and four free digits.
@@ -78,10 +94,16 @@ const REPORTS = opt('--reports', process.env.MSNT_REPORTS || '');
 const MAC_URL = opt('--mac-url', process.env.MSNT_MAC_URL || 'https://thohig.github.io/arcadesv/mac/');
 const SITE = path.resolve(args[0] || new URL('../../build-web/site', import.meta.url).pathname);
 
+// MSNT_TIME_SCALE shortens every time limit below, only for tools/relay/relay_test.mjs
+const T = +process.env.MSNT_TIME_SCALE || 1;
 const MAX_CONNS = 400, MAX_PER_IP = 12;
-const WAIT_MAX = 30 * 60e3, IDLE_MAX = 120e3;
+const WAIT_MAX = 30 * 60e3 * T, IDLE_MAX = 120e3 * T;
 const BYTES_PER_S = 16384, BYTES_BURST = 65536;
-const HOLD_MAX = 60e3, NEAR_MAX = 8;
+const HOLD_MAX = 60e3 * T, NEAR_MAX = 8;
+// waiting open to all (docs/PLAN_MEDSPELARE.md): at most 2 a public address, 10 minutes, 8 in
+// the list; the list and the nearby list asked for at most 3 times a second (6 at once)
+const OPEN_PER_IP = 2, OPEN_WAIT_MAX = 10 * 60e3 * T, LIST_MAX = 8, LIST_MARK = 0xA1;
+const ASK_PER_S = 3, ASK_BURST = 6;
 const F_BYE = 5, F_LOST = 0x41, F_BACK = 0x42, F_TOKEN = 0x43, F_REPORT = 0x50;
 const KINDS = { web: 0, mac: 1, sdl: 2 };
 
@@ -217,6 +239,13 @@ function arrive(room, p, join) {
     room = code;
     p.invited = true;
     p.send(Buffer.concat([Buffer.from([4]), Buffer.from(code, 'latin1')]));
+    // open to all: listed under its made-up name, which it is told (5, length, name). Too many
+    // open from one address, or no build: it waits as with only the code, and is not told.
+    if (p.wantOpen && p.v >= 3 && p.build && openFrom(p.ip) < OPEN_PER_IP) {
+      p.open = true;
+      const nb = nameBytes(p);
+      p.send(Buffer.concat([Buffer.from([5, nb.length]), nb]));
+    }
   }
   const other = waiting.get(room);
   if (!other || other.closed) {
@@ -357,6 +386,41 @@ function nearby(ip) {
   return Buffer.concat([Buffer.from([out.length]), ...out]);
 }
 
+// ---------- waiting open to all, and the list of them ----------
+const openFrom = ip => { let n = 0; for (const w of waiting.values()) if (w.open && !w.closed && w.ip === ip) n++; return n; };
+// the core's fingerprint (net_fingerprint), in hex: only equal builds are listed for each other
+const buildOf = s => /^[0-9a-f]{1,8}$/i.test(s || '') ? s.toLowerCase().replace(/^0+(?=.)/, '') : null;
+// Those who wait open with the same build, longest first: LIST_MARK, a count, then for each the
+// four digits, its kind, flags (1: quick play), seconds waited (2 bytes) and its name. Made
+// again at most once a second for each build.
+const lists = new Map(); // build -> { at, buf }
+function listing(build) {
+  if (!build) return Buffer.from([LIST_MARK, 0]);
+  const now = Date.now(), had = lists.get(build);
+  if (had && now - had.at < 1000) return had.buf;
+  const rows = [...waiting].filter(([, w]) => w.open && !w.closed && w.build === build)
+    .sort((a, b) => a[1].since - b[1].since).slice(0, LIST_MAX)
+    .map(([room, w]) => {
+      const nb = nameBytes(w), s = Math.min(65535, Math.floor((now - w.since) / 1000));
+      return Buffer.concat([Buffer.from(room, 'latin1'), Buffer.from([KINDS[w.kind] || 0, w.quick ? 1 : 0, s >> 8, s & 255, nb.length]), nb]);
+    });
+  const buf = Buffer.concat([Buffer.from([LIST_MARK, rows.length]), ...rows]);
+  if (lists.size > 64) lists.clear();
+  lists.set(build, { at: now, buf });
+  return buf;
+}
+// the list and the nearby list: a few times a second from one address at most
+const asks = new Map(); // ip -> { tokens, at }
+function askOk(ip) {
+  const now = Date.now(), a = asks.get(ip) || { tokens: ASK_BURST, at: now };
+  a.tokens = Math.min(ASK_BURST, a.tokens + (now - a.at) * ASK_PER_S / 1000);
+  a.at = now;
+  asks.set(ip, a);
+  if (a.tokens < 1) return false;
+  a.tokens--;
+  return true;
+}
+
 // Returns null when this address may not connect now.
 function player(name, ip, kind) {
   if (players.size >= MAX_CONNS || (perIp.get(ip) || 0) >= MAX_PER_IP) return null;
@@ -393,14 +457,15 @@ setInterval(() => {
       else if (g.since[1 - p.seatNo] && now - g.since[1 - p.seatNo] > HOLD_MAX) endGame(g, `"${g.room}" let go (did not come back)`);
       continue;
     }
-    if (p.mate ? now - Math.max(p.last, p.mate.last) > IDLE_MAX : now - p.since > WAIT_MAX) {
+    if (p.mate ? now - Math.max(p.last, p.mate.last) > IDLE_MAX : now - p.since > (p.open ? OPEN_WAIT_MAX : WAIT_MAX)) {
       log(`${p.name} let go (${p.mate ? 'quiet' : 'waited too long'})`);
       p.close();
     }
   }
   for (const g of new Set(games.values())) // a game where both dropped
     if (!g.seat[0] && !g.seat[1] && now - Math.max(g.since[0], g.since[1]) > HOLD_MAX) endGame(g, `"${g.room}" let go (nobody came back)`);
-}, 5e3).unref();
+  for (const [ip, a] of asks) if (now - a.at > ASK_BURST / ASK_PER_S * 1000) asks.delete(ip); // (full again)
+}, Math.max(10, 5e3 * T)).unref();
 
 // ---------- the Mac version's updates ----------
 const CRC_TABLE = Array.from({ length: 256 }, (_, i) => { let c = i; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
@@ -491,7 +556,7 @@ net.createServer(sock => {
       head = null;
       if (line[0] !== 'MSNT') { sock.destroy(); return; }
       const w = line.slice(2), kv = k => { const e = w.find(x => x.startsWith(k + '=')); return e ? e.slice(k.length + 1) : null; };
-      if (w.includes('near')) { p.send(nearby(ip)); sock.end(); return; }
+      if (w.includes('near')) { if (askOk(ip)) p.send(nearby(ip)); sock.end(); return; }
       if (w[0] === 'version') { sock.end(macHead(macRelease)); return; }
       if (w[0] === 'update') { macSend(sock, +w[1]); return; }
       if (w.includes('v3')) p.v = 3;
@@ -522,7 +587,7 @@ const server = http.createServer((req, res) => {
     let paired = 0;
     for (const p of players) if (p.mate) paired++;
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' });
-    res.end(JSON.stringify({ ok: true, waiting: waiting.size, playing: paired / 2, held, connections: players.size + padConns, pairs_since_start: pairs, mac_build: macRelease ? macRelease.build : 0, screens: pads.size }));
+    res.end(JSON.stringify({ ok: true, waiting: waiting.size, open: [...waiting.values()].filter(w => w.open).length, playing: paired / 2, held, connections: players.size + padConns, pairs_since_start: pairs, mac_build: macRelease ? macRelease.build : 0, screens: pads.size }));
     return;
   }
   if (macPage(u, res)) return;
@@ -537,10 +602,11 @@ const server = http.createServer((req, res) => {
   });
 });
 server.on('upgrade', (req, sock) => {
+  sock.on('error', () => {}); // first: a reset on a socket answered at once (near, list, 403) must not stop the relay
   const u = new URL(req.url, 'http://x');
   const key = req.headers['sec-websocket-key'], origin = req.headers.origin;
   if (u.pathname !== '/net' || !key) { sock.destroy(); return; }
-  const near = u.searchParams.get('near') === '1';
+  const near = u.searchParams.get('near') === '1', list = u.searchParams.get('list') === '1';
   if (ORIGINS.length && origin && !ORIGINS.includes(origin)) {
     sock.end('HTTP/1.1 403 Forbidden\r\n\r\n');
     return;
@@ -548,12 +614,15 @@ server.on('upgrade', (req, sock) => {
   const pad = u.searchParams.get('pad');
   if (pad) { padSocket(req, sock, key, pad); return; }
   const ip = clientIp(req).replace(/^::ffff:/, '');
-  const p = near ? { closed: false } : player(`web ${ip}`, ip, 'web');
+  if ((near || list) && !askOk(ip)) { sock.end('HTTP/1.1 503 Service Unavailable\r\n\r\n'); return; }
+  const p = near || list ? { closed: false } : player(`web ${ip}`, ip, 'web');
   if (!p) { sock.end('HTTP/1.1 503 Service Unavailable\r\n\r\n'); return; }
   const accept = crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
   sock.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`);
   sock.setNoDelay(true);
   p.v = +u.searchParams.get('v') || 1;
+  p.build = buildOf(u.searchParams.get('build'));
+  p.wantOpen = u.searchParams.get('open') === '1';
   const frame = (op, d) => {
     const n = d.length, h = n < 126 ? Buffer.from([0x80 | op, n])
       : n < 65536 ? Buffer.from([0x80 | op, 126, n >> 8, n & 255])
@@ -563,6 +632,7 @@ server.on('upgrade', (req, sock) => {
   p.send = d => frame(2, d);
   p.close = () => { frame(8, Buffer.alloc(0)); sock.end(); };
   if (near) { p.send(nearby(ip)); p.close(); return; }
+  if (list) { p.send(listing(p.build)); p.close(); return; }
   let buf = Buffer.alloc(0);
   sock.on('data', d => {
     buf = Buffer.concat([buf, d]);

@@ -20,29 +20,39 @@ const RELAY = new URL('./relay.mjs', import.meta.url).pathname;
 const F_BYE = 5, F_LOST = 0x41, F_BACK = 0x42, F_TOKEN = 0x43, F_REPORT = 0x50;
 const NAME = /^\p{L}+ \p{L}+$/u; // a made-up name, like "Glada Ekorren"
 
-let relay, httpPort, tcpPort, dir, reports;
+let relay, fast, httpPort, tcpPort, dir, reports;
 const open = new Set(); // every connection a test made, closed after it
 
 const freePort = () => new Promise(res => {
   const s = net.createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => res(p)); });
 });
 
+async function startRelay(extra, env = {}) {
+  const http = await freePort(), tcp = await freePort();
+  const r = spawn(process.execPath, [RELAY, '--no-site', '--mac-url', 'none', '--port', String(http), '--tcp', String(tcp), ...extra],
+    { stdio: ['ignore', 'pipe', 'inherit'], env: { ...process.env, ...env } });
+  r.http = http; r.tcp = tcp; r.log = '';
+  await new Promise((res, rej) => {
+    r.stdout.on('data', d => { r.log += d; if (r.log.includes('Mac, SDL:')) res(); });
+    r.on('exit', c => rej(new Error(`the relay stopped (${c})`)));
+  });
+  r.stdout.resume();
+  return r;
+}
+// the relay the connections below go to
+const use = r => { httpPort = r.http; tcpPort = r.tcp; };
+
 before(async () => {
-  httpPort = await freePort();
-  tcpPort = await freePort();
   dir = fs.mkdtempSync(path.join(os.tmpdir(), 'msnt-relay-'));
   reports = path.join(dir, 'reports.jsonl');
-  relay = spawn(process.execPath, [RELAY, '--no-site', '--mac-url', 'none', '--port', String(httpPort), '--tcp', String(tcpPort), '--reports', reports],
-    { stdio: ['ignore', 'pipe', 'inherit'] });
-  relay.log = '';
-  await new Promise((res, rej) => {
-    relay.stdout.on('data', d => { relay.log += d; if (relay.log.includes('Mac, SDL:')) res(); });
-    relay.on('exit', c => rej(new Error(`the relay stopped (${c})`)));
-  });
+  relay = await startRelay(['--reports', reports]);
+  // a second relay where every time limit is 500 times shorter (10 minutes are 1.2 s)
+  fast = await startRelay([], { MSNT_TIME_SCALE: '0.002' });
+  use(relay);
 });
 after(() => {
   for (const c of open) c.destroy();
-  relay.kill();
+  for (const r of [relay, fast]) if (r) r.kill();
   fs.rmSync(dir, { recursive: true, force: true });
 });
 // each test closes what it opened, so that the next starts with no one waiting
@@ -50,6 +60,7 @@ const done = async () => {
   for (const c of open) c.destroy();
   open.clear();
   await sleep(100);
+  for (const r of [relay, fast]) assert.equal(r.exitCode, null, 'a relay stopped');
 };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -439,6 +450,171 @@ test('a browser gone without a close frame stops waiting at once', async () => {
   assert.equal(h.waiting, before.waiting);
   assert.equal(h.connections, before.connections);
   await done();
+});
+
+test('a reset while the relay answers the nearby list does not stop it', async () => {
+  for (let i = 0; i < 20; i++) {
+    const s = net.connect(httpPort, '127.0.0.1', () => s.write(`GET /net?${i & 1 ? 'list=1&build=1' : 'near=1'}&v=3 HTTP/1.1\r\nHost: x\r\n`
+      + `Upgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: ${crypto.randomBytes(16).toString('base64')}\r\n`
+      + `Sec-WebSocket-Version: 13\r\nX-Forwarded-For: 10.5.0.${i}\r\n\r\n`));
+    s.on('error', () => {});
+    s.on('data', () => s.resetAndDestroy());
+  }
+  await sleep(300);
+  assert.equal(relay.exitCode, null);
+  assert.equal((await fetch(`http://127.0.0.1:${httpPort}/health`)).status, 200);
+  await done();
+});
+
+// ---------- step 2 (docs/PLAN_MEDSPELARE.md): waiting open to all, and the list ----------
+let askers = 0;
+const asker = () => `10.100.${++askers >> 8}.${askers & 255}`; // a new address for each list asked for
+const freshBuild = () => crypto.randomBytes(4).toString('hex').replace(/^0+/, '') || '1'; // a list nobody else has asked for
+async function list(build, ip = asker()) {
+  const c = await ws(`list=1&v=3${build ? `&build=${build}` : ''}`, ip);
+  if (c.status !== 101) return { status: c.status };
+  const [mark, n] = await c.read(2), rows = [];
+  for (let k = 0; k < n; k++) {
+    const h = await c.read(9);
+    rows.push({ code: String.fromCharCode(...h.slice(0, 4)), kind: h[4], flags: h[5], secs: h[6] << 8 | h[7], name: Buffer.from(await c.read(h[8])).toString('utf8') });
+  }
+  await c.gone();
+  return { status: 101, mark, rows };
+}
+// one who invites open to all: the code, then 5 and its own name
+async function openWait(build, ip) {
+  const c = await ws(`room=*&v=3&open=1&build=${build}`, ip);
+  const [four, ...digits] = await c.read(5);
+  assert.equal(four, 4);
+  const [five, n] = await c.read(2);
+  assert.equal(five, 5);
+  return { c, code: String.fromCharCode(...digits), name: Buffer.from(await c.read(n)).toString('utf8') };
+}
+
+test('open: told its name, and listed for the same build from anywhere', async () => {
+  const b = freshBuild();
+  const w = await openWait(b, '10.7.0.1');
+  assert.match(w.name, NAME);
+  const l = await list(b);
+  assert.equal(l.mark, 0xA1);
+  assert.deepEqual(l.rows, [{ code: w.code, kind: 0, flags: 0, secs: 0, name: w.name }]);
+  assert.deepEqual((await list(freshBuild())).rows, []); // another build sees nobody
+  assert.deepEqual((await list(null)).rows, []); // no build: no list
+  assert.deepEqual((await list(b.toUpperCase().padStart(8, '0'))).rows.map(r => r.code), [w.code]); // the same number, written otherwise
+  await done();
+});
+
+test('not listed: only the code, no build, an older version, a named room', async () => {
+  const b = freshBuild(), ip = '10.7.0.2';
+  const priv = await ws(`room=*&v=3&build=${b}`, ip);
+  await priv.read(5);
+  const nob = await ws('room=*&v=3&open=1', ip);
+  await nob.read(5);
+  const v2 = await ws(`room=*&v=2&open=1&build=${b}`, ip);
+  await v2.read(5);
+  const named = await ws(`room=gladan&v=3&open=1&build=${b}`, ip);
+  for (const c of [priv, nob, v2, named]) await c.nothing(100); // none is told a name
+  assert.deepEqual((await list(b)).rows, []);
+  const h = await (await fetch(`http://127.0.0.1:${httpPort}/health`)).json();
+  assert.equal(h.open, 0);
+  await done();
+});
+
+test('joining from the list: the one listed is the host, under the name in the list', async () => {
+  const b = freshBuild();
+  const w = await openWait(b, '10.7.0.3');
+  const [row] = (await list(b)).rows;
+  const guest = await ws(`room=${row.code}&join=1&v=3`, '10.7.0.4');
+  const h = await w.c.hello(), g = await guest.hello();
+  assert.equal(h.role, 1);
+  assert.equal(g.role, 2);
+  assert.equal(g.name, row.name);
+  assert.notEqual(h.name, row.name);
+  await sleep(1100); // the list is made again at most once a second
+  assert.deepEqual((await list(b)).rows, []);
+  const late = await ws(`room=${row.code}&join=1&v=3`, '10.7.0.5'); // someone else was first
+  assert.deepEqual(await late.read(1), [0]);
+  await done();
+});
+
+test('the list: longest waiting first, with the seconds waited', async () => {
+  const b = freshBuild();
+  const first = await openWait(b, '10.7.0.6');
+  await sleep(1100);
+  const second = await openWait(b, '10.7.0.7');
+  const { rows } = await list(b);
+  assert.deepEqual(rows.map(r => r.code), [first.code, second.code]);
+  assert.ok(rows[0].secs >= 1 && rows[1].secs === 0, JSON.stringify(rows));
+  await done();
+});
+
+test('at most 2 open from one address; a third waits with only the code', async () => {
+  const b = freshBuild(), ip = '10.7.0.8';
+  await openWait(b, ip);
+  await openWait(b, ip);
+  const third = await ws(`room=*&v=3&open=1&build=${b}`, ip);
+  await third.read(5);
+  await third.nothing();
+  assert.equal((await list(b)).rows.length, 2);
+  await done();
+});
+
+test('at most 8 in the list', async () => {
+  const b = freshBuild();
+  for (let i = 0; i < 10; i++) await openWait(b, `10.8.0.${i >> 1}`);
+  assert.equal((await list(b)).rows.length, 8);
+  const h = await (await fetch(`http://127.0.0.1:${httpPort}/health`)).json();
+  assert.equal(h.open, 10);
+  await done();
+});
+
+test('the list and the nearby list: a few times a second from one address', async () => {
+  const ip = '10.9.0.1', b = freshBuild();
+  for (let i = 0; i < 6; i++) assert.equal((await list(b, ip)).status, 101);
+  assert.equal((await list(b, ip)).status, 503);
+  assert.equal((await ws('near=1&v=3', ip)).status, 503); // the same count
+  assert.equal((await list(b, '10.9.0.2')).status, 101); // another address may
+  await sleep(400); // a little more than one more
+  assert.equal((await list(b, ip)).status, 101);
+  await done();
+});
+
+// the time limits, on the relay where they are 500 times shorter
+test('an open wait ends after 10 minutes, one with only the code after 30', async () => {
+  use(fast);
+  try {
+    const b = freshBuild();
+    const o = await openWait(b, '10.10.0.1');
+    const priv = await ws('room=*&v=3', '10.10.0.1');
+    await priv.read(5);
+    await o.c.gone(2000); // 1.2 s
+    assert.equal(priv.closed, false);
+    await priv.gone(4000); // 3.6 s
+    await done();
+  } finally { use(relay); }
+});
+
+test('a game held for one who dropped: let go after a minute', async () => {
+  use(fast);
+  try {
+    const { host, guest, guestToken } = await pairV3();
+    guest.destroy();
+    assert.deepEqual(await host.frame(), [1, F_LOST]);
+    await host.gone(1000); // 0.12 s
+    const back = await ws(`token=${guestToken}&v=3`);
+    assert.deepEqual(await back.read(1), [0]);
+    await done();
+  } finally { use(relay); }
+});
+
+test('a game where nothing comes either way: let go after two minutes', async () => {
+  use(fast);
+  try {
+    const { host, guest } = await pairV3();
+    await host.gone(1000); // 0.24 s
+    await guest.gone(1000);
+    await done();
+  } finally { use(relay); }
 });
 
 test('/health', async () => {

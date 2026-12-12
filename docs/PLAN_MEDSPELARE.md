@@ -1,6 +1,6 @@
 # Hitta en medspelare
 
-Status: **beslutat; steg 1 byggt.** Skrivet 2026-12-12. Samma dag valde ägaren alla förslag under [Beslut](#beslut).
+Status: **beslutat; steg 1 och 2 byggda.** Skrivet 2026-12-12. Samma dag valde ägaren alla förslag under [Beslut](#beslut).
 
 Idag kan man bara spela över nätet med någon man kan ge en kod, eller med någon på samma nät ("Spelare i närheten"). Målet är att två som inte känner varandra ska kunna hitta varandra och spela, från webben, var de än sitter. Förslaget följer Killes öppna bord ([~/code/kille/docs/oppna-bord.md](../../kille/docs/oppna-bord.md)) där spelen liknar varandra:
 
@@ -137,7 +137,7 @@ Dagens gränser står kvar: `MAX_CONNS` 400 och `MAX_PER_IP` 12 anslutningar, oc
 | Snabbspel per IP-adress | 30 i timmen (`QUICK_PER_HOUR`) | Som Kille. Varje försök räknas. |
 | Rader i listan | 8 (`LIST_MAX`) | Som `NEAR_MAX`. Menyn har inte plats för fler. |
 | Öppen väntan och kö | 10 minuter (`OPEN_WAIT_MAX`) | Kortare än privat väntan, så att listan inte fylls av glömda flikar. |
-| `list=1` och `near=1` per IP-adress | 2 i sekunden, annars 503 | Idag räknas `near` inte alls, eftersom den inte går genom `player()`. Svaret är billigt, men anslutningarna kostar. |
+| `list=1` och `near=1` per IP-adress | 3 i sekunden, högst 6 på en gång, annars 503 | Idag räknas `near` inte alls, eftersom den inte går genom `player()`. Svaret är billigt, men anslutningarna kostar. |
 | Dold flik | Sidan lämnar listan och kön när fliken har varit dold i 30 sekunder | En glömd flik ska inte paras ihop med en främling, som då spelar mot datorn i den dolda fliken. Se fråga 5. |
 
 Det finns ingen chatt och ingen fritext. En främling kan bara trycka på knappar i samma jakt. Lämnar hen, eller kommer inte tillbaka, spelar datorn den andra figuren som idag.
@@ -213,6 +213,12 @@ Varje steg går att prova för sig. Inget steg ändrar något för Macen eller f
 1. **Provet för det som finns.** `tools/relay/relay_test.mjs`, som kör dagens vägar mot reläet: koder, `join`, `v=2`, version 3 med namn, `near`, token och återkomst, TCP-raden och rapporten. Det måste gå igenom före och efter varje steg nedan. Inget nytt i reläet än.
    *Byggt 2026-12-12.* 24 prov med `node:test`, utan paket, över WebSocket och TCP. Provet startar ett eget relä på lediga portar, med `--no-site` och `--mac-url none`. Det täcker också den gamla versionen 1 utan `v`, telefonerna (`?pad=`), gränsen på 12 anslutningar per adress, `MSNT - version` och `/health`. Andra adresser fås med `X-Forwarded-For` från 127.0.0.1. *Rättat i reläet:* Nodes HTTP-server lämnade en WebSocket halvöppen när webbläsaren försvann utan en stängningsram, till exempel när en flik kraschade eller Caddy släppte förbindelsen. Den som väntade med en kod låg då kvar i upp till 30 minuter och syntes i "Spelare i närheten". Nu stänger reläet anslutningen direkt (`sock.on('end', …)`, också för telefonerna), och ett eget prov visar det. Tidsgränserna (`WAIT_MAX`, `HOLD_MAX`, `IDLE_MAX`) provas inte än. De får en miljövariabel för provet i steg 2.
 2. **Reläet: `build`, öppen väntan och listan.** `open=1`, `build=`, byten 5 med det egna namnet, `list=1` med 0xA1, cachen, `OPEN_PER_IP`, `OPEN_WAIT_MAX` och gränsen för `list`/`near`. `/health` får `open`. Utökade prov.
+   *Byggt 2026-12-12.* 35 prov (11 nya), också för tidsgränserna. De provas på ett andra relä där `MSNT_TIME_SCALE=0.002` gör alla tider 500 gånger kortare. Avvikelser och detaljer:
+   - Gränsen för `list` och `near` blev 3 i sekunden, högst 6 på en gång, i stället för 2 i sekunden. En familj med två webbflikar och en Mac frågar annars för ofta: varje flik frågar efter både närheten och listan var tredje sekund, och Macen efter närheten var tredje sekund. Över TCP stänger reläet utan svar när gränsen nås.
+   - En tredje öppen väntan från samma adress, eller en öppen väntan utan `build`, blir en vanlig väntan med bara koden. Den får ingen byte 5, så sidan vet att den inte syns.
+   - `build` jämförs som ett tal i hex, så `00AB12` och `ab12` är samma bygge.
+   - `/health` har `open`.
+   - *Rättat i reläet:* en anslutning som reläet svarar på direkt (`near`, `list` eller 403) hade ingen felhanterare. Bröts den hårt mitt i svaret kraschade hela reläet. Systemd startar om det efter 2 sekunder, men alla jakter som pågick tog slut. Felet fanns redan i det som var ute. Nu hanteras fel först i `upgrade`, och ett prov skickar 20 sådana avbrott.
 3. **Reläet: snabbspel.** `quick=1`, kön, `QUICK_PER_HOUR`, parning med den som väntat längst (öppen eller kö, enligt fråga 3 och 4). `/health` får `quick`. Prov där två paras, en tredje väntar och samma IP-adress inte paras.
 4. **Fler namn** (fråga 8). Liten ändring i reläet, med ett prov på att två i samma jakt aldrig heter likadant.
 5. **Webben: fingeravtrycket och listan.** `msnt_net_fingerprint()`, `netListPoll()` och raderna "Väntar just nu" med väntetid. Att gå med från listan, och "Någon hann före". Funktionskontrollen mot ett gammalt relä. Inga nya val än, så det går att prova mot en öppen väntan som skapas av provskriptet.
