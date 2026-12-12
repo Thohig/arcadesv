@@ -2754,19 +2754,22 @@ static const int16_t PAGE_ART_PAIR[STR_PAIRS][PAGE_COUNT] = {
         ART_PAGE0, ART_PAGE1, ART_PAGE2, ART_PAGE3, ART_PAGE4, ART_PAGE5, ART_PAGE6, ART_PAGE7, ART_PAGE8,
         ART_PAGE9, ART_PAGE10, ART_PAGE11, ART_PAGE12, ART_PAGE13, ART_PAGE14, ART_PAGE15, ART_PAGE16, ART_PAGE17,
         ART_PAGE18, ART_PAGE19, ART_PAGE20, ART_PAGE21, ART_PAGE22, ART_PAGE23, ART_PAGE24, ART_PAGE25, ART_PAGE26,
-        ART_PAGE27, ART_PAGE28, ART_PAGE29,
+        ART_PAGE27, ART_PAGE28, ART_PAGE29, ART_PAGE30, ART_PAGE31, ART_PAGE32, ART_PAGE33, ART_PAGE34,
+        ART_PAGE35,
     },
     {
         ART_PAGE0_P1, ART_PAGE1_P1, ART_PAGE2_P1, ART_PAGE3_P1, ART_PAGE4_P1, ART_PAGE5_P1, ART_PAGE6_P1, ART_PAGE7_P1, ART_PAGE8_P1,
         ART_PAGE9_P1, ART_PAGE10_P1, ART_PAGE11_P1, ART_PAGE12_P1, ART_PAGE13_P1, ART_PAGE14_P1, ART_PAGE15_P1, ART_PAGE16_P1, ART_PAGE17_P1,
         ART_PAGE18_P1, ART_PAGE19_P1, ART_PAGE20_P1, ART_PAGE21_P1, ART_PAGE22_P1, ART_PAGE23_P1, ART_PAGE24_P1, ART_PAGE25_P1, ART_PAGE26_P1,
-        ART_PAGE27_P1, ART_PAGE28_P1, ART_PAGE29_P1,
+        ART_PAGE27_P1, ART_PAGE28_P1, ART_PAGE29_P1, ART_PAGE30_P1, ART_PAGE31_P1, ART_PAGE32_P1, ART_PAGE33_P1, ART_PAGE34_P1,
+        ART_PAGE35_P1,
     },
     {
         ART_PAGE0_P2, ART_PAGE1_P2, ART_PAGE2_P2, ART_PAGE3_P2, ART_PAGE4_P2, ART_PAGE5_P2, ART_PAGE6_P2, ART_PAGE7_P2, ART_PAGE8_P2,
         ART_PAGE9_P2, ART_PAGE10_P2, ART_PAGE11_P2, ART_PAGE12_P2, ART_PAGE13_P2, ART_PAGE14_P2, ART_PAGE15_P2, ART_PAGE16_P2, ART_PAGE17_P2,
         ART_PAGE18_P2, ART_PAGE19_P2, ART_PAGE20_P2, ART_PAGE21_P2, ART_PAGE22_P2, ART_PAGE23_P2, ART_PAGE24_P2, ART_PAGE25_P2, ART_PAGE26_P2,
-        ART_PAGE27_P2, ART_PAGE28_P2, ART_PAGE29_P2,
+        ART_PAGE27_P2, ART_PAGE28_P2, ART_PAGE29_P2, ART_PAGE30_P2, ART_PAGE31_P2, ART_PAGE32_P2, ART_PAGE33_P2, ART_PAGE34_P2,
+        ART_PAGE35_P2,
     },
 };
 #define PAGE_ART(page) PAGE_ART_PAIR[str_pair() < STR_PAIRS ? str_pair() : 0][page]
@@ -2927,8 +2930,7 @@ void scene_draw_page(scene_t *sc, surface8 *d, int page, scene_overlay overlay)
     s8_text_centered(d, &FONT_MAIN, SCREEN_W / 2, py0 + 26, str_get(campaign_page_title(page)), C_RED, C_RED);
     text_end = wrapped_text(d, &FONT_MAIN, px0 + 36, py0 + 56, pw - 72, str_get(campaign_page_text(page)), C_DARK);
     /* the picture, if the text leaves room for it (it is not drawn when its region is not in) */
-    /* (the hidden music boxes' pages have no captured picture yet: PAGE_ART_PAIR stops before PAGE_SECRET1) */
-    if (page < PAGE_SECRET1 && text_end <= art_y) sprite(d, PAGE_ART(page), (SCREEN_W - PAGE_ART_W) / 2, art_y, 0);
+    if (page < PAGE_COUNT && text_end <= art_y) sprite(d, PAGE_ART(page), (SCREEN_W - PAGE_ART_W) / 2, art_y, 0);
     if (sc->page_note[0]) { /* after a level: the flowers it still had, over "turn the page" */
         int lines = s8_text_width(&FONT_SMALL, sc->page_note) / (pw - 80) + 1;
         wrapped_text(d, &FONT_SMALL, px0 + 40, py0 + ph - 30 - lines * FONT_SMALL.line_height, pw - 80, sc->page_note, C_RED);
