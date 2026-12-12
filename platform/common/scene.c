@@ -1336,8 +1336,14 @@ static void draw_texts(scene_t *sc, surface8 *d)
     int i;
     for (i = 0; i < SCENE_MAX_TEXTS; i++) {
         const scene_text *t = &sc->texts[i];
+        int x, half;
         if (t->ms <= 0) continue;
-        s8_text_centered(d, &FONT_MAIN, sx(t->x), sy(t->y) - (1600 - t->ms) * 21 / 1600, t->text, C_CREAM, C_INK);
+        /* over where it happened, but never past the edge of the screen */
+        x = sx(t->x);
+        half = s8_text_width(&FONT_MAIN, t->text) / 2 + 6;
+        if (x < half) x = half;
+        if (x > SCREEN_W - half) x = SCREEN_W - half;
+        s8_text_centered(d, &FONT_MAIN, x, sy(t->y) - (1600 - t->ms) * 21 / 1600, t->text, C_CREAM, C_INK);
     }
 }
 
@@ -2155,12 +2161,26 @@ static void draw_hud_message(const scene_t *sc, const game_state *s, surface8 *d
 {
     string_id m = game_hud_message_help(s, !sc->menu || !sc->menu->help_off);
     char text[256];
+    int y;
     if (m == STR_NONE) return;
     if (sc->menu) menu_expand_keys(sc->menu, str_get(m), text, (int)sizeof text);
     else snprintf(text, sizeof text, "%s", str_get(m));
     /* under the medallion's wreath, and under the level's name while it shows */
-    s8_text_centered(d, &FONT_MAIN, SCREEN_W / 2, sc->name_level == sc->level && sc->clock_ms - sc->name_ms < 3000 ? 78 : 62, text,
-                     C_CREAM, C_INK);
+    y = sc->name_level == sc->level && sc->clock_ms - sc->name_ms < 3000 ? 78 : 62;
+    if (s8_text_width(&FONT_MAIN, text) > SCREEN_W - 24) {
+        /* too wide for the screen (Skogen's long tips): two lines, split at the space nearest
+           the middle */
+        int n = (int)strlen(text), k, best = -1;
+        for (k = 1; k < n - 1; k++)
+            if (text[k] == ' ' && (best < 0 || abs(k - n / 2) < abs(best - n / 2))) best = k;
+        if (best > 0) {
+            text[best] = 0;
+            s8_text_centered(d, &FONT_MAIN, SCREEN_W / 2, y, text, C_CREAM, C_INK);
+            s8_text_centered(d, &FONT_MAIN, SCREEN_W / 2, y + FONT_MAIN.line_height, text + best + 1, C_CREAM, C_INK);
+            return;
+        }
+    }
+    s8_text_centered(d, &FONT_MAIN, SCREEN_W / 2, y, text, C_CREAM, C_INK);
 }
 
 /* "Bana 3-2" under the medallion for three seconds as a level starts, and behind the pause

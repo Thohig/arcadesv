@@ -110,14 +110,18 @@ static void run(const level_t *lv, const bot_persona *ps, const bot_persona *par
                 if (d < st->closest) st->closest = d;
             }
         }
-        if (!S.ride) {
+        if (!S.ride) { /* standing still where the level wants it is not being stuck */
             fx lead = fx_max(S.players[0].b.x, S.players[1].b.x);
             if (lead > best + FX(20)) {
                 best = lead;
                 since_progress = 0;
-            } else if (++since_progress > STUCK_STEPS && !S.moss.ending && !S.encounter && !S.rade.meet && !stuck_counted) {
+            } else if (++since_progress > STUCK_STEPS && !S.moss.ending && !S.encounter && !S.rade.meet && !S.ring.meet && !S.troll.on && !S.kulle.on && !stuck_counted) {
                 st->stuck++;
                 stuck_counted = 1;
+                if (trace) /* where they stood still, and what was around */
+                    fprintf(stderr, "stuck %s seed %u step %d: x %d/%d y %d/%d rest %d/%d horses %d/%d\n", ps->name, (unsigned)seed, step,
+                            FX_INT(S.players[0].b.x), FX_INT(S.players[1].b.x), FX_INT(S.players[0].b.y), FX_INT(S.players[1].b.y),
+                            S.players[0].resting, S.players[1].resting, S.players[0].horses, S.players[1].horses);
             }
         }
         if (S.cleared) { outcome = OUT_CLEAR; break; }

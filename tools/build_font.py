@@ -96,6 +96,10 @@ def main():
         mask = img.point(lambda v: 255 if v >= 110 else 0)
         bbox = mask.getbbox()
         if not bbox:
+            # The rounded space of the small sizes is 2 px, hardly more than between letters:
+            # "Blommor som" read as one word. A space is at least 3 px, as in the main font.
+            if ch == " ":
+                adv = max(adv, 3)
             glyphs.append((ord(ch), 0, 0, 0, 0, adv, len(bits)))
             continue
         w, h = bbox[2] - bbox[0], bbox[3] - bbox[1]
