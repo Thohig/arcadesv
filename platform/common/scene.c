@@ -2927,7 +2927,8 @@ void scene_draw_page(scene_t *sc, surface8 *d, int page, scene_overlay overlay)
     s8_text_centered(d, &FONT_MAIN, SCREEN_W / 2, py0 + 26, str_get(campaign_page_title(page)), C_RED, C_RED);
     text_end = wrapped_text(d, &FONT_MAIN, px0 + 36, py0 + 56, pw - 72, str_get(campaign_page_text(page)), C_DARK);
     /* the picture, if the text leaves room for it (it is not drawn when its region is not in) */
-    if (page < PAGE_COUNT && text_end <= art_y) sprite(d, PAGE_ART(page), (SCREEN_W - PAGE_ART_W) / 2, art_y, 0);
+    /* (the hidden music boxes' pages have no captured picture yet: PAGE_ART_PAIR stops before PAGE_SECRET1) */
+    if (page < PAGE_SECRET1 && text_end <= art_y) sprite(d, PAGE_ART(page), (SCREEN_W - PAGE_ART_W) / 2, art_y, 0);
     if (sc->page_note[0]) { /* after a level: the flowers it still had, over "turn the page" */
         int lines = s8_text_width(&FONT_SMALL, sc->page_note) / (pw - 80) + 1;
         wrapped_text(d, &FONT_SMALL, px0 + 40, py0 + ph - 30 - lines * FONT_SMALL.line_height, pw - 80, sc->page_note, C_RED);

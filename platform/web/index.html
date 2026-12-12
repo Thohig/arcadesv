@@ -3850,7 +3850,8 @@ function syncKulle() {
 const PAGE_W = 480, PAGE_H = 150, PG = 134;
 // the region each page leads into: its picture is that region's own (the dawn page can come
 // anywhere, so its picture is shared)
-const PAGE_REGION = [1, 3, 0, 6, 3, 3, 1, 1, 2, 2, 4, 4, 5, 1, 5, 5, 6, 6, 6, 1, 2, 4, 2, 3, 4, 5, 6, 3, 5, 0];
+const PAGE_REGION = [1, 3, 0, 6, 3, 3, 1, 1, 2, 2, 4, 4, 5, 1, 5, 5, 6, 6, 6, 1, 2, 4, 2, 3, 4, 5, 6, 3, 5, 0,
+  1, 2, 3, 4, 5, 6]; // (the hidden music boxes' pages, PAGE_SECRET1..6: each in its region)
 function pagePosed(svg, f) { const g = document.createElementNS(NS, 'g'); g.innerHTML = svg; if (f) f(g); return g.innerHTML; }
 const at = (x, y, s, inner, flip) => `<g transform="translate(${x},${y}) scale(${flip ? -s : s},${s})">${inner}</g>`;
 // Lasse, Majken or Mosslurven in a pose (the fields pose() reads), feet at (x, y)
@@ -4050,6 +4051,8 @@ function pageArt(n, pair = core._msnt_text_pair_now()) {
         + L({}, 150, 0.56) + `<g opacity="0.55">${M({}, 250, 0.56, -1)}</g>`
         + [[60, PG - 30, 140, 16], [230, PG - 18, 170, 14], [410, PG - 34, 120, 18], [200, PG - 60, 110, 12]]
           .map(([x, y, rx, ry]) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="#e8eef0" opacity="0.45"/>`).join(''); break;
+    case 30: case 31: case 32: case 33: case 34: case 35: // a hidden music box: Mosslurven alone with his, long ago
+      o += S({ sitT: 1 }, 240, 0.6) + flower(150, PG + 8, n % 6) + flower(330, PG + 10, (n + 3) % 6); break;
   }
   return o + `<rect x="1" y="1" width="${PAGE_W - 2}" height="${PAGE_H - 2}" rx="8" fill="none" stroke="${INK}" stroke-width="2"/>`;
 }
