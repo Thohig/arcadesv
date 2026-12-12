@@ -176,6 +176,7 @@ Det här är spelregler, så båda datorerna måste räkna likadant. Värden sä
   - `quick=1&build=…` går med i rummet hos den som har väntat längst öppet, med samma bygge och från en annan adress. Finns ingen sådan blir det en öppen väntan med flaggan snabbspel. Svaret är 0 för en äldre version, när `build` saknas och när adressen redan har två som väntar öppet.
   - Gränser: högst 2 som väntar öppet per adress, högst 10 minuter öppen väntan, högst 8 i listan och högst 30 snabbspel i timmen per adress (annars 503). Listan och närheten får frågas högst 3 gånger i sekunden per adress, 6 på en gång (annars 503, och över TCP inget svar). Listan räknas om högst en gång i sekunden. Två som väntar öppet får aldrig samma namn. Namnen är 750, av 25 adjektiv och 30 djur från ängen, skogen och vattnet.
   - `/health` visar också `open` och `quick`.
+- **Gränser mot missbruk** (2026-12-12). Högst 400 anslutningar och 12 per adress, där IPv6 räknas per /64 och telefonernas och skärmarnas anslutningar räknas med. Var och en får skicka 16 KB i sekunden. Den som ännu inte har fått en medspelare får skicka högst 64 KB, som reläet håller tills parningen. Väntar mer än 256 KB på att gå ut till någon som inte läser stängs den anslutningen, och i ett parti hålls spelet som när förbindelsen bryts. Utan de två sista gick det att fylla reläets minne från ett fåtal adresser.
 
 ## Prövat
 

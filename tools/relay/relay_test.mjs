@@ -421,6 +421,55 @@ test('at most 12 connections from one address', async () => {
   await done();
 });
 
+test('IPv6: the 12 connections are counted per /64', async () => {
+  for (let i = 0; i < 12; i++) assert.equal((await ws(`room=sex${i}&v=3`, `2001:db8:1:2::${i + 1}`)).status, 101);
+  assert.equal((await ws('room=sex99&v=3', '2001:db8:1:2:ffff:abcd:1:2')).status, 503); // the same home network
+  assert.equal((await ws('room=sex99&v=3', '2001:0db8:0001:0002::99')).status, 503); // written out in full
+  assert.equal((await ws('room=sex99&v=3', '2001:db8:1:3::1')).status, 101); // another /64 still may
+  await done();
+});
+
+test("the phones' and screens' connections count against the 12 from one address", async () => {
+  const ip = '10.6.6.6';
+  for (let i = 0; i < 10; i++) assert.equal((await ws('pad=tv', ip)).status, 101);
+  for (let i = 0; i < 2; i++) assert.equal((await ws(`room=padgrans${i}&v=3`, ip)).status, 101);
+  assert.equal((await ws('pad=tv', ip)).status, 503);
+  assert.equal((await ws('room=padgrans9&v=3', ip)).status, 503);
+  assert.equal((await ws('pad=tv', '10.6.6.7')).status, 101);
+  await done();
+});
+
+test('at most 64 KB kept from one who has no partner yet', async () => {
+  const c = await tcp('MSNT tidig');
+  c.send(Buffer.alloc(60000));
+  await sleep(700); // (the bytes a second fill up again)
+  assert.equal(c.closed, false);
+  c.send(Buffer.alloc(8000));
+  await c.gone();
+  await done();
+});
+
+test('one who does not read is closed, and its partner with it', async () => {
+  const r = await startRelay([], { MSNT_BYTES_PER_S: '100000000' });
+  use(r);
+  try {
+    const a = await tcp('MSNT lasarinte');
+    const b = await tcp('MSNT lasarinte');
+    b.sock.pause(); // reads nothing more
+    assert.deepEqual(await a.read(1), [1]);
+    const chunk = Buffer.alloc(65536);
+    for (let i = 0; i < 400 && !a.closed; i++) { a.send(chunk); await sleep(5); }
+    await a.gone(5000);
+    assert.match(r.log, /does not read/);
+    assert.equal(r.exitCode, null);
+  } finally {
+    for (const c of open) c.destroy();
+    open.clear();
+    r.kill();
+    use(relay);
+  }
+});
+
 test('phones as game pads: the screen, a phone, its keys and its leaving', async () => {
   const tv = await ws('pad=tv');
   const c = await tv.text();

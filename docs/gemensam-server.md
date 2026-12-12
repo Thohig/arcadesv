@@ -97,7 +97,7 @@ har adressen inbyggd och behöver en ny utgåva.
 Spelen lägger ut på två olika sätt:
 
 - **Midsommarnattens tjuv: servern hämtar.** En timer hämtar en ny `relay.mjs` från GitHub
-  varje timme, och byter bara när ingen spelar. `msnt-relay-update.service` gör det direkt.
+  varje timme, och byter när ingen spelar, eller när den nya versionen har väntat ett dygn. `msnt-relay-update.service` gör det direkt.
   Reläet hämtar dessutom den senaste Mac-versionen från Pages var trettionde minut.
 - **Kille och Ormtornet: GitHub skickar.** Ett jobb i Pages-workflowen skickar den nya versionen
   över SSH till användaren `kille-deploy` eller `ormtornet-deploy`. Nyckeln får bara köra ett

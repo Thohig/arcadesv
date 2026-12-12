@@ -78,7 +78,9 @@
 // An old Mac's own browser cannot open https pages either: /mac is a plain page it can show,
 // with the BinHex file (/mac/midsommarnattens-tjuv.hqx) to fetch, also on a relay with --no-site.
 //
-// A few limits keep a relay open to the internet in check (below). Nothing else is stored.
+// A few limits keep a relay open to the internet in check (below): connections per address (IPv6
+// per /64, the phones' too), bytes a second, what is kept before the pairing (EARLY_MAX) and what
+// may wait to go out to one who does not read (SENDQ_MAX). Nothing else is stored.
 // Node only: no packages.
 import http from 'node:http';
 import net from 'node:net';
@@ -100,9 +102,13 @@ const SITE = path.resolve(args[0] || new URL('../../build-web/site', import.meta
 
 // MSNT_TIME_SCALE shortens every time limit below, only for tools/relay/relay_test.mjs
 const T = +process.env.MSNT_TIME_SCALE || 1;
-const MAX_CONNS = 400, MAX_PER_IP = 12;
+const MAX_CONNS = 400, MAX_PER_IP = 12; // MAX_PER_IP counts the phones' and screens' connections too
 const WAIT_MAX = 30 * 60e3 * T, IDLE_MAX = 120e3 * T;
-const BYTES_PER_S = 16384, BYTES_BURST = 65536;
+// MSNT_BYTES_PER_S raises the rate, only for tools/relay/relay_test.mjs (a send queue filled at once)
+const BYTES_PER_S = +process.env.MSNT_BYTES_PER_S || 16384, BYTES_BURST = Math.max(65536, BYTES_PER_S);
+// at most this much kept from one who has no partner yet, and waiting to go out to one who does
+// not read: past it the connection is closed, so that nobody can fill the relay's memory
+const EARLY_MAX = 65536, SENDQ_MAX = 256 * 1024;
 const HOLD_MAX = 60e3 * T, NEAR_MAX = 8;
 // waiting open to all (docs/PLAN_MEDSPELARE.md): at most 2 a public address, 10 minutes, 8 in
 // the list; the list and the nearby list asked for at most 3 times a second (6 at once)
@@ -119,6 +125,23 @@ const players = new Set();
 const perIp = new Map();
 let pairs = 0;
 const log = m => console.log(new Date().toISOString().slice(11, 19), m);
+// The address limits count by: IPv4 per address, IPv6 per /64 (one home network, or one server,
+// has a whole /64 of its own to pick from)
+function netKey(a) {
+  a = String(a || '?').replace(/^::ffff:(?=\d+\.)/i, '').split('%')[0].toLowerCase();
+  if (!a.includes(':')) return a;
+  const [l, r] = a.split('::'), L = l ? l.split(':') : [];
+  const all = r === undefined ? L : [...L, ...Array(Math.max(0, 8 - L.length - (r ? r.split(':').length : 0))).fill('0'), ...(r ? r.split(':') : [])];
+  return all.slice(0, 4).map(h => (parseInt(h, 16) || 0).toString(16)).join(':') + '::/64';
+}
+const ipTake = ip => { if ((perIp.get(ip) || 0) >= MAX_PER_IP) return false; perIp.set(ip, (perIp.get(ip) || 0) + 1); return true; };
+const ipFree = ip => { const n = (perIp.get(ip) || 1) - 1; if (n) perIp.set(ip, n); else perIp.delete(ip); };
+// a write, unless too much already waits to go out (a reader that does not read): then closed
+function sendOrDrop(sock, d) {
+  if (sock.destroyed) return;
+  if (sock.writableLength > SENDQ_MAX) { log('a connection does not read: closed'); sock.destroy(); return; }
+  sock.write(d);
+}
 const roomName = s => (s || 'msnt').replace(/[^\w*-]/g, '').slice(0, 24) || 'msnt';
 // everyone's name is made up, like "Glada Ekorren"; nobody picks one. 25 words and 30 beings of the
 // meadow and the forest: 750 names, none longer than 20 letters (24 bytes in the frames), only
@@ -200,13 +223,13 @@ function padArrive(c, want) {
   };
 }
 // A WebSocket of text frames for the pads (the players' own above are binary)
-function padSocket(req, sock, key, want) {
-  if (padConns >= PAD_MAX) { sock.end('HTTP/1.1 503 Service Unavailable\r\n\r\n'); return; }
+function padSocket(req, sock, key, want, ip) {
+  if (padConns >= PAD_MAX || !ipTake(ip)) { sock.end('HTTP/1.1 503 Service Unavailable\r\n\r\n'); return; }
   padConns++;
   const accept = crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
   sock.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`);
   sock.setNoDelay(true);
-  const frame = (op, d) => { if (!sock.destroyed) sock.write(Buffer.concat([Buffer.from([0x80 | op, d.length]), d])); };
+  const frame = (op, d) => sendOrDrop(sock, Buffer.concat([Buffer.from([0x80 | op, d.length]), d]));
   let gone = false, idle = null;
   const c = {
     send: t => frame(1, Buffer.from(t, 'utf8')),
@@ -233,7 +256,7 @@ function padSocket(req, sock, key, want) {
       else if (op === 9) frame(10, body);
     }
   });
-  const end = () => { if (gone) return; gone = true; padConns--; clearTimeout(idle); c.onGone(); };
+  const end = () => { if (gone) return; gone = true; padConns--; ipFree(ip); clearTimeout(idle); c.onGone(); };
   // the HTTP server leaves an upgraded socket half open: a browser gone without a close frame
   // (a crashed tab, or Caddy letting go) would otherwise stay here
   sock.on('end', () => sock.destroy());
@@ -460,8 +483,7 @@ function askOk(ip) {
 
 // Returns null when this address may not connect now.
 function player(name, ip, kind) {
-  if (players.size >= MAX_CONNS || (perIp.get(ip) || 0) >= MAX_PER_IP) return null;
-  perIp.set(ip, (perIp.get(ip) || 0) + 1);
+  if (players.size >= MAX_CONNS || !ipTake(ip)) return null;
   const now = Date.now();
   const p = { name, ip, kind, v: 1, pname: '', room: null, mate: null, closed: false, early: [], onData: null, onClose: null,
     since: now, last: now, tokens: BYTES_BURST, filled: now };
@@ -471,14 +493,17 @@ function player(name, ip, kind) {
     p.tokens = Math.min(BYTES_BURST, p.tokens + (t - p.filled) * BYTES_PER_S / 1000);
     p.filled = p.last = t;
     if ((p.tokens -= d.length) < 0) { log(`${p.name} sends too much`); p.close(); return; }
-    if (p.onData) p.onData(d); else if (p.early && p.early.length < 64) p.early.push(d);
+    if (p.onData) p.onData(d);
+    else if (p.early) {
+      if ((p.earlyBytes = (p.earlyBytes || 0) + d.length) > EARLY_MAX) { log(`${p.name} sends too much before the pairing`); p.close(); return; }
+      p.early.push(d);
+    }
   };
   p.gone = () => {
     if (p.closed) return;
     p.closed = true;
     players.delete(p);
-    const n = (perIp.get(ip) || 1) - 1;
-    if (n) perIp.set(ip, n); else perIp.delete(ip);
+    ipFree(ip);
     if (p.onClose) p.onClose();
   };
   return p;
@@ -578,10 +603,10 @@ function macSend(sock, want) {
 // ---------- TCP: the Mac and the SDL shell ----------
 net.createServer(sock => {
   sock.setNoDelay(true);
-  const ip = (sock.remoteAddress || '?').replace(/^::ffff:/, '');
+  const ip = netKey(sock.remoteAddress);
   const p = player(`tcp ${ip}`, ip, 'mac');
   if (!p) { sock.destroy(); return; }
-  p.send = d => { if (!sock.destroyed) sock.write(d); };
+  p.send = d => sendOrDrop(sock, d);
   p.close = () => sock.destroy();
   let head = Buffer.alloc(0);
   sock.on('data', d => {
@@ -649,9 +674,9 @@ server.on('upgrade', (req, sock) => {
     sock.end('HTTP/1.1 403 Forbidden\r\n\r\n');
     return;
   }
+  const ip = netKey(clientIp(req));
   const pad = u.searchParams.get('pad');
-  if (pad) { padSocket(req, sock, key, pad); return; }
-  const ip = clientIp(req).replace(/^::ffff:/, '');
+  if (pad) { padSocket(req, sock, key, pad, ip); return; }
   if ((near || list) && !askOk(ip)) { sock.end('HTTP/1.1 503 Service Unavailable\r\n\r\n'); return; }
   const quick = u.searchParams.get('quick') === '1';
   if (quick && !quickOk(ip)) { sock.end('HTTP/1.1 503 Service Unavailable\r\n\r\n'); return; }
@@ -667,7 +692,7 @@ server.on('upgrade', (req, sock) => {
     const n = d.length, h = n < 126 ? Buffer.from([0x80 | op, n])
       : n < 65536 ? Buffer.from([0x80 | op, 126, n >> 8, n & 255])
       : Buffer.concat([Buffer.from([0x80 | op, 127, 0, 0, 0, 0]), Buffer.from([n >>> 24, (n >> 16) & 255, (n >> 8) & 255, n & 255])]);
-    if (!sock.destroyed) sock.write(Buffer.concat([h, d]));
+    sendOrDrop(sock, Buffer.concat([h, d]));
   };
   p.send = d => frame(2, d);
   p.close = () => { frame(8, Buffer.alloc(0)); sock.end(); };
