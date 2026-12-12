@@ -452,6 +452,7 @@ const char *const STRINGS_SV[STR_COUNT] = {
     [STR_UPDATE_DONE] = "Klart! Avsluta och starta den nya",
     [STR_UPDATE_FAILED] = "Hämtningen misslyckades – försök igen",
     [STR_NET_ALONE] = "Medspelaren kom inte tillbaka. Datorn spelar ",
+    [STR_NET_AWAY] = "Datorn spelade din figur medan fönstret var dolt.",
     [STR_TRIP_TIP] = "En snubbeltråd! Hoppa över dem, eller skjut av dem med slangbellan.",
     [STR_MOSSBALL_TIP] = "Mosslurven kastade en mossboll! Den blir en gungande matta. Stå inte still på den.",
     [STR_MAGPIE_TIP] = "Skatan snodde en blomma! Träffa den så tappar den blomman.",

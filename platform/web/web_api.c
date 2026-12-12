@@ -575,6 +575,17 @@ API void msnt_net_begin(void)
 API int32_t msnt_view_target(void) { return game_view_target(&state, net.me); }
 /* This machine's keys for a step ahead; 0 if it is as far ahead as it may be. */
 API int msnt_net_local(int keys) { return net_local(&net, (input_t)keys); }
+/* This machine's figure when its player is away (the tab hidden): the computer's keys, sent
+   over the net as if pressed, so both machines play the same game. on 0: the player is back. */
+static bot_t net_bot;
+static int net_bot_on;
+API int msnt_net_bot(int on)
+{
+    if (!on) { net_bot_on = 0; return 0; }
+    if (!net_bot_on) bot_init(&net_bot, &BOT_COMPANION, net.me, (uint32_t)state.tick * 2654435761u ^ 0x5eedu);
+    net_bot_on = 1;
+    return camp.mode == CAMP_PLAY || camp.mode == CAMP_DAWN || camp.mode == CAMP_LOST || camp.mode == CAMP_BONUS ? bot_input(&net_bot, &state) : 0;
+}
 /* One step, if both players' keys for it are here. */
 API int msnt_net_step(void)
 {

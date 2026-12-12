@@ -358,6 +358,7 @@ typedef enum {
     STR_BOT_TAKES,       /* two at one keyboard: the computer plays a figure left alone; its name follows */
     STR_BOT_TAKES_KEY,   /* ... and how to take it back */
     STR_NET_ALONE,
+    STR_NET_AWAY, /* the web: the tab was hidden, and the computer played this machine's figure */
     /* the Mac version fetches a new version of itself from the relay (title menu) */
     STR_UPDATE_AVAILABLE, STR_UPDATE_FETCHING, STR_UPDATE_DONE, STR_UPDATE_FAILED,       /* the other did not come back: the computer plays its figure; the name follows */
     STR_OWL_TIP, /* the owl, the first time it dives */

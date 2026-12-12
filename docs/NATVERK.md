@@ -140,8 +140,13 @@ Det här är spelregler, så båda datorerna måste räkna likadant. Värden sä
 - På GitHub Pages har två webbsidor spelat mot varandra med en kod genom reläet på internet, och en anslutning som Macens (vanlig TCP) har gått med i ett rum där.
 - Version 3, lokalt (2026-12-12): ett prov av reläet över TCP (namn, listan i närheten, halva ramar, avbrott och återkomst, rapport, okänd token, gamla klienter) gick igenom. Två webbsidor i en fönsterlös Chromium och SDL-skalet mot en webbsida spelade vidare efter en stängd förbindelse, utan att spelen gick isär. I testerna tappar en session förbindelsen i två sekunder och spelar sedan vidare med samma hash.
 
+- En flik som inte syns (2026-12-12): två webbsidor i en fönsterlös Chromium spelade över ett lokalt relä, och den ena låtsades vara dold i 15 sekunder. Spelet gick vidare, datorns Majken följde Lasse 2 000 px, och kontrollsummorna var lika när fliken kom tillbaka.
+
+## En flik som inte syns, och när den andra försvinner
+
+- **En dold flik:** en webbläsare ger en dold flik inga bildrutor och saktar ner dess timers. I nätspel håller en liten Web Worker stegen igång, eftersom dess timer inte saktas ner. Medan fliken är dold spelar datorn den egna figuren (`msnt_net_bot`). Dess knapptryck skickas över nätet som vanliga tangenter, så båda datorerna spelar samma spel och medspelaren behöver inte vänta. När fliken syns igen tar spelaren över direkt, och raden överst säger "Datorn spelade din figur medan fönstret var dolt."
+- **När den andra försvinner för gott:** sagosidan "Dimman mellan dem" visas mitt i banan. När man vänder bladet fortsätter man ensam med datorn som den andra figuren, och den jakten sparas inte.
+
 ## Inte byggt än
 
 - **Provspel på riktiga Macar** av AppleTalk och MacTCP, och av version 3: listan i närheten, återanslutningen och raden överst är bara byggda för Macen.
-- **En flik som inte syns:** en webbläsare kör inte spelet i en dold flik. Medspelaren får då vänta, och dess spel ansluter igen var åttonde sekund tills fliken syns igen.
-- **En sagoboksida** när förbindelsen bryts. Nu visas ett meddelande i menyn.

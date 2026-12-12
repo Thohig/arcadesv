@@ -1713,7 +1713,7 @@ const STR_NAMES = ['ALREADY_HAVE', 'CREATURE_SLEEP', 'CREATURE_FALL', 'CREATURE_
 // the net strings follow STR_NET_INVITE in the order of core/strings.h
 const NET_STR = ['INVITE', 'JOIN', 'CODE', 'INVITED', 'LINK', 'JOIN_ASK', 'JOIN_GO', 'NO_CODE', 'NO_RELAY',
   'WITH', 'KIND_WEB', 'KIND_MAC', 'KIND_SDL', 'SOMEONE', 'NEAR', 'RECONNECTING', 'PEER_LOST', 'BACK', 'IN',
-  'MUSIC_ALWAYS', 'MUSIC_SOMETIMES', 'MUSIC_OFF', 'BOT_TAKES', 'BOT_TAKES_KEY', 'ALONE'];
+  'MUSIC_ALWAYS', 'MUSIC_SOMETIMES', 'MUSIC_OFF', 'BOT_TAKES', 'BOT_TAKES_KEY', 'ALONE', 'AWAY'];
 const nstr = name => str(STR.NET_INVITE + NET_STR.indexOf(name));
 const STR = {};
 // the menu strings, in the order of core/strings.h from STR_MENU_CONTINUE
@@ -2007,7 +2007,7 @@ function netBar() {
     const now = performance.now(), lost = core._msnt_net_peer_lost();
     if (netPlay.wasLost && !lost) netPlay.backUntil = now + 2500;
     netPlay.wasLost = lost;
-    t = netPlay.retry ? nstr('RECONNECTING') : lost ? nstr('PEER_LOST') : now < netPlay.backUntil ? nstr('BACK')
+    t = netPlay.retry ? nstr('RECONNECTING') : lost ? nstr('PEER_LOST') : now < netPlay.awayUntil ? nstr('AWAY') : now < netPlay.backUntil ? nstr('BACK')
       : now < netPlay.withUntil ? nstr('WITH') + netWho(netPlay.other, netPlay.kind, netPlay.code || netPlay.room) : '';
   }
   el.textContent = t;
@@ -4383,6 +4383,51 @@ function syncCart(s) {
 
 // ---------- loop: fixed 20 ms steps in the core, drawing at the screen's rate ----------
 let last = performance.now();
+// Network play, one round: one step of this machine's keys per 20 ms (none while a menu is
+// open: the game goes on), and every step both machines' keys are here for. With the tab
+// hidden the computer plays this machine's figure (msnt_net_bot), so the other need not wait.
+function netTick(real) {
+  let s = null;
+  accumulator += real;
+  let ticks = 0;
+  const away = document.hidden;
+  if (!away && netAway) { netAway = false; core._msnt_net_bot(0); netPlay.awayUntil = performance.now() + 5000; }
+  while (accumulator >= STEP_MS && ticks < 5) {
+    const k = away ? core._msnt_net_bot(1) : overlayShown() ? 0 : playerInput(lasse.ctrl) | playerInput(majken.ctrl);
+    if (away) netAway = true;
+    if (!core._msnt_net_local(k)) { accumulator = 0; break; } // the other machine lags
+    for (const k in tapped) delete tapped[k];
+    accumulator -= STEP_MS; ticks++;
+  }
+  if (ticks === 5) accumulator = 0;
+  for (let n = 0; n < 8 && netPlay && core._msnt_net_step(); n++) {
+    const was = inLevel(mode), before = prevTick;
+    s = snapshot();
+    if (inLevel(mode)) takeEvents(s);
+    afterSteps(s);
+    netFollowView(!was || s[SNAP.H.TICK] < before); // a level (or a try) starts: at once
+  }
+  netPump();
+  return s;
+}
+// A hidden tab gets no animation frames, and its timers run once a second or less; a worker's
+// timer is not slowed like that, so in network play it keeps the steps (and the connection's
+// bytes) going while the tab is hidden.
+let netAway = false, bgWorker = null;
+function bgTicks(on) {
+  if (on && !bgWorker && typeof Worker === 'function') {
+    try {
+      bgWorker = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 20);'], { type: 'text/javascript' })));
+      bgWorker.onmessage = () => {
+        if (!document.hidden || !netPlay || !netPlay.begun || capturing) return;
+        const now = performance.now(), real = Math.min(250, now - last);
+        last = now;
+        netTick(real);
+      };
+    } catch (e) { bgWorker = null; }
+  } else if (!on && bgWorker) { bgWorker.terminate(); bgWorker = null; }
+}
+document.addEventListener('visibilitychange', () => bgTicks(document.hidden));
 function frame(now) {
   const real = Math.min(250, now - last); last = now;
   const dt = Math.min(0.033, real / 1000);
@@ -4390,25 +4435,7 @@ function frame(now) {
   let s = null;
   if (!capturing) {
     if (netPlay && netPlay.begun) {
-      // one step of this machine's keys per 20 ms (none while a menu is open: the game goes on),
-      // and every step both machines' keys are here for
-      accumulator += real;
-      let ticks = 0;
-      while (accumulator >= STEP_MS && ticks < 5) {
-        const k = overlayShown() ? 0 : playerInput(lasse.ctrl) | playerInput(majken.ctrl);
-        if (!core._msnt_net_local(k)) { accumulator = 0; break; } // the other machine lags
-        for (const k in tapped) delete tapped[k];
-        accumulator -= STEP_MS; ticks++;
-      }
-      if (ticks === 5) accumulator = 0;
-      for (let n = 0; n < 8 && netPlay && core._msnt_net_step(); n++) {
-        const was = inLevel(mode), before = prevTick;
-        s = snapshot();
-        if (inLevel(mode)) takeEvents(s);
-        afterSteps(s);
-        netFollowView(!was || s[SNAP.H.TICK] < before); // a level (or a try) starts: at once
-      }
-      netPump();
+      s = netTick(real);
     } else if (netPlay) {
       netPump();
     } else if (playing) {

@@ -340,7 +340,7 @@ Alla är public domain. Göteborgs konstmuseums skarpare foto av Josephsons *Nä
 - SDL-skalet kan spela över TCP.
 - Mac har fått AppleTalk (NBP och ADSP) mellan två Macar och MacTCP mot reläet, i menyn *Spela över nätet*. Det är inte prövat på en riktig Mac än.
 - En egen bild per spelare, med ett mjukt gummiband (700–1 200 px) i stället för bubblan vid bildkanten.
-- Det som återstår: prov på riktiga Macar och en sagoboksida när förbindelsen bryts.
+- Sagoboksidan när förbindelsen bryts finns, och en dold flik på webben spelar vidare med datorn (2026-12-12). Det som återstår är prov på riktiga Macar.
 
 - **Låst takt** (beslut 5): varje steg skickar 1 byte knapptryckningar per spelare. Båda sidor kontrollerar `game_hash` var 50:e steg och avbryter med en sagoboksida om de skiljer sig, vilket inte ska kunna hända.
 - **Relä:** ett litet program i Node som tar emot WebSocket med https från webben och vanlig TCP från Macen (MacTCP eller Open Transport). Det skickar bara vidare och räknar ingenting.
