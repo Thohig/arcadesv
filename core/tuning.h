@@ -311,6 +311,18 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define RIDE_MOSS_AHEAD 650 /* Mosslurven on his own leaf, this far ahead */
 #define RIDE_END_TICKS TICKS(2500) /* the level is done this long after the end of the stream */
 /* the mine cart (VEHICLE_CART, Berget 5-3) */
+/* The rowing boat (VEHICLE_BOAT, Tjärnen): each oar's stroke pushes the boat forward and turns
+   it away from that oar's side; together in time they go straight and a little faster. */
+#define BOAT_STROKE VEL(70) /* forward, per stroke */
+#define BOAT_IN_TIME VEL(25) /* more when the other oar took its stroke this recently: */
+#define BOAT_IN_TIME_TICKS TICKS(240)
+#define BOAT_YAW VEL(120) /* sideways, per stroke, away from the oar's side */
+#define BOAT_STROKE_GAP TICKS(300) /* an oar takes a stroke at most this often */
+#define BOAT_OAR_TICKS TICKS(400) /* the picture of a stroke */
+#define BOAT_DRAG 40 /* the water slows the boat by 1/BOAT_DRAG of its speed a step */
+#define BOAT_TURN_DRAG 12 /* and its turning by 1/BOAT_TURN_DRAG */
+#define BOAT_MAX VEL(420)
+#define BOAT_DRIFT VEL(50) /* the tjärn's own slow drift: a boat nobody rows still gets there */
 #define CART_SHOOT 520 /* a vittra on the rails this far ahead is scared off by the key or a cone */
 #define CART_SIGN 900 /* a switch's sign is seen this far ahead: Majken picks the track before it */
 
@@ -348,6 +360,15 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define TOMTE_READ 260 /* his tip shows while the leading player is this close */
 #define TOMTE_PASS 40 /* passed this far, he trots on to his next stop */
 #define TOMTE_SPEED VEL(260)
+#define HELP_AFTER TICKS(40000) /* the tit comes when they have not got on for this long */
+#define HELP_SHOW_AFTER TICKS(80000) /* ... and shows where, after this long */
+#define HELP_GOT_ON 150 /* px the lead gets past its furthest: getting on */
+#define HELP_FLY VEL(320)
+#define HELP_LOOK 520 /* px ahead (and 120 behind) it looks for what holds them up */
+#define HELP_PIP_EVERY TICKS(1600)
+#define SIT_AFTER TICKS(8000) /* stood still this long, one sits down */
+#define SIT_BY_POST TICKS(3000) /* ... and by a lit lantern post, this long */
+#define SIT_POST_NEAR 90 /* px from the post */
 
 /* ---- the chase, Trädgården's meeting (chase.c) ----
    He runs for the forest at the end of the level. Close behind him he is faster than both
@@ -503,6 +524,7 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define STONE_PUSH_DELAY TICKS(300)
 #define STONE_PUSH_SPEED VEL(55)
 #define GATE_W 16
+#define SHELF_HEAD 110 /* a player's head (Lasse's cap) is about this far over its feet: it stops under a shelf */
 #define GATE_OPEN_TICKS TICKS(500) /* a gate rises this long when its plate is pressed */
 #define BODY_HALF_W 12 /* how far a player keeps off a gate */
 /* Majken crawls: ↓ on the ground (slowly, no jumping or shooting), through the crack at the
@@ -595,7 +617,7 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
    time saved is not carried on, and nobody comes to a region too late to get through it. When a
    region's time runs out the trail goes cold, and the region starts over. Stored in steps: the
    steps gone of this region's night, out of game_state.night_full. */
-#define REGION_NIGHT_S { 240, 240, 360, 360, 480, 360 } /* Myren 6 min since the ride on Bäckahästen (beslut 15) */
+#define REGION_NIGHT_S { 240, 240, 420, 360, 540, 360 } /* Tjärnen 7 and Berget 9 min since the boat and the split ways (2026-12-12); */ /* Myren 6 min since the ride on Bäckahästen (beslut 15) */
 #define NIGHT_REGIONS 6
 #define NIGHT_FULL (240 * STEPS_PER_SECOND) /* the first region's: levels without a region use it */
 #define NIGHT_OF(s, p) ((s)->night_full / 100 * (p)) /* p percent of a region's night */

@@ -346,9 +346,8 @@ static void build_instruments(void)
 #define RELEASE 160 /* samples a stopped note takes to fall silent */
 #define FADE_EVERY 48 /* samples per step of a channel fading in or out */
 /* now and then (MUSIC_SOMETIMES): how long the music plays on in a level, in game steps */
-#define MUSIC_KEEP_START TICKS(60000) /* as a level starts */
-#define MUSIC_KEEP_NEW TICKS(40000) /* after a new instrument has come in */
-#define MUSIC_KEEP_MOSS TICKS(8000) /* while Mosslurven is close by */
+#define MUSIC_KEEP_START TICKS(15000) /* as a level starts (most levels take 30-60 s) */
+#define MUSIC_KEEP_NEW TICKS(20000) /* after a new instrument has come in */
 #define NUDGE_EVERY 16
 #define NUDGE_ABOVE 300 /* samples off before the clock is pulled */
 #define JUMP_ABOVE 1500 /* samples off before it jumps */
@@ -745,13 +744,13 @@ void music_track(music_t *m, const campaign_t *c, int running, int32_t ahead)
         if (!level) m->last_level = -1;
         if (level && (gives & ~m->last_gives)) m->keep_until = g->tick + MUSIC_KEEP_NEW; /* a new instrument: heard */
         if (level) m->last_gives = gives;
-        if (level && g->moss.b.x - (g->players[0].b.x > g->players[1].b.x ? g->players[0].b.x : g->players[1].b.x) < FX(420) &&
-            g->tick + MUSIC_KEEP_MOSS > m->keep_until)
-            m->keep_until = g->tick + MUSIC_KEEP_MOSS; /* Mosslurven close by */
+        /* (Mosslurven close by no longer keeps it: he teases near them most of every level, so it
+           never fell silent; the chase, the meetings and the catch at the end still play) */
         if (m->mode == MUSIC_OFF) wanted = 0;
         else if (m->mode == MUSIC_SOMETIMES && level)
-            wanted = dream || c->mode == CAMP_BONUS || region == 3 /* the tarn: the lily pads go under on the beats */
-                     || g->encounter || g->ride || g->ride_cart || g->chase.on || g->troll.on || g->kulle.on || g->tick < m->keep_until;
+            wanted = dream || c->mode == CAMP_BONUS || (region == 3 && !g->ride) /* the tarn: the lily pads go under on the beats (not on its rides) */
+                     || g->encounter || g->chase.on || g->troll.on || g->kulle.on || g->moss.ending > 0 /* the catch at the end */
+                     || g->tick < m->keep_until;
         m->presence_target = wanted ? 256 : 0;
         if (region != m->amb_region && m->amb_gain == 0) m->amb_region = region;
         m->amb_target = level && region == m->amb_region && !dream && m->mode != MUSIC_ALWAYS ? 256 - m->presence : 0;

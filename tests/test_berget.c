@@ -538,7 +538,182 @@ static void test_crack(void)
     CHECK(!gate_closed(&S, g) && l->x > far);
 }
 
+/* Gångarna delar sig: a shelf of rock, gates on each way opened by plates on the other */
+static int gangarna(void)
+{
+    int k;
+    for (k = 0; k < LEVEL_COUNT; k++)
+        if (LEVELS[k].page == PAGE_GANGARNA) break;
+    CHECK(k < LEVEL_COUNT);
+    if (k == LEVEL_COUNT) return k;
+    CHECK(level_load(&L, LEVELS[k].data, *LEVELS[k].size) == 0);
+    game_init(&S, &L, 3);
+    return k;
+}
+
+static void test_split_ways(void)
+{
+    int k = gangarna(), g, up = 0, down = 0;
+    body_t *l = &S.players[PLAYER_LASSE].b, *m = &S.players[PLAYER_MAJKEN].b;
+    fx shelf_y;
+    CHECK(k == first_level_of(5) + 1 && LEVELS[k].id == 0x54 && LEVELS[k + 1].page == PAGE_TROLLET);
+    CHECK(S.shelf_count == 1 && S.gate_count == 6 && S.plate_count == 6);
+    shelf_y = FX(S.shelves[0].y);
+    for (g = 0; g < S.gate_count; g++) {
+        if (S.gates[g].bottom) up++;
+        else down++;
+        /* each gate's plate lies on the other way */
+        CHECK((S.plates[S.gates[g].plate].y == S.shelves[0].y) == !S.gates[g].bottom);
+    }
+    CHECK(up == 3 && down == 3);
+
+    /* the shelf carries from above */
+    put_majken(FX(1100), shelf_y - FX(30));
+    m->ground = 0;
+    run2(0, 0, 40);
+    CHECK(m->y == shelf_y && m->ground);
+    /* and is a roof from below: Lasse's jump stops under it */
+    place(FX(1100));
+    run(IN_JUMP, 1);
+    run(0, 60);
+    CHECK(l->y == FX(S.ground_y));
+    place(FX(1100));
+    {
+        fx top = l->y;
+        int i;
+        run(IN_JUMP, 1);
+        for (i = 0; i < 60; i++) {
+            run(IN_JUMP, 1);
+            if (l->y < top) top = l->y;
+        }
+        CHECK(top >= FX(S.shelves[0].y + S.shelves[0].h + SHELF_HEAD));
+    }
+
+    /* the gate up on the shelf stops Majken up there, and not Lasse below it */
+    gangarna();
+    place(FX(1340));
+    put_majken(FX(1340), shelf_y);
+    run2(IN_RIGHT, IN_RIGHT, 80);
+    CHECK(m->x < FX(1392) && l->x > FX(1420));
+    /* the ground's gate stops Lasse, and not her above */
+    gangarna();
+    place(FX(1640));
+    put_majken(FX(1640), shelf_y);
+    S.gates[0].open = GATE_OPEN_TICKS; /* (behind her) */
+    run2(IN_RIGHT, IN_RIGHT, 80);
+    CHECK(l->x < FX(1692) && m->x > FX(1720));
+    /* her plate up there opens his gate */
+    gangarna();
+    place(FX(1640));
+    put_majken(FX(1570), shelf_y);
+    run2(0, 0, GATE_OPEN_TICKS + 2);
+    run2(IN_RIGHT, 0, 80);
+    CHECK(l->x > FX(1720));
+}
+
+static void test_split_bots(void)
+{
+    static const bot_persona *const P[] = { &BOT_EXPERIENCED, &BOT_BEGINNER, &BOT_CHILD };
+    int p, seed;
+    for (p = 0; p < 3; p++)
+        for (seed = 1; seed <= 3; seed++) {
+            bot_t a, b;
+            int n = 0, split = 0;
+            gangarna();
+            game_init(&S, &L, (uint32_t)seed);
+            for (n = 0; n < MAX_CREATURES; n++) S.creatures[n].active = 0; /* the ways, not the creatures past them */
+            n = 0;
+            bot_init(&a, P[p], PLAYER_LASSE, (uint32_t)seed);
+            bot_init(&b, P[p], PLAYER_MAJKEN, (uint32_t)seed + 7);
+            while (n++ < TICKS(300000) && !S.cleared && !S.lost) {
+                input_t in[NUM_PLAYERS];
+                in[0] = bot_input(&a, &S);
+                in[1] = bot_input(&b, &S);
+                game_step(&S, in);
+                if (S.players[1].b.x > FX(2000) && S.players[1].b.x < FX(3000) && S.players[1].b.y == FX(S.shelves[0].y) &&
+                    S.players[0].b.y == FX(S.ground_y))
+                    split = 1;
+            }
+            CHECK(S.cleared && split);
+            if (!S.cleared || p == 2) printf("    %s %d: %s in %d s\n", P[p]->name, seed, S.cleared ? "through" : "stuck", n / 50);
+        }
+}
+
+/* the helper: Mosslurven's tit comes with a tip when they stand stuck, shows the plate later,
+   and flies back as soon as they get on */
+static void test_helper(void)
+{
+    int g, i;
+    const helper_t *h = &S.helper;
+    const plate_t *pl;
+    berget(3);
+    g = S.plates[0].gate;
+    pl = &S.plates[0];
+    place(FX(S.gates[g].x - 150));
+    S.players[PLAYER_MAJKEN].b.x = FX(pl->x0 - 300); /* off the plate */
+    run(0, HELP_AFTER - 10);
+    CHECK(h->phase == HELP_AWAY && helper_tip(&S) == STR_NONE);
+    for (i = 0; i < 20 * STEPS_PER_SECOND && h->phase != HELP_TIP; i++) run(0, 1);
+    CHECK(h->phase == HELP_TIP);
+    CHECK(h->x == FX(S.gates[g].x) && h->y == FX(S.gates[g].top)); /* on the gate */
+    CHECK(helper_tip(&S) == STR_HELP_PLATE);
+    CHECK(game_hud_message_help(&S, 1) == STR_HELP_PLATE && game_hud_message_help(&S, 0) != STR_HELP_PLATE);
+    run(0, HELP_SHOW_AFTER - HELP_AFTER - i);
+    for (i = 0; i < 20 * STEPS_PER_SECOND && h->x != FX((pl->x0 + pl->x1) / 2); i++) run(0, 1);
+    CHECK(h->phase == HELP_SHOW && h->x == FX((pl->x0 + pl->x1) / 2) && h->y == FX(pl->y)); /* on the plate */
+    {
+        int pips = 0;
+        for (i = 0; i < 4 * STEPS_PER_SECOND; i++) {
+            int e;
+            run(0, 1);
+            for (e = 0; e < S.event_count; e++)
+                if (S.events[e].type == EV_SOUND && S.events[e].id == SFX_PIP && S.events[e].arg == HELP_PIP) pips++;
+        }
+        CHECK(pips >= 2);
+    }
+    /* Majken as a bot learns from it: she goes to the plate it sits on, and the gate opens */
+    {
+        static bot_t b;
+        bot_init(&b, &BOT_CHILD, PLAYER_MAJKEN, 5);
+        for (i = 0; i < 12 * STEPS_PER_SECOND && gate_closed(&S, g); i++) {
+            input_t in[NUM_PLAYERS] = { 0, bot_input(&b, &S) };
+            game_step(&S, in);
+        }
+        CHECK(!gate_closed(&S, g));
+    }
+    /* Lasse through the gate: they got on, and it flies back to him */
+    run(IN_RIGHT, STEPS_PER_SECOND * 3 / 2);
+    CHECK(h->phase == HELP_OUT || h->phase == HELP_AWAY);
+    CHECK(helper_tip(&S) == STR_NONE);
+    for (i = 0; i < 6 * STEPS_PER_SECOND; i++) run(0, 1);
+    CHECK(h->phase == HELP_AWAY || h->phase == HELP_IN); /* (stood still again a while: fine either way) */
+}
+
+/* sitting down: after a long while still, or a shorter rest by a lit lantern post */
+static void test_sitting(void)
+{
+    berget(4);
+    place(FX(500));
+    run(0, SIT_AFTER - 1);
+    CHECK(!player_sits(&S, PLAYER_LASSE));
+    run(0, 2);
+    CHECK(player_sits(&S, PLAYER_LASSE) && player_sits(&S, PLAYER_MAJKEN));
+    run(IN_RIGHT, 1);
+    CHECK(!player_sits(&S, PLAYER_LASSE) && player_sits(&S, PLAYER_MAJKEN));
+    /* by a lantern post they have passed: sooner */
+    CHECK(S.post_count == 2);
+    place(FX(S.post_x[0] + 20));
+    S.players[PLAYER_LASSE].idle = S.players[PLAYER_MAJKEN].idle = 0;
+    run(0, SIT_BY_POST + 2);
+    CHECK(player_sits(&S, PLAYER_LASSE));
+    CHECK(!player_sits(&S, PLAYER_MAJKEN)); /* (she is 160 behind, away from it) */
+}
+
 const test_case BERGET_TESTS[] = {
+    { "they sit down when they rest a while", test_sitting },
+    { "Mosslurven's tit helps those stuck: a tip, then where", test_helper },
+    { "the split ways: a shelf, and gates opened from the other way", test_split_ways },
+    { "two bots take a way each and open for each other", test_split_bots },
     { "Berget 5-1: stones, cliffs, a gate and two caves", test_berget_level },
     { "a stone: lifted, carried, set down, thrown, dropped", test_stone_lift_carry_throw },
     { "a stone is a step, and stones stand on stones", test_stone_step },

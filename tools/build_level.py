@@ -12,10 +12,10 @@ import xml.etree.ElementTree as ET
 CREATURE_TYPES = {"vittra": 0, "groda": 1, "kraka": 2, "irrbloss": 3, "katt": 4, "gravling": 5, "uggla": 6, "vatte": 7, "skata": 8}
 PICKUP_TYPES = {"flower": 0, "berry": 1}
 LEVEL_KINDS = {"platform": 0, "ride": 1, "encounter": 2, "chase": 3, "skogsra": 4, "ringdans": 5, "bonus": 6, "troll": 7, "kulle": 8}
-TOMTE_TIPS = 14  # STR_TOMTE_0 .. in core/strings.h
+TOMTE_TIPS = 15  # STR_TOMTE_0 .. in core/strings.h
 SPAWN_NAMES = ["lasse", "majken", "mosslurven"]
 RIDE_TYPES = {"rock": 0, "branch": 1, "whirl": 2, "log": 3, "bell": 4, "switch": 5, "beam": 6, "gap": 7, "vittra": 8, "fence": 9, "hen": 10, "line": 11, "drop": 12}
-VEHICLES = {"raft": 0, "cart": 1, "barrow": 2}
+VEHICLES = {"raft": 0, "cart": 1, "barrow": 2, "boat": 3}
 # Kullen's sound places: a plate with "chime", GIVES_* of its sound (core/campaign.h)
 CHIMES = {"bell": 1, "whistle": 2, "cowbell": 4, "churchbell": 8, "lur": 16, "fiddle": 256}
 RIDE_LANE_ROWS = 40  # in a ride map, lane k is the row at y = 40 * k
@@ -77,6 +77,7 @@ def parse(path):
         "plates": [],
         "gates": [],
         "caves": [],
+        "shelves": [],
         "bushes": [],
         "fogs": [],
         "quags": [],
@@ -138,7 +139,9 @@ def parse(path):
                 crack = num(o.get("width")) // 2 if props(o).get("crack") in ("true", "1") else 0
                 # a gärdesgård (fence: true): only Majken's slide tackle gets under it
                 fence = 1 if props(o).get("fence") in ("true", "1") else 0
-                level["gates"].append((num(o.get("x")) + num(o.get("width")) // 2, num(o.get("y")), crack, fence))
+                # a gate up on a shelf (shelf: true) ends at the rectangle's bottom, the shelf's top
+                bottom = num(o.get("y")) + num(o.get("height")) if props(o).get("shelf") in ("true", "1") else 0
+                level["gates"].append((num(o.get("x")) + num(o.get("width")) // 2, num(o.get("y")), crack, fence, bottom))
             level["gates"].sort()
         elif name == "traps":
             # Mosslurven's traps: a trip wire ("trad") or where he drops a moss ball ("boll")
@@ -166,6 +169,11 @@ def parse(path):
                 x = num(o.get("x"))
                 level["bushes"].append((x, x + num(o.get("width"))))
             level["bushes"].sort()
+        elif name == "shelves":
+            # shelves of rock: walked on, and a roof for whoever is under them
+            for o in objs:
+                level["shelves"].append((num(o.get("x")), num(o.get("y")), num(o.get("width")), num(o.get("height"))))
+            level["shelves"].sort()
         elif name == "cave":
             for o in objs:
                 x = num(o.get("x"))
@@ -276,8 +284,9 @@ def encode(level):
         # the crack came later: without one, the older 4 bytes a gate
         cracked = any(t[2] for t in level["gates"])
         fenced = any(t[3] for t in level["gates"])  # and the fence later still: 8 bytes
+        shelved = any(t[4] for t in level["gates"])  # and a gate on a shelf: 10 bytes
         sections.append(section("GATE", struct.pack(">H", len(level["gates"]))
-                                + b"".join(struct.pack(">4h", *t) if fenced else struct.pack(">3h", *t[:3]) if cracked else struct.pack(">2h", *t[:2]) for t in level["gates"])))
+                                + b"".join(struct.pack(">5h", *t) if shelved else struct.pack(">4h", *t[:4]) if fenced else struct.pack(">3h", *t[:3]) if cracked else struct.pack(">2h", *t[:2]) for t in level["gates"])))
     if level["traps"]:
         sections.append(section("TRAP", struct.pack(">H", len(level["traps"]))
                                 + b"".join(struct.pack(">2h", *t) for t in level["traps"])))
@@ -290,6 +299,9 @@ def encode(level):
     if level["bushes"]:
         sections.append(section("BUSH", struct.pack(">H", len(level["bushes"]))
                                 + b"".join(struct.pack(">2h", *t) for t in level["bushes"])))
+    if level["shelves"]:
+        sections.append(section("SHLF", struct.pack(">H", len(level["shelves"]))
+                                + b"".join(struct.pack(">4h", *t) for t in level["shelves"])))
     if level["caves"]:
         sections.append(section("CAVE", struct.pack(">H", len(level["caves"]))
                                 + b"".join(struct.pack(">3h", *t) for t in level["caves"])))

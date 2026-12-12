@@ -201,7 +201,123 @@ static void test_ride_bot(void)
     }
 }
 
+/* The rowing boat: a calm tjärn 4000 long with one thing at z 1500 */
+static void tjarn(int type, int lane)
+{
+    stream(type);
+    L.length = 4000;
+    L.vehicle = VEHICLE_BOAT;
+    L.obstacles[0].z = 1500;
+    L.obstacles[0].lane = lane;
+    game_init(&S, &L, 1);
+}
+
+/* n strokes: the oars this one or both take, a stroke as often as an oar can */
+static void row(int lasse, int majken, int n)
+{
+    while (n-- > 0) {
+        step_n(&S, lasse ? IN_JUMP : 0, majken ? IN_JUMP : 0, 1);
+        step_n(&S, 0, 0, BOAT_STROKE_GAP);
+    }
+}
+
+static void test_boat_oars(void)
+{
+    fx z;
+    level_t lv;
+    int i, found = -1;
+    for (i = 0; i < LEVEL_COUNT; i++)
+        if (LEVELS[i].page == PAGE_BATEN) found = i;
+    CHECK(found == first_level_of(3) + 2 && LEVELS[found].id == 0x34);
+    CHECK(level_load(&lv, LEVELS[found].data, *LEVELS[found].size) == 0);
+    CHECK(lv.kind == LEVEL_RIDE && lv.vehicle == VEHICLE_BOAT && lv.region == 3);
+    game_init(&S, &lv, 3);
+    CHECK(S.ride_boat && S.ride_cart && S.rafts[0].lx == 0 && S.rafts[1].lx == 0);
+    step_n(&S, 0, 0, 1);
+    CHECK(S.boat_in_time == 0); /* how to row was told */
+
+    /* Lasse alone at the left oar: the boat goes forward and turns right */
+    tjarn(RIDE_BELL, 0);
+    row(1, 0, 4);
+    CHECK(S.rafts[0].lx > FX(60) && S.rafts[0].lx == S.rafts[1].lx && S.ride_z > 0);
+    /* Majken alone at the right oar: left */
+    tjarn(RIDE_BELL, 0);
+    row(0, 1, 4);
+    CHECK(S.rafts[0].lx < FX(-60));
+    /* both in time: straight, and further than one alone */
+    tjarn(RIDE_BELL, 0);
+    row(1, 0, 6);
+    z = S.ride_z;
+    tjarn(RIDE_BELL, 0);
+    row(1, 1, 6);
+    CHECK(fx_abs(S.rafts[0].lx) < FX(5) && S.ride_z > z + FX(100) && S.boat_in_time >= 6);
+    /* nobody rows: the tjärn still carries it slowly */
+    tjarn(RIDE_BELL, 0);
+    step_n(&S, 0, 0, 100);
+    CHECK(S.ride_z >= BOAT_DRIFT * 99 && S.ride_z <= BOAT_DRIFT * 101);
+}
+
+static void test_boat_crash(void)
+{
+    /* a rock ahead in the middle: rowed straight into it, the boat stops dead, and it was on
+       neither side: the one who rowed less pays */
+    tjarn(RIDE_ROCK, 1);
+    while (S.rafts[0].crash == 0 && S.ride_z < FX(1600)) row(1, 1, 1);
+    CHECK(S.rafts[0].crashes == 1 && S.rafts[1].crashes == 1 && S.boat_v == 0 && S.ride_z < FX(1520));
+    while (S.ride_z < FX(1600)) row(1, 1, 1);
+    CHECK(S.players[0].horses + S.players[1].horses == 2 * MAX_HORSES - 1);
+    /* steered round it by Lasse's oar alone: no crash */
+    tjarn(RIDE_ROCK, 1);
+    row(1, 0, 4);
+    while (S.ride_z < FX(1600)) row(1, 1, 1);
+    CHECK(S.rafts[0].crashes == 0);
+    /* a whirlpool spins it once and throws it out to the side: not spun again and again */
+    tjarn(RIDE_WHIRL, 1);
+    while (S.ride_z < FX(1500 + RIDE_WHIRL_LEN + 200)) row(1, 1, 1);
+    CHECK(S.rafts[0].crashes == 1 && fx_abs(S.rafts[0].lx) >= FX(RIDE_LANE_W - 10));
+    /* a low branch: both must duck */
+    tjarn(RIDE_BRANCH, 1);
+    while (S.ride_z < FX(1350)) row(1, 1, 1);
+    while (S.ride_z < FX(1600)) step_n(&S, IN_DOWN, 0, 1);
+    CHECK(S.rafts[0].crashes == 1 && S.players[1].horses == MAX_HORSES - 1);
+    tjarn(RIDE_BRANCH, 1);
+    while (S.ride_z < FX(1350)) row(1, 1, 1);
+    while (S.ride_z < FX(1600)) step_n(&S, IN_DOWN, IN_DOWN, 1);
+    CHECK(S.rafts[0].crashes == 0);
+    /* a bell where the boat goes is a sound */
+    tjarn(RIDE_BELL, 1);
+    while (S.ride_z < FX(1600)) row(1, 1, 1);
+    CHECK(S.sounds_found == 1 && S.obstacles[0].gone);
+}
+
+static void test_boat_bot(void)
+{
+    static const bot_persona *const P[] = { &BOT_EXPERIENCED, &BOT_BEGINNER, &BOT_CHILD };
+    level_t lv;
+    int p, found = 0, i;
+    for (i = 0; i < LEVEL_COUNT; i++)
+        if (LEVELS[i].page == PAGE_BATEN) found = i;
+    level_load(&lv, LEVELS[found].data, *LEVELS[found].size);
+    for (p = 0; p < 3; p++) {
+        bot_t b[2];
+        int k, n = 0;
+        game_init(&S, &lv, 7);
+        for (k = 0; k < 2; k++) bot_init(&b[k], P[p], k, 7);
+        while (!S.cleared && n++ < NIGHT_FULL) {
+            input_t in[2];
+            for (k = 0; k < 2; k++) in[k] = bot_input(&b[k], &S);
+            game_step(&S, in);
+        }
+        CHECK(S.cleared && n < TICKS(90000));
+        if (p == 0) CHECK(S.rafts[0].crashes <= 2 && S.sounds_found >= 3);
+        printf("    %s: %d crashes, %d sounds, %d s\n", P[p]->name, (int)S.rafts[0].crashes, (int)S.sounds_found, n / 50);
+    }
+}
+
 const test_case RIDE_TESTS[] = {
+    { "the boat: each oar turns it, both in time go straight", test_boat_oars },
+    { "the boat: rocks, branches and bells", test_boat_crash },
+    { "the computer rows over the tjärn", test_boat_bot },
     { "the ride level loads", test_ride_level },
     { "rafts change lane", test_ride_steer },
     { "a rock is hopped over", test_ride_rock },

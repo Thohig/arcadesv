@@ -76,6 +76,7 @@ enum {
     SNAP_SIZE = OFF_OBST + MAX_OBSTACLES * SNAP_OBST
 };
 
+static int help_on = 1; /* the setting "Hjälp när vi fastnar" */
 static campaign_t camp;
 #define state (camp.game)
 static uint8_t progress_buf[PROGRESS_BYTES];
@@ -196,7 +197,8 @@ static const int32_t string_ids[] = { STR_ALREADY_HAVE, STR_CREATURE_SLEEP, STR_
                                       STR_MENU_HOWTO_NEXT, STR_HOWTO_HELP, STR_HOWTO_0_TITLE, STR_MENU_BONUS,
                                       STR_BONUS_VOICES, STR_BONUS_SPARES, STR_MENU_PLAY, STR_MENU_SETTINGS,
                                       STR_SPLASH_SUB, STR_SPLASH_PRESS, STR_END_TITLE, STR_END_SOUNDS, STR_END_VOICES,
-                                      STR_END_THANKS, STR_TITLE_KNOCK, STR_NET_INVITE };
+                                      STR_END_THANKS, STR_TITLE_KNOCK, STR_NET_INVITE, STR_MENU_HELPER_ON,
+                                      STR_MENU_HELPER_OFF };
 API const int32_t *msnt_string_ids(void) { return string_ids; }
 API int msnt_mode(void) { return camp.mode; }
 API int msnt_page(void) { return camp.page; }
@@ -223,12 +225,11 @@ API int msnt_seed(int i, int k)
     if (i < 0 || i >= camp.level.seed_count) return 0;
     return k == 0 ? camp.level.seeds[i].x : camp.level.seeds[i].y;
 }
-/* Berget (stone.c). what 0 stones, 1 gates, 2 plates, 3 caves, 4 + cave: that cave's rocks.
+/* Berget (stone.c). what -1 the split ways' shelves, 0 stones, 1 gates, 2 plates, 3 caves, 4 + cave: that cave's rocks.
    i -1 gives the count. Stones: k 0 x, 1 y (16.16), 2 holder (-1 lying), 3 the church bell, 4 wedged. Gates: 0 x, 1 top,
-   2 open (0..GATE_OPEN_TICKS), 3 plate (-1 a cliff), 4 GATE_OPEN_TICKS, 5 a heap's crack, 6 a gärdesgård. Plates: 0 x0, 1 x1,
+   2 open (0..GATE_OPEN_TICKS), 3 plate (-1 a cliff), 4 GATE_OPEN_TICKS, 5 a heap's crack, 6 a gärdesgård, 7 its bottom up on a shelf (0: the ground). Plates: 0 x0, 1 x1,
    2 pressed (its gate rising or open), 3 its top (the ground, or a ledge). Caves: 0 x0, 1 x1, 2 roof, 3 phase, 4 steps in it.
    Rocks: 0 x, 1 y (16.16), 2 falling. */
-/* The mine cart (ride.c, VEHICLE_CART): k 0 on, 1 Majken's pick for the next switch (-1..1). */
 /* the dawn chase: where the dawn light at the picture's left edge reaches, in world x, or -1 */
 API int msnt_dawn(void)
 {
@@ -288,7 +289,17 @@ API void msnt_debug_finale(int ph, int t)
     k->t = t;
 }
 
-API int msnt_cart(int k) { return k == 0 ? state.ride_cart : k == 1 ? state.cart_choice : k == 2 ? state.ride_barrow : 0; }
+/* The shared vehicles (ride.c): k 0 one for both, 1 the switch picked, 2 the wheelbarrow, 3 the
+   rowing boat, 4 its speed and 5 its turning (16.16 a step), 6 + i player i's oar (steps left of
+   the stroke shown) */
+API int msnt_cart(int k)
+{
+    if (k == 3) return state.ride_boat;
+    if (k == 4) return state.boat_v;
+    if (k == 5) return state.boat_vx;
+    if (k == 6 || k == 7) return state.rafts[k - 6].oar;
+    return k == 0 ? state.ride_cart : k == 1 ? state.cart_choice : k == 2 ? state.ride_barrow : 0;
+}
 
 /* Bergtrollet (troll.c): k 0 on, 1 phase, 2 steps in it, 3 rings, 4 x (16.16), 5 face, 6 steps
    since the bell rang (down from TROLL_RING_SHOW), 7 boulder rolling, 8 its x (16.16), 9 its
@@ -349,6 +360,13 @@ API int msnt_troll(int k)
 API int msnt_berget(int what, int i, int k)
 {
     const game_state *s = &state;
+    if (what == -1) { /* the split ways' shelves of rock: k 0 x, 1 y (its top), 2 w, 3 h */
+        const shelf_t *sh;
+        if (i < 0) return s->shelf_count;
+        if (i >= s->shelf_count) return 0;
+        sh = &s->shelves[i];
+        return k == 0 ? sh->x : k == 1 ? sh->y : k == 2 ? sh->w : sh->h;
+    }
     if (what == 0) {
         const stone_t *st;
         if (i < 0) return s->stone_count;
@@ -361,7 +379,7 @@ API int msnt_berget(int what, int i, int k)
         if (i < 0) return s->gate_count;
         if (i >= s->gate_count) return 0;
         g = &s->gates[i];
-        return k == 0 ? g->x : k == 1 ? g->top : k == 2 ? g->open : k == 3 ? g->plate : k == 5 ? g->crack : k == 6 ? g->fence : GATE_OPEN_TICKS;
+        return k == 0 ? g->x : k == 1 ? g->top : k == 2 ? g->open : k == 3 ? g->plate : k == 5 ? g->crack : k == 6 ? g->fence : k == 7 ? g->bottom : GATE_OPEN_TICKS;
     }
     if (what == 2) {
         const plate_t *p;
@@ -580,6 +598,7 @@ API void msnt_net_alone(int players, uint32_t seed)
 {
     msnt_players(players, seed);
     campaign_set_split(&camp, 0);
+    campaign_net_page(&camp); /* a page on it first; the level goes on when it is turned */
 }
 API void msnt_net_report(void) { net_report(&net, (uint32_t)msnt_level_id(camp.progress.level)); }
 
@@ -643,7 +662,7 @@ API const int32_t *msnt_snapshot(void)
     snap[SNAP_H_WATERS] = s->water_count;
     snap[SNAP_H_LILIES] = s->lily_count;
     snap[SNAP_H_NIGHT_LABEL] = game_night_label(s);
-    snap[SNAP_H_HUD_MESSAGE] = game_hud_message(s);
+    snap[SNAP_H_HUD_MESSAGE] = game_hud_message_help(s, help_on);
     snap[SNAP_H_NIGHT_PERCENT] = game_night_percent(s);
     snap[SNAP_H_HASH] = (int32_t)game_hash(s);
     snap[SNAP_H_RIDE] = s->ride;
@@ -699,7 +718,8 @@ API const int32_t *msnt_snapshot(void)
         o[11] = p->slide; o[12] = p->pound; o[13] = p->b.landed; o[14] = p->b.hold; o[15] = p->bubble;
         o[16] = p->resting;
         /* together, on the horse, carrying a giant dandelion seed and gliding under it */
-        o[17] = p->riding | (p->wading << 1) | (p->b.coast << 2) | (p->horse << 3) | ((p->seed > 0) << 4) | ((p->b.glide > 0) << 5) | (p->crawl << 6) | ((p->stuck > 0) << 7);
+        o[17] = p->riding | (p->wading << 1) | (p->b.coast << 2) | (p->horse << 3) | ((p->seed > 0) << 4) | ((p->b.glide > 0) << 5) | (p->crawl << 6) | ((p->stuck > 0) << 7) |
+                (player_sits(s, i) << 8);
     }
     o = snap + OFF_MOSS;
     body(o, &s->moss.b);
@@ -801,6 +821,23 @@ static int music_ready;
  * level; `ahead`: samples until the first of them is heard, counted from the core's last step;
  * `paused`: the pause menu is open in a level.
  */
+/* The helper, Mosslurven's tit (core/helper.c): k 0 phase (HELP_*), 1 x, 2 y, 3 dir, 4 at its spot
+   (it has arrived where it shows) */
+API int32_t msnt_helper(int k)
+{
+    const helper_t *h = &camp.game.helper;
+    switch (k) {
+    case 0: return h->phase;
+    case 1: return FX_INT(h->x);
+    case 2: return FX_INT(h->y);
+    case 3: return h->dir;
+    case 4: return h->phase == HELP_TIP || (h->phase == HELP_SHOW && h->x == h->spot_x && h->y == h->spot_y);
+    }
+    return 0;
+}
+/* The setting "Hjälp när vi fastnar": off, the tip is not in the HUD line (nor the tit drawn, on the page) */
+API void msnt_help_on(int on) { help_on = on; }
+
 /* The setting "Musik": MUSIC_ALWAYS, MUSIC_SOMETIMES or MUSIC_OFF (music.h). */
 API void msnt_music_mode(int mode) { music_set_mode(&music, mode); }
 API const uint8_t *msnt_music(int n, int running, int ahead, int paused)

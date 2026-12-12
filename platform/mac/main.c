@@ -791,6 +791,7 @@ static void net_alone(void)
     G.alone_until = TickCount() + 6 * 60;
     bot_init(&G.bot, &BOT_COMPANION, 1 - me, G.seed ^ (uint32_t)G.camp.game.tick ^ 0x5eedu);
     campaign_set_split(&G.camp, 0);
+    campaign_net_page(&G.camp); /* a page on it first; the level goes on when it is turned */
     G.scene.view_on = 0;
     close_menu();
 }
@@ -1311,6 +1312,7 @@ static void choose(int item)
         break;
     case MI_SOUND:
     case MI_MUSIC:
+    case MI_HELPER:
     case MI_KEY_RESET:
     case MI_BIND:
         save_settings();
@@ -1387,7 +1389,8 @@ static void play_sounds(void)
 {
     int i;
     for (i = 0; i < G.camp.game.event_count; i++)
-        if (G.camp.game.events[i].type == EV_SOUND && G.menu.sound) sound_play(G.camp.game.events[i].id);
+        if (G.camp.game.events[i].type == EV_SOUND && G.menu.sound && !(G.camp.game.events[i].arg == HELP_PIP && G.menu.help_off))
+            sound_play(G.camp.game.events[i].id);
 }
 
 /* the title play's sounds, which the last draw found due */

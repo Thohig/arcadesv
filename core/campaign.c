@@ -35,6 +35,9 @@ static const string_id PAGE_TEXT[PAGE_COUNT][2] = {
     { STR_STORY_BONUS_MYREN_TITLE, STR_STORY_BONUS_MYREN },
     { STR_STORY_BONUS_BERGET_TITLE, STR_STORY_BONUS_BERGET },
     { STR_STORY_BONUS_KULLEN_TITLE, STR_STORY_BONUS_KULLEN },
+    { STR_STORY_BATEN_TITLE, STR_STORY_BATEN },
+    { STR_STORY_GANGARNA_TITLE, STR_STORY_GANGARNA },
+    { STR_STORY_NET_TITLE, STR_STORY_NET },
 };
 
 string_id campaign_page_title(int page) { return page >= 0 && page < PAGE_COUNT ? PAGE_TEXT[page][0] : STR_NONE; }
@@ -306,6 +309,12 @@ void campaign_step(campaign_t *c, const input_t in[NUM_PLAYERS])
     switch (c->mode) {
     case CAMP_PAGE:
         if (c->t < PAGE_MIN_TICKS || !turned(c, in)) break;
+        if (c->page_back) { /* back into the level, where it was */
+            c->mode = c->page_back;
+            c->page_back = 0;
+            c->t = 0;
+            break;
+        }
         if (c->bonus) start_bonus(c);
         else if (c->page == PAGE_INTRO || c->page == PAGE_DAWN) show_page(c, LEVELS[p->level].page);
         else if (c->page == PAGE_END) c->mode = CAMP_OVER;
@@ -427,6 +436,13 @@ void campaign_restart_level(campaign_t *c)
     if (c->mode != CAMP_PLAY) return;
     c->saves++; /* a new seed for the new try */
     start_level(c);
+}
+
+void campaign_net_page(campaign_t *c)
+{
+    if (c->mode != CAMP_PLAY && c->mode != CAMP_BONUS && c->mode != CAMP_DAWN && c->mode != CAMP_LOST) return;
+    c->page_back = c->mode;
+    show_page(c, PAGE_NET);
 }
 
 void campaign_reread_page(campaign_t *c)

@@ -206,17 +206,24 @@ static void test_music_sometimes(void)
     CHECK(m.mode == MUSIC_SOMETIMES); /* kept by init */
     music_track(&m, &c, 0, 0);
     CHECK(m.presence_target == 256 && m.amb_target == 0);
-    c.game.tick = TICKS(61000);
+    c.game.tick = TICKS(14000);
     music_track(&m, &c, 0, 0);
-    CHECK(m.presence_target == 0); /* a minute in: it fades */
+    CHECK(m.presence_target == 256); /* the level's start */
+    c.game.tick = TICKS(16000);
+    music_track(&m, &c, 0, 0);
+    CHECK(m.presence_target == 0); /* 15 s in: it fades */
     for (step = 0; step < 6; step++) { /* 6 s of sound: faded out, the crickets in */
         music_track(&m, &c, 0, 0);
         music_render(&m, straight, MUSIC_RATE);
     }
     CHECK(m.presence == 0 && m.amb_region == 1 && m.amb_gain > 200);
-    c.game.moss.b.x = c.game.players[0].b.x + FX(200); /* Mosslurven close by */
+    c.game.moss.b.x = c.game.players[0].b.x + FX(100); /* Mosslurven close by: he teases there all the time */
+    music_track(&m, &c, 0, 0);
+    CHECK(m.presence_target == 0);
+    c.game.moss.ending = 1; /* the catch at the end: it plays */
     music_track(&m, &c, 0, 0);
     CHECK(m.presence_target == 256);
+    c.game.moss.ending = 0;
     music_set_mode(&m, MUSIC_ALWAYS);
     c.game.moss.b.x = FX(9000);
     c.game.tick = TICKS(200000);

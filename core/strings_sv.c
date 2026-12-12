@@ -78,6 +78,8 @@ const char *const STRINGS_SV[STR_COUNT] = {
     [STR_RIDE_WHIRL] = "Runt, runt, runt …",
     [STR_RIDE_LOG] = "Bom! Över stocken – fast baklänges",
     [STR_RIDE_END] = "Han klev i land! Efter honom!",
+    [STR_BOAT_IN_TIME] = "I takt! Båten flyger fram!",
+    [STR_BOAT_START] = "Ro båda två med hopp! Den som ror ensam svänger båten.",
     [STR_NACK_SILENT] = "Fiolen tystnar … nu!",
     [STR_NACK_HIT] = "Plask! Stålet binder Näcken",
     [STR_NACK_LAUGH] = "Näcken skrattar och spelar vidare",
@@ -157,6 +159,7 @@ const char *const STRINGS_SV[STR_COUNT] = {
     [STR_TOMTE_11] = "Tomten: Ta lyktan, den som bär den har en hand fri. Irrblossen når bara Majkens maskrosfrön, {M3} med {M4}.",
     [STR_TOMTE_12] = "Tomten: Pappa lyfter stenar med {L3}. Sitter en fast hjälper ett magplask – men inte under grottans tak!",
     [STR_TOMTE_13] = "Tomten: Här står ställen för ljuden ni fått tillbaka. Ställ er vid ett och tryck {L3} eller {M3}, så öppnar ljudet vägen.",
+    [STR_TOMTE_14] = "Tomten: Här delar sig gången. En går uppe på hyllan och en nere vid golvet – plåtarna på den ena öppnar luckorna på den andra.",
     [STR_CHASE_TIP] = "Han springer mot skogen! Träffa honom med nyckeln eller kottarna.",
     [STR_CHASE_HIT] = "Pladask!",
     [STR_CHASE_GIVES] = "Han tappade något!",
@@ -284,6 +287,13 @@ const char *const STRINGS_SV[STR_COUNT] = {
     [STR_CAVE_CREAK] = "Det knakar i taket …",
     [STR_STONE_TOWER] = "Pappa lyfter stenen – med Majken på!",
     [STR_ROOTS_GONE] = "Rötterna drar sig undan för gott!",
+    [STR_HELP_PLATE] = "Talgoxen: Den ena står kvar på hällen, så går den andra under luckan!",
+    [STR_HELP_HIGH] = "Talgoxen: För högt att hoppa! Bär dit en sten att stå på, eller leta efter en högre plats att hoppa från.",
+    [STR_HELP_STUCK] = "Talgoxen: Prova en annan väg! Hoppa med fart, glidtackla med ↓ eller hjälp varandra upp.",
+    [STR_HELP_SHOW] = "Talgoxen: Här! Kvitt kvitt – titta var jag sitter.",
+    [STR_MENU_HELPER_ON] = "Hjälp när vi fastnar: på",
+    [STR_MENU_HELPER_OFF] = "Hjälp när vi fastnar: av",
+    [STR_SPLIT_TIP] = "En uppe på hyllan och en nere! Plåtarna på den ena vägen öppnar luckorna på den andra.",
     [STR_TOWER_TIP] = "Hällen på hyllan öppnar rötterna. Majken på en sten – och pappa lyfter stenen!",
     [STR_BONUS_START] = "Plocka midsommarsmultron innan timglaset runnit ut!",
     [STR_BONUS_ROUND] = "Sju smultron! En ny stämma i visan",
@@ -319,6 +329,28 @@ const char *const STRINGS_SV[STR_COUNT] = {
     [STR_STORY_BONUS_KULLEN_TITLE] = "Bland de stulna sakerna",
     [STR_STORY_BONUS_KULLEN] =
         "På kullen låg allt Mosslurven hade tagit, i hyllor och högar. Mellan kittlarna och spinnrockarna växte smultron.\n\n– Försiktigt, viskade Majken. Vittrorna vaktar.",
+    [STR_STORY_BATEN_TITLE] = "Båten över tjärnen",
+    [STR_STORY_BATEN] =
+        "Där bäcken rann ut i tjärnen låg en gammal roddbåt förtöjd vid en al. Långt ute på det "
+        "svarta vattnet gled Mosslurven fram på sitt blad, mot den plats där fiolen spelade.\n\n"
+        "– Du tar den högra åran, sa pappa. Jag tar den vänstra.\n\n"
+        "– Och om bara en av oss ror? frågade Majken.\n\n"
+        "– Då åker vi runt i ring, sa pappa. Så vi får ro i takt.",
+    [STR_STORY_GANGARNA_TITLE] = "Gångarna delar sig",
+    [STR_STORY_GANGARNA] =
+        "Inne i berget delade sig gången i två, en uppe på en hylla och en nere vid golvet. "
+        "Mellan dem var berget tjockt, och varje gång stängdes av luckor.\n\n"
+        "– En plåt där uppe öppnar en lucka här nere, sa pappa och pekade.\n\n"
+        "– Då tar jag den övre, sa Majken. Och vi öppnar för varandra.",
+    [STR_STORY_NET_TITLE] = "Dimman mellan dem",
+    [STR_STORY_NET] =
+        "Dimman drog in från skogen, tjock som ull, och en stund kunde de inte se varandra.\n\n"
+        "– Pappa? ropade Majken.\n\n"
+        "– Majken? ropade pappa.\n\n"
+        "När dimman lättade stod de sida vid sida igen. Men den ena gick lite stelt, som i sömnen, "
+        "och talgoxen tittade undrande på dem.\n\n"
+        "– Vi fortsätter ändå, sa de. Mosslurven får inte komma undan.\n\n"
+        "(Den andra spelaren försvann från nätet. Datorn spelar nu den figuren, och ingenting sparas.)",
     [STR_STORY_RING_TITLE] = "Lyktgubbarna",
     [STR_STORY_RING] =
         "Mitt ute på myren dansade lyktgubbarna i ring. De var fem, små och krokiga, och var och "

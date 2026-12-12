@@ -55,6 +55,7 @@ void stones_init(game_state *s, const level_t *lv)
         s->gates[i].top = lv->gates[i].top;
         s->gates[i].crack = lv->gates[i].crack;
         s->gates[i].fence = lv->gates[i].fence;
+        s->gates[i].bottom = lv->gates[i].bottom;
         s->gates[i].plate = -1;
     }
     s->plate_count = lv->plate_count;
@@ -164,6 +165,7 @@ int gates_block(const game_state *s, fx *x, fx y, fx old_x, int32_t hw, int low)
         fx left = FX(gt->x - half - hw), right = FX(gt->x + half + hw);
         /* an open gate is up out of the way; over the top of a cliff one walks on */
         if (!gate_closed(s, g) || y <= FX(gt->top) + FX_ONE || (low && gt->crack) || (low == 2 && gt->fence)) continue;
+        if (gt->bottom && y > FX(gt->bottom) + FX_ONE) continue; /* under a gate up on a shelf */
         if (*x <= left || *x >= right) continue;
         *x = old_x <= FX(gt->x) ? left : right;
         hit = 1;

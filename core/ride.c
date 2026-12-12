@@ -15,6 +15,14 @@
  * runs into it. A crash stops the cart for both, and on a side track it jumps the rails onto the
  * main track: the sound further along that side track is lost.
  *
+ * The rowing boat (VEHICLE_BOAT, Tjärnen) is one vehicle for both, seen from behind like the
+ * stream. Lasse rows at the left oar and Majken at the right: each stroke (jump) pushes the boat
+ * forward and turns it away from that oar's side, so a boat rowed by one alone goes round, and
+ * the two steer it together by who rows. Strokes taken in time go a little faster. The boat
+ * goes where it points, not lane by lane, and slows when nobody rows. A rock or a whirlpool is
+ * steered around, a low branch both duck under, a bell is taken where the boat goes, and
+ * Majken shoots what comes from above (she lets go of her oar for it).
+ *
  * On every ride something comes from above now and then (RIDE_DROP): a branch over the
  * barrow, a dragonfly over the stream, a bat in the mine. Majken shoots it away if she is in
  * time (attack, anywhere ahead within CART_SHOOT); otherwise whoever is in its lane is hit.
@@ -40,12 +48,17 @@ void ride_init(game_state *s, const level_t *lv)
         s->obstacles[i] = lv->obstacles[i];
         s->obstacles[i].gone = 0;
     }
-    s->ride_cart = lv->vehicle == VEHICLE_CART || lv->vehicle == VEHICLE_BARROW;
+    s->ride_boat = lv->vehicle == VEHICLE_BOAT;
+    s->ride_cart = lv->vehicle == VEHICLE_CART || lv->vehicle == VEHICLE_BARROW || s->ride_boat;
+    s->boat_v = s->boat_vx = 0;
+    s->boat_in_time = s->ride_boat ? -1 : 0; /* -1: how to row is still to be told */
     s->ride_barrow = lv->vehicle == VEHICLE_BARROW;
     for (i = 0; i < NUM_PLAYERS; i++) {
         raft_t *r = &s->rafts[i];
         r->lane = s->ride_cart ? 1 : i == PLAYER_LASSE ? 0 : 2; /* both in the cart, on the middle track */
         r->lx = ride_lane_x(r->lane);
+        r->stroke_cd = r->oar = 0;
+        r->last_stroke = -BOAT_IN_TIME_TICKS - 1;
     }
     s->ride_moss_lane = 1;
 }
@@ -101,9 +114,10 @@ static void cart_crash(game_state *s, int type, int who)
     crash(s, PLAYER_MAJKEN, type, 1); /* quiet: the night and the gag only once */
     lose_horse(s, who);
     chase_nearer(s, who);
+    s->boat_v = s->boat_vx = 0; /* the boat stops dead */
     for (k = 0; k < NUM_PLAYERS; k++) {
         s->rafts[k].crash_type = type;
-        if (!s->ride_barrow) s->rafts[k].lane = 1; /* a side track is only half laid: a crash there ends on the main track */
+        if (!s->ride_barrow && !s->ride_boat) s->rafts[k].lane = 1; /* a side track is only half laid: a crash there ends on the main track */
     }
 }
 
@@ -146,6 +160,95 @@ static int shoot_drop(game_state *s, int k)
     return 0;
 }
 
+/* The boat: one oar's stroke, and the duck under a low branch; Majken's attack shoots what
+   comes from above. */
+static void boat_oar(game_state *s, int k, input_t in)
+{
+    raft_t *r = &s->rafts[k], *o = &s->rafts[1 - k];
+    player_t *p = &s->players[k];
+    r->duck = (in & IN_DOWN) != 0;
+    if (r->stroke_cd > 0) r->stroke_cd--;
+    if (r->oar > 0) r->oar--;
+    if (k == PLAYER_MAJKEN && pressed(in, p->prev_input, IN_ATTACK) && !shoot_drop(s, k))
+        game_emit(s, EV_SOUND, SFX_SHOOT, k, r->lx, 0);
+    if (!pressed(in, p->prev_input, IN_JUMP) || r->stroke_cd > 0 || r->duck) return;
+    r->stroke_cd = BOAT_STROKE_GAP;
+    r->oar = BOAT_OAR_TICKS;
+    r->last_stroke = s->tick;
+    s->boat_v += BOAT_STROKE;
+    /* the left oar (Lasse's) turns the boat right, the right oar left */
+    s->boat_vx += k == PLAYER_LASSE ? BOAT_YAW : -BOAT_YAW;
+    if (s->tick - o->last_stroke <= BOAT_IN_TIME_TICKS) {
+        s->boat_v += BOAT_IN_TIME;
+        if (++s->boat_in_time == 6) game_emit(s, EV_TEXT, STR_BOAT_IN_TIME, k, r->lx, 0);
+    }
+    if (s->boat_v > BOAT_MAX) s->boat_v = BOAT_MAX;
+    game_emit(s, EV_SOUND, SFX_OAR, k, r->lx, 0);
+}
+
+/* The boat goes where it points: forward by its speed, sideways by its turning, between the
+   banks; both sit in it. */
+static void boat_move(game_state *s)
+{
+    int k;
+    fx lx = s->rafts[0].lx, edge = ride_lane_x(RIDE_LANES - 1);
+    if (s->rafts[0].crash > 0) return; /* turning round after a crash */
+    if (s->boat_v < BOAT_DRIFT) s->boat_v = BOAT_DRIFT;
+    s->ride_z += s->boat_v;
+    s->boat_v -= s->boat_v / BOAT_DRAG;
+    lx += s->boat_vx;
+    s->boat_vx -= s->boat_vx / BOAT_TURN_DRAG;
+    if (lx > edge) { lx = edge; s->boat_vx = 0; }
+    if (lx < -edge) { lx = -edge; s->boat_vx = 0; }
+    for (k = 0; k < NUM_PLAYERS; k++) {
+        s->rafts[k].lx = lx;
+        s->rafts[k].lane = (int32_t)((lx + FX(RIDE_LANE_W * 3 / 2)) / FX(RIDE_LANE_W)); /* the nearest lane */
+    }
+}
+
+/* What the tjärn brings past the boat between z0 and z1: whose side it is on decides whose
+   fault a crash is (Lasse's oar is on the left). */
+static void boat_meet(game_state *s, fx z0, fx z1)
+{
+    int i;
+    const raft_t *r = &s->rafts[0];
+    for (i = 0; i < s->obstacle_count; i++) {
+        obstacle_t *o = &s->obstacles[i];
+        fx oz = FX(o->z), ox = ride_lane_x(o->lane);
+        int whirl = o->type == RIDE_WHIRL && z1 > oz && z0 < oz + FX(RIDE_WHIRL_LEN);
+        int side = ox < r->lx ? PLAYER_LASSE : ox > r->lx ? PLAYER_MAJKEN
+                   : s->rafts[PLAYER_LASSE].last_stroke <= s->rafts[PLAYER_MAJKEN].last_stroke ? PLAYER_LASSE : PLAYER_MAJKEN;
+        if (o->gone || (!whirl && !(z0 < oz && z1 >= oz)) || !in_lane(r, o)) continue;
+        if (o->type == RIDE_BELL) {
+            o->gone = 1;
+            s->rafts[side].bells++;
+            s->sounds_found++;
+            game_emit(s, EV_TEXT, STR_SOUND_FOUND, side, r->lx, 0);
+            game_emit(s, EV_SOUND, SFX_SOUND_FOUND, side, r->lx, 0);
+        } else if (r->crash > 0) {
+            continue;
+        } else if (o->type == RIDE_ROCK || o->type == RIDE_WHIRL) {
+            cart_crash(s, o->type, side);
+            if (o->type == RIDE_WHIRL) {
+                /* the whirlpool spins the boat round and throws it out to the side it was on,
+                   or the other way at the edge: it does not sit in it to be spun again */
+                fx out = ox + (r->lx < ox ? -1 : r->lx > ox ? 1 : i % 2 ? 1 : -1) * FX(RIDE_LANE_W);
+                int k;
+                if (out > ride_lane_x(RIDE_LANES - 1) || out < ride_lane_x(0)) out = 2 * ox - out;
+                for (k = 0; k < NUM_PLAYERS; k++) {
+                    s->rafts[k].lx = out;
+                    s->rafts[k].lane = (int32_t)((out + FX(RIDE_LANE_W * 3 / 2)) / FX(RIDE_LANE_W));
+                }
+            }
+        } else if (o->type == RIDE_BRANCH) { /* both duck */
+            if (!s->rafts[PLAYER_LASSE].duck) cart_crash(s, o->type, PLAYER_LASSE);
+            else if (!s->rafts[PLAYER_MAJKEN].duck) cart_crash(s, o->type, PLAYER_MAJKEN);
+        } else if (o->type == RIDE_DROP) { /* she did not shoot it in time */
+            cart_crash(s, o->type, PLAYER_MAJKEN);
+        }
+    }
+}
+
 static void raft_step(game_state *s, int k, input_t in)
 {
     raft_t *r = &s->rafts[k];
@@ -153,6 +256,8 @@ static void raft_step(game_state *s, int k, input_t in)
     fx target;
     if (r->crash > 0) {
         r->crash--;
+    } else if (s->ride_boat) {
+        boat_oar(s, k, in);
     } else if (s->ride_cart) {
         if (s->ride_barrow) {
             /* the wheelbarrow: Lasse steers it from lane to lane, and his hop lifts it with
@@ -201,6 +306,7 @@ static void raft_step(game_state *s, int k, input_t in)
         }
     }
     p->prev_input = in;
+    if (s->ride_boat) return; /* the boat goes where it points (boat_move) */
     target = ride_lane_x(r->lane);
     if (r->lx < target) r->lx = fx_min(r->lx + RIDE_STEER, target);
     else if (r->lx > target) r->lx = fx_max(r->lx - RIDE_STEER, target);
@@ -301,11 +407,17 @@ void ride_step(game_state *s, const input_t in[NUM_PLAYERS])
 {
     fx z0 = s->ride_z;
     int k;
+    if (s->ride_boat && s->boat_in_time < 0) {
+        s->boat_in_time = 0;
+        game_emit(s, EV_TEXT, STR_BOAT_START, PLAYER_LASSE, 0, 0);
+    }
     for (k = 0; k < NUM_PLAYERS; k++) raft_step(s, k, in[k]);
     if (s->ride_z < FX(s->level_length)) {
         /* a crashed cart stands still until it is set going again */
-        if (!s->ride_cart || s->rafts[0].crash <= 0) s->ride_z += RIDE_SPEED;
-        if (s->ride_cart) cart_meet(s, z0, s->ride_z);
+        if (s->ride_boat) boat_move(s);
+        else if (!s->ride_cart || s->rafts[0].crash <= 0) s->ride_z += RIDE_SPEED;
+        if (s->ride_boat) boat_meet(s, z0, s->ride_z);
+        else if (s->ride_cart) cart_meet(s, z0, s->ride_z);
         else meet(s, z0, s->ride_z);
         if (s->ride_z >= FX(s->level_length)) game_emit(s, EV_TEXT, STR_RIDE_END, 0, 0, 0);
     } else if (!s->cleared && ++s->ride_end >= RIDE_END_TICKS) {

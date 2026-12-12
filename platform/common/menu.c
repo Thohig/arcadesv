@@ -15,6 +15,7 @@ static void settings(menu_t *m)
     add(m, MI_PLAYERS);
     if (m->sound >= 0) add(m, MI_SOUND);
     if (m->sound >= 0) add(m, MI_MUSIC);
+    add(m, MI_HELPER);
     if (m->low_detail >= 0) add(m, MI_DETAIL);
     if (m->can_fullscreen) add(m, MI_FULLSCREEN);
     add(m, MI_KEYS);
@@ -65,6 +66,7 @@ void menu_open(menu_t *m, int screen)
         if (m->net_on) { /* over the network nothing may change the chase on one machine only */
             if (m->sound >= 0) add(m, MI_SOUND);
             if (m->sound >= 0) add(m, MI_MUSIC);
+            add(m, MI_HELPER);
             add(m, MI_KEYS);
             add(m, MI_HOWTO);
             add(m, MI_TITLE);
@@ -140,6 +142,7 @@ static int change(menu_t *m, int item, int dir)
     case MI_PLAYERS: m->players = (m->players + PLAYERS_COUNT + dir) % PLAYERS_COUNT; return item;
     case MI_SOUND: m->sound = !m->sound; return item;
     case MI_MUSIC: m->music = (m->music + 3 + dir) % 3; return item;
+    case MI_HELPER: m->help_off = !m->help_off; return item;
     case MI_DETAIL: m->low_detail = !m->low_detail; return item;
     case MI_BONUS: next_bonus(m, dir); return MI_NONE;
     default:
@@ -195,6 +198,7 @@ int menu_key(menu_t *m, int key)
     case MI_PLAYERS:
     case MI_SOUND:
     case MI_MUSIC:
+    case MI_HELPER:
     case MI_DETAIL:
         return change(m, item, 1);
     case MI_KEY_RESET:
@@ -313,6 +317,7 @@ const char *menu_label(const menu_t *m, int item)
     case MI_PLAYERS: id = players[m->players >= 0 && m->players < PLAYERS_COUNT ? m->players : 0]; break;
     case MI_SOUND: id = m->sound ? STR_MENU_SOUND_ON : STR_MENU_SOUND_OFF; break;
     case MI_MUSIC: id = m->music == 0 ? STR_MENU_MUSIC_ALWAYS : m->music == 2 ? STR_MENU_MUSIC_OFF : STR_MENU_MUSIC_SOMETIMES; break;
+    case MI_HELPER: id = m->help_off ? STR_MENU_HELPER_OFF : STR_MENU_HELPER_ON; break;
     case MI_DETAIL: id = m->low_detail ? STR_MENU_DETAIL_LOW : STR_MENU_DETAIL_FULL; break;
     case MI_FULLSCREEN: id = STR_MENU_FULLSCREEN; break;
     case MI_KEYS: id = STR_MENU_KEYS; break;
@@ -427,7 +432,7 @@ uint32_t menu_sig(const menu_t *m)
     int i;
     for (i = 0; i < 2 * KA_COUNT; i++) k = k * 2654435761u + (uint32_t)m->keys[i / KA_COUNT][i % KA_COUNT];
     return ((uint32_t)m->screen | (uint32_t)m->sel << 4 | (uint32_t)m->count << 9 | (uint32_t)m->players << 14 |
-            (uint32_t)(m->sound + 1 + 3 * m->music) << 16 | (uint32_t)(m->low_detail + 1) << 18 | (uint32_t)m->can_continue << 20 |
+            (uint32_t)(m->sound + 1 + 3 * m->music + 9 * m->help_off) << 16 | (uint32_t)(m->low_detail + 1) << 18 | (uint32_t)m->can_continue << 20 |
             ((uint32_t)m->in_level << 21 ^ m->net_rev << 22)) ^ (k << 23 | k >> 9);
 }
 
@@ -446,7 +451,7 @@ void menu_settings_pack(const menu_t *m, int detail_chosen, uint8_t b[MENU_SETTI
     b[6] = m->sound >= 0 ? (uint8_t)m->sound : UNSET;
     b[7] = m->low_detail >= 0 && detail_chosen ? (uint8_t)m->low_detail : UNSET;
     b[8] = (uint8_t)(m->music + 1); /* (0: saved before there was a choice) */
-    b[9] = 0;
+    b[9] = (uint8_t)m->help_off; /* (0 in older settings: on) */
     for (i = 0; i < 2 * KA_COUNT; i++) {
         int code = m->keys[i / KA_COUNT][i % KA_COUNT];
         b[10 + 2 * i] = (uint8_t)(code >> 8);
@@ -464,6 +469,7 @@ int menu_settings_unpack(menu_t *m, const uint8_t *b, int n)
     if (b[5] < PLAYERS_COUNT) m->players = b[5];
     if (b[6] <= 1 && m->sound >= 0) m->sound = b[6];
     if (b[8] >= 1 && b[8] <= 3) m->music = b[8] - 1;
+    m->help_off = b[9] == 1;
     if (version >= 2) {
         int keys[2 * KA_COUNT], ok = 1;
         for (i = 0; i < 2 * KA_COUNT; i++) {

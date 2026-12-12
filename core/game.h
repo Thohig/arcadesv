@@ -36,6 +36,7 @@
 #define MAX_PLATES 8 /* the plates and Kullen's sound places */
 #define MAX_GATES 8
 #define MAX_CAVES 4
+#define MAX_SHELVES 8
 #define MAX_BUSHES 6 /* the chases' bushes: Lasse pushes through, Majken creeps */
 #define MAX_FOGS 4 /* Tjärnen's fog banks: the platforms in them show only near a player */
 #define MAX_QUAGS 4 /* Myren's gungfly on dry land: one who stands still on it sinks */
@@ -72,7 +73,7 @@ typedef struct {
 typedef enum { RIDE_ROCK = 0, RIDE_BRANCH, RIDE_WHIRL, RIDE_LOG, RIDE_BELL, RIDE_SWITCH, RIDE_BEAM, RIDE_GAP, RIDE_VITTRA, RIDE_FENCE, RIDE_HEN, RIDE_LINE, RIDE_DROP, RIDE_KINDS } ride_thing;
 /* RIDE_DROP: something from above in a lane (a branch over the barrow, a dragonfly over the
    stream, a bat in the mine): Majken shoots it away in time, or that lane is left */
-typedef enum { VEHICLE_RAFT = 0, VEHICLE_CART = 1, VEHICLE_BARROW = 2 } vehicle_kind;
+typedef enum { VEHICLE_RAFT = 0, VEHICLE_CART = 1, VEHICLE_BARROW = 2, VEHICLE_BOAT = 3 } vehicle_kind;
 typedef struct {
     int32_t z, lane, type;
     int32_t gone; /* a bell that was taken */
@@ -87,6 +88,9 @@ typedef struct {
     int32_t crash; /* steps left of a crash's gag */
     int32_t crash_type; /* what it crashed into */
     int32_t crashes, bells;
+    int32_t stroke_cd; /* the boat: steps until this oar can take the next stroke */
+    int32_t oar; /* the boat: steps left of the stroke the picture shows */
+    int32_t last_stroke; /* the boat: the tick of this oar's last stroke, for rowing in time */
 } raft_t;
 
 /* Näcken in the meeting (encounter.c). */
@@ -114,6 +118,26 @@ typedef struct {
     int32_t t; /* steps in this state */
     int32_t stop_x[MAX_TOMTE_STOPS], tip[MAX_TOMTE_STOPS];
 } tomte_t;
+
+/* The helper (helper.c): when the players have not got on for a long while, Mosslurven's
+   tit flies in,
+   sits by what holds them up and says what to do; a while later it shows where, sitting on the
+   spot and chirping. It is simulated in every version alike; a shell with the setting off only
+   leaves it undrawn and unheard (its chirps carry HELP_PIP). */
+enum { HELP_AWAY = 0, HELP_IN, HELP_TIP, HELP_SHOW, HELP_OUT };
+#define HELP_PIP 0x4850 /* the arg of the helper's SFX_PIP events */
+typedef struct {
+    int32_t phase;
+    int32_t t; /* steps in this phase */
+    int32_t still; /* steps without getting on */
+    fx best; /* where the lead was when they last got on: getting HELP_GOT_ON past it is getting on */
+    int32_t marks; /* hits in a meeting since it began: a hit is getting on */
+    int32_t tip; /* string_id shown while it sits */
+    fx x, y; /* the bird */
+    fx perch_x, perch_y; /* where it sits with the tip */
+    fx spot_x, spot_y; /* where it shows (phase HELP_SHOW); spot_x 0: nowhere in particular */
+    int32_t dir;
+} helper_t;
 
 /* The chase (chase.c, Trädgården's meeting): Mosslurven runs for the forest and throws moss
    back; a key or a cone that hits him makes him stumble and drop what he stole. */
@@ -207,6 +231,7 @@ typedef struct {
     int32_t open; /* steps it has been rising: open at GATE_OPEN_TICKS */
     int32_t crack; /* a heap with a crack at its foot: half its width; Majken crawls through. 0: a plain gate */
     int32_t fence; /* a gärdesgård with its gate: only Majken's slide tackle gets under its lowest rail */
+    int32_t bottom; /* a gate up on a shelf ends there (the shelf's top); 0: it reaches the ground */
 } gate_t;
 typedef enum { CAVE_STILL = 0, CAVE_CREAK, CAVE_FALL, CAVE_REST } cave_phase;
 typedef struct {
@@ -216,7 +241,9 @@ typedef struct {
     fx rock_y[CAVE_ROCKS], rock_vy[CAVE_ROCKS];
 } cave_t;
 typedef struct { int32_t x, y, goal_x, stuck; } level_stone_t;
-typedef struct { int32_t x, top, crack, fence; } level_gate_t;
+typedef struct { int32_t x, top, crack, fence, bottom; } level_gate_t;
+/* A shelf of rock (Berget's split ways): walked on like a platform, and nobody jumps up through it */
+typedef struct { int32_t x, y, w, h; } shelf_t;
 typedef struct { int32_t x0, x1, roof; } level_cave_t;
 
 typedef enum { HORSE_GRAZE = 0, HORSE_REAR, HORSE_GALLOP, HORSE_DIVE, HORSE_GONE, HORSE_STAND } horse_state;
@@ -348,6 +375,7 @@ typedef struct {
     int32_t stuck; /* steps left climbing out of a badger's hole (or a quag) */
     int32_t sink; /* steps stood still on a quag (Myren's dry gungfly) */
     int32_t hole_out; /* the hole just climbed out of, + 1: it does not catch again while still over it */
+    int32_t idle; /* steps stood still on the ground with no keys held: after a while one sits down */
 } player_t;
 
 typedef struct {
@@ -467,6 +495,7 @@ typedef enum {
     SFX_SWITCH, SFX_RAIL, SFX_CLATTER, SFX_SUNRISE, SFX_SNEEZE, SFX_TUMBLE,
     SFX_KNOCK, SFX_GIGGLE, SFX_RUSTLE, /* the title screen: knuckles on the glass, Mosslurven's titter, the moss */
     SFX_HOOT, /* the owl, before it dives */
+    SFX_OAR, /* an oar's stroke in the tjärn */
     SFX_COUNT
 } sound_effect;
 
@@ -499,6 +528,9 @@ typedef struct {
     int32_t ride_cart; /* one vehicle for both: the mine cart (VEHICLE_CART) or the wheelbarrow */
     int32_t ride_barrow; /* the wheelbarrow down the hill (VEHICLE_BARROW): Lasse pushes, Majken sits in it */
     int32_t cart_choice; /* the track Majken chose at the next switch: -1 left, 0 straight, 1 right */
+    int32_t ride_boat; /* the rowing boat over the tjärn (VEHICLE_BOAT): Lasse at the left oar, Majken at the right */
+    fx boat_v, boat_vx; /* the boat's speed forward and sideways, from the strokes */
+    int32_t boat_in_time; /* strokes taken in time together, for the tip */
 
     /* a meeting (LEVEL_ENCOUNTER): Näcken */
     int32_t encounter;
@@ -508,6 +540,8 @@ typedef struct {
     horse_t horse;
 
     tomte_t tomte;
+    helper_t helper;
+    int32_t post_count, post_x[MAX_CHECKPOINTS]; /* the level's lantern posts (a rest by a lit one) */
     chase_t chase;
     rade_t rade;
     ring_t ring;
@@ -534,6 +568,8 @@ typedef struct {
     gate_t gates[MAX_GATES];
     int32_t cave_count;
     cave_t caves[MAX_CAVES];
+    int32_t shelf_count;
+    shelf_t shelves[MAX_SHELVES];
     int32_t bush_count;
     int32_t bush_x0[MAX_BUSHES], bush_x1[MAX_BUSHES];
     int32_t bush_shake[MAX_BUSHES]; /* steps left of it swaying after Lasse pushed through */
@@ -655,6 +691,8 @@ typedef struct {
     level_gate_t gates[MAX_GATES];
     int32_t cave_count;
     level_cave_t caves[MAX_CAVES];
+    int32_t shelf_count;
+    shelf_t shelves[MAX_SHELVES];
     int32_t bush_count;
     int32_t bush_x0[MAX_BUSHES], bush_x1[MAX_BUSHES];
     int32_t fog_count;
@@ -692,6 +730,8 @@ int game_region_night_percent(const game_state *s); /* of this region's night */
 int32_t region_night_full(int region); /* a region's night in steps */
 string_id game_night_label(const game_state *s);
 string_id game_hud_message(const game_state *s);
+/* the same, but the helper's tip first while it sits there (help: the setting "Hjälp när vi fastnar") */
+string_id game_hud_message_help(const game_state *s, int help);
 void game_emit(game_state *s, int32_t type, int32_t id, int32_t arg, fx x, fx y);
 
 /* physics.c */
@@ -735,6 +775,11 @@ void encounter_step(game_state *s);
 void tomte_init(game_state *s, const level_t *lv);
 void tomte_step(game_state *s);
 string_id tomte_tip(const game_state *s); /* the tip shown now, or STR_NONE */
+/* helper.c */
+void helper_step(game_state *s);
+string_id helper_tip(const game_state *s); /* the helper's tip while it sits, or STR_NONE */
+/* 1 when player k sits down: resting a while by a lit lantern post, or stood still long (only drawn) */
+int player_sits(const game_state *s, int k);
 
 /* chase.c */
 void chase_init(game_state *s);

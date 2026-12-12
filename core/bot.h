@@ -74,6 +74,7 @@ typedef struct {
     fx aim_x; /* where a hop over water should come down, or 0 */
     int32_t hop; /* 1 while a hop over water it decided on waits for its reaction time */
     int32_t attack_hold; /* the mine cart: let go of attack between throws */
+    int32_t split_step; /* Berget's split ways: the x it jumped for, up the steps to the shelf (0: none) */
     int32_t retreat; /* Majken stopped at a gärdesgård: backing off for a new run */
     int32_t cart_seen, cart_skip; /* the mine cart: the last danger it saw, and one it overlooked */
     uint32_t skip[(MAX_PICKUPS + 31) / 32]; /* pickups it gave up on */

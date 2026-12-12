@@ -363,6 +363,23 @@ static void draw_level(surface8 *d, const game_state *s)
         if (fog_hides(s, FX(p->x + p->w / 2))) continue; /* Tjärnen's fog: far away it does not show */
         sprite(d, LV->log0 + i, sx(FX(p->x)), sy(FX(p->y)), 0);
     }
+    /* Berget's split ways: a shelf of rock (drawn with shapes: it is too long for a picture) */
+    for (i = 0; i < s->shelf_count; i++) {
+        const shelf_t *sh = &s->shelves[i];
+        int x0 = sx(FX(sh->x)), x1 = sx(FX(sh->x + sh->w)), y0 = sy(FX(sh->y)), y1 = sy(FX(sh->y + sh->h)), xx;
+        int32_t wx;
+        if (x1 < -20 || x0 > SCREEN_W + 20) continue;
+        s8_rect(d, x0 - 1, y0 - 1, x1 - x0 + 2, y1 - y0 + 2, C_INK);
+        s8_rect(d, x0, y0, x1 - x0, y1 - y0, COL[K_ROCK]);
+        s8_rect(d, x0, y0, x1 - x0, 3, COL[K_MOSSG]);
+        for (wx = sh->x + 30; wx < sh->x + sh->w; wx += 30) { /* its rough underside */
+            xx = sx(FX(wx));
+            if (xx < -20 || xx > SCREEN_W + 20) continue;
+            s8_triangle(d, xx - 12, y1, xx + 12, y1, xx + ((wx / 30) % 2 ? 4 : -3), y1 + 4 + (wx / 30) % 3 * 2, C_INK);
+            s8_triangle(d, xx - 10, y1 - 1, xx + 10, y1 - 1, xx + ((wx / 30) % 2 ? 4 : -3), y1 + 2 + (wx / 30) % 3 * 2, COL[K_ROCK]);
+            if ((wx / 30) % 3 == 1) s8_line(d, xx, y0 + 6, xx + 12, y0 + 10, COL[K_ROCK_HI]);
+        }
+    }
     /* Myren's gungfly on dry land: a dark, wet patch of moss that bobs */
     for (i = 0; i < s->quag_count; i++) {
         int x0 = sx(FX(s->quag_x0[i])), x1 = sx(FX(s->quag_x1[i])), gy = sy(FX(s->ground_y));
@@ -452,7 +469,12 @@ typedef struct {
     int sit; /* Mosslurven: sitting down, tired (6-3) */
     int dream; /* Mosslurven in Maran's dream: bigger, and dark all through */
     int finale; /* Mosslurven in the finale: 1 sad, 2 sneezing, 3 thrown off the horse, 4 giving, 5 dancing */
+    int seated; /* Lasse and Majken: 1 sitting down for a rest (player_sits) */
 } pose_flags;
+
+/* Lasse's or Majken's sitting pictures: SEAT_SIT, SEAT_ROW0, SEAT_ROW1 (the oars pulled home), SEAT_DUCK */
+enum { SEAT_SIT, SEAT_ROW0, SEAT_ROW1, SEAT_DUCK };
+static int seat_art(int type, int seat) { return (type == CHAR_LASSE ? ART_LASSE_SIT : ART_MAJKEN_SIT) + seat; }
 
 /* Like the prototype's pose(), but choosing one of the captured poses. */
 static void draw_character(scene_t *sc, surface8 *d, const body_t *b, pose_flags f, int ms)
@@ -463,8 +485,15 @@ static void draw_character(scene_t *sc, surface8 *d, const body_t *b, pose_flags
     int s256 = sp <= lo ? 0 : sp >= a->run ? 256 : (sp - lo) * 256 / (a->run - lo);
     int pose;
     int32_t *phase = &sc->phase[b->type];
+    if ((f.riding || f.seated) && b->type != CHAR_MOSS && !f.hurt && !f.attack && !f.blow) {
+        /* on his shoulders, astride the horse, or sat down for a rest */
+        /* (the sitting picture sits where its feet were: up on the horse's back, up on his shoulders) */
+        fx y = b->y - (f.riding == 2 ? FX(HORSE_SIT_DY + 24) : f.riding ? FX(14) : 0);
+        sprite(d, seat_art(b->type, SEAT_SIT), sx(b->x), sy(y), b->dir < 0);
+        return;
+    }
     if (f.riding) {
-        pose = POSE_IDLE0 + (sc->clock_ms % 2618) * 4 / 2618; /* on his shoulders, behind his head */
+        pose = POSE_IDLE0 + (sc->clock_ms % 2618) * 4 / 2618;
     } else if (!b->ground) {
         pose = b->vy < 0 ? POSE_UP : POSE_DOWN;
     } else if (sp < 6) {
@@ -520,7 +549,7 @@ static void draw_character(scene_t *sc, surface8 *d, const body_t *b, pose_flags
  * the moss when he hides (and pips, giving him away), and flies off when he sinks away. As on
  * the web (titStep in index.html), in world px.
  */
-static void draw_tit(scene_t *sc, surface8 *d, const moss_t *m, int pile_x, int ms)
+static void draw_tit(scene_t *sc, surface8 *d, const moss_t *m, const helper_t *h, int pile_x, int ms)
 {
     int mx = FX_INT(m->b.x), my = FX_INT(m->b.y), dir = m->b.dir < 0 ? -1 : 1;
     int tx, ty, perch = 1, dx, dy, dist, v, flying, id, hop = 0;
@@ -531,7 +560,14 @@ static void draw_tit(scene_t *sc, surface8 *d, const moss_t *m, int pile_x, int 
         sc->tit_dir = 1;
         sc->tit_away_ms = 0;
     }
-    if (m->escaped && pile_x >= 0) {
+    if (h && h->phase != HELP_AWAY) {
+        /* the helper (core/helper.c): off to the stuck players, sitting where the core has it */
+        sc->tit_away_ms = 0;
+        tx = FX_INT(h->x);
+        ty = FX_INT(h->y);
+        perch = h->phase == HELP_TIP || (h->phase == HELP_SHOW && h->x == h->spot_x && h->y == h->spot_y);
+        dir = h->dir;
+    } else if (m->escaped && pile_x >= 0) {
         /* hidden in a pile on the top of Kullen: the tit sits on it, and pips now and then */
         sc->tit_away_ms = 0;
         tx = pile_x;
@@ -1038,7 +1074,17 @@ static void draw_berget(scene_t *sc, surface8 *d, const game_state *s)
             }
             continue;
         }
+        if (g->bottom) { /* up on a shelf: the roots between its top and the shelf, rising out of the way */
+            lift = (g->bottom - g->top + 10) * g->open / GATE_OPEN_TICKS;
+            s8_clip(d, 0, sy(FX(g->top - lift - 4)), SCREEN_W, sy(FX(g->bottom)));
+            sprite(d, ART_ROOTS, sx(FX(g->x)), sy(FX(g->bottom - lift)), 0);
+            s8_clip(d, 0, 0, d->w, d->h);
+            continue;
+        }
+        if (s->shelf_count && g->x > s->shelves[0].x && g->x < s->shelves[0].x + s->shelves[0].w)
+            s8_clip(d, 0, sy(FX(g->top)), SCREEN_W, d->h); /* under a shelf: into the rock as it rises */
         sprite(d, g->crack ? (kullen ? ART_JUNKHEAP : ART_HEAP) : g->plate < 0 ? ART_CLIFF : kullen ? ART_CHAIRS : ART_ROOTS, sx(FX(g->x)), sy(FX(s->ground_y - lift)), 0);
+        s8_clip(d, 0, 0, d->w, d->h);
     }
     for (i = 0; i < s->stone_count; i++) {
         const stone_t *st = &s->stones[i];
@@ -1571,7 +1617,8 @@ static void barrow_riders(scene_t *sc, surface8 *d, const game_state *s)
         else if (r->duck) pose = POSE_SLIDE;
         else pose = POSE_IDLE0 + (sc->clock_ms % 2618) * 4 / 2618;
         if (k == PLAYER_MAJKEN) {
-            sprite(d, a->first + pose, x, y - rk(bk, 30), 0);
+            if (r->crash > 0 || r->h > 0) sprite(d, a->first + pose, x, y - rk(bk, 30), 0);
+            else sprite(d, seat_art(CHAR_MAJKEN, r->duck ? SEAT_DUCK : SEAT_SIT), x, y - rk(bk, 22), 0); /* sitting in it */
             /* the barrow's front edge over her legs, and the handles */
             s8_rect(d, x - rk(bk, 50), y - rk(bk, 34), rk(bk, 100), rk(bk, 24), COL[K_WOOD]);
             s8_hline(d, x - rk(bk, 50), x + rk(bk, 50), y - rk(bk, 34), C_INK);
@@ -1580,6 +1627,58 @@ static void barrow_riders(scene_t *sc, surface8 *d, const game_state *s)
         } else {
             sprite(d, a->first + pose, q.x, q.y - qlift, 0);
         }
+    }
+}
+
+/* The rowing boat (Tjärnen): its stern, the two in it, and its front edge over their legs; it
+   leans as it turns, and each oar sweeps back through the water on a stroke. */
+static void boat_hull(surface8 *d, int x, int y, fx k, int lean, int front)
+{
+    int top = front ? 24 : 34, w = front ? 80 : 84;
+    s8_triangle(d, x - rk(k, w + 2), y - rk(k, top + 2) - lean, x + rk(k, w + 2), y - rk(k, top + 2) + lean, x + rk(k, 42), y + rk(k, 15), C_INK);
+    s8_triangle(d, x - rk(k, w + 2), y - rk(k, top + 2) - lean, x + rk(k, 42), y + rk(k, 15), x - rk(k, 42), y + rk(k, 15), C_INK);
+    s8_triangle(d, x - rk(k, w), y - rk(k, top) - lean, x + rk(k, w), y - rk(k, top) + lean, x + rk(k, 40), y + rk(k, 13), COL[front ? K_WOOD_END : K_WOOD]);
+    s8_triangle(d, x - rk(k, w), y - rk(k, top) - lean, x + rk(k, 40), y + rk(k, 13), x - rk(k, 40), y + rk(k, 13), COL[front ? K_WOOD_END : K_WOOD]);
+    s8_line(d, x - rk(k, w), y - rk(k, top) - lean, x + rk(k, w), y - rk(k, top) + lean, COL[K_WOOD_END]);
+    if (!front) s8_line(d, x - rk(k, 70), y - rk(k, 8) - lean / 2, x + rk(k, 70), y - rk(k, 8) + lean / 2, C_DARK);
+}
+
+static void boat_riders(scene_t *sc, surface8 *d, const game_state *s)
+{
+    const raft_t *r0 = &s->rafts[0];
+    rproj p = ride_proj(0, r0->lx);
+    fx k = p.k * 17 / 10;
+    int shake = r0->crash > 0 ? wave(r0->crash * 28, 3) : 0, bob = wave(sc->clock_ms * 2 * 256 / 6283, 2), i;
+    int lean = FX_INT(s->boat_vx * 9), x = p.x + shake, y = p.y + bob;
+    if (lean > 10) lean = 10;
+    if (lean < -10) lean = -10;
+    lean = rk(k, lean);
+    s8_ellipse(d, x, p.y + rk(k, 10), rk(k, 96), rk(k, 16), COL[K_DEEP]); /* its shadow */
+    boat_hull(d, x, y, k, lean, 0);
+    s8_clip(d, 0, 0, d->w, y + rk(k, 6)); /* their legs, down in the boat, end inside the hull */
+    for (i = 0; i < NUM_PLAYERS; i++) {
+        const raft_t *r = &s->rafts[i];
+        const char_art *a = &CHAR_ART[i == PLAYER_LASSE ? CHAR_LASSE : CHAR_MAJKEN];
+        rproj q = ride_proj(0, r0->lx + FX(i == PLAYER_LASSE ? -26 : 26));
+        int oy = q.y + bob + (i ? lean : -lean) / 2;
+        if (r->crash > 0) {
+            sprite(d, a->first + POSE_HURT, q.x + shake, oy - rk(q.k, 4), i == PLAYER_MAJKEN);
+        } else { /* sitting low in it, rowing: the oars pulled home on a stroke, then reaching forward again */
+            int f = r->oar * 256 / BOAT_OAR_TICKS;
+            int seat = r->duck ? SEAT_DUCK : r->oar > 0 && f > 40 && f < 216 ? SEAT_ROW1 : SEAT_ROW0;
+            sprite(d, seat_art(i == PLAYER_LASSE ? CHAR_LASSE : CHAR_MAJKEN, seat), q.x + shake, oy - rk(q.k, 10), i == PLAYER_MAJKEN);
+        }
+    }
+    s8_clip(d, 0, 0, d->w, d->h);
+    boat_hull(d, x, y + rk(k, 2), k, lean, 1);
+    for (i = 0; i < NUM_PLAYERS; i++) { /* the oars, from the oarlocks out into the water */
+        int side = i == PLAYER_LASSE ? -1 : 1, f = s->rafts[i].oar * 256 / BOAT_OAR_TICKS; /* 256: the stroke just taken */
+        int sweep = s->rafts[i].oar > 0 ? wave((256 - f) / 2, 26) : 0;
+        int ox = x + side * rk(k, 70), oy = y - rk(k, 30) + side * lean;
+        int ex = x + side * rk(k, 170 - sweep), ey = y + rk(k, 22);
+        s8_line(d, ox, oy, ex, ey, C_INK);
+        s8_line(d, ox, oy + 1, ex, ey + 1, COL[K_WOOD]);
+        inked_ellipse(d, ex + side * rk(k, 10), ey + rk(k, 5), rk(k, 14), rk(k, 5), COL[K_WOOD]);
     }
 }
 
@@ -1592,6 +1691,7 @@ static void cart_riders(scene_t *sc, surface8 *d, const game_state *s)
     int lift = wscale(FX_INT(fx_mul(fx_mul(low, p.k), FX(17) / 10))), k, shake = r0->crash > 0 ? wave(r0->crash * 28, 3) : 0;
     p.x += shake;
     cart_body(d, p, lift, 0);
+    s8_clip(d, 0, 0, d->w, p.y - lift); /* sitting: their legs end inside the cart */
     for (k = 0; k < NUM_PLAYERS; k++) {
         const raft_t *r = &s->rafts[k];
         const char_art *a = &CHAR_ART[k == PLAYER_LASSE ? CHAR_LASSE : CHAR_MAJKEN];
@@ -1599,10 +1699,12 @@ static void cart_riders(scene_t *sc, surface8 *d, const game_state *s)
         int up = wscale(FX_INT(fx_mul(fx_mul(r->h, q.k), FX(17) / 10))), pose;
         if (r->crash > 0) pose = POSE_HURT;
         else if (r->h > 0) pose = r->vh > 0 ? POSE_UP : POSE_DOWN;
-        else if (r->duck) pose = POSE_SLIDE;
-        else pose = POSE_IDLE0 + (sc->clock_ms % 2618) * 4 / 2618;
-        sprite(d, a->first + pose, q.x + shake, q.y - up - rk(q.k, 30), k == PLAYER_MAJKEN);
+        else pose = -1;
+        if (pose >= 0) sprite(d, a->first + pose, q.x + shake, q.y - up - rk(q.k, 30), k == PLAYER_MAJKEN);
+        else /* sitting in it; ducking, sunk down low */
+            sprite(d, seat_art(k == PLAYER_LASSE ? CHAR_LASSE : CHAR_MAJKEN, SEAT_SIT), q.x + shake, q.y - up - rk(q.k, r->duck ? 4 : 20), k == PLAYER_MAJKEN);
     }
+    s8_clip(d, 0, 0, d->w, d->h);
     cart_body(d, p, lift, 1);
 }
 
@@ -1615,7 +1717,7 @@ static void draw_chaser(scene_t *sc, const game_state *s, surface8 *d)
     fx k;
     int x, y;
     if (c <= 50) return;
-    p = ride_proj(-R_BACK + 30 + c * 190 / 1000, FX(s->ride_barrow ? 175 : s->ride_cart ? 200 : 150));
+    p = ride_proj(-R_BACK + 30 + c * 190 / 1000, FX(s->ride_barrow ? 175 : s->ride_cart && !s->ride_boat ? 200 : 150));
     k = p.k * 9 / 10;
     x = p.x;
     y = p.y + wave(sc->clock_ms * (s->ride_barrow ? 14 : 5) * 256 / 6283, 3);
@@ -1627,7 +1729,7 @@ static void draw_chaser(scene_t *sc, const game_state *s, surface8 *d)
         s8_triangle(d, x + rk(k, 46), y - rk(k, 40), x + rk(k, 52), y - rk(k, 56), x + rk(k, 56), y - rk(k, 38), C_INK);
         s8_disc(d, x - rk(k, 86), y - rk(k, 14), rk(k, 5) + 1, C_CREAM);
         s8_disc(d, x + rk(k, 48), y - rk(k, 34), rk(k, 2) + 1, C_INK);
-    } else if (s->ride_cart) { /* the vittra in its cart */
+    } else if (s->ride_cart && !s->ride_boat) { /* the vittra in its cart */
         s8_rect(d, x - rk(k, 40), y - rk(k, 30), rk(k, 80), rk(k, 30), C_INK);
         s8_rect(d, x - rk(k, 38), y - rk(k, 28), rk(k, 76), rk(k, 26), COL[K_WOOD]);
         inked_ellipse(d, x, y - rk(k, 44), rk(k, 14), rk(k, 16), COL[K_ROCK]);
@@ -1651,18 +1753,19 @@ static void draw_ride(scene_t *sc, const game_state *s, surface8 *d)
     int ms = sc->clock_ms, moss_drawn = 0, rafts_drawn = 0;
     if (moss_d > RIDE_MOSS_AHEAD) moss_d = RIDE_MOSS_AHEAD;
     if (s->ride_barrow) barrow_hill(d, s);
-    else if (s->ride_cart) cart_tunnel(d, s);
+    else if (s->ride_cart && !s->ride_boat) cart_tunnel(d, s);
     else ride_stream(d, s);
     /* far to near: the list is sorted by z */
     for (i = s->obstacle_count; i >= -1; i--) {
         const obstacle_t *o = i >= 0 && i < s->obstacle_count ? &s->obstacles[i] : 0;
         int32_t dd = o ? o->z - z : -1000;
         if (!moss_drawn && dd <= moss_d && s->ride_end < 60) {
-            ride_moss(d, ride_proj(moss_d, s->ride_moss_lx), s->ride_cart && !s->ride_barrow);
+            ride_moss(d, ride_proj(moss_d, s->ride_moss_lx), s->ride_cart && !s->ride_barrow && !s->ride_boat);
             moss_drawn = 1;
         }
         if (!rafts_drawn && dd <= (s->ride_barrow ? 70 : 0)) { /* the barrow rolls a little ahead */
             if (s->ride_barrow) barrow_riders(sc, d, s);
+            else if (s->ride_boat) boat_riders(sc, d, s);
             else if (s->ride_cart) cart_riders(sc, d, s);
             else for (k = 0; k < NUM_PLAYERS; k++) ride_player(sc, d, s, k);
             rafts_drawn = 1;
@@ -1670,7 +1773,7 @@ static void draw_ride(scene_t *sc, const game_state *s, surface8 *d)
         if (!o || o->gone || dd < -60 || dd > R_SEE) continue;
         if (s->ride_barrow && o->type != RIDE_BELL) barrow_draw_thing(d, o, dd, ms, i);
         else if (s->ride_barrow) ride_draw_thing(d, o, ride_proj(dd, ride_lane_x(o->lane)), ms, i);
-        else if (s->ride_cart) cart_draw_thing(d, s, o, dd, ms, i);
+        else if (s->ride_cart && !s->ride_boat) cart_draw_thing(d, s, o, dd, ms, i);
         else ride_draw_thing(d, o, ride_proj(dd, o->type == RIDE_LOG ? 0 : ride_lane_x(o->lane)), ms, i);
     }
 }
@@ -1684,7 +1787,7 @@ static void draw_ride_frame(scene_t *sc, const game_state *s, surface8 *d, scene
     d->touched = 0;
     s8_clip(d, 0, 0, SCREEN_W, horizon);
     s8_rect(d, 0, 0, SCREEN_W, horizon, sky_top);
-    for (i = 0; i < n && (!s->ride_cart || s->ride_barrow); i++) { /* underground: no sky (the tunnel fills the frame) */
+    for (i = 0; i < n && (!s->ride_cart || s->ride_barrow || s->ride_boat); i++) { /* underground: no sky (the tunnel fills the frame) */
         sprite(d, L[i], shake_dx, top, 0);
         if (parallax(L[i]) >= 0) sprite(d, L[i], shake_dx + ART_BG_PERIOD, top, 0);
     }
@@ -1885,7 +1988,7 @@ static void draw_dawn_edge(surface8 *d, const game_state *s)
 
 static void draw_hud_message(const scene_t *sc, const game_state *s, surface8 *d)
 {
-    string_id m = game_hud_message(s);
+    string_id m = game_hud_message_help(s, !sc->menu || !sc->menu->help_off);
     char text[256];
     if (m == STR_NONE) return;
     if (sc->menu) menu_expand_keys(sc->menu, str_get(m), text, (int)sizeof text);
@@ -2133,7 +2236,7 @@ void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay ove
     f.dream = s->dream;
     if (s->dream) draw_dream(d); /* behind those who are hunted */
     if (!s->moss.escaped) draw_character(sc, d, &s->moss.b, f, ms);
-    draw_tit(sc, d, &s->moss, s->kulle.on && s->kulle.phase <= KULLE_PEEK ? kulle_pile_x(s->kulle.pile) : -1, ms);
+    draw_tit(sc, d, &s->moss, sc->menu && sc->menu->help_off ? 0 : &s->helper, s->kulle.on && s->kulle.phase <= KULLE_PEEK ? kulle_pile_x(s->kulle.pile) : -1, ms);
     memset(&f, 0, sizeof f);
     for (i = NUM_PLAYERS - 1; i >= 0; i--) {
         const player_t *p = &s->players[i];
@@ -2144,8 +2247,9 @@ void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay ove
         f.blow = p->blow > 0;
         f.hurt = p->hurt;
         f.scared = 0;
-        f.riding = p->riding || p->horse;
+        f.riding = p->horse ? 2 : p->riding;
         f.hang = p->b.glide > 0 || (p->seed > 0 && !p->riding && !p->horse);
+        f.seated = player_sits(s, i);
         if (p->resting) continue; /* catching its breath, out of the picture */
         if (p->horse) { /* astride: the legs go behind the horse */
             body_t b = p->b;
@@ -2248,6 +2352,7 @@ static const int16_t PAGE_ART[PAGE_COUNT] = {
     ART_PAGE0, ART_PAGE1, ART_PAGE2, ART_PAGE3, ART_PAGE4, ART_PAGE5, ART_PAGE6, ART_PAGE7, ART_PAGE8,
     ART_PAGE9, ART_PAGE10, ART_PAGE11, ART_PAGE12, ART_PAGE13, ART_PAGE14, ART_PAGE15, ART_PAGE16, ART_PAGE17,
     ART_PAGE18, ART_PAGE19, ART_PAGE20, ART_PAGE21, ART_PAGE22, ART_PAGE23, ART_PAGE24, ART_PAGE25, ART_PAGE26,
+    ART_PAGE27, ART_PAGE28, ART_PAGE29,
 };
 #define PAGE_ART_W 480
 #define PAGE_ART_H 150

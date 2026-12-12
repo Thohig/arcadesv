@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Båten över tjärnen (Tjärnen, after the stream), a ride in the rowing boat: x is the distance
+     over the tjärn, y / 40 the lane (0 left, 1 middle, 2 right). Lasse rows at the left oar and
+     Majken at the right; the boat turns away from the oar that rows alone (core/ride.c). The
+     first stretch is open water to learn the oars in. -->
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="500" height="6" tilewidth="20" tileheight="20" infinite="0" nextlayerid="3" nextobjectid="40">
+ <properties>
+  <property name="length" type="int" value="9000"/>
+  <property name="ground_y" type="int" value="380"/>
+  <property name="region" type="int" value="3"/>
+  <property name="background" type="int" value="4"/>
+  <property name="kind" value="ride"/>
+  <property name="vehicle" value="boat"/>
+ </properties>
+ <objectgroup id="1" name="ride">
+  <object id="1" type="bell" x="1300" y="40"><point/></object>
+  <object id="2" type="rock" x="1900" y="0"><point/></object>
+  <object id="3" type="rock" x="2500" y="80"><point/></object>
+  <object id="4" type="bell" x="2800" y="0"><point/></object>
+  <object id="5" type="whirl" x="3300" y="40"><point/></object>
+  <object id="6" type="drop" x="3900" y="40"><point/></object>
+  <object id="7" type="rock" x="4300" y="0"><point/></object>
+  <object id="8" type="rock" x="4300" y="40"><point/></object>
+  <object id="9" type="bell" x="4700" y="80"><point/></object>
+  <object id="10" type="branch" x="5200" y="80"><point/></object>
+  <object id="11" type="branch" x="5200" y="40"><point/></object>
+  <object id="12" type="whirl" x="5800" y="0"><point/></object>
+  <object id="13" type="whirl" x="5800" y="80"><point/></object>
+  <object id="14" type="bell" x="6300" y="40"><point/></object>
+  <object id="15" type="drop" x="6700" y="80"><point/></object>
+  <object id="16" type="rock" x="7200" y="40"><point/></object>
+  <object id="17" type="rock" x="7200" y="80"><point/></object>
+  <object id="18" type="bell" x="7700" y="0"><point/></object>
+  <object id="19" type="branch" x="8200" y="0"><point/></object>
+  <object id="20" type="branch" x="8200" y="40"><point/></object>
+  <object id="21" type="branch" x="8200" y="80"><point/></object>
+ </objectgroup>
+</map>

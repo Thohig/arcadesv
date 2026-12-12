@@ -917,6 +917,9 @@ static int bubble_step(game_state *s, int i)
         p->outside = out ? p->outside + 1 : 0;
         if (p->outside < BUBBLE_DELAY || s->players[1 - i].bubble) return 0;
         if (crack_between(s, p->b.x, o->x)) return 0; /* not past a heap: it waits there for her */
+        if (s->shelf_count && ((p->b.x > FX(s->shelves[0].x) && p->b.x < FX(s->shelves[0].x + s->shelves[0].w)) ||
+                               (o->x > FX(s->shelves[0].x) && o->x < FX(s->shelves[0].x + s->shelves[0].w))))
+            return 0; /* the split ways: each on its own way, nobody floated onto the other's */
         p->bubble = 1;
         p->outside = 0;
         p->slide = p->pound = p->attack = p->blow = 0;

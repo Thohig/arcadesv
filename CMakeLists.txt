@@ -26,6 +26,7 @@ add_library(msnt_core STATIC
     core/ride.c
     core/encounter.c
     core/tomte.c
+    core/helper.c
     core/rade.c
     core/ring.c
     core/troll.c
@@ -43,7 +44,7 @@ add_library(msnt_core STATIC
 target_include_directories(msnt_core PUBLIC core)
 
 # ---- levels: Tiled maps converted at build time and linked in as C arrays ----
-set(MSNT_LEVELS tradgarden_1_1 tradgarden_1_2 tradgarden_1_3 skogen_2_1 skogen_2_2 skogen_2_3 tjarnen_3_1 tjarnen_3_2 tjarnen_3_3 myren_4_1 myren_4_2 myren_4_3 berget_5_1 berget_5_2 berget_5_3 kullen_6_1 kullen_6_2 kullen_6_3 tradgarden_bonus skogen_bonus tjarnen_bonus myren_bonus berget_bonus kullen_bonus)
+set(MSNT_LEVELS tradgarden_1_1 tradgarden_1_2 tradgarden_1_3 skogen_2_1 skogen_2_2 skogen_2_3 tjarnen_3_1 tjarnen_3_2 tjarnen_baten tjarnen_3_3 myren_4_1 myren_4_2 myren_4_3 berget_5_1 berget_gangarna berget_5_2 berget_5_3 kullen_6_1 kullen_6_2 kullen_6_3 tradgarden_bonus skogen_bonus tjarnen_bonus myren_bonus berget_bonus kullen_bonus)
 set(level_sources)
 foreach(lvl ${MSNT_LEVELS})
     set(src ${CMAKE_SOURCE_DIR}/assets/levels/${lvl}.tmx)

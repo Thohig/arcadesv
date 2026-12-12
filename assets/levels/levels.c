@@ -20,6 +20,8 @@ extern const uint8_t level_tjarnen_3_1[];
 extern const size_t level_tjarnen_3_1_size;
 extern const uint8_t level_tjarnen_3_2[];
 extern const size_t level_tjarnen_3_2_size;
+extern const uint8_t level_tjarnen_baten[];
+extern const size_t level_tjarnen_baten_size;
 extern const uint8_t level_tjarnen_3_3[];
 extern const size_t level_tjarnen_3_3_size;
 extern const uint8_t level_myren_4_1[];
@@ -30,6 +32,8 @@ extern const uint8_t level_myren_4_3[];
 extern const size_t level_myren_4_3_size;
 extern const uint8_t level_berget_5_1[];
 extern const size_t level_berget_5_1_size;
+extern const uint8_t level_berget_gangarna[];
+extern const size_t level_berget_gangarna_size;
 extern const uint8_t level_berget_5_2[];
 extern const size_t level_berget_5_2_size;
 extern const uint8_t level_berget_5_3[];
@@ -62,11 +66,13 @@ const level_info LEVELS[] = {
     { level_skogen_2_3, &level_skogen_2_3_size, 2, PAGE_RADET, GIVES_COWBELL, 0x22 },
     { level_tjarnen_3_1, &level_tjarnen_3_1_size, 3, PAGE_TJARNEN, 0, 0x31 },
     { level_tjarnen_3_2, &level_tjarnen_3_2_size, 3, PAGE_BACKEN, 0, 0x32 },
+    { level_tjarnen_baten, &level_tjarnen_baten_size, 3, PAGE_BATEN, 0, 0x34 }, /* the rowing boat, added 2026-12-12 */
     { level_tjarnen_3_3, &level_tjarnen_3_3_size, 3, PAGE_NACKEN, GIVES_FIDDLE, 0x33 },
     { level_myren_4_1, &level_myren_4_1_size, 4, PAGE_MYREN, 0, 0x41 },
     { level_myren_4_2, &level_myren_4_2_size, 4, PAGE_HASTEN, 0, 0x43 }, /* the ride on Bäckahästen, added in fas D */
     { level_myren_4_3, &level_myren_4_3_size, 4, PAGE_RING, GIVES_WHISTLE, 0x42 },
     { level_berget_5_1, &level_berget_5_1_size, 5, PAGE_BERGET, GIVES_CHURCHBELL, 0x51 },
+    { level_berget_gangarna, &level_berget_gangarna_size, 5, PAGE_GANGARNA, 0, 0x54 }, /* the split ways, added 2026-12-12 */
     { level_berget_5_2, &level_berget_5_2_size, 5, PAGE_TROLLET, GIVES_LUR, 0x52 },
     { level_berget_5_3, &level_berget_5_3_size, 5, PAGE_GRUVAN, 0, 0x53 },
     { level_kullen_6_1, &level_kullen_6_1_size, 6, PAGE_KULLEN, 0, 0x61 },

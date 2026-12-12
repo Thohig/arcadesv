@@ -71,3 +71,7 @@ Näckrosbladen i Tjärnen rör sig i takt utan att kärnan hör ljudet: varje bl
 - **SDL:** musik och effekter blandas och köas med `SDL_QueueAudio`. SDL-versionen har därmed också ljud.
 
 "Ljud" i menyerna slår av och på både musik och effekter.
+
+## Inställningen "Musik: ibland"
+
+*Ändrat 2026-12-12.* Med "ibland" spelar musiken de första 15 sekunderna av en bana, 20 sekunder efter att ett nytt instrument har kommit med, och hela tiden i jakterna, mötena, bonusbanorna, drömmen, vid nära-fångsten i slutet och på Tjärnens plattformsbanor (där går näckrosbladen under i takt). Däremellan hörs regionens egna ljud. Förut höll den på i 60 sekunder från början och så länge Mosslurven var inom 420 px, och han retas nästan alltid så nära. Därför tystnade musiken aldrig: mätt med två datorspelare spelade den 100 % av tiden i alla banor. Nu spelar den ungefär 30–60 % av tiden i plattformsbanorna och färdbanorna.

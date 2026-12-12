@@ -37,6 +37,17 @@ void game_init_carry(game_state *s, const level_t *lv, uint32_t seed, const carr
     }
     s->platform_count = lv->platform_count > MAX_PLATFORMS ? MAX_PLATFORMS : lv->platform_count;
     for (i = 0; i < s->platform_count; i++) s->platforms[i] = lv->platforms[i];
+    /* a shelf is walked on like a platform, and is a roof for whoever is under it */
+    s->shelf_count = lv->shelf_count > MAX_SHELVES ? MAX_SHELVES : lv->shelf_count;
+    for (i = 0; i < s->shelf_count; i++) {
+        s->shelves[i] = lv->shelves[i];
+        if (s->platform_count < MAX_PLATFORMS) {
+            platform_t *p = &s->platforms[s->platform_count++];
+            p->x = lv->shelves[i].x;
+            p->y = lv->shelves[i].y;
+            p->w = lv->shelves[i].w;
+        }
+    }
     s->water_count = lv->water_count > MAX_WATERS ? MAX_WATERS : lv->water_count;
     for (i = 0; i < s->water_count; i++) s->waters[i] = lv->waters[i];
     s->lily_count = lv->lily_count > MAX_LILIES ? MAX_LILIES : lv->lily_count;
@@ -68,6 +79,8 @@ void game_init_carry(game_state *s, const level_t *lv, uint32_t seed, const carr
     }
 
     tomte_init(s, lv);
+    s->post_count = lv->check_count > MAX_CHECKPOINTS ? MAX_CHECKPOINTS : lv->check_count;
+    for (i = 0; i < s->post_count; i++) s->post_x[i] = lv->check_x[i];
     rade_init(s, lv);
     ring_init(s, lv);
     seeds_init(s, lv);
@@ -140,6 +153,43 @@ fx game_view_target(const game_state *s, int me)
     return fx_clamp(target, 0, FX(s->level_length - CAMERA_RIGHT_MARGIN));
 }
 
+static int carrying(const game_state *s, int k)
+{
+    int i;
+    for (i = 0; i < s->stone_count; i++)
+        if (s->stones[i].holder == k) return 1;
+    return s->lantern_holder == k;
+}
+
+/* Stood still on the ground with no keys held: after a while one sits down (player_sits) */
+static void idle_step(game_state *s, const input_t in[NUM_PLAYERS])
+{
+    int k;
+    for (k = 0; k < NUM_PLAYERS; k++) {
+        player_t *p = &s->players[k];
+        if (in[k] || !p->b.ground || p->b.vx || p->resting || p->bubble || p->riding || p->horse || p->crawl ||
+            p->stuck > 0 || p->hurt > 0 || p->seed > 0 || p->wading)
+            p->idle = 0;
+        else if (carrying(s, k))
+            p->idle = 0;
+        else if (p->idle < SIT_AFTER * 4)
+            p->idle++;
+    }
+}
+
+int player_sits(const game_state *s, int k)
+{
+    const player_t *p = &s->players[k];
+    int i;
+    if (p->idle >= SIT_AFTER) return 1;
+    if (p->idle < SIT_BY_POST) return 0;
+    for (i = 0; i < s->post_count; i++) /* a post the lead has passed is lit */
+        if (fx_abs(p->b.x - FX(s->post_x[i])) < FX(SIT_POST_NEAR) &&
+            fx_max(s->players[0].b.x, s->players[1].b.x) >= FX(s->post_x[i]))
+            return 1;
+    return 0;
+}
+
 void game_step(game_state *s, const input_t in[NUM_PLAYERS])
 {
     s->event_count = 0;
@@ -155,6 +205,7 @@ void game_step(game_state *s, const input_t in[NUM_PLAYERS])
         bonus_step(s);
         lilies_step(s);
         players_step(s, in);
+        idle_step(s, in);
         holes_step(s);
         owls_watch(s);
         bushes_step(s);
@@ -187,6 +238,7 @@ void game_step(game_state *s, const input_t in[NUM_PLAYERS])
         }
         tomte_step(s);
     }
+    helper_step(s);
 
     /* in a bonus level, in a dream and once he has sat down on the top (the sun is up) the night stands still */
     if (!s->dawn && !s->bonus.on && !s->dream && !(s->kulle.on && s->kulle.phase >= KULLE_SIT)) {
@@ -290,6 +342,12 @@ string_id game_night_label(const game_state *s)
 }
 
 /* "Han är alldeles nära …" / "Klockorna hörs", from how close the leading player is. */
+string_id game_hud_message_help(const game_state *s, int help)
+{
+    string_id tip = help ? helper_tip(s) : STR_NONE;
+    return tip != STR_NONE ? tip : game_hud_message(s);
+}
+
 string_id game_hud_message(const game_state *s)
 {
     fx lead = fx_max(s->players[0].b.x, s->players[1].b.x);
@@ -322,6 +380,8 @@ string_id game_hud_message(const game_state *s)
             if (pl->chime && !pl->rung && FX(pl->x0) - lead < FX(360) && FX(pl->x1) - lead > FX(-200)) return STR_CHIME_TIP;
         }
     }
+    if (s->shelf_count && lead > FX(s->shelves[0].x - 300) && lead < FX(s->shelves[0].x + s->shelves[0].w))
+        return STR_SPLIT_TIP; /* the split ways, until they are together again past the shelf */
     {
         /* a latched plate up on a ledge whose gate is still down, just ahead */
         int i;

@@ -350,7 +350,35 @@ static void test_campaign_lantern(void)
     CHECK(C.check_next == 0 && !C.has_check && C.game.players[0].b.x < FX(500));
 }
 
+/* the network game breaks in a level: its page, and when turned the level goes on where it was */
+static void test_net_page(void)
+{
+    input_t none[2] = { 0, 0 }, run[2] = { IN_RIGHT, IN_RIGHT };
+    int32_t tick, saves, i;
+    fx x;
+    campaign_new(&C, 7);
+    turn_page();
+    turn_page();
+    CHECK(C.mode == CAMP_PLAY);
+    for (i = 0; i < 3 * STEPS_PER_SECOND; i++) campaign_step(&C, run);
+    tick = C.game.tick;
+    x = C.game.players[0].b.x;
+    saves = C.saves;
+    campaign_net_page(&C);
+    CHECK(C.mode == CAMP_PAGE && C.page == PAGE_NET && campaign_page_text(PAGE_NET) == STR_STORY_NET);
+    for (i = 0; i < 3 * STEPS_PER_SECOND; i++) campaign_step(&C, none);
+    CHECK(C.mode == CAMP_PAGE && C.game.tick == tick); /* the level waits */
+    turn_page();
+    CHECK(C.mode == CAMP_PLAY && C.page_back == 0);
+    CHECK(C.game.tick >= tick && C.game.tick < tick + 3 && C.game.players[0].b.x >= x - FX(4)); /* not started over */
+    CHECK(C.saves == saves); /* nothing saved */
+    C.mode = CAMP_PAGE;
+    campaign_net_page(&C); /* not on a page */
+    CHECK(C.page_back == 0);
+}
+
 const test_case CAMPAIGN_TESTS[] = {
+    { "a broken network game gets its page, and the level goes on", test_net_page },
     { "a level's goal section and catch point", test_level_goal },
     { "the near-capture ends the level", test_near_capture },
     { "what he drops follows the region, the church bell in Berget", test_dropped_sounds },

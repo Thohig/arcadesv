@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Gångarna delar sig (Berget, after 5-1): the way splits in two. Three steps lead up onto a shelf
+     of rock ("shelves": walked on, a roof for whoever is under it) from 960 to 3400; one goes up
+     there and one stays on the ground below. Each floor has gates the other floor's plates open
+     ("gates" with shelf: true end on the shelf; the ground's gates reach up to the shelf's
+     underside). Three times they open for each other: first a latched plate each; then Majken
+     holds a plate while Lasse goes through, and he opens hers for good; then the other way
+     round. Past the shelf they are together again. -->
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="240" height="23" tilewidth="20" tileheight="20" infinite="0" nextlayerid="11" nextobjectid="57">
+ <properties>
+  <property name="length" type="int" value="4800"/>
+  <property name="ground_y" type="int" value="380"/>
+  <property name="region" type="int" value="5"/>
+  <property name="background" type="int" value="5"/>
+ </properties>
+ <objectgroup id="1" name="platforms">
+  <object id="1" x="720" y="335" width="80" height="20"/>
+  <object id="2" x="800" y="290" width="80" height="20"/>
+  <object id="56" x="880" y="245" width="80" height="20"/>
+ </objectgroup>
+ <objectgroup id="2" name="shelves">
+  <object id="3" x="960" y="200" width="2440" height="34"/>
+ </objectgroup>
+ <objectgroup id="3" name="spawns">
+  <object id="4" name="lasse" x="140" y="380"><point/></object>
+  <object id="5" name="majken" x="80" y="380"><point/></object>
+  <object id="6" name="mosslurven" x="760" y="380"><point/></object>
+ </objectgroup>
+ <objectgroup id="4" name="gates">
+  <object id="10" x="1392" y="60" width="16" height="140"><properties><property name="shelf" type="bool" value="true"/></properties></object>
+  <object id="11" x="1692" y="234" width="16" height="146"/>
+  <object id="12" x="2192" y="234" width="16" height="146"/>
+  <object id="13" x="2442" y="60" width="16" height="140"><properties><property name="shelf" type="bool" value="true"/></properties></object>
+  <object id="14" x="2892" y="60" width="16" height="140"><properties><property name="shelf" type="bool" value="true"/></properties></object>
+  <object id="15" x="3192" y="234" width="16" height="146"/>
+ </objectgroup>
+ <objectgroup id="5" name="plates">
+  <object id="20" x="1240" y="376" width="60" height="4"><properties><property name="gate" type="int" value="0"/><property name="latch" type="bool" value="true"/></properties></object>
+  <object id="21" x="1540" y="196" width="60" height="4"><properties><property name="gate" type="int" value="1"/><property name="latch" type="bool" value="true"/></properties></object>
+  <object id="22" x="2040" y="196" width="60" height="4"><properties><property name="gate" type="int" value="2"/></properties></object>
+  <object id="23" x="2300" y="376" width="60" height="4"><properties><property name="gate" type="int" value="3"/><property name="latch" type="bool" value="true"/></properties></object>
+  <object id="24" x="2740" y="376" width="60" height="4"><properties><property name="gate" type="int" value="4"/></properties></object>
+  <object id="25" x="3040" y="196" width="60" height="4"><properties><property name="gate" type="int" value="5"/><property name="latch" type="bool" value="true"/></properties></object>
+ </objectgroup>
+ <objectgroup id="6" name="creatures">
+  <object id="30" type="vatte" x="3900" y="380"><point/></object>
+  <object id="31" type="groda" x="4300" y="380"><point/></object>
+ </objectgroup>
+ <objectgroup id="7" name="pickups">
+  <object id="40" type="flower" x="600" y="380"><properties><property name="flower" type="int" value="0"/></properties><point/></object>
+  <object id="41" type="flower" x="1150" y="200"><properties><property name="flower" type="int" value="1"/></properties><point/></object>
+  <object id="42" type="flower" x="1500" y="380"><properties><property name="flower" type="int" value="2"/></properties><point/></object>
+  <object id="43" type="flower" x="2250" y="200"><properties><property name="flower" type="int" value="3"/></properties><point/></object>
+  <object id="44" type="flower" x="2600" y="380"><properties><property name="flower" type="int" value="4"/></properties><point/></object>
+  <object id="45" type="flower" x="3250" y="200"><properties><property name="flower" type="int" value="5"/></properties><point/></object>
+  <object id="46" type="flower" x="3700" y="380"><properties><property name="flower" type="int" value="6"/></properties><point/></object>
+  <object id="47" type="berry" x="1900" y="380"><point/></object>
+  <object id="48" type="berry" x="3000" y="200"><point/></object>
+ </objectgroup>
+ <objectgroup id="8" name="checkpoints">
+  <object id="50" x="900" y="380"><point/></object>
+  <object id="53" x="3500" y="380"><point/></object>
+ </objectgroup>
+ <!-- Tomten at the start with the split ways' tip (STR_TOMTE_0 + tip) -->
+ <objectgroup id="9" name="tomte">
+  <object id="55" x="400" y="380"><properties><property name="tip" type="int" value="14"/></properties><point/></object>
+ </objectgroup>
+</map>

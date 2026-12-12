@@ -66,6 +66,8 @@ typedef enum {
     STR_RIDE_WHIRL,
     STR_RIDE_LOG,
     STR_RIDE_END,        /* Mosslurven goes ashore at the end of a ride */
+    STR_BOAT_IN_TIME,    /* the two row in time */
+    STR_BOAT_START,      /* how the boat is rowed */
     STR_NACK_SILENT,     /* the meeting with Näcken */
     STR_NACK_HIT,
     STR_NACK_LAUGH,
@@ -139,6 +141,7 @@ typedef enum {
     STR_TOMTE_11,
     STR_TOMTE_12,
     STR_TOMTE_13,
+    STR_TOMTE_14,
     STR_CHASE_TIP,       /* the chase over the meadow */
     STR_CHASE_HIT,
     STR_CHASE_GIVES,
@@ -222,6 +225,7 @@ typedef enum {
     STR_STONE_TOWER,     /* Berget: Lasse lifts the stone Majken stands on */
     STR_ROOTS_GONE,      /* the plate up on the ledge has let the roots go for good */
     STR_TOWER_TIP,
+    STR_SPLIT_TIP, /* Berget's split ways */
     STR_BONUS_START,     /* a bonus level begins */
     STR_BONUS_ROUND,     /* a whole round picked: a new voice in the music */
     STR_BONUS_HORSE,     /* every tenth strawberry: a spare horse */
@@ -246,6 +250,10 @@ typedef enum {
     STR_STORY_BONUS_BERGET,
     STR_STORY_BONUS_KULLEN_TITLE,
     STR_STORY_BONUS_KULLEN,
+    STR_STORY_BATEN_TITLE,
+    STR_STORY_BATEN,
+    STR_STORY_GANGARNA_TITLE,
+    STR_STORY_GANGARNA,
     STR_TROLL_ROARS,     /* Bergtrollet bends down and roars */
     STR_TROLL_EARS,      /* the bell by its ears */
     STR_TROLL_VITTRA,    /* a vittra comes for the bell */
@@ -362,6 +370,12 @@ typedef enum {
     STR_MAGPIE_TIP, /* the first flower a magpie takes */
     STR_MAGPIE_STOLE, /* the next ones */
     STR_MAGPIE_DROP, /* hit, it lets the flower fall */ /* a cone glanced off a curled vätte */ /* Myren's gungfly on dry land, the first time */
+    STR_HELP_PLATE, /* the helper: someone stands on the plate */
+    STR_HELP_HIGH, /* the helper: a wall with no plate */
+    STR_HELP_STUCK, /* the helper: nothing in particular */
+    STR_HELP_SHOW, /* the helper shows where */
+    STR_MENU_HELPER_ON, STR_MENU_HELPER_OFF, /* the setting "Hjälp när vi fastnar" */
+    STR_STORY_NET, STR_STORY_NET_TITLE, /* the page when the network game breaks */
     STR_COUNT
 } string_id;
 

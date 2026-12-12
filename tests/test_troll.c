@@ -34,7 +34,7 @@ static stone_t *bell(void)
 static void test_troll_level(void)
 {
     int l = troll_level();
-    CHECK(l > 0 && LEVELS[l - 1].id == 0x51); /* right after 5-1, where the bell was dropped */
+    CHECK(l > 1 && LEVELS[l - 2].id == 0x51 && LEVELS[l - 1].id == 0x54); /* after 5-1, where the bell was dropped, and the split ways */
     CHECK(LEVELS[l].page == PAGE_TROLLET && LEVELS[l].gives == GIVES_LUR);
     meeting(1);
     CHECK(L.kind == LEVEL_TROLL && S.troll.on && S.troll.phase == TROLL_WALK);

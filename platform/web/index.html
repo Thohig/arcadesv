@@ -733,8 +733,12 @@ function buildLevel() {
   $('lilies').innerHTML = lp;
   let p = '';
   const glide = !dreamShown && levelShown < core._msnt_level_count() && core._msnt_level_id(levelShown) === 0x23; // Glidflykten 2-2
+  const shelves = [];
+  for (let i = 0; i < core._msnt_berget(-1, -1, 0); i++)
+    shelves.push({ x: core._msnt_berget(-1, i, 0), y: core._msnt_berget(-1, i, 1), w: core._msnt_berget(-1, i, 2), h: core._msnt_berget(-1, i, 3) });
   for (const pl of platforms) {
-    const x = pl.x, y = pl.y, w = pl.w;
+    const x = pl.x, y = pl.y, w = pl.w, sh = shelves.find(q => q.x === x && q.y === y && q.w === w);
+    if (sh) { p += `<g>${shelfSvg(x, y, w, sh.h)}</g>`; continue; } // (the core puts them last of the platforms)
     if (garden) { p += hayRack(x, y, w); continue; }
     if (glide) { p += spruceTop(x, y, w); continue; }
     let bark = '';
@@ -825,13 +829,13 @@ let players = localStorage.getItem('msnt-players') !== null ? +localStorage.getI
 const PLAYER_LABELS = ['PLAYERS_TWO', 'PLAYERS_LASSE', 'PLAYERS_MAJKEN'];
 function menuItems(screen) {
   if (screen === 'title') return ['play', ...(savedProgress() ? ['new'] : []), ...(bonusOpen() ? ['bonus'] : []), ...(netRelayUrl() ? ['net'] : []), 'howto', 'settings', 'mac'];
-  if (screen === 'settings') return ['players', 'sound', 'music', 'fullscreen', 'keys', 'mac', 'back'];
+  if (screen === 'settings') return ['players', 'sound', 'music', 'helper', 'fullscreen', 'keys', 'mac', 'back'];
   if (screen === 'mac') return ['maclink0', 'macemu', 'macreal', 'maclink3', 'macfiles', 'back'];
   if (screen === 'macemu') return ['maclink1', 'back'];
   if (screen === 'macreal') return ['maclink2', 'back'];
   if (screen === 'macfiles') return ['maclink4', 'maclink5', 'maclink6', 'maclink7', 'back'];
   // over the network nothing may change the chase on one machine only
-  if (screen === 'pause' && netPlay) return ['resume', 'sound', 'music', 'fullscreen', 'keys', 'howto', 'title'];
+  if (screen === 'pause' && netPlay) return ['resume', 'sound', 'music', 'helper', 'fullscreen', 'keys', 'howto', 'title'];
   if (screen === 'pause') return ['resume', ...(mode === MODE.PLAY ? ['restart', 'reread'] : []), 'howto', 'settings', 'title'];
   if (screen === 'howto') return ['howtonext', 'back'];
   if (screen === 'net') return netPlay ? ['title'] : [...netNear.map((_, i) => 'near' + i), 'netinvite', 'netjoin', 'title'];
@@ -912,6 +916,7 @@ function itemLabel(it) {
   if (it === 'players') return mstr(PLAYER_LABELS[players]);
   if (it === 'sound') return mstr(muted ? 'SOUND_OFF' : 'SOUND_ON');
   if (it === 'music') return nstr(['MUSIC_ALWAYS', 'MUSIC_SOMETIMES', 'MUSIC_OFF'][musicMode]);
+  if (it === 'helper') return str(helpOn ? STR.MENU_HELPER_ON : STR.MENU_HELPER_OFF);
   return mstr({ continue: 'CONTINUE', new: 'NEW', resume: 'RESUME', restart: 'RESTART', reread: 'REREAD', fullscreen: 'FULLSCREEN',
     keys: 'KEYS', title: 'TITLE', yes: 'YES', no: 'NO', back: 'BACK' }[it]);
 }
@@ -1104,6 +1109,7 @@ function menuKey(k) {
     else if (it === 'bonus') pickBonus = nextBonus(k === 'left' ? -1 : 1);
     else if (it === 'sound') setMuted(!muted);
     else if (it === 'music') setMusicMode(musicMode + (k === 'left' ? 2 : 1));
+    else if (it === 'helper') setHelp(!helpOn);
     else if (it.startsWith('bind')) { const i = +it.slice(4); menu.sel = menu.items.indexOf('bind' + ((i + 5) % 10)); }
     else return;
   } else if (k === 'back') {
@@ -1137,6 +1143,7 @@ function menuKey(k) {
       case 'players': setPlayers(players + 1); break;
       case 'sound': setMuted(!muted); break;
       case 'music': setMusicMode(musicMode + 1); break;
+      case 'helper': setHelp(!helpOn); break;
       case 'fullscreen': toggleFullscreen(); break;
       case 'keys': return openMenu('keys');
       case 'mac': menu.macFrom = menu.screen; return openMenu('mac');
@@ -1264,6 +1271,20 @@ function pose(c, dt) {
     down = 34 * k; thF = -80 * k; knF = 70 * k; thB = -70 * k; knB = 80 * k; lean = -4 * k; head = 16 * k;
     arF = -25; faF = -95; arB = -20; faB = -90;
   }
+  if (c.sitK > 0) {
+    // Lasse and Majken sitting: down on the ground for a rest, or on a seat (seat: how much of the
+    // way down that is) in the boat, the cart and the barrow. Rowing (row 0..1, 1 the oars pulled
+    // home) and ducking (leaning far forward) go with it on the boat. 6 pictures on the Mac: sit,
+    // row0, row1, sitduck
+    const k = Math.min(1, c.sitK / 0.4);
+    down = -d.hip * 0.9 * k; thF = -84 * k; knF = 80 * k; thB = -76 * k; knB = 86 * k; lean = -2 * k; head = 3 * k;
+    arF = -34; faF = -40; arB = -24; faB = -46; bob = 0; sx = 1; sy = 1;
+    if (c.row != null) {
+      const w = Math.sin(Math.min(1, c.row) * Math.PI / 2);
+      arF = -82 + 62 * w; faF = -8 - 92 * w; arB = -78 + 60 * w; faB = -10 - 90 * w; lean = 14 - 26 * w; head = -4 + 6 * w;
+    }
+    if (c.sitDuck) { lean = 40; head = 20; arF = -160; faF = -50; arB = -150; faB = -55; }
+  }
   if (c.sadT > 0) { // the finale: sitting, sad, his head low over the music box, a sob now and then
     head = 26 + 4 * Math.max(0, Math.sin(c.t * 3)); lean = -8; arF = -10; faF = -80; arB = -5; faB = -75;
   }
@@ -1307,6 +1328,8 @@ function pose(c, dt) {
   c.g.setAttribute('transform', `translate(${c.x.toFixed(1)},${c.y.toFixed(1)}) scale(${scale})`);
   c.parts.flip.setAttribute('transform', `scale(${c.dir},1)`);
   c.parts.shadow.setAttribute('rx', (30 * (c.ground ? 1 : 0.6)).toFixed(1));
+  c.parts.shadow.style.visibility = c.seat ? 'hidden' : ''; // (not its display: the art capture turns that off)
+  for (const leg of ['legF', 'legB']) if (c.parts[leg]) c.parts[leg].style.display = c.seat === 2 ? 'none' : ''; // in the boat: under the gunwale
 }
 
 function msg(x, y, text, light) {
@@ -1454,7 +1477,7 @@ const STR_NAMES = ['ALREADY_HAVE', 'CREATURE_SLEEP', 'CREATURE_FALL', 'CREATURE_
   'KEYS_MAJKEN', 'MENU', 'LEVEL', 'MENU_KEY_RESET', 'MENU_KEY_PRESS', 'MENU_KEY_TAKEN', 'KEY_LEFT',
   'KEY_SPACE', 'MENU_WEB_KEYS', 'NAME_LASSE', 'NAME_MAJKEN', 'MENU_HOWTO', 'MENU_HOWTO_NEXT', 'HOWTO_HELP',
   'HOWTO_0_TITLE', 'MENU_BONUS', 'BONUS_VOICES', 'BONUS_SPARES', 'MENU_PLAY', 'MENU_SETTINGS', 'SPLASH_SUB', 'SPLASH_PRESS',
-  'END_TITLE', 'END_SOUNDS', 'END_VOICES', 'END_THANKS', 'TITLE_KNOCK', 'NET_INVITE'];
+  'END_TITLE', 'END_SOUNDS', 'END_VOICES', 'END_THANKS', 'TITLE_KNOCK', 'NET_INVITE', 'MENU_HELPER_ON', 'MENU_HELPER_OFF'];
 // the net strings follow STR_NET_INVITE in the order of core/strings.h
 const NET_STR = ['INVITE', 'JOIN', 'CODE', 'INVITED', 'LINK', 'JOIN_ASK', 'JOIN_GO', 'NO_CODE', 'NO_RELAY',
   'WITH', 'KIND_WEB', 'KIND_MAC', 'KIND_SDL', 'SOMEONE', 'NEAR', 'RECONNECTING', 'PEER_LOST', 'BACK', 'IN',
@@ -1561,6 +1584,7 @@ let lasse, majken, moss;
 // The great tit: sits on Mosslurven's head and hops, flutters above him when he runs, sits on the
 // moss when he hides (and pips, giving him away), and flies off when he sinks away at the end.
 const SFX_PIP = 16; // core/game.h, sound_effect order
+const HELP_PIP = 0x4850; // core/game.h: the arg of the helper's chirps
 const tit = { x: 0, y: 0, el: null, dir: 1, t: 0, pip: 0, hop: 0, away: 0 };
 function titStep(dt) {
   if (!moss) { if (tit.el) tit.el.style.display = 'none'; return; }
@@ -1570,8 +1594,12 @@ function titStep(dt) {
   }
   const k = moss.def.scale * (moss.k || 1);
   tit.t += dt; tit.pip = Math.max(0, tit.pip - dt);
-  let tx, ty, perch = true, alpha = 1;
-  if (moss.gone && moss.kullePile != null) {
+  let tx, ty, perch = true, alpha = 1, helping = false;
+  if (helpOn && mode === MODE.PLAY && core._msnt_helper(0) !== 0) {
+    // the helper: off to the stuck players, where the core has it (sitting once it is there)
+    helping = true; tit.away = 0;
+    tx = core._msnt_helper(1); ty = core._msnt_helper(2); perch = !!core._msnt_helper(4);
+  } else if (moss.gone && moss.kullePile != null) {
     // hidden in a pile on the top of Kullen: the tit sits on it and pips, and gives him away
     tit.away = 0; tx = moss.kullePile; ty = GROUND - 66;
     if (Math.sin(tit.t * 2.2) > 0.85) tit.pip = 0.2;
@@ -1589,14 +1617,14 @@ function titStep(dt) {
   const dx = tx - tit.x, dy = ty - tit.y, d = Math.hypot(dx, dy), v = (perch ? 380 : 700) * dt;
   const flying = !perch || d > 2;
   if (d <= v || (perch && d < 2)) { tit.x = tx; tit.y = ty; } else { tit.x += dx / d * v; tit.y += dy / d * v; }
-  if (flying && Math.abs(dx) > 1) tit.dir = dx > 0 ? 1 : -1; else if (!flying) tit.dir = moss.hideT > 0 ? moss.dir : moss.dir;
+  if (flying && Math.abs(dx) > 1) tit.dir = dx > 0 ? 1 : -1; else if (!flying) tit.dir = helping ? core._msnt_helper(3) : moss.dir;
   if (!flying && tit.hop <= 0 && Math.random() < dt * 0.7) tit.hop = 0.25;
   tit.hop = Math.max(0, tit.hop - dt);
   const hy = tit.hop > 0 ? -5 * Math.sin(Math.PI * tit.hop / 0.25) : 0;
   titPose(tit.el, flying ? 45 + 40 * Math.sin(tit.t * 40) : 0, tit.pip > 0);
   const sc = 1.15 * (moss.k || 1);
   tit.el.setAttribute('transform', `translate(${tit.x.toFixed(1)},${(tit.y + hy).toFixed(1)}) scale(${(tit.dir * sc).toFixed(2)},${sc.toFixed(2)})`);
-  tit.el.style.display = moss.g.style.display === 'none' && !moss.gone && moss.kullePile == null ? 'none' : '';
+  tit.el.style.display = !helping && moss.g.style.display === 'none' && !moss.gone && moss.kullePile == null ? 'none' : '';
   tit.el.setAttribute('opacity', alpha.toFixed(2));
 }
 let views = { creatures: [], proj: [], sounds: [], pickups: [] };
@@ -2234,6 +2262,14 @@ function playSfx(id, x) {
 const MUSIC_CHUNK = 1024, MUSIC_AHEAD = 0.25;
 let musicGain = null, musicAt = 0, musicLast = 0;
 // "Musik": 0 always, 1 now and then (the region's own sounds between), 2 never (music.h, MUSIC_*)
+// the setting "Hjälp när vi fastnar": Mosslurven's tit comes with a tip (core/helper.c). Off, it
+// is only not drawn, heard or read here: the core runs it alike everywhere.
+let helpOn = localStorage.getItem('msnt-help') !== '0';
+function setHelp(on) {
+  helpOn = on;
+  localStorage.setItem('msnt-help', on ? '1' : '0');
+  if (core) core._msnt_help_on(on ? 1 : 0);
+}
 let musicMode = localStorage.getItem('msnt-music') !== null ? +localStorage.getItem('msnt-music') % 3 : 1;
 function setMusicMode(v) {
   musicMode = ((v % 3) + 3) % 3;
@@ -2661,6 +2697,20 @@ const STONE_SVG = `<path d="M-18 0 Q-21 -14 -12 -25 Q-2 -32 9 -28 Q19 -22 19 -9 
   <path d="M-16 -4 Q-8 -9 -1 -6" fill="none" stroke="#6c6a64" stroke-width="1.5"/>
   <path d="M-17 -12 Q-12 -19 -5 -18 Q-9 -14 -17 -12 Z M6 -27 Q13 -30 17 -22 Q11 -24 6 -27 Z" fill="#6f8a4a" opacity="0.9"/>`;
 const ROCK_SVG = `<path d="M-6 0 Q-8 -6 -3 -9 Q3 -11 6 -6 Q8 -1 5 0 Z" fill="#7d7a74" stroke="${INK}" stroke-width="1.2"/>`;
+// Berget's split ways: a shelf of rock along the mountain, moss on its top, its underside the
+// lower way's roof, with drips and a lantern now and then hanging under it
+function shelfSvg(x, y, w, h) {
+  let d = `M${x} ${y} L${x + w} ${y} L${x + w + 6} ${y + h * 0.5} L${x + w - 4} ${y + h}`;
+  for (let xx = x + w - 30; xx > x + 10; xx -= 30) d += ` L${xx} ${y + h + ((xx / 30) % 3 === 0 ? 8 : (xx / 30) % 3 === 1 ? 2 : 5)}`;
+  d += ` L${x + 4} ${y + h} L${x - 6} ${y + h * 0.5} Z`;
+  let s = `<path d="${d}" fill="#7a7772" stroke="${INK}" stroke-width="2"/>
+    <path d="M${x} ${y + 2} H${x + w}" stroke="#6f8a4a" stroke-width="5"/>`;
+  for (let xx = x + 40; xx < x + w - 20; xx += 70) {
+    s += `<path d="M${xx} ${y + 12} l14 4 l10 -3 M${xx + 30} ${y + h * 0.6} l10 3" stroke="#5c5a56" stroke-width="1.6" fill="none"/>`;
+    if ((xx - x) % 350 < 70) s += `<circle cx="${xx + 20}" cy="${y + h + 12}" r="2" fill="#a8c8d4"/><path d="M${xx + 20} ${y + h + 2} v6" stroke="#a8c8d4" stroke-width="1.4"/>`;
+  }
+  return s;
+}
 function cliffSvg(h) {
   let d = `M-14 0 L-12 ${-h * 0.3} L-15 ${-h * 0.6} L-11 ${-h + 6} Q-4 ${-h - 4} 6 ${-h} L14 ${-h + 8} L12 ${-h * 0.55} L15 ${-h * 0.25} L13 0 Z`;
   return `<path d="${d}" fill="#7a7772" stroke="${INK}" stroke-width="1.5"/>
@@ -2862,7 +2912,7 @@ function syncKulle() {
 const PAGE_W = 480, PAGE_H = 150, PG = 134;
 // the region each page leads into: its picture is that region's own (the dawn page can come
 // anywhere, so its picture is shared)
-const PAGE_REGION = [1, 3, 0, 6, 3, 3, 1, 1, 2, 2, 4, 4, 5, 1, 5, 5, 6, 6, 6, 1, 2, 4, 2, 3, 4, 5, 6];
+const PAGE_REGION = [1, 3, 0, 6, 3, 3, 1, 1, 2, 2, 4, 4, 5, 1, 5, 5, 6, 6, 6, 1, 2, 4, 2, 3, 4, 5, 6, 3, 5, 0];
 function pagePosed(svg, f) { const g = document.createElementNS(NS, 'g'); g.innerHTML = svg; if (f) f(g); return g.innerHTML; }
 const at = (x, y, s, inner, flip) => `<g transform="translate(${x},${y}) scale(${flip ? -s : s},${s})">${inner}</g>`;
 // Lasse, Majken or Mosslurven in a pose (the fields pose() reads), feet at (x, y)
@@ -3024,6 +3074,23 @@ function pageArt(n) {
     case 26: // the bonus level on Kullen: the shelves of stolen things
       o += at(120, PG - 60, 0.6, junkShelfSvg(160)) + at(300, PG - 76, 0.6, junkShelfSvg(160)) + berries([[160, 50], [200, 46], [340, 36], [380, 40]])
         + at(250, PG, 0.9, ENEMY_SVG.vittra) + M({}, 80, 0.5) + L({}, 430, 0.5, -1); break;
+    case 27: // the rowing boat over the tjärn, Mosslurven far out on his leaf
+      o += `<path d="M0 ${PG - 40} C160 ${PG - 50} 320 ${PG - 30} 480 ${PG - 44} V${PG} H0 Z" fill="#1d3a50"/>`
+        + `<path d="M150 ${PG - 44} Q150 ${PG - 22} 180 ${PG - 18} H280 Q310 ${PG - 22} 310 ${PG - 44} Z" fill="#7a5032" stroke="${INK}" stroke-width="2"/>`
+        + `<path d="M160 ${PG - 40} L110 ${PG - 14} M300 ${PG - 40} L350 ${PG - 14}" stroke="#a07a4a" stroke-width="4" stroke-linecap="round"/>`
+        + pageFig('lasse', {}, 205, PG - 40, 0.42) + pageFig('majken', {}, 258, PG - 40, 0.42, -1)
+        + raft(400, PG - 52) + S({}, 420, 0.3, 1, PG - 52); break;
+    case 28: // the split ways: Majken up on the shelf of rock, Lasse under it, a gate on each
+      o += at(0, 0, 1, shelfSvg(60, PG - 92, 380, 22)) + at(300, PG - 92, 0.6, rootGateSvg(70)) + at(380, PG, 0.6, rootGateSvg(70))
+        + pageFig('majken', {}, 200, PG - 92, 0.5) + L({}, 170, 0.55) + at(240, PG, 1, PLATE_SVG(40)); break;
+    case 29: // the network game broke: fog between them in the night forest, the tit watching from a branch
+      // (it can come anywhere, so it is no region's own: the forest's night drawn here)
+      o = pageBack(n, 2)
+        + `<path d="M330 18 Q380 26 440 20" stroke="#3a2a20" stroke-width="5" fill="none" stroke-linecap="round"/>`
+        + at(392, 24, 0.9, TIT_SVG.replace(/ data-(\w+)(?=[\s>])/g, ' data-$1=""')) // (well-formed: the Mac's capture reads it as XML)
+        + L({}, 150, 0.56) + `<g opacity="0.55">${M({}, 250, 0.56, -1)}</g>`
+        + [[60, PG - 30, 140, 16], [230, PG - 18, 170, 14], [410, PG - 34, 120, 18], [200, PG - 60, 110, 12]]
+          .map(([x, y, rx, ry]) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="#e8eef0" opacity="0.45"/>`).join(''); break;
   }
   return o + `<rect x="1" y="1" width="${PAGE_W - 2}" height="${PAGE_H - 2}" rx="8" fill="none" stroke="${INK}" stroke-width="2"/>`;
 }
@@ -3119,11 +3186,12 @@ function syncBerget() {
     }
     for (let i = 0; i < ng; i++) {
       const x = core._msnt_berget(1, i, 0), top = core._msnt_berget(1, i, 1), cliff = core._msnt_berget(1, i, 3) < 0;
-      const crack = core._msnt_berget(1, i, 5), fence = core._msnt_berget(1, i, 6);
+      const crack = core._msnt_berget(1, i, 5), fence = core._msnt_berget(1, i, 6), bottom = core._msnt_berget(1, i, 7) || GROUND;
       if (fence) svgGroup('stones', fencePostsSvg(GROUND - top)).setAttribute('transform', `translate(${x},${GROUND})`);
-      const g = svgGroup('stones', fence ? fenceGateSvg(GROUND - top) : crack ? heapSvg(GROUND - top, crack, REGION === 6) : REGION === 2 ? trunkSvg(GROUND - top) : cliff ? cliffSvg(GROUND - top) : REGION === 6 ? chairsGateSvg(GROUND - top) : rootGateSvg(GROUND - top));
-      g.setAttribute('transform', `translate(${x},${GROUND})`);
-      v.gates.push({ g, x, top, cliff });
+      const h = bottom - top; // (up on a shelf it ends on the shelf)
+      const g = svgGroup('stones', fence ? fenceGateSvg(h) : crack ? heapSvg(h, crack, REGION === 6) : REGION === 2 ? trunkSvg(h) : cliff ? cliffSvg(h) : REGION === 6 ? chairsGateSvg(h) : rootGateSvg(h));
+      g.setAttribute('transform', `translate(${x},${bottom})`);
+      v.gates.push({ g, x, top, cliff, bottom });
     }
     for (let i = 0; i < n; i++) v.stones.push(svgGroup('stones', (core._msnt_berget(0, i, 3) ? bellStoneSvg() : STONE_SVG) + WEDGE_SVG));
     bergetViews = v;
@@ -3139,8 +3207,8 @@ function syncBerget() {
   });
   v.gates.forEach((gt, i) => {
     if (gt.cliff) return;
-    const open = core._msnt_berget(1, i, 2) / core._msnt_berget(1, i, 4), h = GROUND - gt.top;
-    gt.g.setAttribute('transform', `translate(${gt.x},${(GROUND - open * (h + 10)).toFixed(1)})`);
+    const open = core._msnt_berget(1, i, 2) / core._msnt_berget(1, i, 4), h = gt.bottom - gt.top;
+    gt.g.setAttribute('transform', `translate(${gt.x},${(gt.bottom - open * (h + 10)).toFixed(1)})`);
   });
   v.plates.forEach((p, i) => {
     if (!p.item) { p.rune.setAttribute('stroke', core._msnt_berget(2, i, 2) ? '#f2d27a' : '#5c5a56'); return; }
@@ -3339,7 +3407,10 @@ function takeEvents(s) {
     else if (type === EV.WATCH) clockFx(x, y);
     else if (type === EV.SPLASH) splashFx(x, y, id ? 2 : 1);
     else if (type === EV.DAWN) dawnT = 3;
-    else if (type === EV.SOUND) { playSfx(id, x); if (id === SFX_PIP) tit.pip = 0.35; }
+    else if (type === EV.SOUND) {
+      if (arg === HELP_PIP && !helpOn) continue; // the helper's chirps: not with it off
+      playSfx(id, x); if (id === SFX_PIP) tit.pip = 0.35;
+    }
   }
 }
 
@@ -3450,6 +3521,7 @@ function syncFromCore(s) {
     c.onHorse = !!(s[o + 17] & 8);
     c.seed = !!(s[o + 17] & 16); c.glide = !!(s[o + 17] & 32); c.crawl = !!(s[o + 17] & 64);
     if (s[o + 17] & 128) c.y += HOLE_DEPTH; // down in the badger's hole, climbing out
+    c.sitK = s[o + 17] & 256 ? (c.sitK || 0) + 1 / 60 : 0; c.row = null; c.sitDuck = false; c.seat = 0; // sat down for a rest
     if (c.onHorse) { c.riding = true; c.y += HORSE_SIT_DY; } // astride, the legs behind the horse
     // on his shoulders she is drawn behind him: his head in front of her lap
     if (i === 1 && (c.g.nextSibling === lasse.g) !== c.riding) {
@@ -3706,7 +3778,7 @@ function updateGui(s) {
 const RIDE = { HORIZON: 226, BOTTOM: 470, F: 240, BACK: 150, CX: 613 / 2, SIDE: 1.7, BANK: 205, SEE: 1600 };
 const RIDE_TYPES = ['rock', 'branch', 'whirl', 'log', 'bell', 'switch', 'beam', 'gap', 'vittra', 'fence', 'hen', 'line', 'drop'];
 const RIDE_LANE_W = 100, RIDE_MOSS_AHEAD = 650;
-let riding = false, rideViews = [], rideZ = 0, carting = false, barrowing = false;
+let riding = false, rideViews = [], rideZ = 0, carting = false, barrowing = false, boating = false;
 function rideProj(d, lx) {
   const k = RIDE.F / (RIDE.F + RIDE.BACK + d);
   return { x: RIDE.CX + lx * k * RIDE.SIDE, y: RIDE.HORIZON + (RIDE.BOTTOM - RIDE.HORIZON) * k, k };
@@ -3792,6 +3864,16 @@ const CART_SVG = `<ellipse cx="0" cy="8" rx="70" ry="12" fill="#000" opacity="0.
   <path d="M-66 -46 H66" stroke="#a08a70" stroke-width="5" stroke-linecap="round"/>`;
 const CART_FRONT_SVG = `<path d="M-66 -30 L66 -30 L56 0 L-56 0 Z" fill="#7a6a58" stroke="${INK}" stroke-width="3"/>
   <path d="M-60 -14 H60" stroke="#5c4f42" stroke-width="3"/><path d="M-66 -30 H66" stroke="#a08a70" stroke-width="5" stroke-linecap="round"/>`;
+// the rowing boat over the tjärn, seen from behind: the stern, the two thwarts, and each side's
+// oar (data-oar, turned as it rows); its front edge goes over their legs
+const BOAT_SVG = `<ellipse cx="0" cy="10" rx="96" ry="16" fill="#0c1a28" opacity="0.4"/>
+  <path d="M-84 -34 Q-90 4 -40 14 L40 14 Q90 4 84 -34 Z" fill="#7a5032" stroke="${INK}" stroke-width="3"/>
+  <path d="M-80 -20 Q0 -6 80 -20 M-74 -6 Q0 6 74 -6" stroke="#5a3a22" stroke-width="3" fill="none"/>
+  <path d="M-84 -34 H84" stroke="#c89a62" stroke-width="6" stroke-linecap="round"/>`;
+const BOAT_FRONT_SVG = `<path d="M-80 -24 Q-84 2 -40 12 L40 12 Q84 2 80 -24 Q0 -12 -80 -24 Z" fill="#8a5a38" stroke="${INK}" stroke-width="3"/>
+  <path d="M-30 8 h60" stroke="#5a3a22" stroke-width="3"/><path d="M-80 -24 Q0 -12 80 -24" stroke="#c89a62" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <g data-oar="0"><path d="M-70 -30 L-170 22" stroke="#a07a4a" stroke-width="6" stroke-linecap="round"/><path d="M-160 16 l-26 14 l6 10 l26 -14 Z" fill="#c89a62" stroke="${INK}" stroke-width="2"/></g>
+  <g data-oar="1"><path d="M70 -30 L170 22" stroke="#a07a4a" stroke-width="6" stroke-linecap="round"/><path d="M160 16 l26 14 l-6 10 l-26 -14 Z" fill="#c89a62" stroke="${INK}" stroke-width="2"/></g>`;
 const RAFT_SVG = `<ellipse cx="0" cy="8" rx="74" ry="14" fill="#0c1a28" opacity="0.35"/>
   <path d="M0 -2 C-50 -2 -78 6 -72 16 C-64 28 64 28 72 16 C78 6 50 -2 14 -2 L4 10 Z" fill="#5f8f4a" stroke="${INK}" stroke-width="3"/>
   <path d="M-48 10 Q-20 4 0 14 Q24 4 50 10" stroke="#3f6a35" stroke-width="2" fill="none"/>`;
@@ -3803,7 +3885,8 @@ function buildRide(s) {
   for (const id of ['bg0', 'bg1', 'bg2']) $(id).style.translate = riding ? '0 -120px' : '';
   $('skyimg').style.translate = riding ? '0 -60px' : '';
   $('rideThings').innerHTML = ''; $('rideRafts').innerHTML = ''; $('rideFront').innerHTML = ''; rideViews = [];
-  carting = riding && !!core._msnt_cart(0);
+  boating = riding && !!core._msnt_cart(3);
+  carting = riding && !boating && !!core._msnt_cart(0);
   barrowing = carting && !!core._msnt_cart(2);
   for (const id of ['bg0', 'bg1', 'bg2', 'skyimg']) $(id).style.visibility = carting && !barrowing ? 'hidden' : '';
   if (!riding) return;
@@ -3821,6 +3904,16 @@ function buildRide(s) {
     rideViews.moss = svgGroup('rideRafts', ''); // Mosslurven runs ahead on foot
     rideViews.cart = svgGroup('rideRafts', BARROW_SVG);
     rideViews.front = svgGroup('rideFront', BARROW_FRONT_SVG);
+    rideViews.rafts = [];
+    return;
+  }
+  if (boating) {
+    // the boat's stern behind the two, its front edge and the oars over their legs; Mosslurven
+    // goes ahead on his leaf
+    rideViews.moss = svgGroup('rideRafts', RAFT_SVG);
+    rideViews.cart = svgGroup('rideRafts', BOAT_SVG);
+    rideViews.front = svgGroup('rideFront', BOAT_FRONT_SVG);
+    rideViews.oars = [0, 1].map(k => rideViews.front.querySelector(`[data-oar="${k}"]`));
     rideViews.rafts = [];
     return;
   }
@@ -3926,6 +4019,7 @@ function syncRide(s) {
   moss.g.style.display = s[SNAP.H.RIDE_END] > 60 ? 'none' : '';
   syncChaser(t);
   if (barrowing) { syncBarrow(s); return; }
+  if (boating) { syncBoat(s, t); return; }
   if (carting) { syncCart(s); return; }
   [lasse, majken].forEach((c, i) => {
     const o = SNAP.OFF_RAFTS + i * SNAP.RAFT, lx = fx(s[o + 1]), h = fx(s[o + 2]), duck = s[o + 3], crash = s[o + 4];
@@ -3953,6 +4047,13 @@ function syncChaser(t) {
   g.setAttribute('display', '');
   g.setAttribute('transform', `translate(${p.x.toFixed(1)},${(p.y + bob).toFixed(1)}) scale(${(p.k * 0.9).toFixed(3)})`);
 }
+// sat down in a vehicle: what is drawn lower for sitting is lifted back up a little onto its seat
+const seatUp = c => -c.def.hip * 0.9 * c.def.scale * c.k * 0.35;
+function seated(c, on, duck) {
+  c.sitK = on ? 1 : 0; c.sitDuck = on && !!duck; c.row = null;
+  c.seat = on ? 1 : 0; // (no shadow of its own: it sits in the vehicle)
+  if (on) { c.slideT = 0; c.y -= seatUp(c); }
+}
 function syncBarrow(s) {
   // the barrow lifts when Lasse hops; Majken sits in it, he holds the handles behind
   const o0 = SNAP.OFF_RAFTS, o1 = o0 + SNAP.RAFT, lx = fx(s[o0 + 1]), crash = s[o0 + 4], h = fx(s[o0 + 2]);
@@ -3967,6 +4068,32 @@ function syncBarrow(s) {
     const hh = fx(s[(i ? o1 : o0) + 2]), duck = s[(i ? o1 : o0) + 3];
     c.vx = 0; c.vy = hh > 0 ? -1 : 0; c.ground = hh === 0; c.dir = 1;
     c.slideT = duck ? 0.3 : 0; c.pound = false; c.attackT = 0; c.blowT = 0;
+    seated(c, i === 1 && hh === 0 && !crash, duck); // she sits in it; he walks behind
+  });
+}
+function syncBoat(s, t) {
+  // one boat for both: it leans as it turns, and each oar sweeps back through the water on a stroke
+  const o0 = SNAP.OFF_RAFTS, o1 = o0 + SNAP.RAFT, lx = fx(s[o0 + 1]), crash = s[o0 + 4];
+  const p = rideProj(0, lx), turn = Math.max(-14, Math.min(14, fx(core._msnt_cart(5)) * 9));
+  const shake = crash ? Math.sin(crash * 0.7) * 6 : 0, bob = Math.sin(t * 2.2) * 2;
+  const tf = `translate(${(p.x + shake).toFixed(1)},${(p.y + bob).toFixed(1)}) rotate(${(turn + shake * 0.8).toFixed(1)}) scale(${(p.k * 1.2).toFixed(3)})`;
+  rideViews.cart.setAttribute('transform', tf);
+  rideViews.front.setAttribute('transform', tf);
+  rideViews.oars.forEach((g, k) => {
+    const left = core._msnt_cart(6 + k), f = left > 0 ? left / 20 : 0; // BOAT_OAR_TICKS: 20 steps
+    const sweep = Math.sin(f * Math.PI) * 22 * (k ? 1 : -1), lift = f > 0.5 ? 0 : -Math.sin(f * 2 * Math.PI) * 10;
+    g.setAttribute('transform', `translate(${k ? 70 : -70},-30) rotate(${(sweep + (k ? -lift : lift)).toFixed(1)}) translate(${k ? -70 : 70},30)`);
+  });
+  [lasse, majken].forEach((c, i) => {
+    const q = rideProj(0, lx + (i ? 30 : -30)), duck = s[(i ? o1 : o0) + 3];
+    c.x = q.x + shake; c.y = q.y + bob - 34 * q.k; c.k = q.k * 1.35; c.vx = 0; c.vy = 0; c.ground = true;
+    c.dir = i ? -1 : 1; c.slideT = duck ? 0.3 : 0; c.pound = false; c.attackT = 0; c.blowT = 0;
+    seated(c, !crash, duck);
+    if (!crash) { c.y += seatUp(c) * 2.6; c.seat = 2; } // down in the boat: only the body above the gunwale
+    if (!crash && !duck) { // rowing: the oars pulled home on a stroke, then reaching forward again
+      const left = core._msnt_cart(6 + i), f = left > 0 ? left / 20 : 0;
+      c.row = f > 0 ? Math.sin(f * Math.PI) : 0;
+    }
   });
 }
 function syncCart(s) {
@@ -3981,6 +4108,9 @@ function syncCart(s) {
     const q = rideProj(0, lx + (i ? 26 : -26)), up = h[i] * q.k * RIDE.SIDE, duck = s[(i ? o1 : o0) + 3];
     c.x = q.x + shake; c.y = q.y - up - 30 * q.k; c.k = q.k * 1.35; c.vx = 0; c.vy = h[i] > 0 ? -1 : 0; c.ground = h[i] === 0;
     c.dir = i ? -1 : 1; c.slideT = duck ? 0.3 : 0; c.pound = false; c.attackT = 0; c.blowT = 0;
+    seated(c, h[i] === 0 && !crash, duck); // ducking, sunk down low in it
+    if (c.seat) c.seat = 2; // the legs inside the cart
+    if (duck && h[i] === 0 && !crash) { c.sitDuck = false; c.y += seatUp(c) * 1.2; }
   });
 }
 
@@ -4193,6 +4323,7 @@ createMsnt({ locateFile: f => CORE_STAMP.startsWith('@') ? f : `${f}?v=${CORE_ST
   { const p = core._msnt_string_ids() >> 2; STR_NAMES.forEach((n, i) => { STR[n] = core.HEAP32[p + i]; }); }
   core._msnt_init(1);
   core._msnt_music_mode(musicMode);
+  core._msnt_help_on(helpOn ? 1 : 0);
   setBg('titel');
   buildGui(); loadLevelGeometry(snapshot()); reset();
   // For tools/capture_art.py: the art builders, so the Mac and desktop versions can be drawn
@@ -4202,8 +4333,8 @@ createMsnt({ locateFile: f => CORE_STAMP.startsWith('@') ? f : `${f}?v=${CORE_ST
     BG_INFO, setBg, clockFx, buildLevel, platforms, waters, lilies, level: () => LEVEL, freeze: () => { capturing = true; },
     // level i's geometry and decor (drawn again with the page's Math.random), and its region, kind and background
     showLevel: i => { core._msnt_show_level(i); loadLevelGeometry(snapshot()); return { region: REGION, kind: LEVEL_KIND, bg: VEC_BG[REGION] }; }, bgFile,
-    levelCount: () => core._msnt_art_level_count(), wreathSvg, bonusPole, trollSvg, TROLL_POSES, BOULDER_SVG, bellStoneSvg };
-  window.MSNT_DEBUG = { endScreen: () => showTitle('end'), titleAt: ms => { titleMs = ms; }, core: () => core, net: () => netPlay, netInvite: () => netConnect('*', false), netJoin: c => netConnect(c, true), netDrop: () => netPlay && netPlay.ws && netPlay.ws.close(), netLeave: () => showTitle(), netNear: () => netNear, netBar: () => $('netbar').textContent, startAtLevel, startBonus, finale: (ph, t) => core._msnt_debug_finale(ph, t | 0), place: x => core._msnt_debug_place(x | 0), smooth: on => { smoothMotion = !!on; localStorage.setItem('msnt_smooth', on ? '1' : '0'); } }; // for testing from outside
+    levelCount: () => core._msnt_art_level_count(), shelfCount: () => core._msnt_berget(-1, -1, 0), wreathSvg, bonusPole, trollSvg, TROLL_POSES, BOULDER_SVG, bellStoneSvg };
+  window.MSNT_DEBUG = { endScreen: () => showTitle('end'), chars: () => [lasse, majken], titleAt: ms => { titleMs = ms; }, core: () => core, net: () => netPlay, netInvite: () => netConnect('*', false), netJoin: c => netConnect(c, true), netDrop: () => netPlay && netPlay.ws && netPlay.ws.close(), netLeave: () => showTitle(), netNear: () => netNear, netBar: () => $('netbar').textContent, startAtLevel, startBonus, finale: (ph, t) => core._msnt_debug_finale(ph, t | 0), place: x => core._msnt_debug_place(x | 0), smooth: on => { smoothMotion = !!on; localStorage.setItem('msnt_smooth', on ? '1' : '0'); } }; // for testing from outside
   if (TRAILER) { trailerMode(); return; }
   setMuted(muted);
   requestAnimationFrame(frame);

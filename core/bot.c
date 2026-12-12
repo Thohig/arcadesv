@@ -492,6 +492,7 @@ static int gate_ahead(const game_state *s, fx x, fx y, fx within)
     for (g = 0; g < s->gate_count; g++) {
         fx gx = FX(s->gates[g].x);
         if (!gate_closed(s, g) || y <= FX(s->gates[g].top) + FX_ONE || gx <= x || gx - x > within) continue;
+        if (s->gates[g].bottom && y > FX(s->gates[g].bottom) + FX_ONE) continue; /* up on a shelf, over its head */
         if (best < 0 || gx < FX(s->gates[best].x)) best = g;
     }
     return best;
@@ -507,6 +508,115 @@ static int stone_at_foot(const game_state *s, int g)
         if (st->holder < 0 && st->ground && st->x > gx - FX(70) && st->x < gx) return i;
     }
     return -1;
+}
+
+/*
+ * Berget's split ways: a shelf of rock with a way along its top and one along the ground under
+ * it, each shut by gates whose plates lie on the other way. Majken takes the shelf and Lasse the
+ * ground (unless the other player already took that way). On its way each stands on any plate
+ * that opens a gate the other is still behind, holds one that does not stay up until the other
+ * is through, and waits at a gate still down for the other to open it.
+ */
+static input_t walk_to(const body_t *me, fx x, fx near);
+#define SPLIT_WAIT 36 /* it waits this far before a gate */
+#define SPLIT_THROUGH 40 /* the other is through a gate this far past it */
+
+/* which way a body takes: 1 up on the shelf, 0 the ground under it */
+static int on_shelf(const shelf_t *sh, const body_t *b)
+{
+    return b->y <= FX(sh->y) + FX_ONE;
+}
+
+/* the gate is on the way at this height (feet at y) */
+static int gate_on_way(const gate_t *gt, const shelf_t *sh, int up)
+{
+    return up ? gt->bottom == sh->y : gt->bottom == 0 && gt->top >= sh->y + sh->h;
+}
+
+static int split_work(bot_t *b, const game_state *s, const player_t *p, input_t *in)
+{
+    const body_t *me = &p->b, *other = &s->players[1 - b->idx].b;
+    const shelf_t *sh;
+    const platform_t *step;
+    fx end, block;
+    int up, i, g;
+    if (!s->shelf_count) return 0;
+    sh = &s->shelves[0];
+    end = FX(sh->x + sh->w);
+    if (me->x >= end || other->x >= end + FX(200)) return 0; /* together again past it */
+    up = on_shelf(sh, me) && me->x > FX(sh->x) - FX(2);
+    step = 0;
+    if (!up && !me->ground && b->split_step) {
+        *in = me->x < FX(b->split_step) ? IN_RIGHT : 0; /* over the step it jumped for, then down onto it */
+        return 1;
+    }
+    if (!up) {
+        /* below: pick a way. Majken up unless the other is up there already, Lasse below unless
+           the other took the ground */
+        int other_in = other->x > FX(sh->x) && other->x < end; /* (past it the other is on no way) */
+        int want_up = b->idx == PLAYER_MAJKEN ? !(other_in && on_shelf(sh, other)) : other_in && !on_shelf(sh, other);
+        if (want_up) {
+            /* the step up to climb next: a top a jump reaches, starting a little ahead */
+            for (i = 0; i < s->platform_count; i++) {
+                const platform_t *pl = &s->platforms[i];
+                if (FX(pl->y) >= me->y - FX(4) || FX(pl->y) < me->y - FX(62) || pl->x > sh->x) continue;
+                if (FX(pl->x + pl->w) < me->x + FX(10) || FX(pl->x) > me->x + FX(400)) continue;
+                if (!step || pl->x < step->x) step = pl;
+            }
+            if (!step && me->x > FX(sh->x - 300)) {
+                *in = IN_LEFT; /* in under it already: back out to the steps */
+                b->jump_hold = 0;
+                return 1;
+            }
+        }
+        if (!step && me->x < FX(sh->x)) return 0; /* walks in under it as anywhere */
+    }
+    if (up || (me->ground && !step)) b->split_step = 0;
+    if (!up && step) {
+        fx at = FX(step->x - 24);
+        if (me->x < at - FX(6)) {
+            *in = walk_to(me, at, FX(6));
+        } else if (!b->jump_hold) {
+            *in = IN_JUMP | IN_RIGHT; /* (the jump comes after its reaction time: it waits for it) */
+            b->split_step = step->x + 24;
+        } else {
+            *in = 0;
+        }
+        b->jump_hold = (*in & IN_JUMP) != 0;
+        return 1;
+    }
+    /* the next gate on its way still down */
+    block = end;
+    for (g = 0; g < s->gate_count; g++) {
+        const gate_t *gt = &s->gates[g];
+        if (gate_on_way(gt, sh, up) && gate_closed(s, g) && FX(gt->x) > me->x && FX(gt->x) < block) block = FX(gt->x);
+    }
+    /* a plate on its own way before that, for a gate on the other way the other is behind */
+    for (i = 0; i < s->plate_count; i++) {
+        const plate_t *pl = &s->plates[i];
+        const gate_t *gt;
+        fx mid = FX((pl->x0 + pl->x1) / 2);
+        int behind = 0;
+        if (pl->gate < 0 || pl->gate >= s->gate_count || mid < FX(sh->x) || mid > block) continue;
+        if ((pl->y == sh->y) != up) continue;
+        for (g = 0; g < s->gate_count; g++) /* one it overran is still worth going back to, unless a gate shut between */
+            if (gate_on_way(&s->gates[g], sh, up) && gate_closed(s, g) && FX(s->gates[g].x) > mid && FX(s->gates[g].x) < me->x) behind = 1;
+        if (behind) continue;
+        gt = &s->gates[pl->gate];
+        if (gate_on_way(gt, sh, up)) continue;
+        if (pl->latch ? !gate_closed(s, pl->gate) : other->x > FX(gt->x + SPLIT_THROUGH)) continue;
+        *in = walk_to(me, mid, FX(4));
+        return 1;
+    }
+    if (block < end) {
+        *in = walk_to(me, block - FX(SPLIT_WAIT), FX(6));
+        return 1;
+    }
+    if (up && other->x < end - FX(300)) {
+        *in = walk_to(me, end - FX(60), FX(6)); /* waits up there at the end for the other */
+        return 1;
+    }
+    return 0;
 }
 
 /* One press of ↓ for the stone, and then none until it has gone through the reaction time and
@@ -1290,9 +1400,17 @@ static input_t decide(bot_t *b, const game_state *s)
         if (glide_work(b, s, p, &m)) return m;
         if (horse_work(b, s, p, &m)) return m;
     }
+    if (s->helper.phase == HELP_SHOW && s->helper.spot_x && s->helper.tip == STR_HELP_PLATE &&
+        b->idx != (s->players[1].b.x > s->players[0].b.x ? 1 : 0)) {
+        /* the tit sits on the plate the one behind has not seen: there it goes, and stays */
+        fx sx = s->helper.spot_x;
+        if (fx_abs(me->x - sx) > FX(8) && me->y >= s->helper.spot_y - FX(4)) return walk_to(me, sx, FX(6));
+        if (fx_abs(me->x - sx) <= FX(8)) return 0;
+    }
     if (s->stone_count || s->gate_count) {
         input_t m = 0;
         if (p->riding) return (s->tick & 1) ? IN_JUMP : 0; /* off his shoulders: two climb better than one */
+        if (split_work(b, s, p, &m)) return m;
         if (tower_work(b, s, p, &m)) return m;
         if (crack_work(b, s, p, &m)) return m;
         if (fence_work(b, s, p, &m)) return m;
@@ -1605,6 +1723,62 @@ static input_t ride_decide(bot_t *b, const game_state *s)
     return in;
 }
 
+/* The rowing boat: both pick the lane worth going to (a rock or a whirlpool is steered around,
+   a sound steered to), and each rows unless its oar would turn the boat the wrong way: Lasse's
+   left oar turns it right, Majken's right oar left. Both duck under a low branch. */
+static input_t boat_decide(bot_t *b, const game_state *s)
+{
+    const raft_t *r = &s->rafts[b->idx];
+    int32_t delay = b->persona->reaction < 1 ? 1 : b->persona->reaction;
+    int32_t z = FX_INT(s->ride_z + s->boat_v * delay), i, lane, best = r->lane, best_cost = 0;
+    fx want, ahead;
+    input_t in = 0;
+    if (r->crash > 0) return 0;
+    if (b->idx == PLAYER_MAJKEN && drop_to_shoot(b, s, z)) {
+        if (!b->attack_hold) in |= IN_ATTACK;
+        b->attack_hold = !b->attack_hold;
+    }
+    for (i = 0; i < s->obstacle_count; i++) { /* a newly seen danger may be overlooked */
+        const obstacle_t *o = &s->obstacles[i];
+        if (o->z < z || o->gone || o->type == RIDE_BELL) continue;
+        if (o->z > z + RIDE_LOOK) break;
+        if (i != b->last_danger) {
+            b->last_danger = i;
+            if (rng_chance(&b->rng, (uint32_t)b->persona->miss_pct, 100)) b->ignore_x = o->z;
+        }
+        break;
+    }
+    for (lane = 0; lane < RIDE_LANES; lane++) {
+        int32_t c = lane_cost(b, s, z, lane) + 30 * (lane > r->lane ? lane - r->lane : r->lane - lane);
+        for (i = 0; i < s->obstacle_count; i++) { /* a boat cannot hop: a rock is as bad as a whirlpool */
+            const obstacle_t *o = &s->obstacles[i];
+            int32_t d = o->z - z;
+            if (o->gone || o->lane != lane || o->type != RIDE_ROCK || d < -40 || o->z == b->ignore_x) continue;
+            if (d > RIDE_LOOK) break;
+            c += 900;
+        }
+        if (lane == 0 || c < best_cost) { best = lane; best_cost = c; }
+    }
+    /* where the boat will be once its turning has run out */
+    ahead = r->lx + s->boat_vx * BOAT_TURN_DRAG;
+    want = ride_lane_x(best) - ahead;
+    for (i = 0; i < s->obstacle_count; i++) {
+        const obstacle_t *o = &s->obstacles[i];
+        int32_t d = o->z - z;
+        if (d < -30 || o->gone || o->z == b->ignore_x) continue;
+        if (d > RIDE_DUCK_AT) break;
+        if (o->type == RIDE_BRANCH && o->lane == r->lane) in |= IN_DOWN;
+    }
+    if (!(in & IN_DOWN) && r->stroke_cd == 0 && !b->jump_hold &&
+        (b->idx == PLAYER_LASSE ? want > -FX(20) : want < FX(20))) {
+        in |= IN_JUMP;
+        b->jump_hold = 1;
+    } else {
+        b->jump_hold = 0;
+    }
+    return in;
+}
+
 /* The track the cart is on when it reaches z (whole units): the next switch takes Majken's pick. */
 static int32_t cart_lane_at(const game_state *s, int32_t z)
 {
@@ -1731,7 +1905,7 @@ input_t bot_input(bot_t *b, const game_state *s)
     int delay = b->persona->reaction;
     input_t now, out;
     if (b->hands_wait > 0) b->hands_wait--;
-    now = s->ride_cart ? cart_decide(b, s) : s->ride ? ride_decide(b, s) : decide(b, s);
+    now = s->ride_boat ? boat_decide(b, s) : s->ride_cart ? cart_decide(b, s) : s->ride ? ride_decide(b, s) : decide(b, s);
     if (b->persona->human) {
         /* its reaction time varies: a new one whenever nothing it decided is still on its way
            (so no press is lost or made twice), slower late in the night */

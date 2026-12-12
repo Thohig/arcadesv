@@ -46,6 +46,14 @@ Svårighet jämförs med provspelningssiffrorna. "Vana" är de vana datorspelarn
 
 Referens: plattformsbanorna tar 31–56 s för de vana (69 s för de människolika i Berget), mötena 17–89 s och Bäcken cirka 40 s. Barnen klarar plattformsbanorna i 50–78 % av rundorna; Myren är svårast.
 
+### 3-3 Båten över tjärnen (färdbana)
+
+*Byggd 2026-12-12.* En roddbåt för båda (`vehicle` = `boat`, `assets/levels/tjarnen_baten.tmx`, id 0x34), mellan Bäcken och Näcken. Lasse ror vänster åra och Majken höger, med hopp. En åra som ror ensam svänger båten bort från sin sida, och två årtag i takt ger extra fart. Båten glider mellan filerna i stället för att hoppa. En sten eller en virvel stoppar den (virveln kastar ut den åt sidan), under en gren duckar båda, och Majken skjuter det som kommer uppifrån. Datorspelarna väljer fil som på flotten och ror bara när deras åra drar åt rätt håll. Tjärnens natt är 7 minuter i stället för 6. Provspelningen: alla spelartyper och par klarar banan i 100 % av rundorna. *Återstår:* ett eget plask för årtagen på Mac (ljudet finns), och en vidare tjärn i bilden (nu ritas bäckens stränder).
+
+### 5-2 Gångarna delar sig (plattformsbana)
+
+*Byggd 2026-12-12.* Gången delar sig i två (`assets/levels/berget_gangarna.tmx`, id 0x54), före Bergtrollet. Ett nytt lager `shelves` ger en hylla av berg: man går på den, och den är ett tak för den som går under. Grindar med `shelf` står uppe på hyllan. Hällarna på den ena vägen öppnar grindarna på den andra, tre gånger åt var sitt håll: först en låst häll var, sedan håller Majken en häll medan Lasse går igenom, och sist håller han en åt henne. Datorspelarna tar varsin väg (Majken uppe, Lasse nere) och väntar på varandra. Bubblan som för tillbaka den som hamnat utanför bilden är avstängd under hyllan, så att ingen förs upp på fel väg. Bergets natt är 9 minuter i stället för 8. Provspelningen: de vana och nybörjarna 100 %, barnen 83 % (de förlorar mot väsena efter hyllan), alla par med medspelare och de människolika 100 %.
+
 ### 5-2 Bergtrollet (möte)
 
 *Byggd 2026-12-11.* Trollet (`core/troll.c`) gör sina drag i en fast ordning: stampar, rullar ett block och vrålar. Klockan är en sten med flaggan `bell` som kärnan lägger ut. Den ringer när nyckeln eller en kotte träffar den, eller när den landar hårt, så Lasse kan också kasta den mot trollet. Webben ritar trollet i fem ställningar (stå, stampa, rulla, vråla, hålla för öronen). Mac och SDL använder samma bilder. Nya ljud: klockans klang och trollets vrål. Provspelningen ger 47 s för de vana och 98 % för barnen. *Återstår:* näverlurens kanal i musiken (beslut 12); luren finns som ljudföremål och i `GIVES_LUR`, men den hörs inte än. Sagoboksidans målning saknas, som för de andra sidorna.

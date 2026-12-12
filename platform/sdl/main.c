@@ -265,7 +265,8 @@ static void play_sounds(void)
 {
     int i;
     for (i = 0; i < G.camp.game.event_count; i++)
-        if (G.camp.game.events[i].type == EV_SOUND) play_sfx(G.camp.game.events[i].id);
+        if (G.camp.game.events[i].type == EV_SOUND && !(G.camp.game.events[i].arg == HELP_PIP && G.menu.help_off))
+            play_sfx(G.camp.game.events[i].id);
 }
 
 /* the title play's sounds, which the last draw found due */
@@ -437,6 +438,7 @@ static void choose(int item)
         break;
     case MI_SOUND:
     case MI_MUSIC:
+    case MI_HELPER:
     case MI_KEY_RESET:
     case MI_BIND:
         save_settings();

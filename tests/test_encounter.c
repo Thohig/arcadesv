@@ -9,7 +9,7 @@ static game_state S;
 
 static void meeting(uint32_t seed)
 {
-    level_load(&L, LEVELS[first_level_of(3) + 2].data, *LEVELS[first_level_of(3) + 2].size);
+    level_load(&L, LEVELS[first_level_of(3) + 3].data, *LEVELS[first_level_of(3) + 3].size);
     game_init(&S, &L, seed);
 }
 
@@ -38,7 +38,7 @@ static void clear_notes(void)
 static void test_meeting_level(void)
 {
     meeting(1);
-    CHECK(L.kind == LEVEL_ENCOUNTER && L.region == 3 && LEVELS[first_level_of(3) + 2].page == PAGE_NACKEN);
+    CHECK(L.kind == LEVEL_ENCOUNTER && L.region == 3 && LEVELS[first_level_of(3) + 3].page == PAGE_NACKEN);
     CHECK(S.encounter && S.moss.escaped && S.nack.phase == NACK_PLAY && nack_playing(&S));
     CHECK(L.water_count == 2 && L.lily_count == 3 && S.nack.pad == 2);
     CHECK(game_hud_message(&S) == STR_NACK_TIP);

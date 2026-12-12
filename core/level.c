@@ -178,7 +178,19 @@ int level_load(level_t *out, const uint8_t *data, size_t size)
                 /* added later: a heap's crack; an older file has 4 bytes a gate */
                 out->gates[k].crack = len == 2 + 4 * (uint32_t)n ? 0 : rd_i16(&sec);
                 /* later still: a gärdesgård (8 bytes a gate) */
-                out->gates[k].fence = len == 2 + 8 * (uint32_t)n ? rd_i16(&sec) : 0;
+                out->gates[k].fence = len >= 2 + 8 * (uint32_t)n ? rd_i16(&sec) : 0;
+                /* later still: a gate up on a shelf, with its bottom (10 bytes a gate) */
+                out->gates[k].bottom = len == 2 + 10 * (uint32_t)n ? rd_i16(&sec) : 0;
+            }
+        } else if (tag == TAG('S', 'H', 'L', 'F')) {
+            n = rd_u16(&sec);
+            if (n > MAX_SHELVES) return -4;
+            out->shelf_count = n;
+            for (k = 0; k < n; k++) {
+                out->shelves[k].x = rd_i16(&sec);
+                out->shelves[k].y = rd_i16(&sec);
+                out->shelves[k].w = rd_i16(&sec);
+                out->shelves[k].h = rd_i16(&sec);
             }
         } else if (tag == TAG('C', 'A', 'V', 'E')) {
             n = rd_u16(&sec);

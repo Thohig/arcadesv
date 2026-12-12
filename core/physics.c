@@ -218,6 +218,18 @@ int body_step(game_state *s, body_t *b, int move, int want_jump)
     else b->x = fx_clamp(b->x, FX(LEFT_LIMIT), FX(s->level_length + PLAYER_RIGHT_SLACK));
     ground = floor_at(s, b);
 
+    /* A shelf of rock is a roof: a head going up into it from below stops there. */
+    if (b->vy < 0) {
+        for (i = 0; i < s->shelf_count; i++) {
+            const shelf_t *sh = &s->shelves[i];
+            fx under = FX(sh->y + sh->h + SHELF_HEAD);
+            if (b->x > FX(sh->x) && b->x < FX(sh->x + sh->w) && old_y >= under && b->y < under) {
+                b->y = under;
+                b->vy = 0;
+            }
+        }
+    }
+
     /* Logs only carry from above: land if we were above the top last step and are at or below it now. */
     if (b->vy >= 0) {
         /* the ground carries everywhere but over water, where only Mosslurven wades (and he

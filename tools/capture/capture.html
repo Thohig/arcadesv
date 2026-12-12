@@ -147,6 +147,21 @@ for (const type of ['lasse', 'majken', 'moss']) {
     }
     c.seed = c.glide = false;
   }
+  if (type !== 'moss') {
+    // sitting: down for a rest, rowing (reaching forward, the oars pulled home) and ducking in the boat
+    const sit = async (name, o) => {
+      Object.assign(c, { x: 0, y: 0, vx: 0, vy: 0, dir: 1, ground: true, attackT: 0, blowT: 0, slideT: 0, pound: false,
+        hurtT: 0, scareT: 0, slipT: 0, hideT: 0, sinkT: 0, squash: 0, t: 0, phase: 0, blink: 5, sitK: 1, row: null, sitDuck: false }, o);
+      A.pose(c, 0);
+      c.g.style.opacity = 1;
+      await capture(`${type}_${name}`, c.g.outerHTML, vb, 0, 0, { kind: 'creature', who: 'sit' });
+    };
+    await sit('sit', {});
+    await sit('row0', { row: 0 });
+    await sit('row1', { row: 1 });
+    await sit('sitduck', { sitDuck: true });
+    c.sitK = 0; c.row = null; c.sitDuck = false;
+  }
   if (type === 'majken') // crawling on all fours: one turn of hands and knees
     for (let i = 0; i < 4; i++) {
       Object.assign(c, { x: 0, y: 0, vx: 70, vy: 0, dir: 1, ground: true, attackT: 0, blowT: 0, slideT: 0, pound: false,
@@ -459,7 +474,8 @@ for (let L = 0; L < A.levelCount(); L++) {
   if (info.kind === 1) continue; // a ride is drawn with shapes in front of the backgrounds
   const meta = (kind, extra) => Object.assign({ kind, level: L }, extra);
   const logs = doc.getElementById('platforms').children;
-  for (let i = 0; i < A.platforms.length; i++) {
+  // (a shelf of rock, last of the platforms, the Mac draws with shapes: scene.c, draw_level)
+  for (let i = 0; i < A.platforms.length - A.shelfCount(); i++) {
     const p = A.platforms[i];
     // a hay rack's poles reach down to the ground
     await capture(`log${i}_l${L}`, logs[i].outerHTML, { x: p.x - 20, y: p.y - 40, w: p.w + 50, h: Math.max(90, 400 - p.y + 10) }, p.x, p.y, meta('log', { index: i }));

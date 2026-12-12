@@ -243,6 +243,10 @@ static const sfx_def DEFS[SFX_COUNT] = {
         { 380, 140, 370, 350, W_SINE, 34, 25, E_LINEAR, C_OUT, 0, 5, 6, 0 },
         { 560, 260, 370, 340, W_SINE, 36, 30, E_LINEAR, C_OUT, 0, 5, 6, 0 },
         { 0, 820, 900, 700, W_NOISE, 4, 60, E_LINEAR, C_LINEAR, 40, 0, 0, 0 } } },
+    /* SFX_OAR: an oar dips in and pulls through the water, soft and low, with a drip after */
+    { { { 0, 320, 900, 400, W_NOISE, 26, 60, E_LINEAR, C_OUT, 30, 0, 0, 0 },
+        { 0, 120, 220, 140, W_SINE, 22, 6, E_PLUCK, C_OUT, 0, 0, 0, 0 },
+        { 340, 50, 1700, 2400, W_SINE, 8, 3, E_PLUCK, C_LINEAR, 0, 0, 0, 0 } } },
 };
 
 static int32_t samples_at(int32_t ms, int32_t rate) { return ms * rate / 1000; }
@@ -502,6 +506,7 @@ static const sfx_policy POLICY[SFX_COUNT] = {
     { 800, 30 }, /* SFX_GIGGLE */
     { 400, 40 }, /* SFX_RUSTLE */
     { 1500, 20 }, /* SFX_HOOT */
+    { 250, 30 }, /* SFX_OAR */
 };
 
 #define HEAT_COOL_MS 800 /* one start's worth of heat cools off in this long */
