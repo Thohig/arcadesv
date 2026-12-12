@@ -72,6 +72,20 @@ cmake -S . -B build && cmake --build build && ctest --test-dir build --output-on
 ./build/platform/sdl/msnt
 ```
 
+Med `MSNT_SHOT=bild.bmp` ritar skalet en enda bild och skriver den till filen i stället för att öppna ett fönster. Andra variabler väljer vad som syns, till exempel:
+
+| Variabel | Vad |
+| --- | --- |
+| `MSNT_SHOT_LEVEL=n` | banan med index `n` i listan (0 är 1-1) |
+| `MSNT_SHOT_STEPS=n` | spelar `n` steg innan bilden tas |
+| `MSNT_SHOT_PAGE=n` | sagosidan `n` (`story_page` i `core/campaign.h`); bilden syns bara när `MSNT_SHOT_LEVEL` är en bana i sidans region |
+| `MSNT_SHOT_PAIR=0–2` | paret: Lasse + Majken, Lasse + Stina eller Majken + Stina, med deras texter och sagobilder |
+| `MSNT_SHOT_JUL=1` | julnatten, vilket datum det än är |
+| `MSNT_SHOT_MENU=n`, `MSNT_SHOT_HOWTO=n` | en meny, eller en sida av *Så spelar man* |
+| `MSNT_SHOT_NIGHT=procent`, `MSNT_SHOT_DREAM=1` | hur långt natten har gått, och Marans spegelvända dröm |
+
+`sips -s format png bild.bmp --out bild.png` gör om bilden till PNG. Fler variabler finns i `scripted_frames` i `platform/sdl/main.c`.
+
 **Webbversionen:**
 
 ```bash

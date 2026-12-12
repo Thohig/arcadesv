@@ -102,7 +102,9 @@ Enligt modellen klarar en 601 alltså ungefär 25 bilder per sekund med full det
   - bildfrekvensen;
   - tiden för ritning och för kopiering till skärmen;
   - vilken kopieringsväg som användes, den egna eller CopyBits;
-  - vilken detaljnivå spelet valde och farten under de första 3 sekunderna.
+  - vilken detaljnivå spelet valde och farten under de första 3 sekunderna;
+  - minnet (2026-12-12): partitionens storlek, hur mycket som var ledigt innan regionernas bilder lästes och som minst under spelet, det största block som gick att få då och på vilken bana;
+  - hur mycket bilder som hölls som mest och hur många delar av regionernas bilder som inte gick att läsa. Är det fler än noll räckte inte minnet. Se "Minne på Mac" i [PLAN_SPELET.md](PLAN_SPELET.md).
 - **F1** visar bildfrekvensen medan man spelar.
 
 ## Om det inte räcker
