@@ -51,6 +51,10 @@
 //   LIST_MAX open waits with that build, longest first: the four digits, its kind, flags (1: quick
 //   play), seconds waited (2 bytes, big endian), the length of its name and the name. Then it
 //   closes. One joins with the code, as always.
+// - quick=1&build=…: quick play (quickPlay below). Paired at once with the one who has waited
+//   longest, open or quick, with the same build and from another address, as when joining with
+//   its code; or else it waits open itself, as with room=*&open=1 but quick (flag 1). 0 for an
+//   older version, no build or OPEN_PER_IP open already; 503 past QUICK_PER_HOUR tries an hour.
 // - list=1 and near=1 together: at most ASK_PER_S a second from one address (ASK_BURST at once),
 //   else 503 (on TCP: closed with no answer).
 //
@@ -104,6 +108,8 @@ const HOLD_MAX = 60e3 * T, NEAR_MAX = 8;
 // the list; the list and the nearby list asked for at most 3 times a second (6 at once)
 const OPEN_PER_IP = 2, OPEN_WAIT_MAX = 10 * 60e3 * T, LIST_MAX = 8, LIST_MARK = 0xA1;
 const ASK_PER_S = 3, ASK_BURST = 6;
+// quick play: at most 30 tries an hour from one address
+const QUICK_PER_HOUR = 30, HOUR = 3600e3 * T;
 const F_BYE = 5, F_LOST = 0x41, F_BACK = 0x42, F_TOKEN = 0x43, F_REPORT = 0x50;
 const KINDS = { web: 0, mac: 1, sdl: 2 };
 
@@ -409,6 +415,30 @@ function listing(build) {
   lists.set(build, { at: now, buf });
   return buf;
 }
+// Quick play: paired at once with the one who has waited longest, open or in the queue, with the
+// same build and from another address; or else it waits open itself, as quick (flag 1 in the list).
+// The one who waited is the host, as always. 0 and closed when it cannot (an older version, no
+// build, or already OPEN_PER_IP open from its address).
+function quickPlay(p) {
+  if (p.v < 3 || !p.build) { p.send(Buffer.from([0])); p.close(); return; }
+  let best = null;
+  for (const [room, w] of waiting)
+    if (w.open && !w.closed && w.build === p.build && w.ip !== p.ip && (!best || w.since < best[1].since)) best = [room, w];
+  if (best) { arrive(best[0], p, true); return; }
+  if (openFrom(p.ip) >= OPEN_PER_IP) { p.send(Buffer.from([0])); p.close(); return; }
+  p.quick = true;
+  p.wantOpen = true;
+  arrive('*', p, false);
+}
+const quicks = new Map(); // ip -> the times of its tries this last hour
+function quickOk(ip) {
+  const now = Date.now(), t = (quicks.get(ip) || []).filter(at => now - at < HOUR);
+  quicks.set(ip, t);
+  if (t.length >= QUICK_PER_HOUR) return false;
+  t.push(now);
+  return true;
+}
+
 // the list and the nearby list: a few times a second from one address at most
 const asks = new Map(); // ip -> { tokens, at }
 function askOk(ip) {
@@ -465,6 +495,7 @@ setInterval(() => {
   for (const g of new Set(games.values())) // a game where both dropped
     if (!g.seat[0] && !g.seat[1] && now - Math.max(g.since[0], g.since[1]) > HOLD_MAX) endGame(g, `"${g.room}" let go (nobody came back)`);
   for (const [ip, a] of asks) if (now - a.at > ASK_BURST / ASK_PER_S * 1000) asks.delete(ip); // (full again)
+  for (const [ip, t] of quicks) if (!t.length || now - t[t.length - 1] > HOUR) quicks.delete(ip);
 }, Math.max(10, 5e3 * T)).unref();
 
 // ---------- the Mac version's updates ----------
@@ -587,7 +618,7 @@ const server = http.createServer((req, res) => {
     let paired = 0;
     for (const p of players) if (p.mate) paired++;
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' });
-    res.end(JSON.stringify({ ok: true, waiting: waiting.size, open: [...waiting.values()].filter(w => w.open).length, playing: paired / 2, held, connections: players.size + padConns, pairs_since_start: pairs, mac_build: macRelease ? macRelease.build : 0, screens: pads.size }));
+    res.end(JSON.stringify({ ok: true, waiting: waiting.size, open: [...waiting.values()].filter(w => w.open).length, quick: [...waiting.values()].filter(w => w.quick).length, playing: paired / 2, held, connections: players.size + padConns, pairs_since_start: pairs, mac_build: macRelease ? macRelease.build : 0, screens: pads.size }));
     return;
   }
   if (macPage(u, res)) return;
@@ -615,6 +646,8 @@ server.on('upgrade', (req, sock) => {
   if (pad) { padSocket(req, sock, key, pad); return; }
   const ip = clientIp(req).replace(/^::ffff:/, '');
   if ((near || list) && !askOk(ip)) { sock.end('HTTP/1.1 503 Service Unavailable\r\n\r\n'); return; }
+  const quick = u.searchParams.get('quick') === '1';
+  if (quick && !quickOk(ip)) { sock.end('HTTP/1.1 503 Service Unavailable\r\n\r\n'); return; }
   const p = near || list ? { closed: false } : player(`web ${ip}`, ip, 'web');
   if (!p) { sock.end('HTTP/1.1 503 Service Unavailable\r\n\r\n'); return; }
   const accept = crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
@@ -659,6 +692,7 @@ server.on('upgrade', (req, sock) => {
   sock.on('error', () => {});
   const token = u.searchParams.get('token');
   if (token && p.v >= 3) comeBack(token, p);
+  else if (quick) quickPlay(p);
   else arrive(roomName(u.searchParams.get('room')), p, u.searchParams.get('join') === '1');
 });
 server.listen(HTTP_PORT, HTTP_HOST || undefined, () => {

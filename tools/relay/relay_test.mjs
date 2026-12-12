@@ -617,6 +617,98 @@ test('a game where nothing comes either way: let go after two minutes', async ()
   } finally { use(relay); }
 });
 
+// ---------- step 3: quick play ----------
+// one who presses Snabbspel and waits: the code, then 5 and its name
+async function quickWait(build, ip) {
+  const c = await ws(`quick=1&v=3&build=${build}`, ip);
+  const [four, ...digits] = await c.read(5);
+  assert.equal(four, 4);
+  const [five, n] = await c.read(2);
+  assert.equal(five, 5);
+  return { c, code: String.fromCharCode(...digits), name: Buffer.from(await c.read(n)).toString('utf8') };
+}
+
+test('quick play: the first waits, the second is paired with it at once', async () => {
+  const b = freshBuild();
+  const first = await quickWait(b, '10.11.0.1');
+  assert.match(first.name, NAME);
+  const [row] = (await list(b)).rows;
+  assert.equal(row.code, first.code);
+  assert.equal(row.flags, 1); // quick play
+  const second = await ws(`quick=1&v=3&build=${b}`, '10.11.0.2');
+  const h = await first.c.hello(), g = await second.hello();
+  assert.equal(h.role, 1); // the one who waited is the host
+  assert.equal(g.role, 2);
+  assert.equal(g.name, first.name);
+  assert.equal((await first.c.frame())[1], F_TOKEN);
+  assert.equal((await second.frame())[1], F_TOKEN);
+  first.c.send([2, 1, 9]);
+  assert.deepEqual(await second.frame(), [2, 1, 9]);
+  await done();
+});
+
+test('quick play takes the one who has waited longest, open or quick', async () => {
+  const b = freshBuild();
+  const older = await openWait(b, '10.11.0.3');
+  const newer = await quickWait(b, '10.11.0.3'); // (the same address: it waits too)
+  const c = await ws(`quick=1&v=3&build=${b}`, '10.11.0.5');
+  assert.equal((await older.c.hello()).role, 1);
+  assert.equal((await c.hello()).role, 2);
+  await newer.c.nothing();
+  await done();
+});
+
+test('quick play never pairs the same address, another build, or a private wait', async () => {
+  const b = freshBuild(), ip = '10.11.0.6';
+  const mine = await openWait(b, ip);
+  const other = await openWait(freshBuild(), '10.11.0.7');
+  const priv = await ws(`room=*&v=3&build=${b}`, '10.11.0.8');
+  await priv.read(5);
+  const me = await quickWait(b, ip); // waits itself instead
+  for (const c of [mine.c, other.c, priv]) await c.nothing(100);
+  const { rows } = await list(b);
+  assert.deepEqual(rows.map(r => [r.code, r.flags]), [[mine.code, 0], [me.code, 1]]);
+  const h = await (await fetch(`http://127.0.0.1:${httpPort}/health`)).json();
+  assert.equal(h.quick, 1);
+  await done();
+});
+
+test('quick play gets 0: an older version, no build, or two open already from the address', async () => {
+  const b = freshBuild(), ip = '10.11.0.9';
+  for (const q of [`quick=1&v=2&build=${b}`, 'quick=1&v=3']) {
+    const c = await ws(q, '10.11.0.10');
+    assert.deepEqual(await c.read(1), [0]);
+    await c.gone();
+  }
+  await openWait(b, ip);
+  await quickWait(b, ip);
+  const third = await ws(`quick=1&v=3&build=${b}`, ip);
+  assert.deepEqual(await third.read(1), [0]);
+  await done();
+});
+
+test('quick play: at most 30 tries an hour from one address', async () => {
+  const ip = '10.11.0.11';
+  for (let i = 0; i < 30; i++) {
+    const c = await ws(`quick=1&v=3&build=${freshBuild()}`, ip);
+    assert.equal(c.status, 101);
+    c.destroy();
+  }
+  assert.equal((await ws(`quick=1&v=3&build=${freshBuild()}`, ip)).status, 503);
+  assert.equal((await ws(`quick=1&v=3&build=${freshBuild()}`, '10.11.0.12')).status, 101); // another address may
+  assert.equal((await ws('room=*&v=3', ip)).status, 101); // and the address may still invite
+  await done();
+});
+
+test('a quick wait ends after 10 minutes', async () => {
+  use(fast);
+  try {
+    const q = await quickWait(freshBuild(), '10.11.0.13');
+    await q.c.gone(2000); // 1.2 s
+    await done();
+  } finally { use(relay); }
+});
+
 test('/health', async () => {
   const r = await fetch(`http://127.0.0.1:${httpPort}/health`);
   const h = await r.json();

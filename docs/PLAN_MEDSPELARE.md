@@ -1,6 +1,6 @@
 # Hitta en medspelare
 
-Status: **beslutat; steg 1 och 2 byggda.** Skrivet 2026-12-12. Samma dag valde ägaren alla förslag under [Beslut](#beslut).
+Status: **beslutat; steg 1–3 byggda.** Skrivet 2026-12-12. Samma dag valde ägaren alla förslag under [Beslut](#beslut).
 
 Idag kan man bara spela över nätet med någon man kan ge en kod, eller med någon på samma nät ("Spelare i närheten"). Målet är att två som inte känner varandra ska kunna hitta varandra och spela, från webben, var de än sitter. Förslaget följer Killes öppna bord ([~/code/kille/docs/oppna-bord.md](../../kille/docs/oppna-bord.md)) där spelen liknar varandra:
 
@@ -220,6 +220,11 @@ Varje steg går att prova för sig. Inget steg ändrar något för Macen eller f
    - `/health` har `open`.
    - *Rättat i reläet:* en anslutning som reläet svarar på direkt (`near`, `list` eller 403) hade ingen felhanterare. Bröts den hårt mitt i svaret kraschade hela reläet. Systemd startar om det efter 2 sekunder, men alla jakter som pågick tog slut. Felet fanns redan i det som var ute. Nu hanteras fel först i `upgrade`, och ett prov skickar 20 sådana avbrott.
 3. **Reläet: snabbspel.** `quick=1`, kön, `QUICK_PER_HOUR`, parning med den som väntat längst (öppen eller kö, enligt fråga 3 och 4). `/health` får `quick`. Prov där två paras, en tredje väntar och samma IP-adress inte paras.
+   *Byggt 2026-12-12.* 41 prov (6 nya). Detaljer:
+   - Den som paras med snabbspel går in i rummet som med `join=1`. Den som väntade blir värd och får byten 1, precis som när någon går med med en kod.
+   - Den som inte paras väntar öppet med flaggan 1 i listan och får koden och sitt namn (4 och 5) som vid en öppen inbjudan. Den räknas mot de 2 öppna per adress och släpps efter 10 minuter.
+   - Reläet svarar 0 för en äldre version, när `build` saknas och när adressen redan har 2 öppna. Efter 30 försök i timmen svarar det 503 före anslutningen. Varje försök räknas, också de som får 0.
+   - Bara webben kan använda snabbspel. Macens TCP-rad har inget `quick`.
 4. **Fler namn** (fråga 8). Liten ändring i reläet, med ett prov på att två i samma jakt aldrig heter likadant.
 5. **Webben: fingeravtrycket och listan.** `msnt_net_fingerprint()`, `netListPoll()` och raderna "Väntar just nu" med väntetid. Att gå med från listan, och "Någon hann före". Funktionskontrollen mot ett gammalt relä. Inga nya val än, så det går att prova mot en öppen väntan som skapas av provskriptet.
 6. **Webben: öppen väntan och snabbspel.** Valen i menyn, väntvyn med namnet och tiden, byten 5, den dolda fliken (fråga 5) och frågan efter 3 minuter (fråga 6). Nya texter i `strings_sv.c`. Provas med två webbsidor enligt [Prova lokalt](#prova-lokalt), också mot ett relä och en sida från förra bygget.
