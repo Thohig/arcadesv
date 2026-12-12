@@ -16,6 +16,7 @@
  * over MacTCP to the relay (macnet.c).
  */
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include <Quickdraw.h>
@@ -720,17 +721,25 @@ static struct {
     char near_name[MENU_NET_PEERS][MENU_NAME_MAX];
     int near_n;
     char other[MENU_NAME_MAX]; /* the other one, and where it plays */
+    char room[5]; /* the code of the room over the relay, "" on AppleTalk */
     unsigned long with_until, back_until;
     int was_lost;
 } N;
 
 /* the other one's name and where it plays, for the menu and the line at the top */
-static void who(char *out, int max, const uint8_t *name, int n, int kind)
+/* "Glada Ekorren (Mac) i Mossiga Gläntan": the name the relay made up, where it plays, and the
+   room's made-up name when there is a code ("" for none) */
+static void who(char *out, int max, const uint8_t *name, int n, int kind, const char *code)
 {
     static const string_id KIND[] = { STR_NET_KIND_WEB, STR_NET_KIND_MAC, STR_NET_KIND_SDL };
+    char room[40] = "";
     if (n > 24) n = 24;
-    if (n) snprintf(out, (size_t)max, "%.*s%s", n, (const char *)name, str_get(KIND[kind < 3 ? kind : 0]));
-    else snprintf(out, (size_t)max, "%s%s", str_get(STR_NET_SOMEONE), str_get(KIND[kind < 3 ? kind : 0]));
+    if (code && strlen(code) == 4) {
+        snprintf(room, sizeof room, "%s", str_get(STR_NET_IN));
+        str_room_name(atoi(code), room + strlen(room), (int)(sizeof room - strlen(room)));
+    }
+    if (n) snprintf(out, (size_t)max, "%.*s%s%s", n, (const char *)name, str_get(KIND[kind < 3 ? kind : 0]), room);
+    else snprintf(out, (size_t)max, "%s%s%s", str_get(STR_NET_SOMEONE), str_get(KIND[kind < 3 ? kind : 0]), room);
 }
 
 static void net_message(int id)
@@ -855,7 +864,7 @@ static void poll_near(void)
         if (at + 6 + len > N.poll_n) break;
         memcpy(N.near_code[N.near_n], N.poll + at, 4);
         N.near_code[N.near_n][4] = 0;
-        who(N.near_name[N.near_n], MENU_NAME_MAX, N.poll + at + 6, len, N.poll[at + 4]);
+        who(N.near_name[N.near_n], MENU_NAME_MAX, N.poll + at + 6, len, N.poll[at + 4], N.near_code[N.near_n]);
         N.near_n++;
         at += 6 + len;
     }
@@ -1108,6 +1117,7 @@ static int relay_head(const uint8_t *buf, int n)
             if (N.head_n < 5) return used;
             memcpy(G.menu.net_invite, N.head + 1, 4);
             G.menu.net_invite[4] = 0;
+            memcpy(N.room, G.menu.net_invite, 5);
             net_message(STR_NET_INVITED);
             skip = 5;
         } else if (N.head[0] == 3 && N.role_known) {
@@ -1117,7 +1127,7 @@ static int relay_head(const uint8_t *buf, int n)
             break;
         } else {
             if (N.head_n < 3 || N.head_n < 3 + N.head[2]) return used;
-            who(N.other, MENU_NAME_MAX, N.head + 3, N.head[2], N.head[1]);
+            who(N.other, MENU_NAME_MAX, N.head + 3, N.head[2], N.head[1], N.room);
             net_init(&N.s, N.head[0] == 1, 3, N.fingerprint);
             N.role_known = 1;
             skip = 3 + N.head[2];
@@ -1242,8 +1252,11 @@ static void choose(int item)
         N.connecting = 1;
         N.role_known = N.begun = 0;
         N.head_n = 0;
-        if (i < N.at_peers) r = at_join(i);
-        else r = i - N.at_peers < N.near_n ? tcp_join(relay_address(), N.near_code[i - N.at_peers], 1) : STR_NET_NO_CODE;
+        if (i < N.at_peers) { N.room[0] = 0; r = at_join(i); }
+        else if (i - N.at_peers < N.near_n) {
+            memcpy(N.room, N.near_code[i - N.at_peers], 5);
+            r = tcp_join(relay_address(), N.room, 1);
+        } else r = STR_NET_NO_CODE;
         if (r) N.connecting = 0;
         net_message(r ? r : STR_MENU_NET_CONNECTING);
         return;
@@ -1271,6 +1284,8 @@ static void choose(int item)
         N.connecting = 1;
         N.head_n = 0;
         G.menu.net_invite[0] = 0;
+        if (item == MI_NET_CODE) memcpy(N.room, G.menu.net_code, 5);
+        else N.room[0] = 0; /* the relay picks the code */
         r = tcp_join(relay_address(), item == MI_NET_INVITE ? "*" : G.menu.net_code, item == MI_NET_CODE);
         if (r) N.connecting = 0;
         net_message(r ? r : STR_MENU_NET_CONNECTING);

@@ -70,7 +70,16 @@ static void test_menu_net(void)
     CHECK(strcmp(menu_label(&m, MI_NET_CODE), "Gå med, kod: 4821_") == 0);
     CHECK(menu_key(&m, MK_OK) == MI_NET_CODE);
     strcpy(m.net_invite, "1234");
-    CHECK(strcmp(menu_label(&m, MI_NET_INVITE), "Din kod: 1234") == 0);
+    CHECK(strcmp(menu_label(&m, MI_NET_INVITE), "Din kod: 1234 (Sköna Lunden)") == 0);
+    { /* every version makes the same made-up name from the same code; nobody picks one */
+        char a1[40], a2[40], b1[40];
+        str_room_name(1234, a1, sizeof a1);
+        str_room_name(1234, a2, sizeof a2);
+        str_room_name(1235, b1, sizeof b1);
+        CHECK(strcmp(a1, a2) == 0 && strcmp(a1, b1) != 0 && strchr(a1, ' ') != NULL);
+        str_room_name(1234, a1, 6); /* a short buffer stays a string */
+        CHECK(strlen(a1) == 5);
+    }
     m.net_invite[0] = 0;
     menu_key(&m, MK_DOWN);
 

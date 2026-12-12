@@ -80,7 +80,7 @@ typedef enum { PLAYERS_TWO = 0, PLAYERS_LASSE, PLAYERS_MAJKEN, PLAYERS_COUNT } p
 #define MENU_MAX_ITEMS 16
 #define HOWTO_PAGES 5
 #define MENU_NET_PEERS 4
-#define MENU_NAME_MAX 48 /* (a name from the relay, 24 bytes, and where it plays) */
+#define MENU_NAME_MAX 72 /* (a name from the relay, 24 bytes, where it plays and the room's name) */
 
 typedef struct {
     int screen, from; /* `from`: where the keys screen and the question go back to */

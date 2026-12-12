@@ -599,6 +599,13 @@ API uint32_t msnt_selftest_level(int level, uint32_t seed, int32_t steps)
 }
 
 API const char *msnt_string(int id) { return str_get((string_id)id); }
+/* a room's made-up name from its code, like "Mossiga Gläntan" (the same in every version) */
+API const char *msnt_room_name(int code)
+{
+    static char buf[40];
+    str_room_name(code, buf, (int)sizeof buf);
+    return buf;
+}
 
 /* Offsets and strides, so the page can check that its SNAP constants match this build. */
 API const int32_t *msnt_layout(void)

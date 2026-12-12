@@ -345,7 +345,7 @@ typedef enum {
     STR_NET_RECONNECTING, /* this machine's connection broke: connecting again */
     STR_NET_PEER_LOST,   /* the other's connection broke: waiting for it */
     STR_NET_BACK,
-    STR_NET_NAME,        /* the name field on the net screen */
+    STR_NET_IN,          /* " i ": the other one, in the room */
     STR_MENU_MUSIC_ALWAYS, STR_MENU_MUSIC_SOMETIMES, STR_MENU_MUSIC_OFF, /* the setting "Musik" */
     STR_BOT_TAKES,       /* two at one keyboard: the computer plays a figure left alone; its name follows */
     STR_BOT_TAKES_KEY,   /* ... and how to take it back */
@@ -369,5 +369,9 @@ typedef enum { LANG_SV = 0, LANG_COUNT } language;
 
 const char *str_get(string_id id);
 void str_set_language(language lang);
+
+/* A room's made-up name from its four-digit code, like "Mossiga Gläntan": every version makes
+   the same name from the same code, so nobody names a room, and nothing more goes over the net. */
+void str_room_name(int code, char *out, int max);
 
 #endif

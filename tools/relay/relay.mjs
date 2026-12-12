@@ -20,9 +20,11 @@
 // - ?v=2 (the web version): the pairing byte is followed by one more, 1 if the other plays on
 //   a Mac or the SDL shell (a 640x480 picture), 0 in a browser.
 //
-// Version 3 (?v=3&name=…, or "MSNT 1234 join v3 kind=mac name=…") adds, when both players have it:
+// Version 3 (?v=3, or "MSNT 1234 join v3 kind=mac") adds, when both players have it:
 // - names: the pairing byte is followed by the other's kind (0 web, 1 Mac, 2 SDL), the length
-//   of its name and the name (UTF-8, at most 24 bytes).
+//   of its name and the name (UTF-8, at most 24 bytes). Nobody picks a name: the relay makes one
+//   up for everyone, like "Glada Ekorren", and a name= sent by an older version is not used.
+//   The rooms' names ("Mossiga Gläntan") are made from their codes by the games themselves.
 // - nearby players: ?near=1 (or "MSNT - near") answers at once with those who wait with a code
 //   from the same public address (the same home network, most often): a count, then for each
 //   the four digits, its kind, the length of its name and the name. Then the relay closes.
@@ -68,7 +70,7 @@ const SITE = path.resolve(args[0] || new URL('../../build-web/site', import.meta
 const MAX_CONNS = 400, MAX_PER_IP = 12;
 const WAIT_MAX = 30 * 60e3, IDLE_MAX = 120e3;
 const BYTES_PER_S = 16384, BYTES_BURST = 65536;
-const HOLD_MAX = 60e3, NEAR_MAX = 8, NAME_MAX = 24;
+const HOLD_MAX = 60e3, NEAR_MAX = 8;
 const F_BYE = 5, F_LOST = 0x41, F_BACK = 0x42, F_TOKEN = 0x43, F_REPORT = 0x50;
 const KINDS = { web: 0, mac: 1, sdl: 2 };
 
@@ -79,20 +81,13 @@ const perIp = new Map();
 let pairs = 0;
 const log = m => console.log(new Date().toISOString().slice(11, 19), m);
 const roomName = s => (s || 'msnt').replace(/[^\w*-]/g, '').slice(0, 24) || 'msnt';
-// a name to show the other: no control characters, at most NAME_MAX bytes of whole characters
-function cleanName(s) {
-  let out = '';
-  for (const ch of String(s || '').replace(/[\u0000-\u001f\u007f]/g, '').trim()) {
-    if (Buffer.byteLength(out + ch) > NAME_MAX) break;
-    out += ch;
-  }
-  return out;
-}
-// one who gives no name gets one made up, like "Glada Ekorren" (the web version suggests such a name too)
+// everyone's name is made up, like "Glada Ekorren"; nobody picks one
 const ADJ = ['Glada', 'Snabba', 'Modiga', 'Sömniga', 'Lustiga', 'Kloka', 'Busiga', 'Tysta', 'Pigga', 'Snälla', 'Nyfikna', 'Lilla'];
 const NOUN = ['Ekorren', 'Igelkotten', 'Grodan', 'Ugglan', 'Räven', 'Haren', 'Älgen', 'Fjärilen', 'Humlan', 'Trasten', 'Grävlingen', 'Skatan'];
 const madeUp = () => `${ADJ[crypto.randomInt(ADJ.length)]} ${NOUN[crypto.randomInt(NOUN.length)]}`;
 const nameBytes = p => Buffer.from(p.pname || (p.pname = madeUp()), 'utf8');
+// the one who comes second never gets the same name as the one waiting
+const unlike = (p, o) => { nameBytes(o); for (let i = 0; i < 20 && nameBytes(p) && p.pname === o.pname; i++) p.pname = madeUp(); };
 const games = new Map(); // token -> the game a held or playing v3 pair is in
 let held = 0;
 
@@ -130,6 +125,7 @@ function arrive(room, p, join) {
   waiting.delete(room);
   pairs++;
   log(`${other.name} and ${p.name} play in "${room}"`);
+  unlike(p, other);
   const hello = (role, me, o) => me.v >= 3 ? Buffer.concat([Buffer.from([role, KINDS[o.kind] || 0, nameBytes(o).length]), nameBytes(o)])
     : me.v >= 2 ? Buffer.from([role, o.kind !== 'web' ? 1 : 0]) : Buffer.from([role]);
   other.send(hello(1, other, p));
@@ -390,7 +386,6 @@ net.createServer(sock => {
       if (w[0] === 'update') { macSend(sock, +w[1]); return; }
       if (w.includes('v3')) p.v = 3;
       if (kv('kind') === 'sdl') p.kind = 'sdl';
-      try { p.pname = cleanName(decodeURIComponent(kv('name') || '')); } catch { p.pname = ''; }
       if (kv('token') && p.v >= 3) comeBack(kv('token'), p);
       else arrive(roomName(line[1]), p, w.includes('join'));
       if (rest.length) p.data(rest);
@@ -447,7 +442,6 @@ server.on('upgrade', (req, sock) => {
   sock.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`);
   sock.setNoDelay(true);
   p.v = +u.searchParams.get('v') || 1;
-  p.pname = cleanName(u.searchParams.get('name'));
   const frame = (op, d) => {
     const n = d.length, h = n < 126 ? Buffer.from([0x80 | op, n])
       : n < 65536 ? Buffer.from([0x80 | op, 126, n >> 8, n & 255])

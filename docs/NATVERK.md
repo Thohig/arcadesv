@@ -9,7 +9,7 @@ Välj **Spela över nätet** i titelmenyn. Den ena väljer **Bjud in en medspela
 Båda tangentuppsättningarna styr ens egen figur. Esc öppnar menyn, men spelet går vidare under tiden. Ingenting sparas, så ens egen sparade jakt finns kvar.
 
 - **Spelare i närheten:** den som väntar med en kod på samma nät syns överst i menyn, till exempel "Spela med Lisa (webben)". Ett val går med, precis som att skriva koden. "Samma nät" betyder att reläet ser samma internetadress, alltså oftast samma router. Andra syns aldrig. På Macen står de i samma lista som Macarna som hittas över AppleTalk.
-- **Namn:** på webben skriver man sitt namn under **Ditt namn** på nätspelsskärmen. Det sparas i webbläsaren och är från början ett påhittat namn som "Glada Ekorren". Macen skickar ägarnamnet från Delningsinställningar, och SDL-skalet användarnamnet. Den som inte har något namn får ett påhittat av reläet. När jakten börjar står det överst till exempel "Du spelar med Glada Ekorren (Mac)" i fem sekunder.
+- **Namn:** ingen väljer sitt eget namn eller rummets. Reläet hittar på ett namn åt varje spelare, till exempel "Glada Ekorren", och ser till att de två i en jakt inte får samma. Ett namn som en äldre version skickar används inte. Rummet får ett påhittat namn som spelet räknar fram ur koden, till exempel 8700 → "Mossiga Stigen" (`str_room_name` i `core/strings_sv.c`). Webben, Macen och SDL ger samma namn för samma kod, och inget extra skickas över nätet. Koden visas med rummets namn, till exempel "Din kod: 8700 (Mossiga Stigen)", och när jakten börjar står det överst till exempel "Du spelar med Glada Ekorren (Mac) i Mossiga Stigen" i fem sekunder.
 - **Avbrott:** bryts ens förbindelse, till exempel när wifi försvinner en stund, står det "Förbindelsen bröts. Ansluter igen …", och spelet ansluter igen av sig självt. Den andra ser "Medspelarens förbindelse bröts. Väntar …". Reläet håller spelet i en minut. Under tiden står jakten still, och sedan fortsätter den precis där den var.
 - **Om spelen går isär**, vilket är ett fel i spelet, skickar spelet en kort rapport till reläet (se nedan) och visar ett meddelande om det.
 
@@ -40,7 +40,7 @@ Med en kod från webben skriver man till exempel `MSNT_NET=192.168.1.20:8661/482
 Välj **Spela över nätet** i titelmenyn. Skärmen har tre sorters rader:
 
 - **Bjud in en medspelare** och **Gå med, kod:** som ovan, över internet. Koden skrivs med siffertangenterna.
-- **Vänta på en Mac i närheten:** Macen syns för de andra Macarna i samma AppleTalk-nät, under ägarnamnet från Delning. Den som väntar blir värd, väljer figur med **Spelare** och startar en ny jakt.
+- **Vänta på en Mac i närheten:** Macen syns för de andra Macarna i samma AppleTalk-nät, under ett påhittat namn som "Glada Ekorren" som väljs varje gång programmet startar. Den som väntar blir värd, väljer figur med **Spelare** och startar en ny jakt.
 - **Spela med …:** en rad för varje Mac som väntar, högst fyra. Listan uppdateras ungefär varannan sekund.
 
 AppleTalk måste vara påslaget i Väljaren. Mot reläet behövs MacTCP eller Open Transport med TCP/IP; Open Transport har MacTCP:s gränssnitt inbyggt.
@@ -127,7 +127,7 @@ Det här är spelregler, så båda datorerna måste räkna likadant. Värden sä
   - `BYE`: man har lämnat spelet.
 - **Fördröjning:** ens egna knappar gäller tre steg (60 ms) fram i tiden. Då hinner de över nätet utan att man märker det. Om den andra datorn ligger efter väntar man på den.
 - **Reläet** parar ihop de två första i ett rum och skickar en byte till var och en: 1 till den som kom först och blir värd, 2 till den andra. Sedan skickar det bara vidare. När den ena går därifrån kopplas den andra ner. Rummet `*` ger en ny kod (byten 4 och fyra siffror), och den som går med får 0 om ingen väntar med koden. Webben får också veta om den andra spelar på en Mac, och visar då samma bild som Macen.
-- **Version 3 av reläet** (protokollversion 3 i spelet, från 2026-12-12). Klienten säger `v=3` (webben) eller `v3` på första raden (Mac och SDL), och skickar sitt namn och sin sort. Äldre klienter fungerar som förut. När båda har version 3:
+- **Version 3 av reläet** (protokollversion 3 i spelet, från 2026-12-12). Klienten säger `v=3` (webben) eller `v3` på första raden (Mac och SDL), och sin sort. Namnet hittar reläet på. Äldre klienter fungerar som förut. När båda har version 3:
   - Efter parningsbyten följer den andras sort (0 webben, 1 Mac, 2 SDL), namnets längd och namnet (UTF-8, högst 24 bytes).
   - `near` ger en lista över dem som väntar med en kod från samma internetadress: antal, och för var och en fyra siffror, sort, namnlängd och namn. Sedan stänger reläet.
   - Reläet läser spelets ramar och skickar bara vidare hela ramar. Direkt efter parningen får var och en en token i en egen ram (typ `0x43`). Bryts en förbindelse utan spelets `BYE` får den andra ramen `0x41`, och spelet hålls i 60 sekunder. Den som föll bort ansluter igen med sin token, får byten 3, och den andra får `0x42`. Båda ber sedan om de knapptryckningar som gick förlorade (`RESUME`, typ 6), och spelet fortsätter. Hälsningen och starten skickas också om, ifall de försvann. Webben och Macen ansluter också igen om inget har kommit på åtta sekunder och reläet inte har sagt att den andra är borta.

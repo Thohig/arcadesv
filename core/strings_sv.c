@@ -1,3 +1,4 @@
+#include <stdio.h>
 /* Swedish texts (UTF-8). Add strings_en.c with the same ids for an English version. */
 #include "strings.h"
 
@@ -121,7 +122,7 @@ const char *const STRINGS_SV[STR_COUNT] = {
     [STR_MENU_SOLO_NOTE] = "Med en spelare styr datorn den andra, och båda tangentuppsättningarna styr din figur.",
     [STR_MENU_SHELL_KEYS] = "Esc meny · R börja om banan · F1 felsökning · F2 detaljnivå",
     [STR_MENU_NET] = "Spela över nätet",
-    [STR_MENU_NET_HELP] = "Var och en spelar på sin egen dator. Den som bjuder in spelar Pappa Lasse, eller Majken om det är valt under Inställningar.",
+    [STR_MENU_NET_HELP] = "Var och en spelar på sin egen dator. Den som bjuder in spelar Pappa Lasse, eller Majken om det är valt under Inställningar. Spelare och rum får påhittade namn.",
     [STR_MENU_NET_WAIT] = "Väntar på medspelaren …",
     [STR_MENU_NET_NONE] = "Får ingen kontakt för nätspel just nu. Försök igen om en stund.",
     [STR_MENU_NET_GONE] = "Förbindelsen med medspelaren bröts.",
@@ -408,7 +409,7 @@ const char *const STRINGS_SV[STR_COUNT] = {
     [STR_NET_RECONNECTING] = "Förbindelsen bröts. Ansluter igen …",
     [STR_NET_PEER_LOST] = "Medspelarens förbindelse bröts. Väntar på att den kommer tillbaka …",
     [STR_NET_BACK] = "Förbindelsen är tillbaka!",
-    [STR_NET_NAME] = "Ditt namn:",
+    [STR_NET_IN] = " i ",
     [STR_MENU_MUSIC_ALWAYS] = "Musik: alltid",
     [STR_MENU_MUSIC_SOMETIMES] = "Musik: ibland",
     [STR_MENU_MUSIC_OFF] = "Musik: av",
@@ -504,3 +505,14 @@ const char *const STRINGS_SV[STR_COUNT] = {
     [STR_END_THANKS] = "Tack för att ni spelade!",
     [STR_TITLE_KNOCK] = "Knack!",
 };
+
+void str_room_name(int code, char *out, int max)
+{
+    static const char *const ADJ[12] = { "Mossiga", "Gröna", "Soliga", "Dimmiga", "Tysta", "Gamla",
+                                         "Ljusa", "Blommiga", "Lugna", "Hemliga", "Sköna", "Vilda" };
+    static const char *const PLACE[12] = { "Gläntan", "Backen", "Tjärnen", "Ängen", "Hagen", "Stigen",
+                                           "Lunden", "Kärret", "Stugan", "Bryggan", "Kullen", "Dungen" };
+    unsigned n = code < 0 ? 0u : (unsigned)code;
+    if (max <= 0) return;
+    snprintf(out, (size_t)max, "%s %s", ADJ[n % 12], PLACE[(n / 12) % 12]);
+}

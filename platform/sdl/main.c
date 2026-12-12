@@ -710,7 +710,6 @@ static void after_step(int was_playing)
 static int net_connect(const char *spec)
 {
     char host[128], room[32] = "msnt", port[8] = "8661", line[128], *c;
-    const char *user = getenv("USER");
     struct addrinfo hints, *res, *a;
     int one = 1;
     snprintf(host, sizeof host, "%s", spec);
@@ -728,15 +727,19 @@ static int net_connect(const char *spec)
     freeaddrinfo(res);
     if (N.fd < 0) return -1;
     setsockopt(N.fd, IPPROTO_TCP, TCP_NODELAY, &one, sizeof one);
-    /* version 3 (tools/relay/relay.mjs): a name and a kind, or the token to come back with */
+    /* version 3 (tools/relay/relay.mjs): a kind (the relay makes up the name), or the token to come back with */
     if (N.s.token[0]) snprintf(line, sizeof line, "MSNT - v3 token=%s\n", N.s.token);
-    else snprintf(line, sizeof line, "MSNT %s v3 kind=sdl name=%.24s\n", room, user && *user ? user : "");
+    else snprintf(line, sizeof line, "MSNT %s v3 kind=sdl\n", room);
     if (write(N.fd, line, strlen(line)) < 0) return -1;
     fcntl(N.fd, F_SETFL, fcntl(N.fd, F_GETFL) | O_NONBLOCK);
     snprintf(N.spec, sizeof N.spec, "%s", spec);
     N.head = 1;
     N.hn = 0;
-    if (!N.s.token[0]) printf("Nätspel: väntar på medspelaren i \"%s\" ...\n", room);
+    if (!N.s.token[0]) {
+        char name[40] = "";
+        if (strlen(room) == 4 && strspn(room, "0123456789") == 4) str_room_name(atoi(room), name, (int)sizeof name);
+        printf("Nätspel: väntar på medspelaren i \"%s\"%s%s ...\n", room, name[0] ? ", " : "", name);
+    }
     fflush(stdout);
     return 0;
 }

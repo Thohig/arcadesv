@@ -13,6 +13,7 @@
 #include <MacMemory.h>
 #include <ToolUtils.h>
 #include <Resources.h>
+#include <Events.h>
 
 #include "macnet.h"
 #include "strings.h"
@@ -183,21 +184,17 @@ static int entity(char *e, const char *object, const char *type, const char *zon
     return n;
 }
 
-/* This Mac's name: the owner name from Sharing Setup, if there is one. */
+/* This Mac's name for the others on AppleTalk: made up once per run, like "Glada Ekorren", as the
+   relay makes them up over the internet. Nobody picks a name. In Mac Roman, as NBP names are. */
 static void my_name(char *out, int max)
 {
-    StringHandle h = GetString(-16096);
-    int n = 0;
-    if (h && *h && (*h)[0]) {
-        n = (*h)[0];
-        if (n > max - 1) n = max - 1;
-        memcpy(out, (char *)*h + 1, (size_t)n);
-    }
-    if (!n) {
-        strcpy(out, "Macintosh");
-        return;
-    }
-    out[n] = 0;
+    static const char *const ADJ[12] = { "Glada", "Snabba", "Modiga", "S\x9Amniga", "Lustiga", "Kloka",
+                                         "Busiga", "Tysta", "Pigga", "Sn\x8Alla", "Nyfikna", "Lilla" };
+    static const char *const NOUN[12] = { "Ekorren", "Igelkotten", "Grodan", "Ugglan", "R\x8Aven", "Haren",
+                                          "\x80lgen", "Fj\x8Arilen", "Humlan", "Trasten", "Gr\x8Avlingen", "Skatan" };
+    static unsigned long pick;
+    if (!pick) pick = (unsigned long)TickCount() * 2654435761UL | 1UL;
+    snprintf(out, (size_t)max, "%s %s", ADJ[(pick >> 8) % 12], NOUN[(pick >> 16) % 12]);
 }
 
 /* ---------------------------------------------------------------- AppleTalk */
@@ -473,41 +470,14 @@ static void tcp_call(TCPiopb *pb, int cs)
     pb->tcpStream = L.stream;
 }
 
-static char hello[160]; /* the line the relay reads first: its room, this Mac's name, or a token */
-
-/* the owner name for the relay: Mac Roman's Swedish letters in UTF-8, the rest of what is not
-   a plain letter or digit as %XX */
-static void name_for_relay(char *out, int max)
-{
-    static const struct { uint8_t mac; const char *utf8; } ROMAN[] = {
-        { 0x80, "%C3%84" }, { 0x81, "%C3%85" }, { 0x83, "%C3%89" }, { 0x85, "%C3%96" }, { 0x8A, "%C3%A4" },
-        { 0x8C, "%C3%A5" }, { 0x8E, "%C3%A9" }, { 0x9A, "%C3%B6" }, { 0x86, "%C3%9C" }, { 0x9F, "%C3%BC" },
-    };
-    char name[LINK_NAME_MAX];
-    int i, k = 0;
-    unsigned r;
-    my_name(name, 25);
-    if (strcmp(name, "Macintosh") == 0) name[0] = 0; /* no owner name: the relay makes one up */
-    for (i = 0; name[i] && k < max - 7; i++) {
-        uint8_t c = (uint8_t)name[i];
-        if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '.') {
-            out[k++] = (char)c;
-            continue;
-        }
-        for (r = 0; r < sizeof ROMAN / sizeof ROMAN[0] && ROMAN[r].mac != c; r++) {}
-        if (r < sizeof ROMAN / sizeof ROMAN[0]) k += snprintf(out + k, (size_t)(max - k), "%s", ROMAN[r].utf8);
-        else if (c >= 32 && c < 127) k += snprintf(out + k, (size_t)(max - k), "%%%02X", c);
-    }
-    out[k] = 0;
-}
+static char hello[160]; /* the line the relay reads first: its room and kind, or a token */
 
 static int tcp_open(const char *address);
 
 int tcp_join(const char *address, const char *room, int join)
 {
-    char name[80];
-    name_for_relay(name, sizeof name);
-    snprintf(hello, sizeof hello, "MSNT %s%s v3 kind=mac name=%s\n", room, join ? " join" : "", name);
+    /* no name: the relay makes up every name */
+    snprintf(hello, sizeof hello, "MSNT %s%s v3 kind=mac\n", room, join ? " join" : "");
     return tcp_open(address);
 }
 

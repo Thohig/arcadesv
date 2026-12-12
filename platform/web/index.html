@@ -46,7 +46,6 @@
   #start .menu p.macguide.small { font-size: clamp(11px, 1.15vw, 14px); opacity: 0.8; }
   #start .menu p.code { text-align: center; font-size: clamp(26px, 4vw, 44px); letter-spacing: 0.12em; color: #2f6a72; margin: 0.2em 0 0.3em; }
   #start .menu p.link { text-align: center; font-size: clamp(11px, 1.2vw, 14px); word-break: break-all; user-select: all; color: #2f6a72; }
-  #start .menu input.name { display: block; margin: 0.2em auto 0.7em; width: 12em; text-align: center; font: inherit; font-size: clamp(16px, 2.2vw, 22px); padding: 2px 8px; border: 2px solid #d8a840; border-radius: 8px; background: #fffaf0; color: #2a2420; }
   #netbar { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 40; display: none; padding: 6px 16px; border-radius: 10px; background: #2a2420e0; color: #fff6dc; font: italic clamp(14px, 1.8vw, 19px) Georgia, serif; pointer-events: none; text-align: center; max-width: 90vw; }
   #start .menu input.code { display: block; margin: 0.3em auto 0.6em; width: 5.2em; text-align: center; font: inherit; font-size: clamp(26px, 4vw, 44px); letter-spacing: 0.12em; padding: 2px 8px; border: 2px solid #d8a840; border-radius: 8px; background: #fffaf0; color: #2a2420; }
   #start .menu .item { display: block; width: 100%; margin: 2px 0; padding: 3px 16px; border: 0; border-radius: 8px; background: none; color: #2a2420; font: inherit; font-size: clamp(15px, 1.7vw, 20px); cursor: pointer; }
@@ -908,7 +907,7 @@ function itemLabel(it) {
   if (it === 'net') return mstr('NET');
   if (it === 'netinvite') return nstr('INVITE');
   if (it === 'netjoin' || it === 'netgo') return nstr('JOIN_GO');
-  if (it.startsWith('near')) { const e = netNear[+it.slice(4)]; return e ? nstr('NEAR') + netWho(e.name, e.kind) : ''; }
+  if (it.startsWith('near')) { const e = netNear[+it.slice(4)]; return e ? nstr('NEAR') + netWho(e.name, e.kind, e.code) : ''; }
   if (it === 'title' && (netPlay || menu.screen === 'net')) return mstr('NET_TITLE'); // nothing is saved
   if (it === 'players') return mstr(PLAYER_LABELS[players]);
   if (it === 'sound') return mstr(muted ? 'SOUND_OFF' : 'SOUND_ON');
@@ -1023,20 +1022,13 @@ function drawMenu() {
   }
   if (menu.screen === 'net') {
     if (netPlay && netPlay.code) { // invited: the code, and a link that opens the join screen with it
-      add('p', nstr('CODE').trim() + ' ' + netPlay.code, 'code');
+      add('p', `${nstr('CODE').trim()} ${netPlay.code} (${roomName(netPlay.code)})`, 'code');
       add('p', nstr('INVITED'), 'ask');
       add('p', nstr('LINK'), 'ask');
       add('p', `${location.origin}${location.pathname}?kod=${netPlay.code}`, 'link');
     } else {
       if (netMsg) add('p', netText(netMsg), 'ask');
       add('p', mstr('NET_HELP'));
-      if (!netPlay) { // what the other one will see: kept in this browser
-        add('p', nstr('NAME'), 'ask');
-        const inp = add('input', '', 'name');
-        Object.assign(inp, { maxLength: 20, autocomplete: 'off', value: netName, placeholder: nstr('SOMEONE') });
-        inp.oninput = () => { netName = inp.value; localStorage.setItem('msnt-name', netName.trim()); };
-        inp.onkeydown = e => { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); inp.blur(); } };
-      }
     }
   }
   if (menu.screen === 'netjoin') {
@@ -1465,7 +1457,7 @@ const STR_NAMES = ['ALREADY_HAVE', 'CREATURE_SLEEP', 'CREATURE_FALL', 'CREATURE_
   'END_TITLE', 'END_SOUNDS', 'END_VOICES', 'END_THANKS', 'TITLE_KNOCK', 'NET_INVITE'];
 // the net strings follow STR_NET_INVITE in the order of core/strings.h
 const NET_STR = ['INVITE', 'JOIN', 'CODE', 'INVITED', 'LINK', 'JOIN_ASK', 'JOIN_GO', 'NO_CODE', 'NO_RELAY',
-  'WITH', 'KIND_WEB', 'KIND_MAC', 'KIND_SDL', 'SOMEONE', 'NEAR', 'RECONNECTING', 'PEER_LOST', 'BACK', 'NAME',
+  'WITH', 'KIND_WEB', 'KIND_MAC', 'KIND_SDL', 'SOMEONE', 'NEAR', 'RECONNECTING', 'PEER_LOST', 'BACK', 'IN',
   'MUSIC_ALWAYS', 'MUSIC_SOMETIMES', 'MUSIC_OFF', 'BOT_TAKES', 'BOT_TAKES_KEY', 'ALONE'];
 const nstr = name => str(STR.NET_INVITE + NET_STR.indexOf(name));
 const STR = {};
@@ -1708,17 +1700,13 @@ function netFollowView(snap) {
   const t = core._msnt_view_target();
   netView = snap || netView === null ? t : netView + (t - netView) * 0.08;
 }
-// what the menu calls the other one: its name, or "en medspelare", and where it plays
-const netWho = (name, kind) => (name || nstr('SOMEONE')) + nstr(['KIND_WEB', 'KIND_MAC', 'KIND_SDL'][kind] || 'KIND_WEB');
-// a made-up name, like "Glada Ekorren", until the player writes its own (kept in this browser)
-const NAME_ADJ = ['Glada', 'Snabba', 'Modiga', 'Sömniga', 'Lustiga', 'Kloka', 'Busiga', 'Tysta', 'Pigga', 'Snälla', 'Nyfikna', 'Lilla'];
-const NAME_NOUN = ['Ekorren', 'Igelkotten', 'Grodan', 'Ugglan', 'Räven', 'Haren', 'Älgen', 'Fjärilen', 'Humlan', 'Trasten', 'Grävlingen', 'Skatan'];
-let netName = localStorage.getItem('msnt-name') || '';
-if (!netName) {
-  const r = crypto.getRandomValues(new Uint32Array(2));
-  netName = `${NAME_ADJ[r[0] % NAME_ADJ.length]} ${NAME_NOUN[r[1] % NAME_NOUN.length]}`;
-  localStorage.setItem('msnt-name', netName);
-}
+// a room's made-up name from its four-digit code, like "Mossiga Gläntan" (the same on the Mac)
+const roomName = code => core.UTF8ToString(core._msnt_room_name(+code));
+// what the menu calls the other one: the name the relay made up, or "en medspelare", where it
+// plays, and the room's name when there is a code. Nobody picks a name.
+const netWho = (name, kind, code) => (name || nstr('SOMEONE')) + nstr(['KIND_WEB', 'KIND_MAC', 'KIND_SDL'][kind] || 'KIND_WEB')
+  + (/^\d{4}$/.test(code || '') ? nstr('IN') + roomName(code) : '');
+localStorage.removeItem('msnt-name'); // (a name the player once wrote: not used any more)
 // the nearby list: those who wait with a code on the same network (the relay sees one address)
 let netNear = [];
 function netNearPoll() {
@@ -1756,7 +1744,7 @@ function netBar() {
     if (netPlay.wasLost && !lost) netPlay.backUntil = now + 2500;
     netPlay.wasLost = lost;
     t = netPlay.retry ? nstr('RECONNECTING') : lost ? nstr('PEER_LOST') : now < netPlay.backUntil ? nstr('BACK')
-      : now < netPlay.withUntil ? nstr('WITH') + netWho(netPlay.other, netPlay.kind) : '';
+      : now < netPlay.withUntil ? nstr('WITH') + netWho(netPlay.other, netPlay.kind, netPlay.code || netPlay.room) : '';
   }
   el.textContent = t;
   el.style.display = t ? 'block' : 'none';
@@ -1783,9 +1771,9 @@ function netConnect(room, join) {
   netStop();
   const url = netRelayUrl();
   if (!url) { netMsg = 'n:NO_RELAY'; return openMenu('net'); }
-  netPlay = { ws: null, role: 0, begun: false, code: null, head: [], hdr: true, narrow: true, other: '', kind: 0,
+  netPlay = { ws: null, role: 0, begun: false, code: null, room: /^\d{4}$/.test(room) ? room : null, head: [], hdr: true, narrow: true, other: '', kind: 0,
     retry: null, lastRx: performance.now(), withUntil: 0, backUntil: 0, wasLost: 0 };
-  netOpen(`${url}?room=${encodeURIComponent(room)}${join ? '&join=1' : ''}&v=3&name=${encodeURIComponent(netName.trim())}`);
+  netOpen(`${url}?room=${encodeURIComponent(room)}${join ? '&join=1' : ''}&v=3`);
   netMsg = 'NET_WAIT';
   openMenu('net');
 }

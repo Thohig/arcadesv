@@ -1,5 +1,6 @@
 /* The title and pause menus: see menu.h. */
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include "menu.h"
 #include "strings.h"
@@ -348,8 +349,10 @@ const char *menu_label(const menu_t *m, int item)
     }
     case MI_NET_INVITE:
         if (m->net_invite[0]) { /* the code to give the other one */
-            static char buf[48];
-            snprintf(buf, sizeof buf, "%s%s", str_get(STR_NET_CODE), m->net_invite);
+            static char buf[80];
+            char room[40];
+            str_room_name(atoi(m->net_invite), room, (int)sizeof room);
+            snprintf(buf, sizeof buf, "%s%s (%s)", str_get(STR_NET_CODE), m->net_invite, room);
             return buf;
         }
         return str_get(STR_NET_INVITE);
