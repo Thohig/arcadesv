@@ -33,6 +33,11 @@
  */
 #include "game.h"
 
+/* The rides' two seats (docs/PLAN_STINA.md): the bigger figure steers, rows on the left and ducks
+   the beams; the smaller one sets the switches and ducks the lines. */
+#define BIG big_one(s)
+#define SMALL (1 - big_one(s))
+
 static const string_id CRASH_TEXT[RIDE_KINDS] = { STR_RIDE_ROCK, STR_RIDE_BRANCH, STR_RIDE_WHIRL, STR_RIDE_LOG, STR_NONE,
                                                   STR_NONE, STR_CART_BEAM, STR_CART_GAP, STR_CART_VITTRA,
                                                   STR_BARROW_FENCE, STR_BARROW_HEN, STR_BARROW_LINE, STR_DROP_HIT };
@@ -55,7 +60,7 @@ void ride_init(game_state *s, const level_t *lv)
     s->ride_barrow = lv->vehicle == VEHICLE_BARROW;
     for (i = 0; i < NUM_PLAYERS; i++) {
         raft_t *r = &s->rafts[i];
-        r->lane = s->ride_cart ? 1 : i == PLAYER_LASSE ? 0 : 2; /* both in the cart, on the middle track */
+        r->lane = s->ride_cart ? 1 : i == BIG ? 0 : 2; /* both in the cart, on the middle track */
         r->lx = ride_lane_x(r->lane);
         r->stroke_cd = r->oar = 0;
         r->last_stroke = -BOAT_IN_TIME_TICKS - 1;
@@ -110,8 +115,8 @@ static void cart_crash(game_state *s, int type, int who)
 {
     int k;
     if (s->rafts[0].crash > 0) return; /* still stopped from the last one */
-    crash(s, PLAYER_LASSE, type, 0);
-    crash(s, PLAYER_MAJKEN, type, 1); /* quiet: the night and the gag only once */
+    crash(s, BIG, type, 0);
+    crash(s, SMALL, type, 1); /* quiet: the night and the gag only once */
     lose_horse(s, who);
     chase_nearer(s, who);
     s->boat_v = s->boat_vx = 0; /* the boat stops dead */
@@ -169,7 +174,7 @@ static void boat_oar(game_state *s, int k, input_t in)
     r->duck = (in & IN_DOWN) != 0;
     if (r->stroke_cd > 0) r->stroke_cd--;
     if (r->oar > 0) r->oar--;
-    if (k == PLAYER_MAJKEN && pressed(in, p->prev_input, IN_ATTACK) && !shoot_drop(s, k))
+    if (player_can(s, k, KIT_SLING) && pressed(in, p->prev_input, IN_ATTACK) && !shoot_drop(s, k))
         game_emit(s, EV_SOUND, SFX_SHOOT, k, r->lx, 0);
     if (!pressed(in, p->prev_input, IN_JUMP) || r->stroke_cd > 0 || r->duck) return;
     r->stroke_cd = BOAT_STROKE_GAP;
@@ -177,7 +182,7 @@ static void boat_oar(game_state *s, int k, input_t in)
     r->last_stroke = s->tick;
     s->boat_v += BOAT_STROKE;
     /* the left oar (Lasse's) turns the boat right, the right oar left */
-    s->boat_vx += k == PLAYER_LASSE ? BOAT_YAW : -BOAT_YAW;
+    s->boat_vx += k == BIG ? BOAT_YAW : -BOAT_YAW;
     if (s->tick - o->last_stroke <= BOAT_IN_TIME_TICKS) {
         s->boat_v += BOAT_IN_TIME;
         if (++s->boat_in_time == 6) game_emit(s, EV_TEXT, STR_BOAT_IN_TIME, k, r->lx, 0);
@@ -216,8 +221,8 @@ static void boat_meet(game_state *s, fx z0, fx z1)
         obstacle_t *o = &s->obstacles[i];
         fx oz = FX(o->z), ox = ride_lane_x(o->lane);
         int whirl = o->type == RIDE_WHIRL && z1 > oz && z0 < oz + FX(RIDE_WHIRL_LEN);
-        int side = ox < r->lx ? PLAYER_LASSE : ox > r->lx ? PLAYER_MAJKEN
-                   : s->rafts[PLAYER_LASSE].last_stroke <= s->rafts[PLAYER_MAJKEN].last_stroke ? PLAYER_LASSE : PLAYER_MAJKEN;
+        int side = ox < r->lx ? BIG : ox > r->lx ? SMALL
+                   : s->rafts[BIG].last_stroke <= s->rafts[SMALL].last_stroke ? BIG : SMALL;
         if (o->gone || (!whirl && !(z0 < oz && z1 >= oz)) || !in_lane(r, o)) continue;
         if (o->type == RIDE_BELL) {
             o->gone = 1;
@@ -241,10 +246,10 @@ static void boat_meet(game_state *s, fx z0, fx z1)
                 }
             }
         } else if (o->type == RIDE_BRANCH) { /* both duck */
-            if (!s->rafts[PLAYER_LASSE].duck) cart_crash(s, o->type, PLAYER_LASSE);
-            else if (!s->rafts[PLAYER_MAJKEN].duck) cart_crash(s, o->type, PLAYER_MAJKEN);
+            if (!s->rafts[BIG].duck) cart_crash(s, o->type, BIG);
+            else if (!s->rafts[SMALL].duck) cart_crash(s, o->type, SMALL);
         } else if (o->type == RIDE_DROP) { /* she did not shoot it in time */
-            cart_crash(s, o->type, PLAYER_MAJKEN);
+            cart_crash(s, o->type, SMALL);
         }
     }
 }
@@ -263,27 +268,27 @@ static void raft_step(game_state *s, int k, input_t in)
             /* the wheelbarrow: Lasse steers it from lane to lane, and his hop lifts it with
                Majken in it; she only ducks (and shoots) */
             int i, lane = s->rafts[0].lane;
-            if (k == PLAYER_LASSE && pressed(in, p->prev_input, IN_LEFT) && lane > 0) lane--;
-            if (k == PLAYER_LASSE && pressed(in, p->prev_input, IN_RIGHT) && lane < RIDE_LANES - 1) lane++;
+            if (k == BIG && pressed(in, p->prev_input, IN_LEFT) && lane > 0) lane--;
+            if (k == BIG && pressed(in, p->prev_input, IN_RIGHT) && lane < RIDE_LANES - 1) lane++;
             for (i = 0; i < NUM_PLAYERS; i++) s->rafts[i].lane = lane;
             r->duck = (in & IN_DOWN) && r->h == 0;
-            if (k == PLAYER_LASSE && pressed(in, p->prev_input, IN_JUMP) && r->h == 0 && !r->duck) {
+            if (k == BIG && pressed(in, p->prev_input, IN_JUMP) && r->h == 0 && !r->duck) {
                 for (i = 0; i < NUM_PLAYERS; i++) s->rafts[i].vh = RIDE_HOP;
                 game_emit(s, EV_SOUND, SFX_JUMP, k, r->lx, 0);
             }
         } else {
             /* Majken sets the next switch; anyone throws ahead at a vittra on the rails */
-            if (k == PLAYER_MAJKEN && pressed(in, p->prev_input, IN_LEFT) && s->cart_choice > -1) s->cart_choice--;
-            if (k == PLAYER_MAJKEN && pressed(in, p->prev_input, IN_RIGHT) && s->cart_choice < 1) s->cart_choice++;
+            if (k == SMALL && pressed(in, p->prev_input, IN_LEFT) && s->cart_choice > -1) s->cart_choice--;
+            if (k == SMALL && pressed(in, p->prev_input, IN_RIGHT) && s->cart_choice < 1) s->cart_choice++;
             r->duck = (in & IN_DOWN) && r->h == 0;
             if (pressed(in, p->prev_input, IN_JUMP) && r->h == 0 && !r->duck) {
                 r->vh = RIDE_HOP;
                 game_emit(s, EV_SOUND, SFX_JUMP, k, r->lx, 0);
             }
         }
-        if (pressed(in, p->prev_input, IN_ATTACK) && !(k == PLAYER_MAJKEN && shoot_drop(s, k))) {
+        if (pressed(in, p->prev_input, IN_ATTACK) && !(player_can(s, k, KIT_SLING) && shoot_drop(s, k))) {
             int i;
-            game_emit(s, EV_SOUND, k == PLAYER_LASSE ? SFX_THROW : SFX_SHOOT, k, r->lx, 0);
+            game_emit(s, EV_SOUND, player_can(s, k, KIT_KEY) ? SFX_THROW : SFX_SHOOT, k, r->lx, 0);
             for (i = 0; i < s->obstacle_count; i++) {
                 obstacle_t *o = &s->obstacles[i];
                 fx d = FX(o->z) - s->ride_z;
@@ -295,7 +300,7 @@ static void raft_step(game_state *s, int k, input_t in)
             }
         }
     } else {
-        if (k == PLAYER_MAJKEN && pressed(in, p->prev_input, IN_ATTACK) && !shoot_drop(s, k))
+        if (player_can(s, k, KIT_SLING) && pressed(in, p->prev_input, IN_ATTACK) && !shoot_drop(s, k))
             game_emit(s, EV_SOUND, SFX_SHOOT, k, r->lx, 0);
         if (pressed(in, p->prev_input, IN_LEFT) && r->lane > 0) r->lane--;
         if (pressed(in, p->prev_input, IN_RIGHT) && r->lane < RIDE_LANES - 1) r->lane++;
@@ -316,7 +321,7 @@ static void raft_step(game_state *s, int k, input_t in)
         if (r->h <= 0) {
             r->h = 0;
             r->vh = 0;
-            if (s->ride_cart && k == PLAYER_LASSE) game_emit(s, EV_SOUND, SFX_RAIL, k, r->lx, 0);
+            if (s->ride_cart && k == BIG) game_emit(s, EV_SOUND, SFX_RAIL, k, r->lx, 0);
         }
     }
 }
@@ -333,8 +338,8 @@ static void cart_meet(game_state *s, fx z0, fx z1)
             /* the track Majken chose: the main track in the middle, or a side track */
             int to = 1 + s->cart_choice;
             if (to != lane) {
-                game_emit(s, EV_TEXT, STR_CART_SWITCH, PLAYER_MAJKEN, ride_lane_x(to), 0);
-                game_emit(s, EV_SOUND, SFX_SWITCH, PLAYER_MAJKEN, ride_lane_x(to), 0);
+                game_emit(s, EV_TEXT, STR_CART_SWITCH, SMALL, ride_lane_x(to), 0);
+                game_emit(s, EV_SOUND, SFX_SWITCH, SMALL, ride_lane_x(to), 0);
             }
             for (k = 0; k < NUM_PLAYERS; k++) s->rafts[k].lane = to;
             lane = to;
@@ -344,27 +349,27 @@ static void cart_meet(game_state *s, fx z0, fx z1)
         if (o->type != RIDE_BEAM && o->type != RIDE_LINE && o->lane != lane) continue; /* a beam goes over the whole tunnel */
         if (o->type == RIDE_BELL) {
             o->gone = 1;
-            s->rafts[PLAYER_MAJKEN].bells++;
+            s->rafts[SMALL].bells++;
             s->sounds_found++;
-            game_emit(s, EV_TEXT, STR_SOUND_FOUND, PLAYER_MAJKEN, ride_lane_x(lane), 0);
-            game_emit(s, EV_SOUND, SFX_SOUND_FOUND, PLAYER_MAJKEN, ride_lane_x(lane), 0);
+            game_emit(s, EV_TEXT, STR_SOUND_FOUND, SMALL, ride_lane_x(lane), 0);
+            game_emit(s, EV_SOUND, SFX_SOUND_FOUND, SMALL, ride_lane_x(lane), 0);
         } else if (o->type == RIDE_ROCK) { /* fallen stone: Majken chose the track */
-            cart_crash(s, o->type, s->ride_barrow ? PLAYER_LASSE : PLAYER_MAJKEN);
+            cart_crash(s, o->type, s->ride_barrow ? BIG : SMALL);
         } else if (o->type == RIDE_VITTRA) {
-            cart_crash(s, o->type, PLAYER_LASSE);
+            cart_crash(s, o->type, BIG);
         } else if (o->type == RIDE_BEAM) {
-            if (!s->rafts[PLAYER_LASSE].duck) cart_crash(s, o->type, PLAYER_LASSE);
+            if (!s->rafts[BIG].duck) cart_crash(s, o->type, BIG);
         } else if (o->type == RIDE_GAP) {
             if (s->rafts[0].h < FX(RIDE_CLEAR) || s->rafts[1].h < FX(RIDE_CLEAR))
-                cart_crash(s, o->type, s->rafts[PLAYER_LASSE].h < FX(RIDE_CLEAR) ? PLAYER_LASSE : PLAYER_MAJKEN);
+                cart_crash(s, o->type, s->rafts[BIG].h < FX(RIDE_CLEAR) ? BIG : SMALL);
         } else if (o->type == RIDE_FENCE) { /* Lasse lifts the barrow over it */
-            if (s->rafts[PLAYER_LASSE].h < FX(RIDE_CLEAR)) cart_crash(s, o->type, PLAYER_LASSE);
+            if (s->rafts[BIG].h < FX(RIDE_CLEAR)) cart_crash(s, o->type, BIG);
         } else if (o->type == RIDE_HEN) {
-            cart_crash(s, o->type, PLAYER_LASSE);
+            cart_crash(s, o->type, BIG);
         } else if (o->type == RIDE_LINE) { /* Majken sits high in the barrow: she ducks */
-            if (!s->rafts[PLAYER_MAJKEN].duck) cart_crash(s, o->type, PLAYER_MAJKEN);
+            if (!s->rafts[SMALL].duck) cart_crash(s, o->type, SMALL);
         } else if (o->type == RIDE_DROP) { /* she did not shoot it in time */
-            cart_crash(s, o->type, PLAYER_MAJKEN);
+            cart_crash(s, o->type, SMALL);
         }
     }
 }
@@ -409,7 +414,7 @@ void ride_step(game_state *s, const input_t in[NUM_PLAYERS])
     int k;
     if (s->ride_boat && s->boat_in_time < 0) {
         s->boat_in_time = 0;
-        game_emit(s, EV_TEXT, STR_BOAT_START, PLAYER_LASSE, 0, 0);
+        game_emit(s, EV_TEXT, STR_BOAT_START, BIG, 0, 0);
     }
     for (k = 0; k < NUM_PLAYERS; k++) raft_step(s, k, in[k]);
     if (s->ride_z < FX(s->level_length)) {

@@ -111,6 +111,7 @@ static void start_level(campaign_t *c)
     carry.night = p->night;
     carry.sounds = p->sounds;
     carry.split = c->split;
+    carry.pair = c->pair;
     carry.spare = p->spare;
     carry.easy = c->easy;
     /* a different seed for every level and every try, the same on every machine */
@@ -141,6 +142,7 @@ static void dream(campaign_t *c)
     carry.night = c->game.night;
     carry.sounds = c->game.sounds_found;
     carry.split = c->split;
+    carry.pair = c->pair;
     carry.spare = c->game.spare;
     carry.easy = c->easy;
     game_init_carry(&c->game, &c->level, c->seed ^ 0x6d617261u ^ ((uint32_t)c->saves << 16), &carry);
@@ -183,6 +185,7 @@ static void start_bonus(campaign_t *c)
     carry.sounds = c->progress.sounds;
     carry.spare = c->progress.spare;
     carry.split = c->split;
+    carry.pair = c->pair;
     game_init_carry(&c->game, &c->level, c->seed ^ ((uint32_t)c->bonus * 0x85ebca6bu) ^ ((uint32_t)c->saves << 16), &carry);
     c->has_check = 0;
     c->mode = CAMP_BONUS;

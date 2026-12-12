@@ -84,6 +84,7 @@ typedef struct {
     int32_t bonus; /* the region of the bonus level on its page or being played; 0: none */
     int32_t page_back; /* a page shown in the middle of a level (PAGE_NET): the mode it goes back to; 0 none */
     int32_t easy; /* the easy setting (campaign_set_easy); never in network play */
+    int32_t pair; /* the figures who play (PAIR_*, figure.h); 0: Lasse and Majken */
     int32_t secrets_shown; /* bit r - 1: region r's hidden music box was found in this chase */
     int32_t bonus_only; /* played again from the title: back there after it */
     int32_t bonus_last; /* opened by the last level: the end page after it */

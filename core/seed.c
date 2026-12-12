@@ -25,11 +25,11 @@ void seed_let_go(game_state *s, int idx)
     game_emit(s, EV_SOUND, SFX_BLOW, idx, p->b.x, p->b.y);
 }
 
-/* Lasse glides under his own seed, or under Majken's while she sits on his shoulders. */
+/* One glides under a seed of one's own, or under the seed of the one on one's shoulders. */
 int seed_carried(const game_state *s, int idx)
 {
     if (s->players[idx].seed > 0) return 1;
-    return idx == PLAYER_LASSE && s->players[PLAYER_MAJKEN].riding && s->players[PLAYER_MAJKEN].seed > 0;
+    return player_can(s, idx, CAN_CARRY) && s->players[1 - idx].riding && s->players[1 - idx].seed > 0;
 }
 
 void seeds_step(game_state *s)

@@ -103,8 +103,8 @@ int stone_held(const game_state *s, int idx)
 
 static int over_stone(const stone_t *st, fx x) { return fx_abs(x - st->x) < FX(STONE_W / 2 + PLATFORM_EDGE); }
 
-/* A lying stone carries anything from above; the one Lasse carries only Majken. */
-static int carries(const stone_t *st, const body_t *who) { return st->holder < 0 || (who && who->type == CHAR_MAJKEN); }
+/* A lying stone carries anything from above; a carried one only the one who can push stones. */
+static int carries(const stone_t *st, const body_t *who) { return st->holder < 0 || (who && figure_can(who->type, CAN_PUSH)); }
 
 /* the top of a stone under x that `who` (or the stone `self`) falling from old_y to y lands on, or 0 */
 fx stone_landing(const game_state *s, const stone_t *self, const body_t *who, fx x, fx old_y, fx y)
@@ -132,17 +132,20 @@ int body_on_stone(const game_state *s, const body_t *b)
 /* Is Majken standing on a stone whose middle was at x and its top at top? */
 static int majken_on(const game_state *s, fx x, fx top)
 {
-    const player_t *m = &s->players[PLAYER_MAJKEN];
-    return m->b.ground && !m->riding && !m->bubble && !m->resting && !m->horse &&
+    int k = who_can(s, CAN_PUSH);
+    const player_t *m = &s->players[k < 0 ? 0 : k];
+    return k >= 0 && m->b.ground && !m->riding && !m->bubble && !m->resting && !m->horse &&
            fx_abs(m->b.x - x) < FX(STONE_W / 2 + PLATFORM_EDGE) && fx_abs(m->b.y - top) < FX_ONE;
 }
 
 /* The stone moved from (x, top): Majken standing on it goes with it. */
 static void carry_majken(game_state *s, const stone_t *st, fx x, fx top)
 {
-    body_t *b = &s->players[PLAYER_MAJKEN].b;
-    fx old = b->x;
+    body_t *b;
+    fx old;
     if (!majken_on(s, x, top)) return;
+    b = &s->players[who_can(s, CAN_PUSH)].b;
+    old = b->x;
     b->x += st->x - x;
     b->y = st->y - FX(STONE_H);
     gates_block(s, &b->x, b->y, old, BODY_HALF_W, 0);
@@ -289,7 +292,7 @@ input_t stone_hands(game_state *s, int idx, input_t k, int32_t prev)
 {
     player_t *p = &s->players[idx];
     int i, down = (k & IN_DOWN) && !(prev & IN_DOWN), attack = (k & IN_ATTACK) && !(prev & IN_ATTACK);
-    if (idx != PLAYER_LASSE || !s->stone_count) return k;
+    if (!player_can(s, idx, CAN_LIFT) || !s->stone_count) return k;
     for (i = 0; i < s->stone_count; i++) {
         stone_t *st = &s->stones[i];
         if (st->holder != idx) continue;
@@ -331,7 +334,7 @@ input_t stone_hands(game_state *s, int idx, input_t k, int32_t prev)
         return (input_t)(k & ~(IN_ATTACK | IN_DOWN));
     }
     if (!down || !p->b.ground || p->resting || p->bubble || p->horse || p->hurt > 0 || p->seed > 0 ||
-        lantern_held(s, idx) || s->players[PLAYER_MAJKEN].riding)
+        lantern_held(s, idx) || s->players[1 - idx].riding)
         return k;
     for (i = 0; i < s->stone_count; i++) {
         stone_t *st = &s->stones[i];
@@ -406,7 +409,7 @@ void stone_push(game_state *s, int idx, int move, fx old_x)
     body_t *b = &p->b;
     const fx reach = FX(STONE_W / 2 + BODY_HALF_W);
     int i, leaning = 0;
-    if (idx != PLAYER_MAJKEN || !s->stone_count) return;
+    if (!player_can(s, idx, CAN_PUSH) || !s->stone_count) return;
     for (i = 0; i < s->stone_count; i++) {
         stone_t *st = &s->stones[i];
         int side;

@@ -437,7 +437,24 @@ static void test_easy(void)
     CHECK(lasse()->horses == MAX_HORSES - 1);
 }
 
+/* The figures ask for abilities (figure.h): Lasse and Majken have the ones they always had, and
+   the first pair puts them in the slots they always had. */
+static void test_figures(void)
+{
+    setup(0);
+    CHECK(lasse()->b.type == CHAR_LASSE && majken()->b.type == CHAR_MAJKEN);
+    CHECK(pair_figure(PAIR_LASSE_MAJKEN, 0) == CHAR_LASSE && pair_figure(PAIR_LASSE_MAJKEN, 1) == CHAR_MAJKEN);
+    CHECK(who_can(&S, CAN_CARRY) == PLAYER_LASSE && who_can(&S, CAN_LIFT) == PLAYER_LASSE);
+    CHECK(who_can(&S, CAN_BREAK) == PLAYER_LASSE && who_can(&S, KIT_KEY) == PLAYER_LASSE);
+    CHECK(who_can(&S, CAN_RIDE) == PLAYER_MAJKEN && who_can(&S, CAN_PUSH) == PLAYER_MAJKEN);
+    CHECK(who_can(&S, CAN_CRAWL) == PLAYER_MAJKEN && who_can(&S, KIT_SLING) == PLAYER_MAJKEN);
+    CHECK(!player_can(&S, PLAYER_LASSE, CAN_RIDE) && !player_can(&S, PLAYER_MAJKEN, CAN_CARRY));
+    CHECK(big_one(&S) == PLAYER_LASSE);
+    CHECK(!figure_can(CHAR_MOSS, CAN_CARRY | CAN_RIDE | KIT_KEY | KIT_SLING));
+}
+
 const test_case TOGETHER_TESTS[] = {
+    { "Lasse and Majken have the abilities they always had", test_figures },
     { "the hidden music box is reached only from his shoulders", test_secret_box },
     { "the easy setting gives a lost horse back", test_easy },
     { "on Baeckahaesten into the water", test_horse_ride_into_water },

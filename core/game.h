@@ -15,6 +15,7 @@
 #include "rng.h"
 #include "strings.h"
 #include "tuning.h"
+#include "figure.h"
 
 #define MAX_PLATFORMS 64
 #define MAX_CREATURES 64
@@ -727,7 +728,15 @@ typedef struct {
     int32_t split; /* game_state.split */
     int32_t spare; /* game_state.spare */
     int32_t easy; /* game_state.easy */
+    int32_t pair; /* the figures who play (PAIR_*, figure.h); 0: Lasse and Majken */
 } carry_t;
+
+/* figure.c: player idx's figure can `what` (CAN_*, KIT_*) */
+int player_can(const game_state *s, int idx, uint32_t what);
+/* the player whose figure can `what`, or -1 */
+int who_can(const game_state *s, uint32_t what);
+/* the player with the bigger figure (the first if they are as big) */
+int big_one(const game_state *s);
 
 /* game.c */
 void game_init(game_state *s, const level_t *level, uint32_t seed);

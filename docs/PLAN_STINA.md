@@ -81,9 +81,32 @@ Tre regler gör det rättvist:
 
 ## Ordning
 
-1. Kärnan med förmågor i stället för fasta figurer, utan Stina. Kontrollsumman `4b25a1f0` ska stå kvar, så att man vet att inget annat ändrades.
+1. Kärnan med förmågor i stället för fasta figurer, utan Stina. Kontrollsumman `4b25a1f0` ska stå kvar, så att man vet att inget annat ändrades. **Gjort 2026-12-12.**
 2. Lasses slag nära i stället för bumerangen. Ny kontrollsumma, datorspelaren lär om, och banorna provspelas om med Lasse + Majken.
 3. Stina i kärnan, med provspelning av de tre paren och de saknade vägarna i banorna.
 4. Webben: hennes bilder och menyvalet.
 5. Nätspelet.
 6. Mac och SDL: bilderna, menyn och panelen. Webben och Macen ges ut samtidigt, eftersom kontrollsumman har ändrats sedan steg 2.
+
+## Steg 1: förmågorna i kärnan (gjort)
+
+Kärnan och datorspelaren frågar nu efter vad en figur kan, inte efter Lasse eller Majken (`core/figure.h`, `core/figure.c`):
+
+| Förmåga | Betyder | I dag |
+| --- | --- | --- |
+| `CAN_CARRY` | Bär den andra på axlarna, vadar djupt med henne, kastar upp henne, glider under hennes frö | Lasse |
+| `CAN_RIDE` | Sitter på axlarna hos den som kan bära | Majken |
+| `CAN_LIFT` | Lyfter, bär och kastar stenar och trollets klocka | Lasse |
+| `CAN_PUSH` | En liggande sten stoppar henne, hon skjuter den och åker med den | Majken |
+| `CAN_CRAWL` | Kryper under högar och glider under gärdesgårdar | Majken |
+| `CAN_BREAK` | Tränger igenom buskar i full fart | Lasse |
+| `KIT_KEY` | Nyckeln, fickuret och magplasket | Lasse |
+| `KIT_SLING` | Slangbellan, maskrosen och glidtacklingen | Majken |
+
+- Varje plats har en figur. Den är kroppens typ (`body_t.type`) och sätts när banan börjar, ur paret i `carry_t.pair` och `campaign_t.pair`. Det enda paret än så länge är `PAIR_LASSE_MAJKEN`.
+- Inget nytt fält ligger i `game_state`, så kontrollsumman är densamma: `core_selftest` ger `4b25a1f0` som förut, och webben ger samma.
+- I färdbanorna har den större figuren den stora platsen (`big_one`): styr skottkärran, ror till vänster och duckar för balken i gruvan. Den mindre lägger om växlarna och duckar för linorna.
+- Texterna som nämner en figur vid namn väljs efter figuren, inte efter platsen.
+- Provspelningen med 60 frön ger en rapport som är exakt lika med den före ändringen, och ett nytt test (`test_figures`) provar förmågorna.
+- Webben, Macen och SDL är inte ändrade. De ritar fortfarande figur efter plats, och det räcker så länge paret är Lasse och Majken.
+

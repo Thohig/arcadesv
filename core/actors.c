@@ -576,7 +576,7 @@ void bushes_step(game_state *s)
                 s->bush_tip = 1;
                 game_emit(s, EV_TEXT, STR_BUSH_TIP, 0, FX((s->bush_x0[i] + s->bush_x1[i]) / 2), FX(s->ground_y - 160));
             }
-            if (k == PLAYER_LASSE) {
+            if (player_can(s, k, CAN_BREAK)) {
                 if (fx_abs(p->b.vx) > BUSH_CREEP && !s->bush_shake[i]) game_emit(s, EV_SOUND, SFX_RUSTLE, k, p->b.x, p->b.y);
                 if (fx_abs(p->b.vx) > BUSH_CREEP) s->bush_shake[i] = BUSH_SHAKE;
             } else {
@@ -783,7 +783,7 @@ void player_hurt(game_state *s, int idx, fx from_x)
                 if (s->flowers & (1 << f)) have[n++] = f;
             s->flowers &= ~(1 << have[rng_range(&s->rng, 0, n)]);
         }
-        game_emit(s, EV_TEXT, idx == PLAYER_LASSE ? STR_LASSE_RESPAWN : STR_MAJKEN_RESPAWN, 0,
+        game_emit(s, EV_TEXT, p->b.type == CHAR_LASSE ? STR_LASSE_RESPAWN : STR_MAJKEN_RESPAWN, 0,
                   p->b.x, p->b.y - FX(150));
     }
 }
@@ -839,10 +839,14 @@ static input_t hands(game_state *s, int idx, input_t k)
     return (input_t)(k & ~(IN_ATTACK | IN_DOWN));
 }
 
-/* The shoulder throw: Lasse throws Majken high and far ahead instead of the key. */
+/* The other player of the two */
+static player_t *other_of(game_state *s, const player_t *p) { return &s->players[p == &s->players[0] ? 1 : 0]; }
+static int index_of(const game_state *s, const player_t *p) { return (int)(p - s->players); }
+
+/* The shoulder throw: the one who carries throws the other high and far ahead instead of the key. */
 static void shoulder_throw(game_state *s, player_t *l)
 {
-    player_t *m = &s->players[PLAYER_MAJKEN];
+    player_t *m = other_of(s, l);
     m->riding = 0;
     m->remount = REMOUNT_TICKS;
     m->b.vx = l->b.vx / 4 + SHOULDER_THROW_VX * l->b.dir;
@@ -852,27 +856,28 @@ static void shoulder_throw(game_state *s, player_t *l)
     m->b.coast = 1;
     l->attack = KEY_ATTACK_TICKS;
     l->cool = KEY_COOLDOWN;
-    game_emit(s, EV_SOUND, SFX_THROW, 0, l->b.x, l->b.y);
-    game_emit(s, EV_TEXT, STR_SHOULDER_THROW, 0, l->b.x, l->b.y - FX(150));
+    game_emit(s, EV_SOUND, SFX_THROW, index_of(s, l), l->b.x, l->b.y);
+    game_emit(s, EV_TEXT, STR_SHOULDER_THROW, index_of(s, l), l->b.x, l->b.y - FX(150));
 }
 
-static void lasse_actions(game_state *s, player_t *p, input_t in)
+/* KIT_KEY: the steel key, the pocket watch and the belly flop (Lasse) */
+static void key_actions(game_state *s, player_t *p, input_t in)
 {
     int attack = pressed(in, p->prev_input, IN_ATTACK);
-    int carrying = s->players[PLAYER_MAJKEN].riding;
+    int carrying = other_of(s, p)->riding;
     if (attack && carrying && !(in & IN_DOWN) && p->cool <= 0) {
         shoulder_throw(s, p);
     } else if (attack && (in & IN_DOWN) && p->b.ground && p->cool <= 0) {
         s->freeze = WATCH_FREEZE_TICKS;
         s->watch_grab = 0;
         p->cool = WATCH_COOLDOWN;
-        game_emit(s, EV_TEXT, STR_WATCH, 0, p->b.x, p->b.y - FX(150));
-        game_emit(s, EV_WATCH, 0, 0, p->b.x, p->b.y - FX(170));
-        game_emit(s, EV_SOUND, SFX_WATCH, 0, p->b.x, p->b.y);
+        game_emit(s, EV_TEXT, STR_WATCH, index_of(s, p), p->b.x, p->b.y - FX(150));
+        game_emit(s, EV_WATCH, index_of(s, p), 0, p->b.x, p->b.y - FX(170));
+        game_emit(s, EV_SOUND, SFX_WATCH, index_of(s, p), p->b.x, p->b.y);
     } else if (attack && p->cool <= 0 && count_projectiles(s, PROJ_KEY) == 0) {
         p->attack = KEY_ATTACK_TICKS;
         p->cool = KEY_COOLDOWN;
-        throw_key(s, PLAYER_LASSE);
+        throw_key(s, index_of(s, p));
     }
     if (pressed(in, p->prev_input, IN_DOWN) && !p->b.ground && !p->pound && !carrying) {
         p->pound = 1;
@@ -881,18 +886,19 @@ static void lasse_actions(game_state *s, player_t *p, input_t in)
     }
 }
 
-static void majken_actions(game_state *s, player_t *p, input_t in)
+/* KIT_SLING: the slingshot, the dandelion and the slide tackle (Majken) */
+static void sling_actions(game_state *s, player_t *p, input_t in)
 {
     int attack = pressed(in, p->prev_input, IN_ATTACK);
     const char_tuning *t = body_tuning(&p->b);
     if (attack && (in & IN_DOWN) && p->b.ground && p->cool <= 0) {
         p->blow = BLOW_TICKS;
         p->cool = BLOW_COOLDOWN;
-        blow_dandelion(s, PLAYER_MAJKEN);
+        blow_dandelion(s, index_of(s, p));
     } else if (attack && p->cool <= 0 && count_projectiles(s, PROJ_CONE) < CONE_MAX) {
         p->attack = CONE_ATTACK_TICKS;
         p->cool = CONE_COOLDOWN;
-        shoot_cone(s, PLAYER_MAJKEN);
+        shoot_cone(s, index_of(s, p));
     }
     if (pressed(in, p->prev_input, IN_DOWN) && p->b.ground &&
         fx_abs(p->b.vx) > fx_mul(t->walk_max, SLIDE_MIN_SPEED_MUL) && p->slide <= 0 && p->cool <= 0) {
@@ -1005,12 +1011,13 @@ static void get_off(game_state *s, player_t *m, fx vx, fx vy)
     m->b.ground = 0;
 }
 
-/* Falling onto Lasse from above: she sits down on his shoulders. */
+/* Falling onto the one who can carry from above: she sits down on his shoulders. */
 static void try_mount(game_state *s, player_t *m)
 {
-    const player_t *l = &s->players[PLAYER_LASSE];
+    const player_t *l = other_of(s, m);
     fx seat = l->b.y - FX(SHOULDER_Y);
-    if (m->riding || m->remount > 0 || m->hurt > 0 || m->b.ground || m->b.vy < 0 || !can_carry(l) || stone_held(s, PLAYER_LASSE)) return;
+    if (!player_can(s, index_of(s, l), CAN_CARRY)) return;
+    if (m->riding || m->remount > 0 || m->hurt > 0 || m->b.ground || m->b.vy < 0 || !can_carry(l) || stone_held(s, index_of(s, l))) return;
     if (fx_abs(m->b.x - l->b.x) > FX(MOUNT_DX)) return;
     if (m->b.y < l->b.y - FX(MOUNT_TOP) || m->b.y > l->b.y - FX(MOUNT_LOW)) return;
     m->riding = 1;
@@ -1021,7 +1028,7 @@ static void try_mount(game_state *s, player_t *m)
     m->b.ground = l->b.ground;
     m->b.coast = 0;
     m->slide = m->pound = 0;
-    game_emit(s, EV_SOUND, SFX_BERRY, PLAYER_MAJKEN, m->b.x, seat);
+    game_emit(s, EV_SOUND, SFX_BERRY, index_of(s, m), m->b.x, seat);
 }
 
 /*
@@ -1031,7 +1038,7 @@ static void try_mount(game_state *s, player_t *m)
  */
 static int shoulder_step(game_state *s, player_t *m, input_t k)
 {
-    const player_t *l = &s->players[PLAYER_LASSE];
+    const player_t *l = other_of(s, m);
     int move = ((k & IN_RIGHT) ? 1 : 0) - ((k & IN_LEFT) ? 1 : 0);
     if (!m->riding) return 0;
     if (!can_carry(l) || m->hurt > 0 || m->resting) {
@@ -1049,17 +1056,17 @@ static int shoulder_step(game_state *s, player_t *m, input_t k)
     if (move) m->b.dir = move;
     if (pressed(k, m->prev_input, IN_JUMP)) {
         get_off(s, m, l->b.vx, -SHOULDER_JUMP);
-        game_emit(s, EV_SOUND, SFX_JUMP, CHAR_MAJKEN, m->b.x, m->b.y);
+        game_emit(s, EV_SOUND, SFX_JUMP, m->b.type, m->b.x, m->b.y);
     } else if (pressed(k, m->prev_input, IN_DOWN)) {
         get_off(s, m, l->b.vx + GET_OFF_VX * (move ? move : m->b.dir), -GET_OFF_HOP);
     }
     return 1;
 }
 
-/* Lasse wades through deep water while he carries her, and on until he is out of it. */
-static void lasse_wading(game_state *s, player_t *l)
+/* The one who carries wades through deep water while he carries her, and on until he is out of it. */
+static void carry_wading(game_state *s, player_t *l)
 {
-    int carrying = s->players[PLAYER_MAJKEN].riding;
+    int carrying = other_of(s, l)->riding;
     int in_water = over_water(s, l->b.x) >= 0 && l->b.y > FX(s->ground_y + WATER_BELOW);
     if (carrying) l->wading = 1;
     else if (!in_water) l->wading = 0;
@@ -1107,18 +1114,19 @@ void players_step(game_state *s, const input_t in[NUM_PLAYERS])
             if (pressed(k, p->prev_input, IN_JUMP)) horse_jump_off(s, i);
             else if (pressed(k, p->prev_input, IN_DOWN)) horse_calm_press(s, i);
             if (p->cool > 0) p->cool--;
-            if (i == PLAYER_LASSE) lasse_actions(s, p, k & IN_ATTACK);
-            else majken_actions(s, p, k & IN_ATTACK);
+            if (player_can(s, i, KIT_KEY)) key_actions(s, p, k & IN_ATTACK);
+            else sling_actions(s, p, k & IN_ATTACK);
             if (p->attack > 0) p->attack--;
             if (p->hurt > 0) p->hurt--;
             no_jump_help(p);
             p->prev_input = k;
             continue;
         }
-        if (i == PLAYER_MAJKEN && p->riding) {
+        if (p->riding) {
             shoulder_step(s, p, k);
             if (p->cool > 0) p->cool--;
-            majken_actions(s, p, hands(s, i, k));
+            if (player_can(s, i, KIT_KEY)) key_actions(s, p, hands(s, i, k));
+            else sling_actions(s, p, hands(s, i, k));
             if (p->attack > 0) p->attack--;
             if (p->hurt > 0) p->hurt--;
             no_jump_help(p);
@@ -1139,14 +1147,14 @@ void players_step(game_state *s, const input_t in[NUM_PLAYERS])
         }
         if (p->slide > 0) move = p->b.dir;
         if (p->hurt > 0) move = 0;
-        if (i == PLAYER_LASSE) lasse_wading(s, p);
+        if (player_can(s, i, CAN_CARRY)) carry_wading(s, p);
         /* down on all fours: holding ↓ on the ground, and always under a heap */
-        if (i == PLAYER_MAJKEN && p->b.ground && p->slide <= 0 && !lure &&
+        if (player_can(s, i, CAN_CRAWL) && p->b.ground && p->slide <= 0 && !lure &&
             ((k & IN_DOWN) || under_crack(s, p->b.x)) && !(pressed(k, p->prev_input, IN_DOWN) && fx_abs(p->b.vx) > fx_mul(body_tuning(&p->b)->walk_max, SLIDE_MIN_SPEED_MUL)))
             p->crawl = 1; /* (pressed running, it is the slide) */
         {
             fx top = -body_tuning(&p->b)->jump;
-            int carrying = i == PLAYER_LASSE && s->players[PLAYER_MAJKEN].riding;
+            int carrying = player_can(s, i, CAN_CARRY) && other_of(s, p)->riding;
             fx old_x = p->b.x;
             /* a new press is kept a few steps (JUMP_BUFFER_STEPS), so it is made on landing */
             int tap = pressed(k, p->prev_input, IN_JUMP), no_jump = p->slide > 0 || p->crawl;
@@ -1160,24 +1168,24 @@ void players_step(game_state *s, const input_t in[NUM_PLAYERS])
             if (p->crawl) p->b.vx = fx_clamp(p->b.vx, -(CRAWL_SPEED - ACCEL_GROUND), CRAWL_SPEED - ACCEL_GROUND); /* as the lure: this is the pace */
             /* pressing on: up over the top it goes on at once; low, through a heap's crack; sliding,
                under a gärdesgård */
-            gates_block(s, &p->b.x, p->b.y, old_x, BODY_HALF_W, i != PLAYER_MAJKEN ? 0 : p->slide > 0 ? 2 : p->crawl ? 1 : 0);
-            stone_push(s, i, move, old_x); /* Majken: a stone stops her, and she pushes it */
+            gates_block(s, &p->b.x, p->b.y, old_x, BODY_HALF_W, !player_can(s, i, CAN_CRAWL) ? 0 : p->slide > 0 ? 2 : p->crawl ? 1 : 0);
+            stone_push(s, i, move, old_x); /* CAN_PUSH: a stone stops her, and she pushes it */
             if (lure) {
                 /* body_step has already added one step of speed: take it off, so this is the pace */
                 fx most = (resist ? RADE_RESIST_SPEED : RADE_LURE_SPEED) - ACCEL_GROUND;
                 p->b.vx = fx_clamp(p->b.vx, -most, most);
             }
             if (carrying && p->b.vy == top + GRAVITY) p->b.vy = fx_mul(top, CARRY_JUMP_MUL) + GRAVITY; /* just jumped */
-            if (i == PLAYER_LASSE && p->b.ground && body_wading(s, &p->b))
+            if (player_can(s, i, CAN_CARRY) && p->b.ground && body_wading(s, &p->b))
                 p->b.vx = fx_clamp(p->b.vx, -LASSE_WADE_SPEED, LASSE_WADE_SPEED);
-            if (i == PLAYER_MAJKEN) try_mount(s, p);
+            if (player_can(s, i, CAN_RIDE)) try_mount(s, p);
         }
         if (p->b.landed) player_landed(s, p);
         fell_in(s, i);
 
         if (p->cool > 0) p->cool--;
-        if (i == PLAYER_LASSE) lasse_actions(s, p, hands(s, i, k));
-        else majken_actions(s, p, hands(s, i, under_crack(s, p->b.x) ? (input_t)(k & ~IN_ATTACK) : k)); /* no room to shoot in there */
+        if (player_can(s, i, KIT_KEY)) key_actions(s, p, hands(s, i, k));
+        else sling_actions(s, p, hands(s, i, under_crack(s, p->b.x) ? (input_t)(k & ~IN_ATTACK) : k)); /* no room to shoot in there */
 
         if (p->attack > 0) p->attack--;
         if (p->blow > 0) p->blow--;
@@ -1292,7 +1300,7 @@ static void moss_ending(game_state *s)
                 for (i = 0; i < MAX_SOUND_ITEMS; i++)
                     if (s->sound_items[i].active && s->sound_items[i].t == 0) s->sound_items[i].kind = SOUND_CHURCHBELL;
             }
-            game_emit(s, EV_TEXT, k == PLAYER_MAJKEN ? STR_CATCH_MAJKEN : STR_CATCH_LASSE, 0, m->b.x, m->b.y - FX(150));
+            game_emit(s, EV_TEXT, s->players[k].b.type == CHAR_MAJKEN ? STR_CATCH_MAJKEN : STR_CATCH_LASSE, 0, m->b.x, m->b.y - FX(150));
             game_emit(s, EV_SOUND, SFX_ALMOST, 1, m->b.x, m->b.y);
             break;
         }
@@ -1353,9 +1361,9 @@ void moss_step(game_state *s)
         return;
     }
 
-    /* Majken thrown at him from Lasse's shoulders: he leaps away again, even in mid-leap */
-    {
-        const body_t *f = &s->players[PLAYER_MAJKEN].b;
+    /* one thrown at him from the other's shoulders: he leaps away again, even in mid-leap */
+    if (who_can(s, CAN_RIDE) >= 0) {
+        const body_t *f = &s->players[who_can(s, CAN_RIDE)].b;
         if (f->coast && !f->ground && m->slip && fx_abs(f->x - m->b.x) < FX(MOSS_NEAR) && fx_abs(f->y - m->b.y) < FX(90))
             m->slip = 0;
     }

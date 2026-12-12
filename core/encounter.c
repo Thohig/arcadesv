@@ -170,7 +170,7 @@ static void drift_pad(game_state *s)
 static void hit(game_state *s)
 {
     nack_t *n = &s->nack;
-    int near = nack_on_pad(s, PLAYER_LASSE), first = n->hits == 0;
+    int keyed = who_can(s, KIT_KEY), near = keyed >= 0 && nack_on_pad(s, keyed), first = n->hits == 0;
     n->hits += near ? 2 : 1;
     clear_notes(s);
     game_emit(s, EV_SOUND, SFX_SCARE, 0, FX(NACK_X), FX(NACK_Y));

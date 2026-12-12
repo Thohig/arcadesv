@@ -75,7 +75,7 @@ void game_init_carry(game_state *s, const level_t *lv, uint32_t seed, const carr
 
     for (i = 0; i < NUM_PLAYERS; i++) {
         player_t *p = &s->players[i];
-        body_init(&p->b, i == PLAYER_LASSE ? CHAR_LASSE : CHAR_MAJKEN, FX(lv->spawn_x[i]), FX(lv->ground_y));
+        body_init(&p->b, pair_figure(carry ? carry->pair : PAIR_LASSE_MAJKEN, i), FX(lv->spawn_x[i]), FX(lv->ground_y));
         p->horses = MAX_HORSES;
     }
     body_init(&s->moss.b, CHAR_MOSS, FX(lv->spawn_x[2]), FX(lv->ground_y));

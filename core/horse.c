@@ -77,7 +77,7 @@ static void try_mount(game_state *s)
     for (k = 0; k < NUM_PLAYERS; k++) {
         player_t *p = &s->players[k];
         if (p->horse || p->riding || p->hurt > 0 || p->bubble || p->resting || p->b.ground || p->b.vy < 0) continue;
-        if (k == PLAYER_LASSE && s->players[PLAYER_MAJKEN].riding) continue; /* not with her on his shoulders */
+        if (s->players[1 - k].riding) continue; /* not with the other on one's shoulders */
         if (fx_abs(p->b.x - h->x) > FX(HORSE_MOUNT_DX + (h->rider >= 0 ? HORSE_SEAT2_BACK : 0)) || p->b.y < back || p->b.y > back + FX(24)) continue;
         p->horse = 1;
         p->slide = p->pound = 0;

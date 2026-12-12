@@ -36,6 +36,7 @@ add_library(msnt_core STATIC
     core/bonus.c
     core/mara.c
     core/stone.c
+    core/figure.c
     core/seed.c core/bog.c
     core/chase.c
     core/horse.c

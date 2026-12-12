@@ -143,7 +143,7 @@ static void sing(game_state *s)
     }
     if (v < 0) return;
     r->victim = v;
-    game_emit(s, EV_TEXT, v == PLAYER_LASSE ? STR_RADE_LURE_LASSE : STR_RADE_LURE_MAJKEN, 0, s->players[v].b.x,
+    game_emit(s, EV_TEXT, s->players[v].b.type == CHAR_LASSE ? STR_RADE_LURE_LASSE : STR_RADE_LURE_MAJKEN, 0, s->players[v].b.x,
               s->players[v].b.y - FX(110));
     game_emit(s, EV_SOUND, SFX_SING, 0, r->x, FX(s->ground_y));
 }
