@@ -66,27 +66,36 @@ static void test_meeting_silence(void)
     CHECK(S.nack.phase == NACK_PLAY && S.nack.hits == 0);
 }
 
-/* the key while he plays makes him laugh; in the silence it binds him */
+/* Lasse on the pad by the islet: it carries him out in the silence */
+static void lasse_on_pad(void)
+{
+    const lily_t *l = &S.lilies[S.nack.pad];
+    S.players[PLAYER_LASSE].b.x = FX(l->x + l->w / 2);
+    S.players[PLAYER_LASSE].b.y = FX(L.ground_y + WATER_BELOW);
+    S.players[PLAYER_LASSE].b.dir = 1;
+}
+
+/* the key is swung close: from the islet it does not reach him; in the silence the pad waits
+   by the islet until he steps on, carries him out, and the swing from it binds him */
 static void test_meeting_key(void)
 {
     int i;
     meeting(3);
-    lasse_on_islet();
-    step_n(&S, 0, 0, STEPS_PER_SECOND);
-    clear_notes();
-    lasse_on_islet();
-    step_n(&S, IN_ATTACK, 0, 1);
-    for (i = 0; i < STEPS_PER_SECOND; i++) { step_n(&S, 0, 0, 1); clear_notes(); }
-    CHECK(S.nack.hits == 0 && S.nack.phase == NACK_PLAY && S.nack.laugh_cool > 0);
-
     until_phase(NACK_SILENT, 20 * STEPS_PER_SECOND);
     clear_notes();
     lasse_on_islet();
-    step_n(&S, 0, 0, 20); /* the key is back */
-    lasse_on_islet();
+    step_n(&S, IN_ATTACK, 0, 1);
+    for (i = 0; i < STEPS_PER_SECOND / 2; i++) { step_n(&S, 0, 0, 1); clear_notes(); }
+    CHECK(S.nack.hits == 0 && S.lilies[S.nack.pad].x == S.nack.pad_home); /* nobody on it: it waits */
+    lasse_on_pad();
+    for (i = 0; i < STEPS_PER_SECOND && !(S.players[PLAYER_LASSE].b.dir > 0 && FX(NACK_X) - S.players[PLAYER_LASSE].b.x < FX(KEY_REACH + 40)); i++) {
+        step_n(&S, 0, 0, 1);
+        clear_notes();
+    }
+    CHECK(S.lilies[S.nack.pad].x > S.nack.pad_home); /* carried out */
     step_n(&S, IN_ATTACK, 0, 1);
     for (i = 0; i < STEPS_PER_SECOND && S.nack.hits == 0; i++) step_n(&S, 0, 0, 1);
-    CHECK(S.nack.hits == 1 && S.nack.phase == NACK_HURT);
+    CHECK(S.nack.hits == 2 && S.nack.phase == NACK_HURT);
 }
 
 /* he slows and lowers the bow before the silence: no notes then, but the fiddle still plays */
@@ -161,7 +170,8 @@ static void test_meeting_bell(void)
     S.nack.choir_away = 60 * STEPS_PER_SECOND; /* the frogs under all along */
     until_phase(NACK_SILENT, 20 * STEPS_PER_SECOND);
     clear_notes();
-    lasse_on_islet();
+    lasse_on_pad();
+    step_n(&S, 0, 0, STEPS_PER_SECOND); /* out to him */
     step_n(&S, IN_ATTACK, 0, 1);
     until_phase(NACK_GIVEN, STEPS_PER_SECOND);
     CHECK(S.nack.phase == NACK_GIVEN);
@@ -257,7 +267,7 @@ static void test_meeting_bot(void)
 const test_case ENCOUNTER_TESTS[] = {
     { "the meeting level loads", test_meeting_level },
     { "Näcken falls silent and the pads stay up", test_meeting_silence },
-    { "the key binds him only in the silence", test_meeting_key },
+    { "the key binds him in the silence, swung from the pad", test_meeting_key },
     { "the frog choir keeps Näcken's time", test_meeting_choir },
     { "the frog choir tires after one round", test_meeting_choir_tires },
     { "he lowers the bow before the silence", test_meeting_bow },

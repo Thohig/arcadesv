@@ -103,8 +103,28 @@ int stone_held(const game_state *s, int idx)
 
 static int over_stone(const stone_t *st, fx x) { return fx_abs(x - st->x) < FX(STONE_W / 2 + PLATFORM_EDGE); }
 
-/* A lying stone carries anything from above; a carried one only the one who can push stones. */
-static int carries(const stone_t *st, const body_t *who) { return st->holder < 0 || (who && figure_can(who->type, CAN_PUSH)); }
+/* A lying stone carries anything from above; a carried one only the one who can push stones
+   (or stands in for that, figure.c). */
+static int carries(const game_state *s, const stone_t *st, const body_t *who)
+{
+    int k;
+    if (st->holder < 0) return 1;
+    for (k = 0; k < NUM_PLAYERS; k++)
+        if (who == &s->players[k].b) return player_can(s, k, CAN_PUSH);
+    return 0;
+}
+
+/* Is player idx standing on a stone the other holds up? */
+int on_held_stone(const game_state *s, int idx)
+{
+    const body_t *b = &s->players[idx].b;
+    int i;
+    for (i = 0; i < s->stone_count; i++) {
+        const stone_t *st = &s->stones[i];
+        if (st->holder >= 0 && st->holder != idx && b->ground && over_stone(st, b->x) && fx_abs(b->y - (st->y - FX(STONE_H))) < FX_ONE) return 1;
+    }
+    return 0;
+}
 
 /* the top of a stone under x that `who` (or the stone `self`) falling from old_y to y lands on, or 0 */
 fx stone_landing(const game_state *s, const stone_t *self, const body_t *who, fx x, fx old_y, fx y)
@@ -113,7 +133,7 @@ fx stone_landing(const game_state *s, const stone_t *self, const body_t *who, fx
     for (i = 0; i < s->stone_count; i++) {
         const stone_t *st = &s->stones[i];
         fx top = st->y - FX(STONE_H);
-        if (st == self || !carries(st, who) || !over_stone(st, x)) continue;
+        if (st == self || !carries(s, st, who) || !over_stone(st, x)) continue;
         if (old_y <= top + FX_ONE && y >= top) return top;
     }
     return 0;
@@ -124,7 +144,7 @@ int body_on_stone(const game_state *s, const body_t *b)
     int i;
     for (i = 0; i < s->stone_count; i++) {
         const stone_t *st = &s->stones[i];
-        if (carries(st, b) && over_stone(st, b->x) && fx_abs(b->y - (st->y - FX(STONE_H))) < FX_ONE) return 1;
+        if (carries(s, st, b) && over_stone(st, b->x) && fx_abs(b->y - (st->y - FX(STONE_H))) < FX_ONE) return 1;
     }
     return 0;
 }
@@ -372,6 +392,17 @@ void stones_pound(game_state *s, fx x, fx y)
         st->stuck = 0;
         game_emit(s, EV_TEXT, STR_STONE_LOOSE, 0, st->x, st->y - FX(120));
         game_emit(s, EV_SOUND, SFX_SLIDE, 0, st->x, st->y);
+    }
+}
+
+/* Without the key (Majken and Stina): a slide tackle into a wedged stone knocks it loose */
+void stones_slide_into(game_state *s, fx x, fx y)
+{
+    int i;
+    for (i = 0; i < s->stone_count; i++) {
+        const stone_t *st = &s->stones[i];
+        if (st->stuck && st->holder < 0 && fx_abs(st->x - x) <= FX(STONE_W / 2 + BODY_HALF_W + 4) && fx_abs(st->y - y) <= FX(STONE_H + STONE_LOOSEN_DY))
+            stones_pound(s, st->x, st->y);
     }
 }
 

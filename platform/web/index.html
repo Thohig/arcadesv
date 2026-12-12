@@ -366,6 +366,46 @@ const CHARS = {
       <g data-p="legF">${L('legF', '#c8483a')}</g>`;
     }
   },
+  stina: { // Lillasyster Stina (docs/PLAN_STINA.md): about five, a knitted cap too big for her, a lantern and a willow whistle
+    name: 'Stina', scale: 0.82, hip: -28, thigh: 12, shin: 12, stride: 20,
+    walkMax: 105, runMax: 195, jump: 320,
+    svg() {
+      const skin = '#efc09a';
+      const L = (id, c) => leg({ id, hx: 0, hy: -28, w: 7, t: 12, s: 12, c: '#6a8ab0', c2: c, fc: '#5a3a2a', fh: 5, fl: 9 });
+      // the lantern (on the Christmas night a little Lucia candle in a holder) and the whistle
+      const lantern = JUL ? `<g transform="translate(0,10)"><rect x="-4" y="0" width="8" height="3" fill="#c9a24a" stroke="${INK}" stroke-width="0.8"/><rect x="-1.6" y="-10" width="3.2" height="10" fill="#fbf7ec" stroke="${INK}" stroke-width="0.6"/><path d="M0 -16 q2.4 3 0 6 q-2.4 -3 0 -6" fill="#f6c84a"/><circle cy="-12" r="9" fill="#f6d77a" opacity="0.25"/></g>`
+        : `<g transform="translate(0,4)"><path d="M-2 0 q2 -5 4 0" stroke="${INK}" stroke-width="1" fill="none"/><rect x="-5" y="1" width="10" height="13" rx="2" fill="#3a3a3a" stroke="${INK}" stroke-width="1"/><rect x="-3.4" y="3" width="6.8" height="9" rx="1" fill="#f6d77a"/><circle cx="0" cy="7.5" r="2" fill="#fff4c0"/><circle cx="0" cy="8" r="11" fill="#f6d77a" opacity="0.22"/></g>`;
+      const whistle = JUL ? `<g transform="translate(1,8)"><circle r="3.4" fill="#e0b040" stroke="${INK}" stroke-width="0.9"/><path d="M-2 1 h4" stroke="${INK}" stroke-width="0.7"/><path d="M0 -3.4 v-3" stroke="#c4374a" stroke-width="1.4"/></g>`
+        : `<g transform="translate(2,6) rotate(-20)"><rect x="-1.8" y="-1" width="3.6" height="12" rx="1.6" fill="#c8a870" stroke="${INK}" stroke-width="0.9"/><path d="M-1.8 3 h3.6" stroke="${INK}" stroke-width="0.6"/></g>`;
+      const A = (id, held) => arm({ id, sx: 1, sy: -23, w: 6, u: 10, f: 10, h: 3.6, c: '#c8483a', c2: '#c8483a', skin, held });
+      const cap = JUL ? `<path d="M-14 1 Q-16 -15 0 -15 Q14 -15 14 -1 Q6 -10 -2 -8 Q-9 -6 -14 1 Z" fill="#e0b060" stroke="${INK}" stroke-width="1.2" stroke-linejoin="round"/><g transform="translate(0,-1) scale(1.3)">${LUCIA_CROWN}</g>`
+        : `<path d="M-15 -2 Q-17 -22 0 -22 Q16 -22 15 -4 Q0 -8 -15 -2 Z" fill="#c8483a" stroke="${INK}" stroke-width="1.4" stroke-linejoin="round"/>
+          <path d="M-15 -4 Q0 -10 15 -6 L15 -1 Q0 -5 -15 1 Z" fill="#f4eedf" stroke="${INK}" stroke-width="1"/>
+          <path d="M-10 -12 v4 M-4 -15 v4 M2 -15 v4 M8 -13 v4" stroke="#8a2a22" stroke-width="0.8"/>
+          <path d="M0 -22 Q-10 -30 -18 -26" stroke="#c8483a" stroke-width="5" fill="none" stroke-linecap="round"/>
+          <circle cx="-19" cy="-26" r="4.4" fill="#f4eedf" stroke="${INK}" stroke-width="1"/>`;
+      return `
+      <g data-p="legB">${L('legB', '#5a7aa0')}</g>
+      <g data-p="torso" transform="translate(0,-28)">
+        ${A('armB', whistle)}
+        <path d="M-6 -24 L-15 4 H16 L7 -24 Z" fill="#6a9a6a" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/>
+        <path d="M-12 -4 h24" stroke="#f4eedf" stroke-width="1.4"/>
+        <path d="M-10 -12 l3 3 l3 -3 l3 3 l3 -3 l3 3" stroke="#f4eedf" stroke-width="0.9" fill="none"/>
+        <g data-p="head" transform="translate(1,-38)">
+          <circle cx="0" cy="0" r="14" fill="${skin}" stroke="${INK}" stroke-width="1.5"/>
+          <path d="M-14 0 Q-15 8 -10 10 M13 1 q2 6 -2 9" stroke="#c88a4a" stroke-width="3" fill="none" stroke-linecap="round"/>
+          ${cap}
+          <g data-p="eye"><ellipse cx="6" cy="1" rx="3.2" ry="3.9" fill="#fff" stroke="${INK}" stroke-width="0.9"/><circle cx="7.2" cy="1.6" r="1.8" fill="${INK}"/></g>
+          <path d="M13 4 q2.4 1.6 0 3.2" stroke="${INK}" stroke-width="1" fill="none"/>
+          <path d="M6 9 q3 2.4 6 -0.6" stroke="${INK}" stroke-width="1" fill="none"/>
+          <circle cx="4" cy="6" r="2.6" fill="#e88aa8" opacity="0.55"/>
+          <ellipse data-p="mouth" cx="9" cy="9" rx="2" ry="2.6" fill="#7a2a2a" stroke="${INK}" stroke-width="0.7" display="none"/>
+        </g>
+        ${A('armF', lantern)}
+      </g>
+      <g data-p="legF">${L('legF', '#6a8ab0')}</g>`;
+    }
+  },
   moss: {
     name: 'Mosslurven', scale: 0.82, hip: -36, thigh: 14, shin: 14, stride: 30,
     walkMax: 100, runMax: 240, jump: 330,
@@ -912,7 +952,7 @@ function snowStep(t) {
     if (onSnow && Math.abs(c.vx) > 20 && (c.printX === undefined || Math.abs(c.x - c.printX) > (c === moss ? 26 : 17))) {
       c.printX = c.x; c.printSide = -(c.printSide || 1);
       const e = document.createElementNS(NS, 'ellipse');
-      const big = c === moss ? 1.6 : c === lasse ? 1.15 : 0.85;
+      const big = c === moss ? 1.6 : c.type === 'lasse' ? 1.15 : c.type === 'stina' ? 0.7 : 0.85;
       e.setAttribute('cx', (c.x - Math.sign(c.vx) * 8).toFixed(0)); e.setAttribute('cy', (GROUND + 2 + c.printSide * 1.5).toFixed(1));
       e.setAttribute('rx', (4.2 * big).toFixed(1)); e.setAttribute('ry', (1.6 * big).toFixed(1));
       e.setAttribute('class', 'print'); e.setAttribute('fill', c === moss ? '#8aa07a' : '#9fb0c8');
@@ -922,7 +962,7 @@ function snowStep(t) {
     if (c !== moss && c.live !== false && (c.breathAt === undefined || t - c.breathAt > 2.2)) { // a little cloud of breath
       c.breathAt = t + Math.random() * 0.8;
       const b = document.createElementNS(NS, 'circle');
-      b.setAttribute('cx', (c.x + c.dir * (c === lasse ? 20 : 13)).toFixed(0)); b.setAttribute('cy', (c.y - (c === lasse ? 116 : 84)).toFixed(0));
+      b.setAttribute('cx', (c.x + c.dir * (c.type === 'lasse' ? 20 : c.type === 'stina' ? 11 : 13)).toFixed(0)); b.setAttribute('cy', (c.y - (c.type === 'lasse' ? 116 : c.type === 'stina' ? 64 : 84)).toFixed(0));
       b.setAttribute('r', '4'); b.setAttribute('class', 'breath'); b.style.setProperty('--dx', `${c.dir * 12}px`);
       $('fx').appendChild(b);
       setTimeout(() => b.remove(), 1400);
@@ -990,8 +1030,16 @@ const TOUCH = matchMedia('(pointer: coarse)').matches; // a phone or a tablet: b
 // 0 two, 1 one as Lasse, 2 one as Majken; on a touch screen one player, unless chosen otherwise
 let players = localStorage.getItem('msnt-players') !== null ? +localStorage.getItem('msnt-players') : TOUCH ? 1 : 0;
 const PLAYER_LABELS = ['PLAYERS_TWO', 'PLAYERS_LASSE', 'PLAYERS_MAJKEN'];
+// "Välj två" (docs/PLAN_STINA.md): the figures who play, PAIR_* in core/figure.h; kept in the browser
+const PAIR_FIGS = [['lasse', 'majken'], ['lasse', 'stina'], ['majken', 'stina']];
+let pair = (+localStorage.getItem('msnt-pair') || 0) % 3;
+const figName = slot => str({ lasse: STR.NAME_LASSE, majken: STR.NAME_MAJKEN, stina: STR.NAME_STINA }[PAIR_FIGS[pair][slot]]);
+function setPair(p) {
+  pair = (p + 3) % 3;
+  localStorage.setItem('msnt-pair', String(pair));
+}
 function menuItems(screen) {
-  if (screen === 'title') return ['play', ...(savedProgress() ? ['new'] : []), ...(bonusOpen() ? ['bonus'] : []), ...(netRelayUrl() ? ['net', 'tv'] : []), 'howto', 'settings', 'mac'];
+  if (screen === 'title') return ['play', ...(savedProgress() ? ['new'] : []), 'pair', ...(bonusOpen() ? ['bonus'] : []), ...(netRelayUrl() ? ['net', 'tv'] : []), 'howto', 'settings', 'mac'];
   if (screen === 'settings') return ['players', 'sound', 'music', 'helper', ...(netPlay ? [] : ['easy']), 'jul', 'fullscreen', 'keys', 'mac', 'back'];
   if (screen === 'mac') return ['maclink0', 'macemu', 'macreal', 'maclink3', 'macfiles', 'back'];
   if (screen === 'macemu') return ['maclink1', 'back'];
@@ -1082,7 +1130,8 @@ function itemLabel(it) {
   if (it === 'netjoin' || it === 'netgo') return nstr('JOIN_GO');
   if (it.startsWith('near')) { const e = netNear[+it.slice(4)]; return e ? nstr('NEAR') + netWho(e.name, e.kind, e.code) : ''; }
   if (it === 'title' && (netPlay || menu.screen === 'net')) return mstr('NET_TITLE'); // nothing is saved
-  if (it === 'players') return mstr(PLAYER_LABELS[players]);
+  if (it === 'players') return players && pair ? str(STR.MENU_PLAYERS_AS) + figName(players - 1) : mstr(PLAYER_LABELS[players]);
+  if (it === 'pair') return str(STR.MENU_PAIR0 + pair);
   if (it === 'sound') return mstr(muted ? 'SOUND_OFF' : 'SOUND_ON');
   if (it === 'music') return nstr(['MUSIC_ALWAYS', 'MUSIC_SOMETIMES', 'MUSIC_OFF'][musicMode]);
   if (it === 'helper') return str(helpOn ? STR.MENU_HELPER_ON : STR.MENU_HELPER_OFF);
@@ -1325,6 +1374,7 @@ function menuKey(k) {
       case 'restart': core._msnt_restart_level(); savesSeen = core._msnt_saves(); afterSteps(snapshot()); return resume();
       case 'reread': core._msnt_reread_page(); savesSeen = core._msnt_saves(); afterSteps(snapshot()); return resume();
       case 'players': setPlayers(players + 1); break;
+      case 'pair': setPair(pair + 1); break;
       case 'sound': setMuted(!muted); break;
       case 'music': setMusicMode(musicMode + 1); break;
       case 'helper': setHelp(!helpOn); break;
@@ -1416,7 +1466,7 @@ function swing(o, k, target, dt, stiff = 150, damp = 9) {
   return sp.a;
 }
 // the eyes: the pupils turn towards c.look (world px), or straight ahead
-const EYE_H = { lasse: 105, majken: 70, moss: 98 };
+const EYE_H = { lasse: 105, majken: 70, moss: 98, stina: 54 };
 function lookEyes(c, dt) {
   if (!(dt > 0) || !c.parts.eye) return;
   const pupils = c.pupils || (c.pupils = [...c.parts.eye.querySelectorAll('circle')]);
@@ -1452,7 +1502,7 @@ function lookStep(dt) {
     const still = c.ground && Math.abs(c.vx) < 6 && !c.attackT && !c.blowT && !c.riding && !c.seat && !c.sitK && !c.hurtT && !c.crawl && fear === 0;
     c.idleT = still ? (c.idleT || 0) + dt : 0;
     const t = c.idleT;
-    c.fidget = t > 3.5 && t < 5.3 ? [c === lasse ? 'yawn' : 'wave', (t - 3.5) / 1.8] : t > 5.5 && t < 7.7 ? [c === lasse ? 'watch' : 'pick', (t - 5.5) / 2.2] : null;
+    c.fidget = t > 3.5 && t < 5.3 ? [c.type === 'lasse' ? 'yawn' : 'wave', (t - 3.5) / 1.8] : t > 5.5 && t < 7.7 ? [c.type === 'lasse' ? 'watch' : 'pick', (t - 5.5) / 2.2] : null;
   }
   if (moss && moss.live) {
     let best = null, bd = 1e9;
@@ -1882,6 +1932,13 @@ function medallion(x, y, inner) {
 }
 const lasseFace = (x, y) => `<g transform="translate(${x},${y})"><circle r="13" fill="#efc09a" stroke="${INK}" stroke-width="1.2"/><path d="M-9 4 Q-6 18 2 18 Q11 17 11 4 Q4 9 -2 7 Z" fill="#8a4a2a" stroke="${INK}" stroke-width="1"/><ellipse cx="8" cy="2" rx="4" ry="3.4" fill="#e09a80" stroke="${INK}" stroke-width="0.9"/><circle cx="2" cy="-3" r="1.6" fill="${INK}"/><path d="M-15 -4 Q-13 -15 0 -15 Q11 -15 14 -7 L22 -6 Q19 -3 13 -4 Q0 -7 -15 -4 Z" fill="#3f6f9e" stroke="${INK}" stroke-width="1.1"/></g>`;
 const majkenFace = (x, y) => `<g transform="translate(${x},${y})"><path d="M-12 0 q-6 10 -2 18 M12 0 q6 10 2 18" stroke="#9a6a3a" stroke-width="4" fill="none" stroke-linecap="round"/><circle r="12" fill="#efc09a" stroke="${INK}" stroke-width="1.2"/><path d="M-12 1 Q-13 -13 0 -13 Q13 -13 12 1 Q4 -6 0 -4 Q-4 -6 -12 1 Z" fill="#9a6a3a" stroke="${INK}" stroke-width="1"/><circle cx="-8" cy="-12" r="2.6" fill="${F.pink}"/><circle cx="-2" cy="-14" r="2.6" fill="${F.gold}"/><circle cx="4" cy="-14" r="2.6" fill="#9cc4e8"/><circle cx="9" cy="-11" r="2.4" fill="#fff"/><circle cx="-4" cy="1" r="1.4" fill="${INK}"/><circle cx="4" cy="1" r="1.4" fill="${INK}"/><path d="M-3 6 q3 3 6 0" stroke="${INK}" stroke-width="0.9" fill="none"/><circle cx="-7" cy="5" r="2" fill="${F.pink}" opacity="0.6"/><circle cx="7" cy="5" r="2" fill="${F.pink}" opacity="0.6"/></g>`;
+const stinaFace = (x, y) => `<g transform="translate(${x},${y})"><circle r="11" fill="#efc09a" stroke="${INK}" stroke-width="1.2"/>${JUL
+  ? `<path d="M-11 1 Q-12 -12 0 -12 Q11 -12 11 -1 Q5 -8 -2 -6 Q-7 -5 -11 1 Z" fill="#e0b060" stroke="${INK}" stroke-width="1"/><g transform="translate(0,1) scale(0.95)">${LUCIA_CROWN}</g>`
+  : `<path d="M-11 -1 Q-12 -16 0 -16 Q12 -16 11 -2 Q0 -5 -11 -1 Z" fill="#c8483a" stroke="${INK}" stroke-width="1.1"/><path d="M-11 -2 Q0 -7 11 -4 L11 0 Q0 -3 -11 2 Z" fill="#f4eedf" stroke="${INK}" stroke-width="0.8"/><circle cx="-12" cy="-16" r="3.4" fill="#f4eedf" stroke="${INK}" stroke-width="0.8"/>`}<ellipse cx="4" cy="2" rx="2.4" ry="3" fill="#fff" stroke="${INK}" stroke-width="0.7"/><circle cx="4.8" cy="2.4" r="1.3" fill="${INK}"/><path d="M3 8 q2.4 1.8 4.8 -0.4" stroke="${INK}" stroke-width="0.9" fill="none"/><circle cx="1" cy="5" r="2" fill="#e88aa8" opacity="0.55"/></g>`;
+// the figure kinds by CHAR_* (core/tuning.h): 0 Lasse, 1 Majken, 2 Mosslurven, 3 Stina
+const FIG_KEYS = ['lasse', 'majken', 'moss', 'stina'];
+const FIG_FACE = { lasse: lasseFace, majken: majkenFace, stina: stinaFace };
+let slotFigs = ['lasse', 'majken']; // the figures in player slots 0 and 1, from the core when a level is built
 // The GUI lies straight on the picture, without plaques. What is not there is grey, not
 // see-through: the Mac draws pixels either fully or not at all.
 const DIM = 'filter:grayscale(1) brightness(0.6)';
@@ -1895,9 +1952,9 @@ const wreathAt = i => { const u = (i - 3) / 3.5; return [GUI_CX + u * 104, GUI_C
 function buildGui() {
   let g = '';
   const cx = GUI_CX, cy = GUI_CY, r = GUI_R;
-  g += `<g transform="translate(33,29) scale(0.85)">${lasseFace(0, 0)}</g>`;
+  g += `<g id="face0" transform="translate(33,29) scale(0.85)">${FIG_FACE[slotFigs[0]](0, 0)}</g>`;
   g += heart('h0_0', 74, 43) + heart('h0_1', 104, 43) + heart('h0_2', 134, 43);
-  g += `<g transform="translate(867,29) scale(0.85)">${majkenFace(0, 0)}</g>`;
+  g += `<g id="face1" transform="translate(867,29) scale(0.85)">${FIG_FACE[slotFigs[1]](0, 0)}</g>`;
   g += heart('h1_0', 826, 43, true) + heart('h1_1', 796, 43, true) + heart('h1_2', 766, 43, true);
   g += `<path d="M${cx - 112} ${cy + 22} Q${cx} ${cy + 64} ${cx + 112} ${cy + 22}" stroke="${F.green}" stroke-width="2.5" fill="none"/>`;
   FLOWERS.forEach(([id], i) => { const [x, y] = wreathAt(i); g += `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)})"><g id="fl${i}" transform="scale(0.95)">${flowerArt(id)}</g></g>`; });
@@ -1923,7 +1980,7 @@ const IN = { LEFT: 1, RIGHT: 2, JUMP: 4, DOWN: 8, ATTACK: 16 };
 const EV = { TEXT: 0, SOUND: 1, SHAKE: 2, SHOCKWAVE: 3, WATCH: 4, DAWN: 5, CLEAR: 6, LOST: 7, SPLASH: 8 };
 const MODE = { PAGE: 0, PLAY: 1, DAWN: 2, OVER: 3, LOST: 4, BONUS: 5, TITLE: 6 };
 const inLevel = m => m === MODE.PLAY || m === MODE.DAWN || m === MODE.LOST || m === MODE.BONUS;
-const PROJ = { KEY: 0, CONE: 1, SEED: 2, NOTE: 3, MOSS: 4 };
+const PROJ = { KEY: 0, CONE: 1, SEED: 2, NOTE: 3, MOSS: 4, WAVE: 5 };
 const STUN = { NONE: 0, FALL: 1, SLEEP: 2 };
 // string ids, taken from the core at start (msnt_string_ids in web_api.c, same order)
 const STR_NAMES = ['ALREADY_HAVE', 'CREATURE_SLEEP', 'CREATURE_FALL', 'CREATURE_SCARED', 'PAGE_NEXT', 'TITLE', 'KEYS_LASSE',
@@ -1931,7 +1988,8 @@ const STR_NAMES = ['ALREADY_HAVE', 'CREATURE_SLEEP', 'CREATURE_FALL', 'CREATURE_
   'KEY_SPACE', 'MENU_WEB_KEYS', 'NAME_LASSE', 'NAME_MAJKEN', 'MENU_HOWTO', 'MENU_HOWTO_NEXT', 'HOWTO_HELP',
   'HOWTO_0_TITLE', 'MENU_BONUS', 'BONUS_VOICES', 'BONUS_SPARES', 'MENU_PLAY', 'MENU_SETTINGS', 'SPLASH_SUB', 'SPLASH_PRESS',
   'END_TITLE', 'END_SOUNDS', 'END_VOICES', 'END_THANKS', 'TITLE_KNOCK', 'NET_INVITE', 'MENU_HELPER_ON', 'MENU_HELPER_OFF',
-  'MENU_EASY_ON', 'MENU_EASY_OFF', 'REC_SECRETS', 'DREAM_BEGINS', 'DREAM_WOKE', 'MENU_JUL_AUTO', 'MENU_JUL_ON', 'MENU_JUL_OFF'];
+  'MENU_EASY_ON', 'MENU_EASY_OFF', 'REC_SECRETS', 'DREAM_BEGINS', 'DREAM_WOKE', 'MENU_JUL_AUTO', 'MENU_JUL_ON', 'MENU_JUL_OFF',
+  'NAME_STINA', 'MENU_PAIR0', 'MENU_PLAYERS_AS'];
 // the net strings follow STR_NET_INVITE in the order of core/strings.h
 const NET_STR = ['INVITE', 'JOIN', 'CODE', 'INVITED', 'LINK', 'JOIN_ASK', 'JOIN_GO', 'NO_CODE', 'NO_RELAY',
   'WITH', 'KIND_WEB', 'KIND_MAC', 'KIND_SDL', 'SOMEONE', 'NEAR', 'RECONNECTING', 'PEER_LOST', 'BACK', 'IN',
@@ -2133,6 +2191,7 @@ function startBonus(r) {
   seed = (crypto.getRandomValues(new Uint32Array(1))[0] >>> 0) || 1;
   const h = savedProgress();
   if (!h || core._msnt_play_bonus(r, seed, loadSaved(h)) !== 0) return;
+  core._msnt_set_pair(pair);
   savesSeen = core._msnt_saves();
   core._msnt_players(players, seed ^ 0x5eed);
   core._msnt_step(0, 0);
@@ -2157,6 +2216,7 @@ function startGame(cont) {
   } else {
     core._msnt_new(seed);
   }
+  core._msnt_set_pair(pair);
   savesSeen = core._msnt_saves();
   if (!h) saveProgress();
   core._msnt_players(players, seed ^ 0x5eed);
@@ -2594,7 +2654,7 @@ function netPump() {
   if (netPlay.role === 1 && st === NET.START_WAIT && !core._msnt_net_started()) {
     // the host chooses its own figure; the chase starts from 1-1
     seed = (crypto.getRandomValues(new Uint32Array(1))[0] >>> 0) || 1;
-    core._msnt_net_host_start(0, players === 2 ? 1 : 0, seed);
+    core._msnt_net_host_start(0, players === 2 ? 1 : 0, seed, pair);
   }
   if (core._msnt_net_started() && !netPlay.begun) {
     netPlay.begun = true;
@@ -2730,7 +2790,9 @@ function fogStep(s) {
     fogViews = [...g.querySelectorAll('mask')];
   }
   const px = k => fx(s[SNAP.OFF_PLAYERS + k * SNAP.PLAYER]), py = k => fx(s[SNAP.OFF_PLAYERS + k * SNAP.PLAYER + 1]);
-  for (const m of fogViews) m.querySelectorAll('ellipse').forEach(e => { const k = +e.dataset.h; e.setAttribute('cx', px(k).toFixed(1)); e.setAttribute('cy', (py(k) - 60).toFixed(1)); });
+  // Stina's lantern (docs/PLAN_STINA.md): the platforms show twice as far round her; only in the picture
+  for (const m of fogViews) m.querySelectorAll('ellipse').forEach(e => { const k = +e.dataset.h, big = slotFigs[k] === 'stina' ? 2 : 1;
+    e.setAttribute('cx', px(k).toFixed(1)); e.setAttribute('cy', (py(k) - 60).toFixed(1)); e.setAttribute('rx', FOG_SEE * big); e.setAttribute('ry', 150 * big); });
 }
 function bgSwapStep() {
   if (!bgSwap || bgSwap.done || atTitle || camX + 450 < bgSwap.at) return;
@@ -2891,8 +2953,11 @@ function buildViews(s) {
   $('chars').innerHTML = ''; chars.length = 0; clearViews();
   msgs.forEach(m => m.t.remove()); msgs = []; dawnT = 0;
   moss = makeChar('moss', fx(s[SNAP.OFF_MOSS]), 'core');
-  lasse = makeChar('lasse', fx(s[SNAP.OFF_PLAYERS]), playerKeys[0]);
-  majken = makeChar('majken', fx(s[SNAP.OFF_PLAYERS + SNAP.PLAYER]), playerKeys[1]);
+  // (lasse and majken are the views of player slots 0 and 1, whatever figures play there)
+  const figs = [0, 1].map(i => FIG_KEYS[core._msnt_player_figure(i)] || (i ? 'majken' : 'lasse'));
+  if (figs[0] !== slotFigs[0] || figs[1] !== slotFigs[1]) { slotFigs = figs; buildGui(); }
+  lasse = makeChar(figs[0], fx(s[SNAP.OFF_PLAYERS]), playerKeys[0]);
+  majken = makeChar(figs[1], fx(s[SNAP.OFF_PLAYERS + SNAP.PLAYER]), playerKeys[1]);
   lasse.idx = 0; majken.idx = 1;
   syncFromCore(s);
 }
@@ -3106,7 +3171,9 @@ const PROJ_SVG = [
   // a note from Näcken's fiddle
   `<g transform="scale(1.6)"><ellipse cx="-3" cy="6" rx="5.5" ry="4" transform="rotate(-20 -3 6)" fill="#fbf3dc" stroke="${INK}" stroke-width="1.6"/><path d="M2 5 V-12 q7 3 8 10" stroke="${INK}" stroke-width="2" fill="none" stroke-linecap="round"/></g>`,
   // a tuft of moss Mosslurven throws back in the chase
-  `<g><path d="M-9 2 Q-11 -6 -4 -8 Q0 -13 5 -8 Q12 -7 10 1 Q9 7 0 7 Q-8 7 -9 2 Z" fill="#6f8a3c" stroke="${INK}" stroke-width="1.3"/><path d="M-5 -2 q2 -3 4 0 M2 -4 q2 -2 4 1 M-2 3 q2 -2 4 0" stroke="#4a6328" stroke-width="1.1" fill="none"/><circle cx="6" cy="-9" r="2.2" fill="#c84a3a" stroke="${INK}" stroke-width="0.7"/></g>`
+  `<g><path d="M-9 2 Q-11 -6 -4 -8 Q0 -13 5 -8 Q12 -7 10 1 Q9 7 0 7 Q-8 7 -9 2 Z" fill="#6f8a3c" stroke="${INK}" stroke-width="1.3"/><path d="M-5 -2 q2 -3 4 0 M2 -4 q2 -2 4 1 M-2 3 q2 -2 4 0" stroke="#4a6328" stroke-width="1.1" fill="none"/><circle cx="6" cy="-9" r="2.2" fill="#c84a3a" stroke="${INK}" stroke-width="0.7"/></g>`,
+  // Stina's sound wave: three arcs ahead (docs/PLAN_STINA.md)
+  `<g fill="none" stroke-linecap="round"><path d="M0 -10 Q7 0 0 10" stroke="#fbf3dc" stroke-width="3"/><path d="M6 -14 Q15 0 6 14" stroke="#fbf3dc" stroke-width="2.4" opacity="0.8"/><path d="M12 -17 Q23 0 12 17" stroke="#fbf3dc" stroke-width="1.8" opacity="0.6"/><path d="M0 -10 Q7 0 0 10 M6 -14 Q15 0 6 14" stroke="${INK}" stroke-width="0.6" opacity="0.6"/></g>`,
 ];
 
 // ---------- Näcken (the meeting in Tjärnen 3-3) ----------
@@ -3393,7 +3460,7 @@ function syncLanterns() {
 const HAND_LANTERN_SVG = `<g><path d="M0 -14 V-22" stroke="#2a2030" stroke-width="1.5"/><path d="M-5 -22 Q0 -27 5 -22" fill="none" stroke="#2a2030" stroke-width="1.5"/>
   <circle class="glow" cx="0" cy="-6" r="16" fill="#f5c542" opacity="0.35"/><rect x="-6" y="-16" width="12" height="3" rx="1" fill="#2a2030"/>
   <rect x="-5" y="-13" width="10" height="13" rx="2" fill="#f5c542" stroke="#2a2030" stroke-width="1.2"/><rect x="-1.5" y="-10" width="3" height="7" rx="1.5" fill="#fff4c8"/><rect x="-6" y="0" width="12" height="2.5" fill="#2a2030"/></g>`;
-const LANTERN_HAND_Y = [52, 40]; // where the lantern hangs below the hand, over Lasse's and Majken's feet
+const LANTERN_HAND_Y = { lasse: 52, majken: 40, stina: 32 }; // where the lantern hangs below the hand, over Lasse's and Majken's feet
 let handLanternEl = null;
 // Lyktgubbarnas ringdans: a little hooded man floating under his own light. face 0: the light
 // alone; 1: he grins (a false one, in the lantern's light); 2: the right one, golden, with the
@@ -3446,7 +3513,7 @@ function syncDark(s) {
   let x = fx(s[SNAP.H.LANTERN_X]), y = fx(s[SNAP.H.LANTERN_Y]), swing = 0;
   if (holder >= 0) {
     const c = holder === 0 ? lasse : majken;
-    x = c.x + c.dir * 16; y = c.y - LANTERN_HAND_Y[holder] + 22;
+    x = c.x + c.dir * 16; y = c.y - (LANTERN_HAND_Y[c.type] || 40) + 22;
     swing = Math.sin(t * 5) * Math.min(14, Math.abs(c.vx) * 0.12);
   }
   handLanternEl.setAttribute('transform', `translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${swing.toFixed(1)} 0 -22)`);
@@ -3455,6 +3522,8 @@ function syncDark(s) {
   const lit = core._msnt_lanterns_lit();
   lanternXs.forEach((lx, i) => { if (i < lit) h += `<circle cx="${lx + 14}" cy="${GROUND - 82}" r="120" fill="url(#hole)"/>`; });
   ringLights.forEach(p => { h += `<circle cx="${p.x.toFixed(0)}" cy="${(p.y - 4).toFixed(0)}" r="48" fill="url(#hole)"/>`; });
+  // Stina's own lantern lights a ring round her (docs/PLAN_STINA.md); only in the picture
+  [lasse, majken].forEach(c => { if (c && c.type === 'stina' && c.live !== false) h += `<circle cx="${(c.x + c.dir * 10).toFixed(0)}" cy="${(c.y - 30).toFixed(0)}" r="${(105 * flick).toFixed(0)}" fill="url(#hole)"/>`; });
   for (let i = 0; i < SNAP.MAX_CREATURES; i++) {
     const o = SNAP.OFF_CREATURES + i * SNAP.CREATURE;
     // a lulled one burns still and wide, like a lantern: it lights the way over the pool
@@ -3651,7 +3720,7 @@ function syncGifts(ph) {
   for (let i = 0; i < 3; i++) {
     const who = core._msnt_kulle(6, i), v = giftViews[i];
     let x = core._msnt_kulle(5, i), y = GROUND;
-    if (who >= 0) { const c = who === 0 ? lasse : majken; x = c.x + c.dir * 14; y = c.y - (who === 0 ? 62 : 42); }
+    if (who >= 0) { const c = who === 0 ? lasse : majken; x = c.x + c.dir * 14; y = c.y - (c.type === 'lasse' ? 62 : c.type === 'stina' ? 34 : 42); }
     // given and taken: the right one is gone into his hands; a wrong one lies by him in its scene
     v.style.display = (given === i && ph >= 7) ? 'none' : '';
     v.setAttribute('transform', `translate(${x.toFixed(1)},${y.toFixed(1)})`);
@@ -4485,10 +4554,13 @@ function syncFromCore(s) {
     const type = s[o + 1];
     if (!v || v.type !== type) { if (v) v.g.remove(); v = views.proj[i] = { g: svgGroup('proj', PROJ_SVG[type]), type }; }
     const x = fx(s[o + 3]), y = fx(s[o + 4]), t = s[o + 7] / SPS, life = s[o + 8] / SPS;
-    const spin = type === PROJ.KEY ? ` rotate(${(t * 900 % 360).toFixed(0)})` : type === PROJ.CONE ? ` rotate(${(t * 720 % 360).toFixed(0)})`
+    // the key is swung close (docs/PLAN_STINA.md): from over his head down in front, its vx the side
+    const swing = Math.min(1, t / 0.26), side = s[o + 5] < 0 ? -1 : 1;
+    const spin = type === PROJ.KEY ? ` scale(${side},1) rotate(${(-110 + 170 * swing).toFixed(0)})` : type === PROJ.WAVE ? ` scale(${side * (1 + t * 1.5)},${1 + t * 1.5})` : type === PROJ.CONE ? ` rotate(${(t * 720 % 360).toFixed(0)})`
       : type === PROJ.MOSS && s[o + 6] ? ` rotate(${(t * 400 % 360).toFixed(0)})` : '';
     v.g.setAttribute('transform', `translate(${x.toFixed(1)},${y.toFixed(1)})${spin}`);
     if (type === PROJ.SEED) v.g.setAttribute('opacity', Math.max(0, 1 - t / life));
+    if (type === PROJ.WAVE) v.g.setAttribute('opacity', Math.max(0.2, 1 - t / 0.8).toFixed(2));
   }
 
   // stolen sounds Mosslurven dropped
@@ -5079,7 +5151,7 @@ function drawFrame(s, dt, now) {
     $('pointer').setAttribute('display', px && c ? '' : 'none');
     if (px && c) {
       const dir = px >= c.x ? 1 : -1, bob = Math.sin(now / 180) * 3;
-      $('pointArrow').setAttribute('transform', `translate(${c.x},${c.y - (c === lasse ? 160 : 128) + bob}) scale(${dir},1)`);
+      $('pointArrow').setAttribute('transform', `translate(${c.x},${c.y - (c.type === 'lasse' ? 160 : c.type === 'stina' ? 110 : 128) + bob}) scale(${dir},1)`);
       $('pointSpot').setAttribute('transform', `translate(${px},${GROUND})`);
     }
   }
@@ -5263,7 +5335,7 @@ createMsnt({ locateFile: f => CORE_STAMP.startsWith('@') ? f : `${f}?v=${CORE_ST
   buildGui(); loadLevelGeometry(snapshot()); reset();
   // For tools/capture_art.py: the art builders, so the Mac and desktop versions can be drawn
   // from exactly the same pictures.
-  window.MSNT_ART = { setNoPole: v => { noPole = v; }, julTree, BONUS_POLE_H, pageArt, PAGE_REGION, PAGE_W, PAGE_H, maypole, CHARS, makeChar, pose, chars, TIT_SVG, titPose, HORSE_SVG, horsePose, TOMTE_SVG, tomtePose, RADE_SVG, RADE_BACK_SVG, radePose, BIG_SEED_SVG, HAND_LANTERN_SVG, lyktgubbeSvg, STONE_SVG, ROCK_SVG, cliffSvg, rootGateSvg, heapSvg, chairsGateSvg, junkShelfSvg, nestPileSvg, JUNK, STAND_SVG, standItemSvg, PLATE_SVG, ENEMY_SVG, creaturePose, PROJ_SVG, NACK_SVG, NACK_MOUTH, BERRY_SVG, soundItemSvg, flowerArt, FLOWERS,
+  window.MSNT_ART = { setNoPole: v => { noPole = v; }, FIG_FACE, julTree, BONUS_POLE_H, pageArt, PAGE_REGION, PAGE_W, PAGE_H, maypole, CHARS, makeChar, pose, chars, TIT_SVG, titPose, HORSE_SVG, horsePose, TOMTE_SVG, tomtePose, RADE_SVG, RADE_BACK_SVG, radePose, BIG_SEED_SVG, HAND_LANTERN_SVG, lyktgubbeSvg, STONE_SVG, ROCK_SVG, cliffSvg, rootGateSvg, heapSvg, chairsGateSvg, junkShelfSvg, nestPileSvg, JUNK, STAND_SVG, standItemSvg, PLATE_SVG, ENEMY_SVG, creaturePose, PROJ_SVG, NACK_SVG, NACK_MOUTH, BERRY_SVG, soundItemSvg, flowerArt, FLOWERS,
     bouquetSvg, NOTES_SVG, dalaHorse,
     BG_INFO, setBg, clockFx, buildLevel, platforms, waters, lilies, level: () => LEVEL, freeze: () => { capturing = true; },
     // level i's geometry and decor (drawn again with the page's Math.random), and its region, kind and background

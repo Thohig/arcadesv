@@ -15,6 +15,9 @@
  * button to the next, and the press reaches the screen a little later, through the relay
  * (PLAYTEST_PHONE_LAG and PLAYTEST_PHONE_TAP change those). PLAYTEST_PHONE=2: without ↙ ↘.
  * The computer as companion plays as before.
+ *
+ * PLAYTEST_PAIR=1 plays Lasse and Stina, 2 Majken and Stina (docs/PLAN_STINA.md); 0, the
+ * default, Lasse and Majken.
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -46,6 +49,12 @@ typedef struct {
 static game_state S;
 static int phone; /* PLAYTEST_PHONE=1: people play on phones */
 static int trace; /* PLAYTEST_TRACE=1: print every lost horse with what was around */
+static int pair; /* PLAYTEST_PAIR: the figures who play (PAIR_*) */
+static const char *fig_name(int idx)
+{
+    int32_t t = pair_figure(pair, idx);
+    return t == CHAR_LASSE ? "Lasse" : t == CHAR_STINA ? "Stina" : "Majken";
+}
 
 static void trace_hurt(const bot_persona *ps, uint32_t seed, int step, int k, input_t in)
 {
@@ -142,7 +151,12 @@ static void run(const level_t *lv, const bot_persona *ps, const bot_persona *par
     int kinds = 0, bouquet = 0;
     int k, step, outcome = OUT_DAWN, prev_horses[NUM_PLAYERS], since_progress = 0, stuck_counted = 0;
     fx best = 0;
-    game_init(&S, lv, seed);
+    {
+        carry_t c;
+        memset(&c, 0, sizeof c);
+        c.pair = pair;
+        game_init_carry(&S, lv, seed, &c);
+    }
     memset(ph, 0, sizeof ph);
     for (k = 0; k < NUM_PLAYERS; k++) {
         bot_init(&bot[k], k == PLAYER_MAJKEN && partner ? partner : ps, k, seed);
@@ -226,7 +240,7 @@ static void report(FILE *f, const char *level_name, const level_t *lv, const bot
                    const stats_t *st)
 {
     int i, buckets = lv->length / BUCKET + 1, top = 0;
-    if (partner) fprintf(f, "### %s, %s som Lasse, %s som Majken\n\n", level_name, ps->name, partner->name);
+    if (partner) fprintf(f, "### %s, %s som %s, %s som %s\n\n", level_name, ps->name, fig_name(0), partner->name, fig_name(1));
     else fprintf(f, "### %s, %s\n\n", level_name, ps->name);
     fprintf(f, "| | |\n| --- | --- |\n");
     fprintf(f, "| Körningar | %d |\n", st->runs);
@@ -290,6 +304,8 @@ int main(int argc, char **argv)
     int seeds = argc > 1 ? atoi(argv[1]) : 100, l, p, failed = 0;
     FILE *f = argc > 2 ? fopen(argv[2], "w") : stdout;
     trace = getenv("PLAYTEST_TRACE") != NULL;
+    pair = getenv("PLAYTEST_PAIR") ? atoi(getenv("PLAYTEST_PAIR")) : 0;
+    if (pair < 0 || pair >= PAIR_COUNT) pair = 0;
     phone = getenv("PLAYTEST_PHONE") ? atoi(getenv("PLAYTEST_PHONE")) : 0;
     if (getenv("PLAYTEST_PHONE_LAG")) phone_lag = atoi(getenv("PLAYTEST_PHONE_LAG"));
     if (getenv("PLAYTEST_PHONE_TAP")) phone_tap = atoi(getenv("PLAYTEST_PHONE_TAP"));
@@ -299,7 +315,7 @@ int main(int argc, char **argv)
         fprintf(stderr, "usage: msnt_playtest [seeds] [report.md]\n");
         return 2;
     }
-    fprintf(f, "# Provspelning\n\n");
+    fprintf(f, "# Provspelning: %s och %s\n\n", fig_name(0), fig_name(1));
     fprintf(f, "Två datorspelare (core/bot.c) spelar varje bana med %d frön. Spelartyperna är \"van\" (reagerar på 80 ms, "
                "missar sällan ett väsen, anfaller), \"girig\" (plockar allt) och \"nybörjare\" (reagerar på 240 ms, missar "
                "vart femte väsen och stannar ibland) och \"barn\" (som nybörjaren, men missar vart fjärde väsen och anfaller "

@@ -8,7 +8,7 @@
  *          Any key opens the title menu; Esc there comes back here. The shell passes every
  *          key as MK_OK.
  *   title: Spela (continues the saved chase, or starts one: returns MI_CONTINUE or MI_NEW),
- *          Ny jakt (only with a saved chase; asks first), Bonusbana: <namn> (← → among the
+ *          Ny jakt (only with a saved chase; asks first), Välj två (← → or OK: the pair), Bonusbana: <namn> (← → among the
  *          open ones), Spela över nätet, Så spelar man, Inställningar, Avsluta
  *   pause: Fortsätt, Börja om banan, Läs sidan igen, Så spelar man, Inställningar,
  *          Till titeln, Avsluta
@@ -68,6 +68,7 @@ typedef enum {
     MI_HELPER, /* settings: the tit comes with a tip when they are stuck (help_off) */
     MI_EASY, /* settings: the easy setting for small children (easy); never over the network */
     MI_JUL, /* settings: the Christmas night (jul): in November-December, always or never */
+    MI_PAIR, /* title: "Välj två", the figures who play (PAIR_*, core/figure.h) */
     MI_NET_PEER, /* net: play with the Mac found first; MI_NET_PEER + i for the others */
     MI_BIND = MI_NET_PEER + 4, /* keys: MI_BIND + player * KA_COUNT + action */
     MI_COUNT = MI_BIND + 10
@@ -95,7 +96,8 @@ typedef struct {
     int bonus_open; /* the saved chase's open bonus levels: bit r - 1 for region r */
     int bonus_region; /* the one MI_BONUS plays (the menu keeps it among the open ones) */
     int in_level; /* the pause came during a level (not on a page) */
-    int players; /* players_mode */
+    int players; /* players_mode: PLAYERS_LASSE is player slot 0, PLAYERS_MAJKEN slot 1, whoever plays there */
+    int pair; /* PAIR_* (core/figure.h): the figures who play a new chase */
     int sound; /* 1 on, 0 off, -1 the shell has no sound */
     int update, update_pct; /* MENU_UPDATE_*: a new version of the program, and how much has come */
     int music; /* MUSIC_ALWAYS 0, MUSIC_SOMETIMES 1 or MUSIC_OFF 2 (music.h): shown with the sound */
@@ -153,12 +155,14 @@ void menu_set_default_keys(menu_t *m, const int keys[2][KA_COUNT]);
 /*
  * The settings kept between runs (the web page keeps the same in localStorage): "MSNV",
  * version, players, sound and detail, one byte each, two zero bytes, and the ten keys
- * (Lasse's five, then Majken's, in key_action order) as big-endian 16-bit shell key codes. A
+ * (Lasse's five, then Majken's, in key_action order) as big-endian 16-bit shell key codes, the
+ * easy setting, Jul, and the pair (byte 32; settings without it are Lasse and Majken). A
  * setting the shell does not offer, or a detail level nobody chose by hand, is stored as 0xFF
  * and left alone when read back. Version 1 files (8 bytes, no keys) still load.
  */
-#define MENU_SETTINGS_BYTES 32
+#define MENU_SETTINGS_BYTES 33
 #define MENU_SETTINGS_V1_BYTES 8
+#define MENU_SETTINGS_V2_BYTES 32 /* before the pair (byte 32) */
 void menu_settings_pack(const menu_t *m, int detail_chosen, uint8_t b[MENU_SETTINGS_BYTES]);
 /* `n`: bytes in `b`. -1 if `b` is not a settings file; otherwise 1 if it held a detail level
    chosen by hand. */

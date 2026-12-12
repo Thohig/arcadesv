@@ -174,7 +174,7 @@ static void boat_oar(game_state *s, int k, input_t in)
     r->duck = (in & IN_DOWN) != 0;
     if (r->stroke_cd > 0) r->stroke_cd--;
     if (r->oar > 0) r->oar--;
-    if (player_can(s, k, KIT_SLING) && pressed(in, p->prev_input, IN_ATTACK) && !shoot_drop(s, k))
+    if (player_can(s, k, KIT_SLING | KIT_WHISTLE) && pressed(in, p->prev_input, IN_ATTACK) && !shoot_drop(s, k))
         game_emit(s, EV_SOUND, SFX_SHOOT, k, r->lx, 0);
     if (!pressed(in, p->prev_input, IN_JUMP) || r->stroke_cd > 0 || r->duck) return;
     r->stroke_cd = BOAT_STROKE_GAP;
@@ -286,7 +286,7 @@ static void raft_step(game_state *s, int k, input_t in)
                 game_emit(s, EV_SOUND, SFX_JUMP, k, r->lx, 0);
             }
         }
-        if (pressed(in, p->prev_input, IN_ATTACK) && !(player_can(s, k, KIT_SLING) && shoot_drop(s, k))) {
+        if (pressed(in, p->prev_input, IN_ATTACK) && !(player_can(s, k, KIT_SLING | KIT_WHISTLE) && shoot_drop(s, k))) {
             int i;
             game_emit(s, EV_SOUND, player_can(s, k, KIT_KEY) ? SFX_THROW : SFX_SHOOT, k, r->lx, 0);
             for (i = 0; i < s->obstacle_count; i++) {
@@ -300,7 +300,7 @@ static void raft_step(game_state *s, int k, input_t in)
             }
         }
     } else {
-        if (player_can(s, k, KIT_SLING) && pressed(in, p->prev_input, IN_ATTACK) && !shoot_drop(s, k))
+        if (player_can(s, k, KIT_SLING | KIT_WHISTLE) && pressed(in, p->prev_input, IN_ATTACK) && !shoot_drop(s, k))
             game_emit(s, EV_SOUND, SFX_SHOOT, k, r->lx, 0);
         if (pressed(in, p->prev_input, IN_LEFT) && r->lane > 0) r->lane--;
         if (pressed(in, p->prev_input, IN_RIGHT) && r->lane < RIDE_LANES - 1) r->lane++;

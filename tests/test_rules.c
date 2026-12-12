@@ -1,4 +1,5 @@
 /* Attacks, creatures, lives, pickups and Mosslurven. */
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "test.h"
@@ -31,11 +32,13 @@ static int had_event(int type, int id)
 
 /* ---------------------------------------------------------------- Lasse */
 
-static void test_key_boomerang(void)
+/* The key is swung close in front (närkamp, docs/PLAN_STINA.md): it stays by his hand, reaches
+   KEY_REACH ahead and is gone after the swing; another swing waits for that. */
+static void test_key_swing(void)
 {
     projectile_t *k;
-    double start_x, far_x = 0;
-    int i, turned_at = -1, back_at = -1, second_blocked = 0;
+    double start_x, far = 0;
+    int i, second_blocked = 0;
     fresh();
     start_x = px(S.players[0].b.x);
     step_n(&S, IN_ATTACK, 0, 1);
@@ -43,50 +46,50 @@ static void test_key_boomerang(void)
     CHECK(k != 0);
     if (!k) return;
     CHECK(S.players[0].attack > 0);
-
-    for (i = 1; i < 200 && k->active; i++) {
-        fx vx = k->vx;
-        /* Try a second throw while the key is out: nothing happens. */
-        step_n(&S, (i == 30) ? IN_ATTACK : 0, 0, 1);
-        if (i == 30) second_blocked = count_projectiles(&S, PROJ_KEY) == 1;
-        if (px(k->x) > far_x) far_x = px(k->x);
-        if (turned_at < 0 && vx > 0 && k->vx < 0) turned_at = i;
+    for (i = 1; i < 100 && k->active; i++) {
+        step_n(&S, i == 5 ? IN_ATTACK : 0, 0, 1);
+        if (i == 5) second_blocked = count_projectiles(&S, PROJ_KEY) == 1;
+        if (k->active && px(k->x) - start_x > far) far = px(k->x) - start_x;
     }
-    back_at = i;
-    /* Turns after 0.42 s (21 steps), flies about 20 + 430 * 0.42 = 200 px out, and comes home. */
-    CHECK(turned_at >= 21 && turned_at <= 23);
-    CHECK_NEAR(far_x - start_x, 20 + 430 * 0.42, 10);
     CHECK(second_blocked);
     CHECK(!k->active);
-    CHECK(back_at < 2 * STEPS_PER_SECOND);
-
-    /* Once it is back, another throw works. */
+    CHECK(far > KEY_REACH - 8 && far <= KEY_REACH); /* (its last step ends the swing) */
+    CHECK(i <= KEY_SWING_TICKS + 2);
     step_n(&S, 0, 0, 20);
     step_n(&S, IN_ATTACK, 0, 1);
     CHECK(count_projectiles(&S, PROJ_KEY) == 1);
 }
 
-static void test_key_returns_to_moving_owner(void)
+/* the swing goes with him when he walks */
+static void test_key_goes_with_him(void)
 {
-    int i;
+    projectile_t *k;
+    int i, near = 1;
     fresh();
     step_n(&S, IN_ATTACK, 0, 1);
-    step_n(&S, IN_LEFT, 0, 30); /* walk away while it flies */
-    for (i = 0; i < 150 && count_projectiles(&S, PROJ_KEY); i++) step_n(&S, IN_LEFT, 0, 1);
-    CHECK(count_projectiles(&S, PROJ_KEY) == 0);
+    k = find_proj(PROJ_KEY);
+    for (i = 0; i < 10 && k && k->active; i++) {
+        step_n(&S, IN_LEFT, 0, 1);
+        if (k->active && fx_abs(k->x - S.players[0].b.x) > FX(KEY_REACH + 1)) near = 0;
+    }
+    CHECK(k != 0 && near);
 }
 
+/* what is close in front of him is scared off, a low crow too; what is further off is not */
 static void test_key_scares_creatures(void)
 {
-    creature_t *e;
+    creature_t *near, *crow, *far;
+    int x;
     fresh();
-    /* The key flies 70 px above the feet, as in the prototype: it passes over vittror on the
-       ground but hits crows and anything at that height. */
-    e = add_creature(&S, CREATURE_CROW, 330, 324, -1);
-    e->t = 0;
+    x = (int)px(S.players[0].b.x);
+    near = add_creature(&S, CREATURE_VITTRA, x + 50, LV.ground_y, -1);
+    crow = add_creature(&S, CREATURE_CROW, x + 40, LV.ground_y - 80, -1);
+    crow->t = 0;
+    far = add_creature(&S, CREATURE_VITTRA, x + 150, LV.ground_y, -1);
     step_n(&S, IN_ATTACK, 0, 1);
-    step_n(&S, 0, 0, 30);
-    CHECK(e->gone);
+    step_n(&S, 0, 0, 20);
+    CHECK(near->gone && crow->gone);
+    CHECK(!far->gone);
 }
 
 static void test_belly_flop(void)
@@ -267,6 +270,25 @@ static void test_out_of_horses(void)
     CHECK(!S.lost);
 }
 
+/* Lasse on the ground knocks over a creature that walks into him from in front; from behind it
+   hits him */
+static void test_lasse_blocks(void)
+{
+    creature_t *e;
+    int h;
+    fresh();
+    h = S.players[0].horses;
+    S.players[0].b.dir = 1;
+    e = add_creature(&S, CREATURE_VITTRA, (int)px(S.players[0].b.x) + 10, 380, -1);
+    step_n(&S, 0, 0, 1);
+    CHECK(e->stun > 0 && S.players[0].horses == h && S.players[0].hurt == 0);
+    fresh();
+    S.players[0].b.dir = -1;
+    e = add_creature(&S, CREATURE_VITTRA, (int)px(S.players[0].b.x) + 10, 380, -1);
+    step_n(&S, 0, 0, 1);
+    CHECK(S.players[0].horses == h - 1);
+}
+
 static void test_both_out_of_horses(void)
 {
     fresh();
@@ -276,6 +298,7 @@ static void test_both_out_of_horses(void)
     step_n(&S, 0, 0, 1);
     CHECK(S.players[1].resting > 0);
     S.players[0].horses = 1;
+    S.players[0].b.dir = -1; /* (facing it he would knock it over) */
     add_creature(&S, CREATURE_VITTRA, 1005, 380, -1);
     step_n(&S, 0, 0, 1);
     CHECK(S.lost);
@@ -430,7 +453,7 @@ static void test_moss_almost(void)
 static void test_moss_scared_by_steel(void)
 {
     fresh();
-    S.moss.b.x = FX(330);
+    S.moss.b.x = S.players[0].b.x + FX(50); /* the key is swung close */
     step_n(&S, IN_ATTACK, 0, 1);
     step_n(&S, 0, 0, 15);
     CHECK(S.moss.scare_cool > 0);
@@ -780,9 +803,10 @@ const test_case RULE_TESTS[] = {
     { "the badger digs holes, and a belly flop fills them", test_badger_holes },
     { "the owl dives at whoever stands still in the open", test_owl },
     { "a chase's bush: Lasse pushes through, Majken creeps", test_bush },
-    { "steel key flies like a boomerang", test_key_boomerang },
+    { "the steel key is swung close in front", test_key_swing },
     { "Mosslurven hides in the moss and the great tit pips", test_moss_hides },
-    { "steel key finds a moving owner", test_key_returns_to_moving_owner },
+    { "the swing goes with him", test_key_goes_with_him },
+    { "Lasse knocks over what walks into him in front", test_lasse_blocks },
     { "steel key scares creatures away", test_key_scares_creatures },
     { "belly flop knocks over creatures within 150 px", test_belly_flop },
     { "pocket watch freezes all but the players", test_pocket_watch },

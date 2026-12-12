@@ -211,7 +211,7 @@ static void test_menu_title(void)
     m.low_detail = -1;
     menu_open(&m, MENU_SPLASH);
     CHECK(m.count == 0 && menu_key(&m, MK_OK) == MI_NONE && m.screen == MENU_TITLE);
-    CHECK(m.items[0] == MI_PLAY && m.items[1] == MI_HOWTO && m.items[2] == MI_SETTINGS && m.count == 3);
+    CHECK(m.items[0] == MI_PLAY && m.items[1] == MI_PAIR && m.items[2] == MI_HOWTO && m.items[3] == MI_SETTINGS && m.count == 4);
     CHECK(menu_key(&m, MK_OK) == MI_NEW); /* nothing saved: a new chase */
     m.can_continue = 1;
     menu_open(&m, MENU_TITLE);
@@ -282,6 +282,20 @@ static void test_records(void)
     CHECK(menu_settings_unpack(&m, sb, MENU_SETTINGS_BYTES) >= 0 && m.jul == JUL_OFF);
     sb[11 + 4 * KA_COUNT] = 0;
     CHECK(menu_settings_unpack(&m, sb, MENU_SETTINGS_BYTES) >= 0 && m.jul == JUL_AUTO);
+    /* "Välj två": the pair is kept, settings from before it are Lasse and Majken, and one
+       player is named by the figure in that slot */
+    m.pair = PAIR_MAJKEN_STINA;
+    menu_settings_pack(&m, 1, sb);
+    m.pair = PAIR_LASSE_MAJKEN;
+    CHECK(menu_settings_unpack(&m, sb, MENU_SETTINGS_BYTES) >= 0 && m.pair == PAIR_MAJKEN_STINA);
+    CHECK(menu_settings_unpack(&m, sb, MENU_SETTINGS_V2_BYTES) >= 0 && m.pair == PAIR_LASSE_MAJKEN);
+    m.pair = PAIR_LASSE_STINA;
+    m.players = PLAYERS_MAJKEN;
+    CHECK(strstr(menu_label(&m, MI_PLAYERS), "Stina") != NULL && strstr(menu_label(&m, MI_PAIR), "Lasse och Stina") != NULL);
+    menu_open(&m, MENU_TITLE);
+    while (m.items[m.sel] != MI_PAIR) menu_key(&m, MK_DOWN);
+    CHECK(menu_key(&m, MK_RIGHT) == MI_PAIR && m.pair == PAIR_MAJKEN_STINA && menu_key(&m, MK_OK) == MI_PAIR && m.pair == PAIR_LASSE_MAJKEN);
+    m.players = PLAYERS_TWO;
 
     memset(&r, 0, sizeof r);
     campaign_new(&c, 7);

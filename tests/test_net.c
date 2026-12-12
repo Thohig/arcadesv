@@ -87,6 +87,7 @@ static void link_up(int delay, uint32_t fa, uint32_t fb)
     memset(&st, 0, sizeof st);
     st.seed = 77;
     st.host_player = PLAYER_LASSE;
+    st.pair = PAIR_MAJKEN_STINA; /* the guest plays the host's pair */
     net_start_game(&NA, &st);
     game_init(&A, &L, st.seed);
 }
@@ -111,6 +112,7 @@ static void test_lockstep_agrees(void)
     link_up(3, 42, 42);
     guest_starts();
     CHECK(NB.started && NB.start.seed == 77);
+    CHECK(NB.start.pair == PAIR_MAJKEN_STINA);
     CHECK(NA.me == PLAYER_LASSE && NB.me == PLAYER_MAJKEN);
     CHECK(NA.status == NET_RUNNING && NB.status == NET_RUNNING);
     /* a home network or a near relay: 20-40 ms on the wire, uneven; the delay of 3 steps hides it */

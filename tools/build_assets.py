@@ -329,7 +329,7 @@ def main():
         table.append((img, first_row, -1 if r is None else regions.index(r)))
     data, row_offsets = blocks[None]
 
-    for who in ("lasse", "majken", "moss"):
+    for who in ("lasse", "majken", "moss", "stina"):
         names = [i["pose"] for i in images if i.get("who") == who and i["kind"] == "char"]
         assert names == POSES[:len(names)], who
 

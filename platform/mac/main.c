@@ -717,6 +717,7 @@ static void start(int cont)
     takeover_reset(&G.takeover);
     G.seed = (uint32_t)TickCount() * 2654435761u + now_us() + 1u;
     if (!cont || load_progress(&p) != 0 || campaign_continue(&G.camp, &p, G.seed) != 0) campaign_new(&G.camp, G.seed);
+    campaign_set_pair(&G.camp, G.menu.pair); /* "Välj två" */
     G.saves = G.camp.saves;
     if (!cont) save_progress();
     start_bot();
@@ -731,6 +732,7 @@ static void start_bonus(void)
     takeover_reset(&G.takeover);
     G.seed = (uint32_t)TickCount() * 2654435761u + now_us() + 1u;
     if (load_progress(&p) != 0 || campaign_play_bonus(&G.camp, &p, G.menu.bonus_region, G.seed) != 0) return;
+    campaign_set_pair(&G.camp, G.menu.pair);
     G.saves = G.camp.saves;
     start_bot();
     close_menu();
@@ -1244,6 +1246,7 @@ static void net_pump(void)
         memset(&st0, 0, sizeof st0);
         st0.seed = (uint32_t)TickCount() * 2654435761u + now_us() + 1u;
         st0.host_player = G.menu.players == PLAYERS_MAJKEN ? PLAYER_MAJKEN : PLAYER_LASSE;
+        st0.pair = (uint8_t)G.menu.pair; /* the host's "Välj två" */
         net_start_game(&N.s, &st0);
     }
     if (N.s.started && !N.begun) {
@@ -1253,6 +1256,7 @@ static void net_pump(void)
         N.last_rx = TickCount();
         if (N.s.start.cont && progress_unpack(&p, N.s.start.progress, NET_START_BYTES) == 0) campaign_continue(&G.camp, &p, N.s.start.seed);
         else campaign_new(&G.camp, N.s.start.seed);
+        campaign_set_pair(&G.camp, N.s.start.pair); /* the host's choice */
         campaign_set_split(&G.camp, 1); /* a picture each */
         G.saves = G.camp.saves; /* nothing is saved over the network */
         G.menu.net_on = 1;
@@ -1348,6 +1352,9 @@ static void choose(int item)
         break;
     case MI_JUL:
         apply_jul();
+        save_settings();
+        break;
+    case MI_PAIR:
         save_settings();
         break;
     case MI_SOUND:

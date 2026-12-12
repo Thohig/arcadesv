@@ -444,7 +444,7 @@ typedef struct {
     int32_t wait; /* owl: steps left of what it is doing; hop says what: OWL_PERCHED .. OWL_RISING */
 } creature_t;
 
-typedef enum { PROJ_KEY = 0, PROJ_CONE = 1, PROJ_SEED = 2, PROJ_NOTE = 3, PROJ_MOSS = 4 } proj_type;
+typedef enum { PROJ_KEY = 0, PROJ_CONE = 1, PROJ_SEED = 2, PROJ_NOTE = 3, PROJ_MOSS = 4, PROJ_WAVE = 5 } proj_type;
 
 typedef struct {
     int32_t active;
@@ -858,6 +858,8 @@ int troll_bell(const game_state *s); /* the bell's stone, or -1 */
 fx game_wrap(const game_state *s, fx x); /* in a bonus level x is taken round the loop */
 fx game_dx(const game_state *s, fx a, fx b); /* a - b, the short way round in a bonus level */
 int stone_held(const game_state *s, int idx);
+int on_held_stone(const game_state *s, int idx); /* standing on a stone the other holds up */
+void stones_slide_into(game_state *s, fx x, fx y); /* a slide tackle into a wedged stone (no key in the pair) */
 void stone_drop(game_state *s, int idx);
 input_t stone_hands(game_state *s, int idx, input_t k, int32_t prev);
 fx stone_landing(const game_state *s, const stone_t *self, const body_t *who, fx x, fx old_y, fx y); /* a stone top landed on, or 0 */

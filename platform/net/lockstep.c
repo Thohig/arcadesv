@@ -60,11 +60,12 @@ static void begin(net_session *n, const net_start *st)
 
 static void send_start(net_session *n)
 {
-    uint8_t p[6 + NET_START_BYTES];
+    uint8_t p[6 + NET_START_BYTES + 1];
     put32(p, n->start.seed);
     p[4] = n->start.cont;
     p[5] = n->start.host_player;
     memcpy(p + 6, n->start.progress, NET_START_BYTES);
+    p[6 + NET_START_BYTES] = n->start.pair;
     send(n, T_START, p, (int)sizeof p);
 }
 
@@ -118,6 +119,8 @@ static void message(net_session *n, const uint8_t *m, int len)
         st.cont = m[4];
         st.host_player = m[5] ? 1 : 0;
         memcpy(st.progress, m + 6, NET_START_BYTES);
+        /* the pair came later, at the end: a start without it is Lasse and Majken */
+        st.pair = len > 6 + NET_START_BYTES && m[6 + NET_START_BYTES] < 3 ? m[6 + NET_START_BYTES] : 0;
         begin(n, &st);
         return;
     }

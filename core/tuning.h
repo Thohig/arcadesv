@@ -86,7 +86,7 @@
 #define GLIDE_SHOVE_NIGHT 1 /* one carried on by the wind from the forest floor loses this percent of the night */
 
 /* ---- characters ---- */
-typedef enum { CHAR_LASSE = 0, CHAR_MAJKEN = 1, CHAR_MOSS = 2, CHAR_COUNT } char_type;
+typedef enum { CHAR_LASSE = 0, CHAR_MAJKEN = 1, CHAR_MOSS = 2, CHAR_STINA = 3, CHAR_COUNT } char_type;
 
 typedef struct {
     fx walk_max, run_max, jump;
@@ -100,6 +100,10 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define MAJKEN_WALK 110
 #define MAJKEN_RUN 215
 #define MAJKEN_JUMP 370
+/* Lillasyster Stina (docs/PLAN_STINA.md): small and light, the lowest jump, about 49 px */
+#define STINA_WALK 105
+#define STINA_RUN 195
+#define STINA_JUMP 320
 #define MOSS_WALK 100
 #define MOSS_RUN 240
 #define MOSS_JUMP 330
@@ -107,6 +111,7 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 /* ---- together: Majken on Lasse's shoulders (designdokumentet: samarbete) ---- */
 #define SHOULDER_Y 76 /* her feet above his while she sits on his shoulders (drawn behind his head) */
 #define SHOULDER_BACK 4 /* and this far behind his middle */
+#define SHOULDER_Y_SMALL 58 /* on Majken's back (Majken and Stina): lower */
 #define MOUNT_TOP 118 /* falling onto him between these heights above his feet: he lifts her up */
 #define MOUNT_LOW 40
 #define MOUNT_DX 22 /* this close to his middle */
@@ -160,7 +165,16 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define RESPAWN_OFFSET 30
 #define REST_TICKS TICKS(3000) /* out of horses: catching one's breath this long */
 
-/* ---- Lasse: steel key (boomerang) ---- */
+/* ---- Lasse: the steel key, swung close in front (närkamp, docs/PLAN_STINA.md). It sweeps
+   from over his head down to in front of his feet, and hits once, in the middle of the swing:
+   everything in front of him up to KEY_REACH and KEY_REACH_UP is scared off, as the thrown key
+   used to. ---- */
+#define KEY_SWING_TICKS TICKS(260)
+#define KEY_SWING_HIT TICKS(40) /* the step of the swing it hits on: at once, before one close by leaps */
+#define KEY_REACH 82 /* from his middle, ahead: past where Mosslurven leaps away (MOSS_NEAR) */
+#define KEY_REACH_BACK 12 /* and a little behind his middle */
+#define KEY_REACH_UP 120 /* from his feet: a crow low over him too */
+/* (the thrown key's, still read by the drawings and the bot) */
 #define KEY_SPEED VEL(430)
 #define KEY_LIFT VEL(30)
 #define KEY_RETURN_TICKS TICKS(420)
@@ -216,6 +230,19 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define SEED_HIT_RADIUS 30
 #define SEED_MIN_LIFE TICKS(900)
 #define SEED_MAX_LIFE TICKS(1400)
+/* ---- Stina's willow whistle (distans, docs/PLAN_STINA.md) ---- */
+#define WAVE_SPEED VEL(420) /* the sound wave goes straight ahead ... */
+#define WAVE_TICKS TICKS(800) /* ... about 330 px */
+#define WAVE_HIT_RADIUS 26 /* as it sets out ... */
+#define WAVE_HIT_GROW 20 /* ... and this much wider at its end, as it is drawn */
+#define WAVE_MOSS_RADIUS 45
+#define WAVE_HAND_Y 34
+#define WAVE_STUN_TICKS TICKS(900) /* a short stun: half the cones' */
+#define WAVE_ATTACK_TICKS TICKS(240)
+#define WAVE_COOLDOWN TICKS(300)
+#define CALL_REACH 300 /* the long tone (↓ + attack): birds this close fly off, lights glow */
+#define CALL_TICKS TICKS(600)
+#define CALL_COOLDOWN TICKS(1400)
 #define BLOW_TICKS TICKS(500)
 #define BLOW_COOLDOWN TICKS(1200)
 #define SEED_HAND_Y 52
@@ -524,6 +551,7 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 /* Berget (core/stone.c) */
 #define STONE_W 36
 #define STONE_H 30 /* a step: Lasse jumps 55 and Majken 70, so a stone helps over 80 */
+#define HELD_STONE_JUMP VEL(360) /* one standing on a stone held up jumps at least this, about 62 px: he lifts her (Stina) */
 #define STONE_REACH 34 /* he lifts a stone this close to his feet */
 /* a wedged stone ("stuck" in the map): a belly flop landing this close knocks it loose; trying it
    says "it is stuck" at most once in this long */

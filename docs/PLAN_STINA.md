@@ -1,6 +1,6 @@
 # Lillasyster Stina: förslag till en tredje figur
 
-Inget av detta är byggt. Användaren valde 2026-12-12 vägen **välj två av tre**: innan en jakt väljer man två av Pappa Lasse, Majken och Stina. Spelet förblir för två, så nätspelet och korsspelet med Macen förblir också för två.
+Steg 1–6 är byggda (se nedan). Användaren valde 2026-12-12 vägen **välj två av tre**: innan en jakt väljer man två av Pappa Lasse, Majken och Stina. Spelet förblir för två, så nätspelet och korsspelet med Macen förblir också för två.
 
 Lasses och Majkens siffror nedan kommer från `core/tuning.h` och reglerna i `core/`. Stinas siffror är förslag.
 
@@ -11,7 +11,7 @@ Användaren valde 2026-12-12 att figurerna ska vara tre arketyper (förslag B):
 | | Pappa Lasse: närkamp | Majken: allround | Lillasyster Stina: distans |
 | --- | --- | --- | --- |
 | **Attack** | Stålnyckeln blir ett slag nära, i stället för en bumerang. Det bedövar längre än Majkens kottar. Magplasket är kvar. | Som i dag: slangbellan når medellångt och glidtacklingen slår nära | Sälgpipan skickar en ljudvåg långt fram som bedövar fåglar och väsen en kort stund. Det är hennes enda attack, och den skadar inte. |
-| **Tålighet** | Knuffas inte bakåt när han träffas. Han står emot och skyddar de andra. | Som i dag | Knuffas längst bakåt när hon träffas, så hon ska hålla sig undan |
+| **Tålighet** | Knuffas bara halvvägs bakåt när han träffas (50 %). Står han på marken och vänd mot ett väsen som går in i honom, välter det i stället. Han står emot och skyddar de andra. | Som i dag | Knuffas längst bakåt när hon träffas, så hon ska hålla sig undan |
 | **Roll** | Går först, bär och lyfter | Snabbast, når högst och klarar det mesta | Står bakom, lyser i mörkret och slår ut det som kommer på håll |
 
 Den stora pappan går först, och lillasystern håller sig bakom och hjälper på håll. Hon behöver aldrig gå nära väsendena. Majken behåller allt hon har.
@@ -82,11 +82,11 @@ Tre regler gör det rättvist:
 ## Ordning
 
 1. Kärnan med förmågor i stället för fasta figurer, utan Stina. Kontrollsumman `4b25a1f0` ska stå kvar, så att man vet att inget annat ändrades. **Gjort 2026-12-12.**
-2. Lasses slag nära i stället för bumerangen. Ny kontrollsumma, datorspelaren lär om, och banorna provspelas om med Lasse + Majken.
-3. Stina i kärnan, med provspelning av de tre paren och de saknade vägarna i banorna.
-4. Webben: hennes bilder och menyvalet.
-5. Nätspelet.
-6. Mac och SDL: bilderna, menyn och panelen. Webben och Macen ges ut samtidigt, eftersom kontrollsumman har ändrats sedan steg 2.
+2. Lasses slag nära i stället för bumerangen. Ny kontrollsumma, datorspelaren lär om, och banorna provspelas om med Lasse + Majken. **Gjort.**
+3. Stina i kärnan, med provspelning av de tre paren och de saknade vägarna i banorna. **Gjort.**
+4. Webben: hennes bilder och menyvalet. **Gjort.**
+5. Nätspelet. **Gjort.**
+6. Mac och SDL: bilderna, menyn och panelen. Webben och Macen ges ut samtidigt, eftersom kontrollsumman har ändrats sedan steg 2. **Gjort.**
 
 ## Steg 1: förmågorna i kärnan (gjort)
 
@@ -109,4 +109,93 @@ Kärnan och datorspelaren frågar nu efter vad en figur kan, inte efter Lasse el
 - Texterna som nämner en figur vid namn väljs efter figuren, inte efter platsen.
 - Provspelningen med 60 frön ger en rapport som är exakt lika med den före ändringen, och ett nytt test (`test_figures`) provar förmågorna.
 - Webben, Macen och SDL är inte ändrade. De ritar fortfarande figur efter plats, och det räcker så länge paret är Lasse och Majken.
+
+## Steg 2: Lasses slag nära (gjort)
+
+- **Slaget:** nyckeln kastas inte längre. Den svingas från ovanför huvudet ned framför honom på 260 ms och följer med när han går. Den träffar efter 40 ms, så att Mosslurven inte hinner hoppa undan, och når 82 px framåt, 12 px bakåt och 120 px uppåt (`KEY_REACH` m.fl. i `core/tuning.h`). Den bedövar och skrämmer som förut: väsen, fåglar, Mosslurven, Skogsrået, ringen och trollets klocka.
+- **Tåligheten:** Lasse knuffas hälften så långt som de andra (`figure_push`, 50 %). Planen sa först 0 %, men då blev han träffad om och om igen av samma väsen, och datorspelarna plockade bara 35 smultron i stället för 55.
+- **Han står emot (`CAN_BLOCK`):** står Lasse på marken och vänd mot ett väsen som går in i honom, välter det och han tar ingen skada. Bakifrån träffar det som förut. Lyktgubbar och andra lätta väsen går igenom.
+- **Näcken:** näckrosbladet ligger nu tätt mot holmen, så att man kliver på utan att hoppa. I tystnaden väntar det på en åkare innan det glider ut till Näcken, och det sjunker inte förrän det har kommit hem igen. Lasse slår honom från bladet.
+- **Datorspelaren** går nära innan den slår, slår Skogsrået, ringens ljus och klockan på nära håll, och låter väsen komma in i slaget i stället för att möta dem på håll. Den giriga spelaren hoppar inte längre upp och slår mot väsen på stockar, för slaget når inte dit.
+- **Kontrollsumman** är ny: `core_selftest` ger `1df2e287`, och webben ger samma.
+- **Provspelningen** med 60 frön: 11 941 av 12 000 körningar klarar banan, mot 11 780 förut. Bara två kombinationer klarar sig sämre än förut, med tre körningar var (bana 10 med lugn människa som Lasse och litet barn som Majken, och bana 16 med medspelare som Lasse och barn som Majken). Lasse tappar fler dalahästar på de första banorna, eftersom han måste gå nära. Datorspelaren hämtar färre stulna ljud, eftersom Lasse inte når Mosslurven på håll.
+- **Webben och Macen** ritar slaget som en nyckel som svänger framför honom. Macen använder de åtta bilder av nyckeln som redan finns.
+
+## Steg 3: Stina i kärnan (gjort)
+
+- **Figuren:** `CHAR_STINA` (värdet 3, efter Mosslurven, så att de andra behåller sina nummer). Hon går 105 och springer 195 px/s. Hon hoppar 320, ungefär 49 px, i stället för planens 300 (43 px). Med 43 px nådde hon inte upp på klippan i Berget 5-1 från stenen.
+- **Paren:** `PAIR_LASSE_STINA` och `PAIR_MAJKEN_STINA`. Den första i paret står på plats 0 och den andra på plats 1.
+- **Vem som gör vad (`player_can`):** saknar paret någon som bär, tar den större över att bära och lyfta. Då lämnar den att bäras och att skjuta stenar till den mindre. Saknar paret bara någon som skjuter stenar, gör den mindre det.
+  - Lasse + Stina: Lasse bär, lyfter och har nyckeln. Stina bärs, skjuter stenar och har pipan.
+  - Majken + Stina: Majken bär Stina på ryggen (58 px upp i stället för 76), lyfter stenar och klockan, och har slangbellan. Stina bärs, skjuter stenar och har pipan.
+  - Planens samarbetslösningar (Stina som lyser över vattnet, två som skjuter en sten, Majken som drar kärran) ersattes av den här enkla regeln. Den gör att varje bana går att klara med samma pussel.
+- **Sälgpipan (`KIT_WHISTLE`):**
+  - Anfall: en ljudvåg rakt fram, ungefär 330 px (`PROJ_WAVE`). Den fäller det första väsen den möter i 0,9 s, hälften så länge som kottarna, och skrämmer fåglar. Den skrämmer Mosslurven, ringer klockan och ringen, slår Skogsrået och tar ned Näckens toner. Den går rakt igenom irrbloss.
+  - Ner + anfall, den långa tonen: fåglar inom 300 px flyger iväg, och irrbloss somnar och lyser.
+- **Lätt (`CAN_FLOAT`):** gungflyet sjunker inte under henne. Hon knuffas 150 % så långt som Majken när hon träffas.
+- **Kryper (`CAN_CRAWL`):** som Majken under högarna. Hon är så liten att hon också kryper under en gärdesgård, där Majken måste glidtackla.
+- **När paret saknar nyckeln (Majken + Stina):**
+  - Näcken träffas av kottar och ljudvågor, en träff i taget.
+  - Majkens glidtackling slår loss en fastkilad sten, som Lasses magplask gör.
+  - Den som bär någon kan alltid kasta upp henne (anfall), inte bara Lasse.
+- **Lyftet:** den som står på en sten som den andra håller upp hoppar minst 360 (ungefär 62 px). Annars når inte Stina upp från stenen som Lasse bär i Berget 5-1.
+- **Buggar hittade på vägen:** en buren sten bar bara den som själv kunde skjuta stenar, inte den som tog över rollen. Hos Majken + Stina räknades Majken både som den som bär och den som bärs.
+- **Datorspelaren:**
+  - Den kryper under gärdesgården som Stina.
+  - Den tar sats och glidtacklar en fastkilad sten, och räknar med sin reaktionstid.
+  - Den hoppar senare över trollets stenblock med Stinas korta hopp.
+  - Utan nyckeln åker Majken ut på Näckens blad och skjuter, och Stina skjuter från holmen.
+  - Vid trollet ringer den som når klockan på håll, och Lasse håller sig bakom.
+- **Ord:** "Stina hämtar andan …", hennes nära-fångst, Skogsråets lockelse och "Piiiip!" för den långa tonen.
+- **Kontrollsumman:** `core_selftest` spelar nu varje bana med alla tre paren, ett par per frö. Den sista raden är `3a1a6811`, och webben ger samma.
+- **Provspelningen** (`PLAYTEST_PAIR=1` eller `2`, 20 frön): de vana datorspelarna klarar varje bana med varje par minst 90 % av gångerna.
+
+  | Par | Körningar som klarar banan |
+  | --- | --- |
+  | Lasse + Majken | 99,5 % |
+  | Lasse + Stina | 98,1 % |
+  | Majken + Stina | 93,9 % |
+
+  Majken + Stina är svårast för barnen, som aldrig anfaller, på banorna 4, 7, 11, 14 och 15. Det är två små barn utan Lasse.
+- **Ännu inte gjort i kärnan:** lyktan lyser bara i bilden (steg 4 och 6), och Tomtens tips om henne och sagosidan i gläntan finns inte än.
+
+## Steg 4: webben (gjort)
+
+- **Stina ritas** i `platform/web/index.html` med röd stickad mössa med tofs och grön klänning. Hon har lyktan i främre handen och pipan i den bakre. I julläget har hon blont hår, Luciakrona och ett ljus i stället för lyktan, och en bjällra i stället för pipan.
+- **Figurerna ritas efter typ, inte plats.** `core._msnt_player_figure(i)` säger vem som står på plats 0 och 1. Fotspåren, andedräkten, ögonhöjden, pekpilen, handen för presenter och lyktan går efter figurens storlek.
+- **Ljudvågen** (`PROJ_WAVE`) ritas som tre gräddvita bågar som växer och bleknar.
+- **Hennes lykta:** dimman viker undan dubbelt så långt runt henne. I mörka banor lyser hon upp en ring på 105 px. Det gäller bara bilden: dimman i kärnan (`fog_hides`) är ingen del av kontrollsumman.
+- **Menyn:** "Välj två: Lasse och Majken" ligger under "Spela" och bläddrar genom paren. Valet sparas i `localStorage` (`msnt-pair`). "Spelare: en, som …" visar vem man själv spelar.
+- **Ord:** nyckeln *slås* nu i Tomtens tips och i hur-man-spelar, inte *kastas*.
+
+## Steg 5: nätspelet (gjort)
+
+- Den som bjuder in skickar med paret i startramen (`net_start.pair`) som en sista byte. En äldre version som saknar den byten får Lasse + Majken. Protokollnumret är detsamma, men kärnans fingeravtryck ändras ändå, så två olika versioner möts inte.
+- Webben, Macen och SDL läser paret ur startramen (`campaign_set_pair`).
+
+## Steg 6: Mac och SDL (gjort)
+
+- **Bilderna** fångades från webbens SVG: Stinas alla ställningar, krypandet, ljudvågen i tre storlekar och ansiktena i panelen. 51 nya bilder, i jul- och vanliga läget. De 661 bilder som bara skilde i kantutjämning lämnades orörda.
+- **Panelen** ritar rätt ansikte på varje plats (Lasse/Majken på plats 0, Majken/Stina på plats 1).
+- **`scene_t.phase` hade plats för tre figurer.** Det var en verklig bugg: Stina skrev utanför. Den har nu plats för alla fyra.
+- **Menyn** i `platform/common/menu.c` har valet "Välj två" och sparar det i inställningsfilen. Den är nu 33 byte, och de gamla på 32 byte läses fortfarande.
+
+## Provspelning och buggar efter steg 6
+
+- **Ljudvågen gick över väsen** när den blåstes i ett hopp. Nu växer träffytan med vågen, 26 px när den startar och 46 px vid slutet, som den ritas (`WAVE_HIT_GROW`).
+- **Datorspelaren såg inte pipan som ett vapen på håll.** Flera val gällde bara slangbellan: vem som jagar vittran från trollets klocka, vem som skjuter mot grodkören vid Näcken och vem som skjuter mot hindren i färdbanorna. Nu gäller de båda (`RANGED`). Vid trollet stod Lasse + Stina tidigare kvar och tappade hästar när vittran tog klockan.
+- **Stenblocken vid trollet:** Lasse och Stina hoppar kortare än Majken och var i luften för kort tid över de långsamma blocken. En snabb datorspelare tar nu sats mot blocket och hoppar på vägen. En långsam eller mänsklig spelare hoppar stående, i tid efter sin reaktionstid.
+- **Näckens toner:** Stinas ljudvåg går rakt fram och missar en ton som kommer högt. Hon hoppar nu över en ton som är nära i stället för att vissla.
+- **Kvar som en egenhet hos datorspelaren:** ett litet barn som Lasse står länge vid stenen i bana 14 och försöker lyfta. Det händer lika för båda paren med Lasse, och Lasse + Stina hinner då oftare inte fram före gryningen.
+- **Provspelningen** med 60 frön efter rättelserna:
+
+  | Par | Före | Efter |
+  | --- | --- | --- |
+  | Lasse + Majken | 99,4 % | 99,5 % |
+  | Lasse + Stina | 98,0 % | 99,2 % |
+  | Majken + Stina | 94,3 % | 95,6 % |
+
+  De vana datorspelarna klarar varje bana med Lasse + Stina. Med Majken + Stina missar de två gånger på 60 i bana 14 och en gång i bana 16. Svagast är två barn utan Lasse (Majken + Stina, 33–75 % på banorna 1, 4, 7, 10, 11, 14, 15 och 18).
+- **Kontrollsumman** är ny igen efter rättelserna: den sista raden i `core_selftest` är `75cc2797`, och webben ger samma.
+- **Ännu inte gjort:** Tomtens tips och sagosidorna nämner fortfarande Pappa och Majken, vilket par man än valt.
 

@@ -2,9 +2,9 @@
  * The meeting with Näcken (Tjärnen 3-3): one picture of the tarn. Näcken sits on his stone and
  * plays; the pads sink on the beat while he does, and his notes float at the players. Majken's
  * cones shoot the notes down. He slows and lowers the bow before the fiddle falls silent; then
- * the pads come up and stay, and steel in the water by him binds him: Lasse's key. The pad by
- * the islet drifts out to him in the silence, and a key thrown from it binds him twice, but it
- * goes back and under when he plays again. After three hits he gives back a stolen bell and
+ * the pads come up and stay, and steel in the water by him binds him: Lasse's key, swung close.
+ * The pad by the islet drifts out to him in the silence with the one who steps on it, and the
+ * key swung from it binds him twice; it goes back and under when he plays again. After three hits he gives back a stolen bell and
  * plays for a dance. Losing all horses starts the meeting over, as in a level.
  * From the first hit he plays faster: the pad in his water sinks and rises twice the beat
  * (lily_tempo), and a
@@ -35,7 +35,10 @@ void encounter_init(game_state *s)
     /* the pad in the water before his stone */
     for (i = 0; i < s->lily_count; i++)
         if (s->water_count >= 2 && s->lilies[i].x >= s->waters[1].x0) s->nack.pad = i;
-    if (s->nack.pad >= 0) s->nack.pad_home = s->lilies[s->nack.pad].x;
+    if (s->nack.pad >= 0) { /* it lies close against the islet: one steps on without a jump */
+        s->lilies[s->nack.pad].x = s->waters[1].x0;
+        s->nack.pad_home = s->lilies[s->nack.pad].x;
+    }
     /* Mosslurven has slipped past already */
     s->moss.escaped = 1;
     s->moss.b.x = FX(30000 / 2);
@@ -141,7 +144,8 @@ static int key_by_nack(game_state *s)
     int i;
     for (i = 0; i < MAX_PROJECTILES; i++) {
         projectile_t *p = &s->projectiles[i];
-        if (!p->active || p->type != PROJ_KEY || p->life) continue;
+        /* without the key (Majken and Stina), a cone or the whistle's wave does it too */
+        if (!p->active || p->life || !(p->type == PROJ_KEY || (who_can(s, KIT_KEY) < 0 && (p->type == PROJ_CONE || p->type == PROJ_WAVE)))) continue;
         if (fx_abs(p->x - FX(NACK_X)) < FX(NACK_HIT_DX) && p->y > FX(NACK_Y - 90)) {
             p->life = 1;
             game_emit(s, EV_SPLASH, 0, 0, p->x, FX(s->ground_y + WATER_BELOW));
@@ -151,15 +155,17 @@ static int key_by_nack(game_state *s)
     return 0;
 }
 
-/* The pad drifts out to him in the silence and home again after, carrying whoever stands on it. */
+/* In the silence the pad drifts out to him with whoever stands on it (it waits by the islet for
+   someone to step on: the key is swung close), and home again after. */
 static void drift_pad(game_state *s)
 {
     nack_t *n = &s->nack;
     lily_t *l;
-    int32_t want, dx, k;
+    int32_t want, dx, k, carried = 0;
     if (n->pad < 0) return;
     l = &s->lilies[n->pad];
-    want = n->phase == NACK_SILENT ? NACK_X - NACK_PAD_REACH - l->w : n->pad_home;
+    for (k = 0; k < NUM_PLAYERS; k++) carried |= nack_on_pad(s, k);
+    want = n->phase == NACK_SILENT && (carried || l->x != n->pad_home) ? NACK_X - NACK_PAD_REACH - l->w : n->pad_home;
     dx = want > l->x ? NACK_PAD_DRIFT : want < l->x ? -NACK_PAD_DRIFT : 0;
     if (!dx) return;
     for (k = 0; k < NUM_PLAYERS; k++)

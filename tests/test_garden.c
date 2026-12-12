@@ -165,7 +165,7 @@ static void test_chase_throws(void)
     }
 }
 
-/* a key that hits makes him stumble and drop a sound, three times */
+/* a hit (here a cone) makes him stumble and drop a sound, three times */
 static void test_chase_hits(void)
 {
     int k, i, items = 0;
@@ -174,7 +174,7 @@ static void test_chase_hits(void)
     step_n(&S, 0, 0, 1);
     for (k = 1; k <= CHASE_HITS + 1; k++) {
         fx x = S.moss.b.x;
-        new_projectile(&S, PROJ_KEY, PLAYER_LASSE, S.moss.b.x, S.moss.b.y - FX(MOSS_HIT_Y), 0, 0);
+        new_projectile(&S, PROJ_CONE, PLAYER_MAJKEN, S.moss.b.x, S.moss.b.y - FX(MOSS_HIT_Y), 0, 0);
         step_n(&S, 0, 0, 1);
         CHECK(S.chase.hits == (k <= CHASE_HITS ? k : CHASE_HITS));
         if (k <= CHASE_HITS) {

@@ -242,6 +242,8 @@ void campaign_new(campaign_t *c, uint32_t seed)
     first_page(c, PAGE_INTRO);
 }
 
+void campaign_set_pair(campaign_t *c, int32_t pair) { c->pair = pair >= 0 && pair < PAIR_COUNT ? pair : PAIR_LASSE_MAJKEN; }
+
 int campaign_continue(campaign_t *c, const progress_t *saved, uint32_t seed)
 {
     const progress_t *p = saved;

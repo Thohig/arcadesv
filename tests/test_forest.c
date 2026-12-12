@@ -115,6 +115,7 @@ static void test_rade_steel(void)
     int n = 0, f0;
     rade_ready(5);
     f0 = flowers_lying();
+    S.players[0].b.x = S.rade.x + FX(45); /* the key is swung close */
     step_n(&S, IN_LEFT, 0, 1);
     step_n(&S, IN_ATTACK, 0, 1);
     while (S.rade.phase == RADE_SING && n++ < 3 * STEPS_PER_SECOND) step_n(&S, 0, 0, 1);

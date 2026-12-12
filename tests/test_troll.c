@@ -110,7 +110,8 @@ static void test_troll_boulder(void)
     CHECK(S.players[0].horses == h - 1);
     meeting(5);
     S.troll.boulder = 1;
-    S.troll.boulder_x = S.players[0].b.x + FX(35); /* it passes under him at the top of the jump */
+    S.troll.boulder_x = S.players[0].b.x + FX(45); /* it passes under him at the top of the jump (at 35 it hit him
+                                                      on the way up: Lasse, knocked back, found a horse) */
     S.troll.t = -TICKS(10000);
     h = S.players[0].horses;
     step_n(&S, IN_JUMP, 0, 6);

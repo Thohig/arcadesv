@@ -53,6 +53,7 @@ typedef struct {
     uint8_t cont; /* 0: a new game, 1: continue from `progress` */
     uint8_t host_player; /* the player the host plays (PLAYER_LASSE or PLAYER_MAJKEN) */
     uint8_t progress[NET_START_BYTES];
+    uint8_t pair; /* the figures who play (PAIR_*, core/figure.h); 0 Lasse and Majken */
 } net_start;
 
 typedef struct {

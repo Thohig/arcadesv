@@ -1,5 +1,6 @@
 /* The bonus levels (core/bonus.c): the loop, the hourglass, the strawberries in rounds, the
    maypole's wreaths, Tomtens katt, and the way there and back in the campaign. */
+#include <stdio.h>
 #include <string.h>
 #include "test.h"
 #include "campaign.h"
@@ -121,6 +122,7 @@ static void test_bonus_cat(void)
     int i, hurt = 0;
     bonus(5);
     S.bonus.berries[0] = 5;
+    S.players[0].b.dir = -1; /* it comes at his back (in front he would knock it over) */
     for (i = 0; i < MAX_CREATURES; i++)
         if (S.creatures[i].active) {
             S.creatures[i].x = S.players[0].b.x + FX(10);
@@ -399,6 +401,8 @@ static void test_bonus_rain(void)
     CHECK(S.cave_count > 0);
     for (i = 0; i < MAX_CREATURES; i++)
         if (S.creatures[i].active && S.creatures[i].type == CREATURE_VITTRA) vittror--;
+    /* the two well away from the shelf, so no strawberry falls into a hand */
+    for (k = 0; k < NUM_PLAYERS; k++) S.players[k].b.x = FX(S.caves[0].x1 + 200 + 60 * k);
     cave_disturb(&S, FX((S.caves[0].x0 + S.caves[0].x1) / 2), FX(S.ground_y - 10));
     for (k = 0; k < CAVE_CREAK_TICKS + 2 && S.caves[0].phase != CAVE_FALL; k++) game_step(&S, (input_t[2]){ 0, 0 });
     CHECK(S.caves[0].phase == CAVE_FALL);

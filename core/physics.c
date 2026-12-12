@@ -5,6 +5,7 @@ const char_tuning CHAR_TUNING[CHAR_COUNT] = {
     { VEL(LASSE_WALK), VEL(LASSE_RUN), VEL(LASSE_JUMP) },
     { VEL(MAJKEN_WALK), VEL(MAJKEN_RUN), VEL(MAJKEN_JUMP) },
     { VEL(MOSS_WALK), VEL(MOSS_RUN), VEL(MOSS_JUMP) },
+    { VEL(STINA_WALK), VEL(STINA_RUN), VEL(STINA_JUMP) },
 };
 
 const char_tuning *body_tuning(const body_t *b) { return &CHAR_TUNING[b->type]; }
@@ -111,7 +112,7 @@ static void moss_mat_step(game_state *s, lily_t *l)
     int k, on = 0;
     for (k = 0; k < NUM_PLAYERS; k++) {
         const body_t *b = &s->players[k].b;
-        if (b->ground && over_lily(l, b->x) && fx_abs(b->y - lily_top(s, l)) < FX_ONE) on = 1;
+        if (b->ground && over_lily(l, b->x) && fx_abs(b->y - lily_top(s, l)) < FX_ONE && !player_can(s, k, CAN_FLOAT)) on = 1; /* Stina is too light */
     }
     if (on && lily_carries(l)) {
         if (s->tick % (s->bonus.on ? GUNGFLY_BONUS_SINK_EVERY : GUNGFLY_SINK_EVERY) == 0) l->depth++;
@@ -140,8 +141,9 @@ void lilies_step(game_state *s)
         }
         l->depth = lily_depth(s->tick * lily_tempo(s, l), l->beat);
         if (s->encounter) {
-            /* only while Näcken plays: in the silence they come up and stay */
-            int32_t want = nack_pads_sink(s) ? l->depth : 0;
+            /* only while Näcken plays: in the silence they come up and stay; the pad that went out
+               to him carries its rider all the way home before it goes under */
+            int32_t want = nack_pads_sink(s) && !(i == s->nack.pad && l->x != s->nack.pad_home) ? l->depth : 0;
             l->depth = want > was + LILY_FOLLOW ? was + LILY_FOLLOW : want < was - LILY_FOLLOW ? was - LILY_FOLLOW : want;
         }
         if (l->depth == was || was > LILY_SOLID_DEPTH) continue;

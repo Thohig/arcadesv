@@ -271,7 +271,12 @@ static int carrier(const game_state *s) { return fig_or(s, CAN_CARRY, 0); }
 static int rider(const game_state *s) { return fig_or(s, CAN_RIDE, 1); }
 static int lifter(const game_state *s) { return fig_or(s, CAN_LIFT, 0); }
 static int pusher(const game_state *s) { return fig_or(s, CAN_PUSH, 1); }
-static int slinger(const game_state *s) { return fig_or(s, KIT_SLING, 1); }
+/* the one who shoots from afar: Majken's sling or Stina's whistle (docs/PLAN_STINA.md) */
+#define RANGED (KIT_SLING | KIT_WHISTLE)
+static int slinger(const game_state *s) { return fig_or(s, RANGED, 1); }
+/* The key is swung close (docs/PLAN_STINA.md): one with it attacks from inside this, not from afar */
+#define SWING_AT FX(KEY_REACH - 8)
+static int swings(const bot_t *b, const game_state *s) { return player_can(s, b->idx, KIT_KEY); }
 
 /* Near deep water it decides alone: returns 1 and the keys in *in. */
 static int carry_over(bot_t *b, const game_state *s, const player_t *p, input_t *in)
@@ -332,6 +337,7 @@ static int carry_over(bot_t *b, const game_state *s, const player_t *p, input_t 
 
 /* ---- the meeting with Näcken: out to the islet, then the key in the silence ---- */
 
+#define NACK_BOT_SHOOT 240 /* without the key: a cone or the whistle from this close */
 static input_t encounter_decide(bot_t *b, const game_state *s, const player_t *p)
 {
     const body_t *me = &p->b;
@@ -360,7 +366,7 @@ static input_t encounter_decide(bot_t *b, const game_state *s, const player_t *p
     }
     /* the frog choir on the bank behind: Majken turns and shoots them under from the islet,
        and still hops over the notes that come at her back */
-    if (player_can(s, b->idx, KIT_SLING) && nack_choir_sings(s)) {
+    if (player_can(s, b->idx, RANGED) && nack_choir_sings(s)) {
         if (close < FX(30 + 2 * b->persona->reaction) && close > FX(-40)) {
             b->jump_hold = 12;
             return IN_JUMP;
@@ -370,20 +376,46 @@ static input_t encounter_decide(bot_t *b, const game_state *s, const player_t *p
         if (me->dir > 0) return (s->tick & 3) == 0 ? IN_LEFT : 0;
         return p->cool == 0 && !p->attack && cones_out(s, b->idx) == 0 ? IN_ATTACK : 0;
     }
-    if (player_can(s, b->idx, KIT_KEY)) {
-        /* the key, when the fiddle is silent; a beginner is sometimes slow to notice */
-        if (s->nack.phase == NACK_SILENT && s->nack.t == 1)
+    if (player_can(s, b->idx, KIT_KEY) || (who_can(s, KIT_KEY) < 0 && b->idx == 0)) {
+        /* (without the key, Majken and Stina: the first rides the pad out and shoots from it) */
+        /* the key is swung close (docs/PLAN_STINA.md): in the silence out on the pad that drifts
+           to him, and the swing when it is near; back to the islet before he plays again. A
+           beginner is sometimes slow to notice the silence. */
+        const lily_t *pad = s->nack.pad >= 0 ? &s->lilies[s->nack.pad] : 0;
+        int on = nack_on_pad(s, b->idx), silent = s->nack.phase == NACK_SILENT;
+        if (silent && s->nack.t == 1)
             b->dawdle = rng_chance(&b->rng, (uint32_t)b->persona->miss_pct, 100) ? STEPS_PER_SECOND : 0;
         if (b->dawdle > 0) b->dawdle--;
-        else if (s->nack.phase == NACK_SILENT && can_attack && me->dir > 0 && cones_out(s, b->idx) == 0)
-            in |= IN_ATTACK;
+        else if (pad && silent && !on) {
+            fx mid = FX(pad->x + pad->w / 2);
+            in = me->x < mid ? IN_RIGHT : IN_LEFT;
+            if (me->x > islet1 - FX(20) && me->x < FX(pad->x) && FX(pad->x) > islet1 + FX(2)) in |= IN_JUMP; /* a gap: hop */
+            return in;
+        } else if (on) {
+            fx mid = FX(pad->x + pad->w / 2);
+            in = 0;
+            if (!silent) return IN_LEFT | IN_JUMP; /* home to the islet before it goes under */
+            if (me->x < mid - FX(6)) in |= IN_RIGHT;
+            else if (me->x > mid + FX(6)) in |= IN_LEFT;
+            else if (me->dir < 0) in |= IN_RIGHT;
+            if (can_attack && me->dir > 0 && cones_out(s, b->idx) == 0 &&
+                FX(NACK_X) - me->x < (player_can(s, b->idx, KIT_KEY) ? FX(KEY_REACH + NACK_HIT_DX - 10) : FX(NACK_BOT_SHOOT)))
+                in |= IN_ATTACK;
+            return in;
+        }
         /* hop over a note that gets close */
         if (close < FX(30 + 2 * b->persona->reaction) && close > FX(6)) {
             in |= IN_JUMP;
             b->jump_hold = 12;
         }
+    } else if (!player_can(s, b->idx, KIT_SLING) && close < FX(30 + 2 * b->persona->reaction) && close > FX(6)) {
+        in |= IN_JUMP; /* Stina's wave goes straight ahead, under a note that comes high: over it */
+        b->jump_hold = 12;
     } else if (b->persona->attack && close < FX(300) && can_attack && me->dir > 0 && cones_out(s, b->idx) < CONE_MAX) {
-        in |= IN_ATTACK; /* Majken shoots the notes down */
+        in |= IN_ATTACK; /* Majken shoots the notes down, Stina drowns them out */
+    } else if (who_can(s, KIT_KEY) < 0 && s->nack.phase == NACK_SILENT && b->persona->attack && can_attack && me->dir > 0 &&
+               cones_out(s, b->idx) == 0) {
+        in |= IN_ATTACK; /* no key: at him, in the silence */
     } else if (close < FX(30 + 2 * b->persona->reaction) && close > FX(6)) {
         in |= IN_JUMP;
         b->jump_hold = 12;
@@ -406,7 +438,7 @@ static input_t rade_decide(bot_t *b, const game_state *s, const player_t *p)
     if (r->phase == RADE_HURT || r->phase == RADE_GIVEN || r->phase == RADE_TURN) return 0;
     if (r->phase == RADE_LISTEN || o->resting || o->bubble) want = -r->face; /* her back is free */
     else want = o->b.x < r->x ? 1 : -1;
-    spot = fx_clamp(r->x + want * FX(want == -r->face ? 110 : 160), FX(30), FX(s->level_length - 30));
+    spot = fx_clamp(r->x + want * (swings(b, s) ? FX(KEY_REACH / 2 + 8) : FX(want == -r->face ? 110 : 160)), FX(30), FX(s->level_length - 30));
     dx = spot - me->x;
     if (dx > FX(12)) in |= IN_RIGHT;
     else if (dx < FX(-12)) in |= IN_LEFT;
@@ -414,7 +446,7 @@ static input_t rade_decide(bot_t *b, const game_state *s, const player_t *p)
     /* every persona throws here, as at Näcken: the meeting cannot be done without */
     can = p->cool == 0 && !p->attack &&
           cones_out(s, b->idx) < (player_can(s, b->idx, KIT_SLING) ? CONE_MAX : 1);
-    if (can && side == -r->face && me->dir == to_her && absx(r->x - me->x) < FX(200) &&
+    if (can && side == -r->face && me->dir == to_her && absx(r->x - me->x) < (swings(b, s) ? SWING_AT : FX(200)) &&
         (r->phase == RADE_SING || r->phase == RADE_LISTEN || r->phase == RADE_RISE))
         in |= IN_ATTACK;
     if (player_can(s, b->idx, CAN_CARRY) && o->riding) in &= (input_t)~IN_ATTACK;
@@ -436,7 +468,7 @@ static int rade_help(bot_t *b, const game_state *s, const player_t *p, input_t *
     }
     if (absx(o->x - me->x) > FX(600)) return 0;
     *in = o->x < me->x ? IN_LEFT : IN_RIGHT;
-    if (b->persona->attack && p->cool == 0 && !p->attack && me->dir == to_her && absx(r->x - me->x) < FX(220) &&
+    if (b->persona->attack && p->cool == 0 && !p->attack && me->dir == to_her && absx(r->x - me->x) < (swings(b, s) ? SWING_AT : FX(220)) &&
         cones_out(s, b->idx) < (player_can(s, b->idx, KIT_SLING) ? CONE_MAX : 1))
         *in |= IN_ATTACK;
     if (player_can(s, b->idx, CAN_CARRY) && s->players[1 - b->idx].riding) *in &= (input_t)~IN_ATTACK;
@@ -476,14 +508,16 @@ static input_t ring_decide(bot_t *b, const game_state *s, const player_t *p)
         if (r->phase == RING_STOP && right >= 0) {
             /* stand off a little and face it */
             int side = me->x < lx[right] ? -1 : 1;
-            target = lx[right] + side * FX(RING_BOT_THROW);
+            target = lx[right] + side * (swings(b, s) ? FX(KEY_REACH / 2) : FX(RING_BOT_THROW));
             if (absx(target - me->x) < FX(24) || !me->ground) {
                 int to = lx[right] > me->x ? 1 : -1;
-                fx hand = me->y - FX(player_can(s, b->idx, KIT_KEY) ? KEY_THROW_Y : CONE_HAND_Y);
+                /* the swing sweeps from over his head down to his knees: aim its middle */
+                fx hand = me->y - FX(swings(b, s) ? (KEY_HAND_Y + KEY_THROW_Y) / 2 + 10 : CONE_HAND_Y);
+                fx slack = FX(swings(b, s) ? 36 : 16);
                 if (me->dir != to) return to > 0 ? IN_RIGHT : IN_LEFT;
                 /* a high one: jump, and throw at the top of the jump */
-                if (me->ground && hand - ly[right] > FX(14)) return IN_JUMP;
-                if (absx(hand - ly[right]) <= FX(16) && p->cool == 0 && !p->attack && cones_out(s, b->idx) < 1) in |= IN_ATTACK;
+                if (me->ground && hand - ly[right] > slack - FX(2)) return IN_JUMP;
+                if (absx(hand - ly[right]) <= slack && p->cool == 0 && !p->attack && cones_out(s, b->idx) < 1) in |= IN_ATTACK;
                 if (!me->ground) in |= IN_JUMP;
                 return in;
             }
@@ -648,6 +682,18 @@ static input_t walk_to(const body_t *me, fx x, fx near)
     return dx > near ? IN_RIGHT : dx < -near ? IN_LEFT : 0;
 }
 
+/* a ↓ it decided that still waits out its reaction time */
+static int queued_down(const bot_t *b)
+{
+    int i;
+    for (i = 0; i < BOT_MAX_DELAY; i++)
+        if (b->queue[i] & IN_DOWN) return 1;
+    return 0;
+}
+#define FENCE_RUN 220 /* her run starts this far before it (a gärdesgård, a wedged stone) */
+#define FENCE_SLIDE_AT 50 /* ↓ this far before it */
+#define STUCK_RUN 140 /* the run at a wedged stone */
+
 /* Lasse fetches the stones the map wants somewhere, carries them there and sets them down. */
 static int stone_work(bot_t *b, const game_state *s, const player_t *p, input_t *in)
 {
@@ -684,6 +730,28 @@ static int stone_work(bot_t *b, const game_state *s, const player_t *p, input_t 
     if (best < 0) return 0;
     {
         const stone_t *st = &s->stones[best];
+        if (st->stuck && !player_can(s, b->idx, KIT_KEY)) {
+            /* wedged, and no key in the pair: a short run from the side she is on, and a slide
+               tackle into it (Majken) */
+            int side = me->x > st->x ? 1 : -1;
+            fx from = st->x + side * FX(STONE_W / 2 + BODY_HALF_W + 6), d = (me->x - from) * side; /* d: how far out */
+            input_t out = side > 0 ? IN_RIGHT : IN_LEFT, at = side > 0 ? IN_LEFT : IN_RIGHT;
+            if (b->retreat) {
+                *in = out;
+                if (d > FX(STUCK_RUN)) b->retreat = 0;
+            } else if (d <= FX(2)) {
+                b->retreat = 1;
+                *in = out;
+            } else if (p->slide > 0 || queued_down(b)) {
+                *in = at; /* into it, or the ↓ is on its way */
+            } else if (d - fx_abs(me->vx) * (b->persona->human && b->delay ? b->delay : b->persona->reaction) < FX(FENCE_SLIDE_AT) &&
+                       fx_abs(me->vx) > fx_mul(body_tuning(me)->walk_max, SLIDE_MIN_SPEED_MUL) && p->cool <= 0) {
+                *in = at | IN_DOWN; /* (where she will be when the ↓ arrives after her reaction time) */
+            } else {
+                *in = at;
+            }
+            return 1;
+        }
         if (st->stuck) {
             /* wedged: a belly flop beside it, from the side he comes from */
             fx stand = st->x + (me->x < st->x ? -FX(50) : FX(50));
@@ -908,17 +976,6 @@ static int creature_near(const game_state *s, fx x, fx within)
     return 0;
 }
 
-/* a ↓ it decided that still waits out its reaction time */
-static int queued_down(const bot_t *b)
-{
-    int i;
-    for (i = 0; i < BOT_MAX_DELAY; i++)
-        if (b->queue[i] & IN_DOWN) return 1;
-    return 0;
-}
-
-#define FENCE_RUN 220 /* her run starts this far before it */
-#define FENCE_SLIDE_AT 50 /* ↓ this far before it */
 static int fence_work(bot_t *b, const game_state *s, const player_t *p, input_t *in)
 {
     const body_t *me = &p->b;
@@ -938,6 +995,8 @@ static int fence_work(bot_t *b, const game_state *s, const player_t *p, input_t 
             fx dx = mid - me->x;
             if (fx_abs(dx) < FX(50) && fx_mul(dx, me->vx) > 0 && fx_abs(me->vx) > VEL(40)) *in = me->vx > 0 ? IN_LEFT : IN_RIGHT;
             else *in = walk_to(me, mid, FX(10));
+        } else if (figure_size(me->type) == 0) {
+            *in = IN_RIGHT | (me->x > left - FX(30) ? IN_DOWN : 0); /* Stina: on all fours under it */
         } else if (p->slide > 0 || queued_down(b)) {
             *in = IN_RIGHT; /* under it, or the ↓ is on its way */
         } else if (b->retreat) {
@@ -1105,8 +1164,9 @@ static input_t bonus_decide(bot_t *b, const game_state *s, const player_t *p)
         if (!e->active || e->gone || e->stun > 0 || on_wreath >= 0 || fx_abs(e->y - me->y) > FX(30)) continue;
         dx = game_dx(s, e->x, me->x);
         if ((dx > 0) != (e->dir < 0) && fx_abs(dx) > FX(30)) continue; /* not coming at it */
+        if (swings(b, s) && fx_abs(dx) > SWING_AT + FX(16)) continue; /* the swing: only once it is close */
         if (fx_abs(dx) < FX(160) && p->cool <= 0) {
-            /* turn to it and throw the key (or shoot a cone): it falls over for a while */
+            /* turn to it and throw or swing the key (or shoot a cone): it falls over for a while */
             if ((dx > 0) == (me->dir > 0)) return IN_ATTACK;
             return dx > 0 ? IN_RIGHT : IN_LEFT;
         }
@@ -1316,25 +1376,58 @@ static input_t throw_at(bot_t *b, const game_state *s, const player_t *p, fx x)
     const body_t *me = &p->b;
     fx dx = x - me->x;
     int face = dx > 0 ? 1 : -1;
-    if (absx(dx) > FX(BOT_THROW_FAR)) return face > 0 ? IN_RIGHT : IN_LEFT;
-    if (absx(dx) < FX(BOT_THROW_NEAR)) return face > 0 ? IN_LEFT : IN_RIGHT;
+    if (absx(dx) > (swings(b, s) ? SWING_AT : FX(BOT_THROW_FAR))) return face > 0 ? IN_RIGHT : IN_LEFT;
+    if (absx(dx) < FX(swings(b, s) ? 14 : BOT_THROW_NEAR)) return face > 0 ? IN_LEFT : IN_RIGHT;
     if (me->dir != face) return face > 0 ? IN_RIGHT : IN_LEFT;
     if (p->cool == 0 && !p->attack && cones_out(s, b->idx) == 0 && me->ground) return IN_ATTACK;
     return 0;
 }
 
+/*
+ * Over a boulder rolling at it. It hurts below 2 * TROLL_BOULDER_R - 4 up, within
+ * TROLL_BOULDER_R + 6 to either side. Majken's high jump clears it standing. Lasse's and
+ * Stina's lower jumps keep them up there too short a while for the slow boulders (the second
+ * one rolls at 65 %), so they run at it and jump on the way: the faster they meet, the shorter
+ * the time over it. They jump as its edge comes within what they and it go in TROLL_BOT_RISE
+ * (the time to get up out of its reach) and the reaction time.
+ */
+#define TROLL_BOT_RISE TICKS(130)
+#define TROLL_BOT_RUN_AT 90 /* px before that: run at it */
+#define TROLL_BOT_QUICK TICKS(200) /* who reacts quicker than this takes the run */
+static input_t boulder_jump(const bot_t *b, const game_state *s, const body_t *me, int32_t on, fx bx, fx speed)
+{
+    fx rel, lead;
+    int high = body_tuning(me)->jump >= VEL(MAJKEN_JUMP);
+    if (!on || bx < me->x - FX(8)) return 0;
+    if (!me->ground) return !high && bx - me->x < FX(60) ? IN_RIGHT : 0; /* on over it */
+    if (high) return bx - me->x < FX(70) ? IN_JUMP : 0;
+    /* (one who reacts slowly, or now slow now quick as a person, jumps standing: its time) */
+    if (b->persona->human || b->persona->reaction > TROLL_BOT_QUICK) {
+        int32_t r = b->persona->reaction_hi > b->persona->reaction ? (b->persona->reaction + b->persona->reaction_hi) / 2 : b->persona->reaction;
+        return bx - me->x < FX(TROLL_BOULDER_R + 6) + speed * (TROLL_BOT_RISE + r) ? IN_JUMP : 0;
+    }
+    rel = fx_max(me->vx, 0) + speed;
+    lead = FX(TROLL_BOULDER_R + 6) + rel * (TROLL_BOT_RISE + b->persona->reaction);
+    if (bx - me->x < lead) return IN_JUMP | IN_RIGHT;
+    if (bx - me->x < lead + FX(TROLL_BOT_RUN_AT) && me->x < s->troll.x - FX(TROLL_W / 2 + 80)) return IN_RIGHT;
+    return 0;
+}
+
 static input_t troll_decide(bot_t *b, const game_state *s, const player_t *p)
 {
+    static const fx SPEED[TROLL_HITS] = TROLL_BOULDER_SPEED;
     const troll_t *t = &s->troll;
     const body_t *me = &p->b;
-    int bi = troll_bell(s), j, placed, can;
+    int bi = troll_bell(s), j, placed, can, far;
     const stone_t *bell = bi >= 0 ? &s->stones[bi] : 0;
-    fx spot;
+    fx spot, speed = SPEED[t->hits < TROLL_HITS ? t->hits : TROLL_HITS - 1];
     input_t in = 0;
     if (t->phase == TROLL_FLEE) return 0;
-    /* a boulder rolling at it: over it */
-    if (t->boulder && me->ground && t->boulder_x > me->x - FX(8) && t->boulder_x - me->x < FX(70)) return IN_JUMP;
-    if (t->boulder2 && me->ground && t->boulder2_x > me->x - FX(8) && t->boulder2_x - me->x < FX(70)) return IN_JUMP;
+    /* a boulder rolling at it: over it (the nearer one first) */
+    if (t->boulder2 && (!t->boulder || t->boulder2_x < t->boulder_x)) in = boulder_jump(b, s, me, t->boulder2, t->boulder2_x, speed * TROLL_BOULDER2_PCT / 100);
+    if (!in) in = boulder_jump(b, s, me, t->boulder, t->boulder_x, speed);
+    if (!in && t->boulder2) in = boulder_jump(b, s, me, t->boulder2, t->boulder2_x, speed * TROLL_BOULDER2_PCT / 100);
+    if (in) return in;
     /* and never walk into one from behind as it rolls away */
     if ((t->boulder && t->boulder_x < me->x && me->x - t->boulder_x < FX(60)) ||
         (t->boulder2 && t->boulder2_x < me->x && me->x - t->boulder2_x < FX(60)))
@@ -1349,7 +1442,7 @@ static input_t troll_decide(bot_t *b, const game_state *s, const player_t *p)
     /* the vittra after the bell: Majken drives her off (alone, whoever is free) */
     /* (and Lasse too, once she is off with the bell: Majken may be one who never throws) */
     if (creature_there(s, t->vittra) && s->creatures[t->vittra].stun <= 0 &&
-        (player_can(s, b->idx, KIT_SLING) || s->players[slinger(s)].resting || t->vittra_drag) && !(bell && bell->holder == b->idx))
+        (player_can(s, b->idx, RANGED) || s->players[slinger(s)].resting || t->vittra_drag) && !(bell && bell->holder == b->idx))
         return throw_at(b, s, p, s->creatures[t->vittra].x);
     placed = bell && bell->holder < 0 && bell->ground && absx(bell->x - t->x) < FX(TROLL_RING_NEAR - 25);
     can = bell && p->cool == 0 && !p->attack && cones_out(s, b->idx) < (player_can(s, b->idx, KIT_SLING) ? CONE_MAX : 1);
@@ -1369,12 +1462,15 @@ static input_t troll_decide(bot_t *b, const game_state *s, const player_t *p)
     }
     /* wait before the bell, facing it, and ring it when the troll roars */
     if (!bell) return 0;
-    spot = bell->x - FX(player_can(s, b->idx, CAN_LIFT) ? 70 : 130);
+    /* the key is swung close: Lasse rings only when the other cannot from afar (alone with the
+       computer, or the other resting); otherwise he keeps back as he did */
+    far = player_can(s, 1 - b->idx, RANGED) && !s->players[1 - b->idx].resting;
+    spot = bell->x - FX(swings(b, s) ? (far ? 120 : KEY_REACH / 2 + 6) : player_can(s, b->idx, CAN_LIFT) ? 70 : 130); /* (out of the boulder's start) */
     if (spot < FX(30)) spot = FX(30);
     if (me->x < spot - FX(12)) in |= IN_RIGHT;
     else if (me->x > spot + FX(12)) in |= IN_LEFT;
     else if (me->dir < 0) in |= IN_RIGHT;
-    if (placed && t->phase == TROLL_ROAR && can && me->dir > 0 && absx(bell->x - me->x) < FX(200)) in |= IN_ATTACK;
+    if (placed && t->phase == TROLL_ROAR && can && me->dir > 0 && absx(bell->x - me->x) < (swings(b, s) ? SWING_AT : FX(200))) in |= IN_ATTACK;
     return in;
 }
 
@@ -1577,10 +1673,13 @@ static input_t decide_work(bot_t *b, const game_state *s)
         } else if (CREATURE_FLIES(e)) {
             /* a crow low in front: Lasse throws the key up at it, Majken waits for it to rise */
             if (in_the_way(e, me->y) && near < FX(120)) {
-                if (can_attack && player_can(s, b->idx, KIT_KEY)) in |= IN_ATTACK;
+                if (can_attack && swings(b, s) && near < SWING_AT) in |= IN_ATTACK;
+                else if (can_attack && swings(b, s)) ; /* on until it is close */
                 else move = 0;
             }
-        } else if (can_attack && near < FX(ps->attack_range ? ps->attack_range : ATTACK_RANGE) && near > FX(30)) {
+        } else if (can_attack && swings(b, s) && near < SWING_AT + FX(24)) {
+            if (near < SWING_AT) in |= IN_ATTACK; /* the swing, close */
+        } else if (can_attack && !swings(b, s) && near < FX(ps->attack_range ? ps->attack_range : ATTACK_RANGE) && near > FX(30)) {
             in |= IN_ATTACK;
         } else if (player_can(s, b->idx, KIT_SLING) && ps->attack && me->ground && me->hold > (RUN_HOLD_MS / STEP_MS) &&
                    near < FX(90) && p->cool == 0) {
@@ -1677,7 +1776,7 @@ static input_t decide_work(bot_t *b, const game_state *s)
     if (move && !(in & IN_LEFT)) in |= IN_RIGHT;
     if (no_jump && me->ground) b->jump_hold = 0;
     /* greedy: clear a creature off its log by jumping and throwing up at it */
-    if (guard >= 0 && ps->greed >= 2 && ps->attack) {
+    if (guard >= 0 && ps->greed >= 2 && ps->attack && !swings(b, s)) { /* (the swing does not reach up there) */
         fx dx = s->creatures[guard].x - me->x, h = FX(s->ground_y) - me->y;
         int ready = p->cool == 0 && !p->attack && cones_out(s, b->idx) < (player_can(s, b->idx, KIT_SLING) ? CONE_MAX : 1);
         /* stand still about 120 px away and jump straight up, so nothing on the ground is skipped */
@@ -1760,7 +1859,7 @@ static input_t ride_decide(bot_t *b, const game_state *s)
         if (q & IN_JUMP) hop_pending = 1;
     }
     if (r->crash > 0) return 0;
-    if (player_can(s, b->idx, KIT_SLING) && drop_to_shoot(b, s, z)) {
+    if (player_can(s, b->idx, RANGED) && drop_to_shoot(b, s, z)) {
         if (!b->attack_hold) in |= IN_ATTACK;
         b->attack_hold = !b->attack_hold;
     }
@@ -1820,7 +1919,7 @@ static input_t boat_decide(bot_t *b, const game_state *s)
     fx want, ahead;
     input_t in = 0;
     if (r->crash > 0) return 0;
-    if (player_can(s, b->idx, KIT_SLING) && drop_to_shoot(b, s, z)) {
+    if (player_can(s, b->idx, RANGED) && drop_to_shoot(b, s, z)) {
         if (!b->attack_hold) in |= IN_ATTACK;
         b->attack_hold = !b->attack_hold;
     }
@@ -1976,7 +2075,7 @@ static input_t cart_decide(bot_t *b, const game_state *s)
             b->jump_hold = 1;
         }
         if (o->type == RIDE_BEAM && b->idx == big_one(s) && d < RIDE_DUCK_AT) in |= IN_DOWN;
-        if ((o->type == RIDE_VITTRA || o->type == RIDE_HEN || (o->type == RIDE_DROP && player_can(s, b->idx, KIT_SLING))) && b->persona->attack && d > 60 &&
+        if ((o->type == RIDE_VITTRA || o->type == RIDE_HEN || (o->type == RIDE_DROP && player_can(s, b->idx, RANGED))) && b->persona->attack && d > 60 &&
             !(b->persona->human && d > CART_SHOOT * 2 / 3)) {
             if (!b->attack_hold) in |= IN_ATTACK;
             b->attack_hold = !b->attack_hold;

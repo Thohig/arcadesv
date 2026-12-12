@@ -4,6 +4,8 @@
 #include <string.h>
 #include "menu.h"
 #include "strings.h"
+#include "figure.h"
+#include "tuning.h"
 
 static void add(menu_t *m, int item)
 {
@@ -49,6 +51,7 @@ void menu_open(menu_t *m, int screen)
     case MENU_TITLE:
         add(m, MI_PLAY);
         if (m->can_continue) add(m, MI_NEW);
+        add(m, MI_PAIR);
         if (m->can_continue && m->bonus_open) {
             if (!(m->bonus_open & (1 << (m->bonus_region - 1)))) next_bonus(m, 1);
             add(m, MI_BONUS);
@@ -142,6 +145,7 @@ static int change(menu_t *m, int item, int dir)
     }
     switch (item) {
     case MI_PLAYERS: m->players = (m->players + PLAYERS_COUNT + dir) % PLAYERS_COUNT; return item;
+    case MI_PAIR: m->pair = (m->pair + PAIR_COUNT + dir) % PAIR_COUNT; return item;
     case MI_SOUND: m->sound = !m->sound; return item;
     case MI_MUSIC: m->music = (m->music + 3 + dir) % 3; return item;
     case MI_HELPER: m->help_off = !m->help_off; return item;
@@ -200,6 +204,7 @@ int menu_key(menu_t *m, int key)
     }
     switch (item) {
     case MI_PLAYERS:
+    case MI_PAIR:
     case MI_SOUND:
     case MI_MUSIC:
     case MI_HELPER:
@@ -320,7 +325,18 @@ const char *menu_label(const menu_t *m, int item)
     case MI_RESUME: id = STR_MENU_RESUME; break;
     case MI_RESTART: id = STR_MENU_RESTART; break;
     case MI_REREAD: id = STR_MENU_REREAD; break;
-    case MI_PLAYERS: id = players[m->players >= 0 && m->players < PLAYERS_COUNT ? m->players : 0]; break;
+    case MI_PLAYERS:
+        if (m->players > PLAYERS_TWO && m->players < PLAYERS_COUNT && m->pair > 0 && m->pair < PAIR_COUNT) {
+            /* one, as the figure in that slot of the pair */
+            static char one[64];
+            int32_t f = pair_figure(m->pair, m->players == PLAYERS_MAJKEN);
+            snprintf(one, sizeof one, "%s%s", str_get(STR_MENU_PLAYERS_AS),
+                     str_get(f == CHAR_LASSE ? STR_NAME_LASSE : f == CHAR_STINA ? STR_NAME_STINA : STR_NAME_MAJKEN));
+            return one;
+        }
+        id = players[m->players >= 0 && m->players < PLAYERS_COUNT ? m->players : 0];
+        break;
+    case MI_PAIR: id = (string_id)(STR_MENU_PAIR0 + (m->pair >= 0 && m->pair < PAIR_COUNT ? m->pair : 0)); break;
     case MI_SOUND: id = m->sound ? STR_MENU_SOUND_ON : STR_MENU_SOUND_OFF; break;
     case MI_MUSIC: id = m->music == 0 ? STR_MENU_MUSIC_ALWAYS : m->music == 2 ? STR_MENU_MUSIC_OFF : STR_MENU_MUSIC_SOMETIMES; break;
     case MI_HELPER: id = m->help_off ? STR_MENU_HELPER_OFF : STR_MENU_HELPER_ON; break;
@@ -436,7 +452,7 @@ void menu_title_refresh(menu_t *m)
 uint32_t menu_sig(const menu_t *m)
 {
     uint32_t k = (uint32_t)m->binding * 31u + (uint32_t)m->key_msg * 7u + (uint32_t)m->howto_page * 1009u +
-                 (uint32_t)m->bonus_region * 40503u;
+                 (uint32_t)m->bonus_region * 40503u + (uint32_t)m->pair * 7919u;
     int i;
     for (i = 0; i < 2 * KA_COUNT; i++) k = k * 2654435761u + (uint32_t)m->keys[i / KA_COUNT][i % KA_COUNT];
     return ((uint32_t)m->screen | (uint32_t)m->sel << 4 | (uint32_t)m->count << 9 | (uint32_t)m->players << 14 |
@@ -468,6 +484,7 @@ void menu_settings_pack(const menu_t *m, int detail_chosen, uint8_t b[MENU_SETTI
     for (i = 10 + 4 * KA_COUNT; i < MENU_SETTINGS_BYTES; i++) b[i] = 0;
     b[10 + 4 * KA_COUNT] = (uint8_t)m->easy; /* (0 in older settings: off) */
     b[11 + 4 * KA_COUNT] = (uint8_t)m->jul; /* (0 in older settings: by the date) */
+    b[MENU_SETTINGS_V2_BYTES] = (uint8_t)m->pair; /* (not in older settings: Lasse and Majken) */
 }
 
 int menu_settings_unpack(menu_t *m, const uint8_t *b, int n)
@@ -475,13 +492,14 @@ int menu_settings_unpack(menu_t *m, const uint8_t *b, int n)
     int version, i, j;
     if (n < MENU_SETTINGS_V1_BYTES || b[0] != 'M' || b[1] != 'S' || b[2] != 'N' || b[3] != 'V') return -1;
     version = b[4];
-    if (version < 1 || version > SETTINGS_VERSION || (version >= 2 && n < MENU_SETTINGS_BYTES)) return -1;
+    if (version < 1 || version > SETTINGS_VERSION || (version >= 2 && n < MENU_SETTINGS_V2_BYTES)) return -1;
     if (b[5] < PLAYERS_COUNT) m->players = b[5];
     if (b[6] <= 1 && m->sound >= 0) m->sound = b[6];
     if (b[8] >= 1 && b[8] <= 3) m->music = b[8] - 1;
     m->help_off = b[9] == 1;
-    m->easy = n >= MENU_SETTINGS_BYTES && version >= 2 && b[10 + 4 * KA_COUNT] == 1;
-    m->jul = n >= MENU_SETTINGS_BYTES && version >= 2 && b[11 + 4 * KA_COUNT] <= JUL_OFF ? b[11 + 4 * KA_COUNT] : JUL_AUTO;
+    m->easy = n >= MENU_SETTINGS_V2_BYTES && version >= 2 && b[10 + 4 * KA_COUNT] == 1;
+    m->jul = n >= MENU_SETTINGS_V2_BYTES && version >= 2 && b[11 + 4 * KA_COUNT] <= JUL_OFF ? b[11 + 4 * KA_COUNT] : JUL_AUTO;
+    m->pair = n >= MENU_SETTINGS_BYTES && version >= 2 && b[MENU_SETTINGS_V2_BYTES] < PAIR_COUNT ? b[MENU_SETTINGS_V2_BYTES] : PAIR_LASSE_MAJKEN;
     if (version >= 2) {
         int keys[2 * KA_COUNT], ok = 1;
         for (i = 0; i < 2 * KA_COUNT; i++) {

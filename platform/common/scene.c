@@ -528,6 +528,7 @@ static const char_art CHAR_ART[CHAR_COUNT] = {
     { ART_LASSE_IDLE0, ART_LASSE_STRIDE, ART_LASSE_WALK, ART_LASSE_RUN },
     { ART_MAJKEN_IDLE0, ART_MAJKEN_STRIDE, ART_MAJKEN_WALK, ART_MAJKEN_RUN },
     { ART_MOSS_IDLE0, ART_MOSS_STRIDE, ART_MOSS_WALK, ART_MOSS_RUN },
+    { ART_STINA_IDLE0, ART_STINA_STRIDE, ART_STINA_WALK, ART_STINA_RUN },
 };
 
 typedef struct {
@@ -551,13 +552,19 @@ static int mood_art(int type, int mood)
     if (type == CHAR_LASSE)
         return mood == MOOD_CHEER ? ART_LASSE_CHEER : mood == MOOD_FEAR ? ART_LASSE_FEAR
              : mood == MOOD_FIDGET1 ? ART_LASSE_YAWN : mood == MOOD_FIDGET2 ? ART_LASSE_WATCH : -1;
+    if (type == CHAR_STINA)
+        return mood == MOOD_CHEER ? ART_STINA_CHEER : mood == MOOD_FEAR ? ART_STINA_FEAR
+             : mood == MOOD_FIDGET1 ? ART_STINA_WAVE : mood == MOOD_FIDGET2 ? ART_STINA_PICK : -1;
     return mood == MOOD_CHEER ? ART_MAJKEN_CHEER : mood == MOOD_FEAR ? ART_MAJKEN_FEAR
          : mood == MOOD_FIDGET1 ? ART_MAJKEN_WAVE : mood == MOOD_FIDGET2 ? ART_MAJKEN_PICK : -1;
 }
 
 /* Lasse's or Majken's sitting pictures: SEAT_SIT, SEAT_ROW0, SEAT_ROW1 (the oars pulled home), SEAT_DUCK */
 enum { SEAT_SIT, SEAT_ROW0, SEAT_ROW1, SEAT_DUCK };
-static int seat_art(int type, int seat) { return (type == CHAR_LASSE ? ART_LASSE_SIT : ART_MAJKEN_SIT) + seat; }
+static int seat_art(int type, int seat)
+{
+    return (type == CHAR_LASSE ? ART_LASSE_SIT : type == CHAR_STINA ? ART_STINA_SIT : ART_MAJKEN_SIT) + seat;
+}
 
 static int kid_mood(const scene_t *sc, const game_state *s, int i)
 {
@@ -636,11 +643,11 @@ static void draw_character(scene_t *sc, surface8 *d, const body_t *b, pose_flags
         return;
     }
     if (f.crawl && !f.hurt) { /* on all fours: hands and knees in turn, two to a stride */
-        sprite(d, ART_MAJKEN_CRAWL0 + ((*phase >> 13) & 3), sx(b->x), sy(b->y), b->dir < 0);
+        sprite(d, (b->type == CHAR_STINA ? ART_STINA_CRAWL0 : ART_MAJKEN_CRAWL0) + ((*phase >> 13) & 3), sx(b->x), sy(b->y), b->dir < 0);
         return;
     }
     if (f.hang && !f.hurt && !b->ground && b->type != CHAR_MOSS) { /* hanging from the stalk, legs dangling */
-        sprite(d, (b->type == CHAR_LASSE ? ART_LASSE_HANG0 : ART_MAJKEN_HANG0) + (sc->clock_ms / 320) % 2, sx(b->x), sy(b->y), b->dir < 0);
+        sprite(d, (b->type == CHAR_LASSE ? ART_LASSE_HANG0 : b->type == CHAR_STINA ? ART_STINA_HANG0 : ART_MAJKEN_HANG0) + (sc->clock_ms / 320) % 2, sx(b->x), sy(b->y), b->dir < 0);
         return;
     }
     if (f.dream) { /* a shadow, drawn a little wider and taller than himself */
@@ -856,6 +863,9 @@ static void draw_wreaths(surface8 *d, const game_state *s)
 }
 
 /* the line under the picture: the hourglass, who has picked what, and the round; at the end the result */
+/* the name of a figure who plays (CHAR_*) */
+static string_id fig_name(int32_t type) { return type == CHAR_LASSE ? STR_NAME_LASSE : type == CHAR_STINA ? STR_NAME_STINA : STR_NAME_MAJKEN; }
+
 static void draw_bonus_hud(surface8 *d, const game_state *s)
 {
     const bonus_t *b = &s->bonus;
@@ -863,12 +873,12 @@ static void draw_bonus_hud(surface8 *d, const game_state *s)
     int t = (b->t + STEPS_PER_SECOND - 1) / STEPS_PER_SECOND;
     if (!b->on) return;
     if (b->over)
-        snprintf(buf, sizeof buf, "%s %d \xC2\xB7 %s %d    %s%d    %s%d", str_get(STR_NAME_LASSE), (int)b->berries[0],
-                 str_get(STR_NAME_MAJKEN), (int)b->berries[1], str_get(STR_BONUS_VOICES), (int)b->rounds,
+        snprintf(buf, sizeof buf, "%s %d \xC2\xB7 %s %d    %s%d    %s%d", str_get(fig_name(s->players[0].b.type)), (int)b->berries[0],
+                 str_get(fig_name(s->players[1].b.type)), (int)b->berries[1], str_get(STR_BONUS_VOICES), (int)b->rounds,
                  str_get(STR_BONUS_SPARES), (int)b->horses);
     else
-        snprintf(buf, sizeof buf, "%d:%02d    %s %d \xC2\xB7 %s %d    %d/%d", t / 60, t % 60, str_get(STR_NAME_LASSE),
-                 (int)b->berries[0], str_get(STR_NAME_MAJKEN), (int)b->berries[1], BONUS_ROUND - (int)b->left, BONUS_ROUND);
+        snprintf(buf, sizeof buf, "%d:%02d    %s %d \xC2\xB7 %s %d    %d/%d", t / 60, t % 60, str_get(fig_name(s->players[0].b.type)),
+                 (int)b->berries[0], str_get(fig_name(s->players[1].b.type)), (int)b->berries[1], BONUS_ROUND - (int)b->left, BONUS_ROUND);
     s8_text_centered(d, &FONT_MAIN, SCREEN_W / 2, SCREEN_H - 26, buf, C_CREAM, C_INK);
 }
 
@@ -888,8 +898,19 @@ static void draw_items(surface8 *d, const game_state *s)
         const projectile_t *p = &s->projectiles[i];
         int id;
         if (!p->active) continue;
-        /* the key spins 900 degrees a second and cones 720: eight captured angles */
-        if (p->type == PROJ_KEY) id = ART_KEY0 + (p->t * 2 / 5) % 8;
+        /* the key is swung close (docs/PLAN_STINA.md): from -110 degrees over his head to 60 down in
+           front, mirrored to his side, like the web; cones spin 720 a second: eight captured angles */
+        if (p->type == PROJ_KEY) {
+            int t = p->t < KEY_SWING_TICKS ? p->t : KEY_SWING_TICKS;
+            int a = -110 + 170 * t / KEY_SWING_TICKS;
+            sprite(d, ART_KEY0 + (((a + 360 + 22) / 45) & 7), sx(p->x), sy(p->y), p->vx < 0);
+            continue;
+        }
+        if (p->type == PROJ_WAVE) { /* Stina's sound wave: it grows as it goes (three captured sizes) */
+            int k = p->t * 3 / WAVE_TICKS;
+            sprite(d, ART_WAVE0 + (k > 2 ? 2 : k), sx(p->x), sy(p->y), p->vx < 0);
+            continue;
+        }
         else if (p->type == PROJ_CONE) id = ART_CONE0 + (p->t * 8 / 25) % 8;
         else if (p->type == PROJ_NOTE) id = ART_NOTE;
         else if (p->type == PROJ_MOSS) id = ART_MOSSBALL0 + (p->vy ? (p->t / 4) & 3 : 0); /* it tumbles until it lands */
@@ -1155,7 +1176,7 @@ static void draw_pointing(const scene_t *sc, surface8 *d, const game_state *s)
     if (!sc->point_x || sc->point_who < 0 || sc->point_who >= NUM_PLAYERS) return;
     b = &s->players[sc->point_who].b;
     x = sx(b->x);
-    y = sy(b->y) - wscale(sc->point_who == PLAYER_LASSE ? 150 : 118) - blink * 2;
+    y = sy(b->y) - wscale(b->type == CHAR_LASSE ? 150 : b->type == CHAR_STINA ? 102 : 118) - blink * 2;
     tx = sx(FX(sc->point_x));
     dir = tx >= x ? 1 : -1;
     for (k = 0; k < 6; k++) s8_hline(d, x - dir * 6, x + dir * (4 - k), y + k - 3 + (k > 2 ? 0 : 0), C_GOLD);
@@ -1408,6 +1429,10 @@ static void draw_darkness(scene_t *sc, surface8 *d, const game_state *s)
         ly = s->players[s->lantern_holder].b.y - FX(30);
     }
     if (s->lantern_holder >= -1) { cx[n] = sx(lx); cy[n] = sy(ly - FX(8)); r[n++] = wscale(140); }
+    for (i = 0; i < NUM_PLAYERS; i++) { /* Stina's own lantern lights a ring round her (docs/PLAN_STINA.md) */
+        const player_t *p = &s->players[i];
+        if (p->b.type == CHAR_STINA && n < MAX_LIGHTS) { cx[n] = sx(p->b.x + p->b.dir * FX(10)); cy[n] = sy(p->b.y - FX(30)); r[n++] = wscale(95); }
+    }
     for (i = 0; i < sc->lantern_count && i < sc->lanterns_lit && n < MAX_LIGHTS; i++) {
         cx[n] = sx(FX(sc->lantern_x[i] + 14)); cy[n] = sy(FX(s->ground_y - 82)); r[n++] = wscale(100);
     }
@@ -1839,7 +1864,7 @@ static void ride_moss(surface8 *d, rproj p, int cart)
 static void ride_player(scene_t *sc, surface8 *d, const game_state *s, int k)
 {
     const raft_t *r = &s->rafts[k];
-    const char_art *a = &CHAR_ART[k == PLAYER_LASSE ? CHAR_LASSE : CHAR_MAJKEN];
+    const char_art *a = &CHAR_ART[s->players[k].b.type];
     rproj p = ride_proj(0, r->lx);
     int lift = wscale(FX_INT(fx_mul(fx_mul(r->h, p.k), FX(17) / 10))), pose, flip = k == PLAYER_MAJKEN;
     if (r->crash > 0) {
@@ -1874,7 +1899,7 @@ static void barrow_riders(scene_t *sc, surface8 *d, const game_state *s)
     s8_triangle(d, x - rk(bk, 56), y - rk(bk, 48), x + rk(bk, 39), y - rk(bk, 11), x - rk(bk, 39), y - rk(bk, 11), COL[K_WOOD]);
     for (k = PLAYER_MAJKEN; k >= PLAYER_LASSE; k--) {
         const raft_t *r = &s->rafts[k];
-        const char_art *a = &CHAR_ART[k == PLAYER_LASSE ? CHAR_LASSE : CHAR_MAJKEN];
+        const char_art *a = &CHAR_ART[s->players[k].b.type];
         int pose;
         if (r->crash > 0) pose = POSE_HURT;
         else if (r->h > 0) pose = r->vh > 0 ? POSE_UP : POSE_DOWN;
@@ -1882,7 +1907,7 @@ static void barrow_riders(scene_t *sc, surface8 *d, const game_state *s)
         else pose = POSE_IDLE0 + (sc->clock_ms % 2618) * 4 / 2618;
         if (k == PLAYER_MAJKEN) {
             if (r->crash > 0 || r->h > 0) sprite(d, a->first + pose, x, y - rk(bk, 30), 0);
-            else sprite(d, seat_art(CHAR_MAJKEN, r->duck ? SEAT_DUCK : SEAT_SIT), x, y - rk(bk, 22), 0); /* sitting in it */
+            else sprite(d, seat_art(s->players[k].b.type, r->duck ? SEAT_DUCK : SEAT_SIT), x, y - rk(bk, 22), 0); /* sitting in it */
             /* the barrow's front edge over her legs, and the handles */
             s8_rect(d, x - rk(bk, 50), y - rk(bk, 34), rk(bk, 100), rk(bk, 24), COL[K_WOOD]);
             s8_hline(d, x - rk(bk, 50), x + rk(bk, 50), y - rk(bk, 34), C_INK);
@@ -1922,7 +1947,7 @@ static void boat_riders(scene_t *sc, surface8 *d, const game_state *s)
     s8_clip(d, 0, 0, d->w, y + rk(k, 6)); /* their legs, down in the boat, end inside the hull */
     for (i = 0; i < NUM_PLAYERS; i++) {
         const raft_t *r = &s->rafts[i];
-        const char_art *a = &CHAR_ART[i == PLAYER_LASSE ? CHAR_LASSE : CHAR_MAJKEN];
+        const char_art *a = &CHAR_ART[s->players[i].b.type];
         rproj q = ride_proj(0, r0->lx + FX(i == PLAYER_LASSE ? -26 : 26));
         int oy = q.y + bob + (i ? lean : -lean) / 2;
         if (r->crash > 0) {
@@ -1930,7 +1955,7 @@ static void boat_riders(scene_t *sc, surface8 *d, const game_state *s)
         } else { /* sitting low in it, rowing: the oars pulled home on a stroke, then reaching forward again */
             int f = r->oar * 256 / BOAT_OAR_TICKS;
             int seat = r->duck ? SEAT_DUCK : r->oar > 0 && f > 40 && f < 216 ? SEAT_ROW1 : SEAT_ROW0;
-            sprite(d, seat_art(i == PLAYER_LASSE ? CHAR_LASSE : CHAR_MAJKEN, seat), q.x + shake, oy - rk(q.k, 10), i == PLAYER_MAJKEN);
+            sprite(d, seat_art(s->players[i].b.type, seat), q.x + shake, oy - rk(q.k, 10), i == PLAYER_MAJKEN);
         }
     }
     s8_clip(d, 0, 0, d->w, d->h);
@@ -1958,7 +1983,7 @@ static void cart_riders(scene_t *sc, surface8 *d, const game_state *s)
     s8_clip(d, 0, 0, d->w, p.y - lift); /* sitting: their legs end inside the cart */
     for (k = 0; k < NUM_PLAYERS; k++) {
         const raft_t *r = &s->rafts[k];
-        const char_art *a = &CHAR_ART[k == PLAYER_LASSE ? CHAR_LASSE : CHAR_MAJKEN];
+        const char_art *a = &CHAR_ART[s->players[k].b.type];
         rproj q = ride_proj(0, r->lx + FX(k == PLAYER_LASSE ? -26 : 26));
         int up = wscale(FX_INT(fx_mul(fx_mul(r->h, q.k), FX(17) / 10))), pose;
         if (r->crash > 0) pose = POSE_HURT;
@@ -1966,7 +1991,7 @@ static void cart_riders(scene_t *sc, surface8 *d, const game_state *s)
         else pose = -1;
         if (pose >= 0) sprite(d, a->first + pose, q.x + shake, q.y - up - rk(q.k, 30), k == PLAYER_MAJKEN);
         else /* sitting in it; ducking, sunk down low */
-            sprite(d, seat_art(k == PLAYER_LASSE ? CHAR_LASSE : CHAR_MAJKEN, SEAT_SIT), q.x + shake, q.y - up - rk(q.k, r->duck ? 4 : 20), k == PLAYER_MAJKEN);
+            sprite(d, seat_art(s->players[k].b.type, SEAT_SIT), q.x + shake, q.y - up - rk(q.k, r->duck ? 4 : 20), k == PLAYER_MAJKEN);
     }
     s8_clip(d, 0, 0, d->w, d->h);
     cart_body(d, p, lift, 1);
@@ -2109,6 +2134,9 @@ static void draw_plaques(scene_t *sc, const game_state *s, surface8 *d)
     int hop = sc->pop_ms && sc->clock_ms - sc->pop_ms < 400 ? sc->pop_flower : -1;
     /* the corners with empty horses and the medallion with a grey wreath; then what differs */
     sprite(d, ART_GUI, 0, 0, 0);
+    /* the faces of the figures who play: Lasse or Majken to the left, Majken or Stina to the right */
+    sprite(d, s->players[0].b.type == CHAR_MAJKEN ? ART_FACE0_MAJKEN : ART_FACE0_LASSE, 0, 0, 0);
+    sprite(d, s->players[1].b.type == CHAR_STINA ? ART_FACE1_STINA : ART_FACE1_MAJKEN, 0, 0, 0);
     for (p = 0; p < NUM_PLAYERS; p++)
         for (i = 0; i < MAX_HORSES && i < s->players[p].horses; i++) sprite(d, ART_HORSE0_0 + p * 3 + i, 0, 0, 0);
     for (i = 0; i < FLOWER_KINDS; i++)
@@ -2268,7 +2296,7 @@ static void draw_gifts(surface8 *d, const game_state *s)
         if (k->gift_holder[g] >= 0) {
             const body_t *b = &s->players[k->gift_holder[g]].b;
             x = b->x + b->dir * FX(14);
-            y = b->y - FX(k->gift_holder[g] == PLAYER_LASSE ? 62 : 42);
+            y = b->y - FX(b->type == CHAR_LASSE ? 62 : b->type == CHAR_STINA ? 34 : 42);
         }
         sprite(d, ART_GIFT0 + g, sx(x), sy(y), 0);
     }
@@ -2390,7 +2418,7 @@ static void draw_menu(surface8 *d, const menu_t *m)
         int col, top = y, cw = (w - 64) / 2;
         for (col = 0; col < 2; col++) {
             int cx = x + 32 + cw / 2 + col * cw, k;
-            s8_text_centered(d, f, cx, top, str_get(col ? STR_NAME_MAJKEN : STR_NAME_LASSE), C_RED, C_RED);
+            s8_text_centered(d, f, cx, top, str_get(fig_name(pair_figure(m->pair, col))), C_RED, C_RED);
             for (k = 0; k < KA_COUNT; k++) {
                 int item = MI_BIND + col * KA_COUNT + k, at;
                 for (at = 0; at < m->count && m->items[at] != item; at++) {}

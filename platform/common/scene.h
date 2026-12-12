@@ -62,7 +62,7 @@ typedef struct {
     int gui_flowers, pop_flower, pop_ms; /* the flower last picked hops for a moment */
     int name_level, name_ms; /* "Bana 2-3" shows for three seconds as a level starts */
     uint8_t changed[SCREEN_H]; /* 1: the row may differ from the previous frame */
-    int32_t phase[3]; /* walk cycle of each character, 1/65536 strides */
+    int32_t phase[CHAR_COUNT]; /* walk cycle of each character, 1/65536 strides */
     int fps;
     const menu_t *menu; /* drawn when the overlay is not OVERLAY_NONE */
     uint32_t page_shown; /* what scene_draw_page last drew, 0 if something else */

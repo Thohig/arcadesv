@@ -40,10 +40,11 @@ projectile_t *new_projectile(game_state *s, int type, int owner, fx x, fx y, fx 
     return 0;
 }
 
+/* The key's swing: a projectile that stays in his hand (its vx: only the side he swings to). */
 static void throw_key(game_state *s, int idx)
 {
     body_t *b = &s->players[idx].b;
-    new_projectile(s, PROJ_KEY, idx, b->x + FX(20) * b->dir, b->y - FX(KEY_THROW_Y), KEY_SPEED * b->dir, -KEY_LIFT);
+    new_projectile(s, PROJ_KEY, idx, b->x + FX(18) * b->dir, b->y - FX(KEY_HAND_Y), b->dir, 0);
     game_emit(s, EV_SOUND, SFX_THROW, 0, b->x, b->y);
 }
 
@@ -52,6 +53,14 @@ static void shoot_cone(game_state *s, int idx)
     body_t *b = &s->players[idx].b;
     new_projectile(s, PROJ_CONE, idx, b->x + FX(16) * b->dir, b->y - FX(CONE_HAND_Y), CONE_SPEED * b->dir, -CONE_LIFT);
     game_emit(s, EV_SOUND, SFX_SHOOT, 0, b->x, b->y);
+}
+
+/* Stina's willow whistle: a sound wave straight ahead */
+static void blow_wave(game_state *s, int idx)
+{
+    body_t *b = &s->players[idx].b;
+    new_projectile(s, PROJ_WAVE, idx, b->x + FX(16) * b->dir, b->y - FX(WAVE_HAND_Y), WAVE_SPEED * b->dir, 0);
+    game_emit(s, EV_SOUND, SFX_WHISTLE, 0, b->x, b->y);
 }
 
 static void blow_dandelion(game_state *s, int idx)
@@ -542,8 +551,9 @@ int fog_hides(const game_state *s, fx x)
     int i, k;
     for (i = 0; i < s->fog_count; i++) {
         if (x < FX(s->fog_x0[i]) || x > FX(s->fog_x1[i])) continue;
+        /* Stina's lantern shows them twice as far (docs/PLAN_STINA.md) */
         for (k = 0; k < NUM_PLAYERS; k++)
-            if (fx_abs(s->players[k].b.x - x) < FX(FOG_SEE)) return 0;
+            if (fx_abs(s->players[k].b.x - x) < FX(s->players[k].b.type == CHAR_STINA ? 2 * FOG_SEE : FOG_SEE)) return 0;
         return 1;
     }
     return 0;
@@ -717,6 +727,14 @@ void creatures_step(game_state *s)
                 if (p->horse || (e->held && e->stun <= 0) || ((p->slide > 0 || p->pound) && !CREATURE_LIGHT(e))) { creature_scare(s, e); continue; }
                 if (e->stun > 0 || s->freeze > 0) continue;
                 if (e->type == CREATURE_MAGPIE) { magpie_steal(s, e, k); continue; } /* no harm, only theft */
+                /* närkamp (docs/PLAN_STINA.md): standing his ground and facing it, he knocks it over */
+                if (player_can(s, k, CAN_BLOCK) && p->b.ground && p->hurt <= 0 && !p->resting && !p->bubble && !CREATURE_LIGHT(e) &&
+                    game_dx(s, e->x, p->b.x) * p->b.dir >= 0) {
+                    creature_stun(s, e, STUN_FALL);
+                    e->x += p->b.dir * FX(TOUCH_DX); /* out of his way */
+                    p->b.vx = 0;
+                    continue;
+                }
                 if (s->bonus.on && p->hurt <= 0 && !p->resting && !p->bubble) {
                     bonus_hurt(s, k);
                     if (e->type == CREATURE_CAT) e->t = CAT_RUN_TICKS; /* pleased with itself: it sits a while */
@@ -734,7 +752,7 @@ void player_hurt(game_state *s, int idx, fx from_x)
     player_t *p = &s->players[idx];
     if (p->hurt > 0 || p->resting || p->bubble || s->lost || p->horse) return;
     p->hurt = HURT_TICKS;
-    p->b.vx = (p->b.x < from_x ? -1 : 1) * HURT_PUSH;
+    p->b.vx = (p->b.x < from_x ? -1 : 1) * (HURT_PUSH * figure_push(p->b.type) / 100);
     p->b.vy = -HURT_HOP;
     p->b.ground = 0;
     p->pound = 0;
@@ -783,7 +801,7 @@ void player_hurt(game_state *s, int idx, fx from_x)
                 if (s->flowers & (1 << f)) have[n++] = f;
             s->flowers &= ~(1 << have[rng_range(&s->rng, 0, n)]);
         }
-        game_emit(s, EV_TEXT, p->b.type == CHAR_LASSE ? STR_LASSE_RESPAWN : STR_MAJKEN_RESPAWN, 0,
+        game_emit(s, EV_TEXT, p->b.type == CHAR_LASSE ? STR_LASSE_RESPAWN : p->b.type == CHAR_STINA ? STR_STINA_RESPAWN : STR_MAJKEN_RESPAWN, 0,
                   p->b.x, p->b.y - FX(150));
     }
 }
@@ -909,6 +927,48 @@ static void sling_actions(game_state *s, player_t *p, input_t in)
     }
 }
 
+/* The long tone (Stina, ↓ + attack): birds near fly off, and a light near is lulled and glows */
+static void whistle_call(game_state *s, int idx)
+{
+    const body_t *b = &s->players[idx].b;
+    int i;
+    for (i = 0; i < MAX_CREATURES; i++) {
+        creature_t *e = &s->creatures[i];
+        if (!e->active || e->gone || fx_abs(game_dx(s, e->x, b->x)) > FX(CALL_REACH)) continue;
+        if (CREATURE_LIGHT(e)) { if (e->stun <= 0) creature_stun(s, e, STUN_SLEEP); }
+        else if (CREATURE_FLIES(e)) creature_scare(s, e);
+    }
+    game_emit(s, EV_TEXT, STR_STINA_CALL, idx, b->x + FX(40) * b->dir, b->y - FX(100));
+    game_emit(s, EV_SOUND, SFX_WHISTLE, 1, b->x, b->y);
+}
+
+/* KIT_WHISTLE: the sound wave and the long tone (Stina) */
+static void whistle_actions(game_state *s, player_t *p, input_t in)
+{
+    int attack = pressed(in, p->prev_input, IN_ATTACK);
+    if (attack && (in & IN_DOWN) && p->b.ground && p->cool <= 0) {
+        p->blow = CALL_TICKS;
+        p->cool = CALL_COOLDOWN;
+        whistle_call(s, index_of(s, p));
+    } else if (attack && p->cool <= 0 && count_projectiles(s, PROJ_WAVE) == 0) {
+        p->attack = WAVE_ATTACK_TICKS;
+        p->cool = WAVE_COOLDOWN;
+        blow_wave(s, index_of(s, p));
+    }
+}
+
+/* The kit of one without the key: one carrying the other throws her up instead (as Lasse does) */
+static void small_kit(game_state *s, player_t *p, input_t in)
+{
+    if (pressed(in, p->prev_input, IN_ATTACK) && !(in & IN_DOWN) && p->cool <= 0 && other_of(s, p)->riding &&
+        player_can(s, index_of(s, p), CAN_CARRY)) {
+        shoulder_throw(s, p);
+        return;
+    }
+    if (player_can(s, index_of(s, p), KIT_WHISTLE)) whistle_actions(s, p, in);
+    else sling_actions(s, p, in);
+}
+
 /*
  * A player left outside the picture for a while floats back to the other one in a bubble
  * (designdokumentet). While floating there is no gravity, no input and no harm.
@@ -1015,11 +1075,12 @@ static void get_off(game_state *s, player_t *m, fx vx, fx vy)
 static void try_mount(game_state *s, player_t *m)
 {
     const player_t *l = other_of(s, m);
-    fx seat = l->b.y - FX(SHOULDER_Y);
+    int up = figure_shoulder(l->b.type);
+    fx seat = l->b.y - FX(up);
     if (!player_can(s, index_of(s, l), CAN_CARRY)) return;
     if (m->riding || m->remount > 0 || m->hurt > 0 || m->b.ground || m->b.vy < 0 || !can_carry(l) || stone_held(s, index_of(s, l))) return;
     if (fx_abs(m->b.x - l->b.x) > FX(MOUNT_DX)) return;
-    if (m->b.y < l->b.y - FX(MOUNT_TOP) || m->b.y > l->b.y - FX(MOUNT_LOW)) return;
+    if (m->b.y < l->b.y - FX(MOUNT_TOP - SHOULDER_Y + up) || m->b.y > l->b.y - FX(MOUNT_LOW)) return;
     m->riding = 1;
     m->b.x = l->b.x - FX(SHOULDER_BACK) * l->b.dir;
     m->b.y = seat;
@@ -1046,7 +1107,7 @@ static int shoulder_step(game_state *s, player_t *m, input_t k)
         return 0;
     }
     m->b.x = l->b.x - FX(SHOULDER_BACK) * l->b.dir;
-    m->b.y = l->b.y - FX(SHOULDER_Y);
+    m->b.y = l->b.y - FX(figure_shoulder(l->b.type));
     m->b.vx = l->b.vx;
     m->b.vy = l->b.vy;
     m->b.ground = l->b.ground;
@@ -1115,7 +1176,7 @@ void players_step(game_state *s, const input_t in[NUM_PLAYERS])
             else if (pressed(k, p->prev_input, IN_DOWN)) horse_calm_press(s, i);
             if (p->cool > 0) p->cool--;
             if (player_can(s, i, KIT_KEY)) key_actions(s, p, k & IN_ATTACK);
-            else sling_actions(s, p, k & IN_ATTACK);
+            else small_kit(s, p, k & IN_ATTACK);
             if (p->attack > 0) p->attack--;
             if (p->hurt > 0) p->hurt--;
             no_jump_help(p);
@@ -1126,7 +1187,7 @@ void players_step(game_state *s, const input_t in[NUM_PLAYERS])
             shoulder_step(s, p, k);
             if (p->cool > 0) p->cool--;
             if (player_can(s, i, KIT_KEY)) key_actions(s, p, hands(s, i, k));
-            else sling_actions(s, p, hands(s, i, k));
+            else small_kit(s, p, hands(s, i, k));
             if (p->attack > 0) p->attack--;
             if (p->hurt > 0) p->hurt--;
             no_jump_help(p);
@@ -1158,6 +1219,7 @@ void players_step(game_state *s, const input_t in[NUM_PLAYERS])
             fx old_x = p->b.x;
             /* a new press is kept a few steps (JUMP_BUFFER_STEPS), so it is made on landing */
             int tap = pressed(k, p->prev_input, IN_JUMP), no_jump = p->slide > 0 || p->crawl;
+            int lifted = on_held_stone(s, i);
             if (lure || no_jump) p->b.jbuf = 0;
             /* under a seed, holding jump in the air glides (heavier with her on his shoulders) */
             p->b.glide = (k & IN_JUMP) && !lure && seed_carried(s, i) ? (carrying ? 2 : 1) : 0;
@@ -1168,7 +1230,7 @@ void players_step(game_state *s, const input_t in[NUM_PLAYERS])
             if (p->crawl) p->b.vx = fx_clamp(p->b.vx, -(CRAWL_SPEED - ACCEL_GROUND), CRAWL_SPEED - ACCEL_GROUND); /* as the lure: this is the pace */
             /* pressing on: up over the top it goes on at once; low, through a heap's crack; sliding,
                under a gärdesgård */
-            gates_block(s, &p->b.x, p->b.y, old_x, BODY_HALF_W, !player_can(s, i, CAN_CRAWL) ? 0 : p->slide > 0 ? 2 : p->crawl ? 1 : 0);
+            gates_block(s, &p->b.x, p->b.y, old_x, BODY_HALF_W, !player_can(s, i, CAN_CRAWL) ? 0 : p->slide > 0 ? 2 : p->crawl ? (figure_size(p->b.type) == 0 ? 2 : 1) : 0); /* (small Stina crawls under a gärdesgård too) */
             stone_push(s, i, move, old_x); /* CAN_PUSH: a stone stops her, and she pushes it */
             if (lure) {
                 /* body_step has already added one step of speed: take it off, so this is the pace */
@@ -1176,6 +1238,7 @@ void players_step(game_state *s, const input_t in[NUM_PLAYERS])
                 p->b.vx = fx_clamp(p->b.vx, -most, most);
             }
             if (carrying && p->b.vy == top + GRAVITY) p->b.vy = fx_mul(top, CARRY_JUMP_MUL) + GRAVITY; /* just jumped */
+            if (lifted && p->b.vy == top + GRAVITY && top > -HELD_STONE_JUMP) p->b.vy = -HELD_STONE_JUMP + GRAVITY; /* he lifts her */
             if (player_can(s, i, CAN_CARRY) && p->b.ground && body_wading(s, &p->b))
                 p->b.vx = fx_clamp(p->b.vx, -LASSE_WADE_SPEED, LASSE_WADE_SPEED);
             if (player_can(s, i, CAN_RIDE)) try_mount(s, p);
@@ -1185,10 +1248,11 @@ void players_step(game_state *s, const input_t in[NUM_PLAYERS])
 
         if (p->cool > 0) p->cool--;
         if (player_can(s, i, KIT_KEY)) key_actions(s, p, hands(s, i, k));
-        else sling_actions(s, p, hands(s, i, under_crack(s, p->b.x) ? (input_t)(k & ~IN_ATTACK) : k)); /* no room to shoot in there */
+        else small_kit(s, p, hands(s, i, under_crack(s, p->b.x) ? (input_t)(k & ~IN_ATTACK) : k)); /* no room to shoot in there */
 
         if (p->attack > 0) p->attack--;
         if (p->blow > 0) p->blow--;
+        if (p->slide > 0 && who_can(s, KIT_KEY) < 0) stones_slide_into(s, p->b.x, p->b.y);
         if (p->slide > 0) p->slide--;
         if (p->hurt > 0) p->hurt--;
         p->prev_input = k;
@@ -1300,7 +1364,7 @@ static void moss_ending(game_state *s)
                 for (i = 0; i < MAX_SOUND_ITEMS; i++)
                     if (s->sound_items[i].active && s->sound_items[i].t == 0) s->sound_items[i].kind = SOUND_CHURCHBELL;
             }
-            game_emit(s, EV_TEXT, s->players[k].b.type == CHAR_MAJKEN ? STR_CATCH_MAJKEN : STR_CATCH_LASSE, 0, m->b.x, m->b.y - FX(150));
+            game_emit(s, EV_TEXT, s->players[k].b.type == CHAR_MAJKEN ? STR_CATCH_MAJKEN : s->players[k].b.type == CHAR_STINA ? STR_CATCH_STINA : STR_CATCH_LASSE, 0, m->b.x, m->b.y - FX(150));
             game_emit(s, EV_SOUND, SFX_ALMOST, 1, m->b.x, m->b.y);
             break;
         }
@@ -1455,6 +1519,28 @@ static int near_moss(const game_state *s, fx x, fx y, int radius)
     return fx_within(s->moss.b.x - x, (s->moss.b.y - FX(MOSS_HIT_Y)) - y, FX(radius));
 }
 
+/* The swing's blow: what is in front of him, between his feet and KEY_REACH_UP above them. */
+static int in_swing(const game_state *s, const body_t *o, int dir, fx x, fx y)
+{
+    fx ahead = game_dx(s, x, o->x) * dir;
+    return ahead >= -FX(KEY_REACH_BACK) && ahead <= FX(KEY_REACH) && y <= o->y + FX(8) && y >= o->y - FX(KEY_REACH_UP);
+}
+
+static void key_swing_hit(game_state *s, const body_t *o, int dir, int owner)
+{
+    int j, k;
+    for (j = 0; j < MAX_CREATURES; j++) {
+        creature_t *e = &s->creatures[j];
+        if (e->active && !e->gone && in_swing(s, o, dir, e->x, e->y - FX(14))) creature_scare(s, e);
+    }
+    if (in_swing(s, o, dir, s->moss.b.x, s->moss.b.y - FX(MOSS_HIT_Y))) moss_scare(s);
+    /* Skogsrået, the lights and the troll's bell: where the swing goes, high to low */
+    for (k = 0; k < 4; k++) {
+        fx x = o->x + dir * FX(18 + (KEY_REACH - 18) * k / 3), y = o->y - FX(KEY_HAND_Y + 30 - (KEY_HAND_Y + 30 - KEY_THROW_Y + 10) * k / 3);
+        if (rade_hit(s, x, y, owner) || ring_hit(s, x, y, owner) || troll_bell_hit(s, x, y)) break;
+    }
+}
+
 void projectiles_step(game_state *s)
 {
     int i, j;
@@ -1464,26 +1550,13 @@ void projectiles_step(game_state *s)
         if (!p->active) continue;
         p->t++;
         if (p->type == PROJ_KEY) {
-            if (p->t > KEY_RETURN_TICKS) {
-                const body_t *o = &s->players[p->owner].b;
-                fx dx = game_dx(s, o->x, p->x), dy = (o->y - FX(KEY_HAND_Y)) - p->y;
-                fx d = fx_hypot(dx, dy);
-                if (d < FX_ONE) d = FX_ONE;
-                p->vx = (fx)(((int64_t)dx * KEY_RETURN_SPEED) / d);
-                p->vy = (fx)(((int64_t)dy * KEY_RETURN_SPEED) / d);
-                if (d < FX(KEY_CATCH_RADIUS)) done = 1;
-            } else {
-                p->vy += KEY_GRAVITY;
-            }
-            p->x += p->vx;
-            p->y += p->vy;
-            for (j = 0; j < MAX_CREATURES; j++)
-                if (near_creature(s, &s->creatures[j], p->x, p->y, KEY_HIT_RADIUS)) creature_scare(s, &s->creatures[j]);
-            if (near_moss(s, p->x, p->y, MOSS_KEY_RADIUS)) moss_scare(s);
-            if (p->t <= KEY_RETURN_TICKS &&
-                (rade_hit(s, p->x, p->y, p->owner) || ring_hit(s, p->x, p->y, p->owner) || troll_bell_hit(s, p->x, p->y)))
-                p->t = KEY_RETURN_TICKS; /* it comes back */
-            if (p->t > KEY_MAX_TICKS) done = 1;
+            /* the swing goes with his hand, from over his head to in front of his feet */
+            const body_t *o = &s->players[p->owner].b;
+            int dir = p->vx < 0 ? -1 : 1;
+            p->x = o->x + dir * (FX(18) + FX(KEY_REACH - 18) * p->t / KEY_SWING_TICKS);
+            p->y = o->y - FX(KEY_HAND_Y) + FX(KEY_HAND_Y - KEY_THROW_Y) * p->t / KEY_SWING_TICKS;
+            if (p->t == KEY_SWING_HIT) key_swing_hit(s, o, dir, p->owner);
+            if (p->t >= KEY_SWING_TICKS) done = 1;
         } else if (p->type == PROJ_CONE) {
             p->vy += CONE_GRAVITY;
             p->x += p->vx;
@@ -1519,6 +1592,36 @@ void projectiles_step(game_state *s)
                 }
             }
             if (p->y > FX(s->ground_y + 4) || p->t > CONE_MAX_TICKS) done = 1;
+        } else if (p->type == PROJ_WAVE) {
+            /* Stina's sound wave: straight ahead, the first thing it meets falls over a short while;
+               it spreads as it goes, so one blown in a jump still reaches the ground */
+            int reach = WAVE_HIT_RADIUS + WAVE_HIT_GROW * (p->t < WAVE_TICKS ? p->t : WAVE_TICKS) / WAVE_TICKS;
+            p->x += p->vx;
+            for (j = 0; j < MAX_CREATURES && !done; j++) {
+                creature_t *e = &s->creatures[j];
+                if (CREATURE_LIGHT(e) || !near_creature(s, e, p->x, p->y, reach)) continue; /* through a light */
+                done = 1;
+                if (vatte_curled(e)) continue; /* the stone does not hear */
+                creature_stun(s, e, STUN_FALL);
+                if (e->stun > WAVE_STUN_TICKS) e->stun = WAVE_STUN_TICKS;
+                if (CREATURE_FLIES(e)) creature_scare(s, e);
+            }
+            if (!done && s->trap_count) traps_shot(s, p->x, p->y);
+            if (!done && near_moss(s, p->x, p->y, WAVE_MOSS_RADIUS)) {
+                moss_scare(s);
+                done = 1;
+            }
+            if (!done && (rade_hit(s, p->x, p->y, p->owner) || ring_hit(s, p->x, p->y, p->owner) || troll_bell_hit(s, p->x, p->y)))
+                done = 1;
+            for (j = 0; j < MAX_PROJECTILES && !done; j++) {
+                projectile_t *n = &s->projectiles[j];
+                if (n->active && (n->type == PROJ_NOTE || n->type == PROJ_MOSS) && fx_within(n->x - p->x, n->y - p->y, FX(NOTE_CONE_RADIUS))) {
+                    n->active = 0; /* a note of Näcken's drowned out */
+                    done = 1;
+                    game_emit(s, EV_SOUND, SFX_STUN, p->owner, p->x, p->y);
+                }
+            }
+            if (p->t > WAVE_TICKS) done = 1;
         } else if (p->type == PROJ_NOTE) {
             /* it floats at the player it was sent at, wavering */
             p->x += p->vx;

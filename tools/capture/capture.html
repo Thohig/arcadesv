@@ -111,6 +111,7 @@ async function julPass() {
     const setBase = () => {
       g.querySelectorAll('.full').forEach(e => e.setAttribute('opacity', 0));
       for (let i = 0; i < 7; i++) g.querySelector('#fl' + i).setAttribute('style', DIM);
+      g.querySelector('#face0').innerHTML = g.querySelector('#face1').innerHTML = '';
     };
     setBase();
     const base = await raster(g.innerHTML, vb, { tinted: false, scale: KG });
@@ -135,6 +136,8 @@ async function julPass() {
     for (let p = 0; p < 2; p++)
       for (let k = 0; k < 3; k++) await patch(`horse${p}_${k}_jul`, () => g.querySelector(`#h${p}_${k} .full`).setAttribute('opacity', 1));
     for (let i = 0; i < 7; i++) await patch(`guiflower${i}_jul`, () => g.querySelector('#fl' + i).removeAttribute('style'));
+    // Stina's face wears the Lucia crown (the others' faces are the same all year)
+    await patch('face1_stina_jul', () => { g.querySelector('#face1').innerHTML = A.FIG_FACE.stina(0, 0); });
   }
   log('captured the Christmas GUI');
   await fetch('manifest_jul', { method: 'POST', body: JSON.stringify(manifest) });
@@ -202,7 +205,7 @@ async function capture(name, inner, vb, ax, ay, meta = {}, opts) {
 
 // ---------------------------------------------------------------- characters
 const TAU = Math.PI * 2;
-for (const type of ['lasse', 'majken', 'moss']) {
+for (const type of ['lasse', 'majken', 'moss', 'stina']) {
   const c = A.makeChar(type, 0);
   A.chars.splice(A.chars.indexOf(c), 1);
   c.parts.shadow.setAttribute('display', 'none');
@@ -285,13 +288,13 @@ for (const type of ['lasse', 'majken', 'moss']) {
     await sit('sitduck', { sitDuck: true });
     c.sitK = 0; c.row = null; c.sitDuck = false;
   }
-  if (type === 'majken') // crawling on all fours: one turn of hands and knees
+  if (type === 'majken' || type === 'stina') // crawling on all fours: one turn of hands and knees
     for (let i = 0; i < 4; i++) {
       Object.assign(c, { x: 0, y: 0, vx: 70, vy: 0, dir: 1, ground: true, attackT: 0, blowT: 0, slideT: 0, pound: false,
         hurtT: 0, scareT: 0, slipT: 0, hideT: 0, sinkT: 0, squash: 0, t: 0, phase: i * Math.PI / 4, blink: 5, crawl: true });
       A.pose(c, 0);
       c.g.style.opacity = 1;
-      await capture(`majken_crawl${i}`, c.g.outerHTML, vb, 0, 0, { kind: 'creature', who: 'crawl' });
+      await capture(`${type}_crawl${i}`, c.g.outerHTML, vb, 0, 0, { kind: 'creature', who: 'crawl' });
       c.crawl = false;
     }
   c.g.remove();
@@ -502,6 +505,8 @@ log('captured Näcken');
   A.tomtePose(g, 0, 4.6, -1); // waving to them with his free hand
   await capture('tomte_wave', g.innerHTML, tvb, 0, 0, { kind: 'creature', who: 'tomte' });
 }
+// Stina's sound wave (docs/PLAN_STINA.md), facing right, growing as it goes
+for (let i = 0; i < 3; i++) await capture(`wave${i}`, `<g transform="scale(${[1, 1.5, 2.1][i]})">${A.PROJ_SVG[5]}</g>`, ivb, 0, 0, { kind: 'item' });
 for (let i = 0; i < 4; i++) await capture(`mossball${i}`, `<g transform="rotate(${i * 90})">${A.PROJ_SVG[4]}</g>`, ivb, 0, 0, { kind: 'item' });
 log('captured Tomten');
 
@@ -653,9 +658,11 @@ tint = { tint: null };
   g.querySelector('#gHand').remove(); // the Mac draws the hand, the wedge and the red ring itself
   g.querySelector('#gWedge').remove();
   const vb = { x: 0, y: 0, w: 900, h: 84 };
+  // the faces in the corners are patches of their own: the figures who play choose them
   const setBase = () => {
     g.querySelectorAll('.full').forEach(e => e.setAttribute('opacity', 0));
     for (let i = 0; i < 7; i++) g.querySelector('#fl' + i).setAttribute('style', DIM);
+    g.querySelector('#face0').innerHTML = g.querySelector('#face1').innerHTML = '';
   };
   setBase();
   const base = await raster(g.innerHTML, vb, { tinted: false, scale: KG });
@@ -681,6 +688,9 @@ tint = { tint: null };
   for (let p = 0; p < 2; p++)
     for (let k = 0; k < 3; k++) await patch(`horse${p}_${k}`, () => g.querySelector(`#h${p}_${k} .full`).setAttribute('opacity', 1));
   for (let i = 0; i < 7; i++) await patch(`guiflower${i}`, () => g.querySelector('#fl' + i).removeAttribute('style'));
+  // the faces: player slot 0 in the left corner (Lasse or Majken), slot 1 in the right (Majken or Stina)
+  for (const [k, who] of [[0, 'lasse'], [0, 'majken'], [1, 'majken'], [1, 'stina']])
+    await patch(`face${k}_${who}`, () => { g.querySelector('#face' + k).innerHTML = A.FIG_FACE[who](0, 0); });
   // the medallion (page: GUI_CX, GUI_CY, GUI_R; the sack's count at +153, +12)
   manifest.gui = {
     hand: [Math.round(450 * KG), Math.round(30 * KG), Math.round(20 * 0.62 * KG)],

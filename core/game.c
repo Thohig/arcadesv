@@ -311,7 +311,10 @@ uint32_t game_selftest(const level_t *level, uint32_t seed, int32_t steps)
     input_t in[NUM_PLAYERS] = { 0, 0 };
     int32_t i;
     int k;
-    game_init(&st, level, seed);
+    carry_t c;
+    memset(&c, 0, sizeof c);
+    c.pair = (int32_t)((seed >> 1) % PAIR_COUNT); /* the seeds play each pair (docs/PLAN_STINA.md) */
+    game_init_carry(&st, level, seed, &c);
     rng_seed(&r, seed ^ 0x9e3779b9u);
     for (i = 0; i < steps; i++) {
         for (k = 0; k < NUM_PLAYERS; k++)

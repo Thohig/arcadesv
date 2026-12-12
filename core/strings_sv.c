@@ -41,7 +41,7 @@ const char *const STRINGS_SV[STR_COUNT] = {
     [STR_NAME_MOSS] = "Mosslurven",
     [STR_TITLE] = "Midsommarnattens tjuv",
     [STR_PRESS_START] = "Tryck på mellanslag för att spela",
-    [STR_KEYS_LASSE] = "Pappa Lasse: attack kastar nyckeln, ner i luften magplask, ner+attack fickuret, attack med Majken på axlarna kastar henne.",
+    [STR_KEYS_LASSE] = "Pappa Lasse: attack slår med nyckeln, ner i luften magplask, ner+attack fickuret, attack med Majken på axlarna kastar henne.",
     [STR_KEYS_MAJKEN] = "Majken: attack slangbella, ner i spring glid, ner+attack maskros. Hoppa ner på pappa: upp på axlarna, hoppa högt, ner av.",
     [STR_PAUSED] = "Paus – tryck Esc",
     [STR_CATCH_MAJKEN] = "Majken fick tag i svansen … men bara en mosstofs!",
@@ -85,7 +85,7 @@ const char *const STRINGS_SV[STR_COUNT] = {
     [STR_NACK_LAUGH] = "Näcken skrattar och spelar vidare",
     [STR_NACK_GIVES] = "Näcken släpper en stulen klocka!",
     [STR_NACK_NEAR] = "Nära stenen – dubbelt bunden!",
-    [STR_NACK_TIP] = "Kasta nyckeln i vattnet när fiolen tystnar.",
+    [STR_NACK_TIP] = "Slå nyckeln i vattnet när fiolen tystnar.",
     [STR_STORY_NACKEN_TITLE] = "Näcken",
     [STR_STORY_NACKEN] =
         "Bäcken rann ut i en tjärn till, och där satt Näcken på en sten och spelade. "
@@ -148,7 +148,7 @@ const char *const STRINGS_SV[STR_COUNT] = {
     [STR_TOMTE_0] = "Tomten: Mosstussarna är hans spår. Följ dem! Pappa går med {L0} {L1} och Majken med {M0} {M1}.",
     [STR_TOMTE_1] = "Tomten: Upp på hässjan! Pappa hoppar med {L2} och Majken med {M2}.",
     [STR_TOMTE_2] = "Tomten: Håll in gå-tangenten en stund, så springer ni.",
-    [STR_TOMTE_3] = "Tomten: En vittra! Pappa kastar stålnyckeln med {L4} och Majken skjuter kottar med {M4}.",
+    [STR_TOMTE_3] = "Tomten: En vittra! Pappa slår med stålnyckeln, {L4}, och Majken skjuter kottar med {M4}.",
     [STR_TOMTE_4] = "Tomten: Majken, hoppa ner på pappas axlar! Därifrån når du högt med {M2}, och pappas {L4} kastar dig.",
     [STR_TOMTE_5] = "Tomten: Pappa, tryck {L3} i luften. Ett magplask skrämmer allt runt omkring.",
     [STR_TOMTE_6] = "Tomten: Majken springer och trycker {M3} för att glida under, och {M3} med {M4} blåser maskrosfrön som söver.",
@@ -212,7 +212,7 @@ const char *const STRINGS_SV[STR_COUNT] = {
     [STR_HOWTO_2_TITLE] = "Pappa Lasse",
     [STR_HOWTO_2] =
         "{L0} och {L1} går, och håller han in tangenten springer han. {L2} hoppar.\n\n"
-        "{L4} kastar stålnyckeln. Stål skrämmer väsen och Mosslurven.\n"
+        "{L4} slår med stålnyckeln. Stål skrämmer väsen och Mosslurven.\n"
         "{L3} i luften är ett magplask som skrämmer allt runt omkring.\n"
         "{L3} med {L4} drar upp fickuret: väsendena och Mosslurven står still en stund, men natten "
         "rusar. Hinner någon fram till honom tar den ett ljud ur hans säck.\n"
@@ -383,6 +383,15 @@ const char *const STRINGS_SV[STR_COUNT] = {
     [STR_MENU_JUL_AUTO] = "Jul: november–december",
     [STR_MENU_JUL_ON] = "Jul: alltid",
     [STR_MENU_JUL_OFF] = "Jul: aldrig",
+    [STR_STINA_RESPAWN] = "Stina hämtar andan …",
+    [STR_CATCH_STINA] = "Stina fick tag i svansen … men bara en mosstofs!",
+    [STR_RADE_LURE_STINA] = "Stina går som i en dröm mot henne …",
+    [STR_STINA_CALL] = "Piiiip!",
+    [STR_NAME_STINA] = "Stina",
+    [STR_MENU_PAIR0] = "Välj två: Lasse och Majken",
+    [STR_MENU_PAIR1] = "Välj två: Lasse och Stina",
+    [STR_MENU_PAIR2] = "Välj två: Majken och Stina",
+    [STR_MENU_PLAYERS_AS] = "Spelare: en, som ",
     [STR_REC_FLOWERS] = "Blommor som fattas här – ",
     [STR_REC_MISSED] = "Blommor ni gick förbi – ",
     [STR_REC_ALL_FOUND] = "Ni har hittat alla sju sorterna i den här banan.",

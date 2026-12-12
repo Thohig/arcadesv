@@ -386,6 +386,11 @@ typedef enum {
     /* the records in the pause menu (records.h): the flowers of the level, the wreath, the boxes */
     STR_REC_FLOWERS, STR_REC_MISSED, STR_REC_ALL_FOUND, STR_REC_AT_START, STR_REC_AT_MIDDLE, STR_REC_AT_END, STR_REC_WREATH, STR_REC_SECRETS,
     STR_MENU_JUL_AUTO, STR_MENU_JUL_ON, STR_MENU_JUL_OFF, /* the setting "Jul" (docs/PLAN_JUL.md) */
+    /* Lillasyster Stina (docs/PLAN_STINA.md) */
+    STR_STINA_RESPAWN, STR_CATCH_STINA, STR_RADE_LURE_STINA, STR_STINA_CALL,
+    STR_NAME_STINA,
+    STR_MENU_PAIR0, STR_MENU_PAIR1, STR_MENU_PAIR2, /* "Välj två": the pairs, in PAIR_* order */
+    STR_MENU_PLAYERS_AS, /* "Spelare: en, som " and the figure's name */
     STR_COUNT
 } string_id;
 

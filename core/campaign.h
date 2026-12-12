@@ -98,6 +98,8 @@ extern const int32_t LEVEL_COUNT;
 extern const level_info BONUS_LEVELS[]; /* NIGHT_REGIONS of them; data 0 where there is none yet */
 
 void campaign_new(campaign_t *c, uint32_t seed);
+/* the figures who play (PAIR_*, figure.h), after campaign_new or campaign_continue */
+void campaign_set_pair(campaign_t *c, int32_t pair);
 /* Continues at a saved checkpoint. Returns 0, or -1 if the progress is not usable (then it
    starts a new game). */
 int campaign_continue(campaign_t *c, const progress_t *saved, uint32_t seed);

@@ -453,8 +453,86 @@ static void test_figures(void)
     CHECK(!figure_can(CHAR_MOSS, CAN_CARRY | CAN_RIDE | KIT_KEY | KIT_SLING));
 }
 
+/* the level with a pair (PAIR_*): both standing at 300 side by side */
+static void setup_pair(int32_t pair)
+{
+    carry_t c;
+    flat_level(&L);
+    memset(&c, 0, sizeof c);
+    c.pair = pair;
+    game_init_carry(&S, &L, 1, &c);
+    S.moss.b.x = FX(3900);
+    S.players[0].b.x = S.players[1].b.x = FX(300);
+}
+
+/* Stina (docs/PLAN_STINA.md): with Lasse she rides and pushes; with Majken, Majken carries and
+   lifts in Lasse's stead, and Stina rides and pushes */
+static void test_stina_pairs(void)
+{
+    setup_pair(PAIR_LASSE_STINA);
+    CHECK(S.players[0].b.type == CHAR_LASSE && S.players[1].b.type == CHAR_STINA);
+    CHECK(who_can(&S, CAN_CARRY) == 0 && who_can(&S, CAN_LIFT) == 0 && who_can(&S, KIT_KEY) == 0);
+    CHECK(who_can(&S, CAN_RIDE) == 1 && who_can(&S, CAN_PUSH) == 1 && who_can(&S, KIT_WHISTLE) == 1);
+    CHECK(who_can(&S, KIT_SLING) < 0 && player_can(&S, 1, CAN_FLOAT) && player_can(&S, 1, CAN_CRAWL));
+    setup_pair(PAIR_MAJKEN_STINA);
+    CHECK(S.players[0].b.type == CHAR_MAJKEN && S.players[1].b.type == CHAR_STINA && big_one(&S) == 0);
+    CHECK(player_can(&S, 0, CAN_CARRY) && player_can(&S, 0, CAN_LIFT) && !player_can(&S, 0, CAN_RIDE) && !player_can(&S, 0, CAN_PUSH));
+    CHECK(player_can(&S, 1, CAN_RIDE) && player_can(&S, 1, CAN_PUSH) && !player_can(&S, 1, CAN_CARRY));
+    CHECK(who_can(&S, KIT_KEY) < 0 && who_can(&S, KIT_SLING) == 0 && who_can(&S, KIT_WHISTLE) == 1);
+    CHECK(body_tuning(&S.players[1].b)->jump < body_tuning(&S.players[0].b)->jump);
+    CHECK(figure_push(CHAR_STINA) > figure_push(CHAR_MAJKEN) && figure_push(CHAR_MAJKEN) > figure_push(CHAR_LASSE));
+    CHECK(pair_figure(99, 0) == CHAR_LASSE); /* an unknown pair: the first */
+}
+
+/* Stina's whistle: the wave goes far straight ahead and knocks a creature over a short while */
+static void test_stina_wave(void)
+{
+    creature_t *e;
+    int i;
+    setup_pair(PAIR_LASSE_STINA);
+    S.players[0].b.x = FX(100);
+    S.players[1].b.dir = 1;
+    e = add_creature(&S, CREATURE_VITTRA, 550, 380, -1);
+    e->dir = 1;
+    step_n(&S, 0, IN_ATTACK, 1);
+    CHECK(count_projectiles(&S, PROJ_WAVE) == 1);
+    for (i = 0; i < STEPS_PER_SECOND && e->stun <= 0; i++) step_n(&S, 0, 0, 1);
+    CHECK(e->stun > 0 && e->stun <= WAVE_STUN_TICKS);
+    CHECK(count_projectiles(&S, PROJ_WAVE) == 0);
+}
+
+/* The long tone (↓ + attack): a crow near flies off, a will-o'-wisp is lulled and glows */
+static void test_stina_call(void)
+{
+    creature_t *crow, *wisp, *far;
+    setup_pair(PAIR_MAJKEN_STINA);
+    crow = add_creature(&S, CREATURE_CROW, 450, 280, -1);
+    wisp = add_creature(&S, CREATURE_WISP, 200, 330, -1);
+    far = add_creature(&S, CREATURE_CROW, 900, 280, -1);
+    step_n(&S, 0, IN_DOWN | IN_ATTACK, 1);
+    CHECK(crow->gone);
+    CHECK(wisp->stun > 0 && wisp->stun_kind == STUN_SLEEP);
+    CHECK(!far->gone);
+    CHECK(count_projectiles(&S, PROJ_WAVE) == 0); /* no wave with the long tone */
+}
+
+/* Majken carries Stina on her back, lower than on Lasse's shoulders */
+static void test_majken_carries_stina(void)
+{
+    int i;
+    setup_pair(PAIR_MAJKEN_STINA);
+    step_n(&S, 0, IN_JUMP, 1);
+    for (i = 0; i < STEPS_PER_SECOND && !S.players[1].riding; i++) step_n(&S, 0, 0, 1);
+    CHECK(S.players[1].riding);
+    CHECK(S.players[0].b.y - S.players[1].b.y == FX(SHOULDER_Y_SMALL));
+}
+
 const test_case TOGETHER_TESTS[] = {
     { "Lasse and Majken have the abilities they always had", test_figures },
+    { "Stina's pairs: who carries, rides, lifts and pushes", test_stina_pairs },
+    { "Stina's whistle sends a wave far ahead", test_stina_wave },
+    { "Stina's long tone sends birds off and lulls lights", test_stina_call },
+    { "Majken carries Stina on her back", test_majken_carries_stina },
     { "the hidden music box is reached only from his shoulders", test_secret_box },
     { "the easy setting gives a lost horse back", test_easy },
     { "on Baeckahaesten into the water", test_horse_ride_into_water },

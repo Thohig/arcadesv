@@ -434,6 +434,7 @@ static void start(int cont)
     takeover_reset(&G.takeover);
     G.seed = (uint32_t)SDL_GetTicks() * 2654435761u + 1u;
     if (!cont || load_progress(&p) != 0 || campaign_continue(&G.camp, &p, G.seed) != 0) campaign_new(&G.camp, G.seed);
+    campaign_set_pair(&G.camp, G.menu.pair); /* "Välj två" */
     G.saves = G.camp.saves;
     if (!cont) save_progress();
     start_bot();
@@ -448,6 +449,7 @@ static void start_bonus(void)
     takeover_reset(&G.takeover);
     G.seed = (uint32_t)SDL_GetTicks() * 2654435761u + 1u;
     if (load_progress(&p) != 0 || campaign_play_bonus(&G.camp, &p, G.menu.bonus_region, G.seed) != 0) return;
+    campaign_set_pair(&G.camp, G.menu.pair);
     G.saves = G.camp.saves;
     start_bot();
     close_menu();
@@ -480,6 +482,9 @@ static void choose(int item)
         break;
     case MI_JUL:
         apply_jul();
+        save_settings();
+        break;
+    case MI_PAIR:
         save_settings();
         break;
     case MI_SOUND:
@@ -617,7 +622,7 @@ static void handle_events(void)
    MSNT_SHOT_GLIDE=x: once Lasse has a giant dandelion seed he glides, going right up to x.
    MSNT_SHOT_PAGE (-1: the title) with MSNT_SHOT_MENU (a menu_screen) draws a page or a
    menu; MSNT_SHOT_BIND: the keys screen waiting for a key; MSNT_SHOT_HOWTO: a page of Så spelar man;
-   MSNT_SHOT_MS: that moment of the title's play (titleshow.h). */
+   MSNT_SHOT_MS: that moment of the title's play (titleshow.h). MSNT_SHOT_PAIR: the figures (PAIR_*). */
 static int shot_frames(void)
 {
     const char *n = getenv("MSNT_SHOT_STEPS");
@@ -677,7 +682,13 @@ static void scripted_frames(void)
     scene_set_level(&G.scene, getenv("MSNT_SHOT_LEVEL") ? atoi(getenv("MSNT_SHOT_LEVEL")) : 0);
     set_palette();
     if (getenv("MSNT_SHOT_DREAM")) level_mirror(&G.level); /* Maran's dream: the level mirrored */
-    game_init(g, &G.level, G.seed);
+    if (getenv("MSNT_SHOT_PAIR")) { /* the figures who play (PAIR_*): "Välj två" */
+        carry_t c;
+        memset(&c, 0, sizeof c);
+        c.pair = atoi(getenv("MSNT_SHOT_PAIR"));
+        game_init_carry(g, &G.level, G.seed, &c);
+    } else
+        game_init(g, &G.level, G.seed);
     { /* the level's hidden music box, as the campaign would put it there */
         int l = getenv("MSNT_SHOT_LEVEL") ? atoi(getenv("MSNT_SHOT_LEVEL")) : 0;
         if (l >= 0 && l < LEVEL_COUNT) g->secret_x = secret_x_for(LEVELS[l].id);
@@ -926,6 +937,7 @@ read:
         memset(&st, 0, sizeof st);
         st.seed = (uint32_t)SDL_GetPerformanceCounter() | 1;
         st.host_player = PLAYER_LASSE;
+        st.pair = (uint8_t)G.menu.pair; /* the host's "Välj två" */
         net_start_game(&N.s, &st);
     }
     if (N.s.started && !N.begun) {
@@ -933,6 +945,7 @@ read:
         N.begun = 1;
         if (N.s.start.cont && progress_unpack(&p, N.s.start.progress, NET_START_BYTES) == 0) campaign_continue(&G.camp, &p, N.s.start.seed);
         else campaign_new(&G.camp, N.s.start.seed);
+        campaign_set_pair(&G.camp, N.s.start.pair); /* the host's choice */
         campaign_set_split(&G.camp, 1); /* a picture each */
         G.menu.players = PLAYERS_TWO;
         close_menu();

@@ -95,6 +95,11 @@ API int msnt_init(uint32_t seed)
 
 /* The campaign (core/campaign.h): a new game, or continue from the bytes in msnt_progress(). */
 API void msnt_new(uint32_t seed) { campaign_new(&camp, seed); }
+/* the figures who play (PAIR_*, core/figure.h): after msnt_new or msnt_continue */
+API void msnt_set_pair(int pair) { campaign_set_pair(&camp, pair); }
+API int msnt_pair(void) { return camp.pair; }
+/* the figure in player slot i of the level being played (CHAR_*: 0 Lasse, 1 Majken, 3 Stina) */
+API int msnt_player_figure(int i) { return i >= 0 && i < NUM_PLAYERS ? state.players[i].b.type : 0; }
 API int msnt_continue(uint32_t seed, int len) /* len: the bytes in the buffer (an older save is shorter) */
 {
     progress_t p;
@@ -238,7 +243,8 @@ static const int32_t string_ids[] = { STR_ALREADY_HAVE, STR_CREATURE_SLEEP, STR_
                                       STR_SPLASH_SUB, STR_SPLASH_PRESS, STR_END_TITLE, STR_END_SOUNDS, STR_END_VOICES,
                                       STR_END_THANKS, STR_TITLE_KNOCK, STR_NET_INVITE, STR_MENU_HELPER_ON,
                                       STR_MENU_HELPER_OFF, STR_MENU_EASY_ON, STR_MENU_EASY_OFF, STR_REC_SECRETS,
-                                      STR_DREAM_BEGINS, STR_DREAM_WOKE, STR_MENU_JUL_AUTO, STR_MENU_JUL_ON, STR_MENU_JUL_OFF };
+                                      STR_DREAM_BEGINS, STR_DREAM_WOKE, STR_MENU_JUL_AUTO, STR_MENU_JUL_ON, STR_MENU_JUL_OFF,
+                                      STR_NAME_STINA, STR_MENU_PAIR0, STR_MENU_PLAYERS_AS };
 API const int32_t *msnt_string_ids(void) { return string_ids; }
 API int msnt_mode(void) { return camp.mode; }
 API int msnt_page(void) { return camp.page; }
@@ -593,10 +599,12 @@ API int msnt_net_status(void) { return net.status; }
 API int msnt_net_started(void) { return net.started; }
 API int msnt_net_me(void) { return net.me; }
 /* The host starts: a new chase, or one from the bytes in msnt_progress_buffer() (cont). */
-API void msnt_net_host_start(int cont, int host_player, uint32_t seed)
+API void msnt_net_host_start(int cont, int host_player, uint32_t seed, int pair)
 {
     net_start st;
+    memset(&st, 0, sizeof st);
     st.seed = seed;
+    st.pair = (uint8_t)(pair >= 0 && pair < PAIR_COUNT ? pair : 0);
     st.cont = (uint8_t)(cont != 0);
     st.host_player = (uint8_t)(host_player ? PLAYER_MAJKEN : PLAYER_LASSE);
     memcpy(st.progress, progress_buf, NET_START_BYTES);
@@ -612,6 +620,7 @@ API void msnt_net_begin(void)
     } else {
         campaign_new(&camp, net.start.seed);
     }
+    campaign_set_pair(&camp, net.start.pair); /* the host's choice */
     campaign_set_split(&camp, 1); /* a picture each */
 }
 /* Where this machine's own picture should be (core/game.c, game_view_target), in fixed point. */
