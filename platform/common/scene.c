@@ -61,21 +61,43 @@ static void build_palette(void)
     palette_ready = 1;
 }
 
-/* The region whose own pictures are at hand (art_region_open), or -1. */
-static art_region_pixels region_px;
+/* The region whose own pictures are at hand (art_region_open), or -1, and the parts of its
+   block held: its midsommar pictures (always, with the region), its Christmas pictures and
+   one pair's story pages in one season. The last two are fetched the first time one of their
+   pictures is drawn, so a Mac never holds the pages of the pairs and the season not shown. */
+static art_region_pixels region_px, jul_px, page_px;
 static int region_px_slot = -1;
+static int jul_px_state;   /* 0: not asked for, 1: held, -1: could not be had */
+static int page_px_part = -1, page_px_failed = -1;
 
 /* Where an art picture's run-length codes are: 0, or -1 if its region's are not at hand. */
 static int art_codes(const art_sprite *a, const uint8_t **data, const uint32_t **rows)
 {
+    const art_region_pixels *px = &region_px;
     if (a->region < 0) {
         *data = ART_DATA;
         *rows = ART_ROWS + a->row;
         return 0;
     }
     if (a->region != region_px_slot) return -1;
-    *data = region_px.data;
-    *rows = region_px.rows + a->row;
+    if (a->part == ART_PART_JUL) {
+        if (jul_px_state == 0) jul_px_state = art_region_open(region_px_slot, ART_PART_JUL, &jul_px) == 0 ? 1 : -1;
+        if (jul_px_state < 0) return -1;
+        px = &jul_px;
+    } else if (a->part != ART_PART_MIDSOMMAR) {
+        if (a->part != page_px_part) {
+            if (a->part == page_px_failed) return -1;
+            page_px_part = -1; /* the open lets the pages held before go */
+            if (art_region_open(region_px_slot, a->part, &page_px) != 0) {
+                page_px_failed = a->part;
+                return -1;
+            }
+            page_px_part = a->part;
+        }
+        px = &page_px;
+    }
+    *data = px->data;
+    *rows = px->rows + a->row;
     return 0;
 }
 
@@ -91,7 +113,9 @@ static void select_level(int level)
     region_slot = LV->region;
     RG = &ART_REGION[region_slot];
     palette_serial++;
-    region_px_slot = art_region_open(region_slot, &region_px) == 0 ? region_slot : -1;
+    jul_px_state = 0; /* the region's other parts go with it */
+    page_px_part = page_px_failed = -1;
+    region_px_slot = art_region_open(region_slot, ART_PART_MIDSOMMAR, &region_px) == 0 ? region_slot : -1;
     BG = 0;
     bg_set(&RG->bg);
 }

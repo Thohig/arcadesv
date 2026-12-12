@@ -10,7 +10,8 @@ typedef struct {
     int16_t ox, oy; /* pixel of the anchor (the thing's position) */
     int16_t solid; /* rows from here down are opaque across the whole width (h: none) */
     int16_t region; /* slot in ART_REGION whose block holds it, or -1: shared (ART_DATA) */
-    uint32_t row; /* first entry in ART_ROWS, or in its region's rows */
+    int16_t part; /* which part of the region's block (ART_PART_*) */
+    uint32_t row; /* first entry in ART_ROWS, or in its part's rows */
 } art_sprite;
 
 enum {
@@ -1430,6 +1431,12 @@ typedef struct {
     int16_t deco[2], deco_parallax[2]; /* behind the level, slower than it (1/100) */
 } art_level;
 
+/* The parts of a region's block: its midsommar pictures, its Christmas pictures, and the
+   story pages of one pair (0..2) in one season. */
+#define ART_PARTS 8
+#define ART_PART_MIDSOMMAR 0
+#define ART_PART_JUL 1
+#define ART_PART_PAGES(pair, jul) (2 + 2 * (pair) + (jul))
 #define ART_REGIONS 6
 #define ART_LEVELS 26
 #define ART_FIXED_COLOURS 96
@@ -1475,9 +1482,11 @@ typedef struct {
     const uint8_t *data;
 } art_region_pixels;
 
-/* Makes region slot's pictures available, and lets the region before go. 0, or -1 if
-   they could not be had (then that region's pictures are not drawn). Built in
-   (art_regions.c) or read from the Mac's resource fork (platform/mac/art_res.c). */
-int art_region_open(int slot, art_region_pixels *out);
+/* Makes part `part` of region slot's pictures available. The midsommar part lets every
+   part held before go (a new region); another part lets the one before it of its kind
+   go (the Christmas part, or one pair's pages). 0, or -1 if they could not be had (then
+   those pictures are not drawn). Built in (art_regions.c) or read from the Mac's
+   resource fork (platform/mac/art_res.c). */
+int art_region_open(int slot, int part, art_region_pixels *out);
 
 #endif

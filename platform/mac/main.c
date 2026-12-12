@@ -185,7 +185,27 @@ static struct {
     uint32_t seed;
     /* timing, written to "MSNT timing" on quit */
     unsigned long frames, steps, draw_us, blit_us, total_us;
+    /* memory, also written there: free in the heap at the start and at its lowest, and the
+       largest block that could still be had then (docs/PLAN_SPELET.md, "Minne på Mac") */
+    long mem_start, mem_low, block_low;
+    int mem_low_level;
 } G;
+
+extern long art_res_held_max; /* art_res.c */
+extern int art_res_misses;
+
+static int shown_level(void);
+
+/* Once a second, after a frame is drawn: how much of the heap is left. */
+static void mem_sample(void)
+{
+    long free_now = FreeMem();
+    if (!G.mem_low || free_now < G.mem_low) {
+        G.mem_low = free_now;
+        G.mem_low_level = shown_level();
+    }
+    if (free_now <= G.mem_low) G.block_low = MaxBlock();
+}
 
 static unsigned long now_us(void)
 {
@@ -1536,6 +1556,11 @@ static void write_timing(void)
             G.frames * 10000000UL / (G.total_us ? G.total_us : 1) % 10);
     fprintf(f, "draw %lu us/frame, blit %lu us/frame (%s)\n", G.draw_us / G.frames, G.blit_us / G.frames,
             G.direct ? "custom blitter" : "CopyBits");
+    fprintf(f, "memory: partition %ld KB, free before the pictures %ld KB, at least %ld KB (largest block then %ld KB, level %d)\n",
+            (long)(GetApplLimit() - (Ptr)ApplicationZone()) / 1024, G.mem_start / 1024, G.mem_low / 1024,
+            G.block_low / 1024, G.mem_low_level);
+    fprintf(f, "pictures: at most %ld KB held at once, %d parts could not be read\n", art_res_held_max / 1024,
+            art_res_misses);
     fprintf(f, "detail %s", G.scene.low_detail ? "low" : "full");
     if (G.trial_fps10) fprintf(f, " (first 3 s of play at full detail: %lu.%lu fps)", G.trial_fps10 / 10, G.trial_fps10 % 10);
     fprintf(f, "\n");
@@ -1562,6 +1587,7 @@ int main(void)
         SysBeep(10);
         return 1;
     }
+    G.mem_start = FreeMem(); /* the offscreen frame is made; no region's pictures yet */
     sound_init();
     scene_init(&G.scene);
     G.scene.menu = &G.menu;
@@ -1697,6 +1723,7 @@ int main(void)
         if (G.in_front) blit();
 
         G.frames++;
+        if (fps_frames == 0) mem_sample(); /* (the second just turned, and this frame is drawn) */
         G.steps += steps;
         G.draw_us += t2 - t1;
         G.blit_us += now_us() - t2;

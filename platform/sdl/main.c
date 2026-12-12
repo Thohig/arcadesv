@@ -650,6 +650,11 @@ static void scripted_frames(void)
     G.seed = 7;
     G.scene.low_detail = getenv("MSNT_LOW") != NULL;
     if (getenv("MSNT_SHOT_PAIR")) str_set_pair(atoi(getenv("MSNT_SHOT_PAIR"))); /* its texts and pages */
+    if (getenv("MSNT_SHOT_JUL")) { /* the Christmas night, whatever the date */
+        str_set_jul(1);
+        G.scene.jul = 1;
+        scene_invalidate(&G.scene);
+    }
     if (getenv("MSNT_SHOT_PAGE")) {
         int page = atoi(getenv("MSNT_SHOT_PAGE"));
         if (page < 0) to_title();

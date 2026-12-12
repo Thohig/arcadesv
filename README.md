@@ -44,7 +44,7 @@ Varje region har en egen bit av natten. Hinner man inte igenom den kallnar spår
 | `platform/common/` | Ritning till en 8-bitars bildbuffert med palett, som Mac-versionen ska visa. |
 | `platform/sdl/` | Utvecklingsskal för datorn (SDL2). Visar samma 8-bitarsbild som Mac-versionen. |
 | `platform/web/` | Webbversionen: kärnan som WebAssembly (`web_api.c`) och en sida som ritar allt som vektorgrafik (SVG), med mjuka mellanbilder mellan kärnans steg. |
-| `platform/mac/` | Mac OS 7.5–9 (Retro68). Regionernas bilder ligger som `'ARTR'`-resurser och läses en region i taget (`art_res.c`). |
+| `platform/mac/` | Mac OS 7.5–9 (Retro68). Regionernas bilder ligger som `'ARTR'`-resurser i delar och läses en region i taget (`art_res.c`). |
 | `platform/net/` | Nätspel i låst takt: AppleTalk mellan Macar, och ett relä (`tools/relay/`) mellan webb och Mac. Se [docs/NATVERK.md](docs/NATVERK.md). |
 | `assets/art/` | Figurerna och bakgrunderna fångade från webbsidans SVG (`tools/capture_art.py`) och kodade till 256 färger (`tools/build_assets.py`). |
 | `assets/backgrounds/` | Bakgrunderna som vektorgrafik, en himmel och fem lager per region, plus bonusbanornas smultronvarianter och titelns och slutets gård vid tjärnen. De ritas av `tools/bg_vector.py`. |
@@ -92,9 +92,9 @@ cmake -S . -B build-mac -DMSNT_TESTS=OFF -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOL
 
 Resultatet hamnar i `build-mac/platform/mac/`: `MSNT.dsk` är en diskavbild med programmet och `MSNT.bin` är programmet i MacBinary. `MSNTSelftest` skriver ut samma kontrollsummor som `core_selftest`. CI bygger samma filer och lägger dem på Pages under `mac/`. Diskavbilden får där också filen *Läs mig först* (`platform/mac/las-mig-forst.txt`), och programmet görs också som BinHex (`tools/binhex.py`), som överlever flytten till en riktig gammal Mac. `mac/version.txt` talar om byggets nummer för uppdateringarna via reläet.
 
-Programmet ber om 8 MB minne och nöjer sig med 7 MB. Den största regionens bilder är 3,3 MB sedan julbilderna och sagobilderna för de tre paren kom till, och det är inte provat på en riktig Mac om 7 MB räcker.
+Programmet ber om 8 MB minne och nöjer sig med 7 MB. Regionernas bilder läses från resursfilen i delar, så att Macen bara håller det den visar: regionens bilder, julens i julen och sagobilderna för det par som spelar. Som mest är det 2,8 MB (Skogen). *MSNT timing* visar hur mycket minne som var kvar, men det är inte provat på en riktig Mac om 7 MB räcker.
 
-Mac-versionen ställer om skärmen till 256 färger och döljer menyraden medan den körs. Med Kommando-Q avslutar du. Då skrivs bildfrekvensen och tiden för ritning och blittning till filen `MSNT timing` bredvid programmet. F1 visar bildfrekvensen i spelet.
+Mac-versionen ställer om skärmen till 256 färger och döljer menyraden medan den körs. Med Kommando-Q avslutar du. Då skrivs bildfrekvensen, tiden för ritning och blittning och hur mycket minne som var kvar till filen `MSNT timing` bredvid programmet. F1 visar bildfrekvensen i spelet.
 
 Om spelet går långsammare än 24 bilder per sekund under de första 3 sekunderna byter det till låg detalj. Då används tre sammanslagna bakgrundslager i stället för sex. F2 växlar detaljnivå för hand. `MSNTBench` mäter hur lång tid det tar att rita en bildruta på den egna Macen, och lokalt gör `build/platform/sdl/msnt_bench` samma sak. Mätningar, uppskattningar för en 601 och vad som återstår finns i [docs/PRESTANDA.md](docs/PRESTANDA.md).
 

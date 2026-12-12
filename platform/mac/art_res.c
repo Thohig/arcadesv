@@ -1,12 +1,15 @@
 /*
- * A region's own pictures on the Mac: read from the application's resource fork, one region
- * at a time, so that only the shared pictures and one region's are in memory
- * (docs/PLAN_SPELET.md, "Minne på Mac"). Resource 'ARTR' 128 + slot holds the block that
- * tools/build_assets.py writes as platform/mac/art_r<slot>.bin: "ARTR", the number of rows,
- * the rows' offsets and the run-length codes, all big-endian like the PowerPC.
+ * A region's own pictures on the Mac: read from the application's resource fork, a region's
+ * parts at a time, so that only the shared pictures and what one region shows are in memory
+ * (docs/PLAN_SPELET.md, "Minne på Mac"). Resource 'ARTR' 128 + slot * ART_PARTS + part holds
+ * the part that tools/build_assets.py writes as platform/mac/art_r<slot>_<part>.bin: "ARTR",
+ * the number of rows, the rows' offsets and the run-length codes, all big-endian like the
+ * PowerPC.
  *
- * The scene asks for a region when the level's region changes, which the game does behind a
- * story page, so the moment the disk takes is not seen in play.
+ * Three parts can be held: the region's midsommar pictures, its Christmas pictures and one
+ * pair's story pages in one season. The scene asks for the region when the level's region
+ * changes, which the game does behind a story page, and for the others the first time it
+ * draws one of their pictures.
  */
 #include <Memory.h>
 #include <Resources.h>
@@ -17,37 +20,62 @@
 #define ART_RES_TYPE 'ARTR'
 #define ART_RES_BASE 128
 
-static Handle held;
-static int held_slot = -1;
+enum { HOLD_REGION, HOLD_JUL, HOLD_PAGES, HOLDS };
 
-static void let_go(void)
+static Handle held[HOLDS];
+static int held_id[HOLDS] = { -1, -1, -1 };
+
+/* For "MSNT timing" (main.c): the most bytes of pictures held at once, and the parts that
+   could not be read (most likely: not enough memory). */
+long art_res_held_max;
+int art_res_misses;
+
+static void let_go(int k)
 {
-    if (!held) return;
-    HUnlock(held);
-    ReleaseResource(held);
-    held = NULL;
-    held_slot = -1;
+    if (!held[k]) return;
+    HUnlock(held[k]);
+    ReleaseResource(held[k]);
+    held[k] = NULL;
+    held_id[k] = -1;
 }
 
-int art_region_open(int slot, art_region_pixels *out)
+int art_region_open(int slot, int part, art_region_pixels *out)
 {
     Handle h;
     const uint8_t *p;
     uint32_t rows;
-    if (slot < 0 || slot >= ART_REGIONS) return -1;
-    if (!held || held_slot != slot) {
-        let_go(); /* first, so that its memory can hold the next */
-        h = GetResource(ART_RES_TYPE, (short)(ART_RES_BASE + slot));
-        if (!h || !*h) return -1;
+    int k, id;
+    if (slot < 0 || slot >= ART_REGIONS || part < 0 || part >= ART_PARTS) return -1;
+    k = part == ART_PART_MIDSOMMAR ? HOLD_REGION : part == ART_PART_JUL ? HOLD_JUL : HOLD_PAGES;
+    id = ART_RES_BASE + slot * ART_PARTS + part;
+    if (!held[k] || held_id[k] != id) {
+        /* first, so that their memory can hold the next: a new region lets every part go */
+        if (k == HOLD_REGION) {
+            let_go(HOLD_PAGES);
+            let_go(HOLD_JUL);
+        }
+        let_go(k);
+        h = GetResource(ART_RES_TYPE, (short)id);
+        if (!h || !*h) {
+            art_res_misses++;
+            return -1;
+        }
         HNoPurge(h);
         MoveHHi(h);
         HLock(h);
-        held = h;
-        held_slot = slot;
+        held[k] = h;
+        held_id[k] = id;
+        {
+            long sum = 0;
+            int i;
+            for (i = 0; i < HOLDS; i++)
+                if (held[i]) sum += GetHandleSize(held[i]);
+            if (sum > art_res_held_max) art_res_held_max = sum;
+        }
     }
-    p = (const uint8_t *)*held;
-    if (GetHandleSize(held) < 8 || memcmp(p, "ARTR", 4) != 0) {
-        let_go();
+    p = (const uint8_t *)*held[k];
+    if (GetHandleSize(held[k]) < 8 || memcmp(p, "ARTR", 4) != 0) {
+        let_go(k);
         return -1;
     }
     memcpy(&rows, p + 4, 4); /* big-endian, as the machine */

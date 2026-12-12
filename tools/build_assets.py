@@ -23,11 +23,12 @@
     longer copies. Each picture also records `solid`: the first row from which every row is
     opaque across the whole width, so layers behind it can stop drawing there.
   * The pictures every region shares are built into the program; each region's own pictures
-    are a block of their own, so that a Mac needs only one region's in memory at a time
-    (art_region_open). Output, all committed like font_data.c:
+    are a block of their own, split in parts (PARTS: midsommar, Christmas, each pair's pages in
+    each season), so that a Mac holds only what one region shows (art_region_open). Output, all
+    committed like font_data.c:
       platform/common/art_data.c, art_data.h   the shared pictures and every picture's table
       platform/common/art_regions.c            every region's block, built in (SDL, the bench)
-      platform/mac/art_r<slot>.bin             one region's block for the Mac's resource fork:
+      platform/mac/art_r<slot>_<part>.bin      one part of a region's block for the Mac's resource fork:
                                                  "ARTR", rows n (u32), n row offsets (u32), the
                                                  codes; all big-endian, as a PowerPC reads them
 
@@ -43,7 +44,19 @@ ART = os.path.join(ROOT, "assets", "art")
 OUT_C = os.path.join(ROOT, "platform", "common", "art_data.c")
 OUT_H = os.path.join(ROOT, "platform", "common", "art_data.h")
 OUT_REGIONS_C = os.path.join(ROOT, "platform", "common", "art_regions.c")
-OUT_REGION_BIN = os.path.join(ROOT, "platform", "mac", "art_r{}.bin")
+OUT_REGION_BIN = os.path.join(ROOT, "platform", "mac", "art_r{}_{}.bin")
+# A region's own pictures are split in parts, so that a Mac holds only what it shows: the
+# midsommar night's (0), the Christmas night's (1), and the story pages of one pair in one
+# season (2 + 2 * pair + christmas). docs/PLAN_SPELET.md, "Minne på Mac".
+PARTS = 2 + 2 * 3
+
+
+def part_of(img):
+    jul = 1 if img.get("jul") else 0
+    if img["kind"] != "page":
+        return jul
+    pair = 2 if "_p2" in img["name"] else 1 if "_p1" in img["name"] else 0
+    return 2 + 2 * pair + jul
 
 ALPHA_MIN = 128
 IMPORTANT = {"char", "creature", "item", "gui", "log", "lily"}  # weighed more when choosing colours
@@ -307,9 +320,10 @@ def main():
     print("encoding …")
     common_choices = list(enumerate([(255, 255, 255)] + fixed)) + [(255, (0, 0, 0))]
     caches = {}
-    blocks = {None: (bytearray(), [])}  # region (None: shared) -> (codes, row offsets)
+    blocks = {None: (bytearray(), [])}  # (region, part) (None: shared) -> (codes, row offsets)
     for r in regions:
-        blocks[r] = (bytearray(), [])
+        for part in range(PARTS):
+            blocks[(r, part)] = (bytearray(), [])
     table = []
     for img in images:
         r = img.get("region") if img["kind"] in REGION_KINDS else None
@@ -321,19 +335,20 @@ def main():
             choices = [(k, winter_colour(c) if FIXED < k < 255 else c) for k, c in choices]
             key = (r, "winter")
         rows = encode(img, choices, caches.setdefault(key, {}))
-        data, row_offsets = blocks[r]
+        part = 0 if r is None else part_of(img)
+        data, row_offsets = blocks[None if r is None else (r, part)]
         first_row = len(row_offsets)
         for row in rows:
             row_offsets.append(len(data))
             data += row
-        table.append((img, first_row, -1 if r is None else regions.index(r)))
+        table.append((img, first_row, -1 if r is None else regions.index(r), part))
     data, row_offsets = blocks[None]
 
     for who in ("lasse", "majken", "moss", "stina"):
         names = [i["pose"] for i in images if i.get("who") == who and i["kind"] == "char"]
         assert names == POSES[:len(names)], who
 
-    ids = {img["name"]: k for k, (img, _, _) in enumerate(table)}
+    ids = {img["name"]: k for k, (img, _, _, _) in enumerate(table)}
 
     def first(kind, **match):
         found = [i for i in images if i["kind"] == kind and all(i.get(k) == v for k, v in match.items())]
@@ -368,9 +383,10 @@ def main():
         f.write("typedef struct {\n    int16_t w, h;\n    int16_t ox, oy; /* pixel of the anchor (the thing's position) */\n"
                 "    int16_t solid; /* rows from here down are opaque across the whole width (h: none) */\n"
                 "    int16_t region; /* slot in ART_REGION whose block holds it, or -1: shared (ART_DATA) */\n"
-                "    uint32_t row; /* first entry in ART_ROWS, or in its region's rows */\n} art_sprite;\n\n")
+                "    int16_t part; /* which part of the region's block (ART_PART_*) */\n"
+                "    uint32_t row; /* first entry in ART_ROWS, or in its part's rows */\n} art_sprite;\n\n")
         f.write("enum {\n")
-        for img, _, _ in table:
+        for img, _, _, _ in table:
             f.write(f"    {c_name(img['name'])},\n")
         f.write("    ART_COUNT\n};\n\n")
         f.write("enum {\n" + "".join(f"    POSE_{p.upper()} = {i},\n" for i, p in enumerate(POSES)) + "};\n\n")
@@ -383,6 +399,10 @@ def main():
         f.write("typedef struct {\n    int16_t region; /* slot in ART_REGION */\n    int16_t ground;\n"
                 "    int16_t log0, logs, lily0, lilies, fg0, fgs;\n"
                 "    int16_t deco[2], deco_parallax[2]; /* behind the level, slower than it (1/100) */\n} art_level;\n\n")
+        f.write("/* The parts of a region's block: its midsommar pictures, its Christmas pictures, and the\n"
+                "   story pages of one pair (0..2) in one season. */\n"
+                f"#define ART_PARTS {PARTS}\n#define ART_PART_MIDSOMMAR 0\n#define ART_PART_JUL 1\n"
+                "#define ART_PART_PAGES(pair, jul) (2 + 2 * (pair) + (jul))\n")
         f.write(f"#define ART_REGIONS {len(regions)}\n#define ART_LEVELS {len(levels)}\n#define ART_FIXED_COLOURS {FIXED}\n")
         f.write(f"#define ART_BG_LAYERS 5\n#define ART_BG_PERIOD {bg0['w']}\n")
         for who, d in manifest["chars"].items():
@@ -404,10 +424,12 @@ def main():
                 "extern const int16_t ART_JUL_OF[ART_COUNT];\n\n")
         f.write("/* A region's own pictures: row offsets into its codes, as ART_ROWS into ART_DATA. */\n"
                 "typedef struct {\n    const uint32_t *rows;\n    const uint8_t *data;\n} art_region_pixels;\n\n"
-                "/* Makes region slot's pictures available, and lets the region before go. 0, or -1 if\n"
-                "   they could not be had (then that region's pictures are not drawn). Built in\n"
-                "   (art_regions.c) or read from the Mac's resource fork (platform/mac/art_res.c). */\n"
-                "int art_region_open(int slot, art_region_pixels *out);\n\n#endif\n")
+                "/* Makes part `part` of region slot's pictures available. The midsommar part lets every\n"
+                "   part held before go (a new region); another part lets the one before it of its kind\n"
+                "   go (the Christmas part, or one pair's pages). 0, or -1 if they could not be had (then\n"
+                "   those pictures are not drawn). Built in (art_regions.c) or read from the Mac's\n"
+                "   resource fork (platform/mac/art_res.c). */\n"
+                "int art_region_open(int slot, int part, art_region_pixels *out);\n\n#endif\n")
 
     with open(OUT_C, "w") as f:
         f.write("/* Generated by tools/build_assets.py from assets/art/ – do not edit. */\n#include \"art_data.h\"\n\n")
@@ -429,10 +451,10 @@ def main():
             f.write(f"    {{ {slot}, {g}, {logs[0]}, {logs[1]}, {lilies[0]}, {lilies[1]}, {fgs[0]}, {fgs[1]}, "
                     f"{{ {deco[0][0]}, {deco[1][0]} }}, {{ {deco[0][1]}, {deco[1][1]} }} }},\n")
         f.write("};\n\nconst art_sprite ART_SPRITES[ART_COUNT] = {\n")
-        for img, first_row, slot in table:
-            f.write(f"    {{ {img['w']}, {img['h']}, {img['ox']}, {img['oy']}, {img['solid']}, {slot}, {first_row} }}, /* {img['name']} */\n")
+        for img, first_row, slot, part in table:
+            f.write(f"    {{ {img['w']}, {img['h']}, {img['ox']}, {img['oy']}, {img['solid']}, {slot}, {part}, {first_row} }}, /* {img['name']} */\n")
         f.write("};\n\nconst int16_t ART_JUL_OF[ART_COUNT] = {\n")
-        jul_of = [ids.get(img["name"] + "_jul", -1) for img, _, _ in table]
+        jul_of = [ids.get(img["name"] + "_jul", -1) for img, _, _, _ in table]
         for i in range(0, len(jul_of), 16):
             f.write("    " + ", ".join(map(str, jul_of[i:i + 16])) + ",\n")
         f.write("};\n\nconst uint32_t ART_ROWS[] = {\n")
@@ -445,30 +467,33 @@ def main():
     with open(OUT_REGIONS_C, "w") as f:
         f.write("/* Generated by tools/build_assets.py from assets/art/ – do not edit.\n"
                 "   Every region's own pictures, built into the program (SDL, the bench). The Mac reads one\n"
-                "   region at a time from its resource fork instead (platform/mac/art_res.c). */\n"
+                "   region's parts at a time from its resource fork instead (platform/mac/art_res.c). */\n"
                 "#include \"art_data.h\"\n\n")
         for k, r in enumerate(regions):
-            rdata, rrows = blocks[r]
-            f.write(f"static const uint32_t ROWS_{k}[] = {{\n")
-            for i in range(0, len(rrows), 10):
-                f.write("    " + ", ".join(map(str, rrows[i:i + 10])) + ",\n")
-            f.write(f"}};\n\nstatic const uint8_t DATA_{k}[] = {{\n")
-            for i in range(0, len(rdata), 24):
-                f.write("    " + ",".join(map(str, rdata[i:i + 24])) + ",\n")
-            f.write("};\n\n")
-        f.write("static const art_region_pixels BLOCKS[ART_REGIONS] = {\n")
+            for part in range(PARTS):
+                rdata, rrows = blocks[(r, part)]
+                f.write(f"static const uint32_t ROWS_{k}_{part}[] = {{\n    0,\n")  # never empty
+                for i in range(0, len(rrows), 10):
+                    f.write("    " + ", ".join(map(str, rrows[i:i + 10])) + ",\n")
+                f.write(f"}};\n\nstatic const uint8_t DATA_{k}_{part}[] = {{\n    0,\n")
+                for i in range(0, len(rdata), 24):
+                    f.write("    " + ",".join(map(str, rdata[i:i + 24])) + ",\n")
+                f.write("};\n\n")
+        f.write("static const art_region_pixels BLOCKS[ART_REGIONS][ART_PARTS] = {\n")
         for k in range(len(regions)):
-            f.write(f"    {{ ROWS_{k}, DATA_{k} }},\n")
-        f.write("};\n\nint art_region_open(int slot, art_region_pixels *out)\n{\n"
-                "    if (slot < 0 || slot >= ART_REGIONS) return -1;\n    *out = BLOCKS[slot];\n    return 0;\n}\n")
+            f.write("    { " + ", ".join(f"{{ ROWS_{k}_{part} + 1, DATA_{k}_{part} + 1 }}" for part in range(PARTS)) + " },\n")
+        f.write("};\n\nint art_region_open(int slot, int part, art_region_pixels *out)\n{\n"
+                "    if (slot < 0 || slot >= ART_REGIONS || part < 0 || part >= ART_PARTS) return -1;\n"
+                "    *out = BLOCKS[slot][part];\n    return 0;\n}\n")
+    for old in os.listdir(os.path.dirname(OUT_REGION_BIN)):  # the blocks before they were split, and parts no longer there
+        if old.startswith("art_r") and old.endswith(".bin"):
+            os.remove(os.path.join(os.path.dirname(OUT_REGION_BIN), old))
     for k, r in enumerate(regions):
-        rdata, rrows = blocks[r]
-        with open(OUT_REGION_BIN.format(k), "wb") as f:
-            f.write(b"ARTR" + struct.pack(">I", len(rrows)) + b"".join(struct.pack(">I", o) for o in rrows) + rdata)
-    for stale in range(len(regions), 8):  # a region that is no longer there
-        if os.path.exists(OUT_REGION_BIN.format(stale)):
-            os.remove(OUT_REGION_BIN.format(stale))
-    sizes = ", ".join(f"region {r}: {len(blocks[r][0])}" for r in regions)
+        for part in range(PARTS):
+            rdata, rrows = blocks[(r, part)]
+            with open(OUT_REGION_BIN.format(k, part), "wb") as f:
+                f.write(b"ARTR" + struct.pack(">I", len(rrows)) + b"".join(struct.pack(">I", o) for o in rrows) + rdata)
+    sizes = ", ".join(f"region {r}: " + "/".join(str(len(blocks[(r, part)][0])) for part in range(PARTS)) for r in regions)
     print(f"{len(images)} images; shared: {len(data)} bytes of pixel codes, {len(row_offsets)} rows; {sizes}; "
           f"{len(levels)} levels")
 
