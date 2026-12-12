@@ -53,6 +53,7 @@ void menu_open(menu_t *m, int screen)
         add(m, MI_PLAY);
         if (m->can_continue) add(m, MI_NEW);
         add(m, MI_PAIR);
+        add(m, MI_PLAYERS);
         if (m->can_continue && m->bonus_open) {
             if (!(m->bonus_open & (1 << (m->bonus_region - 1)))) next_bonus(m, 1);
             add(m, MI_BONUS);

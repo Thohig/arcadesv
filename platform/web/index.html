@@ -1043,7 +1043,7 @@ function setPair(p) {
   core._msnt_text_pair(pair); // the how-to pages and tips follow it
 }
 function menuItems(screen) {
-  if (screen === 'title') return ['play', ...(savedProgress() ? ['new'] : []), 'pair', ...(bonusOpen() ? ['bonus'] : []), ...(netRelayUrl() ? ['net', 'tv'] : []), 'howto', 'settings', 'mac'];
+  if (screen === 'title') return ['play', ...(savedProgress() ? ['new'] : []), 'pair', 'players', ...(bonusOpen() ? ['bonus'] : []), ...(netRelayUrl() ? ['net', 'tv'] : []), 'howto', 'settings', 'mac'];
   if (screen === 'settings') return ['players', 'sound', 'music', 'helper', ...(netPlay ? [] : ['easy']), 'jul', 'fullscreen', 'keys', 'mac', 'back'];
   if (screen === 'mac') return ['maclink0', 'macemu', 'macreal', 'maclink3', 'macfiles', 'back'];
   if (screen === 'macemu') return ['maclink1', 'back'];

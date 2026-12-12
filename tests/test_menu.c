@@ -211,7 +211,7 @@ static void test_menu_title(void)
     m.low_detail = -1;
     menu_open(&m, MENU_SPLASH);
     CHECK(m.count == 0 && menu_key(&m, MK_OK) == MI_NONE && m.screen == MENU_TITLE);
-    CHECK(m.items[0] == MI_PLAY && m.items[1] == MI_PAIR && m.items[2] == MI_HOWTO && m.items[3] == MI_SETTINGS && m.count == 4);
+    CHECK(m.items[0] == MI_PLAY && m.items[1] == MI_PAIR && m.items[2] == MI_PLAYERS && m.items[3] == MI_HOWTO && m.items[4] == MI_SETTINGS && m.count == 5);
     CHECK(menu_key(&m, MK_OK) == MI_NEW); /* nothing saved: a new chase */
     m.can_continue = 1;
     menu_open(&m, MENU_TITLE);
