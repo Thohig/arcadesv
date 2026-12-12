@@ -27,6 +27,19 @@ Båda tangentuppsättningarna styr ens egen figur. Esc öppnar menyn, men spelet
 2. Öppna den adressen i webbläsaren på båda datorerna. En av dem kan vara samma dator som reläet.
 3. Bjud in och gå med som ovan. Sidan använder då reläet den kom ifrån.
 
+## Tv och telefoner
+
+Spelet kan visas på en stor skärm med telefoner som handkontroller. Skärmen är vilken dator som helst med webbversionen öppen, till exempel en dator som är kopplad till tv:n. Den kan också vara en tv eller spelkonsol med webbläsare.
+
+1. Välj "Spela på tv med telefoner" i titelmenyn. Skärmen visar en QR-kod och en fyrsiffrig kod.
+2. Rikta telefonens kamera mot QR-koden och öppna länken. Det går också att öppna `pad.html` och skriva koden.
+3. Den första telefonen blir Pappa Lasse och den andra Majken. Med bara en telefon spelar datorn den andra figuren.
+4. Välj Spela, med Anfall-knappen på telefonen eller på skärmen.
+
+Telefonsidan (`platform/web/pad.html`) har pilar, Hoppa, Anfall och Meny. Den skickar bara vilken knapp som är nere, och reläet skickar det vidare till skärmen. Skärmen gör om trycken till den spelarens egna tangenter, så menyer, sagosidor och jakten fungerar som med ett tangentbord. Reläet gör det i rum av ett eget slag, `/net?pad=tv` och `/net?pad=1234`, som beskrivs i början av `tools/relay/relay.mjs`. De går genom samma väg som nätspelet, så servern behöver ingen ny inställning. Reläet på internet hämtar den nya versionen själv inom en timme.
+
+Hemma utan internet startar man reläet som under "Hemma, utan internet". Öppna sedan spelet med datorns adress på nätverket, inte localhost, så att telefonerna hittar dit.
+
 ## SDL-skalet
 
 ```bash

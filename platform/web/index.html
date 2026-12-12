@@ -47,6 +47,12 @@
   #start .menu p.ask { text-align: center; }
   #start .menu p.macguide.small { font-size: clamp(11px, 1.15vw, 14px); opacity: 0.8; }
   #start .menu p.code { text-align: center; font-size: clamp(26px, 4vw, 44px); letter-spacing: 0.12em; color: #2f6a72; margin: 0.2em 0 0.3em; }
+  #start .menu .qr { display: flex; gap: 22px; align-items: center; justify-content: center; margin: 0.4em 0; }
+  #start .menu .qr svg { flex: none; width: clamp(150px, 22vw, 240px); height: auto; border-radius: 6px; }
+  #start .menu .qr ol { margin: 0; padding-left: 1.2em; text-align: left; }
+  #start .menu .phones { display: flex; gap: 18px; justify-content: center; margin: 0.3em 0 0.6em; }
+  #start .menu .phones span { padding: 4px 12px; border-radius: 14px; background: #e6dcc4; }
+  #start .menu .phones span.on { background: #9fd18b; }
   #start .menu p.link { text-align: center; font-size: clamp(11px, 1.2vw, 14px); word-break: break-all; user-select: all; color: #2f6a72; }
   #netbar { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 40; display: none; padding: 6px 16px; border-radius: 10px; background: #2a2420e0; color: #fff6dc; font: italic clamp(14px, 1.8vw, 19px) Georgia, serif; pointer-events: none; text-align: center; max-width: 90vw; }
   #start .menu input.code { display: block; margin: 0.3em auto 0.6em; width: 5.2em; text-align: center; font: inherit; font-size: clamp(26px, 4vw, 44px); letter-spacing: 0.12em; padding: 2px 8px; border: 2px solid #d8a840; border-radius: 8px; background: #fffaf0; color: #2a2420; }
@@ -843,7 +849,7 @@ const TOUCH = matchMedia('(pointer: coarse)').matches; // a phone or a tablet: b
 let players = localStorage.getItem('msnt-players') !== null ? +localStorage.getItem('msnt-players') : TOUCH ? 1 : 0;
 const PLAYER_LABELS = ['PLAYERS_TWO', 'PLAYERS_LASSE', 'PLAYERS_MAJKEN'];
 function menuItems(screen) {
-  if (screen === 'title') return ['play', ...(savedProgress() ? ['new'] : []), ...(bonusOpen() ? ['bonus'] : []), ...(netRelayUrl() ? ['net'] : []), 'howto', 'settings', 'mac'];
+  if (screen === 'title') return ['play', ...(savedProgress() ? ['new'] : []), ...(bonusOpen() ? ['bonus'] : []), ...(netRelayUrl() ? ['net', 'tv'] : []), 'howto', 'settings', 'mac'];
   if (screen === 'settings') return ['players', 'sound', 'music', 'helper', ...(netPlay ? [] : ['easy']), 'fullscreen', 'keys', 'mac', 'back'];
   if (screen === 'mac') return ['maclink0', 'macemu', 'macreal', 'maclink3', 'macfiles', 'back'];
   if (screen === 'macemu') return ['maclink1', 'back'];
@@ -855,6 +861,7 @@ function menuItems(screen) {
   if (screen === 'howto') return ['howtonext', 'back'];
   if (screen === 'net') return netPlay ? ['title'] : [...netNear.map((_, i) => 'near' + i), 'netinvite', 'netjoin', 'title'];
   if (screen === 'netjoin') return ['netgo', 'back'];
+  if (screen === 'tv') return [...(tvPad.phones.some(Boolean) ? ['tvplay'] : []), 'back'];
   if (screen === 'keys') return [...Array.from({ length: 10 }, (_, i) => 'bind' + i), 'keyreset', 'back'];
   if (screen === 'ask') return ['no', 'yes'];
   return [];
@@ -883,7 +890,10 @@ function startAtLevel(i) {
 // "Så spelar man" (menu.h HOWTO_PAGES): the page shown, its text naming the keys chosen.
 const HOWTO_PAGES = 5;
 let howtoPage = 0;
-const expandKeys = t => t.replace(/\{([LM])([0-4])\}/g, (_, p, a) => keyName(playerKeys[p === 'M' ? 1 : 0][KEY_ACTIONS[a]]));
+// (a player on a phone (the tv mode) is told the phone's buttons instead)
+const PAD_NAMES = ['←', '→', 'Hoppa-knappen', '↓', 'Anfall-knappen'];
+const expandKeys = t => t.replace(/\{([LM])([0-4])\}/g, (_, p, a) => typeof tvPad !== 'undefined' && tvPad.phones[p === 'M' ? 1 : 0]
+  ? PAD_NAMES[a] : keyName(playerKeys[p === 'M' ? 1 : 0][KEY_ACTIONS[a]]));
 // The Mac OS 7.5–9 version (PowerPC), built by the same workflow: to play in Infinite Mac, or to download.
 const EMU = z => `https://infinitemac.org/1996/System%207.5.3%20-%20PowerPC?infinite_hd=false&saved_hd=false&disk_url=${encodeURIComponent(`https://thohig.github.io/arcadesv/mac/emu/${z}`)}`;
 // A guide by what one has: no old Mac, an emulator, or a real old Mac (also at mac/, a page of its own).
@@ -924,6 +934,8 @@ function itemLabel(it) {
     return `${str(STR.KEY_LEFT + i % 5)}: ${menu.binding === it ? '_' : keyName(playerKeys[i < 5 ? 0 : 1][a])}`;
   }
   if (it === 'net') return mstr('NET');
+  if (it === 'tv') return 'Spela på tv med telefoner';
+  if (it === 'tvplay') return str(STR.MENU_PLAY);
   if (it === 'netinvite') return nstr('INVITE');
   if (it === 'netjoin' || it === 'netgo') return nstr('JOIN_GO');
   if (it.startsWith('near')) { const e = netNear[+it.slice(4)]; return e ? nstr('NEAR') + netWho(e.name, e.kind, e.code) : ''; }
@@ -1028,7 +1040,8 @@ function drawMenu() {
   if (card) return drawCard(el);
   const add = (tag, text, cls) => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; el.appendChild(e); return e; };
   add('h2', menu.screen === 'pause' ? mstr('PAUSE') : menu.screen === 'keys' ? mstr('KEYS') : menu.screen === 'net' || menu.screen === 'netjoin' ? mstr('NET')
-    : menu.screen === 'howto' ? str(STR.MENU_HOWTO) : menu.screen === 'settings' ? str(STR.MENU_SETTINGS) : menu.screen.startsWith('mac') ? 'Spela på en gammal Mac' : str(STR.TITLE));
+    : menu.screen === 'howto' ? str(STR.MENU_HOWTO) : menu.screen === 'settings' ? str(STR.MENU_SETTINGS) : menu.screen.startsWith('mac') ? 'Spela på en gammal Mac'
+    : menu.screen === 'tv' ? 'Tv och telefoner' : str(STR.TITLE));
   if (menu.screen === 'pause' && core && inLevel(mode)) // the level's flowers still missing and where, the wreath, the boxes
     for (let k = 0, n = core._msnt_records_lines(); k < n; k++) add('p', core.UTF8ToString(core._msnt_records_line(k)), 'rec');
   if (menu.screen in MAC_TEXT) { // the guide's words for this step
@@ -1054,6 +1067,7 @@ function drawMenu() {
       add('p', mstr('NET_HELP'));
     }
   }
+  if (menu.screen === 'tv') drawTvScreen(el, add);
   if (menu.screen === 'netjoin') {
     add('p', nstr('JOIN_ASK'), 'ask');
     const inp = add('input', '', 'code');
@@ -1142,6 +1156,7 @@ function menuKey(k) {
     if (menu.screen === 'pause') return resume();
     if (menu.screen === 'net') { netStop(); netMsg = ''; return showTitle('title', 'net'); }
     if (menu.screen === 'netjoin') return openMenu('net', 'netjoin');
+    if (menu.screen === 'tv') { tvClose(); return showTitle('title', 'tv'); }
     return;
   } else if (k === 'ok') {
     if (it.startsWith('bind')) { menu.binding = it; menu.keyMsg = STR.MENU_KEY_PRESS; drawMenu(); return; }
@@ -1152,6 +1167,10 @@ function menuKey(k) {
       case 'new': if (savedProgress()) return openMenu('ask'); return startGame(false);
       case 'yes': return startGame(false);
       case 'net': netMsg = ''; return openMenu('net');
+      case 'tv': tvOpen(); return openMenu('tv');
+      case 'tvplay': // the figures the phones play; the computer the one without a phone
+        setPlayers(tvPad.phones[0] && tvPad.phones[1] ? 0 : tvPad.phones[0] ? 1 : 2);
+        return startGame(!!savedProgress());
       case 'netinvite': return netConnect('*', false);
       case 'netjoin': return openMenu('netjoin');
       case 'netgo': return netJoin();
@@ -1975,6 +1994,189 @@ function netRelayUrl() {
   const ip = core ? core.UTF8ToString(core._msnt_relay_ip()) : '';
   return ip ? `wss://${ip.replace(/\./g, '-')}.sslip.io/net` : '';
 }
+// ---------- the big screen with phones as game pads (pad.html, the relay's ?pad= rooms) ----------
+// The tv shows a code; each phone that comes is a player (1 Pappa, 2 Majken), and what it
+// presses becomes that player's own keys here, as if pressed on this keyboard: menus, pages
+// and the chase all work as they do. Nothing goes over the network but the presses.
+const tvPad = { ws: null, code: '', phones: [false, false], held: [new Set(), new Set()], ping: 0, lost: false };
+const PAD_ACTIONS = { l: 'l', r: 'r', j: 'j', d: 'd', a: 'a' };
+function tvKey(p, k, down) {
+  const key = k === 'm' ? 'escape' : PAD_ACTIONS[k] ? playerKeys[p][PAD_ACTIONS[k]] : null;
+  if (!key) return;
+  if (down) tvPad.held[p].add(key); else tvPad.held[p].delete(key);
+  window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { key }));
+}
+function tvRelease(p) { for (const key of [...tvPad.held[p]]) { tvPad.held[p].delete(key); window.dispatchEvent(new KeyboardEvent('keyup', { key })); } }
+function tvRedraw() { if (overlayShown() && menu.screen === 'tv') { menu.items = menuItems('tv'); menu.sel = Math.min(menu.sel, menu.items.length - 1); drawMenu(); } }
+function tvOpen() {
+  if (tvPad.ws) return;
+  const url = netRelayUrl();
+  if (!url) return;
+  tvPad.lost = false;
+  const ws = tvPad.ws = new WebSocket(url + '?pad=tv');
+  ws.onmessage = e => {
+    const t = String(e.data), p = +t[1] - 1;
+    if (t[0] === 'c') { tvPad.code = t.slice(1); tvRedraw(); }
+    else if (t[0] === 'j' && p >= 0 && p < 2) { tvPad.phones[p] = true; tvRedraw(); }
+    else if (t[0] === 'l' && p >= 0 && p < 2) { tvPad.phones[p] = false; tvRelease(p); tvRedraw(); }
+    else if ((t[0] === '1' || t[0] === '2') && (t[1] === '+' || t[1] === '-')) tvKey(+t[0] - 1, t[2], t[1] === '+');
+  };
+  ws.onclose = () => {
+    if (tvPad.ws !== ws) return;
+    tvPad.ws = null; tvPad.code = ''; tvPad.lost = true;
+    [0, 1].forEach(p => { tvPad.phones[p] = false; tvRelease(p); });
+    clearInterval(tvPad.ping);
+    tvRedraw();
+  };
+  clearInterval(tvPad.ping);
+  tvPad.ping = setInterval(() => { if (ws.readyState === 1) ws.send('p'); }, 20000);
+}
+function tvClose() {
+  const ws = tvPad.ws;
+  tvPad.ws = null; tvPad.code = '';
+  [0, 1].forEach(p => { tvPad.phones[p] = false; tvRelease(p); });
+  clearInterval(tvPad.ping);
+  if (ws) ws.close();
+}
+// The phones' page: this site's pad.html with the code, and on the internet the relay's name
+function tvPadUrl() {
+  const u = new URL('pad.html', location.href);
+  u.search = '';
+  u.searchParams.set('c', tvPad.code);
+  if (!NET_HERE) u.searchParams.set('r', new URL(netRelayUrl()).host);
+  return u.href;
+}
+function drawTvScreen(el, add) {
+  if (!tvPad.code) { add('p', tvPad.lost ? 'Kontakten med reläet bröts. Gå tillbaka och välj tv igen.' : 'Hämtar en kod …', 'ask'); return; }
+  const box = add('div', '', 'qr'), url = tvPadUrl();
+  box.innerHTML = qrSvg(url, 240);
+  const ol = document.createElement('ol');
+  for (const t of ['Ta fram kameran i telefonen och rikta den mot koden.', 'Öppna länken. Håll telefonen på bredden.',
+    'Den första telefonen blir Pappa Lasse, den andra Majken. Med en telefon spelar datorn den andra.'])
+    ol.appendChild(Object.assign(document.createElement('li'), { textContent: t }));
+  box.appendChild(ol);
+  add('p', tvPad.code, 'code');
+  if (NET_HERE && /^(localhost|127\.)/.test(location.hostname))
+    add('p', 'Öppna spelet med datorns adress på nätverket (inte localhost), annars hittar telefonerna inte hit.', 'warn');
+  const ph = add('div', '', 'phones');
+  ['Pappa Lasse', 'Majken'].forEach((n, i) => ph.appendChild(Object.assign(document.createElement('span'),
+    { textContent: `${n}: ${tvPad.phones[i] ? 'ansluten' : 'väntar'}`, className: tvPad.phones[i] ? 'on' : '' })));
+}
+// QR code, byte mode, error correction M, versions 1-10 (after the standard, ISO/IEC 18004).
+// Returns the modules as rows of booleans, without the quiet zone.
+function qrModules(text) {
+  const data = new TextEncoder().encode(text);
+  const ECC = [0, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26], BLK = [0, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5];
+  const rawModules = v => {
+    let r = (16 * v + 128) * v + 64;
+    if (v >= 2) { const n = Math.floor(v / 7) + 2; r -= (25 * n - 10) * n - 55; if (v >= 7) r -= 36; }
+    return r;
+  };
+  const dataCodewords = v => Math.floor(rawModules(v) / 8) - ECC[v] * BLK[v];
+  let ver = 1;
+  while (ver <= 10 && 4 + (ver < 10 ? 8 : 16) + data.length * 8 > dataCodewords(ver) * 8) ver++;
+  if (ver > 10) return null;
+  const bits = [], put = (v, n) => { for (let i = n - 1; i >= 0; i--) bits.push((v >>> i) & 1); };
+  put(4, 4); put(data.length, ver < 10 ? 8 : 16); for (const b of data) put(b, 8);
+  const cap = dataCodewords(ver) * 8;
+  put(0, Math.min(4, cap - bits.length)); put(0, (8 - bits.length % 8) % 8);
+  for (let p = 0xEC; bits.length < cap; p ^= 0xEC ^ 0x11) put(p, 8);
+  const cw = [];
+  for (let i = 0; i < bits.length; i += 8) { let b = 0; for (let j = 0; j < 8; j++) b = (b << 1) | bits[i + j]; cw.push(b); }
+  // Reed-Solomon over GF(256), polynomial 0x11D
+  const mul = (x, y) => { let z = 0; for (let i = 7; i >= 0; i--) { z = (z << 1) ^ ((z >>> 7) * 0x11D); z ^= ((y >>> i) & 1) * x; } return z & 255; };
+  const ec = ECC[ver], nb = BLK[ver], rawCw = Math.floor(rawModules(ver) / 8), nShort = nb - rawCw % nb, shortLen = Math.floor(rawCw / nb);
+  const div = new Array(ec).fill(0); div[ec - 1] = 1;
+  for (let i = 0, root = 1; i < ec; i++, root = mul(root, 2))
+    for (let j = 0; j < ec; j++) { div[j] = mul(div[j], root); if (j + 1 < ec) div[j] ^= div[j + 1]; }
+  const blocks = [];
+  for (let i = 0, k = 0; i < nb; i++) {
+    const len = shortLen - ec + (i < nShort ? 0 : 1), dat = cw.slice(k, k + len), rem = new Array(ec).fill(0);
+    k += len;
+    for (const b of dat) { const f = b ^ rem.shift(); rem.push(0); for (let j = 0; j < ec; j++) rem[j] ^= mul(div[j], f); }
+    if (i < nShort) dat.push(0);
+    blocks.push(dat.concat(rem));
+  }
+  const all = [];
+  for (let i = 0; i < blocks[0].length; i++) blocks.forEach((b, j) => { if (i !== shortLen - ec || j >= nShort) all.push(b[i]); });
+  // the picture
+  const size = ver * 4 + 17, m = [], fn = [];
+  for (let y = 0; y < size; y++) { m.push(new Array(size).fill(false)); fn.push(new Array(size).fill(false)); }
+  const set = (x, y, d) => { m[y][x] = d; fn[y][x] = true; };
+  for (let i = 0; i < size; i++) { set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
+  for (const [cx, cy] of [[3, 3], [size - 4, 3], [3, size - 4]])
+    for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
+      const x = cx + dx, y = cy + dy, d = Math.max(Math.abs(dx), Math.abs(dy));
+      if (x >= 0 && x < size && y >= 0 && y < size) set(x, y, d !== 2 && d !== 4);
+    }
+  if (ver > 1) {
+    const n = Math.floor(ver / 7) + 2, step = Math.ceil((ver * 4 + 4) / (n * 2 - 2)) * 2, pos = [6];
+    for (let p = size - 7; pos.length < n; p -= step) pos.splice(1, 0, p);
+    pos.forEach((x, i) => pos.forEach((y, j) => {
+      if ((i === 0 && j === 0) || (i === 0 && j === n - 1) || (i === n - 1 && j === 0)) return;
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) set(x + dx, y + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+    }));
+  }
+  const format = mask => { // level M is 00
+    let rem = mask;
+    for (let i = 0; i < 10; i++) rem = (rem << 1) ^ ((rem >>> 9) * 0x537);
+    const b = ((mask << 10) | rem) ^ 0x5412, bit = i => ((b >>> i) & 1) === 1;
+    for (let i = 0; i <= 5; i++) set(8, i, bit(i));
+    set(8, 7, bit(6)); set(8, 8, bit(7)); set(7, 8, bit(8));
+    for (let i = 9; i < 15; i++) set(14 - i, 8, bit(i));
+    for (let i = 0; i < 8; i++) set(size - 1 - i, 8, bit(i));
+    for (let i = 8; i < 15; i++) set(8, size - 15 + i, bit(i));
+    set(8, size - 8, true);
+  };
+  format(0);
+  if (ver >= 7) {
+    let rem = ver;
+    for (let i = 0; i < 12; i++) rem = (rem << 1) ^ ((rem >>> 11) * 0x1F25);
+    const b = (ver << 12) | rem;
+    for (let i = 0; i < 18; i++) { const d = ((b >>> i) & 1) === 1, a = size - 11 + i % 3, c = Math.floor(i / 3); set(a, c, d); set(c, a, d); }
+  }
+  for (let right = size - 1, i = 0; right >= 1; right -= 2) {
+    if (right === 6) right = 5;
+    for (let v = 0; v < size; v++) for (let j = 0; j < 2; j++) {
+      const x = right - j, y = ((right + 1) & 2) === 0 ? size - 1 - v : v;
+      if (!fn[y][x] && i < all.length * 8) { m[y][x] = ((all[i >>> 3] >>> (7 - (i & 7))) & 1) === 1; i++; }
+    }
+  }
+  // the mask with the fewest long runs and blocks
+  const MASKS = [(x, y) => (x + y) % 2 === 0, (x, y) => y % 2 === 0, x => x % 3 === 0, (x, y) => (x + y) % 3 === 0,
+    (x, y) => (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0, (x, y) => x * y % 2 + x * y % 3 === 0,
+    (x, y) => (x * y % 2 + x * y % 3) % 2 === 0, (x, y) => ((x + y) % 2 + x * y % 3) % 2 === 0];
+  const masked = k => m.map((row, y) => row.map((d, x) => fn[y][x] ? d : d !== MASKS[k](x, y)));
+  const penalty = g => {
+    let p = 0, dark = 0;
+    for (let a = 0; a < size; a++) for (const line of [g[a], g.map(r => r[a])]) {
+      let run = 1;
+      for (let i = 1; i <= size; i++) {
+        if (i < size && line[i] === line[i - 1]) run++;
+        else { if (run >= 5) p += run - 2; run = 1; }
+      }
+    }
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+      if (g[y][x]) dark++;
+      if (x < size - 1 && y < size - 1 && g[y][x] === g[y][x + 1] && g[y][x] === g[y + 1][x] && g[y][x] === g[y + 1][x + 1]) p += 3;
+    }
+    return p + Math.floor(Math.abs(dark * 20 - size * size * 10) / (size * size)) * 10;
+  };
+  let best = 0, bestP = Infinity;
+  for (let k = 0; k < 8; k++) { format(k); const p = penalty(masked(k)); if (p < bestP) { bestP = p; best = k; } }
+  format(best);
+  return masked(best);
+}
+// The code as an SVG picture, dark on light, with its quiet zone.
+function qrSvg(text, px) {
+  const g = qrModules(text);
+  if (!g) return '';
+  const n = g.length + 8;
+  let d = '';
+  g.forEach((row, y) => row.forEach((on, x) => { if (on) d += `M${x + 4} ${y + 4}h1v1h-1z`; }));
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n} ${n}" width="${px}" height="${px}" shape-rendering="crispEdges"><rect width="${n}" height="${n}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+}
+
 // what the net screen says: a menu string ('NET_WAIT') or a net string ('n:NO_CODE')
 const netText = m => m.startsWith('n:') ? nstr(m.slice(2)) : mstr(m);
 function netJoin() {
@@ -4770,7 +4972,7 @@ createMsnt({ locateFile: f => CORE_STAMP.startsWith('@') ? f : `${f}?v=${CORE_ST
     // level i's geometry and decor (drawn again with the page's Math.random), and its region, kind and background
     showLevel: i => { core._msnt_show_level(i); loadLevelGeometry(snapshot()); return { region: REGION, kind: LEVEL_KIND, bg: VEC_BG[REGION] }; }, bgFile,
     levelCount: () => core._msnt_art_level_count(), shelfCount: () => core._msnt_berget(-1, -1, 0), wreathSvg, bonusPole, trollSvg, TROLL_POSES, BOULDER_SVG, bellStoneSvg };
-  window.MSNT_DEBUG = { endScreen: () => showTitle('end'), chars: () => [lasse, majken], titleAt: ms => { titleMs = ms; }, core: () => core, net: () => netPlay, netInvite: () => netConnect('*', false), netJoin: c => netConnect(c, true), netDrop: () => netPlay && netPlay.ws && netPlay.ws.close(), netLeave: () => showTitle(), netNear: () => netNear, netBar: () => $('netbar').textContent, startAtLevel, startBonus, finale: (ph, t) => core._msnt_debug_finale(ph, t | 0), place: x => core._msnt_debug_place(x | 0), smooth: on => { smoothMotion = !!on; localStorage.setItem('msnt_smooth', on ? '1' : '0'); } }; // for testing from outside
+  window.MSNT_DEBUG = { endScreen: () => showTitle('end'), chars: () => [lasse, majken], titleAt: ms => { titleMs = ms; }, core: () => core, net: () => netPlay, netInvite: () => netConnect('*', false), netJoin: c => netConnect(c, true), netDrop: () => netPlay && netPlay.ws && netPlay.ws.close(), netLeave: () => showTitle(), netNear: () => netNear, netBar: () => $('netbar').textContent, tv: () => tvPad, tvUrl: () => tvPadUrl(), menu: () => menu, menuKey, startAtLevel, startBonus, finale: (ph, t) => core._msnt_debug_finale(ph, t | 0), place: x => core._msnt_debug_place(x | 0), smooth: on => { smoothMotion = !!on; localStorage.setItem('msnt_smooth', on ? '1' : '0'); } }; // for testing from outside
   if (TRAILER) { trailerMode(); return; }
   setMuted(muted);
   requestAnimationFrame(frame);

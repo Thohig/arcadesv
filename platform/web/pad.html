@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#2a2420">
+<title>Handkontroll – Midsommarnattens tjuv</title>
+<style>
+  /* A phone as the game pad for the big screen (the tv mode in index.html), through the relay's
+     pad rooms (tools/relay/relay.mjs). It only sends which button is down: "+l" and "-l". */
+  html, body { margin: 0; height: 100%; background: #2a2420; color: #f4eedf; font-family: Georgia, serif;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; overflow: hidden; }
+  #top { position: absolute; top: 0; left: 0; right: 0; height: 56px; display: flex; align-items: center; gap: 12px;
+    padding: 0 max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left)); font-style: italic; }
+  #who { font-size: 22px; }
+  #state { flex: 1; font-size: 15px; opacity: 0.8; }
+  #menu { font: inherit; font-size: 16px; color: #2a2420; background: #e8c45a; border: 0; border-radius: 18px; padding: 8px 16px; }
+  #pad { position: absolute; top: 56px; bottom: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: center;
+    padding: 0 max(14px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(14px, env(safe-area-inset-left)); }
+  .side { display: grid; gap: 14px; }
+  #left { grid-template-columns: 1fr 1fr; grid-template-rows: auto auto; }
+  #right { grid-template-columns: 1fr; }
+  .b { display: flex; align-items: center; justify-content: center; border-radius: 26px; background: #f4eedf; color: #2a2420;
+    font-size: 26px; font-style: italic; box-shadow: 0 5px 0 #b9ab8e; }
+  .b.down { transform: translateY(4px); box-shadow: 0 1px 0 #b9ab8e; background: #e8c45a; }
+  .arrow { width: 26vmin; height: 26vmin; max-width: 150px; max-height: 150px; font-size: 44px; font-style: normal; }
+  #bd { grid-column: 1 / span 2; height: 15vmin; max-height: 80px; width: auto; font-size: 30px; }
+  #bj { width: 34vmin; height: 30vmin; max-width: 190px; max-height: 170px; background: #9fd18b; }
+  #ba { width: 34vmin; height: 20vmin; max-width: 190px; max-height: 110px; background: #f0a58f; }
+  #bj.down, #ba.down { background: #e8c45a; }
+  body.lasse #who { color: #9cc4f0; } body.majken #who { color: #f6c86a; }
+  #code { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 16px; background: #2a2420; }
+  #code input { font: inherit; font-size: 40px; width: 5em; text-align: center; border-radius: 12px; border: 0; padding: 8px; letter-spacing: 0.2em; }
+  #code button { font: inherit; font-size: 22px; border: 0; border-radius: 22px; padding: 10px 26px; background: #e8c45a; color: #2a2420; }
+  #turn { display: none; position: absolute; inset: 0; background: #2a2420; align-items: center; justify-content: center; font-style: italic; font-size: 22px; text-align: center; padding: 30px; }
+  @media (orientation: portrait) { #turn { display: flex; } }
+</style>
+</head>
+<body>
+<div id="top"><span id="who">Handkontroll</span><span id="state">ansluter …</span><button id="menu">Meny</button></div>
+<div id="pad">
+  <div class="side" id="left">
+    <div class="b arrow" id="bl" data-k="l">←</div>
+    <div class="b arrow" id="br" data-k="r">→</div>
+    <div class="b" id="bd" data-k="d">↓</div>
+  </div>
+  <div class="side" id="right">
+    <div class="b" id="bj" data-k="j">Hoppa</div>
+    <div class="b" id="ba" data-k="a">Anfall</div>
+  </div>
+</div>
+<div id="code"><div>Skriv koden som syns på tv:n</div><input id="codeIn" inputmode="numeric" maxlength="4" autocomplete="off"><button id="codeGo">Anslut</button></div>
+<div id="turn">Vänd telefonen på bredden.</div>
+<script>
+const $ = id => document.getElementById(id);
+const q = new URLSearchParams(location.search);
+// The relay: this page's own host on the home network (served over http by the relay), or
+// the one on the internet that the tv's link names (only an sslip.io name, nothing else).
+const relayHost = location.protocol === 'http:' ? location.host : /^[\w-]+\.sslip\.io$/.test(q.get('r') || '') ? q.get('r') : '';
+let code = (q.get('c') || '').replace(/\D/g, '').slice(0, 4), ws = null, done = false, retry = 0, wake = null;
+const NAMES = { 1: 'Pappa Lasse', 2: 'Majken' };
+const say = t => { $('state').textContent = t; };
+function send(t) { if (ws && ws.readyState === 1) ws.send(t); }
+function connect() {
+  if (!relayHost) { say('länken saknar reläet: skanna koden på tv:n igen'); return; }
+  if (code.length !== 4) { $('code').style.display = 'flex'; return; }
+  $('code').style.display = 'none';
+  say('ansluter …');
+  ws = new WebSocket(`${location.protocol === 'http:' ? 'ws' : 'wss'}://${relayHost}/net?pad=${code}`);
+  ws.onmessage = e => {
+    const t = String(e.data);
+    if (t[0] === 's') {
+      retry = 0;
+      document.body.className = t[1] === '1' ? 'lasse' : 'majken';
+      $('who').textContent = NAMES[t[1]];
+      say('ansluten');
+      keepAwake();
+    } else if (t === 'x') { done = true; say('ingen tv med den koden'); code = ''; setTimeout(connect, 1500); }
+    else if (t === 'f') { done = true; say('två telefoner är redan med'); }
+    else if (t === 'e') { done = true; say('tv:n slutade spela'); }
+  };
+  ws.onclose = () => {
+    releaseAll();
+    if (done) return;
+    say('tappade kontakten, försöker igen …');
+    setTimeout(connect, Math.min(8000, 1000 * ++retry));
+  };
+}
+setInterval(() => send('p'), 20000);
+async function keepAwake() { // the screen stays on while one plays
+  try { if (!wake && navigator.wakeLock) { wake = await navigator.wakeLock.request('screen'); wake.onrelease = () => { wake = null; }; } } catch (e) { /* not allowed */ }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) keepAwake(); else releaseAll(); });
+// Each button follows the finger that pressed it; several fingers at once (run and jump).
+const held = {};
+function press(el, on) {
+  const k = el.dataset.k;
+  if (!!held[k] === on) return;
+  held[k] = on;
+  el.classList.toggle('down', on);
+  send((on ? '+' : '-') + k);
+  if (on && navigator.vibrate) navigator.vibrate(8);
+}
+function releaseAll() { document.querySelectorAll('.b').forEach(el => press(el, false)); }
+document.querySelectorAll('.b').forEach(el => {
+  el.addEventListener('pointerdown', e => { e.preventDefault(); el.setPointerCapture(e.pointerId); press(el, true); });
+  const up = e => { e.preventDefault(); press(el, false); };
+  el.addEventListener('pointerup', up);
+  el.addEventListener('pointercancel', up);
+  el.addEventListener('lostpointercapture', up);
+});
+$('menu').addEventListener('pointerdown', e => { e.preventDefault(); send('+m'); send('-m'); });
+document.addEventListener('contextmenu', e => e.preventDefault());
+$('codeGo').onclick = () => { code = $('codeIn').value.replace(/\D/g, '').slice(0, 4); done = false; connect(); };
+$('codeIn').oninput = () => { if ($('codeIn').value.replace(/\D/g, '').length === 4) $('codeGo').onclick(); };
+connect();
+</script>
+</body>
+</html>

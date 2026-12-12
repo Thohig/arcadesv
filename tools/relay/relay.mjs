@@ -38,6 +38,15 @@
 //   log, and to the file given with --reports: when and where the games went apart, their
 //   hashes and the build. No addresses or names.
 //
+// Phones as game pads for a big screen (?pad=…, text frames; platform/web/pad.html). Apart from
+// the rooms above, and the relay computes nothing here either:
+// - The screen asks with ?pad=tv and gets "c" and four free digits.
+// - A phone comes with ?pad=1234. It gets "s1" or "s2" (its place: Pappa, Majken), or "x" (no
+//   such screen) or "f" (two phones there already) and is closed. The screen gets "j1"/"j2".
+// - What a phone sends (at most 8 letters, a few dozen a second) goes to the screen with the
+//   phone's place in front: "1+l". "p" is only a ping and goes nowhere.
+// - A phone that leaves: the screen gets "l1"/"l2". A screen that leaves: the phones get "e".
+//
 // The Mac version's updates: the relay fetches the newest Mac version from the site (--mac-url,
 // a folder with version.txt: "build size crc32 file") every half hour, checks its size and
 // CRC-32, and keeps it in memory. "MSNT - version" answers 12 bytes (build, size, CRC-32, big
@@ -97,6 +106,96 @@ function freeCode() {
     if (!waiting.has(c)) return c;
   }
   return null;
+}
+
+// ---------- the big screen's phones (?pad=) ----------
+const pads = new Map(); // code -> { tv, phones: [null, null] }
+const PAD_MAX = 200, PAD_IDLE = 30 * 60e3, PAD_PER_S = 60;
+let padConns = 0;
+function freePadCode() {
+  for (let i = 0; i < 200; i++) {
+    const c = String(1000 + crypto.randomInt(9000));
+    if (!pads.has(c)) return c;
+  }
+  return null;
+}
+// c: a connection with send(text), close(); want: 'tv' or a code
+function padArrive(c, want) {
+  if (want === 'tv') {
+    const code = freePadCode();
+    if (!code) { c.send('x'); c.close(); return; }
+    const room = { tv: c, phones: [null, null] };
+    pads.set(code, room);
+    c.send('c' + code);
+    c.onText = () => {}; // its pings
+    c.onGone = () => {
+      room.closed = true;
+      pads.delete(code);
+      for (const ph of room.phones) if (ph) { ph.send('e'); ph.close(); }
+    };
+    log(`skärm ${code}`);
+    return;
+  }
+  const room = pads.get(String(want).replace(/\D/g, '').slice(0, 4));
+  if (!room) { c.send('x'); c.close(); return; }
+  const slot = room.phones.indexOf(null);
+  if (slot < 0) { c.send('f'); c.close(); return; }
+  room.phones[slot] = c;
+  c.send('s' + (slot + 1));
+  room.tv.send('j' + (slot + 1));
+  let budget = PAD_PER_S, at = Date.now();
+  c.onText = t => {
+    const now = Date.now();
+    budget = Math.min(PAD_PER_S, budget + (now - at) * PAD_PER_S / 1000);
+    at = now;
+    if (budget < 1) return; // too many: dropped
+    budget--;
+    if (t !== 'p' && /^[+-]?[a-z]{1,7}$/.test(t)) room.tv.send((slot + 1) + t);
+  };
+  c.onGone = () => {
+    if (room.phones[slot] !== c) return;
+    room.phones[slot] = null;
+    if (!room.closed) room.tv.send('l' + (slot + 1));
+  };
+}
+// A WebSocket of text frames for the pads (the players' own above are binary)
+function padSocket(req, sock, key, want) {
+  if (padConns >= PAD_MAX) { sock.end('HTTP/1.1 503 Service Unavailable\r\n\r\n'); return; }
+  padConns++;
+  const accept = crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
+  sock.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`);
+  sock.setNoDelay(true);
+  const frame = (op, d) => { if (!sock.destroyed) sock.write(Buffer.concat([Buffer.from([0x80 | op, d.length]), d])); };
+  let gone = false, idle = null;
+  const c = {
+    send: t => frame(1, Buffer.from(t, 'utf8')),
+    close: () => { frame(8, Buffer.alloc(0)); sock.end(); },
+    onText: () => {}, onGone: () => {},
+  };
+  const touch = () => { clearTimeout(idle); idle = setTimeout(() => sock.destroy(), PAD_IDLE); };
+  touch();
+  let buf = Buffer.alloc(0);
+  sock.on('data', d => {
+    buf = Buffer.concat([buf, d]);
+    for (;;) {
+      if (buf.length < 2) return;
+      const op = buf[0] & 15, masked = buf[1] & 128, n = buf[1] & 127;
+      if (n > 125) { sock.destroy(); return; } // a pad's words are short
+      const at = masked ? 6 : 2;
+      if (buf.length < at + n) return;
+      const body = Buffer.from(buf.subarray(at, at + n));
+      if (masked) for (let i = 0; i < n; i++) body[i] ^= buf[2 + (i & 3)];
+      buf = buf.subarray(at + n);
+      touch();
+      if (op === 1) c.onText(body.toString('utf8'));
+      else if (op === 8) { sock.end(); return; }
+      else if (op === 9) frame(10, body);
+    }
+  });
+  const end = () => { if (gone) return; gone = true; padConns--; clearTimeout(idle); c.onGone(); };
+  sock.on('close', end);
+  sock.on('error', () => {});
+  padArrive(c, want);
 }
 
 // A player: send(bytes), close(), and onData/onClose set here.
@@ -412,7 +511,7 @@ const server = http.createServer((req, res) => {
     let paired = 0;
     for (const p of players) if (p.mate) paired++;
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' });
-    res.end(JSON.stringify({ ok: true, waiting: waiting.size, playing: paired / 2, held, connections: players.size, pairs_since_start: pairs, mac_build: macRelease ? macRelease.build : 0 }));
+    res.end(JSON.stringify({ ok: true, waiting: waiting.size, playing: paired / 2, held, connections: players.size + padConns, pairs_since_start: pairs, mac_build: macRelease ? macRelease.build : 0, screens: pads.size }));
     return;
   }
   if (macPage(u, res)) return;
@@ -435,6 +534,8 @@ server.on('upgrade', (req, sock) => {
     sock.end('HTTP/1.1 403 Forbidden\r\n\r\n');
     return;
   }
+  const pad = u.searchParams.get('pad');
+  if (pad) { padSocket(req, sock, key, pad); return; }
   const ip = clientIp(req).replace(/^::ffff:/, '');
   const p = near ? { closed: false } : player(`web ${ip}`, ip, 'web');
   if (!p) { sock.end('HTTP/1.1 503 Service Unavailable\r\n\r\n'); return; }
