@@ -222,3 +222,5 @@ Jag frågar innan jag installerar något.
 ---
 
 Fortsättningen, resten av spelet efter steg 0–10, finns i [PLAN_SPELET.md](PLAN_SPELET.md).
+
+Om Macen en dag behöver stanna på en äldre kärna medan webben går vidare: se [UTGAVELINJE.md](UTGAVELINJE.md).

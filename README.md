@@ -151,6 +151,8 @@ Julen är bara bilder, ljud och ord, så korsspelet påverkas inte. Stugorna har
 
 Webben och Mac OS 7 kör samma C-kärna, så samma frö och samma knapptryckningar ger exakt samma spel. `core_selftest` spelar varje bana i två minuter med slumpade knapptryckningar för fem frön, med de tre paren i tur och ordning, och skriver ut en kontrollsumma av tillståndet. CI kör samma test i WebAssembly (`node tools/web_selftest.mjs`) och på 32-bitars big-endian PowerPC under QEMU, med samma byteordning som Mac-versionen. Utskrifterna måste vara identiska, annars publiceras ingenting. Mac-programmet `MSNTSelftest` ska ge samma utskrift.
 
+Webbens grafik får gå före Macens, men kärnan måste rymmas på en PowerPC 601. Den dag en regeländring inte gör det kan Macen få en egen utgåvelinje med en klassisk webbversion för korsspel. Planen finns i [docs/UTGAVELINJE.md](docs/UTGAVELINJE.md).
+
 ## Kontroller
 
 Standardtangenterna gäller platserna: den första i paret har den vänstra uppsättningen och den andra den högra. Stina är alltid den andra, och med Majken + Stina har Majken den vänstra.
