@@ -6,6 +6,7 @@
  *   ./build/msnt_music_wav musik.wav
  */
 #include <stdio.h>
+#include <string.h>
 #include <stdlib.h>
 #include "music.h"
 
@@ -30,9 +31,10 @@ int main(int argc, char **argv)
     int32_t len, n = 0, part;
     FILE *f;
     if (argc < 2) {
-        fprintf(stderr, "usage: %s out.wav\n", argv[0]);
+        fprintf(stderr, "usage: %s out.wav [jul]\n", argv[0]);
         return 2;
     }
+    if (argc > 2 && strcmp(argv[2], "jul") == 0) music_set_jul(&m, 1); /* the Christmas night's music */
     music_init(&m);
     len = music_length();
     for (part = 0; part < 4; part++) {

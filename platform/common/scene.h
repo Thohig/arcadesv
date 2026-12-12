@@ -40,6 +40,7 @@ typedef struct {
     int clock_ms; /* running time, for blinking and small animations */
     int debug;
     int low_detail; /* three merged background layers instead of six, for slow Macs */
+    int jul; /* the Christmas night (docs/PLAN_JUL.md): snow on the ground and in the air */
     int clean; /* no plaques, messages or level name: for the trailer (tools/trailer.c) */
     char net_line[96]; /* over the network: whom with, or a broken connection ("" for nothing) */
     int drawn_ms; /* clock_ms at the last draw */

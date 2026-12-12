@@ -21,6 +21,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "scene.h"
+#include "strings.h"
 #include "campaign.h"
 #include "bot.h"
 #include "music.h"
@@ -41,6 +42,7 @@ static int audio_only; /* webb: only the sound, for the web's pictures */
 static game_state g;
 static level_t level;
 static scene_t sc;
+static int jul; /* "jul": the Christmas night's snow and music (docs/PLAN_JUL.md) */
 static music_t mus;
 static bot_t bots[NUM_PLAYERS];
 static int32_t mix[MAX_SAMPLES];
@@ -150,6 +152,7 @@ static void start_shot(const trailer_shot_t *sh)
     scene_set_level(&sc, which);
     scene_init_level(&sc);
     sc.clean = 1;
+    sc.jul = jul;
     scene_invalidate(&sc);
     music_set_found(&mus, sh->gives, 0);
     music_set_fiddle(&mus, (sh->gives & GIVES_FIDDLE) != 0, 0);
@@ -201,12 +204,13 @@ int main(int argc, char **argv)
     int32_t knock_ms = 0;
     static uint8_t chunk[SFX_RATE];
     if (argc < 2) {
-        fprintf(stderr, "användning: msnt_trailer <mapp> [kort] [stills] [webb]\n");
+        fprintf(stderr, "användning: msnt_trailer <mapp> [kort] [stills] [webb] [jul]\n");
         return 2;
     }
     for (i = 2; i < argc; i++) {
         if (strcmp(argv[i], "stills") == 0) stills = 1;
         if (strcmp(argv[i], "kort") == 0) version = 1;
+        if (strcmp(argv[i], "jul") == 0) jul = 1;
         if (strcmp(argv[i], "webb") == 0) { /* the web films a step a frame, and needs only the sound */
             audio_only = 1;
             FPS = STEPS_PER_SECOND;
@@ -227,6 +231,8 @@ int main(int argc, char **argv)
     put32(video, FPS);
     put32(video, (uint32_t)total);
     s8_init(&surf, pixels, SCREEN_W, SCREEN_W, SCREEN_H);
+    music_set_jul(&mus, jul);
+    str_set_jul(jul);
     music_init(&mus);
     for (s = 0; s < shot_count; s++) {
         const trailer_shot_t *sh = trailer_shot(version, s);

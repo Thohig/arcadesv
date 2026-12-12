@@ -238,7 +238,7 @@ static const int32_t string_ids[] = { STR_ALREADY_HAVE, STR_CREATURE_SLEEP, STR_
                                       STR_SPLASH_SUB, STR_SPLASH_PRESS, STR_END_TITLE, STR_END_SOUNDS, STR_END_VOICES,
                                       STR_END_THANKS, STR_TITLE_KNOCK, STR_NET_INVITE, STR_MENU_HELPER_ON,
                                       STR_MENU_HELPER_OFF, STR_MENU_EASY_ON, STR_MENU_EASY_OFF, STR_REC_SECRETS,
-                                      STR_DREAM_BEGINS, STR_DREAM_WOKE };
+                                      STR_DREAM_BEGINS, STR_DREAM_WOKE, STR_MENU_JUL_AUTO, STR_MENU_JUL_ON, STR_MENU_JUL_OFF };
 API const int32_t *msnt_string_ids(void) { return string_ids; }
 API int msnt_mode(void) { return camp.mode; }
 API int msnt_page(void) { return camp.page; }
@@ -896,6 +896,12 @@ API void msnt_help_on(int on) { help_on = on; }
 
 /* The setting "Musik": MUSIC_ALWAYS, MUSIC_SOMETIMES or MUSIC_OFF (music.h). */
 API void msnt_music_mode(int mode) { music_set_mode(&music, mode); }
+/* the Christmas night (docs/PLAN_JUL.md): its texts and its music; the game plays the same */
+API void msnt_jul(int on)
+{
+    str_set_jul(on);
+    music_set_jul(&music, on);
+}
 API const uint8_t *msnt_music(int n, int running, int ahead, int paused)
 {
     if (!music_ready) {

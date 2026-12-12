@@ -72,7 +72,7 @@ static const char *const SONG[MUSIC_CHANNELS] = {
     VOICE_A1 VOICE_A2 VOICE_B VOICE_A2,
 };
 
-enum { I_TINE, I_TINE_LOW, I_BELL, I_WHISTLE, I_COWBELL, I_FIDDLE, I_LUR, I_VOICE, INSTRUMENTS };
+enum { I_TINE, I_TINE_LOW, I_BELL, I_WHISTLE, I_COWBELL, I_FIDDLE, I_LUR, I_VOICE, I_CELESTA, I_SLEIGH, INSTRUMENTS };
 enum { C_VOICE = 7 }; /* the channel of the voices */
 
 /* which instrument each channel plays, how loud (0..64), and the instrument (GIVES_*) a meeting
@@ -264,6 +264,8 @@ static int32_t synth(int8_t *out, int32_t len, int32_t base_note, const partial 
 }
 
 static int8_t tine[14000], tine_low[17000], bell[24000], whistle[4600], cowbell[5600], fiddle[5200], lur[5200], hum[5200];
+/* the Christmas night's (music_set_jul): the music box as a celesta, and sleigh bells for the cowbell */
+static int8_t celesta[12000], sleigh[6000];
 
 /* the length of a loop from `from` on, near `at_least`, that ends where a period of `note` does */
 static int32_t loop_length(int32_t note, int32_t from, int32_t at_least, int32_t room)
@@ -339,6 +341,20 @@ static void build_instruments(void)
         inst[I_VOICE].loop_start = loop_from;
         inst[I_VOICE].loop_len = best;
     }
+    /* the Christmas night: a celesta, round and clear with a soft high shimmer, and sleigh bells,
+       a bunch of small high bells shaken twice (the second shake added in a little later) */
+    {
+        static const partial P_CELESTA[] = { { R(1.0), 256, 900 }, { R(2.0), 50, 400 }, { R(4.0), 70, 160 }, { R(6.27), 30, 60 } };
+        static const partial P_SLEIGH[] = { { R(1.0), 200, 90 }, { R(1.34), 180, 80 }, { R(1.71), 150, 70 }, { R(2.23), 140, 60 },
+                                            { R(2.9), 90, 50 }, { R(3.6), 60, 40 } };
+        int32_t i, shake = 1300;
+        make(I_CELESTA, celesta, sizeof celesta, 81, P_CELESTA, 4, 10, 20, 30, 0);
+        make(I_SLEIGH, sleigh, sizeof sleigh, 91, P_SLEIGH, 6, 6, 160, 500, 0);
+        for (i = (int32_t)sizeof sleigh - 1; i >= shake; i--) {
+            int32_t v = sleigh[i] + sleigh[i - shake] * 5 / 8;
+            sleigh[i] = (int8_t)(v > 127 ? 127 : v < -127 ? -127 : v);
+        }
+    }
 }
 
 /* ---------------------------------------------------------------- playing */
@@ -356,11 +372,22 @@ static int32_t row_start(int32_t r) { return (int32_t)((int64_t)r * MUSIC_STEPS_
 
 int32_t music_length(void) { return row_start(rows); }
 
+/* the instrument a channel plays: on the Christmas night the music box is a celesta and the
+   cowbell is sleigh bells (the same notes and rows, so everything keeps time as before) */
+static int channel_instrument(const music_t *m, int c)
+{
+    int id = CHANNEL_INSTRUMENT[c];
+    if (m->jul && id == I_TINE) return I_CELESTA;
+    if (m->jul && id == I_COWBELL) return I_SLEIGH;
+    return id;
+}
+
 static void start_note(music_t *m, int c, int note)
 {
-    const instrument *in = &inst[(int)CHANNEL_INSTRUMENT[c]];
+    int id = channel_instrument(m, c);
+    const instrument *in = &inst[id];
     music_voice *v = &m->voice[c];
-    v->sample = CHANNEL_INSTRUMENT[c];
+    v->sample = id;
     v->phase = 0;
     v->step = note == NOTE_SELF ? 65536u : pitch_ratio(note - in->note);
     v->release = -1;
@@ -420,9 +447,10 @@ void music_init(music_t *m)
         built = 1;
     }
     {
-        int32_t mode = m->mode;
+        int32_t mode = m->mode, jul = m->jul;
         memset(m, 0, sizeof *m);
         m->mode = mode >= MUSIC_ALWAYS && mode <= MUSIC_OFF ? mode : MUSIC_SOMETIMES;
+        m->jul = jul == 1;
     }
     for (c = 0; c < MUSIC_CHANNELS; c++) {
         m->voice[c].sample = -1;
@@ -432,6 +460,8 @@ void music_init(music_t *m)
     m->last_level = -1;
     m->amb_rng = 0x2545F491u;
 }
+
+void music_set_jul(music_t *m, int on) { m->jul = on != 0; }
 
 void music_set_mode(music_t *m, int mode)
 {

@@ -35,6 +35,32 @@ static void test_music_renders(void)
     CHECK(fnv(straight, len) == 0xb27714dfu); /* the same bytes on every machine */
 }
 
+/* The Christmas night: the celesta and the sleigh bells sound, differ from the midsummer music,
+   are rarely too loud and are the same bytes on every machine. */
+static void test_music_jul(void)
+{
+    static music_t m;
+    static uint8_t jul[MUSIC_RATE * 120];
+    int32_t len = music_length(), i, lo = 255, hi = 0, clipped = 0;
+    m.jul = 0;
+    music_set_jul(&m, 1);
+    music_init(&m);
+    CHECK(m.jul == 1); /* music_init keeps it */
+    music_set_found(&m, ALL_THREE, 1);
+    music_render(&m, jul, len);
+    for (i = 0; i < len; i++) {
+        if (jul[i] < lo) lo = jul[i];
+        if (jul[i] > hi) hi = jul[i];
+        if (jul[i] == 1 || jul[i] == 255) clipped++;
+    }
+    CHECK(hi - lo > 150);
+    CHECK(clipped < len / 1000);
+    CHECK(memcmp(jul, straight, (size_t)len) != 0);
+    printf("  christmas music: %d..%d, %d clipped, checksum %08x\n", (int)lo, (int)hi, (int)clipped, (unsigned)fnv(jul, len));
+    CHECK(fnv(jul, len) == 0xe38702beu);
+    music_set_jul(&m, 0);
+}
+
 /* Jumping into the song gives the same sound as playing up to there. */
 static void test_music_seek(void)
 {
@@ -242,6 +268,7 @@ const test_case MUSIC_TESTS[] = {
     { "now and then the music rests, and the region is heard", test_music_sometimes },
     { "the horn and the voices won join the music", test_music_voices },
     { "the music sounds the same everywhere", test_music_renders },
+    { "the Christmas music has a celesta and sleigh bells", test_music_jul },
     { "jumping into the music sounds as playing up to there", test_music_seek },
     { "the music follows the core's clock", test_music_follow },
     { "the meetings' instruments turn on the music's channels", test_music_layers },

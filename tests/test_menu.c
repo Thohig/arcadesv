@@ -276,6 +276,12 @@ static void test_records(void)
     menu_settings_pack(&m, 1, sb);
     memset(&m, 0, sizeof m);
     CHECK(menu_settings_unpack(&m, sb, MENU_SETTINGS_BYTES) >= 0 && m.easy == 1);
+    m.jul = JUL_OFF; /* the Christmas setting is kept too, and older settings follow the date */
+    menu_settings_pack(&m, 1, sb);
+    m.jul = JUL_AUTO;
+    CHECK(menu_settings_unpack(&m, sb, MENU_SETTINGS_BYTES) >= 0 && m.jul == JUL_OFF);
+    sb[11 + 4 * KA_COUNT] = 0;
+    CHECK(menu_settings_unpack(&m, sb, MENU_SETTINGS_BYTES) >= 0 && m.jul == JUL_AUTO);
 
     memset(&r, 0, sizeof r);
     campaign_new(&c, 7);

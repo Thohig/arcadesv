@@ -189,6 +189,78 @@ const GROUND = 380;
 let LEVEL = 4200; // replaced by the level length from the core
 let REGION = 3, LEVEL_KIND = 0; // the loaded level's region and kind (0 platform, 1 ride, 2 meeting, 3 chase)
 const $ = id => document.getElementById(id);
+// ---------- the Christmas night (docs/PLAN_JUL.md) ----------
+// From 1 November to 6 January (or always, or never: "Jul" under Inställningar) the midsummer
+// night is a Christmas night: snow, a Christmas tree for the maypole, gingerbread horses, Lucia
+// buns for the strawberries, Christmas flowers, Jultomten with his sack. Only pictures, sounds
+// and words change: the core plays the same, so a Christmas page and a midsummer Mac play
+// together as before. JUL is decided as the page loads; a changed setting reloads the page at
+// the title. The tools that draw the Mac's pictures or film (?capture, ?trailer) get midsummer,
+// and ?jul=1 or ?jul=0 chooses.
+const JUL_Q = new URLSearchParams(location.search);
+let julSetting = (+localStorage.getItem('msnt-jul') || 0) % 3; // 0 by the date, 1 always, 2 never (JUL_* in strings.h)
+function julByDate(setting, d = new Date()) {
+  const m = d.getMonth() + 1;
+  return setting === 1 || (setting === 0 && (m >= 11 || (m === 1 && d.getDate() <= 6)));
+}
+const JUL = JUL_Q.has('jul') ? JUL_Q.get('jul') !== '0' : !JUL_Q.has('capture') && !JUL_Q.has('trailer') && julByDate(julSetting);
+// Winter colours for the summer pictures: green that is not dark turns to snow, dark green to a
+// cold spruce green, pale straw and sand to snow, the rest a little colder. Ink, the moss of
+// Mosslurven's trail and the Christmas tree's own greens stay as they are.
+const WINTER_KEEP = new Set(['#2a2420', '#6f8a3c', '#2f5a44', '#36664c', '#2f5a3a']); // ink, the trail's moss, the Christmas greens
+const winterSeen = new Map();
+function winterHex(h) {
+  const k = h.toLowerCase();
+  if (WINTER_KEEP.has(k)) return h;
+  if (winterSeen.has(k)) return winterSeen.get(k);
+  const r = parseInt(k.slice(1, 3), 16) / 255, g = parseInt(k.slice(3, 5), 16) / 255, b = parseInt(k.slice(5, 7), 16) / 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+  let hue = 0, sat = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+  if (d) hue = 60 * (mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4);
+  if (hue < 0) hue += 360;
+  let H = hue, S = sat * 0.8, L = l;
+  if (hue >= 55 && hue <= 175 && sat > 0.1) {
+    if (l >= 0.3) { H = 212; S = 0.32; L = Math.min(0.96, 0.84 + (l - 0.3) * 0.2); } // snow
+    else { H = 168; S = sat * 0.45; L = l * 0.92; } // spruce in the cold
+  } else if (hue >= 25 && hue < 55 && l > 0.62 && sat < 0.75) { H = 214; S = 0.25; L = 0.9; } // straw and sand under snow
+  const c = (1 - Math.abs(2 * L - 1)) * S, x = c * (1 - Math.abs((H / 60) % 2 - 1)), m = L - c / 2;
+  const [R, G, B] = H < 60 ? [c, x, 0] : H < 120 ? [x, c, 0] : H < 180 ? [0, c, x] : H < 240 ? [0, x, c] : H < 300 ? [x, 0, c] : [c, 0, x];
+  const out = '#' + [R, G, B].map(v => Math.round((v + m) * 255).toString(16).padStart(2, '0')).join('');
+  winterSeen.set(k, out);
+  return out;
+}
+const winterSvg = s => s.replace(/#[0-9a-fA-F]{6}\b/g, winterHex);
+// a Christmas tree where the maypole stood: a spruce of three tiers with snow on its branches,
+// a straw star on top, and baubles and candles
+function julTree(x, h) {
+  const top = GROUND - h;
+  let o = `<rect x="${x - 6}" y="${GROUND - 26}" width="12" height="26" fill="#5a3a22" stroke="${INK}" stroke-width="1.4"/>`;
+  for (let i = 0; i < 4; i++) {
+    const y0 = top + 20 + i * (h - 40) / 4, y1 = y0 + (h - 40) / 4 + 26, w = 26 + i * 22;
+    o += `<path d="M${x} ${y0} L${x + w} ${y1} Q${x} ${y1 + 8} ${x - w} ${y1} Z" fill="${i % 2 ? '#2f5a44' : '#36664c'}" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/>`;
+    o += `<path d="M${x - w * 0.8} ${y1 - 4} q${w * 0.4} -6 ${w * 0.8} 2 q${w * 0.4} -6 ${w * 0.8} -2" stroke="#f4f7fb" stroke-width="3.4" fill="none" stroke-linecap="round"/>`;
+    for (let k = -1; k <= 1; k += 2) {
+      o += `<circle cx="${x + k * w * 0.55}" cy="${y1 - 8}" r="4.2" fill="${k < 0 ? '#c4374a' : '#e0b040'}" stroke="${INK}" stroke-width="0.8"/>`;
+      o += `<rect x="${x + k * w * 0.3 - 1.4}" y="${y1 - 22}" width="2.8" height="8" fill="#f4eedf" stroke="${INK}" stroke-width="0.5"/><path d="M${x + k * w * 0.3} ${y1 - 27} q2 3 0 5 q-2 -2 0 -5" fill="#f6c84a"/>`;
+    }
+  }
+  // the straw star
+  let st = '';
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; st += `M${x} ${top + 8} l${(Math.cos(a) * 13).toFixed(1)} ${(Math.sin(a) * 13).toFixed(1)} `; }
+  o += `<path d="${st}" stroke="#d8b050" stroke-width="2.6" stroke-linecap="round"/><path d="${st}" stroke="#f2d27a" stroke-width="1.2" stroke-linecap="round"/>`;
+  return `<g>${o}</g>`;
+}
+// snow along the ground and on a platform, and the snowflakes on a story page
+function snowDrift(x0, x1, y) {
+  let d = `M${x0} ${y + 3}`, x = x0;
+  while (x < x1) { const w = Math.min(x1 - x, 30 + ((x * 7919) % 41)); d += ` q${w / 2} ${-6 - ((x * 31) % 5)} ${w} 0`; x += w; }
+  return `<path d="${d} V${y + 6} H${x0} Z" fill="#f4f7fb" stroke="${INK}" stroke-width="1" stroke-linejoin="round"/>`;
+}
+function snowCap(x, y, w) {
+  let o = `<path d="M${x + 4} ${y + 2} q${w * 0.12} -9 ${w * 0.28} -5 q${w * 0.18} -7 ${w * 0.36} -3 q${w * 0.14} -6 ${w * 0.3} 1 q4 2 2 6 H${x + 4} q-4 -2 0 -6 Z" fill="#f4f7fb" stroke="${INK}" stroke-width="1.1" stroke-linejoin="round"/>`;
+  for (let k = 0.2; k < 0.95; k += 0.23) o += `<path d="M${x + w * k} ${y + 4} l2 ${6 + (k * 10 % 4)} l2 ${-6 - (k * 10 % 4)} Z" fill="#dbe8f4" stroke="${INK}" stroke-width="0.6"/>`;
+  return o;
+}
 
 // ---------- character art (profile, facing right, feet at 0,0) ----------
 function leg(o) {
@@ -483,6 +555,7 @@ function groundLine() {
 // ---------- Trädgården (region 1): after Zorn's Midsommardans and Prins Eugen's Sommarnatt ----------
 // The maypole with its two rings of leaves and the ribbons, dressed in birch leaves and flowers.
 function maypole(x) {
+  if (JUL) return julTree(x, 250);
   const top = GROUND - 250, leaf = (cx, cy) => `<ellipse cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" rx="5" ry="3" fill="${Math.random() < 0.5 ? '#6f9a52' : '#8fb862'}" stroke="${INK}" stroke-width="0.6" transform="rotate(${rnd(-40, 40).toFixed(0)} ${cx.toFixed(1)} ${cy.toFixed(1)})"/>`;
   let o = `<rect x="${x - 4}" y="${top}" width="8" height="250" fill="#e8dcc0" stroke="${INK}" stroke-width="1.4"/>`;
   for (let y = top + 6; y < GROUND - 4; y += 7) o += leaf(x + rnd(-5, 5), y);
@@ -503,6 +576,7 @@ function maypole(x) {
 // ribbons from its top (syncBonus); here only the pole and its crown.
 const BONUS_KIND = 6, BONUS_POLE_H = 260;
 function bonusPole(x) {
+  if (JUL) return julTree(x, BONUS_POLE_H);
   const top = GROUND - BONUS_POLE_H, leaf = (cx, cy) => `<ellipse cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" rx="5" ry="3" fill="${Math.random() < 0.5 ? '#6f9a52' : '#8fb862'}" stroke="${INK}" stroke-width="0.6" transform="rotate(${rnd(-40, 40).toFixed(0)} ${cx.toFixed(1)} ${cy.toFixed(1)})"/>`;
   let o = `<rect x="${x - 5}" y="${top}" width="10" height="${BONUS_POLE_H}" fill="#e8dcc0" stroke="${INK}" stroke-width="1.4"/>`;
   for (let y = top + 6; y < GROUND - 4; y += 7) o += leaf(x + rnd(-6, 6), y);
@@ -567,8 +641,9 @@ const BOULDER_SVG = `<circle r="17" fill="#8d8a84" stroke="${INK}" stroke-width=
 const bellStoneSvg = () => `<g data-swing="1"><g transform="translate(0,-17)">${soundItemSvg(3)}</g></g>`;
 // a wreath seen from the side, its top at 0 and w wide (the platform the players stand on)
 function wreathSvg(w) {
-  let o = `<ellipse cx="${w / 2}" cy="5" rx="${w / 2}" ry="7" fill="none" stroke="${INK}" stroke-width="8.6"/><ellipse cx="${w / 2}" cy="5" rx="${w / 2}" ry="7" fill="none" stroke="#5f8a45" stroke-width="6"/>`;
-  for (let a = 0.3; a < 6.28; a += 0.75) o += `<circle cx="${(w / 2 + Math.cos(a) * w / 2).toFixed(1)}" cy="${(5 + Math.sin(a) * 7).toFixed(1)}" r="2.8" fill="${['#f4eedf', '#e0788a', '#e0b040', '#7aa0d8'][Math.round(a * 3) % 4]}" stroke="${INK}" stroke-width="0.5"/>`;
+  let o = `<ellipse cx="${w / 2}" cy="5" rx="${w / 2}" ry="7" fill="none" stroke="${INK}" stroke-width="8.6"/><ellipse cx="${w / 2}" cy="5" rx="${w / 2}" ry="7" fill="none" stroke="${JUL ? '#2f5a44' : '#5f8a45'}" stroke-width="6"/>`;
+  for (let a = 0.3; a < 6.28; a += 0.75) o += `<circle cx="${(w / 2 + Math.cos(a) * w / 2).toFixed(1)}" cy="${(5 + Math.sin(a) * 7).toFixed(1)}" r="2.8" fill="${(JUL ? ['#c4374a', '#e0b040', '#c4374a', '#f4f7fb'] : ['#f4eedf', '#e0788a', '#e0b040', '#7aa0d8'])[Math.round(a * 3) % 4]}" stroke="${INK}" stroke-width="0.5"/>`;
+  if (JUL) o += `<path d="M${w / 2 - 7} ${-6} l7 5 l7 -5 v8 l-7 -3 l-7 3 Z" fill="#c4374a" stroke="${INK}" stroke-width="0.8"/>`; // a red bow
   return o;
 }
 // a red cottage with white corners and a turf or tile roof, far away on the slope
@@ -799,6 +874,18 @@ function buildLevel() {
     : Math.random() < 0.5 ? fern(x, 470, rnd(50, 70)) : `<g opacity="0.95">${bush(x, 478)}${bush(x + 26, 480)}</g>`;
   for (let x = 200; x < LEVEL + 800; x += rnd(500, 900)) f += fgArt(x);
   $('fg').innerHTML = f;
+  if (JUL) julLevel(shelves, garden);
+}
+// The Christmas night: the level's own pictures in winter colours, snow drifts along the ground
+// (not over the water) and snow on the platforms
+function julLevel(shelves, garden) {
+  for (const id of ['far', 'near', 'fg', 'lilies']) $(id).innerHTML = winterSvg($(id).innerHTML);
+  let g = winterSvg($('ground').innerHTML), x = -400;
+  for (const w of [...waters].sort((a, b) => a.x0 - b.x0)) { g += snowDrift(x, w.x0 - 8, GROUND - 3); x = w.x1 + 8; }
+  $('ground').innerHTML = g + snowDrift(x, LEVEL + 800, GROUND - 3);
+  let p = winterSvg($('platforms').innerHTML);
+  for (const pl of platforms) if (!shelves.some(q => q.x === pl.x && q.y === pl.y && q.w === pl.w)) p += snowCap(pl.x + (garden ? 0 : 6), pl.y, pl.w - (garden ? 0 : 8));
+  $('platforms').innerHTML = p;
 }
 // ---------- input ----------
 const keys = {}, tapped = {};
@@ -853,7 +940,7 @@ let players = localStorage.getItem('msnt-players') !== null ? +localStorage.getI
 const PLAYER_LABELS = ['PLAYERS_TWO', 'PLAYERS_LASSE', 'PLAYERS_MAJKEN'];
 function menuItems(screen) {
   if (screen === 'title') return ['play', ...(savedProgress() ? ['new'] : []), ...(bonusOpen() ? ['bonus'] : []), ...(netRelayUrl() ? ['net', 'tv'] : []), 'howto', 'settings', 'mac'];
-  if (screen === 'settings') return ['players', 'sound', 'music', 'helper', ...(netPlay ? [] : ['easy']), 'fullscreen', 'keys', 'mac', 'back'];
+  if (screen === 'settings') return ['players', 'sound', 'music', 'helper', ...(netPlay ? [] : ['easy']), 'jul', 'fullscreen', 'keys', 'mac', 'back'];
   if (screen === 'mac') return ['maclink0', 'macemu', 'macreal', 'maclink3', 'macfiles', 'back'];
   if (screen === 'macemu') return ['maclink1', 'back'];
   if (screen === 'macreal') return ['maclink2', 'back'];
@@ -948,6 +1035,7 @@ function itemLabel(it) {
   if (it === 'music') return nstr(['MUSIC_ALWAYS', 'MUSIC_SOMETIMES', 'MUSIC_OFF'][musicMode]);
   if (it === 'helper') return str(helpOn ? STR.MENU_HELPER_ON : STR.MENU_HELPER_OFF);
   if (it === 'easy') return str(easyOn ? STR.MENU_EASY_ON : STR.MENU_EASY_OFF);
+  if (it === 'jul') return str([STR.MENU_JUL_AUTO, STR.MENU_JUL_ON, STR.MENU_JUL_OFF][julSetting]);
   return mstr({ continue: 'CONTINUE', new: 'NEW', resume: 'RESUME', restart: 'RESTART', reread: 'REREAD', fullscreen: 'FULLSCREEN',
     keys: 'KEYS', title: 'TITLE', yes: 'YES', no: 'NO', back: 'BACK' }[it]);
 }
@@ -1147,6 +1235,7 @@ function menuKey(k) {
     else if (it === 'music') setMusicMode(musicMode + (k === 'left' ? 2 : 1));
     else if (it === 'helper') setHelp(!helpOn);
     else if (it === 'easy') setEasy(!easyOn);
+    else if (it === 'jul') setJul(julSetting + (k === 'left' ? 2 : 1));
     else if (it.startsWith('bind')) { const i = +it.slice(4); menu.sel = menu.items.indexOf('bind' + ((i + 5) % 10)); }
     else return;
   } else if (k === 'back') {
@@ -1187,6 +1276,7 @@ function menuKey(k) {
       case 'music': setMusicMode(musicMode + 1); break;
       case 'helper': setHelp(!helpOn); break;
       case 'easy': setEasy(!easyOn); break;
+      case 'jul': setJul(julSetting + 1); break;
       case 'fullscreen': toggleFullscreen(); break;
       case 'keys': return openMenu('keys');
       case 'mac': menu.macFrom = menu.screen; return openMenu('mac');
@@ -1643,6 +1733,12 @@ function rosette(x, y, r, petal, center, op = 1) {
 function heartPath(x, y, s) { return `M${x} ${y + 9 * s} C${x - 14 * s} ${y - 1 * s} ${x - 10 * s} ${y - 13 * s} ${x - 4 * s} ${y - 11 * s} C${x - 1 * s} ${y - 10 * s} ${x} ${y - 7 * s} ${x} ${y - 5 * s} C${x} ${y - 7 * s} ${x + 1 * s} ${y - 10 * s} ${x + 4 * s} ${y - 11 * s} C${x + 10 * s} ${y - 13 * s} ${x + 14 * s} ${y - 1 * s} ${x} ${y + 9 * s} Z`; }
 const DALA = 'M6 30 Q4 30 4 34 L4 58 L16 58 L16 47 Q26 40 36 47 L36 58 L48 58 L48 34 L50 25 L56 23 L59 17 L59 12 L53 6 L51 3 L48 0 L46 5 L42 8 Q38 20 34 28 L10 28 Q6 28 6 30 Z';
 function dalaHorse(sc, flip) {
+  if (JUL) return `<g transform="scale(${flip ? -sc : sc},${sc}) translate(-31,-58)">
+    <path d="${DALA}" fill="#b8743a" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>
+    <path d="${DALA}" fill="none" stroke="#fbf7ec" stroke-width="1.6" stroke-dasharray="3 3" transform="translate(31 31) scale(0.84) translate(-31 -31)"/>
+    <path d="M15 33 q3 4 6 0 q3 4 6 0 q3 4 6 0" fill="none" stroke="#fbf7ec" stroke-width="1.8" stroke-linecap="round"/>
+    <circle cx="25" cy="40" r="2.6" fill="#c4374a"/><circle cx="53" cy="10" r="1.8" fill="${INK}"/>
+    <path d="M43 9 Q40 18 36 26" stroke="#fbf7ec" stroke-width="1.8" fill="none" stroke-linecap="round"/></g>`;
   return `<g transform="scale(${flip ? -sc : sc},${sc}) translate(-31,-58)">
     <path d="${DALA}" fill="#d2492a" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>
     <path d="M12 28 Q12 44 26 44 Q38 44 38 30" fill="#1f5fa8"/>
@@ -1663,6 +1759,7 @@ const FLOWERS = [
   ['prastkrage', 'Prästkrage'], ['rodklover', 'Rödklöver'], ['blaklocka', 'Blåklocka'], ['midsommarblomster', 'Midsommarblomster'],
   ['humleblomster', 'Humleblomster'], ['krakvicker', 'Kråkvicker'], ['karingtand', 'Käringtand']];
 function flowerArt(t) {
+  if (JUL) return julFlowerArt(t);
   const st = `<path d="M0 0 Q1 -8 0 -16" stroke="#3f6a48" stroke-width="1.6" fill="none"/>`;
   if (t === 'prastkrage') {
     let o = st; for (let i = 0; i < 14; i++) o += `<ellipse cx="0" cy="-5.5" rx="1.9" ry="5" fill="#fff" stroke="${INK}" stroke-width="0.5" transform="translate(0,-18) rotate(${i * 360 / 14})"/>`;
@@ -1690,6 +1787,38 @@ function flowerArt(t) {
     let o = `<path d="M0 0 Q1 -8 0 -14" stroke="#3f6a48" stroke-width="1.6" fill="none"/><ellipse cx="-4" cy="-6" rx="3" ry="1.4" fill="#5f8f4a" transform="rotate(-30 -4 -6)"/><ellipse cx="4" cy="-7" rx="3" ry="1.4" fill="#5f8f4a" transform="rotate(30 4 -7)"/>`;
     for (let i = 0; i < 5; i++) { const a = -150 + i * 30; o += `<g transform="translate(0,-15) rotate(${a + 90})"><path d="M0 0 q-3 -5 0 -9 q3 4 0 9 z" fill="#f2c230" stroke="${INK}" stroke-width="0.5"/><path d="M0 -9 q-1.5 -1 0 -2.5 q1.5 1 0 2.5" fill="#d0602a"/></g>`; }
     return o;
+  }
+  return '';
+}
+// the seven Christmas flowers, in the places of the midsummer ones (strings_sv_jul.c names them)
+const JUL_FLOWER_NAMES = { prastkrage: 'Julros', rodklover: 'Hyacint', blaklocka: 'Amaryllis', midsommarblomster: 'Julstjärna',
+  humleblomster: 'Mistel', krakvicker: 'Lingonris', karingtand: 'Granris' };
+if (JUL) FLOWERS.forEach(f => { f[1] = JUL_FLOWER_NAMES[f[0]]; });
+function julFlowerArt(t) {
+  const st = `<path d="M0 0 Q1 -8 0 -16" stroke="#3f6a48" stroke-width="1.6" fill="none"/>`;
+  const petals = (n, rx, ry, fill, cy = -18, r0 = 0) => { let o = ''; for (let i = 0; i < n; i++) o += `<ellipse cx="0" cy="${-ry}" rx="${rx}" ry="${ry}" fill="${fill}" stroke="${INK}" stroke-width="0.6" transform="translate(0,${cy}) rotate(${r0 + i * 360 / n})"/>`; return o; };
+  if (t === 'prastkrage') // julros: five broad white petals, a yellow heart
+    return st + petals(5, 4.4, 5.4, '#fbf7ec') + `<circle cx="0" cy="-18" r="3" fill="#e0c040" stroke="${INK}" stroke-width="0.6"/>`;
+  if (t === 'rodklover') { // hyacint: a spike of small pink stars
+    let o = `<path d="M0 0 V-12" stroke="#3f6a48" stroke-width="2"/><path d="M-4 0 q-2 -8 2 -12 M4 0 q2 -8 -2 -12" stroke="#4f8a4a" stroke-width="2" fill="none"/>`;
+    for (let i = 0; i < 9; i++) o += `<circle cx="${(i % 2 ? 3 : -3) + (i % 3 === 0 ? 0 : 0)}" cy="${-14 - i * 1.8}" r="2.6" fill="${i % 2 ? '#e88ab8' : '#d86aa0'}" stroke="${INK}" stroke-width="0.5"/>`;
+    return o;
+  }
+  if (t === 'blaklocka') // amaryllis: two big red trumpets
+    return `<path d="M0 0 V-14" stroke="#3f6a48" stroke-width="2.2"/>` + [-1, 1].map(k => `<path d="M0 -14 l${k * 10} -6 q${k * 3} -5 ${k * -1} -7 l${k * -9} 9 Z" fill="#c4374a" stroke="${INK}" stroke-width="0.7"/><path d="M0 -14 l${k * 10} -6" stroke="#f4eedf" stroke-width="0.6"/>`).join('');
+  if (t === 'midsommarblomster') // julstjärna: red bracts in a star, small yellow flowers in the middle
+    return st + petals(6, 2.8, 7, '#c4374a', -18) + petals(6, 2.2, 5, '#a82a38', -18, 30) + `<circle cx="-1" cy="-18" r="1.2" fill="#e0c040"/><circle cx="1.5" cy="-17" r="1.2" fill="#e0c040"/>`;
+  if (t === 'humleblomster') // mistel: forked twigs, paired leaves, white berries
+    return `<path d="M0 0 L0 -10 L-6 -20 M0 -10 L6 -20" stroke="#7a8a3a" stroke-width="1.6" fill="none"/>` + [[-6, -20, -30], [6, -20, 30]].map(([x, y, a]) => `<ellipse cx="${x - 3}" cy="${y - 2}" rx="2" ry="5" fill="#9aae52" stroke="${INK}" stroke-width="0.5" transform="rotate(${a - 30} ${x - 3} ${y - 2})"/><ellipse cx="${x + 3}" cy="${y - 2}" rx="2" ry="5" fill="#9aae52" stroke="${INK}" stroke-width="0.5" transform="rotate(${a + 30} ${x + 3} ${y - 2})"/>`).join('') + `<circle cx="0" cy="-12" r="2" fill="#fbf7ec" stroke="${INK}" stroke-width="0.5"/><circle cx="2.5" cy="-10" r="2" fill="#fbf7ec" stroke="${INK}" stroke-width="0.5"/>`;
+  if (t === 'krakvicker') { // lingonris: small dark leaves and red berries
+    let o = `<path d="M0 0 Q1 -10 -1 -20" stroke="#5a4a32" stroke-width="1.3" fill="none"/>`;
+    for (let i = 0; i < 6; i++) o += `<ellipse cx="${i % 2 ? 3 : -3}" cy="${-5 - i * 3}" rx="3" ry="1.8" fill="#2f5a3a" stroke="${INK}" stroke-width="0.4"/>`;
+    return o + `<circle cx="-2" cy="-21" r="2.4" fill="#c4374a" stroke="${INK}" stroke-width="0.5"/><circle cx="2" cy="-22" r="2.4" fill="#d8404a" stroke="${INK}" stroke-width="0.5"/><circle cx="0" cy="-25" r="2.2" fill="#c4374a" stroke="${INK}" stroke-width="0.5"/>`;
+  }
+  if (t === 'karingtand') { // granris: a spruce twig with a small red ribbon
+    let o = `<path d="M0 0 Q0 -12 0 -26" stroke="#5a3a22" stroke-width="1.4" fill="none"/>`;
+    for (let i = 0; i < 9; i++) o += `<path d="M0 ${-4 - i * 2.4} l${i % 2 ? 6 : -6} -3" stroke="#2f5a44" stroke-width="1.4" stroke-linecap="round"/>`;
+    return o + `<path d="M-3 -6 l3 2 l3 -2 v4 l-3 -1 l-3 1 Z" fill="#c4374a" stroke="${INK}" stroke-width="0.4"/>`;
   }
   return '';
 }
@@ -1749,7 +1878,7 @@ const STR_NAMES = ['ALREADY_HAVE', 'CREATURE_SLEEP', 'CREATURE_FALL', 'CREATURE_
   'KEY_SPACE', 'MENU_WEB_KEYS', 'NAME_LASSE', 'NAME_MAJKEN', 'MENU_HOWTO', 'MENU_HOWTO_NEXT', 'HOWTO_HELP',
   'HOWTO_0_TITLE', 'MENU_BONUS', 'BONUS_VOICES', 'BONUS_SPARES', 'MENU_PLAY', 'MENU_SETTINGS', 'SPLASH_SUB', 'SPLASH_PRESS',
   'END_TITLE', 'END_SOUNDS', 'END_VOICES', 'END_THANKS', 'TITLE_KNOCK', 'NET_INVITE', 'MENU_HELPER_ON', 'MENU_HELPER_OFF',
-  'MENU_EASY_ON', 'MENU_EASY_OFF', 'REC_SECRETS', 'DREAM_BEGINS', 'DREAM_WOKE'];
+  'MENU_EASY_ON', 'MENU_EASY_OFF', 'REC_SECRETS', 'DREAM_BEGINS', 'DREAM_WOKE', 'MENU_JUL_AUTO', 'MENU_JUL_ON', 'MENU_JUL_OFF'];
 // the net strings follow STR_NET_INVITE in the order of core/strings.h
 const NET_STR = ['INVITE', 'JOIN', 'CODE', 'INVITED', 'LINK', 'JOIN_ASK', 'JOIN_GO', 'NO_CODE', 'NO_RELAY',
   'WITH', 'KIND_WEB', 'KIND_MAC', 'KIND_SDL', 'SOMEONE', 'NEAR', 'RECONNECTING', 'PEER_LOST', 'BACK', 'IN',
@@ -1957,6 +2086,7 @@ function startBonus(r) {
   begun();
 }
 function showTitle(screen = 'splash', sel) {
+  setTimeout(julMaybeReload, 0); // a Jul setting changed in a level takes effect here
   netStop();
   netAloneGame = false;
   netAloneUntil = 0;
@@ -2559,15 +2689,16 @@ function bgSwapStep() {
 // Skogen: a gust now and then sends leaves through; Berget: a thin rain; Trädgården: moths in the dusk
 let weather = { kind: 0, parts: [], gust: 0 };
 function weatherInit(r) {
-  const kind = r === 2 ? 1 : r === 5 ? 2 : r === 1 ? 3 : 0;
+  const kind = JUL ? 4 : r === 2 ? 1 : r === 5 ? 2 : r === 1 ? 3 : 0; // the Christmas night: snow everywhere
   const g = $('weather');
   g.innerHTML = '';
   weather = { kind, parts: [], gust: 6 };
-  const n = kind === 2 ? 60 : kind === 1 ? 14 : kind === 3 ? 8 : 0;
+  const n = kind === 4 ? 70 : kind === 2 ? 60 : kind === 1 ? 14 : kind === 3 ? 8 : 0;
   for (let i = 0; i < n; i++) {
     const el = document.createElementNS(NS, kind === 2 ? 'line' : 'path');
     if (kind === 2) { el.setAttribute('stroke', '#c8d0dc'); el.setAttribute('stroke-width', '1.2'); el.setAttribute('opacity', '0.45'); }
     else if (kind === 1) { el.setAttribute('d', 'M0 0 q5 -6 10 0 q-5 6 -10 0 Z'); el.setAttribute('fill', i % 2 ? '#c89a3a' : '#8a6a2a'); el.setAttribute('stroke', INK); el.setAttribute('stroke-width', '0.6'); }
+    else if (kind === 4) { el.setAttribute('d', `M0 0 m-${1.2 + i % 3} 0 a${1.2 + i % 3} ${1.2 + i % 3} 0 1 0 ${2.4 + 2 * (i % 3)} 0 a${1.2 + i % 3} ${1.2 + i % 3} 0 1 0 -${2.4 + 2 * (i % 3)} 0`); el.setAttribute('fill', '#fbfcff'); el.setAttribute('opacity', (0.55 + (i % 4) * 0.12).toFixed(2)); }
     else { el.setAttribute('d', 'M-3 0 q3 -4 6 0 q-3 3 -6 0 Z'); el.setAttribute('fill', '#f4eedf'); el.setAttribute('opacity', '0.8'); }
     g.appendChild(el);
     weather.parts.push({ el, x: Math.random() * 900, y: Math.random() * 460, v: 0.5 + Math.random(), t: Math.random() * 6 });
@@ -2585,6 +2716,12 @@ function weatherStep(dt) {
       if (p.y > 460) { p.y -= 480; p.x = Math.random() * 960; }
       p.el.setAttribute('x1', p.x.toFixed(1)); p.el.setAttribute('y1', p.y.toFixed(1));
       p.el.setAttribute('x2', (p.x - 3).toFixed(1)); p.el.setAttribute('y2', (p.y + 14).toFixed(1));
+      continue;
+    }
+    if (w.kind === 4) { // snow: falling slowly, swaying, the far flakes slower (calm motion: still)
+      if (!calmMotion) { p.y += (26 + 30 * p.v) * dt; p.x += Math.sin(p.t * (0.8 + p.v)) * 14 * dt; }
+      if (p.y > 470) { p.y = -10; p.x = Math.random() * 900; }
+      p.el.setAttribute('transform', `translate(${(viewX + p.x).toFixed(1)},${p.y.toFixed(1)})`);
       continue;
     }
     if (w.kind === 1) { // leaves: only while the gust blows, from the left
@@ -2830,6 +2967,18 @@ function setEasy(on) {
   easyOn = on;
   localStorage.setItem('msnt-easy', on ? '1' : '0');
 }
+// "Jul": by the date, always or never. The pictures are chosen as the page loads, so when the
+// Christmas night comes or goes the page loads again, at the title; in a level it waits until
+// the title (or the next time the page is opened).
+function setJul(v) {
+  julSetting = ((v % 3) + 3) % 3;
+  localStorage.setItem('msnt-jul', String(julSetting));
+  julMaybeReload();
+}
+function julMaybeReload() {
+  if (JUL_Q.has('jul') || JUL_Q.has('capture') || JUL_Q.has('trailer')) return;
+  if (julByDate(julSetting) !== JUL && atTitle && !netPlay && !(typeof tvPad !== 'undefined' && tvPad.ws)) location.reload();
+}
 function setHelp(on) {
   helpOn = on;
   localStorage.setItem('msnt-help', on ? '1' : '0');
@@ -3022,10 +3171,10 @@ function horsePose(g, kind, t, phase) {
 // ---------- Tomten (Trädgården 1-1) ----------
 // The farm's gnome, knee-high: a red pointed cap over a grey beard, a grey homespun coat with a
 // belt, and a lantern held out towards the players. He faces left (the players) when he stands.
-const TOMTE_SVG = `<g data-r>
+const TOMTE_SVG = `<g data-r>${JUL ? `<path d="M6 -44 Q22 -46 20 -24 Q18 -14 6 -16 Z" fill="#a88a5a" stroke="${INK}" stroke-width="1.2"/><path d="M8 -42 q4 -5 9 -2" stroke="#6a4a2a" stroke-width="1.4" fill="none"/><path d="M10 -30 q4 2 8 0" stroke="#8a6a3a" stroke-width="0.8" fill="none"/>` : ''}
   <g data-lb><path d="M-4 -20 L-6 -2" stroke="#4a4038" stroke-width="5" stroke-linecap="round"/><ellipse cx="-7" cy="-1" rx="5" ry="2.6" fill="#3a2a22" stroke="${INK}" stroke-width="0.9"/></g>
   <g data-ab><path d="M4 -36 q6 6 6 14" stroke="#7d7468" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="10" cy="-21" r="2.6" fill="#e8c8a8" stroke="${INK}" stroke-width="0.8"/></g>
-  <path d="M-11 -18 Q-12 -38 0 -40 Q12 -38 11 -18 Q0 -14 -11 -18 Z" fill="#8a8174" stroke="${INK}" stroke-width="1.3"/>
+  <path d="M-11 -18 Q-12 -38 0 -40 Q12 -38 11 -18 Q0 -14 -11 -18 Z" fill="${JUL ? '#b8323a' : '#8a8174'}" stroke="${INK}" stroke-width="1.3"/>
   <path d="M-11 -22 Q0 -18 11 -22" stroke="#5a4030" stroke-width="2.4" fill="none"/><rect x="-2" y="-23.5" width="4" height="3.4" fill="#d8b050" stroke="${INK}" stroke-width="0.6"/>
   <g data-lf><path d="M3 -20 L4 -2" stroke="#4a4038" stroke-width="5" stroke-linecap="round"/><ellipse cx="1" cy="-1" rx="5" ry="2.6" fill="#3a2a22" stroke="${INK}" stroke-width="0.9"/></g>
   <g data-h>
@@ -3079,6 +3228,7 @@ function syncTomte(s) {
 // her hem. Drawn facing left; the hollow shows along her back. RADE_BACK_SVG is her seen from
 // behind, fleeing: the whole back an open stump.
 const RD = { skin: '#f0dcc8', hair: '#e2cf8e', hairD: '#c8b070', dress: '#6f8a5a', dressD: '#55704a', bark: '#7a5a3a', hollow: '#2a1e18', moss: '#4f6a3a', tail: '#8a6a4a', lip: '#b05a68' };
+const nisseCap = (cx, cy) => `<path d="M${cx - 12} ${cy + 4} Q${cx - 10} ${cy - 10} ${cx + 2} ${cy - 12} Q${cx + 14} ${cy - 14} ${cx + 22} ${cy + 2} Q${cx + 10} ${cy - 4} ${cx + 10} ${cy + 4} Z" fill="#c4374a" stroke="${INK}" stroke-width="1.1"/><path d="M${cx - 12} ${cy + 4} Q${cx} ${cy + 1} ${cx + 11} ${cy + 4}" stroke="#fbf7ec" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="${cx + 22}" cy="${cy + 3}" r="3" fill="#fbf7ec" stroke="${INK}" stroke-width="0.7"/>`;
 const radeWreath = (cx, cy) => [[-8, 2, '#f4eedf'], [-3, -1, '#e0788a'], [3, -1, '#7aa0d8'], [8, 2, '#f4eedf'], [0, -2, '#e0b040']]
   .map(([dx, dy, c]) => `<circle cx="${cx + dx}" cy="${cy + dy}" r="2.3" fill="${c}" stroke="${INK}" stroke-width="0.5"/>`).join('');
 const RADE_SVG = `<g data-r>
@@ -3103,7 +3253,7 @@ const RADE_SVG = `<g data-r>
     <g data-o display="none"><ellipse cx="-10" cy="-106" rx="1.3" ry="1.7" fill="${INK}"/><ellipse cx="-3" cy="-106" rx="1.3" ry="1.7" fill="${INK}"/></g>
     <ellipse data-m cx="-8" cy="-97.5" rx="1.7" ry="2.2" fill="${RD.lip}"/>
     <circle cx="-12.5" cy="-101" r="2" fill="#e8a0a0" opacity="0.6"/>
-    ${radeWreath(-3, -116)}
+    ${JUL ? nisseCap(-4, -116) : radeWreath(-3, -116)}
   </g>
 </g>`;
 const RADE_BACK_SVG = `<g data-r>
@@ -3119,7 +3269,7 @@ const RADE_BACK_SVG = `<g data-r>
   <path data-hb d="M-10 -116 Q-22 -100 -24 -70 Q-26 -50 -30 -36 Q-20 -44 -17 -66 Q-14 -90 -4 -104 Z M10 -116 Q22 -100 24 -70 Q26 -50 30 -36 Q20 -44 17 -66 Q14 -90 4 -104 Z" fill="${RD.hair}" stroke="${INK}" stroke-width="1.1"/>
   <g data-a="1"><path d="M-14 -82 Q-28 -92 -26 -108" stroke="${RD.skin}" stroke-width="4.5" fill="none" stroke-linecap="round"/><path d="M14 -82 Q28 -92 26 -108" stroke="${RD.skin}" stroke-width="4.5" fill="none" stroke-linecap="round"/></g>
   <path d="M-4 -94 L-4 -86 M4 -94 L4 -86" stroke="${RD.skin}" stroke-width="4"/>
-  <g data-hd><ellipse cx="0" cy="-106" rx="11" ry="12" fill="${RD.hair}" stroke="${INK}" stroke-width="1.2"/><path d="M0 -118 V-96" stroke="${RD.hairD}" stroke-width="1.2"/>${radeWreath(0, -117)}</g>
+  <g data-hd><ellipse cx="0" cy="-106" rx="11" ry="12" fill="${RD.hair}" stroke="${INK}" stroke-width="1.2"/><path d="M0 -118 V-96" stroke="${RD.hairD}" stroke-width="1.2"/>${JUL ? nisseCap(-2, -117) : radeWreath(0, -117)}</g>
 </g>`;
 // sing: hair and hand sway; listen: a hand to her ear, eyes open, looking the other way
 function radePose(el, kind, t) {
@@ -3195,6 +3345,9 @@ let handLanternEl = null;
 // Lyktgubbarnas ringdans: a little hooded man floating under his own light. face 0: the light
 // alone; 1: he grins (a false one, in the lantern's light); 2: the right one, golden, with the
 // whistle ringing over him.
+// the Christmas night's lantern men carry Lucia crowns: lingonberry twigs and four candles
+const LUCIA_CROWN = `<path d="M-9 -12 Q0 -16 9 -12" stroke="#2f5a3a" stroke-width="3" fill="none"/><circle cx="-6" cy="-13" r="1.2" fill="#c4374a"/><circle cx="5" cy="-13" r="1.2" fill="#c4374a"/>`
+  + [-7, -2.5, 2.5, 7].map(x => `<rect x="${x - 1.2}" y="-22" width="2.4" height="8" fill="#fbf7ec" stroke="${INK}" stroke-width="0.4"/><path d="M${x} -27 q2 3 0 5 q-2 -2 0 -5" fill="#f6c84a"/>`).join('');
 function lyktgubbeSvg(face) {
   const glow = face === 2 ? '#f5c542' : '#bfe8d0', head = face === 2 ? '#ffe9a0' : '#d8f4e4';
   const mouth = face === 1 ? `<path d="M-6 -2 Q0 6 6 -2 Z" fill="#2a2030"/><path d="M-4 -1 v2 M-1 0 v2.5 M2 0 v2.5 M5 -1 v2" stroke="#f4eedf" stroke-width="1"/>`
@@ -3205,7 +3358,7 @@ function lyktgubbeSvg(face) {
     <path d="M-8 4 Q-12 22 -6 32 Q0 26 2 34 Q6 26 10 32 Q12 20 8 4 Z" fill="#3a3346" stroke="${INK}" stroke-width="1" opacity="0.85"/>
     <path d="M-10 -6 Q-10 -20 0 -24 Q10 -20 10 -6 Z" fill="#3a3346" stroke="${INK}" stroke-width="1"/>
     <circle cx="0" cy="-4" r="9" fill="${head}" stroke="#4a7a6a" stroke-width="1"/>
-    <circle cx="-3" cy="-6" r="1.2" fill="#2a2030"/><circle cx="3" cy="-6" r="1.2" fill="#2a2030"/>${eyes}${mouth}${whistle}</g>`;
+    <circle cx="-3" cy="-6" r="1.2" fill="#2a2030"/><circle cx="3" cy="-6" r="1.2" fill="#2a2030"/>${eyes}${mouth}${whistle}${JUL ? LUCIA_CROWN : ''}</g>`;
 }
 let ringViews = null;
 function syncRing() {
@@ -3575,9 +3728,20 @@ const rails = (y) => `<path d="M0 ${y} H${PAGE_W} M0 ${y + 4} H${PAGE_W}" stroke
 const barrow = (x, y) => `<path d="M${x} ${y - 30} L${x + 60} ${y - 30} L${x + 50} ${y - 8} L${x + 6} ${y - 8} Z" fill="#a0703e" stroke="${INK}" stroke-width="1.6"/><circle cx="${x + 64}" cy="${y - 7}" r="7" fill="#5a4030" stroke="${INK}"/><path d="M${x} ${y - 28} L${x - 26} ${y - 40}" stroke="#7a5030" stroke-width="3"/>`;
 const berries = pts => pts.map(([x, y]) => at(x, y, 0.8, BERRY_SVG)).join('');
 const flower = (x, y, i) => at(x, y, 0.8, flowerArt(FLOWERS[i % FLOWERS.length][0]));
+// the Christmas table on the last page: a cloth, the ham with its mustard, a dish of meatballs,
+// Lucia buns, a jug of julmust and two candles
+const JULBORD = (x, y) => `<g transform="translate(${x},${y})">
+  <rect x="-46" y="-30" width="92" height="30" fill="#8a5a32" stroke="${INK}" stroke-width="1.2"/><path d="M-50 -30 H50 l-4 10 H-46 Z" fill="#f4f0e4" stroke="${INK}" stroke-width="1"/>
+  <path d="M-48 -26 h96" stroke="#c4374a" stroke-width="1.6" stroke-dasharray="4 3"/>
+  <ellipse cx="-24" cy="-33" rx="14" ry="3" fill="#e8e4d8" stroke="${INK}" stroke-width="0.7"/><path d="M-34 -33 q2 -14 10 -14 q8 0 10 14 Z" fill="#e8a890" stroke="${INK}" stroke-width="0.9"/><path d="M-31 -38 l12 0 M-30 -42 l9 0" stroke="#e0c040" stroke-width="1"/>
+  <ellipse cx="4" cy="-33" rx="10" ry="2.6" fill="#e8e4d8" stroke="${INK}" stroke-width="0.7"/>${[-4, 0, 4, -2, 2].map((k, i) => `<circle cx="${4 + k}" cy="${-36 - (i > 2 ? 3 : 0)}" r="2.2" fill="#7a4a2a" stroke="${INK}" stroke-width="0.5"/>`).join('')}
+  <g transform="translate(22,-33) scale(0.5)">${LUSSE_SVG}</g>
+  <path d="M34 -33 v-12 q0 -3 4 -3 h2 q4 0 4 3 v12 Z" fill="#5a2a22" stroke="${INK}" stroke-width="0.8"/><path d="M44 -44 q4 2 0 6" stroke="${INK}" stroke-width="0.8" fill="none"/>
+  ${[-42, 30].map(cx => `<rect x="${cx - 1.4}" y="-44" width="2.8" height="11" fill="#fbf7ec" stroke="${INK}" stroke-width="0.5"/><path d="M${cx} -50 q2.4 3 0 6 q-2.4 -3 0 -6" fill="#f6c84a"/>`).join('')}</g>`;
 function pageArt(n) {
   const r = PAGE_REGION[n];
-  let o = pageBack(n, r);
+  let o = JUL ? winterSvg(pageBack(n, r)) : pageBack(n, r);
+  if (JUL) for (let i = 0; i < 40; i++) o += `<circle cx="${(i * 97) % PAGE_W}" cy="${(i * 53) % (PAGE_H - 10)}" r="${1 + i % 3 * 0.6}" fill="#fbfcff" opacity="0.8"/>`;
   const L = (oo, x, s = 0.6, d = 1) => pageFig('lasse', oo, x, PG, s, d);
   const M = (oo, x, s = 0.6, d = 1) => pageFig('majken', oo, x, PG, s, d);
   const S = (oo, x, s = 0.6, d = 1, y = PG) => pageFig('moss', oo, x, y, s, d);
@@ -3588,7 +3752,8 @@ function pageArt(n) {
       o += L({}, 80, 0.56) + M({}, 118, 0.56) + `<ellipse cx="260" cy="${PG - 20}" rx="24" ry="5" fill="#4f7a4a" stroke="${INK}"/><ellipse cx="320" cy="${PG - 12}" rx="20" ry="4" fill="#4f7a4a" stroke="${INK}"/>`; break;
     case 2: // the dawn came: the trail is cold
       o += L({}, 220) + M({ sadT: 0 }, 260) + S({ ...run('moss', 2), slipT: 1 }, 440, 0.42); break;
-    case 3: // the end: the feast round the maypole
+    case 3: // the end: the feast round the maypole (the Christmas night: and the Christmas table behind them)
+      if (JUL) o += JULBORD(428, PG - 2);
       o += at(240, PG, 0.5, `<g transform="translate(0,-380)">${maypole(0)}</g>`) + S({ danceT: 0.4 }, 300, 0.6) + L({ danceT: 0 }, 170) + M({}, 360, 0.6, -1)
         + at(80, PG, 0.45, pagePosed(TOMTE_SVG, g => tomtePose(g, 1, 0.3, 1))) + at(430, PG - 20, 0.7, lyktgubbeSvg(2)); break;
     case 4: // Bäcken: the raft down the stream
@@ -3987,7 +4152,10 @@ function syncNack(s) {
   v.o.setAttribute('display', awake ? '' : 'none');
   v.m.setAttribute('d', phase === NACK.GIVEN ? NACK_MOUTH.given : awake ? NACK_MOUTH.wary : NACK_MOUTH.play);
 }
-const BERRY_SVG = `<path d="M0 -14 Q-8 -14 -7 -6 Q-5 2 0 3 Q5 2 7 -6 Q8 -14 0 -14 Z" fill="${F.red}" stroke="${INK}" stroke-width="1.1"/><path d="M-5 -15 l5 -4 l5 4 l-5 -1 z" fill="${F.green}" stroke="${INK}" stroke-width="0.7"/><circle cx="-3" cy="-8" r="0.8" fill="${F.gold}"/><circle cx="2" cy="-5" r="0.8" fill="${F.gold}"/><circle cx="3" cy="-10" r="0.8" fill="${F.gold}"/>`;
+// the Christmas night's strawberry: a Lucia bun, an S of saffron dough curled in at both ends, a raisin in each curl
+const LUSSE_PATH = 'M-7 -3 q-4 -5 0 -8 q4 -2 5 2 q1 4 2 0 q1 -7 6 -6 q4 2 1 7 q-3 3 -6 1';
+const LUSSE_SVG = `<path d="${LUSSE_PATH}" fill="none" stroke="${INK}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" transform="translate(0,-4)"/><path d="${LUSSE_PATH}" fill="none" stroke="#e8a83a" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round" transform="translate(0,-4)"/><path d="${LUSSE_PATH}" fill="none" stroke="#f6d27a" stroke-width="1.4" stroke-linecap="round" transform="translate(-0.6,-5)"/><circle cx="-4" cy="-13" r="1.8" fill="#3a2020"/><circle cx="5" cy="-7" r="1.8" fill="#3a2020"/>`;
+const BERRY_SVG = JUL ? LUSSE_SVG : `<path d="M0 -14 Q-8 -14 -7 -6 Q-5 2 0 3 Q5 2 7 -6 Q8 -14 0 -14 Z" fill="${F.red}" stroke="${INK}" stroke-width="1.1"/><path d="M-5 -15 l5 -4 l5 4 l-5 -1 z" fill="${F.green}" stroke="${INK}" stroke-width="0.7"/><circle cx="-3" cy="-8" r="0.8" fill="${F.gold}"/><circle cx="2" cy="-5" r="0.8" fill="${F.gold}"/><circle cx="3" cy="-10" r="0.8" fill="${F.gold}"/>`;
 
 // ---------- effects (from the prototype) ----------
 function shockwaveFx(x, y) {
@@ -4600,7 +4768,7 @@ function cartTunnel(z) {
       <circle cx="${(l.x + 24 * l.k).toFixed(1)}" cy="${(l.y - top * 0.7).toFixed(1)}" r="${(60 * l.k).toFixed(1)}" fill="#f0b040" opacity="0.18"/>
       <circle cx="${(l.x + 24 * l.k).toFixed(1)}" cy="${(l.y - top * 0.7).toFixed(1)}" r="${(9 * l.k).toFixed(1)}" fill="#ffd77a"/></g>`;
   }
-  $('rideStream').innerHTML = g;
+  $('rideStream').innerHTML = JUL ? winterSvg(g) : g; // (the Christmas night: in winter colours)
 }
 function barrowHill(z) {
   // the meadow down the hill at dusk, the cart track in it, and fences and hay racks going by
@@ -4621,7 +4789,7 @@ function barrowHill(z) {
     else // a fence post and a tuft of grass
       g += `<g opacity="${op.toFixed(2)}" transform="translate(${b.x.toFixed(1)},${b.y.toFixed(1)}) scale(${b.k.toFixed(3)})"><path d="M0 0 V-70" stroke="#6a4a2e" stroke-width="8"/><path d="M-30 0 l-6 -22 M-24 0 l4 -26 M-18 0 l10 -18" stroke="#3f6a35" stroke-width="4"/></g>`;
   }
-  $('rideStream').innerHTML = g;
+  $('rideStream').innerHTML = JUL ? winterSvg(g) : g; // (the Christmas night: in winter colours)
 }
 function rideStream(z) {
   // the banks and the water, with ripples that come towards the rafts
@@ -4640,7 +4808,7 @@ function rideStream(z) {
     const side = Math.floor((z + d) / STEP) % 2 ? 1 : -1, b = rideProj(d, side * (RIDE.BANK + 20));
     g += `<path d="M${b.x.toFixed(1)} ${b.y.toFixed(1)} l${(-6 * b.k).toFixed(1)} ${(-60 * b.k).toFixed(1)} M${b.x.toFixed(1)} ${b.y.toFixed(1)} l${(4 * b.k).toFixed(1)} ${(-70 * b.k).toFixed(1)} M${b.x.toFixed(1)} ${b.y.toFixed(1)} l${(12 * b.k).toFixed(1)} ${(-48 * b.k).toFixed(1)}" stroke="#4f7d4a" stroke-width="${(4 * b.k).toFixed(2)}" opacity="${Math.min(1, op * 2).toFixed(2)}"/>`;
   }
-  $('rideStream').innerHTML = g;
+  $('rideStream').innerHTML = JUL ? winterSvg(g) : g; // (the Christmas night: in winter colours)
 }
 function syncRide(s) {
   const z = fx(s[SNAP.H.RIDE_Z]), t = s[SNAP.H.TICK] / SPS;
@@ -4929,8 +5097,11 @@ const BG_INFO = {
   titel: { tint: null, light: true }, slut: { tint: null }
 };
 for (const k of VEC_BG.slice(1)) BG_INFO[k + '_bonus'] = BG_INFO[k];
+// the Christmas night's backgrounds: the vector sets in snow under the northern lights
+const JUL_BG = new Set([...VEC_BG.slice(1), ...VEC_BG.slice(1).map(k => k + '_bonus'), 'titel', 'slut']);
 function setBg(k) {
   const b = BG_INFO[k];
+  if (JUL && JUL_BG.has(k)) k += '_jul'; // tools/bg_jul.py
   $('skyimg').setAttribute('href', `bg/${k}/${bgFile(k, 'sky.png')}`);
   for (let i = 0; i < 5; i++) document.querySelectorAll('.bgl' + i).forEach(im => im.setAttribute('href', `bg/${k}/${bgFile(k, `l${i}.png`)}`));
   const t = $('tint'); if (b.tint) { t.setAttribute('fill', b.tint); t.setAttribute('opacity', b.op); } else t.setAttribute('fill', 'none');
@@ -5010,6 +5181,8 @@ createMsnt({ locateFile: f => CORE_STAMP.startsWith('@') ? f : `${f}?v=${CORE_ST
   { const p = core._msnt_string_ids() >> 2; STR_NAMES.forEach((n, i) => { STR[n] = core.HEAP32[p + i]; }); }
   core._msnt_init(1);
   core._msnt_music_mode(musicMode);
+  core._msnt_jul(JUL ? 1 : 0);
+  if (JUL) document.title = str(STR.TITLE);
   core._msnt_help_on(helpOn ? 1 : 0);
   loadRecords();
   setBg('titel');
@@ -5027,7 +5200,7 @@ createMsnt({ locateFile: f => CORE_STAMP.startsWith('@') ? f : `${f}?v=${CORE_ST
   setMuted(muted);
   requestAnimationFrame(frame);
   // "Click to play" once the moonlit background is in, so the first picture is complete
-  const imgs = ['sky', 'l0', 'l1', 'l2', 'l3', 'l4'].map(n => { const i = new Image(); i.src = `bg/titel/${n}.svg`; return i.decode().catch(() => {}); });
+  const imgs = ['sky', 'l0', 'l1', 'l2', 'l3', 'l4'].map(n => { const i = new Image(); i.src = `bg/${JUL ? 'titel_jul' : 'titel'}/${n}.svg`; return i.decode().catch(() => {}); });
   Promise.race([Promise.all(imgs), new Promise(r => setTimeout(r, 4000))]).then(() => {
     if (!atTitle) return;
     showTitle();

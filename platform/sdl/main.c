@@ -10,6 +10,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <SDL.h>
+#include <time.h>
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
 #endif
@@ -211,6 +212,17 @@ static void load_settings(void)
     if (menu_settings_unpack(&G.menu, b, n) > 0) G.scene.low_detail = G.menu.low_detail;
 }
 
+/* The Christmas night (docs/PLAN_JUL.md): by the date and the setting "Jul", its texts, music and snow */
+static void apply_jul(void)
+{
+    time_t now = time(0);
+    struct tm *t = localtime(&now);
+    int on = str_jul_on(G.menu.jul, t ? t->tm_mon + 1 : 6, t ? t->tm_mday : 21);
+    str_set_jul(on);
+    G.scene.jul = on;
+    scene_invalidate(&G.scene);
+}
+
 static void save_settings(void)
 {
     uint8_t b[MENU_SETTINGS_BYTES];
@@ -326,6 +338,7 @@ static void audio_pump(int running, int32_t since)
                 A.mpos -= A.mlen << 16;
                 at -= A.mlen;
                 music_set_mode(&A.music, G.menu.music);
+                music_set_jul(&A.music, str_jul());
                 music_track(&A.music, &G.camp, running, (int32_t)((int64_t)(queued + (Uint32)i) * MUSIC_RATE / AUDIO_RATE) + since);
                 music_render(&A.music, A.mchunk, sizeof A.mchunk);
                 A.mlen = (int32_t)sizeof A.mchunk;
@@ -463,6 +476,10 @@ static void choose(int item)
         break;
     case MI_DETAIL:
         G.scene.low_detail = G.menu.low_detail;
+        save_settings();
+        break;
+    case MI_JUL:
+        apply_jul();
         save_settings();
         break;
     case MI_SOUND:
@@ -1091,6 +1108,7 @@ int main(int argc, char **argv)
     audio_init();
     if (A.dev) G.menu.sound = 1;
     load_settings();
+    apply_jul();
     load_records();
     to_title();
 #ifndef __EMSCRIPTEN__

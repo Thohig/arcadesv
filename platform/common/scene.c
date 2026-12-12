@@ -16,11 +16,11 @@
  */
 enum { K_INK, K_CREAM, K_RED, K_DARK, K_TEAL, K_GOLD, K_SKY, K_WATER, K_FOAM,
        K_ROCK, K_ROCK_HI, K_LEAF, K_LEAF_DARK, K_BANK, K_WOOD, K_WOOD_END, K_DEEP, K_REED, K_MOSSG,
-       K_TUNNEL, K_FLOOR, K_RAIL, K_LAMP, K_CART, K_WEDGE, K_WEDGE_HOT, K_COUNT };
+       K_TUNNEL, K_FLOOR, K_RAIL, K_LAMP, K_CART, K_WEDGE, K_WEDGE_HOT, K_SNOW, K_COUNT };
 static const uint32_t WANT[K_COUNT] = { 0x2a2420, 0xf4ead0, 0xc4374a, 0x3a2a22, 0x4f8f9a, 0xe0b040, 0x0e1a36, 0x264656, 0xa8c8d0,
                                         0x7d838c, 0xa9b0b8, 0x5f8f4a, 0x3f6a35, 0x24392c, 0x7a5032, 0xc89a62, 0x14283c,
                                         0x4f7d4a, 0x7a8a6a, 0x0c0b0e, 0x4a3a2c, 0x8a8580, 0xffd77a, 0x7a6a58,
-                                        0xf2dc90, 0xf2b0a0 };
+                                        0xf2dc90, 0xf2b0a0, 0xf4f7fb };
 static uint8_t COL[K_COUNT];
 static uint8_t sky_top;
 static int palette_ready;
@@ -124,10 +124,63 @@ int scene_title_level(int end)
     return 0;
 }
 
+/* The Christmas night (docs/PLAN_JUL.md): the region's own colours in winter, the same mapping as
+   the web page's winterHex: green that is not dark turns to snow, dark green to a cold spruce green,
+   pale straw and sand to snow, the rest a little colder. Only the region's own colours (the
+   backgrounds, the ground and the logs): the shared ones of the figures stay as they are. */
+static int pal_jul, winter_slot = -1;
+static rgb8 winter_pal[256];
+
+static rgb8 winter_colour(rgb8 c)
+{
+    float r = c.r / 255.0f, g = c.g / 255.0f, b = c.b / 255.0f;
+    float mx = r > g ? (r > b ? r : b) : (g > b ? g : b), mn = r < g ? (r < b ? r : b) : (g < b ? g : b);
+    float l = (mx + mn) / 2, dd = mx - mn, hue = 0, sat, H, S, L, cc, x, m, R, G, B;
+    float al = 2 * l - 1 < 0 ? 1 - 2 * l : 2 * l - 1;
+    rgb8 o;
+    sat = dd == 0 ? 0 : dd / (1 - al);
+    if (dd > 0) {
+        if (mx == r) hue = 60 * ((g - b) / dd);
+        else if (mx == g) hue = 60 * ((b - r) / dd + 2);
+        else hue = 60 * ((r - g) / dd + 4);
+        if (hue < 0) hue += 360;
+    }
+    H = hue; S = sat * 0.8f; L = l;
+    if (hue >= 55 && hue <= 175 && sat > 0.1f) {
+        if (l >= 0.3f) { H = 212; S = 0.32f; L = 0.84f + (l - 0.3f) * 0.2f; if (L > 0.96f) L = 0.96f; }
+        else { H = 168; S = sat * 0.45f; L = l * 0.92f; }
+    } else if (hue >= 25 && hue < 55 && l > 0.62f && sat < 0.75f) {
+        H = 214; S = 0.25f; L = 0.9f;
+    }
+    al = 2 * L - 1 < 0 ? 1 - 2 * L : 2 * L - 1;
+    cc = (1 - al) * S;
+    x = H / 60;
+    while (x >= 2) x -= 2;
+    x = cc * (1 - (x - 1 < 0 ? 1 - x : x - 1));
+    m = L - cc / 2;
+    if (H < 60) { R = cc; G = x; B = 0; }
+    else if (H < 120) { R = x; G = cc; B = 0; }
+    else if (H < 180) { R = 0; G = cc; B = x; }
+    else if (H < 240) { R = 0; G = x; B = cc; }
+    else if (H < 300) { R = x; G = 0; B = cc; }
+    else { R = cc; G = 0; B = x; }
+    o.r = (uint8_t)((R + m) * 255 + 0.5f);
+    o.g = (uint8_t)((G + m) * 255 + 0.5f);
+    o.b = (uint8_t)((B + m) * 255 + 0.5f);
+    return o;
+}
+
 const rgb8 *scene_palette(void)
 {
+    int i;
     if (region_slot < 0) select_level(0);
-    return ART_PALETTES[region_slot];
+    if (!pal_jul) return ART_PALETTES[region_slot];
+    if (winter_slot != region_slot) {
+        for (i = 0; i < 256; i++)
+            winter_pal[i] = i > ART_FIXED_COLOURS && i < 255 ? winter_colour(ART_PALETTES[region_slot][i]) : ART_PALETTES[region_slot][i];
+        winter_slot = region_slot;
+    }
+    return winter_pal;
 }
 
 unsigned scene_palette_serial(void) { return palette_serial; }
@@ -1029,6 +1082,58 @@ static void draw_night_air(const scene_t *sc, surface8 *d, const game_state *s)
             } else {
                 s8_hline(d, x, x, gy - 3 - i % 4, C_FOAM);
             }
+        }
+    }
+}
+
+/* The Christmas night (docs/PLAN_JUL.md), simpler than on the web: a snow edge along the ground
+   (not over the water) and on the logs, and snowflakes falling. Only pictures: the game is the
+   same. Fewer flakes at low detail. */
+static int on_water(const game_state *s, int32_t wx)
+{
+    int i;
+    for (i = 0; i < s->water_count; i++)
+        if (wx > s->waters[i].x0 - 8 && wx < s->waters[i].x1 + 8) return 1;
+    return 0;
+}
+
+static void draw_jul_ground(const scene_t *sc, surface8 *d, const game_state *s)
+{
+    int i, x, gy;
+    if (!sc->jul || s->dream) return;
+    gy = sy(FX(s->ground_y));
+    for (x = 0; x < SCREEN_W; x += 8) { /* the ground's edge, a little wavy */
+        int32_t wx = FX_INT(cam_x) + x * VIEW_SCALE_DEN / VIEW_SCALE_NUM;
+        int bump = (int)((wx / 9) % 3);
+        if (on_water(s, wx)) continue;
+        s8_hline(d, x, x + 7, gy - 3 - bump, C_INK);
+        s8_rect(d, x, gy - 2 - bump, 8, 3 + bump, COL[K_SNOW]);
+    }
+    for (i = 0; i < s->platform_count && i < LV->logs; i++) { /* snow on the logs */
+        const platform_t *p = &s->platforms[i];
+        int x0 = sx(FX(p->x)) + 4, x1 = sx(FX(p->x + p->w)) - 4, y = sy(FX(p->y));
+        if (x1 < 0 || x0 > SCREEN_W || fog_hides(s, FX(p->x + p->w / 2))) continue;
+        s8_hline(d, x0, x1, y - 3, C_INK);
+        s8_rect(d, x0, y - 2, x1 - x0 + 1, 3, COL[K_SNOW]);
+    }
+}
+
+static void draw_jul_snow(const scene_t *sc, surface8 *d, const game_state *s)
+{
+    int i, n;
+    if (!sc->jul || s->dream) return;
+    n = sc->low_detail ? 12 : 28;
+    for (i = 0; i < n; i++) {
+        int speed = 16 + (i % 3) * 9; /* pixels a second: the far flakes slower */
+        int y = (int)(((uint32_t)sc->clock_ms * (uint32_t)speed / 1000 + (uint32_t)(i * 53)) % SCREEN_H);
+        int x = (int)(((uint32_t)(i * 131) + (uint32_t)wave((int32_t)(sc->clock_ms / 40 + i * 29), 6) + 640u) % SCREEN_W);
+        if (i % 3 == 0) { /* a near flake: a small cross */
+            s8_hline(d, x - 1, x + 1, y, COL[K_SNOW]);
+            s8_hline(d, x, x, y - 1, COL[K_SNOW]);
+            s8_hline(d, x, x, y + 1, COL[K_SNOW]);
+        } else {
+            s8_hline(d, x, x + 1, y, COL[K_SNOW]);
+            s8_hline(d, x, x + 1, y + 1, COL[K_SNOW]);
         }
     }
 }
@@ -2341,6 +2446,10 @@ static void draw_debug(scene_t *sc, const game_state *s, surface8 *d)
 
 void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay overlay)
 {
+    if (sc->jul != pal_jul) { /* the Christmas night came or went: the shell sets the colours anew */
+        pal_jul = sc->jul;
+        palette_serial++;
+    }
     int i, frozen = s->freeze > 0, ms = sc->clock_ms - sc->drawn_ms;
     int top, band, f0, f1, hud, y, full;
     uint32_t sig;
@@ -2396,6 +2505,7 @@ void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay ove
     S8_STAT_KIND(2);
     draw_berget_back(d, s);
     draw_level(d, s);
+    draw_jul_ground(sc, d, s);
     draw_lilies(d, s);
     S8_STAT_KIND(3);
     draw_nack(d, s);
@@ -2407,6 +2517,7 @@ void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay ove
     draw_secret(sc, d, s);
     draw_pointing(sc, d, s);
     draw_night_air(sc, d, s);
+    draw_jul_snow(sc, d, s);
     draw_ring(sc, d, s);
     draw_wreaths(d, s);
     draw_items(d, s);
@@ -2685,6 +2796,10 @@ static void draw_end(surface8 *d, const menu_t *m)
 
 void scene_draw_page(scene_t *sc, surface8 *d, int page, scene_overlay overlay)
 {
+    if (sc->jul != pal_jul) { /* (as in scene_draw) */
+        pal_jul = sc->jul;
+        palette_serial++;
+    }
     /* nearly the whole screen: the text above, the picture under it */
     const int px0 = 20, py0 = 12, pw = SCREEN_W - 40, ph = SCREEN_H - 24;
     const int art_y = py0 + ph - 40 - PAGE_ART_H;

@@ -493,3 +493,5 @@ Senare samma dag kom:
 - ett skydd mot att Safari zoomar in sidan;
 - provspelning med telefon (docs/PROVSPELNING.md, "Med telefonen som handkontroll");
 - två filmer med speakerröst: om telefonerna, och om att spela vid en dator (README, "Filmerna").
+
+Sist samma dag kom **julnatten**. Från 1 november till 6 januari, eller året om enligt inställningen Jul, är spelet Julnattens tjuv. Där finns snö, norrsken, julgranen, pepparkakshästar, lussekatter, julblommor, Jultomten med säck, Tomtenissan, lussegubbarna och ett julbord, och musiken spelas med celesta och slädbjällror. Kärnan räknar likadant, så korsspelet håller. Se docs/PLAN_JUL.md.

@@ -12,7 +12,7 @@
  *          open ones), Spela över nätet, Så spelar man, Inställningar, Avsluta
  *   pause: Fortsätt, Börja om banan, Läs sidan igen, Så spelar man, Inställningar,
  *          Till titeln, Avsluta
- *   settings: Spelare, Ljud, Detaljnivå, Helskärm, Tangenter, Tillbaka
+ *   settings: Spelare, Ljud, Musik, Hjälp, Lätt läge, Jul, Detaljnivå, Helskärm, Tangenter, Tillbaka
  *   end:   the end screen after the last page: end_sounds and end_voices, set by the shell.
  *          Any key goes on to the title screen.
  *   howto: "Så spelar man", HOWTO_PAGES pages turned with ← → or Nästa sida, and Tillbaka.
@@ -67,6 +67,7 @@ typedef enum {
     MI_SETTINGS, /* title and pause: to the settings screen */
     MI_HELPER, /* settings: the tit comes with a tip when they are stuck (help_off) */
     MI_EASY, /* settings: the easy setting for small children (easy); never over the network */
+    MI_JUL, /* settings: the Christmas night (jul): in November-December, always or never */
     MI_NET_PEER, /* net: play with the Mac found first; MI_NET_PEER + i for the others */
     MI_BIND = MI_NET_PEER + 4, /* keys: MI_BIND + player * KA_COUNT + action */
     MI_COUNT = MI_BIND + 10
@@ -100,6 +101,7 @@ typedef struct {
     int music; /* MUSIC_ALWAYS 0, MUSIC_SOMETIMES 1 or MUSIC_OFF 2 (music.h): shown with the sound */
     int help_off; /* 1: the helper (core/helper.c) is not drawn, heard or read here */
     int easy; /* 1: the easy setting (campaign_set_easy) */
+    int jul; /* JUL_AUTO, JUL_ON or JUL_OFF (strings.h): the shell asks str_jul_on with the date */
     /* the pause menu's lines about the level (records_lines), set by the shell before menu_open */
     int rec_lines;
     char rec[3][320]; /* (RECORDS_LINE_MAX) */

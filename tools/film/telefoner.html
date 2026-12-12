@@ -34,7 +34,7 @@
   <g id="caption" opacity="0"><rect x="0" y="960" width="1920" height="120" fill="#2a2420" opacity="0.72"/>
     <text id="capText" x="960" y="1036" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="44" fill="#f4eedf"></text></g>
   <g id="title"></g>
-  <rect id="fade" x="0" y="0" width="1920" height="1080" fill="#2a2420" opacity="1"/>
+  <rect id="fade" x="0" y="0" width="1920" height="1080" fill="#2a2420" opacity="0"/>
 </svg>
 <iframe id="game" src="index.html"></iframe>
 <script>
@@ -243,9 +243,9 @@ function frame(t) {
   const inPc = span(t, T.pcAt - 0.5, T.pcAt + 0.5);
   $('sceneTv').setAttribute('opacity', 1 - inPc);
   $('scenePc').setAttribute('opacity', inPc);
-  $('fade').setAttribute('opacity', Math.max(1 - span(t, 0, 1.2), span(t, T.end - 1.2, T.end)));
+  $('fade').setAttribute('opacity', span(t, T.end - 1.2, T.end)); // no fade in: the first picture shows what the film is about
   // the title at the start and the address at the end
-  const ti = inOut(t, 0.4, T.v[0] + 1.6, 0.6), te = span(t, T.endCard, T.endCard + 0.8);
+  const ti = 1 - span(t, T.v[0] + 1.0, T.v[0] + 1.6), te = span(t, T.endCard, T.endCard + 0.8); // the title from the first picture
   $('title').innerHTML = (ti > 0 ? `<g opacity="${ti}"><rect x="360" y="120" width="1200" height="190" rx="24" fill="#f4eedf" stroke="#e8c45a" stroke-width="6"/>
       <text x="960" y="200" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="64" fill="#b0473a">Midsommarnattens tjuv</text>
       <text x="960" y="268" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="40" fill="${INK}">med telefonen som handkontroll</text></g>` : '')

@@ -50,6 +50,7 @@ typedef struct {
     int32_t reverse; /* Maran's dream: the rows are played from the back */
     int32_t voices; /* the voices won (progress_t.voices): that many notes of the hummed part are sung */
     int32_t mode; /* MUSIC_ALWAYS, MUSIC_SOMETIMES or MUSIC_OFF */
+    int32_t jul; /* the Christmas night: a celesta and sleigh bells (music_set_jul); kept by music_init */
     int32_t presence, presence_target; /* 0..256: the whole music, faded in and out */
     int32_t keep_until; /* the game step until which the music plays on in a level */
     int32_t last_gives, last_level;
@@ -70,6 +71,9 @@ void music_set_voices(music_t *m, int32_t voices, int now);
 void music_set_fiddle(music_t *m, int on, int now);
 /* MUSIC_ALWAYS, MUSIC_SOMETIMES or MUSIC_OFF; kept by music_init. */
 void music_set_mode(music_t *m, int mode);
+/* The Christmas night (docs/PLAN_JUL.md): the music box plays as a celesta and the cowbell as
+   sleigh bells, from the next note on. Kept by music_init. */
+void music_set_jul(music_t *m, int on);
 void music_render(music_t *m, uint8_t *out, int32_t n);
 /* Jumps to a position in samples, with every note still sounding there. */
 void music_seek(music_t *m, int32_t pos);

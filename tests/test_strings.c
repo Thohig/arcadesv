@@ -6,6 +6,7 @@
 #include "sfx.h"
 
 extern const char *const STRINGS_SV[STR_COUNT];
+extern const char *const STRINGS_SV_JUL[STR_COUNT];
 
 static int has_glyph(const font_t *f, unsigned code)
 {
@@ -19,8 +20,8 @@ static int has_glyph(const font_t *f, unsigned code)
 static void test_strings_fonts(void)
 {
     int id;
-    for (id = 1; id < STR_COUNT; id++) {
-        const unsigned char *p = (const unsigned char *)STRINGS_SV[id];
+    for (id = 1; id < 2 * STR_COUNT; id++) {
+        const unsigned char *p = (const unsigned char *)(id < STR_COUNT ? STRINGS_SV[id] : STRINGS_SV_JUL[id - STR_COUNT]);
         while (p && *p) {
             unsigned c = *p++;
             if (c >= 0xE0) { c = (c & 15) << 12 | (p[0] & 63) << 6 | (p[1] & 63); p += 2; }
@@ -32,6 +33,24 @@ static void test_strings_fonts(void)
             }
         }
     }
+}
+
+/* The Christmas night: by the date from 1 November to 6 January, or always or never; its texts
+   replace only those it has, and every text it changes is there without it too. */
+static void test_strings_jul(void)
+{
+    int id;
+    CHECK(str_jul_on(JUL_AUTO, 11, 1) && str_jul_on(JUL_AUTO, 12, 31) && str_jul_on(JUL_AUTO, 1, 6));
+    CHECK(!str_jul_on(JUL_AUTO, 1, 7) && !str_jul_on(JUL_AUTO, 10, 31) && !str_jul_on(JUL_AUTO, 6, 21));
+    CHECK(str_jul_on(JUL_ON, 6, 21) && !str_jul_on(JUL_OFF, 12, 24));
+    CHECK(strcmp(str_get(STR_TITLE), "Midsommarnattens tjuv") == 0);
+    str_set_jul(1);
+    CHECK(strcmp(str_get(STR_TITLE), "Julnattens tjuv") == 0);
+    CHECK(strcmp(str_get(STR_PAUSED), STRINGS_SV[STR_PAUSED]) == 0); /* not changed: the usual one */
+    str_set_jul(0);
+    CHECK(strcmp(str_get(STR_TITLE), "Midsommarnattens tjuv") == 0);
+    for (id = 1; id < STR_COUNT; id++)
+        if (STRINGS_SV_JUL[id]) CHECK(STRINGS_SV[id] != 0);
 }
 
 /* The sound effects: each fits the web page's buffer (16384 samples), is not silent and never
@@ -61,6 +80,7 @@ static void test_sfx(void)
 
 const test_case STRING_TESTS[] = {
     { "every text has glyphs in the Mac fonts", test_strings_fonts },
+    { "the Christmas night's texts", test_strings_jul },
     { "the sound effects are sound and deterministic", test_sfx },
     { 0, 0 }
 };

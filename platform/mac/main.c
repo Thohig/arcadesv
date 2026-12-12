@@ -32,6 +32,7 @@
 #include <MacMemory.h>
 #include <ToolUtils.h>
 #include <Files.h>
+#include <OSUtils.h>
 
 #include "game.h"
 #include "campaign.h"
@@ -291,6 +292,7 @@ static void music_pump(int running, unsigned long since_us)
         int32_t ahead = (int32_t)(queued + MUSIC_DB_FRAMES + since_us * MUSIC_RATE / 1000000UL);
         int i;
         music_set_mode(&music, G.menu.music);
+        music_set_jul(&music, str_jul());
         music_track(&music, &G.camp, running, ahead);
         music_render(&music, chunk, sizeof chunk);
         if (!G.menu.sound) memset(chunk, 128, sizeof chunk);
@@ -608,6 +610,21 @@ static void load_settings(void)
         G.scene.low_detail = G.menu.low_detail;
         G.detail_decided = 1;
     }
+}
+
+/* The Christmas night (docs/PLAN_JUL.md): by the Mac's clock and the setting "Jul", its texts,
+   music and snow */
+static void apply_jul(void)
+{
+    unsigned long secs;
+    DateTimeRec t;
+    int on;
+    GetDateTime(&secs);
+    SecondsToDate(secs, &t);
+    on = str_jul_on(G.menu.jul, t.month, t.day);
+    str_set_jul(on);
+    G.scene.jul = on;
+    scene_invalidate(&G.scene);
 }
 
 static void save_settings(void)
@@ -1329,6 +1346,10 @@ static void choose(int item)
         start_bot();
         save_settings();
         break;
+    case MI_JUL:
+        apply_jul();
+        save_settings();
+        break;
     case MI_SOUND:
     case MI_MUSIC:
     case MI_HELPER:
@@ -1545,6 +1566,7 @@ int main(void)
     G.menu.key_name = key_name;
     menu_set_default_keys(&G.menu, DEFAULT_KEYS);
     load_settings();
+    apply_jul();
     load_records();
     music_start();
     HideCursor();

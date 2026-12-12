@@ -385,6 +385,7 @@ typedef enum {
     STR_MENU_EASY_ON, STR_MENU_EASY_OFF, /* the setting "Lätt läge" */
     /* the records in the pause menu (records.h): the flowers of the level, the wreath, the boxes */
     STR_REC_FLOWERS, STR_REC_MISSED, STR_REC_ALL_FOUND, STR_REC_AT_START, STR_REC_AT_MIDDLE, STR_REC_AT_END, STR_REC_WREATH, STR_REC_SECRETS,
+    STR_MENU_JUL_AUTO, STR_MENU_JUL_ON, STR_MENU_JUL_OFF, /* the setting "Jul" (docs/PLAN_JUL.md) */
     STR_COUNT
 } string_id;
 
@@ -392,6 +393,14 @@ typedef enum { LANG_SV = 0, LANG_COUNT } language;
 
 const char *str_get(string_id id);
 void str_set_language(language lang);
+/* The Christmas night (docs/PLAN_JUL.md): 1 makes str_get give the Christmas texts
+   (strings_sv_jul.c) where there is one. Only words change; the game plays the same. */
+void str_set_jul(int on);
+int str_jul(void);
+/* Whether the Christmas night is on: setting JUL_AUTO follows the date (1 November to 6 January),
+   JUL_ON and JUL_OFF hold all year. month 1..12, day 1..31. */
+enum { JUL_AUTO = 0, JUL_ON = 1, JUL_OFF = 2 };
+int str_jul_on(int setting, int month, int day);
 
 /* A room's made-up name from its four-digit code, like "Mossiga Gläntan": every version makes
    the same name from the same code, so nobody names a room, and nothing more goes over the net. */
