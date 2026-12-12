@@ -219,6 +219,7 @@ const CHARS = {
           <g data-p="eye"><ellipse cx="11" cy="-5" rx="5" ry="6" fill="#fff" stroke="${INK}" stroke-width="1.2"/><circle cx="13" cy="-4" r="2.6" fill="${INK}"/></g>
           <path d="M4 -14 q7 -5 14 0" stroke="${INK}" stroke-width="2.6" fill="none" stroke-linecap="round"/>
           <circle cx="12" cy="6" r="3" fill="#e88a8a" opacity="0.5"/>
+          <ellipse data-p="mouth" cx="14" cy="17" rx="3.6" ry="4.6" fill="#5a2a2a" stroke="${INK}" stroke-width="1.1" display="none"/>
           <path d="M-24 -6 Q-22 -26 2 -26 Q20 -26 24 -12 L38 -10 Q34 -5 22 -7 Q0 -12 -24 -6 Z" fill="#3f6f9e" stroke="${INK}" stroke-width="1.7" stroke-linejoin="round"/>
           <path d="M-18 -12 Q0 -16 20 -13" stroke="#2a4a6a" stroke-width="0.8" fill="none"/>
         </g>
@@ -259,6 +260,7 @@ const CHARS = {
           <path d="M8 9 q4 3 8 -1" stroke="${INK}" stroke-width="1.1" fill="none"/>
           <circle cx="4" cy="5" r="0.8" fill="#a06040"/><circle cx="7" cy="6" r="0.8" fill="#a06040"/><circle cx="10" cy="5" r="0.8" fill="#a06040"/>
           <circle cx="6" cy="4" r="3" fill="#e88aa8" opacity="0.5"/>
+          <ellipse data-p="mouth" cx="12" cy="9" rx="2.4" ry="3" fill="#7a2a2a" stroke="${INK}" stroke-width="0.8" display="none"/>
         </g>
         ${A('armF', '')}
       </g>
@@ -307,6 +309,8 @@ const CHARS = {
           <g data-p="eye"><ellipse cx="10" cy="-8" rx="6" ry="7" fill="#fff" stroke="${INK}" stroke-width="1.2"/><circle cx="12.5" cy="-7" r="3" fill="${INK}"/><circle cx="13.5" cy="-8" r="1" fill="#fff"/></g>
           <path d="M2 -18 q8 -6 18 2" stroke="${INK}" stroke-width="2.4" fill="none" stroke-linecap="round"/>
           <path d="M4 18 q8 6 14 4" stroke="${INK}" stroke-width="1.3" fill="none"/>
+          <path data-p="mouth" d="M-2 16 q12 22 26 2 Z" fill="#5a2a2a" stroke="${INK}" stroke-width="1.2" stroke-linejoin="round" display="none"/>
+          <path data-p="tongue" d="M5 24 q-2 20 12 18 q6 -8 -1 -18 Z" fill="#d86a7a" stroke="${INK}" stroke-width="0.9" display="none"/>
           <path d="M-14 10 l-4 3 M-16 4 l-5 1" stroke="${INK}" stroke-width="0.9"/>
         </g>
         ${A('armF', box, '#6f8a4a')}
@@ -1207,6 +1211,148 @@ $('start').addEventListener('click', e => {
 
 // ---------- posing ----------
 function setT(c, k, t) { const el = c.parts[k]; if (el) el.setAttribute('transform', (c.base[k] || '') + ' ' + t); }
+// ---------- animation on the web: only the picture, never the rules ----------
+// The core sends a pose a step; here it eases from one pose into the next (about a tenth of a
+// second), hair, plait, tail and bells swing after the body on a spring, the eyes look at what
+// matters, and dust, drops and earth fly. Everything here is drawn from what is already in the
+// snapshot and the page's own clocks, so network play and the cross play with the Mac are
+// untouched. pose(c, 0) (the art capture) takes the pose as it is, with none of this.
+const calmMotion = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const POSE_BLEND = 16; // 1/s
+function easePose(c, vals, dt) {
+  if (!(dt > 0) || !c.cur || calmMotion) { c.cur = vals.slice(); return c.cur; }
+  const a = 1 - Math.exp(-dt * POSE_BLEND);
+  for (let i = 0; i < vals.length; i++) c.cur[i] += (vals[i] - c.cur[i]) * a;
+  return c.cur;
+}
+// a part that swings after the body: a damped spring towards where the pose puts it
+function swing(o, k, target, dt, stiff = 150, damp = 9) {
+  const sp = (o.springs || (o.springs = {}))[k] || (o.springs[k] = { a: target, v: 0 });
+  if (!(dt > 0) || calmMotion) { sp.a = target; sp.v = 0; return target; }
+  const h = Math.min(dt, 0.033);
+  sp.v += ((target - sp.a) * stiff - sp.v * damp) * h; sp.a += sp.v * h;
+  return sp.a;
+}
+// the eyes: the pupils turn towards c.look (world px), or straight ahead
+const EYE_H = { lasse: 105, majken: 70, moss: 98 };
+function lookEyes(c, dt) {
+  if (!(dt > 0) || !c.parts.eye) return;
+  const pupils = c.pupils || (c.pupils = [...c.parts.eye.querySelectorAll('circle')]);
+  let tx = 0, ty = 0;
+  if (c.look) {
+    const k = c.def.scale * (c.k || 1), dx = (c.look.x - c.x) * c.dir, dy = c.look.y - (c.y - EYE_H[c.type] * k), n = Math.hypot(dx, dy) || 1;
+    tx = (dx / n - 1) * 1.5; ty = dy / n * 1.4;
+  }
+  const a = 1 - Math.exp(-dt * 10);
+  c.eyeX = (c.eyeX || 0) + (tx - (c.eyeX || 0)) * a; c.eyeY = (c.eyeY || 0) + (ty - (c.eyeY || 0)) * a;
+  const t = `translate(${c.eyeX.toFixed(2)},${c.eyeY.toFixed(2)})`;
+  for (const p of pupils) p.setAttribute('transform', t);
+}
+// what each of them looks at this frame: the nearest väsen, Mosslurven, or the other one
+let lookSpots = []; // the väsen on show, filled by syncFromCore
+function lookStep(dt) {
+  const kids = [lasse, majken].filter(c => c && c.live);
+  for (const c of kids) {
+    let best = null, bd = 1e9, fear = 0;
+    const see = (x, y, range) => { const d = Math.abs(x - c.x); if (d < range && d < bd) { bd = d; best = { x, y }; } };
+    for (const p of lookSpots) {
+      see(p.x, p.y, 260);
+      // a väsen coming close in front: backs off with the hands up (only the picture)
+      if (!p.stun && Math.abs(p.x - c.x) < 120 && (p.x - c.x) * c.dir > -20 && Math.abs(p.y - c.y) < 70) fear = 1;
+    }
+    if (moss && moss.live && moss.g.style.display !== 'none') see(moss.x, moss.y - 80, 360);
+    if (!best) { const o = c === lasse ? majken : lasse; if (o && Math.abs(c.vx) < 6) see(o.x, o.y - 50, 420); }
+    c.look = best;
+    if (!c.ground || Math.abs(c.vx) > 130 || c.attackT > 0 || c.riding || c.sitK > 0 || c.seat) fear = 0;
+    c.fearK = (c.fearK || 0) + (fear - (c.fearK || 0)) * (1 - Math.exp(-dt * 8));
+    // standing about: Lasse yawns and looks at his key, Majken waves at the tit and picks a
+    // flower, before they sit down (the core's 8 s); not with a key or a väsen about
+    const still = c.ground && Math.abs(c.vx) < 6 && !c.attackT && !c.blowT && !c.riding && !c.seat && !c.sitK && !c.hurtT && !c.crawl && fear === 0;
+    c.idleT = still ? (c.idleT || 0) + dt : 0;
+    const t = c.idleT;
+    c.fidget = t > 3.5 && t < 5.3 ? [c === lasse ? 'yawn' : 'wave', (t - 3.5) / 1.8] : t > 5.5 && t < 7.7 ? [c === lasse ? 'watch' : 'pick', (t - 5.5) / 2.2] : null;
+  }
+  if (moss && moss.live) {
+    let best = null, bd = 1e9;
+    for (const c of kids) { const d = Math.abs(c.x - moss.x); if (d < 500 && d < bd) { bd = d; best = { x: c.x, y: c.y - 60 }; } }
+    moss.look = best;
+    // standing and waiting for them: he puts his tongue out at them, then laughs
+    const still = moss.ground && Math.abs(moss.vx) < 6 && !(moss.hideT > 0) && !(moss.sitT > 0) && !(moss.sinkT > 0) && !(moss.sadT > 0) &&
+      !(moss.giveT > 0) && !(moss.danceT > 0) && !(moss.scareT > 0) && !(moss.slipT > 0) && !(moss.hurtT > 0) && mode === MODE.PLAY;
+    moss.idleT = still ? (moss.idleT || 0) + dt : 0;
+    const t = moss.idleT % 7;
+    moss.fidget = moss.idleT > 1 && t > 1 && t < 2.8 ? ['tease', (t - 1) / 1.8] : moss.idleT > 1 && t > 4 && t < 5.6 ? ['laugh', (t - 4) / 1.6] : null;
+  }
+}
+// dust, drops, earth, sparks and leaves: a few small things that fly and fade
+const PUFF = {
+  dust: { fill: '#d9ccae', r0: 3, r1: 10, life: 0.5, g: -30, drag: 3, op: 0.7 },
+  drop: { fill: '#cfe6ee', r0: 2.2, r1: 1.6, life: 0.6, g: 700, drag: 0, op: 0.95, ink: 1 },
+  earth: { fill: '#6a4a2a', r0: 2.6, r1: 2, life: 0.7, g: 760, drag: 0.5, op: 1, ink: 1 },
+  spark: { fill: '#effff0', r0: 2.2, r1: 0, life: 0.8, g: -40, drag: 2, op: 0.9 },
+  steam: { fill: '#f4eedf', r0: 4, r1: 14, life: 1.1, g: -50, drag: 1.5, op: 0.5 },
+  leaf: { fill: '#7fa66a', r0: 2.4, r1: 2.4, life: 1.3, g: 120, drag: 2.5, op: 1, ink: 1, leaf: 1 }
+};
+const puffs = [];
+function puff(x, y, kind, n = 4, vx = 0, vy = -40, spread = 40) {
+  if (calmMotion || capturing) return;
+  const k = PUFF[kind], host = $('fx');
+  for (let i = 0; i < n && puffs.length < 160; i++) {
+    const el = document.createElementNS(NS, k.leaf ? 'ellipse' : 'circle');
+    el.setAttribute('fill', k.fill);
+    if (k.ink) { el.setAttribute('stroke', INK); el.setAttribute('stroke-width', 0.6); }
+    host.appendChild(el);
+    puffs.push({ el, k, x: x + (Math.random() - 0.5) * 6, y, vx: vx + (Math.random() - 0.5) * spread, vy: vy + (Math.random() - 0.5) * spread * 0.6, t: 0, spin: (Math.random() - 0.5) * 600 });
+  }
+}
+function puffStep(dt) {
+  for (let i = puffs.length - 1; i >= 0; i--) {
+    const p = puffs[i], k = p.k;
+    p.t += dt;
+    if (p.t >= k.life) { p.el.remove(); puffs.splice(i, 1); continue; }
+    p.vy += k.g * dt; p.vx -= p.vx * k.drag * dt; p.vy -= p.vy * k.drag * dt * (k.g > 0 ? 0.2 : 1);
+    if (k.leaf) p.vx += Math.sin(p.t * 7 + p.spin) * 60 * dt;
+    p.x += p.vx * dt; p.y += p.vy * dt;
+    const u = p.t / k.life, r = k.r0 + (k.r1 - k.r0) * u;
+    if (k.leaf) {
+      p.el.setAttribute('rx', r * 1.7); p.el.setAttribute('ry', r * 0.8);
+      p.el.setAttribute('transform', `translate(${p.x.toFixed(1)},${p.y.toFixed(1)}) rotate(${(p.t * p.spin).toFixed(0)})`);
+    } else { p.el.setAttribute('cx', p.x.toFixed(1)); p.el.setAttribute('cy', p.y.toFixed(1)); p.el.setAttribute('r', Math.max(0, r).toFixed(1)); }
+    p.el.setAttribute('opacity', (k.op * (1 - u * u)).toFixed(2));
+  }
+}
+// one of the figures lands, takes off or runs: dust from the feet, or drops in the water
+function feetFx(c, kind) {
+  const wet = typeof inWater === 'function' && waters.length && inWater(c.x) && !c.riding;
+  if (kind === 'land') puff(c.x, c.y, wet ? 'drop' : 'dust', wet ? 7 : 6, 0, wet ? -170 : -30, wet ? 140 : 90);
+  else if (kind === 'jump') puff(c.x, c.y, wet ? 'drop' : 'dust', 3, -c.dir * 20, wet ? -140 : -20, 50);
+  else if (kind === 'step') puff(c.x - c.dir * 8, c.y, wet ? 'drop' : 'dust', wet ? 2 : 1, -c.dir * 30, wet ? -120 : -15, 30);
+  else if (kind === 'skid') puff(c.x + c.dir * 10, c.y, 'dust', 3, c.dir * 60, -25, 40);
+}
+// the moods on top of a pose: [arF, faF, arB, faB, lean, head, bob, thF, knF, thB, knB, mouth, tongue]
+function moodPose(c, v) {
+  const set = (o, k) => { for (const i in o) v[i] = v[i] + (o[i] - v[i]) * k; };
+  let mouth = 0, tongue = 0;
+  const f = c.fidget, sm = x => x * x * (3 - 2 * x);
+  if (c.cheerT > 0) { // a flower, a berry or a stolen sound: both arms up and a little hop
+    const u = 1 - c.cheerT / 0.8, k = sm(Math.min(1, u * 5, (1 - u) * 4));
+    set({ arF: -165, faF: -15, arB: -150, faB: -20, lean: -6, head: -10 }, k);
+    v.bob -= 12 * Math.sin(Math.PI * Math.min(1, u * 1.4)) * k; mouth = k > 0.3 ? 1 : 0;
+  } else if (c.fearK > 0.02) { // hands up in front, leaning back, knees bent
+    const k = c.fearK;
+    set({ arF: -100, faF: -70, arB: -90, faB: -60, lean: -12, head: 8 }, k);
+    v.knF += 20 * k; v.knB += 20 * k; v.bob += 3 * k; mouth = k > 0.5 ? 2 : 0;
+  } else if (f) {
+    const k = sm(Math.min(1, f[1] * 5, (1 - f[1]) * 5)), t = c.t;
+    if (f[0] === 'yawn') { set({ arF: -128, faF: -112, lean: -6, head: -14, arB: 6 }, k); mouth = k > 0.4 ? 3 : 0; }
+    else if (f[0] === 'watch') set({ arF: -70, faF: -84, head: 14, lean: 2 }, k);
+    else if (f[0] === 'wave') set({ arF: -160 + Math.sin(t * 11) * 18, faF: -30 + Math.sin(t * 11 + 1) * 26, head: -8, lean: -3 }, k);
+    else if (f[0] === 'pick') { set({ lean: 48, head: 12, arF: -38, faF: -8, thF: -34, knF: 46, thB: -22, knB: 50 }, k); v.bob += 8 * k; }
+    else if (f[0] === 'tease') { set({ arB: -132, faB: -112 + Math.sin(t * 16) * 12, head: 10, lean: 6 }, k); mouth = k > 0.3 ? 1 : 0; tongue = k > 0.3 ? 1 : 0; }
+    else if (f[0] === 'laugh') { set({ arB: -20, faB: -92, head: -22 + Math.sin(t * 18) * 3, lean: -14 }, k); v.bob -= Math.abs(Math.sin(t * 18)) * 2 * k; mouth = k > 0.3 ? 1 : 0; }
+  }
+  v.mouth = mouth; v.tongue = tongue;
+}
 function pose(c, dt) {
   const d = c.def, sp = Math.abs(c.vx);
   const s = Math.max(0, Math.min(1, (sp - d.walkMax * 0.6) / (d.runMax - d.walkMax * 0.6)));
@@ -1308,6 +1454,38 @@ function pose(c, dt) {
     if (down > 0) c.parts.clip.setAttribute('clip-path', 'url(#mossClip)'); else c.parts.clip.removeAttribute('clip-path');
   }
   bob += down;
+  // the moods (only the web's own: cheering, afraid, fidgeting, teasing), unless busy otherwise
+  const busy = !c.ground || c.attackT > 0 || c.blowT > 0 || c.slideT > 0 || c.pound || c.hurtT > 0 || c.riding || c.crawl || c.sitK > 0 ||
+    c.hideT > 0 || c.sitT > 0 || c.sadT > 0 || c.giveT > 0 || c.danceT > 0 || c.sinkT > 0 || c.scareT > 0;
+  const mv = { arF, faF, arB, faB, lean, head, bob, thF, knF, thB, knB, mouth: 0, tongue: 0 };
+  if (!busy || (c.cheerT > 0 && c.ground)) moodPose(c, mv);
+  ({ arF, faF, arB, faB, lean, head, bob, thF, knF, thB, knB } = mv);
+  if (c.cheerT > 0) c.cheerT = Math.max(0, c.cheerT - dt);
+  if (c.parts.mouth) {
+    c.parts.mouth.setAttribute('display', mv.mouth ? '' : 'none');
+    if (mv.mouth && c.parts.mouth.tagName === 'ellipse') {
+      const big = mv.mouth === 3 ? 1.5 : mv.mouth === 2 ? 0.7 : 1;
+      c.parts.mouth.setAttribute('transform', `translate(${c.parts.mouth.getAttribute('cx')} ${c.parts.mouth.getAttribute('cy')}) scale(${big}) translate(${-c.parts.mouth.getAttribute('cx')} ${-c.parts.mouth.getAttribute('cy')})`);
+    }
+  }
+  if (c.parts.tongue) c.parts.tongue.setAttribute('display', mv.tongue ? '' : 'none');
+  // turning round: for a moment seen from the side, narrower, leaning back
+  if (dt > 0 && c.lastDir !== undefined && c.lastDir !== c.dir && c.ground && !c.riding && !c.seat && !calmMotion) {
+    c.turnT = 0.16;
+    if (c.live && sp > 110) feetFx(c, 'skid');
+  }
+  c.lastDir = c.dir;
+  let turnK = 1;
+  if (c.turnT > 0) { turnK = 0.35 + 0.65 * (1 - c.turnT / 0.16); lean -= 8 * (1 - turnK); c.turnT -= dt; }
+  // running hard: a little dust at every footfall
+  if (dt > 0 && c.live && c.ground && s > 0.5 && !c.riding && !c.seat) {
+    const step = Math.floor(c.phase / Math.PI);
+    if (c.stepN !== undefined && step !== c.stepN) feetFx(c, 'step');
+    c.stepN = step;
+  }
+  if (dt > 0 && c.live && c.wading && sp > 20 && Math.random() < dt * 8) puff(c.x, c.y - 4, 'drop', 1, -c.dir * 20, -110, 50);
+  // eased into the next pose
+  [thF, knF, thB, knB, arF, faF, arB, faB, lean, head, bob, sx, sy] = easePose(c, [thF, knF, thB, knB, arF, faF, arB, faB, lean, head, bob, sx, sy], dt);
   if (c.squash > 0) { sy *= 1 - c.squash * 0.9; sx *= 1 + c.squash * 0.6; c.squash = Math.max(0, c.squash - dt); }
   else if (c.squash < 0) { c.squash = Math.min(0, c.squash + dt); }
   setT(c, 'legF', `rotate(${thF.toFixed(1)} 0 ${d.hip})`); setT(c, 'legFk', `rotate(${knF.toFixed(1)})`);
@@ -1317,16 +1495,19 @@ function pose(c, dt) {
   setT(c, 'torso', `rotate(${lean.toFixed(1)})`);
   setT(c, 'head', `rotate(${head.toFixed(1)})`);
   setT(c, 'root', `translate(0 ${bob.toFixed(1)}) scale(${sx.toFixed(3)} ${sy.toFixed(3)})`);
-  const sw = c.ground ? Math.sin(c.phase * 2) : (c.vy < 0 ? -1 : 1);
-  setT(c, 'braid', `rotate(${(20 + 25 * s + sw * 10 + (c.ground ? 0 : 25)).toFixed(1)})`);
-  setT(c, 'tail', `rotate(${(sw * 10 - 12 * s).toFixed(1)})`);
-  setT(c, 'bells', `rotate(${(sw * (8 + 16 * s)).toFixed(1)} 0 0)`);
+  // plait, tail and bells: where the stride puts them, and on the web swinging after it
+  const sw = c.ground ? Math.sin(c.phase * 2) : (c.vy < 0 ? -1 : 1), live = c.live ? 1 : 0;
+  const drag = live * Math.max(-12, Math.min(12, c.vy * 0.025));
+  setT(c, 'braid', `rotate(${swing(c, 'braid', 20 + 25 * s + sw * 10 + (c.ground ? 0 : 25) + drag - head * 0.6 * live, dt).toFixed(1)})`);
+  setT(c, 'tail', `rotate(${swing(c, 'tail', sw * 10 - 12 * s + drag * 0.6, dt, 90, 6).toFixed(1)})`);
+  setT(c, 'bells', `rotate(${swing(c, 'bells', sw * (8 + 16 * s) - lean * 0.5 * live, dt, 200, 7).toFixed(1)} 0 0)`);
+  lookEyes(c, dt);
   c.blink -= dt; const closing = c.blink < 0.12;
   if (c.blink < 0) c.blink = 2.5 + Math.random() * 3;
   if (c.parts.eye) c.parts.eye.style.opacity = closing ? 0.15 : 1;
   const scale = d.scale * (c.k || 1);
   c.g.setAttribute('transform', `translate(${c.x.toFixed(1)},${c.y.toFixed(1)}) scale(${scale})`);
-  c.parts.flip.setAttribute('transform', `scale(${c.dir},1)`);
+  c.parts.flip.setAttribute('transform', `scale(${(c.dir * turnK).toFixed(3)},1)`);
   c.parts.shadow.setAttribute('rx', (30 * (c.ground ? 1 : 0.6)).toFixed(1));
   c.parts.shadow.style.visibility = c.seat ? 'hidden' : ''; // (not its display: the art capture turns that off)
   for (const leg of ['legF', 'legB']) if (c.parts[leg]) c.parts[leg].style.display = c.seat === 2 ? 'none' : ''; // in the boat: under the gunwale
@@ -1344,20 +1525,71 @@ const ENEMY_SVG = {
   // the owl (Skogen 2-1): grey-brown with ear tufts and big yellow eyes. data-sit on its
   // branch, data-warn wings spread as it hoots, data-fly in the dive and on the way back up
   skata: `<g><path d="M8 -6 L30 -2 L28 2 Z" fill="#1c2a3a" stroke="${INK}" stroke-width="1.2" stroke-linejoin="round"/><ellipse cx="0" cy="-8" rx="13" ry="8" fill="#f4ead0" stroke="${INK}" stroke-width="1.4"/><path d="M-6 -14 q8 -6 16 -2 q-4 6 -16 8 Z" fill="#1c2430" stroke="${INK}" stroke-width="1"/><g data-w><path d="M-2 -10 Q6 -28 20 -24 Q10 -16 4 -8 Z" fill="#1c2430" stroke="${INK}" stroke-width="1.2" stroke-linejoin="round"/><path d="M6 -20 l6 -2" stroke="#f4ead0" stroke-width="2"/></g><circle cx="-12" cy="-12" r="6" fill="#1c2430" stroke="${INK}" stroke-width="1.3"/><circle cx="-14" cy="-13" r="1.5" fill="#f4ead0"/><path d="M-18 -12 l-7 1 l7 2 Z" fill="#3a3030" stroke="${INK}" stroke-width="0.9"/><g data-flower style="display:none"><path d="M-24 -10 v8" stroke="#3f6a35" stroke-width="1.5"/><circle cx="-24" cy="-1" r="4" fill="#e85a8a" stroke="${INK}" stroke-width="1"/><circle cx="-24" cy="-1" r="1.5" fill="#f2d24a"/></g></g>`,
-  vatte: `<g><g data-walk><ellipse cx="0" cy="-1" rx="16" ry="3" fill="#000" opacity="0.18"/><path d="M-8 -2 l-3 0 M8 -2 l3 0" stroke="${INK}" stroke-width="3" stroke-linecap="round"/><path d="M-14 -6 Q-18 -26 -6 -34 Q4 -40 12 -30 Q18 -20 14 -6 Z" fill="#8e8a84" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/><path d="M-8 -24 q4 -3 8 0 M-4 -14 q5 3 10 -1" stroke="#6a6660" stroke-width="1.2" fill="none"/><path d="M-6 -32 q-2 -6 2 -9 q1 5 3 7" fill="#6f8f45" stroke="${INK}" stroke-width="0.9"/><circle cx="2" cy="-26" r="3.2" fill="#f4ead0" stroke="${INK}" stroke-width="1"/><circle cx="9" cy="-26" r="3.2" fill="#f4ead0" stroke="${INK}" stroke-width="1"/><circle cx="3" cy="-26" r="1.4" fill="#1e1610"/><circle cx="10" cy="-26" r="1.4" fill="#1e1610"/><path d="M2 -19 q4 2 8 0" stroke="${INK}" stroke-width="1.1" fill="none"/><path d="M-14 -16 l-6 6 M14 -16 l5 6" stroke="#8e8a84" stroke-width="4" stroke-linecap="round"/></g><g data-ball style="display:none"><ellipse cx="0" cy="-1" rx="18" ry="3" fill="#000" opacity="0.2"/><circle cx="0" cy="-17" r="17" fill="#8e8a84" stroke="${INK}" stroke-width="1.6"/><path d="M-12 -22 q6 -6 14 -4 M-8 -8 q8 4 18 -4 M4 -30 q4 4 2 10" stroke="#6a6660" stroke-width="1.3" fill="none"/><path d="M-4 -33 q-2 -6 2 -8 q1 4 3 6" fill="#6f8f45" stroke="${INK}" stroke-width="0.9"/><path d="M-6 -15 l3 0 M3 -15 l3 0" stroke="${INK}" stroke-width="1.3" stroke-linecap="round"/></g></g>`,
+  vatte: `<g><g data-walk><ellipse cx="0" cy="-1" rx="16" ry="3" fill="#000" opacity="0.18"/><path d="M-8 -2 l-3 0 M8 -2 l3 0" stroke="${INK}" stroke-width="3" stroke-linecap="round"/><path d="M-14 -6 Q-18 -26 -6 -34 Q4 -40 12 -30 Q18 -20 14 -6 Z" fill="#8e8a84" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/><path d="M-8 -24 q4 -3 8 0 M-4 -14 q5 3 10 -1" stroke="#6a6660" stroke-width="1.2" fill="none"/><path d="M-6 -32 q-2 -6 2 -9 q1 5 3 7" fill="#6f8f45" stroke="${INK}" stroke-width="0.9"/><circle cx="2" cy="-26" r="3.2" fill="#f4ead0" stroke="${INK}" stroke-width="1"/><circle cx="9" cy="-26" r="3.2" fill="#f4ead0" stroke="${INK}" stroke-width="1"/><circle cx="3" cy="-26" r="1.4" fill="#1e1610"/><circle cx="10" cy="-26" r="1.4" fill="#1e1610"/><path d="M2 -19 q4 2 8 0" stroke="${INK}" stroke-width="1.1" fill="none"/><path data-arms="1" d="M-14 -16 l-6 6 M14 -16 l5 6" stroke="#8e8a84" stroke-width="4" stroke-linecap="round"/></g><g data-ball style="display:none"><ellipse cx="0" cy="-1" rx="18" ry="3" fill="#000" opacity="0.2"/><circle cx="0" cy="-17" r="17" fill="#8e8a84" stroke="${INK}" stroke-width="1.6"/><path d="M-12 -22 q6 -6 14 -4 M-8 -8 q8 4 18 -4 M4 -30 q4 4 2 10" stroke="#6a6660" stroke-width="1.3" fill="none"/><path d="M-4 -33 q-2 -6 2 -8 q1 4 3 6" fill="#6f8f45" stroke="${INK}" stroke-width="0.9"/><path d="M-6 -15 l3 0 M3 -15 l3 0" stroke="${INK}" stroke-width="1.3" stroke-linecap="round"/></g></g>`,
   uggla: `<g><g data-sit><path d="M-18 -2 h36" stroke="#5a4028" stroke-width="5" stroke-linecap="round"/><ellipse cx="0" cy="-20" rx="13" ry="18" fill="#8a7458" stroke="${INK}" stroke-width="1.5"/><path d="M-9 -14 q9 6 18 0 M-8 -8 q8 5 16 0 M-7 -2 q7 4 14 0" stroke="#5e4c38" stroke-width="1.2" fill="none"/><path d="M-11 -34 l-3 -9 l8 5 Z M11 -34 l3 -9 l-8 5 Z" fill="#8a7458" stroke="${INK}" stroke-width="1.3" stroke-linejoin="round"/><circle cx="-5" cy="-29" r="5" fill="#f2d24a" stroke="${INK}" stroke-width="1.2"/><circle cx="5" cy="-29" r="5" fill="#f2d24a" stroke="${INK}" stroke-width="1.2"/><circle cx="-4.5" cy="-29" r="2.2" fill="#1e1610"/><circle cx="5.5" cy="-29" r="2.2" fill="#1e1610"/><path d="M-2 -25 l2 4 l2 -4 Z" fill="#d89a30" stroke="${INK}" stroke-width="0.8"/><path d="M-6 -2 v3 M-3 -2 v3 M3 -2 v3 M6 -2 v3" stroke="#d89a30" stroke-width="1.4"/></g><g data-warn style="display:none"><path d="M-18 -2 h36" stroke="#5a4028" stroke-width="5" stroke-linecap="round"/><path d="M-10 -26 Q-30 -40 -40 -18 Q-30 -22 -26 -12 Q-20 -18 -10 -12 Z M10 -26 Q30 -40 40 -18 Q30 -22 26 -12 Q20 -18 10 -12 Z" fill="#7a6448" stroke="${INK}" stroke-width="1.4" stroke-linejoin="round"/><ellipse cx="0" cy="-20" rx="13" ry="18" fill="#8a7458" stroke="${INK}" stroke-width="1.5"/><path d="M-11 -34 l-3 -9 l8 5 Z M11 -34 l3 -9 l-8 5 Z" fill="#8a7458" stroke="${INK}" stroke-width="1.3" stroke-linejoin="round"/><circle cx="-5" cy="-29" r="6" fill="#ffe066" stroke="${INK}" stroke-width="1.2"/><circle cx="5" cy="-29" r="6" fill="#ffe066" stroke="${INK}" stroke-width="1.2"/><circle cx="-4.5" cy="-29" r="1.6" fill="#1e1610"/><circle cx="5.5" cy="-29" r="1.6" fill="#1e1610"/><path d="M-2 -25 l2 4 l2 -4 Z" fill="#d89a30" stroke="${INK}" stroke-width="0.8"/><text x="22" y="-46" font-family="Georgia, serif" font-style="italic" font-size="13" fill="${INK}">hoo-hoo</text></g><g data-fly style="display:none"><path d="M-6 -16 Q-26 -34 -42 -24 Q-30 -20 -28 -12 Q-18 -14 -6 -8 Z M6 -16 Q26 -34 42 -24 Q30 -20 28 -12 Q18 -14 6 -8 Z" fill="#7a6448" stroke="${INK}" stroke-width="1.4" stroke-linejoin="round"/><ellipse cx="0" cy="-12" rx="11" ry="14" fill="#8a7458" stroke="${INK}" stroke-width="1.5"/><circle cx="-4" cy="-17" r="4.5" fill="#f2d24a" stroke="${INK}" stroke-width="1.1"/><circle cx="4" cy="-17" r="4.5" fill="#f2d24a" stroke="${INK}" stroke-width="1.1"/><circle cx="-4" cy="-16" r="2" fill="#1e1610"/><circle cx="4" cy="-16" r="2" fill="#1e1610"/><path d="M-2 -13 l2 4 l2 -4 Z" fill="#d89a30" stroke="${INK}" stroke-width="0.8"/><path d="M-5 1 l-2 5 M-2 2 v5 M2 2 v5 M5 1 l2 5" stroke="#d89a30" stroke-width="1.6" stroke-linecap="round"/></g></g>`,
   // the badger (Trädgården 1-3): grey and grizzled, a white face with a black stripe through the
   // eye; data-walk as it ambles, data-dig head down with earth flying behind it
-  gravling: `<g><g data-walk><path d="M-14 -4 l-2 4 h5 M-6 -4 l1 4 h5 M6 -4 l-1 4 h5 M13 -5 l2 5 h4" stroke="${INK}" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="-2" cy="-11" rx="19" ry="9" fill="#7a746e" stroke="${INK}" stroke-width="1.5"/><path d="M-16 -15 q4 -3 8 -1 M-8 -18 q4 -3 8 -1 M0 -18 q4 -3 8 -1" stroke="#c8c2b8" stroke-width="1.2" fill="none" stroke-linecap="round"/><path d="M-20 -12 q-5 -2 -6 1" stroke="${INK}" stroke-width="1.4" fill="none"/><path d="M10 -17 Q21 -20 29 -9 Q21 -4 10 -6 Z" fill="#f2efe6" stroke="${INK}" stroke-width="1.4" stroke-linejoin="round"/><path d="M12 -15 Q21 -17 27 -10 Q20 -11 12 -10 Z" fill="#2a2420"/><circle cx="17" cy="-12" r="1.3" fill="#f2efe6"/><circle cx="28.5" cy="-9" r="2" fill="#2a2420"/><circle cx="12" cy="-17" r="2.6" fill="#2a2420" stroke="${INK}" stroke-width="0.8"/></g><g data-dig style="display:none"><circle cx="-28" cy="-22" r="2.6" fill="#6a4a2a"/><circle cx="-34" cy="-14" r="2" fill="#6a4a2a"/><circle cx="-24" cy="-30" r="1.8" fill="#6a4a2a"/><path d="M-12 -4 l-2 4 h5 M-4 -4 l1 4 h5" stroke="${INK}" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><g transform="rotate(14 0 -8)"><ellipse cx="-2" cy="-12" rx="19" ry="9" fill="#7a746e" stroke="${INK}" stroke-width="1.5"/><path d="M-16 -16 q4 -3 8 -1 M-8 -19 q4 -3 8 -1 M0 -19 q4 -3 8 -1" stroke="#c8c2b8" stroke-width="1.2" fill="none" stroke-linecap="round"/><path d="M10 -17 Q21 -20 29 -9 Q21 -4 10 -6 Z" fill="#f2efe6" stroke="${INK}" stroke-width="1.4" stroke-linejoin="round"/><path d="M12 -15 Q21 -17 27 -10 Q20 -11 12 -10 Z" fill="#2a2420"/><circle cx="28.5" cy="-9" r="2" fill="#2a2420"/><circle cx="12" cy="-17" r="2.6" fill="#2a2420" stroke="${INK}" stroke-width="0.8"/></g><path d="M18 0 l3 -6 M22 0 l3 -6 M26 0 l2 -5" stroke="${INK}" stroke-width="1.6" fill="none" stroke-linecap="round"/><ellipse cx="22" cy="1" rx="9" ry="2.6" fill="#6a4a2a"/></g></g>`,
+  gravling: `<g><g data-walk><path data-legs="1" d="M-14 -4 l-2 4 h5 M-6 -4 l1 4 h5 M6 -4 l-1 4 h5 M13 -5 l2 5 h4" stroke="${INK}" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="-2" cy="-11" rx="19" ry="9" fill="#7a746e" stroke="${INK}" stroke-width="1.5"/><path d="M-16 -15 q4 -3 8 -1 M-8 -18 q4 -3 8 -1 M0 -18 q4 -3 8 -1" stroke="#c8c2b8" stroke-width="1.2" fill="none" stroke-linecap="round"/><path d="M-20 -12 q-5 -2 -6 1" stroke="${INK}" stroke-width="1.4" fill="none"/><path d="M10 -17 Q21 -20 29 -9 Q21 -4 10 -6 Z" fill="#f2efe6" stroke="${INK}" stroke-width="1.4" stroke-linejoin="round"/><path d="M12 -15 Q21 -17 27 -10 Q20 -11 12 -10 Z" fill="#2a2420"/><circle cx="17" cy="-12" r="1.3" fill="#f2efe6"/><circle cx="28.5" cy="-9" r="2" fill="#2a2420"/><circle cx="12" cy="-17" r="2.6" fill="#2a2420" stroke="${INK}" stroke-width="0.8"/></g><g data-dig style="display:none"><circle cx="-28" cy="-22" r="2.6" fill="#6a4a2a"/><circle cx="-34" cy="-14" r="2" fill="#6a4a2a"/><circle cx="-24" cy="-30" r="1.8" fill="#6a4a2a"/><path d="M-12 -4 l-2 4 h5 M-4 -4 l1 4 h5" stroke="${INK}" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><g transform="rotate(14 0 -8)"><ellipse cx="-2" cy="-12" rx="19" ry="9" fill="#7a746e" stroke="${INK}" stroke-width="1.5"/><path d="M-16 -16 q4 -3 8 -1 M-8 -19 q4 -3 8 -1 M0 -19 q4 -3 8 -1" stroke="#c8c2b8" stroke-width="1.2" fill="none" stroke-linecap="round"/><path d="M10 -17 Q21 -20 29 -9 Q21 -4 10 -6 Z" fill="#f2efe6" stroke="${INK}" stroke-width="1.4" stroke-linejoin="round"/><path d="M12 -15 Q21 -17 27 -10 Q20 -11 12 -10 Z" fill="#2a2420"/><circle cx="28.5" cy="-9" r="2" fill="#2a2420"/><circle cx="12" cy="-17" r="2.6" fill="#2a2420" stroke="${INK}" stroke-width="0.8"/></g><path d="M18 0 l3 -6 M22 0 l3 -6 M26 0 l2 -5" stroke="${INK}" stroke-width="1.6" fill="none" stroke-linecap="round"/><ellipse cx="22" cy="1" rx="9" ry="2.6" fill="#6a4a2a"/></g></g>`,
   // Tomtens katt (the bonus level in Trädgården): grey with darker stripes; data-run when it runs
   // after someone, data-sit when it sits and washes a paw
-  katt: `<g><g data-run><path d="M-16 -12 Q-30 -16 -28 -34 Q-27 -38 -24 -36 Q-24 -22 -14 -17" fill="#7a7068" stroke="${INK}" stroke-width="1.4"/><ellipse cx="-1" cy="-12" rx="17" ry="8.5" fill="#8a8078" stroke="${INK}" stroke-width="1.5"/><path d="M-9 -19 q2 6 0 12 M-3 -20 q2 6 0 13 M3 -20 q2 6 0 12" stroke="#5a504a" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M-12 -5 l-3 5 h5 M-5 -5 l1 5 h4 M6 -5 l-2 5 h5 M11 -6 l3 6 h4" stroke="${INK}" stroke-width="1.6" fill="none" stroke-linejoin="round"/><circle cx="16" cy="-21" r="8" fill="#8a8078" stroke="${INK}" stroke-width="1.5"/><path d="M10 -26 l1 -9 l5 6 Z M17 -28 l5 -7 l2 9 Z" fill="#8a8078" stroke="${INK}" stroke-width="1.2" stroke-linejoin="round"/><path d="M12 -27 l1 -4 l2 3 Z" fill="#e8a0a8"/><ellipse cx="19" cy="-22" rx="1.6" ry="2.4" fill="#d8c040" stroke="${INK}" stroke-width="0.6"/><path d="M19 -22 v-1.6" stroke="${INK}" stroke-width="0.9"/><path d="M23 -18 l1 1 M21 -17 l7 -1 M21 -16 l7 2" stroke="${INK}" stroke-width="0.6"/></g><g data-sit style="display:none"><path d="M-4 0 Q-20 2 -18 -10" fill="none" stroke="${INK}" stroke-width="3.6" stroke-linecap="round"/><path d="M-4 0 Q-20 2 -18 -10" fill="none" stroke="#7a7068" stroke-width="2" stroke-linecap="round"/><path d="M-10 0 Q-12 -22 2 -26 Q12 -22 10 0 Z" fill="#8a8078" stroke="${INK}" stroke-width="1.5"/><path d="M-5 -16 q3 4 0 9 M1 -18 q3 5 0 11" stroke="#5a504a" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="3" cy="-31" r="8" fill="#8a8078" stroke="${INK}" stroke-width="1.5"/><path d="M-3 -36 l0 -9 l6 6 Z M5 -38 l5 -7 l2 9 Z" fill="#8a8078" stroke="${INK}" stroke-width="1.2" stroke-linejoin="round"/><path d="M1 -33 q2 -2 3 0 M7 -33 q2 -2 3 0" stroke="${INK}" stroke-width="1" fill="none"/><ellipse cx="10" cy="-22" rx="3" ry="4" fill="#8a8078" stroke="${INK}" stroke-width="1.1"/><path d="M8 -27 q4 -1 6 2" stroke="#e8a0a8" stroke-width="1.4" fill="none"/></g></g>`,
-  vittra: `<g><path d="M-12 0 Q-14 -22 0 -30 Q14 -22 12 0 Z" fill="#7a8aa0" stroke="${INK}" stroke-width="1.5"/><path d="M-10 -20 Q0 -46 6 -50 Q8 -34 10 -20 Z" fill="#5a6a80" stroke="${INK}" stroke-width="1.4"/><ellipse cx="4" cy="-17" rx="4" ry="5" fill="#fff" stroke="${INK}" stroke-width="1"/><circle cx="5.5" cy="-16.5" r="2" fill="${INK}"/><path d="M10 -12 q4 1 3 4" stroke="${INK}" stroke-width="1" fill="none"/><path d="M-6 0 v4 M4 0 v4" stroke="${INK}" stroke-width="2"/></g>`,
-  groda: `<g><ellipse cx="0" cy="-9" rx="15" ry="10" fill="#6f9a4a" stroke="${INK}" stroke-width="1.5"/><circle cx="6" cy="-18" r="5" fill="#6f9a4a" stroke="${INK}" stroke-width="1.3"/><circle cx="7" cy="-19" r="3" fill="#fff" stroke="${INK}" stroke-width="0.8"/><circle cx="8" cy="-19" r="1.5" fill="${INK}"/><path d="M4 -8 q8 3 12 -1" stroke="${INK}" stroke-width="1" fill="none"/><path d="M-14 -2 q-6 2 -4 2 h10 M8 0 h8" stroke="${INK}" stroke-width="1.6" fill="none"/><circle cx="-4" cy="-10" r="1.6" fill="#4f7a3a"/></g>`,
+  katt: `<g><g data-run><path data-tail="1" d="M-16 -12 Q-30 -16 -28 -34 Q-27 -38 -24 -36 Q-24 -22 -14 -17" fill="#7a7068" stroke="${INK}" stroke-width="1.4"/><ellipse cx="-1" cy="-12" rx="17" ry="8.5" fill="#8a8078" stroke="${INK}" stroke-width="1.5"/><path d="M-9 -19 q2 6 0 12 M-3 -20 q2 6 0 13 M3 -20 q2 6 0 12" stroke="#5a504a" stroke-width="2.2" fill="none" stroke-linecap="round"/><path data-legs="1" d="M-12 -5 l-3 5 h5 M-5 -5 l1 5 h4 M6 -5 l-2 5 h5 M11 -6 l3 6 h4" stroke="${INK}" stroke-width="1.6" fill="none" stroke-linejoin="round"/><circle cx="16" cy="-21" r="8" fill="#8a8078" stroke="${INK}" stroke-width="1.5"/><path d="M10 -26 l1 -9 l5 6 Z M17 -28 l5 -7 l2 9 Z" fill="#8a8078" stroke="${INK}" stroke-width="1.2" stroke-linejoin="round"/><path d="M12 -27 l1 -4 l2 3 Z" fill="#e8a0a8"/><ellipse cx="19" cy="-22" rx="1.6" ry="2.4" fill="#d8c040" stroke="${INK}" stroke-width="0.6"/><path d="M19 -22 v-1.6" stroke="${INK}" stroke-width="0.9"/><path d="M23 -18 l1 1 M21 -17 l7 -1 M21 -16 l7 2" stroke="${INK}" stroke-width="0.6"/></g><g data-sit style="display:none"><path d="M-4 0 Q-20 2 -18 -10" fill="none" stroke="${INK}" stroke-width="3.6" stroke-linecap="round"/><path d="M-4 0 Q-20 2 -18 -10" fill="none" stroke="#7a7068" stroke-width="2" stroke-linecap="round"/><path d="M-10 0 Q-12 -22 2 -26 Q12 -22 10 0 Z" fill="#8a8078" stroke="${INK}" stroke-width="1.5"/><path d="M-5 -16 q3 4 0 9 M1 -18 q3 5 0 11" stroke="#5a504a" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="3" cy="-31" r="8" fill="#8a8078" stroke="${INK}" stroke-width="1.5"/><path d="M-3 -36 l0 -9 l6 6 Z M5 -38 l5 -7 l2 9 Z" fill="#8a8078" stroke="${INK}" stroke-width="1.2" stroke-linejoin="round"/><path d="M1 -33 q2 -2 3 0 M7 -33 q2 -2 3 0" stroke="${INK}" stroke-width="1" fill="none"/><ellipse cx="10" cy="-22" rx="3" ry="4" fill="#8a8078" stroke="${INK}" stroke-width="1.1"/><path d="M8 -27 q4 -1 6 2" stroke="#e8a0a8" stroke-width="1.4" fill="none"/></g></g>`,
+  vittra: `<g><path d="M-12 0 Q-14 -22 0 -30 Q14 -22 12 0 Z" fill="#7a8aa0" stroke="${INK}" stroke-width="1.5"/><path data-hood="1" d="M-10 -20 Q0 -46 6 -50 Q8 -34 10 -20 Z" fill="#5a6a80" stroke="${INK}" stroke-width="1.4"/><ellipse cx="4" cy="-17" rx="4" ry="5" fill="#fff" stroke="${INK}" stroke-width="1"/><circle cx="5.5" cy="-16.5" r="2" fill="${INK}"/><path d="M10 -12 q4 1 3 4" stroke="${INK}" stroke-width="1" fill="none"/><path data-fa="1" d="M-6 0 v4" stroke="${INK}" stroke-width="2"/><path data-fb="1" d="M4 0 v4" stroke="${INK}" stroke-width="2"/></g>`,
+  groda: `<g><ellipse cx="0" cy="-9" rx="15" ry="10" fill="#6f9a4a" stroke="${INK}" stroke-width="1.5"/><circle cx="6" cy="-18" r="5" fill="#6f9a4a" stroke="${INK}" stroke-width="1.3"/><circle cx="7" cy="-19" r="3" fill="#fff" stroke="${INK}" stroke-width="0.8"/><circle cx="8" cy="-19" r="1.5" fill="${INK}"/><ellipse data-throat="1" cx="10" cy="-5" rx="4.5" ry="3.4" fill="#e8e0a0" stroke="${INK}" stroke-width="0.8" display="none"/><path d="M4 -8 q8 3 12 -1" stroke="${INK}" stroke-width="1" fill="none"/><path data-legs="1" d="M-14 -2 q-6 2 -4 2 h10 M8 0 h8" stroke="${INK}" stroke-width="1.6" fill="none"/><circle cx="-4" cy="-10" r="1.6" fill="#4f7a3a"/></g>`,
   // the will-o'-wisp: a cold little flame over the bog, its own light round it (data-glow flickers)
-  irrbloss: `<g><circle data-glow="1" cx="0" cy="-10" r="20" fill="#bfe8d0" opacity="0.28"/><path d="M0 2 C-9 -2 -10 -12 -4 -20 C-3 -14 0 -14 0 -26 C6 -18 10 -10 8 -4 C7 0 3 2 0 2 Z" fill="#a8e0c0" stroke="#4a7a6a" stroke-width="1.2"/><path d="M0 -1 C-4 -3 -4 -9 0 -14 C3 -9 4 -4 0 -1 Z" fill="#f4fff0"/><circle cx="-2" cy="-7" r="1.2" fill="#2a4a4a"/><circle cx="2.5" cy="-7" r="1.2" fill="#2a4a4a"/></g>`,
+  irrbloss: `<g><circle data-glow="1" cx="0" cy="-10" r="20" fill="#bfe8d0" opacity="0.28"/><g data-fl="1"><path d="M0 2 C-9 -2 -10 -12 -4 -20 C-3 -14 0 -14 0 -26 C6 -18 10 -10 8 -4 C7 0 3 2 0 2 Z" fill="#a8e0c0" stroke="#4a7a6a" stroke-width="1.2"/><path d="M0 -1 C-4 -3 -4 -9 0 -14 C3 -9 4 -4 0 -1 Z" fill="#f4fff0"/><circle cx="-2" cy="-7" r="1.2" fill="#2a4a4a"/><circle cx="2.5" cy="-7" r="1.2" fill="#2a4a4a"/></g></g>`,
   kraka: `<g><ellipse cx="0" cy="0" rx="14" ry="8" fill="#2e2e34" stroke="${INK}" stroke-width="1.3"/><circle cx="12" cy="-5" r="6" fill="#2e2e34" stroke="${INK}" stroke-width="1.2"/><path d="M17 -6 l8 2 l-8 2 z" fill="#c9a24a" stroke="${INK}" stroke-width="0.8"/><circle cx="13" cy="-7" r="1.6" fill="#fff"/><path data-w="1" d="M-4 -4 Q-12 -22 -22 -16 Q-14 -10 -4 -4 Z" fill="#3e3e46" stroke="${INK}" stroke-width="1.2"/><path d="M-14 0 l-8 4 l2 -6 z" fill="#2e2e34" stroke="${INK}" stroke-width="1"/></g>`
 };
+
+// The väsen between their pictures: one pose from a clock and what the core says, for the web
+// (every frame) and for the Mac's pictures (tools/capture, at a few fixed moments). p: t
+// (seconds), still (stunned or frozen), air and vy (the frog in a hop), hop (the frog's steps
+// on the ground, of FROG_HOP_STEPS), dig and sit (the badger, the cat). At t = 0 standing, each
+// is its old picture.
+const FROG_HOP_STEPS = 70; // core/tuning.h FROG_HOP_TICKS
+function creaturePose(type, a, p) {
+  const q = k => a.querySelector(`[data-${k}]`), tf = (el, t) => { if (el) el.setAttribute('transform', t); };
+  const t = p.still ? 0 : p.t, w = t * 9;
+  let body = '';
+  if (type === 'vittra') { // a waddle: bobbing, rocking, the hood nodding after, the feet in turn
+    body = `translate(0 ${(-Math.abs(Math.sin(w)) * 2.5).toFixed(2)}) rotate(${(Math.sin(w) * 5).toFixed(2)})`;
+    tf(q('hood'), `rotate(${(-Math.sin(w - 0.6) * 7).toFixed(2)} 0 -21)`);
+    tf(q('fa'), `translate(${(Math.sin(w) * 2.5).toFixed(2)} ${(-Math.max(0, Math.sin(w)) * 2).toFixed(2)})`);
+    tf(q('fb'), `translate(${(-Math.sin(w) * 2.5).toFixed(2)} ${(-Math.max(0, -Math.sin(w)) * 2).toFixed(2)})`);
+  } else if (type === 'groda') { // crouches before it hops, stretches out in the air, croaks
+    const th = q('throat');
+    let croak = 0;
+    if (p.air) body = `rotate(${p.vy < 0 ? -14 : 10} 0 -8) translate(0 -9) scale(0.88 1.18) translate(0 9)`;
+    else {
+      const k = Math.max(0, Math.min(1, ((p.hop || 0) - (FROG_HOP_STEPS - 18)) / 18));
+      body = `scale(${(1 + 0.14 * k).toFixed(3)} ${(1 - 0.22 * k).toFixed(3)})`;
+      if (p.croak != null) croak = p.croak;
+      else if (!p.still && p.hop > 12 && p.hop < 44 && Math.sin(t * 4) > 0) croak = 1 + 0.35 * Math.abs(Math.sin(t * 14));
+    }
+    tf(q('legs'), p.air ? 'translate(-5 3) rotate(-12 0 0)' : '');
+    if (th) { th.setAttribute('display', croak ? '' : 'none'); tf(th, `translate(10 -5) scale(${croak || 1}) translate(-10 5)`); }
+  } else if (type === 'irrbloss') { // the flame flickers and leans
+    tf(q('fl'), `scale(${(1 + 0.08 * Math.sin(t * 11)).toFixed(3)} ${(1 + 0.12 * Math.sin(t * 7.3 + 1)).toFixed(3)}) skewX(${(Math.sin(t * 5) * 8).toFixed(1)})`);
+  } else if (type === 'katt') { // running: bounding, the tail streaming and flicking
+    if (!p.sit) {
+      body = `translate(0 ${(-Math.abs(Math.sin(t * 16)) * 2.5).toFixed(2)}) rotate(${(Math.sin(t * 16) * 3).toFixed(2)} 0 -10)`;
+      tf(q('tail'), `rotate(${(Math.sin(t * 8) * 12).toFixed(1)} -16 -12)`);
+      tf(q('legs'), `translate(${(Math.sin(t * 16) * 1.5).toFixed(2)} 0)`);
+    }
+  } else if (type === 'gravling') { // ambling, or rocking as it digs
+    if (p.dig) body = `rotate(${(Math.sin(t * 30) * 3).toFixed(2)} 0 -8)`;
+    else {
+      body = `translate(0 ${(-Math.abs(Math.sin(t * 10)) * 1.6).toFixed(2)})`;
+      tf(q('legs'), `translate(${(Math.sin(t * 10) * 1.6).toFixed(2)} 0)`);
+    }
+  } else if (type === 'vatte') { // a stone's waddle, the stubby arms swinging
+    if (!p.ball) {
+      body = `rotate(${(Math.sin(t * 10) * 6).toFixed(2)} 0 0)`;
+      tf(q('arms'), `translate(0 ${(Math.sin(t * 10) * 1.5).toFixed(2)})`);
+    }
+  } else if (type === 'kraka' || type === 'skata') body = `translate(0 ${(Math.sin(t * 14 + 1) * 2).toFixed(2)})`;
+  else if (type === 'uggla') body = `rotate(${(Math.sin(t * 0.9) * 3).toFixed(2)} 0 -2)`;
+  a.setAttribute('transform', body);
+}
 
 // ---------- allmoge GUI ----------
 const F = { red: '#c4374a', pink: '#e0788a', green: '#4f7d5a', lgreen: '#7fa66a', blue: '#2f5f7a', teal: '#4f8f9a', gold: '#e0b040', cream: '#f4ead0', dark: '#3a2a22' };
@@ -1583,7 +1815,7 @@ let lasse, majken, moss;
 
 // The great tit: sits on Mosslurven's head and hops, flutters above him when he runs, sits on the
 // moss when he hides (and pips, giving him away), and flies off when he sinks away at the end.
-const SFX_PIP = 16; // core/game.h, sound_effect order
+const SFX_PIP = 16, SFX_FLOWER = 11, SFX_ALL_FLOWERS = 14; // core/game.h, sound_effect order
 const HELP_PIP = 0x4850; // core/game.h: the arg of the helper's chirps
 const tit = { x: 0, y: 0, el: null, dir: 1, t: 0, pip: 0, hop: 0, away: 0 };
 function titStep(dt) {
@@ -1621,9 +1853,13 @@ function titStep(dt) {
   if (!flying && tit.hop <= 0 && Math.random() < dt * 0.7) tit.hop = 0.25;
   tit.hop = Math.max(0, tit.hop - dt);
   const hy = tit.hop > 0 ? -5 * Math.sin(Math.PI * tit.hop / 0.25) : 0;
-  titPose(tit.el, flying ? 45 + 40 * Math.sin(tit.t * 40) : 0, tit.pip > 0);
+  if (!flying && !(tit.act > 0) && tit.hop <= 0 && Math.random() < dt * 0.3) { tit.act = 0.9; tit.actKind = Math.random() < 0.6 ? 'tilt' : 'preen'; }
+  tit.act = flying ? 0 : Math.max(0, (tit.act || 0) - dt);
+  const ak = tit.act > 0 ? Math.sin(Math.PI * tit.act / 0.9) : 0;
+  const tilt = tit.actKind === 'tilt' ? -16 * ak : 20 * ak + Math.sin(tit.t * 30) * 4 * ak;
+  titPose(tit.el, flying ? 45 + 40 * Math.sin(tit.t * 40) : tit.actKind === 'preen' ? 25 * ak : 0, tit.pip > 0);
   const sc = 1.15 * (moss.k || 1);
-  tit.el.setAttribute('transform', `translate(${tit.x.toFixed(1)},${(tit.y + hy).toFixed(1)}) scale(${(tit.dir * sc).toFixed(2)},${sc.toFixed(2)})`);
+  tit.el.setAttribute('transform', `translate(${tit.x.toFixed(1)},${(tit.y + hy).toFixed(1)}) scale(${(tit.dir * sc).toFixed(2)},${sc.toFixed(2)}) rotate(${tilt.toFixed(1)} 0 0)`);
   tit.el.style.display = !helping && moss.g.style.display === 'none' && !moss.gone && moss.kullePile == null ? 'none' : '';
   tit.el.setAttribute('opacity', alpha.toFixed(2));
 }
@@ -2438,6 +2674,8 @@ function horsePose(g, kind, t, phase) {
   let body = 0, neck = 0, head = 0, tail = 0, legs = [0, 0, 0, 0], knees = [0, 0, 0, 0], lift = 0;
   if (kind === 'graze') {
     neck = 96 + Math.sin(t * 1.3) * 4; head = 30; tail = Math.sin(t * 2) * 8;
+    const u = (t % 7 - 4.8) / 1.4; // 4.8-6.2 s of every 7: the head up (the Mac's two pictures are at 0 and 1.2 s)
+    if (u > 0 && u < 1) { const k = Math.sin(Math.PI * u) ** 0.5; neck = neck + (24 - neck) * k; head = 30 - 34 * k; tail += Math.sin(t * 9) * 16 * k; }
   } else if (kind === 'rear') {
     body = -24; neck = -16; head = -10; legs = [-70, -50, 10, 6]; knees = [80, 70, 0, 0]; tail = 20;
   } else if (kind === 'run') {
@@ -2486,7 +2724,8 @@ function tomtePose(el, walking, t, dir) {
   const p = t * 12, a = walking ? 28 : 0;
   q('lf').setAttribute('transform', `rotate(${(a * Math.sin(p)).toFixed(1)} 0 -20)`);
   q('lb').setAttribute('transform', `rotate(${(-a * Math.sin(p)).toFixed(1)} 0 -20)`);
-  q('ab').setAttribute('transform', `rotate(${(walking ? -20 * Math.sin(p) : 0).toFixed(1)} 4 -36)`);
+  const wave = walking ? 0 : (t % 5.5 - 4) / 1.2; // 4-5.2 s of every 5.5 standing: he waves with his free hand
+  q('ab').setAttribute('transform', `rotate(${(walking ? -20 * Math.sin(p) : wave > 0 && wave < 1 ? -150 * Math.min(1, Math.sin(Math.PI * wave) * 2) + Math.sin(t * 12) * 18 : 0).toFixed(1)} 4 -36)`);
   // standing he holds the lantern up to them and it sways; walking he carries it low
   q('af').setAttribute('transform', walking ? `rotate(${(12 * Math.sin(p)).toFixed(1)} -4 -36)` : 'rotate(70 -4 -36)');
   q('l').setAttribute('transform', `rotate(${(walking ? -12 * Math.sin(p) : -70 + Math.sin(t * 2.4) * 8).toFixed(1)} -16 -26)`);
@@ -2524,7 +2763,7 @@ const RADE_SVG = `<g data-r>
   <path d="M13 -66 l3 1 M15 -48 l3 1 M15 -28 l3 2" stroke="${INK}" stroke-width="0.8"/>
   <path d="M-15 -64 Q-2 -59 13 -64" stroke="#e8dcc0" stroke-width="3" fill="none"/>${radeWreath(-1, -64).replace(/r="2.3"/g, 'r="1.6"')}
   <path d="M-4 -94 L-3 -85" stroke="${RD.skin}" stroke-width="5"/>
-  <g data-a><path d="M-6 -82 Q-20 -76 -32 -80" stroke="${RD.skin}" stroke-width="4.5" fill="none" stroke-linecap="round"/><path d="M-6 -82 Q-20 -76 -32 -80" stroke="${INK}" stroke-width="0.6" fill="none" opacity="0.5"/>
+  <g data-a="1"><path d="M-6 -82 Q-20 -76 -32 -80" stroke="${RD.skin}" stroke-width="4.5" fill="none" stroke-linecap="round"/><path d="M-6 -82 Q-20 -76 -32 -80" stroke="${INK}" stroke-width="0.6" fill="none" opacity="0.5"/>
     <g data-h><path d="M-32 -80 q-6 -3 -9 1 q1 4 6 3" fill="${RD.skin}" stroke="${INK}" stroke-width="0.8"/></g></g>
   <g data-l display="none"><path d="M-2 -82 Q-16 -86 -14 -100" stroke="${RD.skin}" stroke-width="4.5" fill="none" stroke-linecap="round"/><circle cx="-14" cy="-101" r="3" fill="${RD.skin}" stroke="${INK}" stroke-width="0.8"/></g>
   <g data-hd>
@@ -2549,7 +2788,7 @@ const RADE_BACK_SVG = `<g data-r>
   <path d="M-14 -66 q-5 -4 -2 -9 q4 2 2 9 M15 -36 q5 -3 3 -8 q-5 1 -3 8" fill="${RD.moss}" stroke="${INK}" stroke-width="0.6"/>
   <path d="M10 -76 q4 -6 8 -2 z" fill="#c44a3a" stroke="${INK}" stroke-width="0.6"/><path d="M13 -77 v4" stroke="#e8dcc0" stroke-width="1.4"/>
   <path data-hb d="M-10 -116 Q-22 -100 -24 -70 Q-26 -50 -30 -36 Q-20 -44 -17 -66 Q-14 -90 -4 -104 Z M10 -116 Q22 -100 24 -70 Q26 -50 30 -36 Q20 -44 17 -66 Q14 -90 4 -104 Z" fill="${RD.hair}" stroke="${INK}" stroke-width="1.1"/>
-  <g data-a><path d="M-14 -82 Q-28 -92 -26 -108" stroke="${RD.skin}" stroke-width="4.5" fill="none" stroke-linecap="round"/><path d="M14 -82 Q28 -92 26 -108" stroke="${RD.skin}" stroke-width="4.5" fill="none" stroke-linecap="round"/></g>
+  <g data-a="1"><path d="M-14 -82 Q-28 -92 -26 -108" stroke="${RD.skin}" stroke-width="4.5" fill="none" stroke-linecap="round"/><path d="M14 -82 Q28 -92 26 -108" stroke="${RD.skin}" stroke-width="4.5" fill="none" stroke-linecap="round"/></g>
   <path d="M-4 -94 L-4 -86 M4 -94 L4 -86" stroke="${RD.skin}" stroke-width="4"/>
   <g data-hd><ellipse cx="0" cy="-106" rx="11" ry="12" fill="${RD.hair}" stroke="${INK}" stroke-width="1.2"/><path d="M0 -118 V-96" stroke="${RD.hairD}" stroke-width="1.2"/>${radeWreath(0, -117)}</g>
 </g>`;
@@ -2652,8 +2891,9 @@ function syncRing() {
   const phase = st & 7, t = performance.now() / 1000, out = [];
   ringViews.forEach((v, i) => {
     const x = fx(core._msnt_ring_light(i, 0)), y = fx(core._msnt_ring_light(i, 1)), face = core._msnt_ring_light(i, 2);
-    const bob = Math.sin(t * 3 + i * 1.3) * 2;
-    v.g.setAttribute('transform', `translate(${x.toFixed(1)},${(y + bob).toFixed(1)})`);
+    const bob = Math.sin(t * 3 + i * 1.3) * 2, fl = Math.sin(t * 9 + i * 2.1);
+    v.g.setAttribute('transform', `translate(${x.toFixed(1)},${(y + bob).toFixed(1)}) scale(${(1 + fl * 0.05).toFixed(3)},${(1 - fl * 0.06).toFixed(3)})`);
+    if (Math.random() < 0.05) puff(x, y - 10, 'spark', 1, 0, -25, 20);
     v.faces.forEach((f, k) => f.style.display = k === face ? '' : 'none');
     v.g.setAttribute('opacity', phase === 6 && face !== 2 ? 0.35 : 1);
     out.push({ x, y });
@@ -3325,7 +3565,11 @@ function syncHorse(s) {
   const g = horseView.g, state = st - 1, x = fx(s[SNAP.H.HORSE_X]), y = fx(s[SNAP.H.HORSE_Y]), t = s[SNAP.H.HORSE_T] / SPS;
   g.style.display = state === 4 ? 'none' : '';
   const bolt = core._msnt_horse_bolt(0) > 0; // bolting over the bog: wilder legs, and it shudders
-  if (state === 2) horseView.phase += bolt ? 0.5 : 0.33;
+  if (state === 2) {
+    const before = Math.floor(horseView.phase / Math.PI);
+    horseView.phase += bolt ? 0.5 : 0.33;
+    if (Math.floor(horseView.phase / Math.PI) !== before) puff(x - 30, y, waters.length && inWater(x) ? 'drop' : 'dust', 3, -60, -60, 70);
+  }
   horsePose(g.firstChild, ['graze', 'rear', 'run', 'dive'][Math.min(state, 3)], t, horseView.phase);
   const jolt = bolt ? ` rotate(${(Math.sin(t * 40) * 4).toFixed(1)})` : '';
   g.setAttribute('transform', `translate(${x.toFixed(1)},${y.toFixed(1)})${jolt}`);
@@ -3410,6 +3654,10 @@ function takeEvents(s) {
     else if (type === EV.SOUND) {
       if (arg === HELP_PIP && !helpOn) continue; // the helper's chirps: not with it off
       playSfx(id, x); if (id === SFX_PIP) tit.pip = 0.35;
+      if (id >= SFX_FLOWER && id <= SFX_ALL_FLOWERS) { // picked: the nearest of them cheers
+        const c = Math.abs(lasse.x - x) <= Math.abs(majken.x - x) ? lasse : majken;
+        if (Math.abs(c.x - x) < 160) c.cheerT = 0.8;
+      }
     }
   }
 }
@@ -3418,8 +3666,10 @@ function takeEvents(s) {
 function syncBody(c, s, o, extra) {
   const ground = !!s[o + 5], vy = fx(s[o + 3]) * SPS;
   if (c.prevGround !== undefined) {
-    if (!c.prevGround && ground) c.squash = c.prevPound ? 0.25 : (c.prevVy > 250 ? 0.14 : c.squash);
-    else if (c.prevGround && !ground && vy < 0) c.squash = -0.12;
+    if (!c.prevGround && ground) {
+      c.squash = c.prevPound ? 0.25 : (c.prevVy > 250 ? 0.14 : c.squash);
+      if (c.live && c.prevVy > 250) feetFx(c, 'land');
+    } else if (c.prevGround && !ground && vy < 0) { c.squash = -0.12; if (c.live) feetFx(c, 'jump'); }
   }
   c.x = fx(s[o]); c.y = fx(s[o + 1]); c.vx = fx(s[o + 2]) * SPS; c.vy = vy;
   c.dir = s[o + 4]; c.ground = ground;
@@ -3511,6 +3761,7 @@ function syncFromCore(s) {
   syncLilies(s);
   syncBushes();
   // players and Mosslurven
+  lasse.live = majken.live = moss.live = !atTitle;
   [lasse, majken].forEach((c, i) => {
     const o = SNAP.OFF_PLAYERS + i * SNAP.PLAYER;
     syncBody(c, s, o, s[o + 12]);
@@ -3567,6 +3818,7 @@ function syncFromCore(s) {
 
   syncHoles();
   // small creatures
+  lookSpots = [];
   for (let i = 0; i < SNAP.MAX_CREATURES; i++) {
     const o = SNAP.OFF_CREATURES + i * SNAP.CREATURE;
     let v = views.creatures[i];
@@ -3574,8 +3826,8 @@ function syncFromCore(s) {
     const type = CREATURE_TYPES[s[o + 1]];
     if (!v || v.type !== type) {
       if (v) v.g.remove();
-      const g = svgGroup('enemies', `<g data-b>${ENEMY_SVG[type]}</g><text data-s font-family="Georgia, serif" font-style="italic" font-size="14" fill="${INK}" x="0" y="-40" text-anchor="middle"></text>`);
-      v = views.creatures[i] = { g, type, body: g.querySelector('[data-b]'), label: g.querySelector('[data-s]') };
+      const g = svgGroup('enemies', `<g data-b><g data-a="1">${ENEMY_SVG[type]}</g></g><text data-s font-family="Georgia, serif" font-style="italic" font-size="14" fill="${INK}" x="0" y="-40" text-anchor="middle"></text>`);
+      v = views.creatures[i] = { g, type, body: g.querySelector('[data-b]'), a: g.querySelector('[data-a]'), label: g.querySelector('[data-s]') };
     }
     const x = fx(s[o + 2]), y = fx(s[o + 3]), dir = s[o + 4], t = s[o + 5] / SPS, stun = s[o + 6], kind = s[o + 7], gone = s[o + 8], base = fx(s[o + 9]);
     v.g.setAttribute('transform', `translate(${x.toFixed(1)},${y.toFixed(1)})`);
@@ -3604,6 +3856,16 @@ function syncFromCore(s) {
       v.body.querySelector('[data-sit]').style.display = sit ? '' : 'none';
     }
     ghost(v.g, x);
+    const still = stun > 0 || freeze > 0;
+    creaturePose(type, v.a, { t: t + i * 0.37, still, air: y < base - 0.5, vy: y - (v.py ?? y), hop: s[o + 10],
+      dig: type === 'gravling' && (s[o + 5] % (BADGER_WALK + BADGER_DIG)) >= BADGER_WALK, sit: type === 'katt' && (s[o + 5] % (CAT_RUN + CAT_SIT)) >= CAT_RUN,
+      ball: type === 'vatte' && s[o + 10] });
+    v.py = y;
+    if (!gone) lookSpots.push({ x, y: y - 20, stun: still });
+    if (!still && !gone && !capturing) { // the will-o'-wisp's trail of sparks; earth from the badger's digging
+      if (type === 'irrbloss' && Math.random() < 0.15) puff(x, y - 12, 'spark', 1, -dir * 15, -15, 20);
+      if (type === 'gravling' && (s[o + 5] % (BADGER_WALK + BADGER_DIG)) >= BADGER_WALK && Math.random() < 0.3) puff(x - dir * 14, y - 4, 'earth', 1, -dir * 140, -200, 60);
+    }
     if (type === 'kraka' || type === 'skata') { const w = v.body.querySelector('[data-w]'); if (w) w.setAttribute('transform', `rotate(${(stun > 0 || freeze > 0 ? 0 : Math.sin(t * 14) * 30).toFixed(0)} -4 -4)`); }
   }
 
@@ -3704,6 +3966,11 @@ function syncTroll() {
   const pose = phase === 1 ? (t < 35 ? 1 : 0) : phase === 2 ? 2 : phase === 3 ? 3 : phase === 4 ? 4 : 0;
   v.poses.forEach((e, i) => e.setAttribute('display', i === pose ? '' : 'none'));
   const bob = phase === 0 || phase === 5 ? Math.abs(Math.sin(t / 8)) * 3 : 0;
+  // its breath steams in the cold of the mountain, and roaring all the more; the stamp raises dust
+  const mx = x + (face > 0 ? 46 : -46), fresh = v.lastT !== t;
+  v.lastT = t;
+  if (phase === 3 ? Math.random() < 0.6 : fresh && t % 120 === 0) puff(mx, GROUND - 150, 'steam', phase === 3 ? 2 : 3, (face > 0 ? 1 : -1) * 50, -20, 30);
+  if (phase === 1 && t === 35 && fresh) puff(x, GROUND, 'dust', 10, 0, -50, 200);
   v.g.setAttribute('transform', `translate(${x.toFixed(1)},${(GROUND - bob).toFixed(1)}) scale(${face > 0 ? -1 : 1},1)`);
   v.g.setAttribute('opacity', phase === 5 ? Math.max(0, Math.min(1, (LEVEL - 40 - x) / 60)).toFixed(2) : 1); // into the gate
   if (core._msnt_troll(7)) {
@@ -4171,8 +4438,10 @@ function frame(now) {
 // everything that is drawn after the core has stepped: the frame loop's, and the trailer's
 function drawFrame(s, dt, now) {
   updateGui(s);
+  lookStep(dt);
   for (const c of chars) pose(c, dt);
   titStep(dt);
+  puffStep(Math.min(dt, 0.05));
   for (const m of msgs) { m.life -= dt; m.t.setAttribute('x', m.x); m.t.setAttribute('y', (m.y - (1.6 - m.life) * 30).toFixed(1)); m.t.setAttribute('opacity', Math.max(0, m.life / 1.6).toFixed(2)); if (m.life <= 0) m.t.remove(); }
   msgs = msgs.filter(m => m.life > 0);
   shake = Math.max(0, shake - dt * 30);
@@ -4328,7 +4597,7 @@ createMsnt({ locateFile: f => CORE_STAMP.startsWith('@') ? f : `${f}?v=${CORE_ST
   buildGui(); loadLevelGeometry(snapshot()); reset();
   // For tools/capture_art.py: the art builders, so the Mac and desktop versions can be drawn
   // from exactly the same pictures.
-  window.MSNT_ART = { pageArt, PAGE_REGION, PAGE_W, PAGE_H, maypole, CHARS, makeChar, pose, chars, TIT_SVG, titPose, HORSE_SVG, horsePose, TOMTE_SVG, tomtePose, RADE_SVG, RADE_BACK_SVG, radePose, BIG_SEED_SVG, HAND_LANTERN_SVG, lyktgubbeSvg, STONE_SVG, ROCK_SVG, cliffSvg, rootGateSvg, heapSvg, chairsGateSvg, junkShelfSvg, nestPileSvg, JUNK, STAND_SVG, standItemSvg, PLATE_SVG, ENEMY_SVG, PROJ_SVG, NACK_SVG, NACK_MOUTH, BERRY_SVG, soundItemSvg, flowerArt, FLOWERS,
+  window.MSNT_ART = { pageArt, PAGE_REGION, PAGE_W, PAGE_H, maypole, CHARS, makeChar, pose, chars, TIT_SVG, titPose, HORSE_SVG, horsePose, TOMTE_SVG, tomtePose, RADE_SVG, RADE_BACK_SVG, radePose, BIG_SEED_SVG, HAND_LANTERN_SVG, lyktgubbeSvg, STONE_SVG, ROCK_SVG, cliffSvg, rootGateSvg, heapSvg, chairsGateSvg, junkShelfSvg, nestPileSvg, JUNK, STAND_SVG, standItemSvg, PLATE_SVG, ENEMY_SVG, creaturePose, PROJ_SVG, NACK_SVG, NACK_MOUTH, BERRY_SVG, soundItemSvg, flowerArt, FLOWERS,
     bouquetSvg, NOTES_SVG, dalaHorse,
     BG_INFO, setBg, clockFx, buildLevel, platforms, waters, lilies, level: () => LEVEL, freeze: () => { capturing = true; },
     // level i's geometry and decor (drawn again with the page's Math.random), and its region, kind and background

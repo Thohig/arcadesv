@@ -427,3 +427,41 @@ Grafiken styr mest. Med beslut 1B (Bauer-stilen) beror tiden i stället på teck
 - **Talgoxen hjälper (core/helper.c):** om ledaren inte kommit 150 px längre på 40 sekunder, eller ingen har träffat i ett möte, flyger Mosslurvens talgoxe från hans huvud. Den sätter sig på det som stoppar dem, till exempel en lucka, en sten eller ovanför ledaren, och tipset står i textraden. Efter 80 sekunder flyger den till det som löser det, som hällen som öppnar luckan, springans fot eller stenen, och piper där. Så fort de kommer vidare flyger den tillbaka till honom. Den finns inte i färdbanor, jakter, bonusbanor, drömmen eller vid nära-fångsten. Kärnan simulerar den lika överallt, så nätspel och korsspel påverkas inte. Inställningen "Hjälp när vi fastnar: på/av" gör bara att den inte ritas, syns eller hörs på den egna datorn. Datorspelaren som går efter går till hällen som talgoxen visar.
 - **De sitter:** den som stått still utan att trycka på något i 8 sekunder sätter sig, och vid en tänd lyktstolpe räcker 3 sekunder. I båten sitter båda djupt nere och ror, med två bilder, och den som duckar lutar sig fram. I gruvvagnen sitter de, och den som duckar sjunker ner. Majken sitter i skottkärran, på Bäckahästen och på pappas axlar. Mac-versionen har fått fyra nya bilder per figur: sitta, ro (två) och sitta och ducka.
 - **Sidan när nätspelet bryts (PAGE_NET, "Dimman mellan dem"):** när den andra datorn är borta för gott visas en sagosida mitt i banan. När man vänder bladet fortsätter banan där den var, och datorn spelar den andra figuren. Ingenting sparas.
+
+## Animationerna (2026-12-12)
+
+Allt här är bara bild. Kärnan, nätspelet och korsspelet med Mac påverkas inte.
+
+- **Webben, mjukare rörelser (`index.html`, före `pose`):**
+  - En pose glider in i nästa på ungefär en tiondels sekund (`easePose`).
+  - Majkens fläta, Mosslurvens svans och bjällror svänger efter kroppen på en fjäder (`swing`).
+  - Ögonen tittar mot närmaste väsen, Mosslurven eller den andra figuren (`lookStep`, `lookEyes`).
+  - När figurerna vänder sig ses de en stund från sidan.
+  - Det blir dammoln vid landning, avstamp och språng, och stänk i vattnet (`puff`).
+  - Irrbloss lämnar gnistor efter sig, grävlingen sprätter jord, trollet andas ånga och stampar upp damm, och hästens hovar dammar eller stänker.
+  - Med "minska rörelse" i datorns inställningar blir allt det här stilla.
+  - Bildinsamlingen (`pose(c, 0)`) tar poserna som de är, utan något av detta.
+- **Lägen (`moodPose`):**
+  - De jublar när de plockar en blomma, ett bär eller ett ljud.
+  - De backar med händerna uppe när ett väsen kommer nära framför dem.
+  - När de står still gäspar Lasse och tittar på nyckeln, medan Majken vinkar och plockar en blomma. Det händer efter 3,5 s, innan de sätter sig.
+  - Mosslurven väntar, räcker ut tungan och skrattar.
+- **Väsen (`creaturePose`):** samma funktion ritar webben varje bildruta och Mac-bilderna vid fasta ögonblick.
+  - Vittran vaggar, och luvan och fötterna rör sig.
+  - Grodan sjunker ihop före hoppet, sträcker ut sig i luften och kväker.
+  - Irrblosset fladdrar.
+  - Katten skuttar och svansen viftar.
+  - Grävlingen lunkar och gungar när den gräver.
+  - Vätten vaggar.
+  - Kråkan, skatan och ugglan guppar.
+- **Mötena:**
+  - Bäckahästen lyfter huvudet från gräset ibland.
+  - Tomten vinkar.
+  - Talgoxen lägger huvudet på sned och putsar sig.
+  - Lyktgubbarna fladdrar och gnistrar.
+- **Mac och SDL (`scene.c`):** 22 nya bilder.
+  - Lasse och Majken: jubel, rädsla och två bilder för att stå och vänta var.
+  - Mosslurven: retas och skrattar.
+  - Väsen: vittrans gång (3), grodan (3), irrblosset (2) samt katten, grävlingen och vätten (1 var).
+  - Tomten som vinkar.
+  - Vänta-bilderna väljs efter kärnans `idle`. Jublet följer ljudet för det man plockat.

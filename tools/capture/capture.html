@@ -91,7 +91,8 @@ async function save(name, c, meta) {
 
 // image with an anchor at world point (ax, ay) inside view box vb
 async function capture(name, inner, vb, ax, ay, meta = {}, opts) {
-  const c = await raster(inner, vb, opts);
+  let c;
+  try { c = await raster(inner, vb, opts); } catch (e) { throw new Error('could not draw ' + name + ': ' + (e && (e.message || e.type))); }
   const k = crop(c);
   if (!k) { log('empty: ' + name); return; }
   await save(name, k.c, Object.assign({ ox: Math.round((ax - vb.x) * K - k.x0), oy: Math.round((ay - vb.y) * K - k.y0) }, meta));
@@ -135,6 +136,26 @@ for (const type of ['lasse', 'majken', 'moss']) {
     for (let i = 0; i < 2; i++) await shot('sad' + i, { sitT: 1, sadT: 1, t: i ? Math.PI / 6 : 0 });
     await shot('give', { giveT: 1 });
     for (let i = 0; i < 4; i++) await shot('dance' + i, { danceT: (i + 0.5) * (Math.PI / 6) / 4 * 2 });
+  }
+  {
+    // the moods (only pictures; scene.c picks them): cheering, afraid, and fidgeting while they
+    // stand about; Mosslurven teasing and laughing
+    const mood = async (name, o) => {
+      Object.assign(c, { x: 0, y: 0, vx: 0, vy: 0, dir: 1, ground: true, attackT: 0, blowT: 0, slideT: 0, pound: false,
+        hurtT: 0, scareT: 0, slipT: 0, hideT: 0, sinkT: 0, sitT: 0, sadT: 0, giveT: 0, danceT: 0, squash: 0, t: 0, phase: 0, blink: 5,
+        cheerT: 0, fearK: 0, fidget: null }, o);
+      A.pose(c, 0);
+      c.g.style.opacity = 1;
+      await capture(`${type}_${name}`, c.g.outerHTML, vb, 0, 0, { kind: 'creature', who: 'mood' });
+    };
+    if (type === 'moss') { await mood('tease', { fidget: ['tease', 0.5] }); await mood('laugh', { fidget: ['laugh', 0.5], t: 0.08 }); }
+    else {
+      await mood('cheer', { cheerT: 0.4 });
+      await mood('fear', { fearK: 1 });
+      if (type === 'lasse') { await mood('yawn', { fidget: ['yawn', 0.5] }); await mood('watch', { fidget: ['watch', 0.5] }); }
+      else { await mood('wave', { fidget: ['wave', 0.5], t: 0.1 }); await mood('pick', { fidget: ['pick', 0.5] }); }
+    }
+    c.cheerT = 0; c.fearK = 0; c.fidget = null;
   }
   if (type !== 'moss') {
     // gliding under the giant dandelion seed (Skogen): hanging from the stalk, the legs dangling
@@ -209,6 +230,14 @@ for (const type of ['lasse', 'majken', 'moss']) {
 
 // ---------------------------------------------------------------- creatures
 const evb = { x: -70, y: -90, w: 140, h: 130 };
+// a väsen in one of its poses (index.html creaturePose): the shape inside a <g> the pose moves
+const posed = (type, p, before) => {
+  const g = doc.createElementNS(NS, 'g');
+  g.innerHTML = `<g data-a="1">${A.ENEMY_SVG[type]}</g>`;
+  if (before) before(g);
+  A.creaturePose(type, g.firstChild, Object.assign({ t: 0 }, p));
+  return g.innerHTML;
+};
 for (const type of ['vittra', 'groda', 'kraka', 'irrbloss']) {
   const g = doc.createElementNS(NS, 'g');
   g.innerHTML = A.ENEMY_SVG[type];
@@ -221,6 +250,18 @@ for (const type of ['vittra', 'groda', 'kraka', 'irrbloss']) {
   if (wing) wing.setAttribute('transform', 'rotate(0 -4 -4)');
   await capture(`${type}_fall`, `<g transform="rotate(90 0 -10)">${g.innerHTML}</g>`, evb, 0, 0, { kind: 'creature', who: type, frame: 'fall' });
 }
+// more pictures for the web's moving väsen: the vittra's waddle (1-3, 0 is standing in it), the
+// frog crouching (1), hopping (2) and croaking (3), the will-o'-wisp's flicker (1-2), the cat's
+// bound (2), the badger's amble (2) and the vätte's waddle (2)
+for (let i = 1; i < 4; i++) await capture('vittra' + i, posed('vittra', { t: i * Math.PI / 2 / 9 }), evb, 0, 0, { kind: 'creature', who: 'vittra', frame: i });
+await capture('groda1', posed('groda', { hop: 70 }), evb, 0, 0, { kind: 'creature', who: 'groda', frame: 1 });
+await capture('groda2', posed('groda', { air: true, vy: -1 }), evb, 0, 0, { kind: 'creature', who: 'groda', frame: 2 });
+await capture('groda3', posed('groda', { croak: 1.3 }), evb, 0, 0, { kind: 'creature', who: 'groda', frame: 3 });
+await capture('irrbloss1', posed('irrbloss', { t: 0.15 }), evb, 0, 0, { kind: 'creature', who: 'irrbloss', frame: 1 });
+await capture('irrbloss2', posed('irrbloss', { t: 0.5 }), evb, 0, 0, { kind: 'creature', who: 'irrbloss', frame: 2 });
+await capture('katt2', posed('katt', { t: Math.PI / 2 / 16 }), evb, 0, 0, { kind: 'creature', who: 'katt', frame: 2 });
+await capture('gravling2', posed('gravling', { t: Math.PI / 2 / 10 }), evb, 0, 0, { kind: 'creature', who: 'gravling', frame: 2 });
+await capture('vatte2', posed('vatte', { t: Math.PI / 2 / 10 }), evb, 0, 0, { kind: 'creature', who: 'vatte', frame: 2 });
 // Tomtens katt: running (0) and sitting (1), and knocked over
 {
   const g = doc.createElementNS(NS, 'g');
@@ -356,6 +397,8 @@ log('captured Näcken');
     A.tomtePose(g, 1, i * (TAU / 4) / 12, -1);
     await capture('tomte_walk' + i, g.innerHTML, tvb, 0, 0, { kind: 'creature', who: 'tomte' });
   }
+  A.tomtePose(g, 0, 4.6, -1); // waving to them with his free hand
+  await capture('tomte_wave', g.innerHTML, tvb, 0, 0, { kind: 'creature', who: 'tomte' });
 }
 for (let i = 0; i < 4; i++) await capture(`mossball${i}`, `<g transform="rotate(${i * 90})">${A.PROJ_SVG[4]}</g>`, ivb, 0, 0, { kind: 'item' });
 log('captured Tomten');

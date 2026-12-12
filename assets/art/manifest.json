@@ -10808,6 +10808,215 @@
    "kind": "gui",
    "ox": -377,
    "oy": -24
+  },
+  {
+   "name": "lasse_cheer",
+   "w": 53,
+   "h": 151,
+   "ox": 26,
+   "oy": 158,
+   "kind": "creature",
+   "who": "mood"
+  },
+  {
+   "name": "lasse_fear",
+   "w": 58,
+   "h": 142,
+   "ox": 32,
+   "oy": 135,
+   "kind": "creature",
+   "who": "mood"
+  },
+  {
+   "name": "lasse_yawn",
+   "w": 61,
+   "h": 135,
+   "ox": 35,
+   "oy": 133,
+   "kind": "creature",
+   "who": "mood"
+  },
+  {
+   "name": "lasse_watch",
+   "w": 58,
+   "h": 134,
+   "ox": 18,
+   "oy": 132,
+   "kind": "creature",
+   "who": "mood"
+  },
+  {
+   "name": "majken_cheer",
+   "w": 41,
+   "h": 94,
+   "ox": 21,
+   "oy": 100,
+   "kind": "creature",
+   "who": "mood"
+  },
+  {
+   "name": "majken_fear",
+   "w": 53,
+   "h": 96,
+   "ox": 32,
+   "oy": 89,
+   "kind": "creature",
+   "who": "mood"
+  },
+  {
+   "name": "majken_wave",
+   "w": 42,
+   "h": 95,
+   "ox": 22,
+   "oy": 92,
+   "kind": "creature",
+   "who": "mood"
+  },
+  {
+   "name": "majken_pick",
+   "w": 67,
+   "h": 78,
+   "ox": 15,
+   "oy": 68,
+   "kind": "creature",
+   "who": "mood"
+  },
+  {
+   "name": "moss_tease",
+   "w": 116,
+   "h": 154,
+   "ox": 60,
+   "oy": 150,
+   "kind": "creature",
+   "who": "mood"
+  },
+  {
+   "name": "moss_laugh",
+   "w": 111,
+   "h": 147,
+   "ox": 70,
+   "oy": 144,
+   "kind": "creature",
+   "who": "mood"
+  },
+  {
+   "name": "vittra1",
+   "w": 29,
+   "h": 58,
+   "ox": 13,
+   "oy": 56,
+   "kind": "creature",
+   "who": "vittra",
+   "frame": 1
+  },
+  {
+   "name": "vittra2",
+   "w": 28,
+   "h": 59,
+   "ox": 13,
+   "oy": 54,
+   "kind": "creature",
+   "who": "vittra",
+   "frame": 2
+  },
+  {
+   "name": "vittra3",
+   "w": 28,
+   "h": 59,
+   "ox": 14,
+   "oy": 56,
+   "kind": "creature",
+   "who": "vittra",
+   "frame": 3
+  },
+  {
+   "name": "groda1",
+   "w": 42,
+   "h": 21,
+   "ox": 22,
+   "oy": 19,
+   "kind": "creature",
+   "who": "groda",
+   "frame": 1
+  },
+  {
+   "name": "groda2",
+   "w": 32,
+   "h": 44,
+   "ox": 17,
+   "oy": 28,
+   "kind": "creature",
+   "who": "groda",
+   "frame": 2
+  },
+  {
+   "name": "groda3",
+   "w": 38,
+   "h": 27,
+   "ox": 20,
+   "oy": 25,
+   "kind": "creature",
+   "who": "groda",
+   "frame": 3
+  },
+  {
+   "name": "irrbloss1",
+   "w": 41,
+   "h": 42,
+   "ox": 20,
+   "oy": 32,
+   "kind": "creature",
+   "who": "irrbloss",
+   "frame": 1
+  },
+  {
+   "name": "irrbloss2",
+   "w": 41,
+   "h": 41,
+   "ox": 20,
+   "oy": 31,
+   "kind": "creature",
+   "who": "irrbloss",
+   "frame": 2
+  },
+  {
+   "name": "katt2",
+   "w": 56,
+   "h": 44,
+   "ox": 26,
+   "oy": 44,
+   "kind": "creature",
+   "who": "katt",
+   "frame": 2
+  },
+  {
+   "name": "gravling2",
+   "w": 60,
+   "h": 24,
+   "ox": 27,
+   "oy": 24,
+   "kind": "creature",
+   "who": "gravling",
+   "frame": 2
+  },
+  {
+   "name": "vatte2",
+   "w": 46,
+   "h": 45,
+   "ox": 22,
+   "oy": 44,
+   "kind": "creature",
+   "who": "vatte",
+   "frame": 2
+  },
+  {
+   "name": "tomte_wave",
+   "w": 40,
+   "h": 95,
+   "ox": 26,
+   "oy": 92,
+   "kind": "creature",
+   "who": "tomte"
   }
  ],
  "chars": {

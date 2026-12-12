@@ -1,5 +1,6 @@
 /* Draws the levels with the prototype's art (platform/common/art_data.c). See scene.h. */
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include "scene.h"
 #include "campaign.h"
@@ -206,6 +207,10 @@ void scene_take_events(scene_t *sc, const game_state *s)
             break;
         case EV_SOUND:
             if (e->id == SFX_PIP) sc->tit_pip_ms = 350;
+            if (e->id >= SFX_FLOWER && e->id <= SFX_ALL_FLOWERS) { /* picked: the nearest one cheers */
+                sc->cheer_ms = 800;
+                sc->cheer_x = FX_INT(e->x);
+            }
             break;
         case EV_SPLASH:
             sc->splash_ms = 450;
@@ -229,6 +234,7 @@ void scene_update(scene_t *sc, int ms)
     if (sc->shock_ms > 0) sc->shock_ms -= ms;
     if (sc->splash_ms > 0) sc->splash_ms -= ms;
     if (sc->tit_pip_ms > 0) sc->tit_pip_ms -= ms;
+    if (sc->cheer_ms > 0) sc->cheer_ms -= ms;
     sc->clock_ms += ms;
 }
 
@@ -470,11 +476,48 @@ typedef struct {
     int dream; /* Mosslurven in Maran's dream: bigger, and dark all through */
     int finale; /* Mosslurven in the finale: 1 sad, 2 sneezing, 3 thrown off the horse, 4 giving, 5 dancing */
     int seated; /* Lasse and Majken: 1 sitting down for a rest (player_sits) */
+    int mood; /* MOOD_*: only on the ground and when nothing else shows */
 } pose_flags;
+
+/* The moods (as the web's moodPose): Lasse and Majken cheer when they pick something, back off
+   from a väsen close in front, and fidget standing about before they sit (Lasse yawns and looks
+   at his key, Majken waves and picks a flower); Mosslurven, waiting, teases and laughs. */
+enum { MOOD_NONE, MOOD_CHEER, MOOD_FEAR, MOOD_FIDGET1, MOOD_FIDGET2, MOOD_TEASE, MOOD_LAUGH };
+static int mood_art(int type, int mood)
+{
+    if (type == CHAR_MOSS) return mood == MOOD_TEASE ? ART_MOSS_TEASE : mood == MOOD_LAUGH ? ART_MOSS_LAUGH : -1;
+    if (type == CHAR_LASSE)
+        return mood == MOOD_CHEER ? ART_LASSE_CHEER : mood == MOOD_FEAR ? ART_LASSE_FEAR
+             : mood == MOOD_FIDGET1 ? ART_LASSE_YAWN : mood == MOOD_FIDGET2 ? ART_LASSE_WATCH : -1;
+    return mood == MOOD_CHEER ? ART_MAJKEN_CHEER : mood == MOOD_FEAR ? ART_MAJKEN_FEAR
+         : mood == MOOD_FIDGET1 ? ART_MAJKEN_WAVE : mood == MOOD_FIDGET2 ? ART_MAJKEN_PICK : -1;
+}
 
 /* Lasse's or Majken's sitting pictures: SEAT_SIT, SEAT_ROW0, SEAT_ROW1 (the oars pulled home), SEAT_DUCK */
 enum { SEAT_SIT, SEAT_ROW0, SEAT_ROW1, SEAT_DUCK };
 static int seat_art(int type, int seat) { return (type == CHAR_LASSE ? ART_LASSE_SIT : ART_MAJKEN_SIT) + seat; }
+
+static int kid_mood(const scene_t *sc, const game_state *s, int i)
+{
+    const player_t *p = &s->players[i], *o = &s->players[1 - i];
+    int k, px = FX_INT(p->b.x), py = FX_INT(p->b.y), sp = FX_INT(fx_abs(p->b.vx) * STEPS_PER_SECOND);
+    if (!p->b.ground || p->attack || p->blow > 0 || p->hurt || p->slide > 0 || p->pound || p->riding || p->horse || p->crawl ||
+        p->stuck > 0 || p->resting || player_sits(s, i))
+        return MOOD_NONE;
+    if (sc->cheer_ms > 0 && abs(sc->cheer_x - px) < 160 && abs(sc->cheer_x - px) <= abs(sc->cheer_x - FX_INT(o->b.x)))
+        return sp < 130 ? MOOD_CHEER : MOOD_NONE;
+    if (sp < 130)
+        for (k = 0; k < MAX_CREATURES; k++) {
+            const creature_t *e = &s->creatures[k];
+            int ex = FX_INT(e->x);
+            if (e->active && !e->gone && e->stun <= 0 && abs(ex - px) < 120 && (ex - px) * (p->b.dir < 0 ? -1 : 1) > -20 &&
+                abs(FX_INT(e->y) - py) < 70)
+                return MOOD_FEAR;
+        }
+    if (sp == 0 && p->idle >= TICKS(3500) && p->idle < TICKS(5300)) return MOOD_FIDGET1;
+    if (sp == 0 && p->idle >= TICKS(5500) && p->idle < TICKS(7700)) return MOOD_FIDGET2;
+    return MOOD_NONE;
+}
 
 /* Like the prototype's pose(), but choosing one of the captured poses. */
 static void draw_character(scene_t *sc, surface8 *d, const body_t *b, pose_flags f, int ms)
@@ -524,6 +567,11 @@ static void draw_character(scene_t *sc, surface8 *d, const body_t *b, pose_flags
     if (f.hurt) {
         if ((f.hurt * 12 / STEPS_PER_SECOND) % 2) return; /* blinks while hurt */
         pose = POSE_HURT;
+    }
+    if (f.mood && b->ground && !f.attack && !f.blow && !f.slide && !f.pound && !f.hurt && !f.scared && !f.crawl &&
+        !f.hide && !f.sink && !f.sit && !f.finale && !f.dream && mood_art(b->type, f.mood) >= 0) {
+        sprite(d, mood_art(b->type, f.mood), sx(b->x), sy(b->y), b->dir < 0);
+        return;
     }
     if (f.crawl && !f.hurt) { /* on all fours: hands and knees in turn, two to a stride */
         sprite(d, ART_MAJKEN_CRAWL0 + ((*phase >> 13) & 3), sx(b->x), sy(b->y), b->dir < 0);
@@ -644,20 +692,27 @@ static void draw_creature(surface8 *d, const creature_t *e, int frozen)
            : e->type == CREATURE_WISP ? ART_IRRBLOSS_FALL : e->type == CREATURE_CAT ? ART_KATT_FALL
            : e->type == CREATURE_BADGER ? ART_GRAVLING_FALL : e->type == CREATURE_VATTE ? ART_VATTE_FALL
            : e->type == CREATURE_MAGPIE ? ART_SKATA_FALL : ART_KRAKA_FALL;
+    else if (e->stun > 0 || frozen) /* stunned or frozen: standing still */
+        id = e->type == CREATURE_VITTRA ? ART_VITTRA0 : e->type == CREATURE_FROG ? ART_GRODA0 : e->type == CREATURE_WISP ? ART_IRRBLOSS0
+           : e->type == CREATURE_CAT ? ART_KATT0 : e->type == CREATURE_BADGER ? ART_GRAVLING0 : e->type == CREATURE_VATTE ? (e->hop ? ART_VATTE1 : ART_VATTE0)
+           : e->type == CREATURE_MAGPIE ? (e->wait > 0 ? ART_SKATA1 : ART_SKATA0) : ART_KRAKA1;
     else if (e->type == CREATURE_MAGPIE) /* with or without a stolen flower */
         id = e->wait > 0 ? ART_SKATA1 : ART_SKATA0;
     else if (e->type == CREATURE_VATTE) /* walking, or curled into a stone near a player */
-        id = e->hop ? ART_VATTE1 : ART_VATTE0;
+        id = e->hop ? ART_VATTE1 : (e->t / 8) % 2 ? ART_VATTE2 : ART_VATTE0; /* curled, or waddling */
     else if (e->type == CREATURE_BADGER) /* ambles, and now and then stands digging */
-        id = e->stun <= 0 && e->t % (BADGER_DIG_EVERY + BADGER_DIG_TICKS) >= BADGER_DIG_EVERY ? ART_GRAVLING1 : ART_GRAVLING0;
+        id = e->t % (BADGER_DIG_EVERY + BADGER_DIG_TICKS) >= BADGER_DIG_EVERY ? ART_GRAVLING1 : (e->t / 8) % 2 ? ART_GRAVLING2 : ART_GRAVLING0;
     else if (e->type == CREATURE_CAT) /* sits a while and washes a paw, then runs */
-        id = e->stun <= 0 && e->t % (CAT_RUN_TICKS + CAT_SIT_TICKS) >= CAT_RUN_TICKS ? ART_KATT1 : ART_KATT0;
-    else if (e->type == CREATURE_VITTRA)
-        id = ART_VITTRA0;
-    else if (e->type == CREATURE_FROG)
-        id = ART_GRODA0;
-    else if (e->type == CREATURE_WISP)
-        id = ART_IRRBLOSS0;
+        id = e->t % (CAT_RUN_TICKS + CAT_SIT_TICKS) >= CAT_RUN_TICKS ? ART_KATT1 : (e->t / 5) % 2 ? ART_KATT2 : ART_KATT0;
+    else if (e->type == CREATURE_VITTRA) /* the waddle, as the page's 9 rad/s */
+        id = ART_VITTRA0 + (e->t * 2 / 17) % 4;
+    else if (e->type == CREATURE_FROG) /* crouching before the hop, in the air, croaking */
+        id = e->y < e->base_y ? ART_GRODA2 : e->hop > FROG_HOP_TICKS - 18 ? ART_GRODA1
+           : e->hop > 12 && e->hop < 44 && (e->t / 20) % 2 ? ART_GRODA3 : ART_GRODA0;
+    else if (e->type == CREATURE_WISP) { /* flickering */
+        static const int FLICKER[4] = { ART_IRRBLOSS0, ART_IRRBLOSS1, ART_IRRBLOSS0, ART_IRRBLOSS2 };
+        id = FLICKER[(e->t / 5) % 4];
+    }
     else {
         /* wing beat sin(14 t) in the prototype: one of four captured angles */
         int w = (e->stun > 0 || frozen) ? 1 : (int)(((int64_t)(fx_sin(FX((e->t * 1141 / 100) & 255)) + FX_ONE) * 4) >> (FX_SHIFT + 1));
@@ -789,6 +844,7 @@ static void draw_tomte(surface8 *d, const game_state *s)
     int id;
     if (!t->count) return;
     if (t->walk) id = ART_TOMTE_WALK0 + (t->t * 153 / 1000) % 4; /* the page's 12 rad/s, four pictures */
+    else if (t->t % 275 >= 200 && t->t % 275 < 260) id = ART_TOMTE_WAVE; /* waving to them now and then */
     else id = t->t % 185 >= 178 ? ART_TOMTE_STAND3 : ART_TOMTE_STAND0 + (t->t / 33) % 3;
     sprite(d, id, sx(t->x), sy(FX(s->ground_y)), t->dir > 0);
 }
@@ -2234,6 +2290,13 @@ void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay ove
     }
     f.attack = s->chase.pose; /* the chase: throwing moss back */
     f.dream = s->dream;
+    if (s->moss.b.ground && s->moss.b.vx == 0 && !f.scared && !f.flee && !f.hide && !f.sink && !f.sit && !f.finale && !f.attack) {
+        int t;
+        sc->moss_still_ms += ms;
+        t = sc->moss_still_ms % 7000;
+        if (sc->moss_still_ms > 1000 && t >= 1000 && t < 2800) f.mood = MOOD_TEASE;
+        else if (sc->moss_still_ms > 1000 && t >= 4000 && t < 5600) f.mood = MOOD_LAUGH;
+    } else sc->moss_still_ms = 0;
     if (s->dream) draw_dream(d); /* behind those who are hunted */
     if (!s->moss.escaped) draw_character(sc, d, &s->moss.b, f, ms);
     draw_tit(sc, d, &s->moss, sc->menu && sc->menu->help_off ? 0 : &s->helper, s->kulle.on && s->kulle.phase <= KULLE_PEEK ? kulle_pile_x(s->kulle.pile) : -1, ms);
@@ -2250,6 +2313,7 @@ void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay ove
         f.riding = p->horse ? 2 : p->riding;
         f.hang = p->b.glide > 0 || (p->seed > 0 && !p->riding && !p->horse);
         f.seated = player_sits(s, i);
+        f.mood = kid_mood(sc, s, i);
         if (p->resting) continue; /* catching its breath, out of the picture */
         if (p->horse) { /* astride: the legs go behind the horse */
             body_t b = p->b;

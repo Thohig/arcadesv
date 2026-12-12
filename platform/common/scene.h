@@ -68,6 +68,8 @@ typedef struct {
     int level; /* the level shown (scene_set_level): its name in the corner, its pictures; -1: none */
     /* the great tit on Mosslurven's head (only for the picture) */
     int tit_set, tit_x, tit_y, tit_dir, tit_pip_ms, tit_away_ms;
+    /* the figures' moods (only the picture): who picked something cheers; Mosslurven standing */
+    int cheer_ms, cheer_x, moss_still_ms;
     /* network play: this machine's own picture (game_view_target), eased step by step */
     int view_on;
     fx view_x;
