@@ -253,6 +253,31 @@ def flush_literal(out, lit):
 
 # ---------------------------------------------------------------- output
 
+def winter_colour(c):
+    """The Christmas night's colour for a region's colour: platform/common/scene.c, winter_colour."""
+    r, g, b = (v / 255 for v in c)
+    mx, mn = max(r, g, b), min(r, g, b)
+    l, dd, hue = (mx + mn) / 2, mx - mn, 0.0
+    sat = 0 if dd == 0 else dd / (1 - abs(2 * l - 1))
+    if dd > 0:
+        hue = 60 * ((g - b) / dd) if mx == r else 60 * ((b - r) / dd + 2) if mx == g else 60 * ((r - g) / dd + 4)
+        if hue < 0:
+            hue += 360
+    H, S, L = hue, sat * 0.8, l
+    if 55 <= hue <= 175 and sat > 0.1:
+        if l >= 0.3:
+            H, S, L = 212, 0.32, min(0.96, 0.84 + (l - 0.3) * 0.2)
+        else:
+            H, S, L = 168, sat * 0.45, l * 0.92
+    elif 25 <= hue < 55 and l > 0.62 and sat < 0.75:
+        H, S, L = 214, 0.25, 0.9
+    cc = (1 - abs(2 * L - 1)) * S
+    x = cc * (1 - abs((H / 60) % 2 - 1))
+    m = L - cc / 2
+    R, G, B = [(cc, x, 0), (x, cc, 0), (0, cc, x), (0, x, cc), (x, 0, cc), (cc, 0, x)][min(5, int(H // 60))]
+    return tuple(int((v + m) * 255 + 0.5) for v in (R, G, B))
+
+
 def c_name(name):
     return "ART_" + name.upper()
 
@@ -271,10 +296,12 @@ def main():
     images.sort(key=lambda i: regions.index(i["region"]) if i["kind"] in REGION_KINDS else -1)
     common = [i for i in images if i["kind"] not in REGION_KINDS]
     print("palette …")
-    fixed = pad(quantize(common, FIXED), FIXED)
+    # the Christmas night's pictures (docs/PLAN_JUL.md, "jul" in the manifest) are drawn with the
+    # colours the others chose: they leave the palettes, and so every other picture, as they were
+    fixed = pad(quantize([i for i in common if not i.get("jul")], FIXED), FIXED)
     palettes = {}
     for r in regions:
-        own = quantize([i for i in images if i["kind"] in REGION_KINDS and i["region"] == r], 254 - FIXED)
+        own = quantize([i for i in images if i["kind"] in REGION_KINDS and i["region"] == r and not i.get("jul")], 254 - FIXED)
         own = [c for c in own if c not in fixed]
         palettes[r] = [(255, 255, 255)] + fixed + pad(own, 254 - FIXED) + [(0, 0, 0)]
     print("encoding …")
@@ -287,7 +314,13 @@ def main():
     for img in images:
         r = img.get("region") if img["kind"] in REGION_KINDS else None
         choices = common_choices if r is None else list(enumerate(palettes[r]))
-        rows = encode(img, choices, caches.setdefault(r, {}))
+        key = r
+        if r is not None and img.get("jul") and img["kind"] == "page":
+            # a Christmas page is shown only in the Christmas night's colours, where the Mac has
+            # wintered the region's own (scene.c, scene_palette): it is drawn with those
+            choices = [(k, winter_colour(c) if FIXED < k < 255 else c) for k, c in choices]
+            key = (r, "winter")
+        rows = encode(img, choices, caches.setdefault(key, {}))
         data, row_offsets = blocks[r]
         first_row = len(row_offsets)
         for row in rows:
@@ -366,7 +399,9 @@ def main():
         f.write(f"#define ART_FAR_PARALLAX {round(far['parallax'] * 100)}\n#define ART_MID_PARALLAX {round(mid['parallax'] * 100)}\n")
         f.write("extern const art_sprite ART_SPRITES[ART_COUNT];\nextern const uint32_t ART_ROWS[];\nextern const uint8_t ART_DATA[];\n")
         f.write("extern const art_region ART_REGION[ART_REGIONS];\nextern const art_level ART_LEVEL[ART_LEVELS];\n")
-        f.write("extern const rgb8 ART_PALETTES[ART_REGIONS][256];\n\n")
+        f.write("extern const rgb8 ART_PALETTES[ART_REGIONS][256];\n")
+        f.write("/* The Christmas night's picture for each picture (<name>_jul), or -1: scene.c draws it instead. */\n"
+                "extern const int16_t ART_JUL_OF[ART_COUNT];\n\n")
         f.write("/* A region's own pictures: row offsets into its codes, as ART_ROWS into ART_DATA. */\n"
                 "typedef struct {\n    const uint32_t *rows;\n    const uint8_t *data;\n} art_region_pixels;\n\n"
                 "/* Makes region slot's pictures available, and lets the region before go. 0, or -1 if\n"
@@ -396,6 +431,10 @@ def main():
         f.write("};\n\nconst art_sprite ART_SPRITES[ART_COUNT] = {\n")
         for img, first_row, slot in table:
             f.write(f"    {{ {img['w']}, {img['h']}, {img['ox']}, {img['oy']}, {img['solid']}, {slot}, {first_row} }}, /* {img['name']} */\n")
+        f.write("};\n\nconst int16_t ART_JUL_OF[ART_COUNT] = {\n")
+        jul_of = [ids.get(img["name"] + "_jul", -1) for img, _, _ in table]
+        for i in range(0, len(jul_of), 16):
+            f.write("    " + ", ".join(map(str, jul_of[i:i + 16])) + ",\n")
         f.write("};\n\nconst uint32_t ART_ROWS[] = {\n")
         for i in range(0, len(row_offsets), 10):
             f.write("    " + ", ".join(map(str, row_offsets[i:i + 10])) + ",\n")

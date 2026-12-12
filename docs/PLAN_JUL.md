@@ -15,16 +15,20 @@ Julen är bara bilder, ljud och ord. Spelets kärna (`core/`) räknar likadant: 
 | Bakgrunderna | Vinterversioner med snö, stjärnor och norrsken (`tools/bg_jul.py`, `assets/backgrounds/*_jul`) | Regionens egna färger i paletten blir vinterfärger (`scene_palette`). Figurerna behåller sina. |
 | Marken och plattformarna | Snödrivor, snö och istappar | En snökant |
 | Vädret | Snöfall i alla regioner | Snöfall med pixlar |
-| Midsommarstången | En julgran med halmstjärna, kulor och ljus, även i bonusbanan och i slutfesten | Som förut |
-| Dalahästarna | Pepparkakshästar | Som förut |
-| Smultronen | Lussekatter | Som förut |
-| De sju blommorna | Julros, hyacint, amaryllis, julstjärna, mistel, lingonris och granris | Som förut |
-| Tomten | Röd rock och en säck på ryggen | Som förut |
-| Skogsrået | Tomtenissan, i röd luva | Som förut |
-| Lyktgubbarna | Lussegubbar med ljuskronor | Som förut |
-| Sagosidorna | Bakgrunderna i vinter med snöflingor. Sista sidan har ett julbord. | Som förut |
+| Midsommarstången | En julgran med halmstjärna, kulor och ljus, även i bonusbanan och i slutfesten | samma |
+| Dalahästarna | Pepparkakshästar | samma |
+| Smultronen | Lussekatter | samma |
+| De sju blommorna | Julros, hyacint, amaryllis, julstjärna, mistel, lingonris och granris | samma |
+| Tomten | Röd rock och en säck på ryggen | samma |
+| Skogsrået | Tomtenissan, i röd luva | samma |
+| Lyktgubbarna | Lussegubbar med ljuskronor | samma |
+| Sagosidorna | Bakgrunderna i vinter med snöflingor. Sista sidan har ett julbord. | samma |
 
-Macens figurer och småsaker (hästarna, smultronen, blommorna, stången) är färdiga bilder ur `tools/capture_art.py`. De är alltså midsommarbilder även på julen, medan texterna talar om lussekatter och julblommor. Det går att rätta genom att fånga en uppsättning julbilder till Macen, men den uppsättningen gör Mac-programmet större.
+Macens bilder är färdiga bilder ur `tools/capture_art.py`. Julbilderna fångas för sig med `capture.html?jul` (78 bilder) och heter `<namn>_jul` i `assets/art/`. Det är kransen, smultronet, de sju blommorna, pepparkakshästen i finalen, julgranen, Tomten, Skogsrået, lyktgubbarna, alla sagosidor och de två övre panelernas hästar och blommor. Där finns också trädgårdens mark utan stång. Macen ritar i stället granen som en egen bild där stången stod (`ART_JULGRAN` och `ART_JULGRAN_BONUS`).
+
+`tools/build_assets.py` lägger julbilderna efter de andra och skriver tabellen `ART_JUL_OF`, som säger vilken julbild varje bild har (−1 om ingen). I julen ritar `scene.c` julbilden (`art_id`).
+
+Julbilderna är med när paletterna väljs, men de påverkar dem inte, så midsommarens bilder ser ut som förut. Sagosidorna visas bara i vinterpaletten, så de kodas mot regionens vinterfärger (`winter_colour`, samma som i `scene.c`). Julbilderna gör Mac-programmet ungefär 1 MB större: `MSNT.bin` växer från 11,5 till 12,6 MB. Den största regionen växer från 2,83 till 2,95 MB, och det ryms gott i 8 MB.
 
 ## Hur det är byggt
 
@@ -33,7 +37,7 @@ Macens figurer och småsaker (hästarna, smultronen, blommorna, stången) är f�
 - **Menyn:** `MI_JUL` och `menu_t.jul`, sparad i byte 31 i inställningarna. Äldre inställningar har en nolla där, och den betyder november–december.
 - **Webben:**
   - `JUL` bestäms när sidan laddas, av inställningen `msnt-jul` och datumet.
-  - `?jul=1` och `?jul=0` väljer läge. `?capture` och `?trailer` ger alltid midsommar, så att bilderna till Macen och trailern inte blir vintriga.
+  - `?jul=1` och `?jul=0` väljer läge. `?capture` och `?trailer` ger midsommar om inte `?jul=1` också står där. Det gör det när `capture.html?jul` fångar Macens julbilder.
   - Ändras inställningen laddas sidan om vid titeln.
   - `winterHex` byter färgerna i banans egna bilder.
   - `msnt_jul` sätter texterna och musiken i kärnan.

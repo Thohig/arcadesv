@@ -10,7 +10,8 @@ assets/art/, which tools/build_assets.py turns into the 8-bit data the Mac versi
 
 Standard library only. Usage:
     python3 tools/capture_art.py [build-web/site] [port]
-then open http://localhost:8643/capture.html (the tool exits when the page is done).
+then open http://localhost:8643/capture.html (the tool exits when the page is done), or
+capture.html?jul for only the Christmas night's pictures (docs/PLAN_JUL.md).
 """
 import http.server
 import json
@@ -82,9 +83,31 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             write_png(os.path.join(OUT, name + ".png"), w, h, body)
         elif self.path == "/manifest":
             manifest = json.loads(body)
+            # the Christmas pictures captured before stay (capture.html?jul draws them anew), and
+            # pictures no longer drawn go
+            try:
+                with open(os.path.join(OUT, "manifest.json")) as f:
+                    manifest["images"] += [i for i in json.load(f)["images"] if i.get("jul")]
+            except (OSError, ValueError, KeyError):
+                pass
+            keep = {i["name"] + ".png" for i in manifest["images"]}
+            for name in os.listdir(OUT):
+                if name.endswith(".png") and name not in keep:
+                    os.remove(os.path.join(OUT, name))
             with open(os.path.join(OUT, "manifest.json"), "w") as f:
                 json.dump(manifest, f, indent=1, ensure_ascii=False)
             print("wrote", len(manifest["images"]), "images to", os.path.relpath(OUT, ROOT))
+            done.set()
+        elif self.path == "/manifest_jul":
+            # capture.html?jul: the Christmas night's pictures, put after all the others in place
+            # of the ones captured before (docs/PLAN_JUL.md)
+            jul = json.loads(body)["images"]
+            with open(os.path.join(OUT, "manifest.json")) as f:
+                manifest = json.load(f)
+            manifest["images"] = [i for i in manifest["images"] if not i.get("jul")] + jul
+            with open(os.path.join(OUT, "manifest.json"), "w") as f:
+                json.dump(manifest, f, indent=1, ensure_ascii=False)
+            print("wrote", len(jul), "Christmas images to", os.path.relpath(OUT, ROOT))
             done.set()
         else:
             self.send_error(404)
@@ -97,9 +120,6 @@ def main():
     if not os.path.exists(os.path.join(SITE, "index.html")):
         sys.exit("build the web version first: " + SITE)
     os.makedirs(OUT, exist_ok=True)
-    for f in os.listdir(OUT):
-        if f.endswith(".png"):
-            os.remove(os.path.join(OUT, f))
     server = http.server.ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     print(f"open http://localhost:{PORT}/capture.html")

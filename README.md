@@ -114,7 +114,7 @@ Figurerna är spelets egna och poseras av spelets egen kod (`MSNT_DEBUG.figure`)
 
 Från 1 november till 6 januari är spelet en julnatt: **Julnattens tjuv**. Det blir snö och norrsken, en julgran i stället för midsommarstången, pepparkakshästar, lussekatter, julblommor och Jultomten med säck. Musiken spelas med celesta och slädbjällror. Under Inställningar finns raden **Jul**, där julen kan väljas året om eller aldrig.
 
-Julen är bara bilder, ljud och ord, så korsspelet påverkas inte. Med `?jul=1` eller `?jul=0` i webbadressen väljs läget direkt. Vinterbakgrunderna görs med `python3 tools/bg_jul.py`. Mer finns i [docs/PLAN_JUL.md](docs/PLAN_JUL.md).
+Julen är bara bilder, ljud och ord, så korsspelet påverkas inte. Med `?jul=1` eller `?jul=0` i webbadressen väljs läget direkt. Vinterbakgrunderna görs med `python3 tools/bg_jul.py`. Macens julbilder fångas med `capture.html?jul` i `tools/capture_art.py`. Mer finns i [docs/PLAN_JUL.md](docs/PLAN_JUL.md).
 
 ## Korsspel och determinism
 

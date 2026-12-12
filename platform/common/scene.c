@@ -313,10 +313,14 @@ static uint32_t hash32(uint32_t x)
 /* Sine for small animations: angle in 1/256 turns, result -amp..amp. */
 static int wave(int32_t angle, int amp) { return (int)(((int64_t)fx_sin(FX(angle & 255)) * amp) >> FX_SHIFT); }
 
+/* On the Christmas night a picture's own Christmas picture where it has one (the Lucia bun,
+   the Christmas flowers, Jultomten, ...: tools/capture/capture.html?jul), else the picture. */
+static int art_id(int id) { return pal_jul && ART_JUL_OF[id] >= 0 ? ART_JUL_OF[id] : id; }
+
 static void sprite(surface8 *d, int id, int x, int y, int flip)
 {
     s8_sprite_t sp;
-    const art_sprite *a = &ART_SPRITES[id];
+    const art_sprite *a = &ART_SPRITES[art_id(id)];
     sp.w = a->w;
     sp.h = a->h;
     sp.ox = a->ox;
@@ -328,7 +332,7 @@ static void sprite(surface8 *d, int id, int x, int y, int flip)
 static void sprite_mono(surface8 *d, int id, int x, int y, int flip, uint8_t c)
 {
     s8_sprite_t sp;
-    const art_sprite *a = &ART_SPRITES[id];
+    const art_sprite *a = &ART_SPRITES[art_id(id)];
     sp.w = a->w;
     sp.h = a->h;
     sp.ox = a->ox;
@@ -343,7 +347,7 @@ static void sprite_mono(surface8 *d, int id, int x, int y, int flip, uint8_t c)
    across the whole screen width; SCREEN_H if it does not. */
 static int cover_row(int id, int x, int y)
 {
-    const art_sprite *a = &ART_SPRITES[id];
+    const art_sprite *a = &ART_SPRITES[art_id(id)];
     int left = x - a->ox;
     if (a->solid >= a->h || left > 0 || left + a->w < SCREEN_W) return SCREEN_H;
     return y - a->oy + a->solid;
@@ -416,6 +420,11 @@ static void draw_background(surface8 *d, int low)
 static void draw_level(surface8 *d, const game_state *s)
 {
     int i;
+    /* the Christmas night's garden has a Christmas tree where the maypole stands, its own
+       picture behind the ground (which has no pole then): 1-1's by the farm, the bonus level's
+       in the middle */
+    if (LV->ground >= 0 && art_id(LV->ground) != LV->ground)
+        sprite(d, s->bonus.on ? ART_JULGRAN_BONUS : ART_JULGRAN, sx(FX(s->bonus.on ? s->bonus.pole_x : 170)), sy(FX(s->ground_y)), 0);
     if (LV->ground >= 0) sprite(d, LV->ground, sx(0), sy(0), 0);
     for (i = 0; i < s->platform_count && i < LV->logs; i++) {
         const platform_t *p = &s->platforms[i];
@@ -2684,7 +2693,7 @@ static void framed_art(surface8 *d, int page, int x, int y)
 {
     const uint8_t *data;
     const uint32_t *rows;
-    if (art_codes(&ART_SPRITES[PAGE_ART[page]], &data, &rows) != 0) return; /* its region is not at hand */
+    if (art_codes(&ART_SPRITES[art_id(PAGE_ART[page])], &data, &rows) != 0) return; /* its region is not at hand */
     s8_round_rect(d, x - 8, y - 8, PAGE_ART_W + 16, PAGE_ART_H + 16, 10, C_CREAM);
     s8_round_rect(d, x - 3, y - 3, PAGE_ART_W + 6, PAGE_ART_H + 6, 4, C_GOLD);
     sprite(d, PAGE_ART[page], x, y, 0);

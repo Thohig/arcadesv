@@ -11017,6 +11017,760 @@
    "oy": 92,
    "kind": "creature",
    "who": "tomte"
+  },
+  {
+   "name": "wreath_jul",
+   "w": 82,
+   "h": 25,
+   "ox": 4,
+   "oy": 7,
+   "kind": "item",
+   "jul": true
+  },
+  {
+   "name": "berry_jul",
+   "w": 26,
+   "h": 21,
+   "ox": 13,
+   "oy": 26,
+   "kind": "item",
+   "jul": true
+  },
+  {
+   "name": "flower0_jul",
+   "w": 35,
+   "h": 47,
+   "ox": 17,
+   "oy": 46,
+   "kind": "item",
+   "jul": true
+  },
+  {
+   "name": "flower1_jul",
+   "w": 19,
+   "h": 50,
+   "ox": 9,
+   "oy": 49,
+   "kind": "item",
+   "jul": true
+  },
+  {
+   "name": "flower2_jul",
+   "w": 37,
+   "h": 44,
+   "ox": 18,
+   "oy": 43,
+   "kind": "item",
+   "jul": true
+  },
+  {
+   "name": "flower3_jul",
+   "w": 41,
+   "h": 52,
+   "ox": 20,
+   "oy": 51,
+   "kind": "item",
+   "jul": true
+  },
+  {
+   "name": "flower4_jul",
+   "w": 43,
+   "h": 44,
+   "ox": 21,
+   "oy": 43,
+   "kind": "item",
+   "jul": true
+  },
+  {
+   "name": "flower5_jul",
+   "w": 21,
+   "h": 44,
+   "ox": 10,
+   "oy": 43,
+   "kind": "item",
+   "jul": true
+  },
+  {
+   "name": "flower6_jul",
+   "w": 21,
+   "h": 43,
+   "ox": 10,
+   "oy": 42,
+   "kind": "item",
+   "jul": true
+  },
+  {
+   "name": "gift1_jul",
+   "w": 26,
+   "h": 27,
+   "ox": 12,
+   "oy": 27,
+   "kind": "item",
+   "jul": true
+  },
+  {
+   "name": "page0_jul",
+   "w": 480,
+   "h": 150,
+   "ox": 0,
+   "oy": 0,
+   "kind": "page",
+   "region": 1,
+   "jul": true
+  },
+  {
+   "name": "page1_jul",
+   "w": 480,
+   "h": 150,
+   "ox": 0,
+   "oy": 0,
+   "kind": "page",
+   "region": 3,
+   "jul": true
+  },
+  {
+   "name": "page2_jul",
+   "w": 480,
+   "h": 150,
+   "ox": 0,
+   "oy": 0,
+   "kind": "item",
+   "jul": true
+  },
+  {
+   "name": "page3_jul",
+   "w": 480,
+   "h": 150,
+   "ox": 0,
+   "oy": 0,
+   "kind": "page",
+   "region": 6,
+   "jul": true
+  },
+  {
+   "name": "page4_jul",
+   "w": 480,
+   "h": 150,
+   "ox": 0,
+   "oy": 0,
+   "kind": "page",
+   "region": 3,
+   "jul": true
+  },
+  {
+   "name": "page5_jul",
+   "w": 480,
+   "h": 150,
+   "ox": 0,
+   "oy": 0,
+   "kind": "page",
+   "region": 3,
+   "jul": true
+  },
+  {
+   "name": "page6_jul",
+   "w": 480,
+   "h": 150,
+   "ox": 0,
+   "oy": 0,
+   "kind": "page",
+   "region": 1,
+   "jul": true
+  },
+  {
+   "name": "page7_jul",
+   "w": 480,
+   "h": 150,
+   "ox": 0,
+   "oy": 0,
+   "kind": "page",
+   "region": 1,
+   "jul": true
+  },
+  {
+   "name": "page8_jul",
+   "w": 480,
+   "h": 150,
+   "ox": 0,
+   "oy": 0,
+   "kind": "page",
+   "region": 2,
+   "jul": true
+  },
+  {
+   "name": "page9_jul",
+   "w": 480,
+   "h": 150,
+   "ox": 0,
+   "oy": 0,
+   "kind": "page",
+   "region": 2,
+   "jul": true
+  },
+  {
+   "name": "page10_jul",
+   "w": 480,
+   "h": 150,
+   "ox": 0,
+   "oy": 0,
+   "kind": "page",
+   "region": 4,
+   "jul": true
+  },
+  {
+   "name": "page11_jul",
+   "w": 480,
+   "h": 150,
+   "ox": 0,
+   "oy": 0,
+   "kind": "page",
+   "region": 4,
+   "jul": true
+  },
+  {
+   "name": "page12_jul",
+   "w": 480,
+   "h": 150,
+   "ox": 0,
+   "oy": 0,
+   "kind": "page",
+   "region": 5,
+   "jul": true
+  },
+  {
+   "name": "page13_jul",
+   "w": 480,
+   "h": 150,
+   "ox": 0,
+   "oy": 0,
+   "kind": "page",
+   "region": 1,
+   "jul": true
+  },
+  {
+   "name": "page14_jul",
+   "w": 480,
+   "h": 150,
+   "ox": 0,
+   "oy": 0,
+   "kind": "page",
+   "region": 5,
+   "jul": true
+  },
+  {
+   "name": "page15_jul",
+   "w": 480,
+   "h": 150,
+   "ox": 0,
+   "oy": 0,
+   "kind": "page",
+   "region": 5,
+   "jul": true
+  },
+  {
+   "name": "page16_jul",
+   "w": 480,
+   "h": 150,
+   "ox": 0,
+   "oy": 0,
+   "kind": "page",
+   "region": 6,
+   "jul": true
+  },
+  {
+   "name": "page17_jul",
+   "w": 480,
+   "h": 150,
+   "ox": 0,
+   "oy": 0,
+   "kind": "page",
+   "region": 6,
+   "jul": true
+  },
+  {
+   "name": "page18_jul",
+   "w": 480,
+   "h": 150,
+   "ox": 0,
+   "oy": 0,
+   "kind": "page",
+   "region": 6,
+   "jul": true
+  },
+  {
+   "name": "page19_jul",
+   "w": 480,
+   "h": 150,
+   "ox": 0,
+   "oy": 0,
+   "kind": "page",
+   "region": 1,
+   "jul": true
+  },
+  {
+   "name": "page20_jul",
+   "w": 480,
+   "h": 150,
+   "ox": 0,
+   "oy": 0,
+   "kind": "page",
+   "region": 2,
+   "jul": true
+  },
+  {
+   "name": "page21_jul",
+   "w": 480,
+   "h": 150,
+   "ox": 0,
+   "oy": 0,
+   "kind": "page",
+   "region": 4,
+   "jul": true
+  },
+  {
+   "name": "page22_jul",
+   "w": 480,
+   "h": 150,
+   "ox": 0,
+   "oy": 0,
+   "kind": "page",
+   "region": 2,
+   "jul": true
+  },
+  {
+   "name": "page23_jul",
+   "w": 480,
+   "h": 150,
+   "ox": 0,
+   "oy": 0,
+   "kind": "page",
+   "region": 3,
+   "jul": true
+  },
+  {
+   "name": "page24_jul",
+   "w": 480,
+   "h": 150,
+   "ox": 0,
+   "oy": 0,
+   "kind": "page",
+   "region": 4,
+   "jul": true
+  },
+  {
+   "name": "page25_jul",
+   "w": 480,
+   "h": 150,
+   "ox": 0,
+   "oy": 0,
+   "kind": "page",
+   "region": 5,
+   "jul": true
+  },
+  {
+   "name": "page26_jul",
+   "w": 480,
+   "h": 150,
+   "ox": 0,
+   "oy": 0,
+   "kind": "page",
+   "region": 6,
+   "jul": true
+  },
+  {
+   "name": "page27_jul",
+   "w": 480,
+   "h": 150,
+   "ox": 0,
+   "oy": 0,
+   "kind": "page",
+   "region": 3,
+   "jul": true
+  },
+  {
+   "name": "page28_jul",
+   "w": 480,
+   "h": 150,
+   "ox": 0,
+   "oy": 0,
+   "kind": "page",
+   "region": 5,
+   "jul": true
+  },
+  {
+   "name": "page29_jul",
+   "w": 480,
+   "h": 150,
+   "ox": 0,
+   "oy": 0,
+   "kind": "item",
+   "jul": true
+  },
+  {
+   "name": "maypole_jul",
+   "w": 167,
+   "h": 272,
+   "ox": 83,
+   "oy": 267,
+   "kind": "item",
+   "jul": true
+  },
+  {
+   "name": "julgran",
+   "w": 167,
+   "h": 272,
+   "ox": 83,
+   "oy": 267,
+   "kind": "item",
+   "jul": true
+  },
+  {
+   "name": "julgran_bonus",
+   "w": 167,
+   "h": 283,
+   "ox": 83,
+   "oy": 278,
+   "kind": "item",
+   "jul": true
+  },
+  {
+   "name": "ground_l0_jul",
+   "w": 7097,
+   "h": 235,
+   "ox": 417,
+   "oy": -246,
+   "kind": "ground",
+   "level": 0,
+   "jul": true
+  },
+  {
+   "name": "ground_l20_jul",
+   "w": 1893,
+   "h": 200,
+   "ox": 417,
+   "oy": -281,
+   "kind": "ground",
+   "level": 20,
+   "jul": true
+  },
+  {
+   "name": "tomte_stand0_jul",
+   "w": 51,
+   "h": 95,
+   "ox": 28,
+   "oy": 92,
+   "kind": "creature",
+   "who": "tomte",
+   "jul": true
+  },
+  {
+   "name": "tomte_stand1_jul",
+   "w": 53,
+   "h": 95,
+   "ox": 30,
+   "oy": 92,
+   "kind": "creature",
+   "who": "tomte",
+   "jul": true
+  },
+  {
+   "name": "tomte_stand2_jul",
+   "w": 51,
+   "h": 95,
+   "ox": 28,
+   "oy": 92,
+   "kind": "creature",
+   "who": "tomte",
+   "jul": true
+  },
+  {
+   "name": "tomte_stand3_jul",
+   "w": 52,
+   "h": 96,
+   "ox": 29,
+   "oy": 93,
+   "kind": "creature",
+   "who": "tomte",
+   "jul": true
+  },
+  {
+   "name": "tomte_walk0_jul",
+   "w": 49,
+   "h": 96,
+   "ox": 26,
+   "oy": 93,
+   "kind": "creature",
+   "who": "tomte",
+   "jul": true
+  },
+  {
+   "name": "tomte_walk1_jul",
+   "w": 51,
+   "h": 98,
+   "ox": 28,
+   "oy": 96,
+   "kind": "creature",
+   "who": "tomte",
+   "jul": true
+  },
+  {
+   "name": "tomte_walk2_jul",
+   "w": 49,
+   "h": 96,
+   "ox": 26,
+   "oy": 93,
+   "kind": "creature",
+   "who": "tomte",
+   "jul": true
+  },
+  {
+   "name": "tomte_walk3_jul",
+   "w": 47,
+   "h": 95,
+   "ox": 24,
+   "oy": 97,
+   "kind": "creature",
+   "who": "tomte",
+   "jul": true
+  },
+  {
+   "name": "tomte_wave_jul",
+   "w": 49,
+   "h": 95,
+   "ox": 26,
+   "oy": 92,
+   "kind": "creature",
+   "who": "tomte",
+   "jul": true
+  },
+  {
+   "name": "rade_sing0_jul",
+   "w": 81,
+   "h": 148,
+   "ox": 43,
+   "oy": 135,
+   "kind": "creature",
+   "who": "rade",
+   "jul": true
+  },
+  {
+   "name": "rade_sing1_jul",
+   "w": 77,
+   "h": 150,
+   "ox": 43,
+   "oy": 134,
+   "kind": "creature",
+   "who": "rade",
+   "jul": true
+  },
+  {
+   "name": "rade_sing2_jul",
+   "w": 85,
+   "h": 145,
+   "ox": 43,
+   "oy": 135,
+   "kind": "creature",
+   "who": "rade",
+   "jul": true
+  },
+  {
+   "name": "rade_sing3_jul",
+   "w": 82,
+   "h": 150,
+   "ox": 42,
+   "oy": 135,
+   "kind": "creature",
+   "who": "rade",
+   "jul": true
+  },
+  {
+   "name": "rade_listen_jul",
+   "w": 68,
+   "h": 150,
+   "ox": 34,
+   "oy": 134,
+   "kind": "creature",
+   "who": "rade",
+   "jul": true
+  },
+  {
+   "name": "rade_back0_jul",
+   "w": 71,
+   "h": 149,
+   "ox": 36,
+   "oy": 136,
+   "kind": "creature",
+   "who": "rade",
+   "jul": true
+  },
+  {
+   "name": "rade_back1_jul",
+   "w": 71,
+   "h": 150,
+   "ox": 36,
+   "oy": 136,
+   "kind": "creature",
+   "who": "rade",
+   "jul": true
+  },
+  {
+   "name": "lyktgubbe0_jul",
+   "w": 45,
+   "h": 64,
+   "ox": 22,
+   "oy": 28,
+   "kind": "creature",
+   "who": "lyktgubbe",
+   "frame": 0,
+   "jul": true
+  },
+  {
+   "name": "lyktgubbe1_jul",
+   "w": 45,
+   "h": 64,
+   "ox": 22,
+   "oy": 28,
+   "kind": "creature",
+   "who": "lyktgubbe",
+   "frame": 1,
+   "jul": true
+  },
+  {
+   "name": "lyktgubbe2_jul",
+   "w": 45,
+   "h": 80,
+   "ox": 22,
+   "oy": 44,
+   "kind": "creature",
+   "who": "lyktgubbe",
+   "frame": 2,
+   "jul": true
+  },
+  {
+   "name": "gui_jul",
+   "w": 640,
+   "h": 60,
+   "kind": "gui",
+   "ox": 0,
+   "oy": 0,
+   "jul": true
+  },
+  {
+   "name": "horse0_0_jul",
+   "w": 15,
+   "h": 15,
+   "kind": "gui",
+   "ox": -45,
+   "oy": -16,
+   "jul": true
+  },
+  {
+   "name": "horse0_1_jul",
+   "w": 16,
+   "h": 16,
+   "kind": "gui",
+   "ox": -66,
+   "oy": -15,
+   "jul": true
+  },
+  {
+   "name": "horse0_2_jul",
+   "w": 15,
+   "h": 16,
+   "kind": "gui",
+   "ox": -88,
+   "oy": -15,
+   "jul": true
+  },
+  {
+   "name": "horse1_0_jul",
+   "w": 15,
+   "h": 15,
+   "kind": "gui",
+   "ox": -580,
+   "oy": -16,
+   "jul": true
+  },
+  {
+   "name": "horse1_1_jul",
+   "w": 16,
+   "h": 16,
+   "kind": "gui",
+   "ox": -558,
+   "oy": -15,
+   "jul": true
+  },
+  {
+   "name": "horse1_2_jul",
+   "w": 15,
+   "h": 16,
+   "kind": "gui",
+   "ox": -537,
+   "oy": -15,
+   "jul": true
+  },
+  {
+   "name": "guiflower0_jul",
+   "w": 15,
+   "h": 20,
+   "kind": "gui",
+   "ox": -249,
+   "oy": -22,
+   "jul": true
+  },
+  {
+   "name": "guiflower1_jul",
+   "w": 10,
+   "h": 22,
+   "kind": "gui",
+   "ox": -273,
+   "oy": -25,
+   "jul": true
+  },
+  {
+   "name": "guiflower2_jul",
+   "w": 16,
+   "h": 18,
+   "kind": "gui",
+   "ox": -291,
+   "oy": -32,
+   "jul": true
+  },
+  {
+   "name": "guiflower3_jul",
+   "w": 18,
+   "h": 18,
+   "kind": "gui",
+   "ox": -311,
+   "oy": -34,
+   "jul": true
+  },
+  {
+   "name": "guiflower4_jul",
+   "w": 19,
+   "h": 19,
+   "kind": "gui",
+   "ox": -332,
+   "oy": -32,
+   "jul": true
+  },
+  {
+   "name": "guiflower5_jul",
+   "w": 9,
+   "h": 19,
+   "kind": "gui",
+   "ox": -358,
+   "oy": -28,
+   "jul": true
+  },
+  {
+   "name": "guiflower6_jul",
+   "w": 10,
+   "h": 19,
+   "kind": "gui",
+   "ox": -378,
+   "oy": -23,
+   "jul": true
   }
  ],
  "chars": {

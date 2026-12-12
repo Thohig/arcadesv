@@ -13,7 +13,7 @@
 <h1>Bildinsamling</h1>
 <p>Ritar prototypens figurer i Mac-versionens skala och skickar dem till <code>tools/capture_art.py</code>.</p>
 <div id="log"></div>
-<iframe id="game" src="index.html?capture"></iframe>
+<iframe id="game"></iframe>
 <script>
 // Rasterizes the prototype's SVG art (exposed by platform/web/index.html as window.MSNT_ART)
 // at the Mac's scale and posts each image to tools/capture_art.py. Every image gets an anchor:
@@ -24,6 +24,10 @@ const KG = 640 / 900;           // the GUI plaques keep their size on screen (th
 const DIM = 'filter:grayscale(1) brightness(0.6)'; // as in the page's GUI
 const log = t => { document.getElementById('log').textContent += t + '\n'; };
 const frame = document.getElementById('game');
+// capture.html?jul: only the Christmas night's pictures (docs/PLAN_JUL.md), named <name>_jul and
+// added to the manifest (tools/capture_art.py keeps the others as they are)
+const JULPASS = new URLSearchParams(location.search).has('jul');
+frame.src = JULPASS ? 'index.html?capture&jul=1' : 'index.html?capture';
 const manifest = { scale: K, images: [], chars: {}, gui: {}, levels: [], regions: [] };
 
 // wait for the game page and its core
@@ -40,9 +44,107 @@ A.freeze();
 let seed = 31;
 W.Math.random = () => { seed = (seed * 1103515245 + 12345) >>> 0; return ((seed >>> 8) & 0xffffff) / 0x1000000; };
 
+// The Christmas night's own pictures, drawn as their midsummer ones are below (the same view
+// boxes and anchors), so scene.c can draw one for the other: the gingerbread horses and the GUI's
+// Christmas flowers, the Lucia bun, the flowers, the wreath, the tree, the gift horse, Jultomten,
+// Tomtenissan, the Lucia lantern men and the story pages in winter.
+async function julPass() {
+  const J = { jul: true };
+  const ivb = { x: -50, y: -50, w: 100, h: 100 };
+  await capture('wreath_jul', A.wreathSvg(70), { x: -10, y: -10, w: 90, h: 30 }, 0, 0, { kind: 'item', ...J });
+  await capture('berry_jul', `<g transform="translate(0,-2)">${A.BERRY_SVG}</g>`, ivb, 0, 0, { kind: 'item', ...J });
+  for (let i = 0; i < 7; i++) await capture(`flower${i}_jul`, `<g transform="scale(1.5)">${A.flowerArt(A.FLOWERS[i][0])}</g>`, ivb, 0, 0, { kind: 'item', ...J });
+  await capture('gift1_jul', `<g transform="translate(0,-1)">${A.dalaHorse(0.42, false)}</g>`, ivb, 0, 0, { kind: 'item', ...J });
+  for (let n = 0; n < A.PAGE_REGION.length; n++) {
+    const r = A.PAGE_REGION[n];
+    await capture(`page${n}_jul`, A.pageArt(n), { x: 0, y: 0, w: A.PAGE_W, h: A.PAGE_H }, 0, 0, r ? { kind: 'page', region: r, ...J } : { kind: 'item', ...J }, { tinted: false, scale: 1 });
+  }
+  await capture('maypole_jul', `<g transform="translate(0,-380)">${A.maypole(0)}</g>`, { x: -80, y: -264, w: 160, h: 268 }, 0, 0, { kind: 'item', ...J });
+  log('captured the Christmas items and pages');
+  // The garden's grounds without the maypole, in the colours the Mac winters itself (scene.c,
+  // scene_palette), and the Christmas tree as a picture of its own: the Mac draws it in the
+  // pole's place, in the shared colours that stay as they are
+  await capture('julgran', `<g transform="translate(0,-380)">${A.julTree(0, 250)}</g>`, { x: -80, y: -264, w: 160, h: 268 }, 0, 0, { kind: 'item', ...J });
+  await capture('julgran_bonus', `<g transform="translate(0,-380)">${A.julTree(0, A.BONUS_POLE_H)}</g>`, { x: -80, y: -274, w: 160, h: 278 }, 0, 0, { kind: 'item', ...J });
+  A.setNoPole(true);
+  for (let L = 0; L < A.levelCount(); L++) {
+    seed = 31 + 1000 * L;
+    const info = A.showLevel(L);
+    if (info.region !== 1 || info.kind === 1 || info.kind === 3) continue;
+    tint = A.BG_INFO[info.bg] || { tint: null };
+    const len = A.level();
+    await capture(`ground_l${L}_jul`, doc.getElementById('ground').innerHTML, { x: -400, y: 60, w: len + 1600, h: 400 }, 0, 0, { kind: 'ground', level: L, ...J });
+  }
+  A.setNoPole(false);
+  tint = { tint: null };
+  log('captured the garden without its maypole');
+  {
+    const g = doc.createElementNS(NS, 'g');
+    g.innerHTML = A.TOMTE_SVG;
+    const tvb = { x: -50, y: -100, w: 100, h: 110 };
+    for (let i = 0; i < 4; i++) { A.tomtePose(g, 0, i === 3 ? 3.6 : i * 0.65, -1); await capture(`tomte_stand${i}_jul`, g.innerHTML, tvb, 0, 0, { kind: 'creature', who: 'tomte', ...J }); }
+    for (let i = 0; i < 4; i++) { A.tomtePose(g, 1, i * (Math.PI / 2) / 12, -1); await capture(`tomte_walk${i}_jul`, g.innerHTML, tvb, 0, 0, { kind: 'creature', who: 'tomte', ...J }); }
+    A.tomtePose(g, 0, 4.6, -1);
+    await capture('tomte_wave_jul', g.innerHTML, tvb, 0, 0, { kind: 'creature', who: 'tomte', ...J });
+  }
+  {
+    const rvb = { x: -56, y: -135, w: 112, h: 150 };
+    const pose = async (name, svg, kind, t) => {
+      const g = doc.createElementNS(NS, 'g');
+      g.innerHTML = svg;
+      A.radePose(g.firstChild, kind, t);
+      await capture(name, g.innerHTML, rvb, 0, 0, { kind: 'creature', who: 'rade', ...J });
+    };
+    for (let i = 0; i < 4; i++) await pose(`rade_sing${i}_jul`, A.RADE_SVG, 'sing', i * 0.71);
+    await pose('rade_listen_jul', A.RADE_SVG, 'listen', 0.7);
+    for (let i = 0; i < 2; i++) await pose(`rade_back${i}_jul`, A.RADE_BACK_SVG, 'back', i * 0.1);
+  }
+  for (let f = 0; f < 3; f++) await capture(`lyktgubbe${f}_jul`, A.lyktgubbeSvg(f), { x: -30, y: -50, w: 60, h: 90 }, 0, 0, { kind: 'creature', who: 'lyktgubbe', frame: f, ...J });
+  log('captured Jultomten, Tomtenissan and the lussegubbar');
+  {
+    const g = doc.createElementNS(NS, 'g');
+    g.innerHTML = doc.getElementById('gui').innerHTML;
+    g.querySelectorAll('text').forEach(t => t.remove());
+    g.querySelector('#gHand').remove();
+    g.querySelector('#gWedge').remove();
+    const vb = { x: 0, y: 0, w: 900, h: 84 };
+    const setBase = () => {
+      g.querySelectorAll('.full').forEach(e => e.setAttribute('opacity', 0));
+      for (let i = 0; i < 7; i++) g.querySelector('#fl' + i).setAttribute('style', DIM);
+    };
+    setBase();
+    const base = await raster(g.innerHTML, vb, { tinted: false, scale: KG });
+    await save('gui_jul', base, { kind: 'gui', ox: 0, oy: 0, ...J });
+    const bd = base.getContext('2d').getImageData(0, 0, base.width, base.height).data;
+    const patch = async (name, change) => {
+      setBase(); change();
+      const c = await raster(g.innerHTML, vb, { tinted: false, scale: KG });
+      const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+      let x0 = c.width, y0 = c.height, x1 = -1, y1 = -1;
+      for (let y = 0; y < c.height; y++)
+        for (let x = 0; x < c.width; x++) {
+          const o = (y * c.width + x) * 4;
+          if (Math.abs(d[o] - bd[o]) + Math.abs(d[o + 1] - bd[o + 1]) + Math.abs(d[o + 2] - bd[o + 2]) + Math.abs(d[o + 3] - bd[o + 3]) > 24) {
+            if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+          }
+        }
+      const o = document.createElement('canvas'); o.width = x1 - x0 + 1; o.height = y1 - y0 + 1;
+      o.getContext('2d').drawImage(c, -x0, -y0);
+      await save(name, o, { kind: 'gui', ox: -x0, oy: -y0, ...J });
+    };
+    for (let p = 0; p < 2; p++)
+      for (let k = 0; k < 3; k++) await patch(`horse${p}_${k}_jul`, () => g.querySelector(`#h${p}_${k} .full`).setAttribute('opacity', 1));
+    for (let i = 0; i < 7; i++) await patch(`guiflower${i}_jul`, () => g.querySelector('#fl' + i).removeAttribute('style'));
+  }
+  log('captured the Christmas GUI');
+  await fetch('manifest_jul', { method: 'POST', body: JSON.stringify(manifest) });
+  log('klart: ' + manifest.images.length + ' julbilder');
+}
+
 // The figures, creatures, items and GUI are shared by every region, so they are drawn without
 // a region's tint; a level's ground, logs and foreground, and a region's backgrounds, get it.
 let tint = { tint: null };
+if (JULPASS) { await julPass(); return; }
 
 async function raster(inner, vb, { tinted = true, scale = K } = {}) {
   const w = Math.ceil(vb.w * scale), h = Math.ceil(vb.h * scale);

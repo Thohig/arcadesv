@@ -554,7 +554,11 @@ function groundLine() {
 }
 // ---------- Trädgården (region 1): after Zorn's Midsommardans and Prins Eugen's Sommarnatt ----------
 // The maypole with its two rings of leaves and the ribbons, dressed in birch leaves and flowers.
+// (the Mac's Christmas ground is captured without its pole, which the Mac draws as a picture of its
+// own: tools/capture/capture.html?jul)
+let noPole = false;
 function maypole(x) {
+  if (noPole) return '';
   if (JUL) return julTree(x, 250);
   const top = GROUND - 250, leaf = (cx, cy) => `<ellipse cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" rx="5" ry="3" fill="${Math.random() < 0.5 ? '#6f9a52' : '#8fb862'}" stroke="${INK}" stroke-width="0.6" transform="rotate(${rnd(-40, 40).toFixed(0)} ${cx.toFixed(1)} ${cy.toFixed(1)})"/>`;
   let o = `<rect x="${x - 4}" y="${top}" width="8" height="250" fill="#e8dcc0" stroke="${INK}" stroke-width="1.4"/>`;
@@ -576,6 +580,7 @@ function maypole(x) {
 // ribbons from its top (syncBonus); here only the pole and its crown.
 const BONUS_KIND = 6, BONUS_POLE_H = 260;
 function bonusPole(x) {
+  if (noPole) return '';
   if (JUL) return julTree(x, BONUS_POLE_H);
   const top = GROUND - BONUS_POLE_H, leaf = (cx, cy) => `<ellipse cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" rx="5" ry="3" fill="${Math.random() < 0.5 ? '#6f9a52' : '#8fb862'}" stroke="${INK}" stroke-width="0.6" transform="rotate(${rnd(-40, 40).toFixed(0)} ${cx.toFixed(1)} ${cy.toFixed(1)})"/>`;
   let o = `<rect x="${x - 5}" y="${top}" width="10" height="${BONUS_POLE_H}" fill="#e8dcc0" stroke="${INK}" stroke-width="1.4"/>`;
@@ -874,7 +879,7 @@ function buildLevel() {
     : Math.random() < 0.5 ? fern(x, 470, rnd(50, 70)) : `<g opacity="0.95">${bush(x, 478)}${bush(x + 26, 480)}</g>`;
   for (let x = 200; x < LEVEL + 800; x += rnd(500, 900)) f += fgArt(x);
   $('fg').innerHTML = f;
-  if (JUL) julLevel(shelves, garden);
+  if (JUL && !noPole) julLevel(shelves, garden);
 }
 // The Christmas night: the level's own pictures in winter colours, snow drifts along the ground
 // (not over the water) and snow on the platforms
@@ -5189,7 +5194,7 @@ createMsnt({ locateFile: f => CORE_STAMP.startsWith('@') ? f : `${f}?v=${CORE_ST
   buildGui(); loadLevelGeometry(snapshot()); reset();
   // For tools/capture_art.py: the art builders, so the Mac and desktop versions can be drawn
   // from exactly the same pictures.
-  window.MSNT_ART = { pageArt, PAGE_REGION, PAGE_W, PAGE_H, maypole, CHARS, makeChar, pose, chars, TIT_SVG, titPose, HORSE_SVG, horsePose, TOMTE_SVG, tomtePose, RADE_SVG, RADE_BACK_SVG, radePose, BIG_SEED_SVG, HAND_LANTERN_SVG, lyktgubbeSvg, STONE_SVG, ROCK_SVG, cliffSvg, rootGateSvg, heapSvg, chairsGateSvg, junkShelfSvg, nestPileSvg, JUNK, STAND_SVG, standItemSvg, PLATE_SVG, ENEMY_SVG, creaturePose, PROJ_SVG, NACK_SVG, NACK_MOUTH, BERRY_SVG, soundItemSvg, flowerArt, FLOWERS,
+  window.MSNT_ART = { setNoPole: v => { noPole = v; }, julTree, BONUS_POLE_H, pageArt, PAGE_REGION, PAGE_W, PAGE_H, maypole, CHARS, makeChar, pose, chars, TIT_SVG, titPose, HORSE_SVG, horsePose, TOMTE_SVG, tomtePose, RADE_SVG, RADE_BACK_SVG, radePose, BIG_SEED_SVG, HAND_LANTERN_SVG, lyktgubbeSvg, STONE_SVG, ROCK_SVG, cliffSvg, rootGateSvg, heapSvg, chairsGateSvg, junkShelfSvg, nestPileSvg, JUNK, STAND_SVG, standItemSvg, PLATE_SVG, ENEMY_SVG, creaturePose, PROJ_SVG, NACK_SVG, NACK_MOUTH, BERRY_SVG, soundItemSvg, flowerArt, FLOWERS,
     bouquetSvg, NOTES_SVG, dalaHorse,
     BG_INFO, setBg, clockFx, buildLevel, platforms, waters, lilies, level: () => LEVEL, freeze: () => { capturing = true; },
     // level i's geometry and decor (drawn again with the page's Math.random), and its region, kind and background
