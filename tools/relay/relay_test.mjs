@@ -709,6 +709,32 @@ test('a quick wait ends after 10 minutes', async () => {
   } finally { use(relay); }
 });
 
+// ---------- step 4: more made-up names ----------
+test('the words for names: 750 names, short, in the font, none of the game\'s own', () => {
+  const src = fs.readFileSync(RELAY, 'utf8');
+  const words = k => [...src.match(new RegExp(`const ${k} = \\[([^\\]]*)\\]`))[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
+  const adj = words('ADJ'), noun = words('NOUN');
+  assert.equal(adj.length, 25);
+  assert.equal(noun.length, 30);
+  assert.equal(new Set(adj).size, adj.length);
+  assert.equal(new Set(noun).size, noun.length);
+  for (const a of adj) for (const n of noun) {
+    const name = `${a} ${n}`;
+    assert.ok(name.length <= 20, name);
+    assert.ok(Buffer.byteLength(name) <= 24, name);
+    assert.match(name, /^[A-Za-zåäöÅÄÖ]+ [A-Za-zåäöÅÄÖ]+$/); // tools/build_font.py has these
+  }
+  for (const own of ['Näcken', 'Tomten', 'Maran', 'Mosslurven', 'Lasse', 'Majken', 'Stina', 'Kråkan', 'Vittran', 'Talgoxen', 'Bäckahästen', 'Skogsrået', 'Trollet', 'Bergtrollet'])
+    assert.ok(!noun.includes(own), own);
+});
+
+test('those waiting open never share a name', async () => {
+  const b = freshBuild(), names = [];
+  for (let i = 0; i < 40; i++) names.push((await openWait(b, `10.12.0.${i >> 1}`)).name);
+  assert.equal(new Set(names).size, 40, names.join(', '));
+  await done();
+});
+
 test('/health', async () => {
   const r = await fetch(`http://127.0.0.1:${httpPort}/health`);
   const h = await r.json();

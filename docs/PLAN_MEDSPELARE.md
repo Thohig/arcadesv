@@ -1,6 +1,6 @@
 # Hitta en medspelare
 
-Status: **beslutat; steg 1–3 byggda.** Skrivet 2026-12-12. Samma dag valde ägaren alla förslag under [Beslut](#beslut).
+Status: **beslutat; steg 1–4 byggda.** Skrivet 2026-12-12. Samma dag valde ägaren alla förslag under [Beslut](#beslut).
 
 Idag kan man bara spela över nätet med någon man kan ge en kod, eller med någon på samma nät ("Spelare i närheten"). Målet är att två som inte känner varandra ska kunna hitta varandra och spela, från webben, var de än sitter. Förslaget följer Killes öppna bord ([~/code/kille/docs/oppna-bord.md](../../kille/docs/oppna-bord.md)) där spelen liknar varandra:
 
@@ -226,6 +226,7 @@ Varje steg går att prova för sig. Inget steg ändrar något för Macen eller f
    - Reläet svarar 0 för en äldre version, när `build` saknas och när adressen redan har 2 öppna. Efter 30 försök i timmen svarar det 503 före anslutningen. Varje försök räknas, också de som får 0.
    - Bara webben kan använda snabbspel. Macens TCP-rad har inget `quick`.
 4. **Fler namn** (fråga 8). Liten ändring i reläet, med ett prov på att två i samma jakt aldrig heter likadant.
+   *Byggt 2026-12-12.* 25 adjektiv och 30 väsen från ängen, skogen och vattnet: 750 namn i stället för 144, som i Kille. Alla namn är högst 20 tecken och 24 byte, och de använder bara bokstäver som spelets typsnitt har (`tools/build_font.py`), så Macen och SDL kan visa dem. Inga av spelets egna figurer eller väsen är med (Näcken, Tomten, kråkorna, talgoxen …). Den som väntar öppet eller i snabbspelskön får dessutom aldrig samma namn som någon annan som väntar öppet. 43 prov (2 nya). Det ena läser orden ur `relay.mjs` och kontrollerar alla 750 namn. Det andra låter 40 vänta öppet och kräver 40 olika namn. Utan spärren misslyckades det två gånger av tre.
 5. **Webben: fingeravtrycket och listan.** `msnt_net_fingerprint()`, `netListPoll()` och raderna "Väntar just nu" med väntetid. Att gå med från listan, och "Någon hann före". Funktionskontrollen mot ett gammalt relä. Inga nya val än, så det går att prova mot en öppen väntan som skapas av provskriptet.
 6. **Webben: öppen väntan och snabbspel.** Valen i menyn, väntvyn med namnet och tiden, byten 5, den dolda fliken (fråga 5) och frågan efter 3 minuter (fråga 6). Nya texter i `strings_sv.c`. Provas med två webbsidor enligt [Prova lokalt](#prova-lokalt), också mot ett relä och en sida från förra bygget.
 7. **Dokumentation och utläggning.** NATVERK.md (Så spelar man, Hur det fungerar, gränserna), README, och överst i `relay.mjs`. Ordningen vid utläggning:

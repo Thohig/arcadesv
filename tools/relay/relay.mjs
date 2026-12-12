@@ -120,9 +120,14 @@ const perIp = new Map();
 let pairs = 0;
 const log = m => console.log(new Date().toISOString().slice(11, 19), m);
 const roomName = s => (s || 'msnt').replace(/[^\w*-]/g, '').slice(0, 24) || 'msnt';
-// everyone's name is made up, like "Glada Ekorren"; nobody picks one
-const ADJ = ['Glada', 'Snabba', 'Modiga', 'Sömniga', 'Lustiga', 'Kloka', 'Busiga', 'Tysta', 'Pigga', 'Snälla', 'Nyfikna', 'Lilla'];
-const NOUN = ['Ekorren', 'Igelkotten', 'Grodan', 'Ugglan', 'Räven', 'Haren', 'Älgen', 'Fjärilen', 'Humlan', 'Trasten', 'Grävlingen', 'Skatan'];
+// everyone's name is made up, like "Glada Ekorren"; nobody picks one. 25 words and 30 beings of the
+// meadow and the forest: 750 names, none longer than 20 letters (24 bytes in the frames), only
+// letters the games' font has, and none of the game's own figures or creatures (Näcken, kråkorna …)
+const ADJ = ['Glada', 'Snabba', 'Modiga', 'Sömniga', 'Lustiga', 'Kloka', 'Busiga', 'Tysta', 'Pigga', 'Snälla', 'Nyfikna', 'Lilla',
+  'Mossiga', 'Daggiga', 'Gröna', 'Ludna', 'Kvicka', 'Blyga', 'Vilda', 'Lugna', 'Prickiga', 'Mjuka', 'Raska', 'Rufsiga', 'Yra'];
+const NOUN = ['Ekorren', 'Igelkotten', 'Grodan', 'Ugglan', 'Räven', 'Haren', 'Älgen', 'Fjärilen', 'Humlan', 'Trasten', 'Grävlingen', 'Skatan',
+  'Göken', 'Bävern', 'Tranan', 'Lärkan', 'Myran', 'Snigeln', 'Nyckelpigan', 'Sländan', 'Abborren', 'Gäddan', 'Mullvaden',
+  'Svanen', 'Bofinken', 'Rådjuret', 'Ödlan', 'Lommen', 'Rödhaken', 'Hackspetten'];
 const madeUp = () => `${ADJ[crypto.randomInt(ADJ.length)]} ${NOUN[crypto.randomInt(NOUN.length)]}`;
 const nameBytes = p => Buffer.from(p.pname || (p.pname = madeUp()), 'utf8');
 // the one who comes second never gets the same name as the one waiting
@@ -249,6 +254,8 @@ function arrive(room, p, join) {
     // open from one address, or no build: it waits as with only the code, and is not told.
     if (p.wantOpen && p.v >= 3 && p.build && openFrom(p.ip) < OPEN_PER_IP) {
       p.open = true;
+      nameBytes(p);
+      for (let i = 0; i < 20 && [...waiting.values()].some(w => w !== p && w.open && w.pname === p.pname); i++) p.pname = madeUp(); // (not twice in the list)
       const nb = nameBytes(p);
       p.send(Buffer.concat([Buffer.from([5, nb.length]), nb]));
     }
