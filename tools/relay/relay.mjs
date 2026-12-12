@@ -201,6 +201,9 @@ function padSocket(req, sock, key, want) {
     }
   });
   const end = () => { if (gone) return; gone = true; padConns--; clearTimeout(idle); c.onGone(); };
+  // the HTTP server leaves an upgraded socket half open: a browser gone without a close frame
+  // (a crashed tab, or Caddy letting go) would otherwise stay here
+  sock.on('end', () => sock.destroy());
   sock.on('close', end);
   sock.on('error', () => {});
   padArrive(c, want);
@@ -582,6 +585,7 @@ server.on('upgrade', (req, sock) => {
     }
   });
   sock.on('close', p.gone);
+  sock.on('end', () => sock.destroy()); // (half open, as for the pads above)
   sock.on('error', () => {});
   const token = u.searchParams.get('token');
   if (token && p.v >= 3) comeBack(token, p);
