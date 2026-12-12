@@ -2021,6 +2021,7 @@ static void draw_dream(surface8 *d)
 
 /* Maran near: the hooves are heard, the edges go dark and her shadow rides over the sky */
 static void draw_mara_rider(surface8 *d, int x, int y);
+static void draw_mara_rider_in(surface8 *d, int x, int y, uint8_t c);
 static void draw_mara(surface8 *d, const game_state *s)
 {
     int near, w;
@@ -2043,19 +2044,55 @@ static void draw_mara(surface8 *d, const game_state *s)
     draw_mara_rider(d, SCREEN_W + 60 - (SCREEN_W + 120) * near / 256, 70 + ((s->tick >> 2) & 1) * 2);
 }
 
-static void draw_mara_rider(surface8 *d, int x, int y)
+/*
+ * Into Maran's dream and out of it: the picture goes dark, she gallops across with them, and
+ * the words say what happened; on waking the dark lifts. Mosslurven waits DREAM_WAIT_TICKS
+ * before he hunts, so nobody loses anything while it shows. Only the picture.
+ */
+#define VEIL_IN_MS 2200
+#define VEIL_OUT_MS 900
+static void draw_dream_veil(scene_t *sc, surface8 *d, const game_state *s)
 {
-    s8_ellipse(d, x, y, 34, 12, C_INK); /* the body */
-    s8_triangle(d, x - 30, y - 6, x - 52, y - 22, x - 40, y + 2, C_INK); /* neck and head */
-    s8_triangle(d, x - 52, y - 22, x - 60, y - 14, x - 46, y - 12, C_INK);
-    s8_triangle(d, x + 28, y - 4, x + 50, y + 8, x + 30, y + 6, C_INK); /* the tail */
-    s8_rect(d, x - 26, y + 8, 4, 20, C_INK); /* legs, at a gallop */
-    s8_rect(d, x - 12, y + 8, 4, 16, C_INK);
-    s8_rect(d, x + 10, y + 8, 4, 18, C_INK);
-    s8_rect(d, x + 22, y + 8, 4, 14, C_INK);
-    s8_triangle(d, x - 6, y - 8, x + 8, y - 8, x, y - 40, C_INK); /* the rider, hunched */
-    s8_disc(d, x - 2, y - 42, 6, C_INK);
+    int t, on = 0;
+    if (s->dream != sc->dream_was) {
+        if (s->dream) sc->dream_ms = sc->clock_ms;
+        else sc->wake_ms = sc->clock_ms;
+        sc->dream_was = s->dream;
+    }
+    if (s->dream && (t = sc->clock_ms - sc->dream_ms) < VEIL_IN_MS) {
+        on = 1;
+        if (t < 300 || t >= 1500) s8_dither_rect(d, 0, 0, SCREEN_W, SCREEN_H, C_INK);
+        else s8_rect(d, 0, 0, SCREEN_W, SCREEN_H, C_INK);
+        if (t < 1500) {
+            int x = SCREEN_W + 80 - (SCREEN_W + 160) * t / 1500, y = SCREEN_H / 2 - 30 + ((t / 80) & 1) * 3;
+            draw_mara_rider_in(d, x, y, C_FOAM); /* pale against the dark, as in a dream */
+            if (t >= 300) s8_text_centered(d, &FONT_MAIN, SCREEN_W / 2, SCREEN_H / 2 + 40, str_get(STR_DREAM_BEGINS), C_CREAM, C_INK);
+        }
+    } else if (!s->dream && sc->wake_ms && (t = sc->clock_ms - sc->wake_ms) < VEIL_OUT_MS) {
+        on = 1;
+        if (t < 400) s8_rect(d, 0, 0, SCREEN_W, SCREEN_H, C_INK);
+        else s8_dither_rect(d, 0, 0, SCREEN_W, SCREEN_H, C_INK);
+        if (t < 400) s8_text_centered(d, &FONT_MAIN, SCREEN_W / 2, SCREEN_H / 2, str_get(STR_DREAM_WOKE), C_CREAM, C_INK);
+    }
+    if (on || sc->veil_on) sc->full = 1; /* the frame after it is drawn whole again (the plaques too) */
+    sc->veil_on = on;
 }
+
+static void draw_mara_rider_in(surface8 *d, int x, int y, uint8_t c)
+{
+    s8_ellipse(d, x, y, 34, 12, c); /* the body */
+    s8_triangle(d, x - 30, y - 6, x - 52, y - 22, x - 40, y + 2, c); /* neck and head */
+    s8_triangle(d, x - 52, y - 22, x - 60, y - 14, x - 46, y - 12, c);
+    s8_triangle(d, x + 28, y - 4, x + 50, y + 8, x + 30, y + 6, c); /* the tail */
+    s8_rect(d, x - 26, y + 8, 4, 20, c); /* legs, at a gallop */
+    s8_rect(d, x - 12, y + 8, 4, 16, c);
+    s8_rect(d, x + 10, y + 8, 4, 18, c);
+    s8_rect(d, x + 22, y + 8, 4, 14, c);
+    s8_triangle(d, x - 6, y - 8, x + 8, y - 8, x, y - 40, c); /* the rider, hunched */
+    s8_disc(d, x - 2, y - 42, 6, c);
+}
+
+static void draw_mara_rider(surface8 *d, int x, int y) { draw_mara_rider_in(d, x, y, C_INK); }
 
 /* The finale's three gifts: on the ground, in a player's hands, or by him in a wrong gift's scene */
 /* The feast on the top (KULLE_DANCE): the maypole in the middle, Näcken playing on his stone,
@@ -2435,6 +2472,7 @@ void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay ove
     S8_STAT_KIND(5);
     draw_effects(sc, d);
     draw_texts(sc, d);
+    draw_dream_veil(sc, d, s);
     S8_STAT_KIND(6);
     hud = !sc->clean && (full || sig != sc->hud_sig || f0 < ART_SPRITES[ART_GUI].h || band < ART_SPRITES[ART_GUI].h);
     if (hud) {

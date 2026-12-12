@@ -477,3 +477,7 @@ Allt här är bara bild. Kärnan, nätspelet och korsspelet med Mac påverkas in
 - **Musiken följer stämningen**: tre ljusa toner när en ny sorts blomma plockas, två låga darrande när ett väsen kommer nära framför någon.
 - **Vädret under natten**: dimma tidigt som tunnas ut, klart i mitten, dagg som glittrar i gräset mot gryningen. Mjukt på webben, ett enklare mönster på Mac och SDL (inte i låg detalj).
 - **Provspel med ett litet barn** (`BOT_SMALL_CHILD`): spelar som en människa men långsamt och ojämnt, stannar och tittar, hoppar ofta fel och anfaller aldrig. Det spelar med datorn och med en förälder, och rapporten listar banorna där barnet klarar sig under 60 %. Första körningen hittade två lås i medspelaren som nu är rättade (5-1 gick från 0 % till 83 %).
+
+## Marans övergång (2026-12-12)
+
+När Maran rider in dem i drömmen såg det ut som att banan började om. Nu blir allt mörkt. På webben galopperar hon förbi en stor måne, på Mac och SDL syns hon blek mot mörkret. Orden "Maran red in er i drömmen. Spring!" står mitt i bilden, och sedan tonar den spegelvända banan fram. När de vaknar blir det mörkt en kort stund med "Ni vaknade med ett ryck", och sedan lättar det. Mosslurven väntar nu 3,5 s i drömmen i stället för 2,5 s, så att ingen förlorar på att bilden är mörk.

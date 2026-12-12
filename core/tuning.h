@@ -397,7 +397,7 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
    players learn she is there before she comes */
 #define MARA_GLIMPSE_AT TICKS(5000)
 #define MARA_GLIMPSE_TICKS TICKS(1600)
-#define DREAM_WAIT_TICKS TICKS(2500) /* Mosslurven waits this long before he hunts */
+#define DREAM_WAIT_TICKS TICKS(3500) /* Mosslurven waits this long before he hunts (the veil into the dream shows for 2.2 s of it) */
 #define DREAM_MOSS_START 20
 #define DREAM_FAR 200 /* further behind the last one than this he races */
 #define DREAM_RACE VEL(280)

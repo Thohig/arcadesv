@@ -82,6 +82,8 @@ typedef struct {
     char page_note[320]; /* (RECORDS_LINE_MAX) */
     /* the companion points at a plate or gate (bot_t.point_x; 0 none), set by the shell */
     int point_who, point_x;
+    /* Maran's dream: when it began and when they woke (the scene's clock), for the veil */
+    int dream_was, dream_ms, wake_ms, veil_on;
 } scene_t;
 
 typedef enum { OVERLAY_NONE = 0, OVERLAY_TITLE, OVERLAY_PAUSE } scene_overlay;

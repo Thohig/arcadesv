@@ -78,7 +78,7 @@
   button { font: inherit; font-size: 14px; padding: 4px 12px; border: 1px solid #2a2420; background: transparent; border-radius: 6px; cursor: pointer; }
   button.on { background: #2a2420; color: #f4eedf; }
   /* Maran's dream: the night turned inside out */
-  #svg.dream > *:not(#overlay):not(defs):not(#mara) { filter: hue-rotate(190deg) saturate(0.5) brightness(0.6) contrast(1.15); }
+  #svg.dream > *:not(#overlay):not(defs):not(#mara):not(#maraVeil) { filter: hue-rotate(190deg) saturate(0.5) brightness(0.6) contrast(1.15); }
 </style>
 </head>
 <body>
@@ -143,6 +143,10 @@
     <g id="weather" style="pointer-events:none"></g>
     <g id="nightair" style="pointer-events:none"></g>
     <rect id="tint" x="0" y="0" width="900" height="460" fill="none" style="pointer-events:none"/>
+    <g id="maraVeil" display="none" style="pointer-events:none"><rect id="maraVeilRect" x="0" y="0" width="900" height="460" fill="#05040c"/>
+      <circle id="maraMoon" cx="450" cy="190" r="110" fill="#e8e2c8" opacity="0.9"/>
+      <path id="maraVeilRider" fill="#05040c" d="M-60 0 C-52 -10 -40 -16 -26 -18 L-10 -20 C-4 -30 2 -36 10 -38 C16 -46 22 -48 26 -44 L22 -38 C30 -34 34 -26 30 -20 L44 -22 C54 -24 62 -20 66 -14 L58 -12 C52 -16 44 -14 40 -10 L38 0 L46 22 L40 24 L30 4 L-8 6 L-22 24 L-28 22 L-20 4 C-34 4 -48 6 -60 0 Z M-4 -22 C-8 -36 -6 -50 2 -60 C8 -66 14 -64 14 -56 C12 -48 8 -40 6 -30 Z"/>
+      <text id="maraVeilText" x="450" y="350" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="26" fill="#f4ead0"></text></g>
     <rect id="shadeL" x="0" y="-500" width="0" height="1460" fill="#0d1830" opacity="0.6"/>
     <rect id="shadeR" x="0" y="-500" width="0" height="1460" fill="#0d1830" opacity="0.6"/>
     <g id="overlay">
@@ -1722,7 +1726,7 @@ const STR_NAMES = ['ALREADY_HAVE', 'CREATURE_SLEEP', 'CREATURE_FALL', 'CREATURE_
   'KEY_SPACE', 'MENU_WEB_KEYS', 'NAME_LASSE', 'NAME_MAJKEN', 'MENU_HOWTO', 'MENU_HOWTO_NEXT', 'HOWTO_HELP',
   'HOWTO_0_TITLE', 'MENU_BONUS', 'BONUS_VOICES', 'BONUS_SPARES', 'MENU_PLAY', 'MENU_SETTINGS', 'SPLASH_SUB', 'SPLASH_PRESS',
   'END_TITLE', 'END_SOUNDS', 'END_VOICES', 'END_THANKS', 'TITLE_KNOCK', 'NET_INVITE', 'MENU_HELPER_ON', 'MENU_HELPER_OFF',
-  'MENU_EASY_ON', 'MENU_EASY_OFF', 'REC_SECRETS'];
+  'MENU_EASY_ON', 'MENU_EASY_OFF', 'REC_SECRETS', 'DREAM_BEGINS', 'DREAM_WOKE'];
 // the net strings follow STR_NET_INVITE in the order of core/strings.h
 const NET_STR = ['INVITE', 'JOIN', 'CODE', 'INVITED', 'LINK', 'JOIN_ASK', 'JOIN_GO', 'NO_CODE', 'NO_RELAY',
   'WITH', 'KIND_WEB', 'KIND_MAC', 'KIND_SDL', 'SOMEONE', 'NEAR', 'RECONNECTING', 'PEER_LOST', 'BACK', 'IN',
@@ -3449,10 +3453,39 @@ function syncFeast(s) {
 // the dawn chase: the light at the picture's left edge that pushes whoever is left behind
 // Maran: the hooves, the edges going dark and her shadow riding over the sky; then the dream,
 // where the night is turned inside out and Mosslurven is bigger and darker
+// Into the dream and out of it: the dark comes, she gallops across the moon with them, and
+// the words say what happened; waking, the dark lifts. (Mosslurven waits 3.5 s in the dream
+// before he hunts: nobody loses anything while it shows.)
+const VEIL_IN = 2.2, VEIL_OUT = 0.9;
+let veil = { was: 0, inAt: -99, outAt: -99 };
+function syncVeil(dream) {
+  const t = performance.now() / 1000;
+  if (dream !== veil.was) { if (dream) veil.inAt = t; else if (veil.was) veil.outAt = t; veil.was = dream; }
+  const ti = t - veil.inAt, to = t - veil.outAt, g = $('maraVeil');
+  let a = 0, moon = 0, text = '';
+  if (dream && ti < VEIL_IN) { // in: dark in 0.3 s, the ride over the moon, then lifting
+    a = ti < 0.3 ? ti / 0.3 : ti < 1.5 ? 1 : 1 - (ti - 1.5) / (VEIL_IN - 1.5);
+    moon = ti < 1.5 ? Math.min(1, ti / 0.4) : a;
+    text = str(STR.DREAM_BEGINS);
+    const run = Math.min(1, ti / 1.5), x = 980 - run * 1060, y = 205 + Math.sin(ti * 14) * 4;
+    $('maraVeilRider').setAttribute('transform', `translate(${x.toFixed(1)},${y.toFixed(1)}) scale(-1.5,1.5)`);
+  } else if (!dream && to < VEIL_OUT) { // out: they wake with a start
+    a = to < 0.35 ? 1 : 1 - (to - 0.35) / (VEIL_OUT - 0.35);
+    text = str(STR.DREAM_WOKE);
+  }
+  g.setAttribute('display', a > 0 ? '' : 'none');
+  if (a <= 0) return;
+  $('maraVeilRect').setAttribute('opacity', a.toFixed(3));
+  $('maraMoon').setAttribute('opacity', (moon * 0.85).toFixed(3));
+  $('maraVeilRider').setAttribute('opacity', moon.toFixed(3));
+  $('maraVeilText').textContent = text;
+  $('maraVeilText').setAttribute('opacity', a.toFixed(3));
+}
 function syncMara() {
   const near = inLevel(mode) ? core._msnt_mara() / 1000 : 0, dream = inLevel(mode) && !!core._msnt_dream();
   const glimpse = inLevel(mode) && near === 0 && !dream ? core._msnt_mara_glimpse() / 1000 : -1; // her early shadow
   $('svg').classList.toggle('dream', dream);
+  if (inLevel(mode)) syncVeil(+dream); else { veil.was = 0; $('maraVeil').setAttribute('display', 'none'); }
   $('mara').setAttribute('display', near > 0 || dream || glimpse >= 0 ? '' : 'none');
   $('maraShade').setAttribute('opacity', (dream ? 0.55 : near * 0.9).toFixed(3));
   const run = glimpse >= 0 ? glimpse : near, rx = 960 - run * 1080, ry = (glimpse >= 0 ? 40 : 70) + Math.sin(run * 18) * 6;
