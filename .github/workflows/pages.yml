@@ -91,7 +91,11 @@ jobs:
           apt-get update -qq && apt-get install -y -qq hfsutils >/dev/null || true
           python3 -c "import sys; open('readme.mac','wb').write(open(sys.argv[1],encoding='utf-8').read().replace('\n','\r').encode('mac_roman'))" platform/mac/las-mig-forst.txt
           README_NAME=$(printf ':L\212s mig f\232rst') # (ä and ö in MacRoman)
-          if hmount mac/midsommarnattens-tjuv.dsk && hcopy -r readme.mac "$README_NAME" && hattrib -t TEXT -c ttxt "$README_NAME"; then hls -l; else echo "::warning::Läs mig först kom inte med på diskavbilden"; fi
+          if hmount mac/midsommarnattens-tjuv.dsk && hcopy -r readme.mac "$README_NAME" && hattrib -t TEXT -c ttxt "$README_NAME"; then
+            # the program and the disk by the game's name, as the guide calls them
+            hrename ':MSNT' ':Midsommarnattens tjuv' && hrename 'MSNT:' 'Midsommarnattens tjuv:' || echo "::warning::namnen på skivan ändrades inte"
+            hls -l
+          else echo "::warning::Läs mig först kom inte med på diskavbilden"; fi
           humount 2>/dev/null || true
           cp build-mac/platform/mac/MSNT.bin mac/midsommarnattens-tjuv.bin
           # what the relay hands out to the Macs that ask: build, size, CRC-32 and the file
