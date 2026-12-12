@@ -230,10 +230,9 @@ const char *const STRINGS_SV[STR_COUNT] = {
     [STR_HOWTO_4] =
         "Ni kan vara två vid samma tangentbord, eller en med datorn som den andra: välj under "
         "Spelare. Egna tangenter väljer ni under Tangenter.\n\n"
-        "Över nätet spelar ni på varsin dator: välj Spela över nätet. Två Macar i samma "
-        "AppleTalk-nät hittar varandra. Webben behöver ett relä på en dator i hemnätverket: "
-        "node tools/relay/relay.mjs, och sedan öppnar båda adressen det skriver ut. En Mac "
-        "spelar mot reläet om man skriver in dess adress.",
+        "Över nätet spelar ni på varsin dator: välj Spela över nätet. Den ena bjuder in och "
+        "ger koden till den andra, som väljer Gå med. På webben kan man också välja Snabbspel, "
+        "och spela med någon annan som väntar. Två Macar i samma AppleTalk-nät hittar varandra.",
     [STR_RADE_SING] = "Någon sjunger mellan träden …",
     [STR_RADE_LURE_LASSE] = "Pappa går som i en dröm mot henne …",
     [STR_RADE_LURE_MAJKEN] = "Majken går som i en dröm mot henne …",

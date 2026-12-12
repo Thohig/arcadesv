@@ -1,6 +1,6 @@
 # Hitta en medspelare
 
-Status: **beslutat; steg 1–6 byggda.** Skrivet 2026-12-12. Samma dag valde ägaren alla förslag under [Beslut](#beslut).
+Status: **beslutat; steg 1–7 byggda.** Steg 8 (Macen) är för senare. Skrivet 2026-12-12. Samma dag valde ägaren alla förslag under [Beslut](#beslut).
 
 Idag kan man bara spela över nätet med någon man kan ge en kod, eller med någon på samma nät ("Spelare i närheten"). Målet är att två som inte känner varandra ska kunna hitta varandra och spela, från webben, var de än sitter. Förslaget följer Killes öppna bord ([~/code/kille/docs/oppna-bord.md](../../kille/docs/oppna-bord.md)) där spelen liknar varandra:
 
@@ -263,4 +263,9 @@ Varje steg går att prova för sig. Inget steg ändrar något för Macen eller f
    2. Sedan webben (steg 5–6).
 
    Kommer webben ut först fungerar den ändå, eftersom den känner av ett gammalt relä. Men listan syns inte förrän reläet har bytts.
+   *Byggt 2026-12-12.* Detaljer:
+   - NATVERK.md har nu "Med någon man inte känner" under Så spelar man, med protokollet och gränserna under Hur det fungerar. Där står också vad som är provat och att Macen inte är byggd än.
+   - README nämner Snabbspel och listan.
+   - Sidan "En eller två, och nätspel" under Så spelar man, i spelet, sa att webben behövde ett relä hemma och att Macen skulle få en adress inskriven. Båda delarna var gamla. Sidan säger nu: bjud in och ge koden, Gå med, och Snabbspel på webben.
+   - Utlagt i den här ordningen: reläet i steg 1–4 och webben i steg 5–6, varje steg pushat för sig. Om servern har bytt till det nya reläet är inte kontrollerat. Syns inga nya val på webben har servern ännu inte hämtat det.
 8. **Macen, senare** (fråga 7). De nya orden på TCP-raden, listan i Mac-menyn och provspel på en riktig Mac tillsammans med det som redan väntar (NATVERK.md, Inte byggt än).
