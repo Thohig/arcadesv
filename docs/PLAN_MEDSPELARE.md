@@ -1,6 +1,6 @@
 # Hitta en medspelare
 
-Status: **beslutat; steg 1–5 byggda.** Skrivet 2026-12-12. Samma dag valde ägaren alla förslag under [Beslut](#beslut).
+Status: **beslutat; steg 1–6 byggda.** Skrivet 2026-12-12. Samma dag valde ägaren alla förslag under [Beslut](#beslut).
 
 Idag kan man bara spela över nätet med någon man kan ge en kod, eller med någon på samma nät ("Spelare i närheten"). Målet är att två som inte känner varandra ska kunna hitta varandra och spela, från webben, var de än sitter. Förslaget följer Killes öppna bord ([~/code/kille/docs/oppna-bord.md](../../kille/docs/oppna-bord.md)) där spelen liknar varandra:
 
@@ -245,6 +245,19 @@ Varje steg går att prova för sig. Inget steg ändrar något för Macen eller f
      - Inga fel i konsolen.
    - *Att veta när man provar:* `localhost` blir ofta `::1` i webbläsaren men 127.0.0.1 i ett skript, och då ser reläet två olika adresser. Öppna `http://127.0.0.1:8660/` när närheten ska provas.
 6. **Webben: öppen väntan och snabbspel.** Valen i menyn, väntvyn med namnet och tiden, byten 5, den dolda fliken (fråga 5) och frågan efter 3 minuter (fråga 6). Nya texter i `strings_sv.c`. Provas med två webbsidor enligt [Prova lokalt](#prova-lokalt), också mot ett relä och en sida från förra bygget.
+   *Byggt 2026-12-12.* Detaljer:
+   - Menyn Spela över nätet har Snabbspel, "Bjud in – bara med koden" och "Bjud in – synas för alla", men bara när reläet har svarat på listan med 0xA1. Med ett äldre relä står där "Bjud in en medspelare" som förut.
+   - Väntvyn visar "Du syns för alla som Sömniga Myran." (byten 5) tillsammans med koden och länken. I snabbspel står också "Söker en medspelare … (0:42)", och tiden räknas varje sekund.
+   - Efter 3 minuter i snabbspel frågar menyn "Ingen har kommit än. Vänta vidare, eller spela med datorn?". Spela med datorn lämnar kön och börjar en vanlig jakt, som Spela i titelmenyn. Vänta vidare frågar inte igen.
+   - En flik som är dold i 30 sekunder medan den väntar öppet eller i kön lämnar reläet. När den syns igen står det "Du är inte längre med i listan, eftersom fönstret var dolt." Privat väntan berörs inte.
+   - Svarar reläet 0 på snabbspel, eller 503 efter 30 försök i timmen, står det "Snabbspel går inte just nu. Försök igen om en stund."
+   - Tio nya texter sist i `core/strings.h`. Självtestet är oförändrat (75cc2797).
+   - Provat i webbläsaren med två flikar mot ett lokalt relä. Den ena fliken öppnades på `localhost` (`::1`) och den andra på 127.0.0.1, så reläet såg två adresser.
+     - Den första fick "Söker …" och sitt namn, och den andra såg den i listan.
+     - Den andra tryckte Snabbspel och parades direkt. Jakten började, med "Du spelar med Blyga Bävern (webben)".
+     - En öppen inbjudan i en dold flik försvann ur reläet efter 30 sekunder och visade meddelandet. Panelens bakgrundsflikar räknas som synliga, så det dolda läget sattes med `document.hidden` och `visibilitychange`.
+     - Frågan kom efter 3:06, och Spela med datorn började jakten och tömde kön.
+     - Inga fel i konsolen.
 7. **Dokumentation och utläggning.** NATVERK.md (Så spelar man, Hur det fungerar, gränserna), README, och överst i `relay.mjs`. Ordningen vid utläggning:
    1. Reläet först: pusha steg 2–4 och vänta tills `/health` visar `open` och `quick`, eller starta om `msnt-relay` när `connections` är 0.
    2. Sedan webben (steg 5–6).

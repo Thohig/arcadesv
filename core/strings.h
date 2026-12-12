@@ -397,6 +397,13 @@ typedef enum {
     STR_NET_MINUTES,
     STR_NET_JUST_NOW,    /* after a name: waited less than a minute */
     STR_NET_TAKEN,       /* the one chosen in the list was taken by someone else first */
+    STR_NET_QUICK,       /* "Snabbspel": paired with the one who has waited longest, or wait open */
+    STR_NET_INVITE_CODE, STR_NET_INVITE_OPEN, /* the two ways to invite: only with the code, or seen by all */
+    STR_NET_SEEN_AS,     /* waiting open: "Du syns för alla som " and the made-up name */
+    STR_NET_SEEKING,     /* quick play, waiting: "Söker en medspelare … " and the time */
+    STR_NET_QUICK_NO,    /* quick play could not begin (too many from this address, or too often) */
+    STR_NET_HIDDEN_LEFT, /* the window was hidden 30 s while waiting open: left the list */
+    STR_NET_QUICK_ASK, STR_NET_QUICK_WAIT, STR_NET_QUICK_BOT, /* nobody in 3 minutes: wait on, or play with the computer */
     STR_COUNT
 } string_id;
 

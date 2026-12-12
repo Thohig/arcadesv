@@ -1053,7 +1053,10 @@ function menuItems(screen) {
   if (screen === 'pause' && netPlay) return ['resume', 'sound', 'music', 'helper', 'fullscreen', 'keys', 'howto', 'title'];
   if (screen === 'pause') return ['resume', ...(mode === MODE.PLAY ? ['restart', 'reread'] : []), 'howto', 'settings', 'title'];
   if (screen === 'howto') return ['howtonext', 'back'];
-  if (screen === 'net') return netPlay ? ['title'] : [...netNear.map((_, i) => 'near' + i), 'netinvite', 'netjoin', ...netListShown().map((_, i) => 'list' + i), 'title'];
+  // (quick play and inviting open to all only with a relay that knows them: netRelayNew)
+  if (screen === 'net') return netPlay ? (netPlay.asked === true ? ['quickwait', 'quickbot', 'title'] : ['title'])
+    : [...netNear.map((_, i) => 'near' + i), ...(netRelayNew ? ['quick'] : []), 'netinvite', ...(netRelayNew ? ['netopen'] : []), 'netjoin',
+      ...netListShown().map((_, i) => 'list' + i), 'title'];
   if (screen === 'netjoin') return ['netgo', 'back'];
   if (screen === 'tv') return [...(tvPad.phones.some(Boolean) ? ['tvplay'] : []), 'back'];
   if (screen === 'keys') return [...Array.from({ length: 10 }, (_, i) => 'bind' + i), 'keyreset', 'back'];
@@ -1130,7 +1133,11 @@ function itemLabel(it) {
   if (it === 'net') return mstr('NET');
   if (it === 'tv') return 'Spela på tv med telefoner';
   if (it === 'tvplay') return str(STR.MENU_PLAY);
-  if (it === 'netinvite') return nstr('INVITE');
+  if (it === 'netinvite') return netRelayNew ? str(STR.NET_INVITE_CODE) : nstr('INVITE');
+  if (it === 'netopen') return str(STR.NET_INVITE_OPEN);
+  if (it === 'quick') return str(STR.NET_QUICK);
+  if (it === 'quickwait') return str(STR.NET_QUICK_WAIT);
+  if (it === 'quickbot') return str(STR.NET_QUICK_BOT);
   if (it === 'netjoin' || it === 'netgo') return nstr('JOIN_GO');
   if (it.startsWith('near')) { const e = netNear[+it.slice(4)]; return e ? nstr('NEAR') + netWho(e.name, e.kind, e.code) : ''; }
   if (it.startsWith('list')) { const e = netListShown()[+it.slice(4)]; return e ? netWho(e.name, e.kind) + netWaited(e.secs) : ''; }
@@ -1257,6 +1264,12 @@ function drawMenu() {
   }
   if (menu.screen === 'net') {
     if (netPlay && netPlay.code) { // invited: the code, and a link that opens the join screen with it
+      if (netPlay.quick) { // quick play, waiting: how long so far
+        const s = Math.floor((performance.now() - netPlay.since) / 1000);
+        add('p', `${str(STR.NET_SEEKING)}(${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')})`, 'ask');
+      }
+      if (netPlay.myName) add('p', str(STR.NET_SEEN_AS) + netPlay.myName + '.', 'ask');
+      if (netPlay.asked === true) add('p', str(STR.NET_QUICK_ASK), 'ask');
       add('p', `${nstr('CODE').trim()} ${netPlay.code} (${roomName(netPlay.code)})`, 'code');
       add('p', nstr('INVITED'), 'ask');
       add('p', nstr('LINK'), 'ask');
@@ -1375,6 +1388,10 @@ function menuKey(k) {
         setPlayers(tvPad.phones[0] && tvPad.phones[1] ? 0 : tvPad.phones[0] ? 1 : 2);
         return startGame(!!savedProgress());
       case 'netinvite': return netConnect('*', false);
+      case 'netopen': return netConnect('*', false, { open: true });
+      case 'quick': return netConnect('*', false, { quick: true });
+      case 'quickwait': netPlay.asked = 'done'; menu.items = menuItems('net'); menu.sel = 0; break;
+      case 'quickbot': netStop(); return startGame(!!savedProgress());
       case 'netjoin': return openMenu('netjoin');
       case 'netgo': return netJoin();
       case 'no': return openMenu(menu.from, 'new');
@@ -1399,7 +1416,7 @@ function menuKey(k) {
       case 'back': return menuKey('back');
       default:
         if (it.startsWith('near') && netNear[+it.slice(4)]) return netConnect(netNear[+it.slice(4)].code, true);
-        if (it.startsWith('list') && netListShown()[+it.slice(4)]) return netConnect(netListShown()[+it.slice(4)].code, true, true);
+        if (it.startsWith('list') && netListShown()[+it.slice(4)]) return netConnect(netListShown()[+it.slice(4)].code, true, { fromList: true });
         if (it.startsWith('maclink')) { window.open(MAC_LINKS[+it.slice(7)][1], '_blank', 'noopener'); break; }
       // falls through
       case 'title': return showTitle();
@@ -1998,7 +2015,8 @@ const STR_NAMES = ['ALREADY_HAVE', 'CREATURE_SLEEP', 'CREATURE_FALL', 'CREATURE_
   'HOWTO_0_TITLE', 'MENU_BONUS', 'BONUS_VOICES', 'BONUS_SPARES', 'MENU_PLAY', 'MENU_SETTINGS', 'SPLASH_SUB', 'SPLASH_PRESS',
   'END_TITLE', 'END_SOUNDS', 'END_VOICES', 'END_THANKS', 'TITLE_KNOCK', 'NET_INVITE', 'MENU_HELPER_ON', 'MENU_HELPER_OFF',
   'MENU_EASY_ON', 'MENU_EASY_OFF', 'REC_SECRETS', 'DREAM_BEGINS', 'DREAM_WOKE', 'MENU_JUL_AUTO', 'MENU_JUL_ON', 'MENU_JUL_OFF',
-  'NAME_STINA', 'MENU_PAIR0', 'MENU_PLAYERS_AS', 'NET_LIST', 'NET_WAITED', 'NET_MINUTES', 'NET_JUST_NOW', 'NET_TAKEN'];
+  'NAME_STINA', 'MENU_PAIR0', 'MENU_PLAYERS_AS', 'NET_LIST', 'NET_WAITED', 'NET_MINUTES', 'NET_JUST_NOW', 'NET_TAKEN',
+  'NET_QUICK', 'NET_INVITE_CODE', 'NET_INVITE_OPEN', 'NET_SEEN_AS', 'NET_SEEKING', 'NET_QUICK_NO', 'NET_HIDDEN_LEFT', 'NET_QUICK_ASK', 'NET_QUICK_WAIT', 'NET_QUICK_BOT'];
 // the net strings follow STR_NET_INVITE in the order of core/strings.h
 const NET_STR = ['INVITE', 'JOIN', 'CODE', 'INVITED', 'LINK', 'JOIN_ASK', 'JOIN_GO', 'NO_CODE', 'NO_RELAY',
   'WITH', 'KIND_WEB', 'KIND_MAC', 'KIND_SDL', 'SOMEONE', 'NEAR', 'RECONNECTING', 'PEER_LOST', 'BACK', 'IN',
@@ -2536,8 +2554,8 @@ const netBuild = () => (core._msnt_net_fingerprint() >>> 0).toString(16);
 const netListShown = () => netList.filter(e => !netNear.some(n => n.code === e.code));
 // ", väntat 3 min" or ", väntat nyss"
 const netWaited = s => s < 60 ? str(STR.NET_JUST_NOW) : str(STR.NET_WAITED) + Math.floor(s / 60) + str(STR.NET_MINUTES);
-function netListSet(out) {
-  if (JSON.stringify(out) === JSON.stringify(netList) || menu.screen !== 'net' || netPlay) { netList = out; return; }
+function netListSet(out, force) { // force: the relay turned out new or older, so the choices change too
+  if ((!force && JSON.stringify(out) === JSON.stringify(netList)) || menu.screen !== 'net' || netPlay) { netList = out; return; }
   const was = menu.items[menu.sel];
   netList = out;
   menu.items = menuItems('net');
@@ -2549,12 +2567,13 @@ function netListPoll() {
     || (netRelayNew === false && performance.now() < netRelayAgain)) { if (netList.length && !netPlay) netListSet([]); return; }
   const ws = new WebSocket(`${netRelayUrl()}?list=1&v=3&build=${netBuild()}`);
   ws.binaryType = 'arraybuffer';
-  const older = () => { netRelayNew = false; netRelayAgain = performance.now() + 300e3; netListSet([]); };
+  const older = () => { const was = netRelayNew; netRelayNew = false; netRelayAgain = performance.now() + 300e3; netListSet([], was !== false); };
   const silent = setTimeout(() => { ws.close(); older(); }, 1500); // an older relay: waiting in "msnt"
   ws.onmessage = e => {
     clearTimeout(silent);
     const d = new Uint8Array(e.data), out = [];
     if (d[0] !== 0xA1) { ws.close(); return older(); }
+    const was = netRelayNew;
     netRelayNew = true;
     for (let at = 2, k = 0; k < d[1] && at + 9 <= d.length; k++) {
       const n = d[at + 8];
@@ -2562,11 +2581,25 @@ function netListPoll() {
         secs: d[at + 6] << 8 | d[at + 7], name: new TextDecoder().decode(d.subarray(at + 9, at + 9 + n)) });
       at += 9 + n;
     }
-    netListSet(out);
+    netListSet(out, was !== true);
   };
   ws.onerror = () => clearTimeout(silent);
 }
 setInterval(netListPoll, 3000);
+// Waiting open to all, or in quick play: the time goes on in the menu, and after 3 minutes of
+// quick play with nobody the menu asks whether to wait on or play with the computer
+setInterval(() => {
+  if (!netPlay || netPlay.role || !netPlay.open || menu.screen !== 'net' || !overlayShown()) return;
+  if (netPlay.quick && !netPlay.asked && performance.now() - netPlay.since > 180e3) { netPlay.asked = true; menu.items = menuItems('net'); menu.sel = 0; }
+  drawMenu();
+}, 1000);
+// A window hidden for 30 seconds leaves the list: a forgotten tab must not be paired with a
+// stranger, who would then play against the computer here. Waiting with only the code stays.
+let netHiddenTimer = 0;
+document.addEventListener('visibilitychange', () => {
+  clearTimeout(netHiddenTimer);
+  if (document.hidden) netHiddenTimer = setTimeout(() => { if (netPlay && netPlay.open && !netPlay.role) netFail('s:NET_HIDDEN_LEFT'); }, 30e3);
+});
 // the line at the top while playing over the network: whom with, and a broken connection
 function netBar() {
   const el = $('netbar');
@@ -2603,15 +2636,18 @@ function netAlone() {
   accumulator = 0;
   netBar();
 }
-// room "*": the relay gives a code to invite with; join: only someone already waiting there
-function netConnect(room, join, fromList) {
+// room "*": the relay gives a code to invite with; join: only someone already waiting there.
+// how.open: the wait is seen by all (the list "Väntar just nu"); how.quick: quick play, paired with the
+// one who has waited longest or else waiting open; how.fromList: chosen in that list
+function netConnect(room, join, how = {}) {
   netStop();
   const url = netRelayUrl();
   if (!url) { netMsg = 'n:NO_RELAY'; return openMenu('net'); }
   netPlay = { ws: null, role: 0, begun: false, code: null, room: /^\d{4}$/.test(room) ? room : null, head: [], hdr: true, narrow: true, other: '', kind: 0,
     retry: null, lastRx: performance.now(), withUntil: 0, backUntil: 0, wasLost: 0 };
-  netPlay.fromList = !!fromList; // (chosen in the list "Väntar just nu": someone else may have been first)
-  netOpen(`${url}?room=${encodeURIComponent(room)}${join ? '&join=1' : ''}&v=3`);
+  Object.assign(netPlay, { fromList: !!how.fromList, open: !!(how.open || how.quick), quick: !!how.quick, myName: '', since: performance.now(), asked: false });
+  netOpen(how.quick ? `${url}?quick=1&v=3&build=${netBuild()}`
+    : `${url}?room=${encodeURIComponent(room)}${join ? '&join=1' : ''}${how.open ? `&open=1&build=${netBuild()}` : ''}&v=3`);
   netMsg = 'NET_WAIT';
   openMenu('net');
 }
@@ -2628,15 +2664,22 @@ function netOpen(href) {
     if (netPlay.hdr) {
       // what the relay says before the game's own bytes (tools/relay/relay.mjs): 4 and the code,
       // 0 when nobody waits with the code (or the game was not held), 3 when the game was
-      // picked up again, else 1 (host) or 2, the other's kind and its name
+      // picked up again, 5 and this one's own name when it waits open to all, else 1 (host) or 2,
+      // the other's kind and its name
       const h = netPlay.head;
       h.push(...d);
       d = null;
       while (h.length) {
-        if (h[0] === 0) return netPlay.begun ? netAlone() : netFail(netPlay.role ? 'NET_GONE' : netPlay.fromList ? 's:NET_TAKEN' : 'n:NO_CODE');
+        if (h[0] === 0) return netPlay.begun ? netAlone() : netFail(netPlay.role ? 'NET_GONE' : netPlay.quick ? 's:NET_QUICK_NO' : netPlay.fromList ? 's:NET_TAKEN' : 'n:NO_CODE');
         if (h[0] === 4) {
           if (h.length < 5) return;
           netPlay.code = String.fromCharCode(...h.splice(0, 5).slice(1));
+          drawMenu();
+          continue;
+        }
+        if (h[0] === 5 && !netPlay.role) { // seen by all, under this name
+          if (h.length < 2 || h.length < 2 + h[1]) return;
+          netPlay.myName = new TextDecoder().decode(new Uint8Array(h.splice(0, 2 + h[1]).slice(2)));
           drawMenu();
           continue;
         }
@@ -2670,7 +2713,7 @@ function netOpen(href) {
     if (!netPlay || netPlay.ws !== ws) return;
     if (netPlay.begun && core._msnt_net_peer_lost()) return netAlone(); // the relay let go: the other did not come back
     if (netPlay.role && netToken()) return netRetry(); // the relay holds the game a while
-    netFail(netPlay.role ? 'NET_GONE' : 'NET_NONE');
+    netFail(netPlay.role ? 'NET_GONE' : netPlay.quick && !netPlay.code ? 's:NET_QUICK_NO' : 'NET_NONE');
   };
 }
 const netToken = () => core.UTF8ToString(core._msnt_net_token());
