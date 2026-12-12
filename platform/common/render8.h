@@ -56,6 +56,9 @@ void s8_round_rect(surface8 *s, int x, int y, int w, int h, int r, uint8_t c);
 void s8_triangle(surface8 *s, int x0, int y0, int x1, int y1, int x2, int y2, uint8_t c);
 /* Checkerboard: every other pixel, for cheap transparency in 256 colours. */
 void s8_dither_rect(surface8 *s, int x, int y, int w, int h, uint8_t c);
+/* The same with soft edges: a sparser pattern near the top and the sides marked (left, right),
+   and the top corners there rounded with radius r. For a cave's dark opening. */
+void s8_dither_soft(surface8 *s, int x, int y, int w, int h, uint8_t c, int left, int right, int r);
 
 /*
  * Run-length coded sprite (format: tools/build_assets.py). (x, y) is where the sprite's anchor

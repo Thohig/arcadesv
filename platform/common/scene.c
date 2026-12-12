@@ -1252,6 +1252,7 @@ static void draw_berget_back(surface8 *d, const game_state *s)
     for (i = 0; i < s->cave_count; i++) {
         const cave_t *c = &s->caves[i];
         int x0 = sx(FX(c->x0)), x1 = sx(FX(c->x1)), y0 = sy(FX(c->roof)), y1 = sy(FX(s->ground_y));
+        int left = x0 >= 0, right = x1 <= SCREEN_W; /* its ends on the screen get soft edges */
         if (x1 < 0 || x0 > SCREEN_W) continue;
         if (x0 < 0) x0 = 0;
         if (x1 > SCREEN_W) x1 = SCREEN_W;
@@ -1261,7 +1262,7 @@ static void draw_berget_back(surface8 *d, const game_state *s)
             if (b >= 0 && b < SCREEN_W - 3) s8_rect(d, b, y0, 3, y1 - y0, C_CREAM);
             continue;
         }
-        s8_dither_rect(d, x0, y0, x1 - x0, y1 - y0, C_INK);
+        s8_dither_soft(d, x0, y0, x1 - x0, y1 - y0, C_INK, left, right, 18);
     }
     for (i = 0; i < s->plate_count; i++) {
         const plate_t *p = &s->plates[i];
@@ -1348,6 +1349,21 @@ static void draw_berget(scene_t *sc, surface8 *d, const game_state *s)
         int shake = c->phase == CAVE_CREAK ? (int)(sc->clock_ms / 40 % 3) - 1 : 0, x, kullen = s->night_region == 6;
         if (sx(FX(c->x1)) < 0 || sx(FX(c->x0)) > SCREEN_W) continue;
         for (x = c->x0; x < c->x1; x += 78) sprite(d, kullen ? ART_JUNKSHELF : ART_CAVEROOF, sx(FX(x)) + shake, sy(FX(c->roof)), 0);
+        if (!kullen) { /* the roof's ends slope down like a hillside, not cut off straight */
+            const art_sprite *r = &ART_SPRITES[ART_CAVEROOF];
+            int top = sy(FX(c->roof)) - r->oy, bot = top + r->h - 12, w = (bot - top) / 2;
+            int xl = sx(FX(c->x0)) + shake, xr = sx(FX(c->x0 + (c->x1 - c->x0 - 1) / 78 * 78)) + r->w + shake;
+            uint8_t rock = COL[K_ROCK];
+            int py = top + (bot - top) / 3; /* the roof's own colour, taken from where it was just drawn */
+            if (py >= 0 && py < d->h) {
+                if (xl + 6 >= 0 && xl + 6 < d->w) rock = d->pixels[py * d->pitch + xl + 6];
+                else if (xr - 7 >= 0 && xr - 7 < d->w) rock = d->pixels[py * d->pitch + xr - 7];
+            }
+            s8_triangle(d, xl, top, xl, bot, xl - w, bot, rock);
+            s8_line(d, xl, top, xl - w, bot, C_INK);
+            s8_triangle(d, xr - 1, top, xr - 1, bot, xr - 1 + w, bot, rock);
+            s8_line(d, xr - 1, top, xr - 1 + w, bot, C_INK);
+        }
         for (j = 0; j < CAVE_ROCKS; j++) {
             if (c->phase == CAVE_CREAK && !sc->low_detail) { /* dust trickles where they will come down */
                 int y = sy(FX(c->roof + 8)) + (int)((sc->clock_ms / 30 + (uint32_t)j * 7) % 40);

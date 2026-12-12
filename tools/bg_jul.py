@@ -43,6 +43,56 @@ def winter(m):
     return "#%02x%02x%02x" % (round(R * 255), round(G * 255), round(B * 255))
 
 
+def julgran(x, base, h, col, lit=True):
+    """A Christmas tree's silhouette where the maypole stood: tiers of spruce, a straw star on top
+    and, at night, a few lit candles."""
+    rnd = random.Random(f"gran-{x}-{base}")
+    out, w = "", h * 0.42
+    for k in range(4):  # the tiers, the lowest widest
+        top, bot = base - h + k * h * 0.2, base - h + (k + 1) * h * 0.25 + h * 0.05
+        half = w * (0.35 + 0.65 * (k + 1) / 4)
+        out += f'<path d="M{x} {top:.0f} L{x + half:.0f} {bot:.0f} L{x - half:.0f} {bot:.0f} Z" fill="{col}"/>'
+    out += f'<rect x="{x - 3}" y="{base - h * 0.08:.0f}" width="6" height="{h * 0.08:.0f}" fill="{col}"/>'
+    s = h * 0.07
+    out += (f'<path d="M{x} {base - h - s:.1f} l{s * 0.3:.1f} {s * 0.7:.1f} l{s * 0.7:.1f} 0 l-{s * 0.55:.1f} {s * 0.45:.1f} '
+            f'l{s * 0.2:.1f} {s * 0.75:.1f} l-{s * 0.65:.1f} -{s * 0.45:.1f} l-{s * 0.65:.1f} {s * 0.45:.1f} l{s * 0.2:.1f} -{s * 0.75:.1f} '
+            f'l-{s * 0.55:.1f} -{s * 0.45:.1f} l{s * 0.7:.1f} 0 Z" fill="#f0c860"/>')
+    if lit:
+        for _ in range(9):
+            t = rnd.uniform(0.15, 0.95)
+            yy = base - h + t * h * 0.95
+            xx = x + rnd.uniform(-1, 1) * w * 0.8 * t
+            out += f'<circle cx="{xx:.0f}" cy="{yy:.0f}" r="{rnd.choice((1.6, 2.0, 2.4))}" fill="#ffd878"/>'
+    return out
+
+
+def spruce_for_tree(m):
+    """A leafy tree (a stem and two ellipses) as a snowy spruce of the same height."""
+    x, top, col = float(m.group(1)), float(m.group(2)), m.group(3)
+    h = (356 - top) / 0.4
+    w = h * 0.3
+    tiers = "".join(f'<path d="M{x:.0f} {356 - h * (0.98 - k * 0.22):.0f} L{x + w * (0.45 + k * 0.2):.0f} {356 - h * (0.62 - k * 0.2):.0f} '
+                    f'L{x - w * (0.45 + k * 0.2):.0f} {356 - h * (0.62 - k * 0.2):.0f} Z" fill="{col}"/>' for k in range(3))
+    return f'<path d="M{x:.0f} 356 V{356 - h * 0.25:.0f}" stroke="{col}" stroke-width="6"/>' + tiers
+
+
+TREE = re.compile(r'<path d="M([\d.]+) 356 V([\d.]+)" stroke="(#[0-9a-f]{6})" stroke-width="6"/>'
+                  r'<ellipse [^>]*fill="\3"/><ellipse [^>]*fill="\3"/>')
+
+
+def christmas(name, f, text):
+    """What changes besides the colours: the maypoles (the title's by the cottage, Kullen's on
+    the hill) become Christmas trees, and Kullen's leafy trees spruces."""
+    text = re.sub(r'<g stroke="(#[0-9a-f]{6})" stroke-width="4" fill="none"><path d="M380 300 V196"/><path d="M352 222 H408"/>'
+                  r'<circle cx="362" cy="238" r="10"/><circle cx="398" cy="238" r="10"/></g>',
+                  lambda m: julgran(380, 300, 104, m.group(1), lit=name == "titel"), text)
+    text = re.sub(r'<g stroke="(#[0-9a-f]{6})" stroke-width="5" fill="none"><path d="M900 266 V150"/><path d="M866 178 H934"/></g>'
+                  r'<circle cx="878" cy="198" r="13" fill="none" stroke="\1" stroke-width="5"/>'
+                  r'<circle cx="922" cy="198" r="13" fill="none" stroke="\1" stroke-width="5"/>',
+                  lambda m: julgran(900, 266, 116, m.group(1), lit=False), text)
+    return TREE.sub(spruce_for_tree, text)
+
+
 def sky(name):
     rnd = random.Random("jul-" + name)
     dawn = name in ("slut", "kullen", "kullen_bonus")
@@ -91,7 +141,7 @@ def main():
                 out = sky(name)
             else:
                 with open(os.path.join(src, f), encoding="utf-8") as fh:
-                    out = re.sub(r"#[0-9a-fA-F]{6}\b", winter, fh.read())
+                    out = christmas(name, f, re.sub(r"#[0-9a-fA-F]{6}\b", winter, fh.read()))
             with open(os.path.join(dst, f), "w", encoding="utf-8") as fh:
                 fh.write(out)
         print(dst)

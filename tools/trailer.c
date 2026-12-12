@@ -79,6 +79,22 @@ static void take_sounds(int step_in_frame)
 }
 
 /* Text in the main font, `scale` times as big, centred at y, white with a black edge. */
+/* The captions on the Christmas night: the midsummer night is a Christmas night there. */
+static const char *jul_caption(const char *t)
+{
+    static const char *const SWAP[][2] = {
+        { "En midsommarnatt …", "En julnatt …" },
+        { "En midsommarnatt försvann alla ljud …", "En julnatt försvann alla ljud …" },
+        { "Skatorna snor blommor", "Skatorna snor julblommor" },
+        { "Midsommarnattens tjuv", "Julnattens tjuv" },
+    };
+    size_t i;
+    if (!jul || !t) return t;
+    for (i = 0; i < sizeof SWAP / sizeof SWAP[0]; i++)
+        if (strcmp(t, SWAP[i][0]) == 0) return SWAP[i][1];
+    return t;
+}
+
 static void big_text(uint8_t *dst, int cy, const char *t, int scale)
 {
     surface8 s;
@@ -261,7 +277,7 @@ int main(int argc, char **argv)
                     surface8 band;
                     s8_init(&band, frame, SCREEN_W, SCREEN_W, SCREEN_H);
                     s8_rect(&band, 0, 400, SCREEN_W, 52, 255);
-                    big_text(frame, 410, sh->caption, 2);
+                    big_text(frame, 410, jul_caption(sh->caption), 2);
                 }
             } else if (sh->special != S_TITLE) {
                 for (i = 0; i < STEPS_PER_FRAME; i++) {
@@ -283,7 +299,7 @@ int main(int argc, char **argv)
                     surface8 band;
                     s8_init(&band, frame, SCREEN_W, SCREEN_W, SCREEN_H);
                     s8_rect(&band, 0, 400, SCREEN_W, 52, 255);
-                    big_text(frame, 410, sh->caption, 2);
+                    big_text(frame, 410, jul_caption(sh->caption), 2);
                 }
             } else {
                 /* the title over the feast, still */
@@ -293,7 +309,7 @@ int main(int argc, char **argv)
                 }
                 memcpy(frame, pixels, sizeof frame);
                 for (i = 60 * SCREEN_W; i < 200 * SCREEN_W; i++) frame[i] = (i / SCREEN_W + i) % 2 ? 255 : frame[i];
-                big_text(frame, 80, "Midsommarnattens tjuv", 3);
+                big_text(frame, 80, jul_caption("Midsommarnattens tjuv"), 3);
                 big_text(frame, 140, "Ett plattformsspel för två", 2);
                 if (f > 40 * FPS / TRAILER_FPS) big_text(frame, 168, "Mac OS 7–9 och webbläsaren · thohig.github.io/arcadesv", 1);
             }

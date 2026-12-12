@@ -51,6 +51,13 @@ const char *const STRINGS_SV_JUL[STR_COUNT] = {
     [STR_TOMTE_9] = "Jultomten: Skylten pekar fel – stockstigarna går i ring. Följ mossan i snön, och håll ihop: Tomtenissan lockar den som går ensam.",
     [STR_TOMTE_10] = "Jultomten: Näckrosbladen går under i takt, trots isen och snön. Vänta tills de flyter upp, och hoppa sedan!",
     [STR_TOMTE_11] = "Jultomten: Ta lyktan, den som bär den har en hand fri. Lussegubbarnas ljus når bara Majkens frön, {M3} med {M4}.",
+    [STR_TOMTE_12] = "Jultomten: Pappa lyfter stenar med {L3}. Sitter en fast hjälper ett magplask – men inte under grottans tak!",
+    [STR_TOMTE_13] = "Jultomten: Här står ställen för ljuden ni fått tillbaka. Ställ er vid ett och tryck {L3} eller {M3}, så öppnar ljudet vägen.",
+    [STR_TOMTE_14] = "Jultomten: Här delar sig gången. En går uppe på hyllan och en nere vid golvet – plåtarna på den ena öppnar luckorna på den andra.",
+    [STR_RADE_TIP] = "Tomtenissan lockar! Spring fram och ta den andra i handen, eller träffa henne med nyckeln eller kottarna.",
+    [STR_RADE_SKEN] = "Bara ett sken av snö! Tomtenissan skrattar.",
+    [STR_RING_WRONG] = "Fel ljus! Lussegubbarna skrattar.",
+    [STR_RING_GIVES] = "Lussegubbarna skingras och tappar visselpipan!",
     [STR_STORY_BONUS_TRADGARDEN_TITLE] = "Kring julgranen",
     [STR_STORY_BONUS_TRADGARDEN] =
         "Sju sorters julblommor låg i Majkens bukett, och då hände något. Julgranen på gården "

@@ -13,7 +13,7 @@
 <style>
   body { margin: 0; background: #f4eedf; font-family: Georgia, serif; color: #2a2420; }
   #stage { width: 100vw; height: 100vh; height: 100dvh; position: relative; overflow: hidden; background: #0d1830; outline: none; display: flex; align-items: center; justify-content: center; }
-  #stage svg { display: block; width: 100%; height: 100%; }
+  #stage svg { display: block; width: 100%; height: 100%; overflow: visible; } /* (the sky and the earth go on above and below the picture: #padSky, #padEarth) */
   #stage:fullscreen { width: 100%; border: 0; border-radius: 0; background: #000; display: flex; align-items: center; }
   #stage:fullscreen svg { height: 100%; }
   #stage:-webkit-full-screen { width: 100%; border: 0; border-radius: 0; background: #000; display: flex; align-items: center; }
@@ -32,6 +32,12 @@
   #touch .pause { position: absolute; left: max(2vmin, env(safe-area-inset-left)); top: 2vmin; width: 10vmin; height: 10vmin; font-size: 4vmin; }
   #touch .turn { position: absolute; left: 0; right: 0; top: 40%; text-align: center; color: #f4eedf; font-style: italic; font-size: 5vmin; display: none; }
   @media (orientation: portrait) { #touch .turn { display: block; } }
+  .print { animation: print 9s linear forwards; }
+  @keyframes print { 0% { opacity: 0.75; } 100% { opacity: 0; } }
+  .breath { fill: #eef2f8; animation: breath 1.3s ease-out forwards; transform-box: fill-box; transform-origin: center; }
+  @keyframes breath { 0% { opacity: 0; transform: translate(0, 0) scale(0.4); } 25% { opacity: 0.7; } 100% { opacity: 0; transform: translate(var(--dx), -10px) scale(2.2); } }
+  .smoke circle { animation: smoke 3.9s linear infinite; transform-box: fill-box; transform-origin: center; opacity: 0; }
+  @keyframes smoke { 0% { transform: translate(0, 0) scale(0.6); opacity: 0; } 15% { opacity: 0.55; } 100% { transform: translate(14px, -46px) scale(1.8); opacity: 0; } }
   #start .warn { font-size: clamp(12px, 3.4vmin, 16px); color: #b8323a; font-style: italic; margin: 0.6em 0 0; }
   #page { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(42,36,32,0.55); }
   #page .paper { width: 72%; max-height: 82%; overflow: auto; background: #f4eedf; border-radius: 14px; padding: 2.2% 5% 1.6%; box-shadow: 0 4px 24px rgba(0,0,0,0.35); border-top: 3px solid #d8a840; border-bottom: 3px solid #d8a840; }
@@ -96,6 +102,7 @@
     <defs>
       <pattern id="paper" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#ece4cc"/><circle cx="1" cy="1" r="0.5" fill="#d8cfb4"/></pattern>
     </defs>
+    <rect id="padSky" x="0" y="-1400" width="900" height="1400" fill="#0d1830"/><rect id="padEarth" x="0" y="460" width="900" height="1400" fill="#0d1830"/>
     <image id="skyimg" href="" x="0" y="0" width="1800" height="460" preserveAspectRatio="none"/><g id="bg0"><image class="bgl0" href="" x="0" y="0" width="1800" height="460"/><image class="bgl0" href="" x="1800" y="0" width="1800" height="460"/></g><g id="bg1"><image class="bgl1" href="" x="0" y="0" width="1800" height="460"/><image class="bgl1" href="" x="1800" y="0" width="1800" height="460"/></g><g id="bg2"><image class="bgl2" href="" x="0" y="0" width="1800" height="460"/><image class="bgl2" href="" x="1800" y="0" width="1800" height="460"/></g><g id="bg3"><image class="bgl3" href="" x="0" y="0" width="1800" height="460"/><image class="bgl3" href="" x="1800" y="0" width="1800" height="460"/></g><g id="bg4"><image class="bgl4" href="" x="0" y="0" width="1800" height="460"/><image class="bgl4" href="" x="1800" y="0" width="1800" height="460"/></g><g id="far"></g><g id="near"></g>
     <g id="mist"><ellipse cx="300" cy="350" rx="500" ry="14" fill="#f4eedf" opacity="0.4"/><ellipse cx="900" cy="362" rx="600" ry="10" fill="#f4eedf" opacity="0.35"/></g>
     <g id="ride" display="none"><g id="rideStream"></g><g id="rideThings"></g><g id="rideRafts"></g></g>
@@ -113,6 +120,7 @@
         <animateTransform attributeName="transform" type="translate" additive="sum" values="0,0;0,-5;0,0" dur="0.8s" repeatCount="indefinite"/></g></g>
       <g id="traps"></g>
       <g id="platforms"></g>
+      <g id="prints"></g>
       <g id="fogbanks" style="pointer-events:none"></g>
       <g id="lilies"></g>
       <g id="items"></g>
@@ -207,7 +215,7 @@ const JUL = JUL_Q.has('jul') ? JUL_Q.get('jul') !== '0' : !JUL_Q.has('capture') 
 // Winter colours for the summer pictures: green that is not dark turns to snow, dark green to a
 // cold spruce green, pale straw and sand to snow, the rest a little colder. Ink, the moss of
 // Mosslurven's trail and the Christmas tree's own greens stay as they are.
-const WINTER_KEEP = new Set(['#2a2420', '#6f8a3c', '#2f5a44', '#36664c', '#2f5a3a']); // ink, the trail's moss, the Christmas greens
+const WINTER_KEEP = new Set(['#2a2420', '#6f8a3c', '#2f5a44', '#36664c', '#2f5a3a', '#7af0c0', '#6ae8b0', '#4ac8a0']); // ink, the trail's moss, the Christmas greens, the northern lights
 const winterSeen = new Map();
 function winterHex(h) {
   const k = h.toLowerCase();
@@ -660,6 +668,14 @@ function cottage(x, base, s, barn) {
   if (barn) o += `<rect x="${x + w * 0.38}" y="${base - h * 0.75}" width="${w * 0.24}" height="${h * 0.75}" fill="#7a2a22" stroke="${INK}" stroke-width="${s}"/><path d="M${x + w * 0.38} ${base - h * 0.75} l${w * 0.24} ${h * 0.75} M${x + w * 0.62} ${base - h * 0.75} l${-w * 0.24} ${h * 0.75}" stroke="#f4eedf" stroke-width="${1.4 * s}"/>`;
   else for (const fx_ of [0.2, 0.62]) o += `<rect x="${x + w * fx_}" y="${base - h * 0.7}" width="${w * 0.18}" height="${h * 0.34}" fill="#f6d77a" stroke="#f4eedf" stroke-width="${1.6 * s}"/>`;
   if (!barn) o += `<rect x="${x + w * 0.7}" y="${base - h - r * 0.9}" width="${7 * s}" height="${r * 0.6}" fill="#c8b8a0" stroke="${INK}" stroke-width="${0.6 * s}"/>`;
+  if (JUL && !JUL_Q.has('capture')) { // the Christmas night (not in the Mac's pictures): snow on the roof, the windows warm, smoke from the chimney
+    o += `<path d="M${x - 5 * s} ${base - h} L${x + w / 2} ${base - h - r} L${x + w + 5 * s} ${base - h} L${x + w + 1 * s} ${base - h - 3 * s} L${x + w / 2} ${base - h - r + 4 * s} L${x - 1 * s} ${base - h - 3 * s} Z" fill="#f4f7fb" stroke="${INK}" stroke-width="${0.5 * s}"/>`;
+    if (!barn) {
+      for (const fx_ of [0.2, 0.62]) o += `<circle cx="${x + w * (fx_ + 0.09)}" cy="${base - h * 0.53}" r="${16 * s}" fill="#ffd27a" opacity="0.2"/><ellipse cx="${x + w * (fx_ + 0.09)}" cy="${base + 3 * s}" rx="${14 * s}" ry="${3 * s}" fill="#ffd27a" opacity="0.25"/>`;
+      const cx = x + w * 0.7 + 3.5 * s, cy = base - h - r * 0.95;
+      o += `<g class="smoke">${[0, 1, 2].map(k => `<circle cx="${cx}" cy="${cy}" r="${(4 + k) * s}" fill="#c8d0dc" style="animation-delay:${-k * 1.3}s"/>`).join('')}</g>`;
+    }
+  }
   return `<g>${o}</g>`;
 }
 // gärdesgård: the slanted roundpole fence of the Swedish countryside
@@ -732,14 +748,14 @@ function buildLevel() {
   for (let x = -400; x < LEVEL + 800; x += 14) {
     const h = rnd(4, 11), wet = inWater(x, 6), at = g.length; // the same random numbers, wet or dry
     g += `<path d="M${x} ${GROUND + 2} l${rnd(-2, 2).toFixed(1)} ${(-h).toFixed(1)} M${x + 4} ${GROUND + 2} l${rnd(-3, 3).toFixed(1)} ${(-h * 0.7).toFixed(1)}" stroke="${INK}" stroke-width="1" opacity="0.65"/>`;
-    if (Math.random() < 0.06) g += `<circle cx="${x}" cy="${GROUND - h - 2}" r="2.6" fill="${['#e88aa8', '#f2c46a', '#9cc4e8', '#fff', '#c8a0e0'][Math.floor(Math.random() * 5)]}" stroke="${INK}" stroke-width="0.5"/>`;
+    if (Math.random() < 0.06) g += noSnowFlower(`<circle cx="${x}" cy="${GROUND - h - 2}" r="2.6" fill="${['#e88aa8', '#f2c46a', '#9cc4e8', '#fff', '#c8a0e0'][Math.floor(Math.random() * 5)]}" stroke="${INK}" stroke-width="0.5"/>`);
     if (wet) g = g.slice(0, at);
   }
   if (garden) {
     // the meadow: flowers in the grass, the trail of moss, the maypole by the farm at the start;
     // a barn at the end of 1-1, and the dark forest edge the chase ends in
     for (let x = 20; x < LEVEL + 600; x += rnd(8, 22))
-      g += `<circle cx="${x.toFixed(1)}" cy="${(GROUND - rnd(4, 12)).toFixed(1)}" r="${rnd(1.8, 3).toFixed(1)}" fill="${['#f4eedf', '#e0788a', '#e0b040', '#7aa0d8', '#c8a0e0', '#f4eedf'][Math.floor(rnd(0, 6))]}" stroke="${INK}" stroke-width="0.5"/>`;
+      g += noSnowFlower(`<circle cx="${x.toFixed(1)}" cy="${(GROUND - rnd(4, 12)).toFixed(1)}" r="${rnd(1.8, 3).toFixed(1)}" fill="${['#f4eedf', '#e0788a', '#e0b040', '#7aa0d8', '#c8a0e0', '#f4eedf'][Math.floor(rnd(0, 6))]}" stroke="${INK}" stroke-width="0.5"/>`);
     if (LEVEL_KIND === BONUS_KIND) g = `${cottage(-330, GROUND + 2, 1.6, false)}${bonusPole(LEVEL / 2)}${g}`;
     else if (LEVEL_KIND !== 3) {
       for (let x = 340; x < LEVEL - 200; x += rnd(90, 150)) g += mossTuft(x);
@@ -767,7 +783,7 @@ function buildLevel() {
       for (const p of platforms) {
         if (p.x < w.x0 - 4 || p.x + p.w > w.x1 + 4) continue;
         for (let x = p.x + 10; x < p.x + p.w - 6; x += rnd(12, 22))
-          g += `<circle cx="${x.toFixed(1)}" cy="${(p.y - rnd(3, 7)).toFixed(1)}" r="${rnd(2, 3).toFixed(1)}" fill="${['#e0788a', '#f4eedf', '#e0b040', '#c8a0e0'][Math.floor(rnd(0, 4))]}" stroke="${INK}" stroke-width="0.5"/>`;
+          g += noSnowFlower(`<circle cx="${x.toFixed(1)}" cy="${(p.y - rnd(3, 7)).toFixed(1)}" r="${rnd(2, 3).toFixed(1)}" fill="${['#e0788a', '#f4eedf', '#e0b040', '#c8a0e0'][Math.floor(rnd(0, 4))]}" stroke="${INK}" stroke-width="0.5"/>`);
       }
     }
   }
@@ -883,7 +899,38 @@ function buildLevel() {
 }
 // The Christmas night: the level's own pictures in winter colours, snow drifts along the ground
 // (not over the water) and snow on the platforms
+// The meadow's flowers are under the snow on the Christmas night (drawn all the same, so the decor
+// after them is as random as before)
+function noSnowFlower(f) { return JUL ? '' : f; }
+// The Christmas night's snow, drawn here only (the core does not know of it): footprints behind
+// those who walk on the ground, each fading away by itself, and the players' breath in the cold
+function snowStep(t) {
+  const prints = $('prints');
+  for (const c of [lasse, majken, moss]) {
+    if (!c || c.k !== 1 && c.k !== undefined) continue;
+    const onSnow = c.ground && Math.abs(c.y - GROUND) < 3 && !waters.some(w => c.x > w.x0 - 6 && c.x < w.x1 + 6);
+    if (onSnow && Math.abs(c.vx) > 20 && (c.printX === undefined || Math.abs(c.x - c.printX) > (c === moss ? 26 : 17))) {
+      c.printX = c.x; c.printSide = -(c.printSide || 1);
+      const e = document.createElementNS(NS, 'ellipse');
+      const big = c === moss ? 1.6 : c === lasse ? 1.15 : 0.85;
+      e.setAttribute('cx', (c.x - Math.sign(c.vx) * 8).toFixed(0)); e.setAttribute('cy', (GROUND + 2 + c.printSide * 1.5).toFixed(1));
+      e.setAttribute('rx', (4.2 * big).toFixed(1)); e.setAttribute('ry', (1.6 * big).toFixed(1));
+      e.setAttribute('class', 'print'); e.setAttribute('fill', c === moss ? '#8aa07a' : '#9fb0c8');
+      prints.appendChild(e);
+      while (prints.childElementCount > 90) prints.firstChild.remove();
+    }
+    if (c !== moss && c.live !== false && (c.breathAt === undefined || t - c.breathAt > 2.2)) { // a little cloud of breath
+      c.breathAt = t + Math.random() * 0.8;
+      const b = document.createElementNS(NS, 'circle');
+      b.setAttribute('cx', (c.x + c.dir * (c === lasse ? 20 : 13)).toFixed(0)); b.setAttribute('cy', (c.y - (c === lasse ? 116 : 84)).toFixed(0));
+      b.setAttribute('r', '4'); b.setAttribute('class', 'breath'); b.style.setProperty('--dx', `${c.dir * 12}px`);
+      $('fx').appendChild(b);
+      setTimeout(() => b.remove(), 1400);
+    }
+  }
+}
 function julLevel(shelves, garden) {
+  $('prints').innerHTML = '';
   for (const id of ['far', 'near', 'fg', 'lilies']) $(id).innerHTML = winterSvg($(id).innerHTML);
   let g = winterSvg($('ground').innerHTML), x = -400;
   for (const w of [...waters].sort((a, b) => a.x0 - b.x0)) { g += snowDrift(x, w.x0 - 8, GROUND - 3); x = w.x1 + 8; }
@@ -1124,7 +1171,8 @@ function drawCard(el) {
     if (v > 0) add('p', str(STR.END_VOICES) + v, 'stat');
     add('p', str(STR.END_THANKS), 'thanks');
   }
-  if (TOUCH && !end) add('p', 'Spelet fungerar bäst på en dator med tangentbord. På telefonen spelar du en figur med knapparna på skärmen.', 'warn');
+  if (TOUCH && !end) add('p', 'Spelet fungerar bäst på en dator med tangentbord. På telefonen spelar du en figur med knapparna på skärmen.', 'warn')
+    .style.color = JUL ? '#f2b4a8' : ''; // (a pale red: the Christmas title's sky is dark)
   add('p', TOUCH ? 'Tryck på skärmen' : str(STR.SPLASH_PRESS), 'press'); // a phone has no keys
 }
 function drawMenu() {
@@ -3176,7 +3224,7 @@ function horsePose(g, kind, t, phase) {
 // ---------- Tomten (Trädgården 1-1) ----------
 // The farm's gnome, knee-high: a red pointed cap over a grey beard, a grey homespun coat with a
 // belt, and a lantern held out towards the players. He faces left (the players) when he stands.
-const TOMTE_SVG = `<g data-r>${JUL ? `<path d="M6 -44 Q22 -46 20 -24 Q18 -14 6 -16 Z" fill="#a88a5a" stroke="${INK}" stroke-width="1.2"/><path d="M8 -42 q4 -5 9 -2" stroke="#6a4a2a" stroke-width="1.4" fill="none"/><path d="M10 -30 q4 2 8 0" stroke="#8a6a3a" stroke-width="0.8" fill="none"/>` : ''}
+const TOMTE_SVG = `<g data-r>${JUL ? `<ellipse cx="-8" cy="0" rx="34" ry="6" fill="#f6d77a" opacity="0.22"/><path d="M6 -44 Q22 -46 20 -24 Q18 -14 6 -16 Z" fill="#a88a5a" stroke="${INK}" stroke-width="1.2"/><path d="M8 -42 q4 -5 9 -2" stroke="#6a4a2a" stroke-width="1.4" fill="none"/><path d="M10 -30 q4 2 8 0" stroke="#8a6a3a" stroke-width="0.8" fill="none"/>` : ''}
   <g data-lb><path d="M-4 -20 L-6 -2" stroke="#4a4038" stroke-width="5" stroke-linecap="round"/><ellipse cx="-7" cy="-1" rx="5" ry="2.6" fill="#3a2a22" stroke="${INK}" stroke-width="0.9"/></g>
   <g data-ab><path d="M4 -36 q6 6 6 14" stroke="#7d7468" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="10" cy="-21" r="2.6" fill="#e8c8a8" stroke="${INK}" stroke-width="0.8"/></g>
   <path d="M-11 -18 Q-12 -38 0 -40 Q12 -38 11 -18 Q0 -14 -11 -18 Z" fill="${JUL ? '#b8323a' : '#8a8174'}" stroke="${INK}" stroke-width="1.3"/>
@@ -3196,7 +3244,7 @@ const TOMTE_SVG = `<g data-r>${JUL ? `<path d="M6 -44 Q22 -46 20 -24 Q18 -14 6 -
     <path d="M-4 -36 q-8 4 -12 10" stroke="#7d7468" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="-16" cy="-25" r="2.6" fill="#e8c8a8" stroke="${INK}" stroke-width="0.8"/>
     <g data-l>
       <path d="M-16 -26 v4" stroke="${INK}" stroke-width="1"/>
-      <circle cx="-16" cy="-14" r="10" fill="#f6d77a" opacity="0.28"/>
+      <circle cx="-16" cy="-14" r="10" fill="#f6d77a" opacity="0.28"/>${JUL ? '<circle cx="-16" cy="-14" r="26" fill="#f6d77a" opacity="0.12"/>' : ''}
       <path d="M-20 -22 h8 l-1 3 v8 l1 2 h-8 l1 -2 v-8 z" fill="#3a3430" stroke="${INK}" stroke-width="0.9"/>
       <rect x="-18.6" y="-18.4" width="5.2" height="7" rx="1" fill="#f6d77a"/><path d="M-16 -17.5 q1.2 2 0 4.5 q-1.2 -2 0 -4.5" fill="#e8873a"/>
     </g>
@@ -3691,11 +3739,18 @@ function spruce(x, h, c, ground = PG) {
   return o;
 }
 function pageBack(n, r) {
-  const sky = { 0: ['#e8a070', '#f8d8a8'], 1: ['#e89a7a', '#f6d6a8'], 2: ['#123a44', '#2e6064'], 3: ['#14223e', '#30486e'],
+  // the Christmas night's pages: the night is a winter night, and its end a pink winter dawn
+  const sky = JUL ? { 0: ['#46507a', '#f0c4b0'], 1: ['#0c1834', '#2e4670'], 2: ['#0a1a2c', '#1e3a4e'], 3: ['#0a1630', '#24406a'],
+    4: ['#141e2c', '#3a4a5a'], 5: ['#1a1a34', '#4a4a6a'], 6: ['#3a4270', '#eab4a8'] }[r] : { 0: ['#e8a070', '#f8d8a8'], 1: ['#e89a7a', '#f6d6a8'], 2: ['#123a44', '#2e6064'], 3: ['#14223e', '#30486e'],
     4: ['#263238', '#56666a'], 5: ['#3a3248', '#7a6a7e'], 6: ['#e07a50', '#f8d690'] }[r];
   const land = { 0: '#7a9a58', 1: '#7aa05a', 2: '#2e4a32', 3: '#34503e', 4: '#4a5a46', 5: '#5a5650', 6: '#6a8a4a' }[r];
   let o = `<defs><linearGradient id="pgsky${n}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient></defs>`;
   o += `<rect width="${PAGE_W}" height="${PAGE_H}" fill="url(#pgsky${n})"/>`;
+  if (JUL && r >= 1 && r <= 5) { // stars and a curtain of the northern lights
+    for (let k = 0; k < 40; k++) o += `<circle cx="${(k * 97 + n * 31) % PAGE_W}" cy="${(k * 53 + n * 17) % 80 + 4}" r="${k % 3 ? 0.7 : 1.1}" fill="#fbf6e4" opacity="${0.5 + (k % 4) * 0.12}"/>`;
+    o += `<defs><linearGradient id="pgau${n}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7af0c0" stop-opacity="0"/><stop offset="0.7" stop-color="#6ae8b0" stop-opacity="0.45"/><stop offset="1" stop-color="#4ac8a0" stop-opacity="0"/></linearGradient></defs>`;
+    o += `<path d="M0 54 Q90 ${30 + n % 3 * 8} 200 50 T480 44 V${12 + n % 4 * 3} Q360 ${4 + n % 5 * 4} 240 18 T0 16 Z" fill="url(#pgau${n})"/>`;
+  }
   if (r === 1) { // Trädgården: dusk over the meadow, a red cottage and birches
     o += `<circle cx="400" cy="40" r="16" fill="#fbe8b8" opacity="0.8"/>`;
     o += `<path d="M0 ${PG - 22} Q120 ${PG - 44} 260 ${PG - 26} T480 ${PG - 30} V${PG} H0 Z" fill="#8fb06a"/>`;
@@ -5031,6 +5086,7 @@ function drawFrame(s, dt, now) {
   updateGui(s);
   lookStep(dt);
   for (const c of chars) pose(c, dt);
+  if (JUL && inLevel(mode)) snowStep(now / 1000);
   titStep(dt);
   puffStep(Math.min(dt, 0.05));
   for (const m of msgs) { m.life -= dt; m.t.setAttribute('x', m.x); m.t.setAttribute('y', (m.y - (1.6 - m.life) * 30).toFixed(1)); m.t.setAttribute('opacity', Math.max(0, m.life / 1.6).toFixed(2)); if (m.life <= 0) m.t.remove(); }
@@ -5079,6 +5135,7 @@ function frameView() {
   viewSig = sig;
   $('svg').setAttribute('viewBox', `${x.toFixed(1)} 0 ${w.toFixed(1)} 460`);
   $('tint').setAttribute('x', x.toFixed(1)); $('tint').setAttribute('width', w.toFixed(1));
+  for (const id of ['padSky', 'padEarth']) { $(id).setAttribute('x', x.toFixed(1)); $(id).setAttribute('width', w.toFixed(1)); }
   // the sky stands still: stretched over the whole view
   $('skyimg').setAttribute('x', x.toFixed(1)); $('skyimg').setAttribute('width', Math.max(1800, w).toFixed(1));
   // the shades reach well past the view, over what a still wider window shows beside it
@@ -5105,14 +5162,26 @@ for (const k of VEC_BG.slice(1)) BG_INFO[k + '_bonus'] = BG_INFO[k];
 // the Christmas night's backgrounds: the vector sets in snow under the northern lights
 const JUL_BG = new Set([...VEC_BG.slice(1), ...VEC_BG.slice(1).map(k => k + '_bonus'), 'titel', 'slut']);
 function setBg(k) {
-  const b = BG_INFO[k];
-  if (JUL && JUL_BG.has(k)) k += '_jul'; // tools/bg_jul.py
+  const b = BG_INFO[k], winter = JUL && JUL_BG.has(k);
+  if (winter) k += '_jul'; // tools/bg_jul.py
   $('skyimg').setAttribute('href', `bg/${k}/${bgFile(k, 'sky.png')}`);
   for (let i = 0; i < 5; i++) document.querySelectorAll('.bgl' + i).forEach(im => im.setAttribute('href', `bg/${k}/${bgFile(k, `l${i}.png`)}`));
   const t = $('tint'); if (b.tint) { t.setAttribute('fill', b.tint); t.setAttribute('opacity', b.op); } else t.setAttribute('fill', 'none');
-  $('hud').setAttribute('fill', b.light ? '#f4eedf' : '#2a2420');
+  $('hud').setAttribute('fill', b.light || winter ? '#f4eedf' : '#2a2420'); // the Christmas skies are all dark
   // the drifting mist belongs to water and bog; on the farm it would hide the fence
   $('mist').style.display = !BG_NAMES.includes(k) && !/^(tjarnen|myren|kullen|titel|slut)/.test(k) ? 'none' : '';
+  padColours(k);
+}
+// A window taller than the picture (a phone held upright) sees the sky go on above it and the
+// earth below: the colours of the sky's top and of the nearest layer's ground
+function padColours(k) {
+  if (!/\.svg$/.test(bgFile(k, 'sky.png'))) return;
+  const get = f => fetch(`bg/${k}/${bgFile(k, f)}`).then(r => r.ok ? r.text() : '').catch(() => '');
+  Promise.all([get('sky.png'), get('l4.png')]).then(([sky, near]) => {
+    const top = /stop-color="(#[0-9a-fA-F]{6})"/.exec(sky), earth = [...near.matchAll(/width="1800" height="[\d.]+" fill="(#[0-9a-fA-F]{6})"/g)].pop();
+    if (top) $('padSky').setAttribute('fill', top[1]);
+    if (earth) $('padEarth').setAttribute('fill', earth[1]);
+  });
 }
 
 // ---------- start: load the core, take the level from it, then run ----------

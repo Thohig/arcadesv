@@ -12,8 +12,11 @@ Julen är bara bilder, ljud och ord. Spelets kärna (`core/`) räknar likadant: 
 | --- | --- | --- |
 | Texterna | Julnattens tjuv, Jultomten på rim, lussekatter, pepparkakshästar, julblommor, Tomtenissan, lussegubbarna, julbordet | samma |
 | Musiken | Speldosan spelar som en celesta, och koskällan blir slädbjällror | samma |
-| Bakgrunderna | Vinterversioner med snö, stjärnor och norrsken (`tools/bg_jul.py`, `assets/backgrounds/*_jul`) | Regionens egna färger i paletten blir vinterfärger (`scene_palette`). Figurerna behåller sina. |
-| Marken och plattformarna | Snödrivor, snö och istappar | En snökant |
+| Bakgrunderna | Vinterversioner med snö, stjärnor och norrsken (`tools/bg_jul.py`, `assets/backgrounds/*_jul`). Majstängerna i titelbilden och på Kullen blir julgranar, och Kullens lövträd blir granar. | Regionens egna färger i paletten blir vinterfärger (`scene_palette`). Figurerna behåller sina. |
+| Marken och plattformarna | Snödrivor, snö och istappar. Ängsblommorna ligger under snön. | En snökant |
+| Gårdarna | Snö på taken, varmt sken från fönstren och rök ur skorstenarna | Som förut |
+| Figurerna i snön | Fotspår som bleknar, och andedräkt i kylan. Tomtens lykta lyser upp snön. | Som förut |
+| Texten över bilden | Ljus under alla julhimlar, som är mörka | Som förut |
 | Vädret | Snöfall i alla regioner | Snöfall med pixlar |
 | Midsommarstången | En julgran med halmstjärna, kulor och ljus, även i bonusbanan och i slutfesten | samma |
 | Dalahästarna | Pepparkakshästar | samma |
@@ -22,6 +25,7 @@ Julen är bara bilder, ljud och ord. Spelets kärna (`core/`) räknar likadant: 
 | Tomten | Röd rock och en säck på ryggen | samma |
 | Skogsrået | Tomtenissan, i röd luva | samma |
 | Lyktgubbarna | Lussegubbar med ljuskronor | samma |
+| Sagosidornas himmel | Natthimmel med stjärnor och norrsken, och vid slutet en rosa vintergryning | samma |
 | Sagosidorna | Bakgrunderna i vinter med snöflingor. Sista sidan har ett julbord. | samma |
 
 Macens bilder är färdiga bilder ur `tools/capture_art.py`. Julbilderna fångas för sig med `capture.html?jul` (78 bilder) och heter `<namn>_jul` i `assets/art/`. Det är kransen, smultronet, de sju blommorna, pepparkakshästen i finalen, julgranen, Tomten, Skogsrået, lyktgubbarna, alla sagosidor och de två övre panelernas hästar och blommor. Där finns också trädgårdens mark utan stång. Macen ritar i stället granen som en egen bild där stången stod (`ART_JULGRAN` och `ART_JULGRAN_BONUS`).

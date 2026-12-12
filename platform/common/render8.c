@@ -170,6 +170,27 @@ void s8_dither_rect(surface8 *s, int x, int y, int w, int h, uint8_t c)
         for (xx = x + ((yy ^ x) & 1); xx < x + w; xx += 2) plot(s, xx, yy, c);
 }
 
+void s8_dither_soft(surface8 *s, int x, int y, int w, int h, uint8_t c, int left, int right, int r)
+{
+    int xx, yy;
+    for (yy = y; yy < y + h; yy++) {
+        int dy = yy - y, in = 0, a, b;
+        if (dy < r) { /* the rounded top corners: inset by r - sqrt(r^2 - (r - dy)^2) */
+            int k = r - dy, q = 0;
+            while ((q + 1) * (q + 1) <= r * r - k * k) q++;
+            in = r - q;
+        }
+        a = x + (left ? in : 0);
+        b = x + w - (right ? in : 0);
+        for (xx = a; xx < b; xx++) {
+            int e = dy, el = xx - a, er = b - 1 - xx;
+            if (left && el < e) e = el;
+            if (right && er < e) e = er;
+            if (e < 8 ? ((xx + yy) & 3) == 0 && (yy & 1) == 0 : ((xx + yy) & 1) == 0) plot(s, xx, yy, c);
+        }
+    }
+}
+
 /* ---------------------------------------------------------------- text */
 
 static const char *utf8_next(const char *p, uint32_t *cp)
