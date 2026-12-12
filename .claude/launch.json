@@ -4,8 +4,24 @@
     {
       "name": "web",
       "runtimeExecutable": "python3",
-      "runtimeArgs": ["-m", "http.server", "8642", "--directory", "build-web/site"],
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8642",
+        "--directory",
+        "build-web/site"
+      ],
       "port": 8642
+    },
+    {
+      "name": "relay",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "tools/relay/relay.mjs",
+        "--mac-url",
+        "none"
+      ],
+      "port": 8660
     }
   ]
 }

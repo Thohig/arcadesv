@@ -1053,7 +1053,7 @@ function menuItems(screen) {
   if (screen === 'pause' && netPlay) return ['resume', 'sound', 'music', 'helper', 'fullscreen', 'keys', 'howto', 'title'];
   if (screen === 'pause') return ['resume', ...(mode === MODE.PLAY ? ['restart', 'reread'] : []), 'howto', 'settings', 'title'];
   if (screen === 'howto') return ['howtonext', 'back'];
-  if (screen === 'net') return netPlay ? ['title'] : [...netNear.map((_, i) => 'near' + i), 'netinvite', 'netjoin', 'title'];
+  if (screen === 'net') return netPlay ? ['title'] : [...netNear.map((_, i) => 'near' + i), 'netinvite', 'netjoin', ...netListShown().map((_, i) => 'list' + i), 'title'];
   if (screen === 'netjoin') return ['netgo', 'back'];
   if (screen === 'tv') return [...(tvPad.phones.some(Boolean) ? ['tvplay'] : []), 'back'];
   if (screen === 'keys') return [...Array.from({ length: 10 }, (_, i) => 'bind' + i), 'keyreset', 'back'];
@@ -1133,6 +1133,7 @@ function itemLabel(it) {
   if (it === 'netinvite') return nstr('INVITE');
   if (it === 'netjoin' || it === 'netgo') return nstr('JOIN_GO');
   if (it.startsWith('near')) { const e = netNear[+it.slice(4)]; return e ? nstr('NEAR') + netWho(e.name, e.kind, e.code) : ''; }
+  if (it.startsWith('list')) { const e = netListShown()[+it.slice(4)]; return e ? netWho(e.name, e.kind) + netWaited(e.secs) : ''; }
   if (it === 'title' && (netPlay || menu.screen === 'net')) return mstr('NET_TITLE'); // nothing is saved
   if (it === 'players') return players && pair ? str(STR.MENU_PLAYERS_AS) + figName(players - 1) : mstr(PLAYER_LABELS[players]);
   if (it === 'pair') return str(STR.MENU_PAIR0 + pair);
@@ -1291,6 +1292,7 @@ function drawMenu() {
   }
   if (menu.screen === 'ask') add('p', mstr('NEW_ASK'), 'ask');
   menu.items.forEach((it, i) => {
+    if (it === 'list0') add('p', str(STR.NET_LIST), 'ask'); // the heading over those from anywhere
     const b = add('button', itemLabel(it), 'item' + (i === menu.sel ? ' sel' : ''));
     if (cols && it.startsWith('bind')) cols.children[+it.slice(4) < 5 ? 0 : 1].appendChild(b);
     if (cols && it === 'keyreset') {
@@ -1367,7 +1369,7 @@ function menuKey(k) {
       case 'bonus': return startBonus(pickBonus);
       case 'new': if (savedProgress()) return openMenu('ask'); return startGame(false);
       case 'yes': return startGame(false);
-      case 'net': netMsg = ''; return openMenu('net');
+      case 'net': netMsg = ''; openMenu('net'); netNearPoll(); return netListPoll();
       case 'tv': tvOpen(); return openMenu('tv');
       case 'tvplay': // the figures the phones play; the computer the one without a phone
         setPlayers(tvPad.phones[0] && tvPad.phones[1] ? 0 : tvPad.phones[0] ? 1 : 2);
@@ -1397,6 +1399,7 @@ function menuKey(k) {
       case 'back': return menuKey('back');
       default:
         if (it.startsWith('near') && netNear[+it.slice(4)]) return netConnect(netNear[+it.slice(4)].code, true);
+        if (it.startsWith('list') && netListShown()[+it.slice(4)]) return netConnect(netListShown()[+it.slice(4)].code, true, true);
         if (it.startsWith('maclink')) { window.open(MAC_LINKS[+it.slice(7)][1], '_blank', 'noopener'); break; }
       // falls through
       case 'title': return showTitle();
@@ -1995,7 +1998,7 @@ const STR_NAMES = ['ALREADY_HAVE', 'CREATURE_SLEEP', 'CREATURE_FALL', 'CREATURE_
   'HOWTO_0_TITLE', 'MENU_BONUS', 'BONUS_VOICES', 'BONUS_SPARES', 'MENU_PLAY', 'MENU_SETTINGS', 'SPLASH_SUB', 'SPLASH_PRESS',
   'END_TITLE', 'END_SOUNDS', 'END_VOICES', 'END_THANKS', 'TITLE_KNOCK', 'NET_INVITE', 'MENU_HELPER_ON', 'MENU_HELPER_OFF',
   'MENU_EASY_ON', 'MENU_EASY_OFF', 'REC_SECRETS', 'DREAM_BEGINS', 'DREAM_WOKE', 'MENU_JUL_AUTO', 'MENU_JUL_ON', 'MENU_JUL_OFF',
-  'NAME_STINA', 'MENU_PAIR0', 'MENU_PLAYERS_AS'];
+  'NAME_STINA', 'MENU_PAIR0', 'MENU_PLAYERS_AS', 'NET_LIST', 'NET_WAITED', 'NET_MINUTES', 'NET_JUST_NOW', 'NET_TAKEN'];
 // the net strings follow STR_NET_INVITE in the order of core/strings.h
 const NET_STR = ['INVITE', 'JOIN', 'CODE', 'INVITED', 'LINK', 'JOIN_ASK', 'JOIN_GO', 'NO_CODE', 'NO_RELAY',
   'WITH', 'KIND_WEB', 'KIND_MAC', 'KIND_SDL', 'SOMEONE', 'NEAR', 'RECONNECTING', 'PEER_LOST', 'BACK', 'IN',
@@ -2477,7 +2480,7 @@ function qrSvg(text, px) {
 }
 
 // what the net screen says: a menu string ('NET_WAIT') or a net string ('n:NO_CODE')
-const netText = m => m.startsWith('n:') ? nstr(m.slice(2)) : mstr(m);
+const netText = m => m.startsWith('n:') ? nstr(m.slice(2)) : m.startsWith('s:') ? str(STR[m.slice(2)]) : mstr(m);
 function netJoin() {
   const c = (menu.code || '').replace(/\D/g, '');
   if (c.length === 4) netConnect(c, true);
@@ -2523,6 +2526,47 @@ function netNearPoll() {
   ws.onerror = () => {};
 }
 setInterval(netNearPoll, 3000);
+// Those who wait open to all, from any network: the relay's list=1, for this build only
+// (docs/PLAN_MEDSPELARE.md). An older relay does not know list=1 and takes it for the room
+// "msnt", where it waits and says nothing; so the page goes on only when the answer begins with
+// 0xA1, and otherwise leaves the list alone for five minutes.
+let netList = [], netRelayNew = null, netRelayAgain = 0; // netRelayNew: null not known, true, false (older)
+const netBuild = () => (core._msnt_net_fingerprint() >>> 0).toString(16);
+// the list as shown: not those already in the nearby list above it
+const netListShown = () => netList.filter(e => !netNear.some(n => n.code === e.code));
+// ", väntat 3 min" or ", väntat nyss"
+const netWaited = s => s < 60 ? str(STR.NET_JUST_NOW) : str(STR.NET_WAITED) + Math.floor(s / 60) + str(STR.NET_MINUTES);
+function netListSet(out) {
+  if (JSON.stringify(out) === JSON.stringify(netList) || menu.screen !== 'net' || netPlay) { netList = out; return; }
+  const was = menu.items[menu.sel];
+  netList = out;
+  menu.items = menuItems('net');
+  menu.sel = Math.max(0, menu.items.indexOf(was));
+  if (!document.activeElement || !document.activeElement.matches('input')) drawMenu();
+}
+function netListPoll() {
+  if (menu.screen !== 'net' || netPlay || !overlayShown() || document.hidden || !netRelayUrl()
+    || (netRelayNew === false && performance.now() < netRelayAgain)) { if (netList.length && !netPlay) netListSet([]); return; }
+  const ws = new WebSocket(`${netRelayUrl()}?list=1&v=3&build=${netBuild()}`);
+  ws.binaryType = 'arraybuffer';
+  const older = () => { netRelayNew = false; netRelayAgain = performance.now() + 300e3; netListSet([]); };
+  const silent = setTimeout(() => { ws.close(); older(); }, 1500); // an older relay: waiting in "msnt"
+  ws.onmessage = e => {
+    clearTimeout(silent);
+    const d = new Uint8Array(e.data), out = [];
+    if (d[0] !== 0xA1) { ws.close(); return older(); }
+    netRelayNew = true;
+    for (let at = 2, k = 0; k < d[1] && at + 9 <= d.length; k++) {
+      const n = d[at + 8];
+      out.push({ code: String.fromCharCode(...d.subarray(at, at + 4)), kind: d[at + 4], quick: d[at + 5] & 1,
+        secs: d[at + 6] << 8 | d[at + 7], name: new TextDecoder().decode(d.subarray(at + 9, at + 9 + n)) });
+      at += 9 + n;
+    }
+    netListSet(out);
+  };
+  ws.onerror = () => clearTimeout(silent);
+}
+setInterval(netListPoll, 3000);
 // the line at the top while playing over the network: whom with, and a broken connection
 function netBar() {
   const el = $('netbar');
@@ -2560,12 +2604,13 @@ function netAlone() {
   netBar();
 }
 // room "*": the relay gives a code to invite with; join: only someone already waiting there
-function netConnect(room, join) {
+function netConnect(room, join, fromList) {
   netStop();
   const url = netRelayUrl();
   if (!url) { netMsg = 'n:NO_RELAY'; return openMenu('net'); }
   netPlay = { ws: null, role: 0, begun: false, code: null, room: /^\d{4}$/.test(room) ? room : null, head: [], hdr: true, narrow: true, other: '', kind: 0,
     retry: null, lastRx: performance.now(), withUntil: 0, backUntil: 0, wasLost: 0 };
+  netPlay.fromList = !!fromList; // (chosen in the list "Väntar just nu": someone else may have been first)
   netOpen(`${url}?room=${encodeURIComponent(room)}${join ? '&join=1' : ''}&v=3`);
   netMsg = 'NET_WAIT';
   openMenu('net');
@@ -2588,7 +2633,7 @@ function netOpen(href) {
       h.push(...d);
       d = null;
       while (h.length) {
-        if (h[0] === 0) return netPlay.begun ? netAlone() : netFail(netPlay.role ? 'NET_GONE' : 'n:NO_CODE');
+        if (h[0] === 0) return netPlay.begun ? netAlone() : netFail(netPlay.role ? 'NET_GONE' : netPlay.fromList ? 's:NET_TAKEN' : 'n:NO_CODE');
         if (h[0] === 4) {
           if (h.length < 5) return;
           netPlay.code = String.fromCharCode(...h.splice(0, 5).slice(1));

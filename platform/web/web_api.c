@@ -247,7 +247,8 @@ static const int32_t string_ids[] = { STR_ALREADY_HAVE, STR_CREATURE_SLEEP, STR_
                                       STR_END_THANKS, STR_TITLE_KNOCK, STR_NET_INVITE, STR_MENU_HELPER_ON,
                                       STR_MENU_HELPER_OFF, STR_MENU_EASY_ON, STR_MENU_EASY_OFF, STR_REC_SECRETS,
                                       STR_DREAM_BEGINS, STR_DREAM_WOKE, STR_MENU_JUL_AUTO, STR_MENU_JUL_ON, STR_MENU_JUL_OFF,
-                                      STR_NAME_STINA, STR_MENU_PAIR0, STR_MENU_PLAYERS_AS };
+                                      STR_NAME_STINA, STR_MENU_PAIR0, STR_MENU_PLAYERS_AS,
+                                      STR_NET_LIST, STR_NET_WAITED, STR_NET_MINUTES, STR_NET_JUST_NOW, STR_NET_TAKEN };
 API const int32_t *msnt_string_ids(void) { return string_ids; }
 API int msnt_mode(void) { return camp.mode; }
 API int msnt_page(void) { return camp.page; }
@@ -655,6 +656,8 @@ API int msnt_net_step(void)
 API void msnt_net_bye(void) { net_bye(&net); }
 /* Picking up a dropped connection (lockstep.h): the relay's token, and whether the other is away. */
 API const char *msnt_net_token(void) { return net.token; }
+/* this build, for the relay: only equal builds are listed for each other (docs/PLAN_MEDSPELARE.md) */
+API uint32_t msnt_net_fingerprint(void) { static uint32_t f; return f ? f : (f = net_fingerprint()); }
 API int msnt_net_peer_lost(void) { return net.peer_lost; }
 API uint32_t msnt_net_sim(void) { return net.sim; }
 API void msnt_net_reconnected(void) { net_reconnected(&net); }

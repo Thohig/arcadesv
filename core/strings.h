@@ -391,6 +391,12 @@ typedef enum {
     STR_NAME_STINA,
     STR_MENU_PAIR0, STR_MENU_PAIR1, STR_MENU_PAIR2, /* "Välj två": the pairs, in PAIR_* order */
     STR_MENU_PLAYERS_AS, /* "Spelare: en, som " and the figure's name */
+    /* the web: those who wait open to all, from anywhere (docs/PLAN_MEDSPELARE.md) */
+    STR_NET_LIST,        /* the heading over them */
+    STR_NET_WAITED,      /* after a name: ", väntat " and the minutes */
+    STR_NET_MINUTES,
+    STR_NET_JUST_NOW,    /* after a name: waited less than a minute */
+    STR_NET_TAKEN,       /* the one chosen in the list was taken by someone else first */
     STR_COUNT
 } string_id;
 
