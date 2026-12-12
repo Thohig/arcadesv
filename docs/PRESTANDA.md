@@ -66,6 +66,8 @@ I SDL-versionen tar gruvvagnen 70 µs per bildruta, mot 108 för Bäcken och 338
 
 6. **Klippta körningar.** Marken är en bild som är 5 636 bildpunkter bred. Avkodaren gick förut igenom varje bildpunkt i en körning som bara delvis syntes, och marken har körningar över hela bredden. Nu kopieras bara den synliga delen. Bilden blir likadan, men ritningen i SDL-versionen gick från 2 160 till 415 µs per bildruta. Statistiken räknade också de klippta byten, så siffrorna före den 10 december är för höga.
 
+7. **Grottorna (2026-12-12).** Grottans mörka insida ritas med `s8_dither_soft`: rundade övre hörn och ett glesare mönster ytterst, i stället för en rak rektangel. Takets ändar sluttar ner som två trianglar i takets egen färg. Det är några jämförelser till per bildpunkt i grottan. Kostnaden är inte mätt på en riktig Mac, men `MSNTBench` visar den om den märks.
+
 ## Uppskattning för en 601 på 60 MHz
 
 Det här är en grov modell, inte en mätning. Den antar:

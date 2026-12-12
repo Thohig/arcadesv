@@ -442,3 +442,11 @@ Rapporten kördes med 60 frön, en gång med tangentbord och en gång med telefo
 - **5-2 med telefon.** Majken pendlar fram och tillbaka på en avsats där hon ska stanna, och Lasse väntar på henne. Varken fördröjningen eller det kortaste trycket gör skillnad. Det är tummens tid att byta riktning som får datorspelaren att springa förbi. En människa rättar troligen till det, så det är mer datorspelarens svaghet än banans.
 - **3-4 och 5-3** blir svårare för de långsamma spelarna, med upp till 20–30 procentenheter.
 - **Första körningen gav 0 % på 1-1**, men det var ett fel i modellen. Datorspelaren trycker ↓ i ett enda steg (20 ms) för att glida under staketet, och tummen hann inte fram. En människa håller ↓ en stund, så nu kommer trycket fram när tummen väl är där.
+
+**Hela spelet, 60 frön per typ (2026-12-12):** inga krascher, och alla banor gick att klara. Det svagaste:
+- Barnet ensamt klarar 1-1, 2-1 och 4-1 bara i 50–62 % av körningarna.
+- De vuxna datorspelarna stannar en stund vid den första stenen i Berget 5-1, strax före grinden.
+- Barnet fastnar ofta i Berget, i bana 14.
+
+Provspelningen gick inte igenom julläget. Julen ändrar bara bilder, ljud och ord, och kärnan spelar likadant.
+

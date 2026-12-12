@@ -27,6 +27,13 @@ Bildreferenser hämtas bara ur de tre filerna:
   - **Plattformsfigurer:** SVG i `platform/web/index.html`. `tools/capture_art.py` gör
     bilderna till `assets/art/`, och `tools/build_assets.py` gör Mac- och SDL-datan i
     `platform/common/art_data.*`.
+    - `capture.html` fångar midsommarens bilder och `capture.html?jul` bara julens
+      (`<namn>_jul`, se PLAN_JUL.md). Var och en lägger till sina bilder i `manifest.json`
+      och behåller de andra.
+    - Verktyget tömmer inte längre `assets/art/` när det startar. Det tar bara bort bilder
+      som inte längre fångas, när fångsten är klar.
+    - Det som bara ska synas på webben ritas inte med `?capture`, eller ritas så
+      genomskinligt (under halv täckning) att `build_assets.py` hoppar över det.
   - **Färdbanornas saker** (skottkärran, bäcken, gruvvagnen) ritas för hand på båda ställena:
     `RIDE_SVG` och tunnelns SVG i `index.html`, och funktioner som `drop_draw` i
     `platform/common/scene.c`.

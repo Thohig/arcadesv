@@ -118,6 +118,11 @@ startar det nya och slänger det gamla. Sparade jakter och inställningar finns 
   den i minnet. Macen kan inte hämta https själv, men når reläet med vanlig TCP.
 - Macen skriver programmets två delar ur MacBinary-filen och behåller det nya programmet bara
   om kontrollsumman stämmer. En avbruten hämtning tas bort.
+- Reläet hämtar också filen när det startar. Ska en ny version ut på en gång startar man om
+  reläet. Det kopplar bort alla som spelar just då, så man tittar först på `/health`, som
+  visar hur många som är anslutna (`connections`) och vilket bygge reläet har (`mac_build`).
+  Att hämta ny kod till reläet (en gång i timmen, eller direkt med
+  `msnt-relay-update.service`) startar det inte om när koden är densamma.
 - Ett eget bygge (nummer 0) frågar aldrig.
 - Kontrollsumman skyddar mot fel på vägen men inte mot någon som medvetet byter ut filen mellan
   reläet och Macen. Det skulle kräva en signatur.

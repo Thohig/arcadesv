@@ -43,6 +43,14 @@ Julbilderna är med när paletterna väljs, men de påverkar dem inte, så midso
   - `JUL` bestäms när sidan laddas, av inställningen `msnt-jul` och datumet.
   - `?jul=1` och `?jul=0` väljer läge. `?capture` och `?trailer` ger midsommar om inte `?jul=1` också står där. Det gör det när `capture.html?jul` fångar Macens julbilder.
   - Ändras inställningen laddas sidan om vid titeln.
-  - `winterHex` byter färgerna i banans egna bilder.
+  - `winterHex` byter färgerna i banans egna bilder. `WINTER_KEEP` är färgerna som ska vara kvar: tuschen, mosspåret, julgranens gröna och norrskenet.
   - `msnt_jul` sätter texterna och musiken i kärnan.
+  - Den ljusa texten över bilden väljs i `setBg`: alla julhimlar är mörka.
+  - `cottage` ger stugorna snö på taket, fönstersken och rök. Röken stiger med CSS-animationen `.smoke`.
+  - `snowStep` lägger fotspår i gruppen `#prints` och andedräkt i `#fx`, varje bildruta medan en bana spelas. Spåren bleknar av sig själva (`.print`), och högst 90 ligger kvar. Inget av detta går genom kärnan, så korsspelet påverkas inte.
+  - `noSnowFlower` tar bort ängsblommorna men förbrukar slumptalen som förut, så att resten av dekoren hamnar på samma ställen.
+  - `pageBack` har en egen julhimmel för varje region, med stjärnor och norrsken.
+  - Det som bara webben har (snö på taken, fönstersken och rök) ritas inte med `?capture`. Lyktans sken och ljuset på snön är så genomskinliga att Macens bildfångst hoppar över dem.
+- **Bakgrunderna:** `tools/bg_jul.py` färgar om lagren och byter tre saker: majstången vid titelns stuga blir en tänd julgran (`julgran`), stången och ringarna på Kullens kulle blir en släckt gran, och Kullens lövträd blir granar (`spruce_for_tree`). Det görs med sökmönster på de SVG-filer som `tools/bg_vector.py` skriver. Ändras de ritningarna måste mönstren i `christmas` följa med.
+- **Trailern:** `msnt_trailer <mapp> jul` byter texterna "En midsommarnatt …" och titeln mot julens (`jul_caption` i `tools/trailer.c`).
 - **Mac och SDL:** `apply_jul` läser datorns klocka (`GetDateTime` på Macen, `localtime` i SDL) när inställningarna har lästs och när inställningen ändras. `scene.c` ritar snön (`draw_jul_ground`, `draw_jul_snow`) och byter regionens färger i paletten. `msnt_trailer <mapp> stills jul` ritar stillbilder med julen.
