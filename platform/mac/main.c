@@ -41,6 +41,7 @@
 #include "strings.h"
 #include "bot.h"
 #include "takeover.h"
+#include "records.h"
 #include "sfx.h"
 #include "music.h"
 #include "lockstep.h"
@@ -163,6 +164,7 @@ static struct {
     surface8 surface;
     campaign_t camp;
     int saves; /* campaign saves already written */
+    records_t records; /* the player's own (records.h) */
     scene_t scene;
     scene_overlay overlay;
     menu_t menu;
@@ -615,6 +617,21 @@ static void save_settings(void)
     write_pref("\pMidsommarnattens tjuv val", b, sizeof b);
 }
 
+/* the player's own records (records.h), in a pref file of their own */
+static void load_records(void)
+{
+    uint8_t b[RECORDS_BYTES];
+    long n = read_pref_upto("\pMidsommarnattens tjuv rekord", b, sizeof b);
+    if (n > 0) records_unpack(&G.records, b, (int)n);
+}
+
+static void save_records(void)
+{
+    uint8_t b[RECORDS_BYTES];
+    records_pack(&G.records, b);
+    write_pref("\pMidsommarnattens tjuv rekord", b, sizeof b);
+}
+
 static void forget_progress(void)
 {
     FSSpec spec;
@@ -630,6 +647,8 @@ static void open_menu(int screen)
     G.menu.bonus_open = G.menu.can_continue ? (int)p.bonus_open : 0; /* the bonus levels played again from here */
     G.menu.in_level = G.camp.mode == CAMP_PLAY;
     G.menu.low_detail = G.scene.low_detail;
+    G.menu.rec_lines = 0;
+    if (screen == MENU_PAUSE) records_to_menu(&G.records, &G.camp, &G.menu);
     menu_open(&G.menu, screen);
     G.overlay = screen == MENU_TITLE || screen == MENU_SPLASH || screen == MENU_END ? OVERLAY_TITLE : OVERLAY_PAUSE;
 }
@@ -1313,6 +1332,7 @@ static void choose(int item)
     case MI_SOUND:
     case MI_MUSIC:
     case MI_HELPER:
+    case MI_EASY:
     case MI_KEY_RESET:
     case MI_BIND:
         save_settings();
@@ -1378,9 +1398,12 @@ static void read_input(input_t in[NUM_PLAYERS])
         int me = G.alone ? G.alone_me : G.menu.players == PLAYERS_LASSE ? PLAYER_LASSE : PLAYER_MAJKEN;
         in[me] |= in[1 - me];
         in[1 - me] = in_level() ? bot_input(&G.bot, &G.camp.game) : 0;
+        G.scene.point_who = 1 - me; /* the companion shows the way (bot_t.point_x) */
+        G.scene.point_x = G.bot.point_x;
         takeover_reset(&G.takeover);
     } else {
         takeover_step(&G.takeover, &G.camp.game, in_level(), in, G.seed ^ (uint32_t)G.camp.game.tick);
+        G.scene.point_x = 0;
     }
     local_line();
 }
@@ -1389,7 +1412,8 @@ static void play_sounds(void)
 {
     int i;
     for (i = 0; i < G.camp.game.event_count; i++)
-        if (G.camp.game.events[i].type == EV_SOUND && G.menu.sound && !(G.camp.game.events[i].arg == HELP_PIP && G.menu.help_off))
+        if (G.camp.game.events[i].type == EV_SOUND && G.menu.sound && !(G.camp.game.events[i].arg == HELP_PIP && G.menu.help_off) &&
+            !(G.camp.game.events[i].id >= SFX_STEP_GRASS && G.camp.game.events[i].id <= SFX_STEP_WATER)) /* one sound at a time here: no footsteps */
             sound_play(G.camp.game.events[i].id);
 }
 
@@ -1521,6 +1545,7 @@ int main(void)
     G.menu.key_name = key_name;
     menu_set_default_keys(&G.menu, DEFAULT_KEYS);
     load_settings();
+    load_records();
     music_start();
     HideCursor();
 
@@ -1561,6 +1586,7 @@ int main(void)
                 net_next(&N.s, in);
                 campaign_step(&G.camp, in);
                 net_after_step(&N.s, game_hash(&G.camp.game));
+                if (records_after_step(&G.records, &G.camp, &G.scene)) save_records();
                 if (in_level()) {
                     if (!was_playing) scene_init_level(&G.scene);
                     scene_take_events(&G.scene, &G.camp.game);
@@ -1583,7 +1609,9 @@ int main(void)
             while (acc >= 1000000UL / STEPS_PER_SECOND && steps < 5 && G.camp.mode != CAMP_OVER && G.camp.mode != CAMP_TITLE) {
                 int was_playing = in_level();
                 if (steps > 0 && G.menu.players != PLAYERS_TWO) read_input(in); /* the bot decides every step */
+                if (G.camp.easy != G.menu.easy) campaign_set_easy(&G.camp, G.menu.easy); /* (never over the network) */
                 campaign_step(&G.camp, in);
+                if (records_after_step(&G.records, &G.camp, &G.scene)) save_records();
                 if (in_level()) {
                     if (!was_playing) scene_init_level(&G.scene);
                     scene_take_events(&G.scene, &G.camp.game);

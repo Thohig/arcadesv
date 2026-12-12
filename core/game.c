@@ -19,6 +19,22 @@ void game_emit(game_state *s, int32_t type, int32_t id, int32_t arg, fx x, fx y)
 
 void game_init(game_state *s, const level_t *lv, uint32_t seed) { game_init_carry(s, lv, seed, 0); }
 
+/* The easy setting: a player who has lost a horse gets it back after EASY_REGEN unhurt. */
+static void easy_step(game_state *s)
+{
+    int k;
+    if (!s->easy || s->bonus.on || s->dream) return;
+    for (k = 0; k < NUM_PLAYERS; k++) {
+        player_t *p = &s->players[k];
+        if (p->resting || p->hurt > 0 || p->horses >= MAX_HORSES || p->horses <= 0) { p->regen = 0; continue; }
+        if (++p->regen >= EASY_REGEN) {
+            p->regen = 0;
+            p->horses++;
+            game_emit(s, EV_SOUND, SFX_BERRY, k, p->b.x, p->b.y);
+        }
+    }
+}
+
 void game_init_carry(game_state *s, const level_t *lv, uint32_t seed, const carry_t *carry)
 {
     int i, n;
@@ -34,6 +50,7 @@ void game_init_carry(game_state *s, const level_t *lv, uint32_t seed, const carr
         s->sounds_found = carry->sounds;
         s->split = carry->split;
         s->spare = carry->spare;
+        s->easy = carry->easy;
     }
     s->platform_count = lv->platform_count > MAX_PLATFORMS ? MAX_PLATFORMS : lv->platform_count;
     for (i = 0; i < s->platform_count; i++) s->platforms[i] = lv->platforms[i];
@@ -239,6 +256,9 @@ void game_step(game_state *s, const input_t in[NUM_PLAYERS])
         tomte_step(s);
     }
     helper_step(s);
+    secret_step(s);
+    mood_step(s);
+    easy_step(s);
 
     /* in a bonus level, in a dream and once he has sat down on the top (the sun is up) the night stands still */
     if (!s->dawn && !s->bonus.on && !s->dream && !(s->kulle.on && s->kulle.phase >= KULLE_SIT)) {

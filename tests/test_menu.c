@@ -2,6 +2,8 @@
 #include "test.h"
 #include "menu.h"
 #include "strings.h"
+#include "records.h"
+#include "campaign.h"
 
 /* The settings kept between runs come back as they were, and what was not chosen stays. */
 static void test_menu_settings(void)
@@ -259,7 +261,52 @@ static void test_menu_howto(void)
     for (i = 0; i < HOWTO_PAGES; i++) CHECK(str_get((string_id)(STR_HOWTO_0 + 2 * i))[0] != 0);
 }
 
+/* The records: the easy setting is kept, and the flowers of a level are remembered, saved and
+   shown, with the wreath once everything was found. */
+static void test_records(void)
+{
+    static campaign_t c;
+    records_t r, back;
+    menu_t m;
+    uint8_t b[RECORDS_BYTES], sb[MENU_SETTINGS_BYTES];
+    char missed[RECORDS_LINE_MAX], lines[RECORDS_LINES][RECORDS_LINE_MAX];
+    int i, n;
+    memset(&m, 0, sizeof m);
+    m.easy = 1;
+    menu_settings_pack(&m, 1, sb);
+    memset(&m, 0, sizeof m);
+    CHECK(menu_settings_unpack(&m, sb, MENU_SETTINGS_BYTES) >= 0 && m.easy == 1);
+
+    memset(&r, 0, sizeof r);
+    campaign_new(&c, 7);
+    for (i = 0; i < 400 && c.mode != CAMP_PLAY; i++) campaign_step(&c, (input_t[NUM_PLAYERS]){ (i & 1) ? IN_JUMP : 0, 0 });
+    CHECK(c.mode == CAMP_PLAY && c.game.level_id == LEVELS[0].id);
+    /* nothing picked: the menu names kinds still lying here, and where */
+    n = records_lines(&r, &c, lines);
+    CHECK(n == 1 && strstr(lines[0], str_get(STR_REC_AT_START)) != 0);
+    c.game.flowers_seen = 0x05;
+    CHECK(records_step(&r, &c, missed) == RECORDS_CHANGED);
+    CHECK(records_mark(&r, LEVELS[0].id) == 0x05);
+    CHECK(records_step(&r, &c, missed) == 0);
+    /* cleared with every kind and every sound: the wreath, and nothing missed */
+    c.game.flowers_seen = 0x7f;
+    c.game.cleared = 1;
+    for (i = 0; i < MAX_PICKUPS; i++) c.game.pickups[i].active = 0;
+    CHECK(records_step(&r, &c, missed) == (RECORDS_CHANGED | RECORDS_CLEARED) && missed[0] == 0);
+    CHECK(records_mark(&r, LEVELS[0].id) == (0x7f | RECORDS_WREATH));
+    CHECK(records_step(&r, &c, missed) == 0); /* the same clear only once */
+    c.game.secret_found = 2;
+    records_step(&r, &c, missed);
+    CHECK(records_secret_count(&r) == 1);
+    records_pack(&r, b);
+    CHECK(records_unpack(&back, b, RECORDS_BYTES) == 0);
+    CHECK(records_mark(&back, LEVELS[0].id) == (0x7f | RECORDS_WREATH) && back.secrets == r.secrets);
+    b[0] = 'X';
+    CHECK(records_unpack(&back, b, RECORDS_BYTES) != 0 && back.count == 0);
+}
+
 const test_case MENU_TESTS[] = {
+    { "the records: flowers per level, the wreath, the boxes, and the easy setting kept", test_records },
     { "the title screen, Spela, the settings and the end screen", test_menu_title },
     { "Så spelar man: pages, and back to the menu", test_menu_howto },
     { "Tomten's tips name the keys chosen", test_menu_expand_keys },

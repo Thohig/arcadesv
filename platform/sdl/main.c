@@ -22,6 +22,7 @@
 #include "strings.h"
 #include "bot.h"
 #include "takeover.h"
+#include "records.h"
 #include "sfx.h"
 #include "music.h"
 #ifndef __EMSCRIPTEN__
@@ -126,6 +127,8 @@ static struct {
     int saves; /* campaign saves already written */
     char save_path[1024];
     char settings_path[1024];
+    char records_path[1024];
+    records_t records; /* the player's own (records.h) */
     Uint64 last;
     Uint64 accumulator; /* in performance counter ticks */
     Uint64 step_ticks;
@@ -167,6 +170,30 @@ static void save_progress(void)
     if (!G.save_path[0]) return;
     progress_pack(&G.camp.progress, b);
     f = fopen(G.save_path, "wb");
+    if (!f) return;
+    fwrite(b, 1, sizeof b, f);
+    fclose(f);
+}
+
+/* the player's own records (records.h), kept apart from the chase */
+static void load_records(void)
+{
+    uint8_t b[RECORDS_BYTES];
+    FILE *f = G.records_path[0] ? fopen(G.records_path, "rb") : 0;
+    int n;
+    if (!f) return;
+    n = (int)fread(b, 1, sizeof b, f);
+    fclose(f);
+    records_unpack(&G.records, b, n);
+}
+
+static void save_records(void)
+{
+    uint8_t b[RECORDS_BYTES];
+    FILE *f;
+    if (!G.records_path[0]) return;
+    records_pack(&G.records, b);
+    f = fopen(G.records_path, "wb");
     if (!f) return;
     fwrite(b, 1, sizeof b, f);
     fclose(f);
@@ -342,6 +369,8 @@ static void open_menu(int screen)
     G.menu.bonus_open = G.menu.can_continue ? (int)p.bonus_open : 0; /* the bonus levels played again from here */
     G.menu.in_level = G.camp.mode == CAMP_PLAY;
     G.menu.low_detail = G.scene.low_detail;
+    G.menu.rec_lines = 0;
+    if (screen == MENU_PAUSE) records_to_menu(&G.records, &G.camp, &G.menu);
     menu_open(&G.menu, screen);
     G.overlay = screen == MENU_TITLE || screen == MENU_SPLASH || screen == MENU_END ? OVERLAY_TITLE : OVERLAY_PAUSE;
 }
@@ -439,6 +468,7 @@ static void choose(int item)
     case MI_SOUND:
     case MI_MUSIC:
     case MI_HELPER:
+    case MI_EASY:
     case MI_KEY_RESET:
     case MI_BIND:
         save_settings();
@@ -494,9 +524,12 @@ static void read_input(input_t in[NUM_PLAYERS])
         int me = G.alone ? G.alone_me : G.menu.players == PLAYERS_LASSE ? PLAYER_LASSE : PLAYER_MAJKEN;
         in[me] |= in[1 - me];
         in[1 - me] = in_level() ? bot_input(&G.bot, &G.camp.game) : 0;
+        G.scene.point_who = 1 - me; /* the companion shows the way (bot_t.point_x) */
+        G.scene.point_x = G.bot.point_x;
         takeover_reset(&G.takeover);
     } else {
         takeover_step(&G.takeover, &G.camp.game, in_level(), in, G.seed ^ (uint32_t)G.camp.game.tick);
+        G.scene.point_x = 0;
     }
     local_line();
 }
@@ -628,6 +661,11 @@ static void scripted_frames(void)
     set_palette();
     if (getenv("MSNT_SHOT_DREAM")) level_mirror(&G.level); /* Maran's dream: the level mirrored */
     game_init(g, &G.level, G.seed);
+    { /* the level's hidden music box, as the campaign would put it there */
+        int l = getenv("MSNT_SHOT_LEVEL") ? atoi(getenv("MSNT_SHOT_LEVEL")) : 0;
+        if (l >= 0 && l < LEVEL_COUNT) g->secret_x = secret_x_for(LEVELS[l].id);
+    }
+    if (getenv("MSNT_SHOT_NIGHT")) g->night = g->night_full * atoi(getenv("MSNT_SHOT_NIGHT")) / 100; /* this far into its night */
     if (getenv("MSNT_SHOT_DREAM")) dream_init(g);
     if (getenv("MSNT_SHOT_FINALE") && g->kulle.on) { /* the finale (6-3): MSNT_SHOT_FINALE = a kulle_phase from KULLE_SAD */
         input_t none[NUM_PLAYERS] = { 0, 0 };
@@ -687,6 +725,13 @@ static void scripted_frames(void)
         scene_draw(&G.scene, g, &G.surface, G.overlay);
     }
     G.scene.debug = getenv("MSNT_SHOT_DEBUG") != NULL;
+    if (getenv("MSNT_SHOT_PAUSE")) { /* the pause menu over it, with the level's records */
+        int l = getenv("MSNT_SHOT_LEVEL") ? atoi(getenv("MSNT_SHOT_LEVEL")) : 0;
+        G.camp.mode = CAMP_PLAY;
+        if (l >= 0 && l < LEVEL_COUNT) g->level_id = LEVELS[l].id;
+        g->flowers_seen = atoi(getenv("MSNT_SHOT_PAUSE"));
+        open_menu(MENU_PAUSE);
+    }
     scene_draw(&G.scene, g, &G.surface, G.overlay);
     take_shot();
 }
@@ -694,6 +739,7 @@ static void scripted_frames(void)
 /* After each campaign step: start a level's scene, take its events and sounds. */
 static void after_step(int was_playing)
 {
+    if (records_after_step(&G.records, &G.camp, &G.scene)) save_records();
     if (!in_level()) return;
     if (!was_playing) {
         scene_init_level(&G.scene);
@@ -938,6 +984,7 @@ static void frame(void)
         while (G.accumulator >= G.step_ticks && steps < 5 && G.camp.mode != CAMP_OVER && G.camp.mode != CAMP_TITLE) {
             int was_playing = in_level();
             if (steps > 0 && G.menu.players != PLAYERS_TWO) read_input(in); /* the bot decides every step */
+            if (G.camp.easy != G.menu.easy) campaign_set_easy(&G.camp, G.menu.easy); /* (never over the network) */
             campaign_step(&G.camp, in);
             after_step(was_playing);
             G.accumulator -= G.step_ticks;
@@ -1032,6 +1079,7 @@ int main(int argc, char **argv)
         if (dir) {
             snprintf(G.save_path, sizeof G.save_path, "%sframsteg.bin", dir);
             snprintf(G.settings_path, sizeof G.settings_path, "%sinstallningar.bin", dir);
+            snprintf(G.records_path, sizeof G.records_path, "%srekord.bin", dir);
             SDL_free(dir);
         }
     }
@@ -1043,6 +1091,7 @@ int main(int argc, char **argv)
     audio_init();
     if (A.dev) G.menu.sound = 1;
     load_settings();
+    load_records();
     to_title();
 #ifndef __EMSCRIPTEN__
     if (getenv("MSNT_NET") && net_connect(getenv("MSNT_NET")) != 0) {

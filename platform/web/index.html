@@ -38,6 +38,8 @@
   #page h2 { margin: 0 0 0.6em; font-weight: normal; font-style: italic; text-align: center; color: #b8323a; font-size: clamp(18px, 2.6vw, 30px); }
   #page p { margin: 0 0 0.8em; font-size: clamp(14px, 1.6vw, 20px); line-height: 1.5; }
   #page .art svg { display: block; width: 100%; height: auto; margin: 0.2em 0 0; }
+  #page .missed { text-align: center; color: #a8323e; font-size: clamp(12px, 1.2vw, 15px); margin: 0.4em 0 0; }
+  #start .menu p.rec { color: #2f6a72; font-size: clamp(11px, 1.15vw, 14px); margin: 0 0 0.3em; }
   #page .next { text-align: center; color: #2f6a72; font-style: italic; font-size: clamp(12px, 1.2vw, 15px); margin: 0.6em 0 0; }
   #start .menu { background: #f4eedf; border-radius: 14px; padding: 14px 36px 12px; min-width: min(420px, 80%); max-width: 86%; max-height: 90%; overflow: auto; box-shadow: 0 4px 24px rgba(0,0,0,0.35); border-top: 3px solid #d8a840; border-bottom: 3px solid #d8a840; cursor: default; font-style: normal; }
   #start .menu h2 { margin: 0 0 0.5em; font-weight: normal; font-style: italic; color: #b8323a; font-size: clamp(18px, 2.4vw, 28px); }
@@ -97,6 +99,10 @@
       <g id="gifts"></g>
       <g id="feastFront"></g>
       <g id="quags"></g>
+      <g id="secret"></g>
+      <g id="pointer" display="none"><g id="pointArrow"><path d="M-10,-4 h10 v-6 l12,10 l-12,10 v-6 h-10 z" fill="#ffd77a" stroke="#6a5038" stroke-width="1.5"/></g>
+        <g id="pointSpot"><path d="M-9,-22 L0,-8 L9,-22" fill="none" stroke="#ffd77a" stroke-width="3" stroke-linecap="round"/>
+        <animateTransform attributeName="transform" type="translate" additive="sum" values="0,0;0,-5;0,0" dur="0.8s" repeatCount="indefinite"/></g></g>
       <g id="traps"></g>
       <g id="platforms"></g>
       <g id="fogbanks" style="pointer-events:none"></g>
@@ -135,6 +141,7 @@
     <clipPath id="frontClip"><rect x="-3000" y="0" width="7000" height="460"/></clipPath>
     <g id="front" clip-path="url(#frontClip)"></g>
     <g id="weather" style="pointer-events:none"></g>
+    <g id="nightair" style="pointer-events:none"></g>
     <rect id="tint" x="0" y="0" width="900" height="460" fill="none" style="pointer-events:none"/>
     <rect id="shadeL" x="0" y="-500" width="0" height="1460" fill="#0d1830" opacity="0.6"/>
     <rect id="shadeR" x="0" y="-500" width="0" height="1460" fill="#0d1830" opacity="0.6"/>
@@ -833,7 +840,7 @@ let players = localStorage.getItem('msnt-players') !== null ? +localStorage.getI
 const PLAYER_LABELS = ['PLAYERS_TWO', 'PLAYERS_LASSE', 'PLAYERS_MAJKEN'];
 function menuItems(screen) {
   if (screen === 'title') return ['play', ...(savedProgress() ? ['new'] : []), ...(bonusOpen() ? ['bonus'] : []), ...(netRelayUrl() ? ['net'] : []), 'howto', 'settings', 'mac'];
-  if (screen === 'settings') return ['players', 'sound', 'music', 'helper', 'fullscreen', 'keys', 'mac', 'back'];
+  if (screen === 'settings') return ['players', 'sound', 'music', 'helper', ...(netPlay ? [] : ['easy']), 'fullscreen', 'keys', 'mac', 'back'];
   if (screen === 'mac') return ['maclink0', 'macemu', 'macreal', 'maclink3', 'macfiles', 'back'];
   if (screen === 'macemu') return ['maclink1', 'back'];
   if (screen === 'macreal') return ['maclink2', 'back'];
@@ -921,6 +928,7 @@ function itemLabel(it) {
   if (it === 'sound') return mstr(muted ? 'SOUND_OFF' : 'SOUND_ON');
   if (it === 'music') return nstr(['MUSIC_ALWAYS', 'MUSIC_SOMETIMES', 'MUSIC_OFF'][musicMode]);
   if (it === 'helper') return str(helpOn ? STR.MENU_HELPER_ON : STR.MENU_HELPER_OFF);
+  if (it === 'easy') return str(easyOn ? STR.MENU_EASY_ON : STR.MENU_EASY_OFF);
   return mstr({ continue: 'CONTINUE', new: 'NEW', resume: 'RESUME', restart: 'RESTART', reread: 'REREAD', fullscreen: 'FULLSCREEN',
     keys: 'KEYS', title: 'TITLE', yes: 'YES', no: 'NO', back: 'BACK' }[it]);
 }
@@ -1017,6 +1025,8 @@ function drawMenu() {
   const add = (tag, text, cls) => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; el.appendChild(e); return e; };
   add('h2', menu.screen === 'pause' ? mstr('PAUSE') : menu.screen === 'keys' ? mstr('KEYS') : menu.screen === 'net' || menu.screen === 'netjoin' ? mstr('NET')
     : menu.screen === 'howto' ? str(STR.MENU_HOWTO) : menu.screen === 'settings' ? str(STR.MENU_SETTINGS) : menu.screen.startsWith('mac') ? 'Spela på en gammal Mac' : str(STR.TITLE));
+  if (menu.screen === 'pause' && core && inLevel(mode)) // the level's flowers still missing and where, the wreath, the boxes
+    for (let k = 0, n = core._msnt_records_lines(); k < n; k++) add('p', core.UTF8ToString(core._msnt_records_line(k)), 'rec');
   if (menu.screen in MAC_TEXT) { // the guide's words for this step
     const t = MAC_TEXT[menu.screen];
     for (const para of typeof t === 'function' ? t() : t) add('p', para, 'macguide');
@@ -1114,6 +1124,7 @@ function menuKey(k) {
     else if (it === 'sound') setMuted(!muted);
     else if (it === 'music') setMusicMode(musicMode + (k === 'left' ? 2 : 1));
     else if (it === 'helper') setHelp(!helpOn);
+    else if (it === 'easy') setEasy(!easyOn);
     else if (it.startsWith('bind')) { const i = +it.slice(4); menu.sel = menu.items.indexOf('bind' + ((i + 5) % 10)); }
     else return;
   } else if (k === 'back') {
@@ -1148,6 +1159,7 @@ function menuKey(k) {
       case 'sound': setMuted(!muted); break;
       case 'music': setMusicMode(musicMode + 1); break;
       case 'helper': setHelp(!helpOn); break;
+      case 'easy': setEasy(!easyOn); break;
       case 'fullscreen': toggleFullscreen(); break;
       case 'keys': return openMenu('keys');
       case 'mac': menu.macFrom = menu.screen; return openMenu('mac');
@@ -1709,7 +1721,8 @@ const STR_NAMES = ['ALREADY_HAVE', 'CREATURE_SLEEP', 'CREATURE_FALL', 'CREATURE_
   'KEYS_MAJKEN', 'MENU', 'LEVEL', 'MENU_KEY_RESET', 'MENU_KEY_PRESS', 'MENU_KEY_TAKEN', 'KEY_LEFT',
   'KEY_SPACE', 'MENU_WEB_KEYS', 'NAME_LASSE', 'NAME_MAJKEN', 'MENU_HOWTO', 'MENU_HOWTO_NEXT', 'HOWTO_HELP',
   'HOWTO_0_TITLE', 'MENU_BONUS', 'BONUS_VOICES', 'BONUS_SPARES', 'MENU_PLAY', 'MENU_SETTINGS', 'SPLASH_SUB', 'SPLASH_PRESS',
-  'END_TITLE', 'END_SOUNDS', 'END_VOICES', 'END_THANKS', 'TITLE_KNOCK', 'NET_INVITE', 'MENU_HELPER_ON', 'MENU_HELPER_OFF'];
+  'END_TITLE', 'END_SOUNDS', 'END_VOICES', 'END_THANKS', 'TITLE_KNOCK', 'NET_INVITE', 'MENU_HELPER_ON', 'MENU_HELPER_OFF',
+  'MENU_EASY_ON', 'MENU_EASY_OFF', 'REC_SECRETS'];
 // the net strings follow STR_NET_INVITE in the order of core/strings.h
 const NET_STR = ['INVITE', 'JOIN', 'CODE', 'INVITED', 'LINK', 'JOIN_ASK', 'JOIN_GO', 'NO_CODE', 'NO_RELAY',
   'WITH', 'KIND_WEB', 'KIND_MAC', 'KIND_SDL', 'SOMEONE', 'NEAR', 'RECONNECTING', 'PEER_LOST', 'BACK', 'IN',
@@ -1815,7 +1828,7 @@ let lasse, majken, moss;
 
 // The great tit: sits on Mosslurven's head and hops, flutters above him when he runs, sits on the
 // moss when he hides (and pips, giving him away), and flies off when he sinks away at the end.
-const SFX_PIP = 16, SFX_FLOWER = 11, SFX_ALL_FLOWERS = 14; // core/game.h, sound_effect order
+const SFX_PIP = 16, SFX_FLOWER = 11, SFX_ALL_FLOWERS = 14, SFX_STEP_GRASS = 37, SFX_STEP_WATER = 41; // core/game.h, sound_effect order
 const HELP_PIP = 0x4850; // core/game.h: the arg of the helper's chirps
 const tit = { x: 0, y: 0, el: null, dir: 1, t: 0, pip: 0, hop: 0, away: 0 };
 function titStep(dt) {
@@ -1872,6 +1885,17 @@ let atTitle = true, mode = MODE.PLAY, shownPage = -1, savesSeen = 0, prevTick = 
 const SAVE_KEY = 'msnt-progress';
 // 40 bytes (core/campaign.h, PROGRESS_BYTES); a save from before the bonus levels has 32
 const savedProgress = () => { const h = localStorage.getItem(SAVE_KEY); return h && (h.length === 64 || h.length === 80) ? h : null; };
+// the player's own records (platform/common/records.h): flowers per level, wreaths, the music boxes
+function saveRecords() {
+  const p = core._msnt_records_buffer();
+  localStorage.setItem('msnt-records', Array.from(core.HEAPU8.subarray(p, p + RECORDS_BYTES), b => b.toString(16).padStart(2, '0')).join(''));
+}
+function loadRecords() {
+  const h = localStorage.getItem('msnt-records') || '', p = core._msnt_records_buffer(), n = Math.min(h.length >> 1, RECORDS_BYTES);
+  for (let i = 0; i < n; i++) core.HEAPU8[p + i] = parseInt(h.substr(2 * i, 2), 16);
+  core._msnt_records_load(n);
+}
+const RECORDS_BYTES = 4 + 3 + 32 * 2;
 function saveProgress() {
   const p = core._msnt_progress();
   localStorage.setItem(SAVE_KEY, Array.from(core.HEAPU8.subarray(p, p + 40), b => b.toString(16).padStart(2, '0')).join(''));
@@ -2167,6 +2191,10 @@ function showPage(n) {
   for (const t of paras) { const el = document.createElement('p'); el.textContent = t; $('page').querySelector('.text').appendChild(el); }
   $('page').querySelector('.art').innerHTML = `<svg viewBox="0 0 ${PAGE_W} ${PAGE_H}" xmlns="${NS}">${pageArt(n)}</svg>`;
   $('page').querySelector('.next').textContent = str(STR.PAGE_NEXT);
+  // after a level: the kinds of flowers it still had, and where (records.h)
+  const missed = core.UTF8ToString(core._msnt_records_missed()), old = $('page').querySelector('.missed');
+  if (old) old.remove();
+  if (missed) $('page').querySelector('.next').insertAdjacentHTML('beforebegin', '<p class="missed"></p>'), $('page').querySelector('.missed').textContent = missed;
   $('gLevel').textContent = `${str(STR.LEVEL)} ${levelName(core._msnt_level())}`; // the level the page leads to (the core knows it; the saved bytes may be older)
   $('page').style.display = 'flex';
 }
@@ -2176,6 +2204,7 @@ function afterSteps(s) {
   // a chase over the network is not saved: it would take the place of this machine's own
   // (nor one that went on alone after the other left: netAloneGame)
   if (core._msnt_saves() !== savesSeen) { savesSeen = core._msnt_saves(); if (!netPlay && !netAloneGame) saveProgress(); }
+  if (core._msnt_records_changed()) saveRecords(); // the player's own, also from a chase over the network
   // the whole story is told: the end screen, then the title
   if (m === MODE.OVER) { if (!netPlay && !netAloneGame) localStorage.removeItem(SAVE_KEY); mode = m; showTitle('end'); return; }
   if (m === MODE.TITLE) { mode = m; showTitle(); return; } // a bonus level from the title is over: the save stays
@@ -2314,6 +2343,36 @@ function weatherStep(dt) {
     p.el.setAttribute('transform', `translate(${(viewX + p.x).toFixed(1)},${p.y.toFixed(1)}) rotate(${(p.t * 120 % 360).toFixed(0)})`);
   }
 }
+// The night's own weather, in every region: mist early in the night that thins away, clear in
+// the middle, and dew glittering in the grass as the dawn comes (the whole night's percent).
+let nightAir = null;
+function nightAirStep(s, dt) {
+  const g = $('nightair');
+  if (!nightAir) {
+    let h = '<g id="mist">';
+    for (let i = 0; i < 4; i++) h += `<ellipse data-i="${i}" cx="0" cy="${GROUND - 30 - 18 * (i % 2)}" rx="${260 + 60 * i}" ry="${26 + 6 * i}" fill="#dfe6ee" opacity="0.5"/>`;
+    h += '</g><g id="dew">';
+    for (let i = 0; i < 28; i++) h += `<circle data-i="${i}" r="${1.2 + (i % 3) * 0.5}" fill="#fff8e0"/>`;
+    g.innerHTML = h + '</g>';
+    nightAir = { t: 0, mist: [...g.querySelectorAll('#mist ellipse')], dew: [...g.querySelectorAll('#dew circle')] };
+  }
+  const pct = s[SNAP.H.NIGHT_PERCENT], on = inLevel(mode) && !atTitle && !core._msnt_dream() && !calmMotion;
+  const mist = on ? Math.max(0, 1 - pct / 28) : 0, dew = on ? Math.max(0, Math.min(1, (pct - 72) / 20)) : 0;
+  g.style.display = mist > 0 || dew > 0 ? '' : 'none';
+  if (!(mist > 0 || dew > 0)) return;
+  nightAir.t += dt;
+  const t = nightAir.t;
+  nightAir.mist.forEach((e, i) => { // banks drifting slowly, wrapping round the picture
+    const x = viewX + ((i * 330 + t * (8 + 4 * i)) % 1300) - 200;
+    e.setAttribute('cx', x.toFixed(1));
+    e.setAttribute('opacity', (mist * (0.22 + 0.08 * Math.sin(t * 0.4 + i))).toFixed(3));
+  });
+  nightAir.dew.forEach((e, i) => { // drops on the grass, each catching the light in turn
+    const x = viewX + ((i * 137 + 40) % 920), tw = Math.max(0, Math.sin(t * 2.2 + i * 1.7));
+    e.setAttribute('cx', x.toFixed(1)); e.setAttribute('cy', GROUND - 3 - (i * 7 % 9));
+    e.setAttribute('opacity', (dew * (0.25 + 0.75 * tw * tw)).toFixed(3));
+  });
+}
 const bgFile = (k, f) => BG_NAMES.includes(k) ? f : f.replace('.png', '.svg'); // the prototype's sets are .png
 function loadLevelGeometry(s) {
   levelShown = core._msnt_level();
@@ -2336,7 +2395,15 @@ function loadLevelGeometry(s) {
     $('quags').insertAdjacentHTML('beforeend', `<g class="quag"><ellipse cx="${cx}" cy="${GROUND + 4}" rx="${rx}" ry="9" fill="#3c3a26"/>
       <ellipse cx="${cx}" cy="${GROUND + 1}" rx="${rx - 8}" ry="5" fill="#56603a"><animate attributeName="cy" values="${GROUND + 1};${GROUND + 3};${GROUND + 1}" dur="1.6s" repeatCount="indefinite"/></ellipse>${tufts}</g>`);
   }
-  $('gLevel').textContent = `${str(STR.LEVEL)} ${levelName(levelShown)}`;
+  $('gLevel').textContent = `${str(STR.LEVEL)} ${levelName(levelShown)}${core._msnt_records_wreath() ? ' ✿' : ''}`;
+  // the hidden music box: birch bark on a thread from the branches, high over the ground
+  const sx = core._msnt_secret_x();
+  $('secret').innerHTML = sx ? `<g id="secretBox"><path d="M${sx},${GROUND - 330} v${126}" stroke="#d8d0b8" stroke-width="1.2"/>
+    <g transform="translate(${sx},${GROUND - 200})"><g><animateTransform attributeName="transform" type="rotate" values="-6;6;-6" dur="3.2s" repeatCount="indefinite"/>
+    <rect x="-12" y="-6" width="24" height="16" rx="3" fill="#efe6d2" stroke="#6a5038" stroke-width="1.5"/>
+    <path d="M-12 -1 h24 M-6 -6 v16 M5 -6 v16" stroke="#3a2a22" stroke-width="1" opacity="0.6"/>
+    <circle cx="14" cy="2" r="2.2" fill="#e0b040"/><path d="M14 2 h5" stroke="#6a5038" stroke-width="1.5"/></g>
+    <circle r="22" fill="#ffd77a" opacity="0.18"><animate attributeName="opacity" values="0.08;0.26;0.08" dur="2.4s" repeatCount="indefinite"/></circle></g></g>` : '';
   levelNameAt = performance.now() / 1000; guiFlowers = s[SNAP.H.FLOWERS]; guiPop = -1;
   LEVEL = s[SNAP.H.LENGTH];
   REGION = core._msnt_region(); LEVEL_KIND = core._msnt_level_kind();
@@ -2471,6 +2538,7 @@ function audioStart() {
 }
 function playSfx(id, x) {
   if (!audio || muted || !sfxBuffers[id] || playingSfx >= 6) return;
+  if (id >= SFX_STEP_GRASS && id <= SFX_STEP_WATER && playingSfx >= 3) return; // footsteps give way to everything else
   // the core decides when (sfx.c): not again right after itself, quick repeats softer, and a
   // little higher or lower each time. Its random numbers are its own, never the game's.
   const g = core._msnt_sfx_play(id, Math.floor(performance.now()) >>> 0, (Math.random() * 0xFFFFFFFF) >>> 0);
@@ -2501,6 +2569,11 @@ let musicGain = null, musicAt = 0, musicLast = 0;
 // the setting "Hjälp när vi fastnar": Mosslurven's tit comes with a tip (core/helper.c). Off, it
 // is only not drawn, heard or read here: the core runs it alike everywhere.
 let helpOn = localStorage.getItem('msnt-help') !== '0';
+let easyOn = localStorage.getItem('msnt-easy') === '1'; // "Lätt läge", for small children
+function setEasy(on) {
+  easyOn = on;
+  localStorage.setItem('msnt-easy', on ? '1' : '0');
+}
 function setHelp(on) {
   helpOn = on;
   localStorage.setItem('msnt-help', on ? '1' : '0');
@@ -4442,6 +4515,7 @@ function frame(now) {
       accumulator += real;
       let steps = 0;
       while (accumulator >= STEP_MS && steps < 5 && !atTitle) {
+        if (core._msnt_easy_on() !== (easyOn && !netAloneGame ? 1 : 0)) core._msnt_easy(easyOn && !netAloneGame ? 1 : 0);
         core._msnt_step(playerInput(lasse.ctrl), playerInput(majken.ctrl));
         for (const k in tapped) delete tapped[k];
         s = snapshot();
@@ -4464,6 +4538,16 @@ function frame(now) {
 }
 // everything that is drawn after the core has stepped: the frame loop's, and the trailer's
 function drawFrame(s, dt, now) {
+  { const sb = $('secretBox'); if (sb) sb.setAttribute('display', core._msnt_secret_found() ? 'none' : ''); } // reached: gone into the page
+  { // the companion shows the way: an arrow over its head towards the plate or gate, and the spot
+    const px = inLevel(mode) && !netPlay ? core._msnt_bot_point() : 0, c = players === 1 ? majken : lasse;
+    $('pointer').setAttribute('display', px && c ? '' : 'none');
+    if (px && c) {
+      const dir = px >= c.x ? 1 : -1, bob = Math.sin(now / 180) * 3;
+      $('pointArrow').setAttribute('transform', `translate(${c.x},${c.y - (c === lasse ? 160 : 128) + bob}) scale(${dir},1)`);
+      $('pointSpot').setAttribute('transform', `translate(${px},${GROUND})`);
+    }
+  }
   updateGui(s);
   lookStep(dt);
   for (const c of chars) pose(c, dt);
@@ -4485,7 +4569,7 @@ function drawFrame(s, dt, now) {
   });
   $('mist').setAttribute('transform', `translate(${(-(now / 60) % 600).toFixed(1)},0)`);
   bgSwapStep();
-  weatherStep(Math.min(dt, 0.1));
+  weatherStep(Math.min(dt, 0.1)); nightAirStep(s, Math.min(dt, 0.1));
   touchShow();
 }
 
@@ -4620,6 +4704,7 @@ createMsnt({ locateFile: f => CORE_STAMP.startsWith('@') ? f : `${f}?v=${CORE_ST
   core._msnt_init(1);
   core._msnt_music_mode(musicMode);
   core._msnt_help_on(helpOn ? 1 : 0);
+  loadRecords();
   setBg('titel');
   buildGui(); loadLevelGeometry(snapshot()); reset();
   // For tools/capture_art.py: the art builders, so the Mac and desktop versions can be drawn

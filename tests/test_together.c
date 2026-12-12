@@ -3,6 +3,7 @@
 #include "test.h"
 #include "bot.h"
 #include "takeover.h"
+#include "campaign.h"
 
 static level_t L;
 static game_state S;
@@ -389,7 +390,56 @@ static void test_horse_not_from_the_side(void)
     CHECK(!lasse()->horse && S.horse.phase == HORSE_GRAZE);
 }
 
+/* The hidden music box: out of reach alone, reached from his shoulders. */
+static void test_secret_box(void)
+{
+    int i, best = 0;
+    setup(0);
+    S.secret_x = 300;
+    /* alone she jumps straight up under it, and does not reach it */
+    step_n(&S, 0, IN_JUMP, 1);
+    for (i = 0; i < 2 * STEPS_PER_SECOND; i++) step_n(&S, 0, 0, 1);
+    CHECK(!S.secret_found);
+    /* nor does he, jumping with her on his shoulders */
+    setup(0);
+    S.secret_x = 300;
+    climb_on();
+    CHECK(majken()->riding);
+    step_n(&S, IN_JUMP, 0, 1);
+    for (i = 0; i < 2 * STEPS_PER_SECOND; i++) step_n(&S, 0, 0, 1);
+    CHECK(!S.secret_found);
+    /* from his shoulders she reaches it */
+    CHECK(majken()->riding);
+    step_n(&S, 0, IN_JUMP, 1);
+    for (i = 0; i < 2 * STEPS_PER_SECOND && !S.secret_found; i++) {
+        int h = S.ground_y - FX_INT(majken()->b.y);
+        if (h > best) best = h;
+        step_n(&S, 0, 0, 1);
+    }
+    CHECK(S.secret_found == 1);
+    (void)best;
+    /* every region's first level has one, away from anything to climb on */
+    for (i = 1; i <= 6; i++) CHECK(secret_x_for(LEVELS[first_level_of(i)].id) > 0);
+}
+
+/* The easy setting: the väsen at half speed, and a lost horse comes back after a while. */
+static void test_easy(void)
+{
+    int i;
+    setup(0);
+    S.easy = 1;
+    lasse()->horses = MAX_HORSES - 1;
+    for (i = 0; i < EASY_REGEN + 2; i++) step_n(&S, 0, 0, 1);
+    CHECK(lasse()->horses == MAX_HORSES);
+    setup(0);
+    lasse()->horses = MAX_HORSES - 1;
+    for (i = 0; i < EASY_REGEN + 2; i++) step_n(&S, 0, 0, 1);
+    CHECK(lasse()->horses == MAX_HORSES - 1);
+}
+
 const test_case TOGETHER_TESTS[] = {
+    { "the hidden music box is reached only from his shoulders", test_secret_box },
+    { "the easy setting gives a lost horse back", test_easy },
     { "on Baeckahaesten into the water", test_horse_ride_into_water },
     { "over the bog the horse bolts, and down on a beat calms it", test_horse_bolt_calm },
     { "off Baeckahaesten in time, far out over the water", test_horse_jump_off },

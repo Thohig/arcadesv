@@ -42,9 +42,11 @@ extern const bot_persona BOT_GREEDY; /* "girig" */
 extern const bot_persona BOT_COMPANION; /* "medspelare": follows one person and leaves them the work */
 extern const bot_persona BOT_CHILD; /* "barn": slow, often surprised, never attacks, only jumps */
 extern const bot_persona BOT_HUMAN_CALM; /* "lugn människa": human-like, careful, reads the tips */
+extern const bot_persona BOT_SMALL_CHILD; /* "litet barn": human-like, slow and uneven, stops to look, misjudges
+                                             jumps, never attacks, slow to understand a puzzle (playtest only) */
 extern const bot_persona BOT_HUMAN_EAGER; /* "ivrig människa": human-like, rushes, skims the tips */
 
-#define BOT_MAX_DELAY 16
+#define BOT_MAX_DELAY 32
 
 typedef struct {
     const bot_persona *persona;
@@ -78,6 +80,11 @@ typedef struct {
     int32_t retreat; /* Majken stopped at a gärdesgård: backing off for a new run */
     int32_t cart_seen, cart_skip; /* the mine cart: the last danger it saw, and one it overlooked */
     uint32_t skip[(MAX_PICKUPS + 31) / 32]; /* pickups it gave up on */
+    /* the companion shows the way: it points at this plate or gate (world px) while it waits
+       for the other one; 0: it points at nothing. Only for the picture. */
+    int32_t point_x;
+    fx other_best; /* the companion: how far the other one has come, */
+    int32_t other_stuck; /* and for how many steps it has come no further */
 } bot_t;
 
 void bot_init(bot_t *b, const bot_persona *persona, int idx, uint32_t seed);

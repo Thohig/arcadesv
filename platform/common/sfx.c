@@ -247,6 +247,28 @@ static const sfx_def DEFS[SFX_COUNT] = {
     { { { 0, 320, 900, 400, W_NOISE, 26, 60, E_LINEAR, C_OUT, 30, 0, 0, 0 },
         { 0, 120, 220, 140, W_SINE, 22, 6, E_PLUCK, C_OUT, 0, 0, 0, 0 },
         { 340, 50, 1700, 2400, W_SINE, 8, 3, E_PLUCK, C_LINEAR, 0, 0, 0, 0 } } },
+    /* SFX_STEP_GRASS: a soft brush of grass under a foot */
+    { { { 0, 70, 2200, 1400, W_NOISE, 26, 6, E_PLUCK, C_LINEAR, 50, 0, 0, 0 },
+        { 0, 45, 140, 90, W_SINE, 16, 3, E_PLUCK, C_OUT, 0, 0, 0, 0 } } },
+    /* SFX_STEP_STONE: a short hard tap and a grain of gravel */
+    { { { 0, 30, 3200, 2600, W_NOISE, 24, 1, E_PLUCK, C_LINEAR, 130, 0, 0, 0 },
+        { 0, 45, 320, 230, W_TRIANGLE, 20, 1, E_PLUCK, C_OUT, 0, 0, 0, 0 } } },
+    /* SFX_STEP_WOOD: a hollow knock on a plank */
+    { { { 0, 90, 190, 150, W_TRIANGLE, 22, 2, E_PLUCK, C_OUT, 0, 0, 0, 0 },
+        { 0, 30, 1200, 900, W_NOISE, 6, 2, E_PLUCK, C_LINEAR, 80, 0, 0, 0 } } },
+    /* SFX_STEP_MOSS: a damp, muffled squelch */
+    { { { 0, 110, 900, 480, W_NOISE, 26, 12, E_PLUCK, C_OUT, 22, 0, 0, 0 },
+        { 0, 70, 110, 80, W_SINE, 16, 5, E_PLUCK, C_OUT, 0, 0, 0, 0 } } },
+    /* SFX_STEP_WATER: a splashing step, and a drop */
+    { { { 0, 130, 1500, 700, W_NOISE, 34, 8, E_PLUCK, C_OUT, 30, 0, 0, 0 },
+        { 30, 60, 900, 1600, W_SINE, 9, 3, E_PLUCK, C_LINEAR, 0, 0, 0, 0 } } },
+    /* SFX_MOOD_CHEER: three bright notes up, a major chord on a music box */
+    { { { 0, 160, 1047, 1047, W_TRIANGLE, 16, 3, E_PLUCK, C_LINEAR, 0, 0, 0, 0 },
+        { 90, 160, 1319, 1319, W_TRIANGLE, 16, 3, E_PLUCK, C_LINEAR, 0, 0, 0, 0 },
+        { 180, 300, 1568, 1568, W_TRIANGLE, 18, 3, E_PLUCK, C_LINEAR, 0, 5, 4, 0 } } },
+    /* SFX_MOOD_FEAR: two low notes a half step apart, trembling */
+    { { { 0, 420, 196, 185, W_TRIANGLE, 22, 40, E_LINEAR, C_OUT, 0, 9, 10, 0 },
+        { 0, 420, 208, 196, W_SINE, 14, 40, E_LINEAR, C_OUT, 0, 9, 10, 0 } } },
 };
 
 static int32_t samples_at(int32_t ms, int32_t rate) { return ms * rate / 1000; }
@@ -507,6 +529,13 @@ static const sfx_policy POLICY[SFX_COUNT] = {
     { 400, 40 }, /* SFX_RUSTLE */
     { 1500, 20 }, /* SFX_HOOT */
     { 250, 30 }, /* SFX_OAR */
+    { 160, 60 }, /* SFX_STEP_GRASS */
+    { 160, 60 }, /* SFX_STEP_STONE */
+    { 160, 50 }, /* SFX_STEP_WOOD */
+    { 160, 60 }, /* SFX_STEP_MOSS */
+    { 160, 60 }, /* SFX_STEP_WATER */
+    { 600, 0 }, /* SFX_MOOD_CHEER */
+    { 2000, 0 }, /* SFX_MOOD_FEAR */
 };
 
 #define HEAT_COOL_MS 800 /* one start's worth of heat cools off in this long */

@@ -76,6 +76,12 @@ typedef struct {
     /* the lanterns along the level (scene_set_lanterns); the first `lanterns_lit` are lit */
     int lantern_count, lanterns_lit;
     int lantern_x[MAX_CHECKPOINTS];
+    /* the player's records (records.h), set by the shell: the wreath by the level's name, and
+       on the page after a level the flowers missed in it ("" none) */
+    int wreath;
+    char page_note[320]; /* (RECORDS_LINE_MAX) */
+    /* the companion points at a plate or gate (bot_t.point_x; 0 none), set by the shell */
+    int point_who, point_x;
 } scene_t;
 
 typedef enum { OVERLAY_NONE = 0, OVERLAY_TITLE, OVERLAY_PAUSE } scene_overlay;

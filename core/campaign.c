@@ -38,6 +38,12 @@ static const string_id PAGE_TEXT[PAGE_COUNT][2] = {
     { STR_STORY_BATEN_TITLE, STR_STORY_BATEN },
     { STR_STORY_GANGARNA_TITLE, STR_STORY_GANGARNA },
     { STR_STORY_NET_TITLE, STR_STORY_NET },
+    { STR_STORY_SECRET1_TITLE, STR_STORY_SECRET1 },
+    { STR_STORY_SECRET2_TITLE, STR_STORY_SECRET2 },
+    { STR_STORY_SECRET3_TITLE, STR_STORY_SECRET3 },
+    { STR_STORY_SECRET4_TITLE, STR_STORY_SECRET4 },
+    { STR_STORY_SECRET5_TITLE, STR_STORY_SECRET5 },
+    { STR_STORY_SECRET6_TITLE, STR_STORY_SECRET6 },
 };
 
 string_id campaign_page_title(int page) { return page >= 0 && page < PAGE_COUNT ? PAGE_TEXT[page][0] : STR_NONE; }
@@ -106,12 +112,15 @@ static void start_level(campaign_t *c)
     carry.sounds = p->sounds;
     carry.split = c->split;
     carry.spare = p->spare;
+    carry.easy = c->easy;
     /* a different seed for every level and every try, the same on every machine */
     game_init_carry(&c->game, &c->level, c->seed ^ ((uint32_t)p->level * 0x9e3779b9u) ^ ((uint32_t)c->saves << 16),
                     &carry);
     /* Maran comes once a region, and only in a level one walks through */
     c->game.mara_ok = c->level.kind == LEVEL_PLATFORM && !c->level.scroll &&
                       !(p->mara & (1 << (LEVELS[p->level].region - 1)));
+    c->game.level_id = LEVELS[p->level].id;
+    c->game.secret_x = c->secrets_shown & (1 << (LEVELS[p->level].region - 1)) ? 0 : secret_x_for(LEVELS[p->level].id);
     c->check_next = 0;
     c->has_check = 0;
     c->mode = CAMP_PLAY;
@@ -133,6 +142,7 @@ static void dream(campaign_t *c)
     carry.sounds = c->game.sounds_found;
     carry.split = c->split;
     carry.spare = c->game.spare;
+    carry.easy = c->easy;
     game_init_carry(&c->game, &c->level, c->seed ^ 0x6d617261u ^ ((uint32_t)c->saves << 16), &carry);
     dream_init(&c->game);
     c->dreaming = 1;
@@ -331,6 +341,16 @@ void campaign_step(campaign_t *c, const input_t in[NUM_PLAYERS])
             break;
         }
         light_lanterns(c);
+        if (c->game.secret_found == 1) { /* the hidden music box: its page, then on where they were */
+            int bit = 1 << (LEVELS[p->level].region - 1);
+            c->game.secret_found = 2;
+            if (!(c->secrets_shown & bit)) {
+                c->secrets_shown |= bit;
+                c->page_back = CAMP_PLAY;
+                show_page(c, PAGE_SECRET1 + LEVELS[p->level].region - 1);
+                break;
+            }
+        }
         if (c->game.cleared) {
             int region = LEVELS[p->level].region, bonus = opens_bonus(c, region);
             p->night = c->game.night;
@@ -436,6 +456,12 @@ void campaign_restart_level(campaign_t *c)
     if (c->mode != CAMP_PLAY) return;
     c->saves++; /* a new seed for the new try */
     start_level(c);
+}
+
+void campaign_set_easy(campaign_t *c, int on)
+{
+    c->easy = on ? 1 : 0;
+    c->game.easy = c->easy;
 }
 
 void campaign_net_page(campaign_t *c)

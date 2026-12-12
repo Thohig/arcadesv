@@ -10,6 +10,7 @@ const bot_persona BOT_COMPANION = { "medspelare", 6, 3, 1, 1, 0, -70, 110, 0, 0,
 /* name, reaction, miss %, greed, attack, dawdle %, lead, attack range, human, reaction_hi, aim
    error, reading s, tries */
 const bot_persona BOT_HUMAN_CALM = { "lugn människa", 9, 10, 1, 1, 6, 0, 0, 1, 15, 8, 2, 2 };
+const bot_persona BOT_SMALL_CHILD = { "litet barn", 15, 30, 0, 0, 15, 0, 0, 1, 30, 26, 8, 4 };
 const bot_persona BOT_HUMAN_EAGER = { "ivrig människa", 7, 16, 2, 1, 2, 0, 0, 1, 13, 14, 4, 3 };
 
 #define KNOW_STONES 1 /* Lasse lifts stones: steps, and the plate at the gate */
@@ -20,6 +21,10 @@ const bot_persona BOT_HUMAN_EAGER = { "ivrig människa", 7, 16, 2, 1, 2, 0, 0, 1
 #define JUMP_AT 70 /* jump over a creature this far in front */
 #define PARTNER_LEAD 320 /* wait when this far ahead of the other player */
 #define FOLLOW_SLACK 80 /* a follower walks on when this much further behind than its stop */
+#define SHOW_AHEAD 220 /* a companion goes no further ahead of the other to work a puzzle: it shows it */
+#define SHOW_SEE 600 /* it shows a gate still down this far ahead of the other */
+#define OTHER_STUCK TICKS(4000) /* the other has come no further this long: the companion goes ahead and clears the way */
+#define STUCK_AHEAD 200 /* (and then follows this much further ahead) */
 #define PICKUP_RANGE 220
 #define HORSE_OFF_BEFORE 70 /* jumps off Bäckahästen this far before the water */
 
@@ -1364,7 +1369,78 @@ static input_t troll_decide(bot_t *b, const game_state *s, const player_t *p)
     return in;
 }
 
+/*
+ * The companion shows the way: the nearest gate still down ahead of the other one, within
+ * SHOW_SEE, and the plate that opens it (the plate if there is one, or the gate). 0: none.
+ */
+static int32_t show_spot(const game_state *s, fx from)
+{
+    int g, i, best = -1;
+    int32_t at = 0;
+    for (g = 0; g < s->gate_count; g++) {
+        fx gx = FX(s->gates[g].x);
+        if (!gate_closed(s, g) || gx <= from || gx - from > FX(SHOW_SEE)) continue;
+        /* a plate one stands on (not a cliff, a crack, a fence or a sound place) */
+        if (s->gates[g].plate < 0 || s->gates[g].plate >= s->plate_count || s->plates[s->gates[g].plate].chime ||
+            s->gates[g].crack || s->gates[g].fence) continue;
+        if (best < 0 || s->gates[g].x < s->gates[best].x) best = g;
+    }
+    if (best < 0) return 0;
+    for (i = 0; i < s->plate_count; i++) {
+        const plate_t *pl = &s->plates[i];
+        int32_t mid = (pl->x0 + pl->x1) / 2;
+        if (pl->gate != best || pl->chime) continue;
+        if (!at || absx(FX(mid) - from) < absx(FX(at) - from)) at = mid;
+    }
+    return at ? at : s->gates[best].x;
+}
+
+static input_t decide_work(bot_t *b, const game_state *s);
+
+/* the other one stands on a plate holding a gate open ahead of `me`: the companion goes through */
+static int held_open_for(const game_state *s, const player_t *o, const body_t *me)
+{
+    int i;
+    if (o->resting || !o->b.ground) return 0;
+    for (i = 0; i < s->plate_count; i++) {
+        const plate_t *pl = &s->plates[i];
+        int g = pl->gate;
+        if (g < 0 || g >= s->gate_count || pl->chime || o->b.x < FX(pl->x0 - 6) || o->b.x > FX(pl->x1 + 6)) continue;
+        if (!gate_closed(s, g) && FX(s->gates[g].x + GATE_W + 40) > me->x && FX(s->gates[g].x) > o->b.x) return 1;
+    }
+    return 0;
+}
+
 static input_t decide(bot_t *b, const game_state *s)
+{
+    const bot_persona *ps = b->persona;
+    const player_t *o = &s->players[1 - b->idx];
+    const body_t *me = &s->players[b->idx].b;
+    input_t in;
+    int shows;
+    /* stuck: trying (keys held, knocked about) and getting no further; one who stands still
+       by choice is waited for */
+    if (o->b.x > b->other_best + FX(20) || o->resting || o->idle > TICKS(1000)) {
+        b->other_best = o->b.x;
+        b->other_stuck = 0;
+    } else {
+        b->other_stuck++;
+    }
+    in = decide_work(b, s);
+    shows = ps->lead < 0 && !ps->human && s->gate_count && !o->resting && !o->bubble && !s->ride && !s->cleared;
+    b->point_x = 0;
+    if (!shows) return in;
+    /* it does not run ahead to work a gate the other one has not come to: it waits, and shows it */
+    if ((in & IN_RIGHT) && b->other_stuck < OTHER_STUCK && me->ground && me->x - o->b.x > FX(SHOW_AHEAD) && !s->players[b->idx].riding) {
+        b->point_x = show_spot(s, o->b.x);
+        if (b->point_x) return (input_t)(in & ~(IN_RIGHT | IN_JUMP));
+    }
+    /* and waiting for the other one by a gate still down, it shows it too */
+    if (!(in & (IN_LEFT | IN_RIGHT)) && me->ground) b->point_x = show_spot(s, me->x - FX(SHOW_AHEAD));
+    return in;
+}
+
+static input_t decide_work(bot_t *b, const game_state *s)
 {
     const bot_persona *ps = b->persona;
     const player_t *p = &s->players[b->idx];
@@ -1421,10 +1497,11 @@ static input_t decide(bot_t *b, const game_state *s)
 
     /* stay with the other player, and stop now and then if the persona dawdles */
     if (ps->lead < 0) {
-        fx gap = me->x - o->b.x;
-        if (o->resting) b->waiting = 0;
-        else if (gap > FX(ps->lead)) b->waiting = 1;
-        else if (gap < FX(ps->lead - FOLLOW_SLACK)) b->waiting = 0;
+        /* the other one gets no further (a väsen it does not deal with): it goes ahead and helps */
+        fx gap = me->x - o->b.x, stop = FX(ps->lead + (b->other_stuck >= OTHER_STUCK ? STUCK_AHEAD : 0));
+        if (o->resting || held_open_for(s, o, me)) b->waiting = 0;
+        else if (gap > stop) b->waiting = 1;
+        else if (gap < stop - FX(FOLLOW_SLACK)) b->waiting = 0;
         if (b->waiting) move = 0;
     } else if (!o->resting && me->x - o->b.x > FX(ps->lead ? ps->lead : ps->human ? b->lead_now : PARTNER_LEAD)) {
         move = 0;
@@ -1452,7 +1529,7 @@ static input_t decide(bot_t *b, const game_state *s)
         if (!e->active || e->gone || s->freeze > 0 || !sees(b, s, e->x)) continue;
         if (dx < FX(-20) || dx > FX(ATTACK_RANGE)) continue;
         /* a follower leaves what is in front of the other player to them */
-        if (ps->lead < 0 && !o->resting && e->x > o->b.x) continue;
+        if (ps->lead < 0 && !o->resting && e->x > o->b.x && b->other_stuck < OTHER_STUCK) continue;
         /* stunned is harmless only if it lasts until we are past it (about 4 px per step) */
         if (e->stun > FX_INT(dx) / 4 + 15) continue;
         /* one up on a log: safe to walk under, but do not jump into it */

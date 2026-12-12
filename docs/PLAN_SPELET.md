@@ -465,3 +465,15 @@ Allt här är bara bild. Kärnan, nätspelet och korsspelet med Mac påverkas in
   - Väsen: vittrans gång (3), grodan (3), irrblosset (2) samt katten, grävlingen och vätten (1 var).
   - Tomten som vinkar.
   - Vänta-bilderna väljs efter kärnans `idle`. Jublet följer ljudet för det man plockat.
+
+## Förbättringarna för barn och familjer (2026-12-12)
+
+- **Blommornas karta** (`platform/common/records.c`): pausmenyn visar vilka sorters blommor som ännu inte är plockade i banan och ungefär var de ligger (i början, i mitten, mot slutet). Sagosidan efter en bana säger vilka de gick förbi.
+- **Kransen**: har man någon gång hittat alla sju sorterna och alla stulna ljud i en och samma bana, står en liten krans efter banans namn. Rekorden sparas för sig ("MSNR"): en egen pref-fil på Macen, `rekord.bin` med SDL och `msnt-records` i webbläsaren. De är bara rekord: reglerna läser dem aldrig.
+- **Lätt läge** (inställningarna, sparas med dem): väsen rör sig i halv fart, en förlorad dalahäst kommer tillbaka efter 20 s utan knuffar, och talgoxen kommer redan efter 20 s. Aldrig över nätet (`campaign_set_easy`).
+- **Medspelaren visar vägen** (`core/bot.c`): den springer inte före till en grind personen inte kommit till. Den stannar, pekar på plattan (en pil över huvudet och ett märke vid plattan) och väntar. Kommer personen inte förbi ett väsen på 4 s, går den före och tar det. Står personen på en platta som håller en grind öppen, går den igenom.
+- **De gömda speldosorna** (`core/secret.c`): en i varje regions första bana, 200 px upp där inget går att klättra på. Bara Majken från Lasses axlar (eller kastad) når den. Den visar en sagosida om Mosslurven ensam med sin speldosa, sex sidor som tillsammans berättar varför han samlar ljuden.
+- **Fotsteg** (`core/mood.c`): olika på gräs, sten (Berget), trä (plattformarna), mossa (Skogen, Myren) och i vatten. Inte på Macen, som bara spelar ett ljud i taget.
+- **Musiken följer stämningen**: tre ljusa toner när en ny sorts blomma plockas, två låga darrande när ett väsen kommer nära framför någon.
+- **Vädret under natten**: dimma tidigt som tunnas ut, klart i mitten, dagg som glittrar i gräset mot gryningen. Mjukt på webben, ett enklare mönster på Mac och SDL (inte i låg detalj).
+- **Provspel med ett litet barn** (`BOT_SMALL_CHILD`): spelar som en människa men långsamt och ojämnt, stannar och tittar, hoppar ofta fel och anfaller aldrig. Det spelar med datorn och med en förälder, och rapporten listar banorna där barnet klarar sig under 60 %. Första körningen hittade två lås i medspelaren som nu är rättade (5-1 gick från 0 % till 83 %).

@@ -691,6 +691,8 @@ void creatures_step(game_state *s)
             /* a meeting moves it (troll.c, encounter.c) */
         } else if (e->stun > 0) {
             if (--e->stun == 0) e->stun_kind = STUN_NONE;
+        } else if (s->easy && (s->tick & 1)) {
+            /* the easy setting: the väsen move at half the speed */
         } else {
             switch (CREATURE_DEFS[e->type].move) {
             case MOVE_PATROL: move_patrol(s, e); break;
@@ -747,6 +749,7 @@ void player_hurt(game_state *s, int idx, fx from_x)
         return;
     }
     p->horses--;
+    p->regen = 0;
     seed_let_go(s, idx); /* the knock blows the seed away */
     lantern_put_down(s, idx); /* and drops the lantern */
     stone_drop(s, idx); /* and the stone */
@@ -1201,6 +1204,7 @@ void drop_sound_item(game_state *s, fx x, fx y)
         sound_item_t *it = &s->sound_items[i];
         if (!it->active) {
             it->active = 1;
+            s->sounds_dropped++;
             it->kind = sound_kind_here(s);
             it->x = x;
             it->y = y;
@@ -1585,6 +1589,7 @@ void sound_items_step(game_state *s)
                 fx_abs(b->y - FX(SOUND_PICKUP_Y) - it->y) < FX(SOUND_PICKUP_DY)) {
                 it->active = 0;
                 s->sounds_found++;
+                s->sounds_here++;
                 game_emit(s, EV_TEXT, it->kind == SOUND_CHURCHBELL ? STR_CHURCHBELL_FOUND : STR_SOUND_FOUND, 0, it->x,
                           it->y - FX(30));
                 game_emit(s, EV_SOUND, SFX_SOUND_FOUND, it->kind, it->x, it->y);
@@ -1622,6 +1627,8 @@ void pickups_step(game_state *s)
             } else if (feet_dx(s, p->b.x, f->x) < FX(FLOWER_DX) && fx_abs(feet - f->y) < FX(FLOWER_DY)) {
                 int bit = 1 << f->flower;
                 f->active = 0;
+                if (!(s->flowers_seen & bit)) game_emit(s, EV_SOUND, SFX_MOOD_CHEER, k, f->x, f->y); /* a new kind here */
+                s->flowers_seen |= bit;
                 game_emit(s, EV_TEXT, STR_FLOWER_0 + f->flower, (s->flowers & bit) ? 1 : 0, f->x, f->y - FX(60));
                 game_emit(s, EV_SOUND, SFX_FLOWER, f->flower, f->x, f->y);
                 s->flowers |= bit;

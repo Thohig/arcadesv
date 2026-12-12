@@ -16,6 +16,7 @@ static void settings(menu_t *m)
     if (m->sound >= 0) add(m, MI_SOUND);
     if (m->sound >= 0) add(m, MI_MUSIC);
     add(m, MI_HELPER);
+    if (!m->net_on) add(m, MI_EASY);
     if (m->low_detail >= 0) add(m, MI_DETAIL);
     if (m->can_fullscreen) add(m, MI_FULLSCREEN);
     add(m, MI_KEYS);
@@ -143,6 +144,7 @@ static int change(menu_t *m, int item, int dir)
     case MI_SOUND: m->sound = !m->sound; return item;
     case MI_MUSIC: m->music = (m->music + 3 + dir) % 3; return item;
     case MI_HELPER: m->help_off = !m->help_off; return item;
+    case MI_EASY: m->easy = !m->easy; return item;
     case MI_DETAIL: m->low_detail = !m->low_detail; return item;
     case MI_BONUS: next_bonus(m, dir); return MI_NONE;
     default:
@@ -199,6 +201,7 @@ int menu_key(menu_t *m, int key)
     case MI_SOUND:
     case MI_MUSIC:
     case MI_HELPER:
+    case MI_EASY:
     case MI_DETAIL:
         return change(m, item, 1);
     case MI_KEY_RESET:
@@ -318,6 +321,7 @@ const char *menu_label(const menu_t *m, int item)
     case MI_SOUND: id = m->sound ? STR_MENU_SOUND_ON : STR_MENU_SOUND_OFF; break;
     case MI_MUSIC: id = m->music == 0 ? STR_MENU_MUSIC_ALWAYS : m->music == 2 ? STR_MENU_MUSIC_OFF : STR_MENU_MUSIC_SOMETIMES; break;
     case MI_HELPER: id = m->help_off ? STR_MENU_HELPER_OFF : STR_MENU_HELPER_ON; break;
+    case MI_EASY: id = m->easy ? STR_MENU_EASY_ON : STR_MENU_EASY_OFF; break;
     case MI_DETAIL: id = m->low_detail ? STR_MENU_DETAIL_LOW : STR_MENU_DETAIL_FULL; break;
     case MI_FULLSCREEN: id = STR_MENU_FULLSCREEN; break;
     case MI_KEYS: id = STR_MENU_KEYS; break;
@@ -458,6 +462,7 @@ void menu_settings_pack(const menu_t *m, int detail_chosen, uint8_t b[MENU_SETTI
         b[11 + 2 * i] = (uint8_t)code;
     }
     for (i = 10 + 4 * KA_COUNT; i < MENU_SETTINGS_BYTES; i++) b[i] = 0;
+    b[10 + 4 * KA_COUNT] = (uint8_t)m->easy; /* (0 in older settings: off) */
 }
 
 int menu_settings_unpack(menu_t *m, const uint8_t *b, int n)
@@ -470,6 +475,7 @@ int menu_settings_unpack(menu_t *m, const uint8_t *b, int n)
     if (b[6] <= 1 && m->sound >= 0) m->sound = b[6];
     if (b[8] >= 1 && b[8] <= 3) m->music = b[8] - 1;
     m->help_off = b[9] == 1;
+    m->easy = n >= MENU_SETTINGS_BYTES && version >= 2 && b[10 + 4 * KA_COUNT] == 1;
     if (version >= 2) {
         int keys[2 * KA_COUNT], ok = 1;
         for (i = 0; i < 2 * KA_COUNT; i++) {

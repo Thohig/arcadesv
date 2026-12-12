@@ -370,6 +370,23 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define SIT_BY_POST TICKS(3000) /* ... and by a lit lantern post, this long */
 #define SIT_POST_NEAR 90 /* px from the post */
 
+/* The hidden music boxes (secret.c): where it hangs, and who touches it (feet this high up) */
+#define SECRET_Y 200
+#define SECRET_DX 28
+#define SECRET_FEET_MIN 135 /* higher than anyone jumps from the ground (Majken: about 70 px) */
+
+/* The easy setting, for small children: the väsen move every other step, a lost horse comes
+   back after a while unhurt, and the tit comes to help sooner */
+#define EASY_REGEN TICKS(20000)
+#define EASY_HELP_AFTER TICKS(20000)
+#define EASY_HELP_SHOW_AFTER TICKS(40000)
+
+/* footsteps and the mood notes (mood.c) */
+#define STEP_STRIDE 46 /* px between two footsteps */
+#define STEP_MIN_SPEED VEL(40)
+#define FEAR_NEAR 120 /* px: a väsen this close in front frightens */
+#define FEAR_COOL TICKS(6000)
+
 /* ---- the chase, Trädgården's meeting (chase.c) ----
    He runs for the forest at the end of the level. Close behind him he is faster than both
    players, far ahead he slows down: the key and the cones must do it. */

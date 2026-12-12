@@ -377,6 +377,14 @@ typedef enum {
     STR_HELP_SHOW, /* the helper shows where */
     STR_MENU_HELPER_ON, STR_MENU_HELPER_OFF, /* the setting "Hjälp när vi fastnar" */
     STR_STORY_NET, STR_STORY_NET_TITLE, /* the page when the network game breaks */
+    /* the hidden music boxes (secret.c): found, and their pages, Mosslurven alone (region 1..6) */
+    STR_SECRET_FOUND,
+    STR_STORY_SECRET1_TITLE, STR_STORY_SECRET1, STR_STORY_SECRET2_TITLE, STR_STORY_SECRET2,
+    STR_STORY_SECRET3_TITLE, STR_STORY_SECRET3, STR_STORY_SECRET4_TITLE, STR_STORY_SECRET4,
+    STR_STORY_SECRET5_TITLE, STR_STORY_SECRET5, STR_STORY_SECRET6_TITLE, STR_STORY_SECRET6,
+    STR_MENU_EASY_ON, STR_MENU_EASY_OFF, /* the setting "Lätt läge" */
+    /* the records in the pause menu (records.h): the flowers of the level, the wreath, the boxes */
+    STR_REC_FLOWERS, STR_REC_MISSED, STR_REC_ALL_FOUND, STR_REC_AT_START, STR_REC_AT_MIDDLE, STR_REC_AT_END, STR_REC_WREATH, STR_REC_SECRETS,
     STR_COUNT
 } string_id;
 

@@ -18,6 +18,7 @@
 #include "titleshow.h"
 #include "trailer_shots.h"
 #include "takeover.h"
+#include "records.h"
 
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
@@ -189,6 +190,44 @@ API void msnt_players(int players, uint32_t seed)
 /* The ids of the strings the page shows itself, in the order of STR_NAMES in index.html, so
    the page never has to know the numbers. The menu strings follow STR_MENU_CONTINUE in the
    order of core/strings.h. */
+/* ---- the player's own records (platform/common/records.h): the page keeps the bytes in
+   localStorage. msnt_records_buffer holds them; msnt_records_load reads n of them back. */
+static records_t records;
+static uint8_t records_buf[RECORDS_BYTES];
+static int records_dirty;
+static char records_missed[RECORDS_LINE_MAX], records_line_buf[RECORDS_LINES][RECORDS_LINE_MAX];
+static int records_wreath;
+static void records_web_step(void)
+{
+    char missed[RECORDS_LINE_MAX];
+    int got = records_step(&records, &camp, missed);
+    if (got & RECORDS_CLEARED) memcpy(records_missed, missed, sizeof missed);
+    else if (camp.mode == CAMP_PLAY && !state.cleared) records_missed[0] = 0;
+    records_wreath = state.level_id && (records_mark(&records, state.level_id) & RECORDS_WREATH) != 0;
+    if (got & RECORDS_CHANGED) records_dirty = 1;
+}
+API uint8_t *msnt_records_buffer(void) { return records_buf; }
+API int msnt_records_load(int n) { return records_unpack(&records, records_buf, n); }
+/* 1: the records changed since the last call, and msnt_records_buffer holds them packed */
+API int msnt_records_changed(void)
+{
+    if (!records_dirty) return 0;
+    records_dirty = 0;
+    records_pack(&records, records_buf);
+    return RECORDS_BYTES;
+}
+API const char *msnt_records_missed(void) { return records_missed; } /* on the page after a level */
+API int msnt_records_wreath(void) { return records_wreath; }
+/* the pause menu's lines: how many, then each */
+API int msnt_records_lines(void) { return records_lines(&records, &camp, records_line_buf); }
+API const char *msnt_records_line(int k) { return k >= 0 && k < RECORDS_LINES ? records_line_buf[k] : ""; }
+/* the hidden music box of the level (px; 0 none), and 1 once it was reached */
+API int msnt_secret_x(void) { return state.secret_x; }
+API int msnt_secret_found(void) { return state.secret_found != 0; }
+/* the easy setting; over the network the chase never has it */
+API void msnt_easy(int on) { campaign_set_easy(&camp, on); }
+API int msnt_easy_on(void) { return camp.easy; }
+
 static const int32_t string_ids[] = { STR_ALREADY_HAVE, STR_CREATURE_SLEEP, STR_CREATURE_FALL, STR_CREATURE_SCARED,
                                       STR_PAGE_NEXT, STR_TITLE, STR_KEYS_LASSE, STR_KEYS_MAJKEN, STR_MENU_CONTINUE,
                                       STR_LEVEL, STR_MENU_KEY_RESET, STR_MENU_KEY_PRESS,
@@ -198,7 +237,7 @@ static const int32_t string_ids[] = { STR_ALREADY_HAVE, STR_CREATURE_SLEEP, STR_
                                       STR_BONUS_VOICES, STR_BONUS_SPARES, STR_MENU_PLAY, STR_MENU_SETTINGS,
                                       STR_SPLASH_SUB, STR_SPLASH_PRESS, STR_END_TITLE, STR_END_SOUNDS, STR_END_VOICES,
                                       STR_END_THANKS, STR_TITLE_KNOCK, STR_NET_INVITE, STR_MENU_HELPER_ON,
-                                      STR_MENU_HELPER_OFF };
+                                      STR_MENU_HELPER_OFF, STR_MENU_EASY_ON, STR_MENU_EASY_OFF, STR_REC_SECRETS };
 API const int32_t *msnt_string_ids(void) { return string_ids; }
 API int msnt_mode(void) { return camp.mode; }
 API int msnt_page(void) { return camp.page; }
@@ -526,9 +565,12 @@ API void msnt_step(int lasse, int majken)
                               in, (uint32_t)state.tick * 2654435761u);
     }
     campaign_step(&camp, in);
+    records_web_step();
 }
 
 API uint32_t msnt_hash(void) { return game_hash(&state); }
+/* the companion shows the way: the plate or gate it points at (px; 0 none) */
+API int msnt_bot_point(void) { return solo ? companion.point_x : 0; }
 
 /* The relay on the internet, by number ("" when there is none yet): relay_addr.h */
 API const char *msnt_relay_ip(void) { return MSNT_RELAY_IP; }
@@ -594,6 +636,7 @@ API int msnt_net_step(void)
     net_next(&net, in);
     campaign_step(&camp, in);
     net_after_step(&net, game_hash(&state));
+    records_web_step();
     return 1;
 }
 API void msnt_net_bye(void) { net_bye(&net); }
@@ -794,6 +837,7 @@ static sfx_gate gate;
 static int32_t gate_rate = 65536;
 
 API int msnt_sfx_count(void) { return SFX_COUNT; }
+typedef char sfx_steps_as_index_html[SFX_STEP_GRASS == 37 && SFX_STEP_WATER == 41 ? 1 : -1]; /* (its SFX_STEP_*) */
 API int msnt_sfx_rate(void) { return SFX_RATE; } /* the music's rate */
 API int msnt_sfx_hq_rate(void) { return SFX_HQ_RATE; }
 

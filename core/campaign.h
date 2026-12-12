@@ -21,7 +21,8 @@
 
 #include "game.h"
 
-typedef enum { PAGE_INTRO = 0, PAGE_TJARNEN, PAGE_DAWN, PAGE_END, PAGE_BACKEN, PAGE_NACKEN, PAGE_TRADGARDEN, PAGE_JAKT, PAGE_SKOGEN, PAGE_RADET, PAGE_MYREN, PAGE_RING, PAGE_BERGET, PAGE_BONUS_TRADGARDEN, PAGE_TROLLET, PAGE_GRUVAN, PAGE_KULLEN, PAGE_GRYNING, PAGE_SOLUPPGANG, PAGE_KARRAN, PAGE_FROET, PAGE_HASTEN, PAGE_BONUS_SKOGEN, PAGE_BONUS_TJARNEN, PAGE_BONUS_MYREN, PAGE_BONUS_BERGET, PAGE_BONUS_KULLEN, PAGE_BATEN, PAGE_GANGARNA, PAGE_NET, PAGE_COUNT } story_page;
+typedef enum { PAGE_INTRO = 0, PAGE_TJARNEN, PAGE_DAWN, PAGE_END, PAGE_BACKEN, PAGE_NACKEN, PAGE_TRADGARDEN, PAGE_JAKT, PAGE_SKOGEN, PAGE_RADET, PAGE_MYREN, PAGE_RING, PAGE_BERGET, PAGE_BONUS_TRADGARDEN, PAGE_TROLLET, PAGE_GRUVAN, PAGE_KULLEN, PAGE_GRYNING, PAGE_SOLUPPGANG, PAGE_KARRAN, PAGE_FROET, PAGE_HASTEN, PAGE_BONUS_SKOGEN, PAGE_BONUS_TJARNEN, PAGE_BONUS_MYREN, PAGE_BONUS_BERGET, PAGE_BONUS_KULLEN, PAGE_BATEN, PAGE_GANGARNA, PAGE_NET,
+    PAGE_SECRET1, PAGE_SECRET2, PAGE_SECRET3, PAGE_SECRET4, PAGE_SECRET5, PAGE_SECRET6, PAGE_COUNT } story_page;
 
 /* One entry of the game's level list (assets/levels/levels.c). */
 typedef struct {
@@ -82,6 +83,8 @@ typedef struct {
     int32_t has_check; /* `check` holds the level as it was at the last lantern */
     int32_t bonus; /* the region of the bonus level on its page or being played; 0: none */
     int32_t page_back; /* a page shown in the middle of a level (PAGE_NET): the mode it goes back to; 0 none */
+    int32_t easy; /* the easy setting (campaign_set_easy); never in network play */
+    int32_t secrets_shown; /* bit r - 1: region r's hidden music box was found in this chase */
     int32_t bonus_only; /* played again from the title: back there after it */
     int32_t bonus_last; /* opened by the last level: the end page after it */
     game_state check;
@@ -108,6 +111,8 @@ void campaign_reread_page(campaign_t *c);
    level goes on where it was (the computer plays the other figure; the shell sees to that). Only
    in a level. */
 void campaign_net_page(campaign_t *c);
+/* The easy setting (for small children), from now on and in the level being played. */
+void campaign_set_easy(campaign_t *c, int on);
 /* From the title: region's bonus level again, if the saved progress has it open (its page
    first). Afterwards the mode is CAMP_TITLE, with the voices won added to the progress. Returns
    0, or -1 if it is not open. */

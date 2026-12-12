@@ -19,6 +19,7 @@
 #define BUCKET 250 /* px per column in the map of lost horses */
 #define MAX_BUCKETS 64
 #define MIN_CLEAR_PCT 80 /* experienced players must clear a level this often */
+#define CHILD_HARD_PCT 60 /* a level a small child clears less often than this is listed as hard */
 #define STUCK_STEPS (5 * STEPS_PER_SECOND)
 #define MAX_BAD 8
 
@@ -197,7 +198,11 @@ int main(int argc, char **argv)
         { &BOT_BEGINNER, &BOT_COMPANION }, { &BOT_CHILD, &BOT_COMPANION },
         { &BOT_COMPANION, &BOT_CHILD }, /* the computer as Lasse, with a child as Majken */
         { &BOT_HUMAN_CALM, &BOT_HUMAN_EAGER }, /* two people: one calm, one eager */
+        { &BOT_SMALL_CHILD, &BOT_COMPANION }, /* a small child alone with the computer */
+        { &BOT_HUMAN_CALM, &BOT_SMALL_CHILD }, /* a parent as Lasse with a small child as Majken */
     };
+    /* the small child's results, for the list of the levels too hard for small children */
+    int child_pct[2][64], want;
     int seeds = argc > 1 ? atoi(argv[1]) : 100, l, p, failed = 0;
     FILE *f = argc > 2 ? fopen(argv[2], "w") : stdout;
     trace = getenv("PLAYTEST_TRACE") != NULL;
@@ -234,12 +239,29 @@ int main(int argc, char **argv)
             report(f, name, &lv, PERSONAS[p][0], PERSONAS[p][1], &st);
             fprintf(stderr, "%s, %s%s%s: %d %% klarade\n", name, PERSONAS[p][0]->name, PERSONAS[p][1] ? " + " : "",
                     PERSONAS[p][1] ? PERSONAS[p][1]->name : "", pct(st.outcome[OUT_CLEAR], st.runs));
+            if (PERSONAS[p][0] == &BOT_SMALL_CHILD && l < 64) child_pct[0][l] = pct(st.outcome[OUT_CLEAR], st.runs);
+            if (PERSONAS[p][1] == &BOT_SMALL_CHILD && l < 64) child_pct[1][l] = pct(st.outcome[OUT_CLEAR], st.runs);
             if (PERSONAS[p][0] == &BOT_EXPERIENCED && pct(st.outcome[OUT_CLEAR], st.runs) < MIN_CLEAR_PCT) {
                 fprintf(stderr, "  under %d %%: banan är för svår eller går inte att klara\n", MIN_CLEAR_PCT);
                 failed = 1;
             }
         }
     }
+    /* the levels a small child finds hardest, the hardest first (only a report: no failure) */
+    fprintf(f, "## Svårast för små barn\n\n\"litet barn\" spelar som en människa men långsamt och ojämnt (300–600 ms), stannar ofta "
+               "och tittar, hoppar ofta lite fel, anfaller aldrig och förstår ett pussel först efter länge. Banor där barnet "
+               "klarar sig under %d %% av gångerna, med datorn som medspelare eller med en förälder som Lasse:\n\n", CHILD_HARD_PCT);
+    fprintf(f, "| Bana | Med datorn | Med en förälder |\n|---|---|---|\n");
+    for (want = 0; want < 101; want++) /* the percent, from 0 up */
+        for (l = 0; l < LEVEL_COUNT && l < 64; l++) {
+            int worst = child_pct[0][l] < child_pct[1][l] ? child_pct[0][l] : child_pct[1][l];
+            char nm[8];
+            if (worst != want || worst >= CHILD_HARD_PCT) continue;
+            campaign_level_name(l, nm);
+            fprintf(f, "| %s | %d %% | %d %% |\n", nm, child_pct[0][l], child_pct[1][l]);
+            fprintf(stderr, "svår för små barn: bana %s (%d %% med datorn, %d %% med en förälder)\n", nm, child_pct[0][l], child_pct[1][l]);
+        }
+    fprintf(f, "\n");
     if (f != stdout) fclose(f);
     return failed;
 }

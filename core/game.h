@@ -376,6 +376,9 @@ typedef struct {
     int32_t sink; /* steps stood still on a quag (Myren's dry gungfly) */
     int32_t hole_out; /* the hole just climbed out of, + 1: it does not catch again while still over it */
     int32_t idle; /* steps stood still on the ground with no keys held: after a while one sits down */
+    int32_t regen; /* the easy setting: steps unhurt towards a horse coming back (EASY_REGEN) */
+    int32_t stride; /* footsteps (mood.c): distance walked since the last one, fx */
+    int32_t fear_cool; /* steps before a väsen close in front frightens this one again */
 } player_t;
 
 typedef struct {
@@ -496,6 +499,9 @@ typedef enum {
     SFX_KNOCK, SFX_GIGGLE, SFX_RUSTLE, /* the title screen: knuckles on the glass, Mosslurven's titter, the moss */
     SFX_HOOT, /* the owl, before it dives */
     SFX_OAR, /* an oar's stroke in the tjärn */
+    /* footsteps (mood.c): on grass, stone, wood, moss and in water */
+    SFX_STEP_GRASS, SFX_STEP_STONE, SFX_STEP_WOOD, SFX_STEP_MOSS, SFX_STEP_WATER,
+    SFX_MOOD_CHEER, SFX_MOOD_FEAR, /* the music follows the mood: a new flower, a väsen close in front */
     SFX_COUNT
 } sound_effect;
 
@@ -610,6 +616,14 @@ typedef struct {
     int32_t bouquet; /* BONUS_FLOWERS kinds were picked in this level (it opens the region's bonus level) */
     int32_t spare; /* spare horses won in the bonus levels: one comes running to a player out of horses */
     int32_t sounds_found;
+    /* what the shells keep as records of the level (records.h); only counted, never read by the rules */
+    int32_t level_id; /* LEVELS[].id, set by the campaign; 0: a bonus level or none */
+    int32_t flowers_seen; /* every kind picked in this level (`flowers` starts over with a full bouquet) */
+    int32_t sounds_dropped, sounds_here; /* stolen sounds Mosslurven dropped in this level, and picked up */
+    /* the hidden music box (secret.c): reached only together, it shows a page of Mosslurven */
+    int32_t secret_x; /* px; 0: none in this level */
+    int32_t secret_found; /* 1: reached in this step (the campaign shows the page), 2: done */
+    int32_t easy; /* the easy setting (for small children): see EASY_* in tuning.h */
     int32_t night; /* steps gone of this region's night; night_full: the trail goes cold */
     int32_t night_full; /* this region's night in steps (REGION_NIGHT_S) */
     int32_t night_region; /* 1..6: which sixth of the clock face */
@@ -712,6 +726,7 @@ typedef struct {
     int32_t sounds; /* stolen sounds found */
     int32_t split; /* game_state.split */
     int32_t spare; /* game_state.spare */
+    int32_t easy; /* game_state.easy */
 } carry_t;
 
 /* game.c */
@@ -777,6 +792,11 @@ void tomte_step(game_state *s);
 string_id tomte_tip(const game_state *s); /* the tip shown now, or STR_NONE */
 /* helper.c */
 void helper_step(game_state *s);
+/* mood.c: footsteps and the mood notes */
+void mood_step(game_state *s);
+/* secret.c */
+int32_t secret_x_for(int32_t level_id); /* 0: the level has none */
+void secret_step(game_state *s);
 string_id helper_tip(const game_state *s); /* the helper's tip while it sits, or STR_NONE */
 /* 1 when player k sits down: resting a while by a lit lantern post, or stood still long (only drawn) */
 int player_sits(const game_state *s, int k);

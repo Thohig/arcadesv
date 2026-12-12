@@ -985,6 +985,78 @@ void scene_set_lanterns(scene_t *sc, int count, const int32_t *x, int lit)
     for (i = 0; i < count; i++) sc->lantern_x[i] = x[i];
 }
 
+/* The hidden music box (core/secret.c): birch bark on a thread, swaying, high over the ground. */
+static void draw_secret(const scene_t *sc, surface8 *d, const game_state *s)
+{
+    int x, y, top, sway;
+    if (!s->secret_x || s->secret_found || s->dream) return;
+    x = sx(FX(s->secret_x));
+    if (x < -30 || x > SCREEN_W + 30) return;
+    y = sy(FX(s->ground_y - SECRET_Y));
+    top = sy(FX(s->ground_y - SECRET_Y - 130));
+    sway = (int)(sc->clock_ms / 400 % 4);
+    sway = sway == 3 ? 1 : sway - 1; /* -1 0 1 0 */
+    s8_line(d, x, top < 0 ? 0 : top, x + sway, y - 4, C_CREAM);
+    if (!sc->low_detail) s8_ring(d, x + sway, y + 3, wscale(20) + (int)(sc->clock_ms / 300 % 2), C_GOLD);
+    s8_round_rect(d, x + sway - 10, y - 5, 20, 14, 3, C_CREAM);
+    s8_frame(d, x + sway - 10, y - 5, 20, 14, C_DARK);
+    s8_line(d, x + sway - 4, y - 5, x + sway - 4, y + 8, C_DARK);
+    s8_line(d, x + sway + 4, y - 5, x + sway + 4, y + 8, C_DARK);
+    s8_disc(d, x + sway + 12, y + 1, 2, C_GOLD);
+}
+
+/* The night's own weather, simpler than on the web: a band of mist over the ground early in
+   the night, and dew glinting in the grass as the dawn comes. Not at low detail. */
+static void draw_night_air(const scene_t *sc, surface8 *d, const game_state *s)
+{
+    int pct, gy, i;
+    if (sc->low_detail || s->dream || s->bonus.on) return;
+    pct = game_night_percent(s);
+    gy = sy(FX(s->ground_y));
+    if (pct < 20) { /* the mist: dithered bands, thinner as the night goes on */
+        int h = (20 - pct) / 5 + 1;
+        for (i = 0; i < 3; i++) s8_dither_rect(d, 0, gy - wscale(40) + i * 5, SCREEN_W, h, C_FOAM);
+    }
+    if (pct > 78) { /* the dew: drops on the grass catching the light in turn */
+        int n = (pct - 78) * 2 + 4, world0 = FX_INT(cam_x);
+        for (i = 0; i < n && i < 40; i++) {
+            int wx = (world0 / 97 + i) * 97 + (i * 37) % 60, x = sx(FX(wx));
+            if (x < 0 || x >= SCREEN_W) continue;
+            if ((int)((sc->clock_ms / 250 + (uint32_t)(i * 7)) % 5) == 0) {
+                s8_hline(d, x - 1, x + 1, gy - 3 - i % 4, C_CREAM);
+                s8_hline(d, x, x, gy - 4 - i % 4, C_CREAM);
+                s8_hline(d, x, x, gy - 2 - i % 4, C_CREAM);
+            } else {
+                s8_hline(d, x, x, gy - 3 - i % 4, C_FOAM);
+            }
+        }
+    }
+}
+
+/* The companion shows the way: a little arrow over its head towards the plate, and the spot. */
+static void draw_pointing(const scene_t *sc, surface8 *d, const game_state *s)
+{
+    const body_t *b;
+    int x, y, tx, dir, k, blink = (int)(sc->clock_ms / 350 % 2);
+    if (!sc->point_x || sc->point_who < 0 || sc->point_who >= NUM_PLAYERS) return;
+    b = &s->players[sc->point_who].b;
+    x = sx(b->x);
+    y = sy(b->y) - wscale(sc->point_who == PLAYER_LASSE ? 150 : 118) - blink * 2;
+    tx = sx(FX(sc->point_x));
+    dir = tx >= x ? 1 : -1;
+    for (k = 0; k < 6; k++) s8_hline(d, x - dir * 6, x + dir * (4 - k), y + k - 3 + (k > 2 ? 0 : 0), C_GOLD);
+    for (k = 0; k < 5; k++) s8_line(d, x + dir * (4 + k), y - 4 + k, x + dir * (4 + k), y + 4 - k, C_GOLD);
+    if (tx > -20 && tx < SCREEN_W + 20 && blink) { /* the spot it means, on the ground or a ledge */
+        int gy = sy(FX(s->ground_y)) - 2, i;
+        for (i = 0; i < s->plate_count; i++)
+            if (sc->point_x >= s->plates[i].x0 && sc->point_x <= s->plates[i].x1) gy = sy(FX(s->plates[i].y)) - 2;
+        s8_line(d, tx - 8, gy - 16, tx, gy - 6, C_GOLD);
+        s8_line(d, tx + 8, gy - 16, tx, gy - 6, C_GOLD);
+        s8_line(d, tx - 7, gy - 16, tx, gy - 7, C_GOLD);
+        s8_line(d, tx + 7, gy - 16, tx, gy - 7, C_GOLD);
+    }
+}
+
 /* A lantern on a birch pole: dark until the players pass it, then a warm light that flickers. */
 static void draw_lanterns(scene_t *sc, surface8 *d, const game_state *s)
 {
@@ -2073,6 +2145,11 @@ static void draw_level_name(scene_t *sc, surface8 *d, int overlay)
     campaign_level_name(sc->level, name);
     snprintf(buf, sizeof buf, "%s %s", str_get(STR_LEVEL), name);
     s8_text_centered(d, &FONT_MAIN, SCREEN_W / 2, 58, buf, C_CREAM, C_INK);
+    if (sc->wreath) { /* all flowers and all sounds once found here: a little wreath after the name */
+        static const int8_t DX[8] = { 0, 5, 7, 5, 0, -5, -7, -5 }, DY[8] = { -7, -5, 0, 5, 7, 5, 0, -5 };
+        int cx = SCREEN_W / 2 + s8_text_width(&FONT_MAIN, buf) / 2 + 16, cy = 66, k;
+        for (k = 0; k < 8; k++) s8_disc(d, cx + DX[k], cy + DY[k], 3, k & 1 ? COL[K_LEAF] : k & 2 ? C_RED : C_GOLD);
+    }
 }
 
 static int wrapped_text(surface8 *d, const font_t *f, int x, int y, int w, const char *p, uint8_t c);
@@ -2099,6 +2176,11 @@ static void draw_menu(surface8 *d, const menu_t *m)
         rows = m->count - 2 * KA_COUNT;
     }
     if (m->screen == MENU_ASK_NEW) body = 2 * f->line_height + 10;
+    if (m->screen == MENU_PAUSE && m->rec_lines) { /* each line wrapped to the page: about its width over the page's */
+        int k;
+        for (k = 0, body = 8; k < m->rec_lines && k < 3; k++)
+            body += (s8_text_width(&FONT_SMALL, m->rec[k]) / (w - 70) + 1) * FONT_SMALL.line_height + 2;
+    }
     if (m->screen == MENU_HOWTO) {
         w = 580;
         x = (SCREEN_W - w) / 2;
@@ -2148,6 +2230,10 @@ static void draw_menu(surface8 *d, const menu_t *m)
         y = top + body;
     } else if (m->screen == MENU_ASK_NEW) {
         y = wrapped_text(d, f, x + 30, y, w - 60, str_get(STR_MENU_NEW_ASK), C_DARK) + 10;
+    } else if (m->screen == MENU_PAUSE && m->rec_lines) { /* the level's flowers, the wreath, the boxes */
+        int top = y, k;
+        for (k = 0; k < m->rec_lines && k < 3; k++) y = wrapped_text(d, &FONT_SMALL, x + 30, y, w - 60, m->rec[k], C_TEAL) + 2;
+        y = top + body;
     } else if (m->screen == MENU_NET) {
         int top = y;
         wrapped_text(d, f, x + 30, y, w - 60, str_get(note), C_DARK);
@@ -2261,6 +2347,9 @@ void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay ove
     draw_troll(d, s);
     draw_seeds(sc, d, s);
     draw_lanterns(sc, d, s);
+    draw_secret(sc, d, s);
+    draw_pointing(sc, d, s);
+    draw_night_air(sc, d, s);
     draw_ring(sc, d, s);
     draw_wreaths(d, s);
     draw_items(d, s);
@@ -2542,7 +2631,8 @@ void scene_draw_page(scene_t *sc, surface8 *d, int page, scene_overlay overlay)
     const int px0 = 20, py0 = 12, pw = SCREEN_W - 40, ph = SCREEN_H - 24;
     const int art_y = py0 + ph - 40 - PAGE_ART_H;
     int text_end;
-    uint32_t shown = (uint32_t)(page + 2) | (uint32_t)overlay << 8 | (sc->menu && overlay ? menu_sig(sc->menu) << 10 : 0);
+    uint32_t shown = (uint32_t)(page + 2) | (uint32_t)overlay << 8 | (sc->menu && overlay ? menu_sig(sc->menu) << 10 : 0) |
+                     (sc->page_note[0] ? 0x80u : 0);
     int playing = page < 0 && overlay && sc->menu && sc->menu->screen == MENU_SPLASH; /* the title's play moves */
     if (sc->page_shown == shown && !playing) {
         memset(sc->changed, 0, sizeof sc->changed);
@@ -2571,6 +2661,10 @@ void scene_draw_page(scene_t *sc, surface8 *d, int page, scene_overlay overlay)
     text_end = wrapped_text(d, &FONT_MAIN, px0 + 36, py0 + 56, pw - 72, str_get(campaign_page_text(page)), C_DARK);
     /* the picture, if the text leaves room for it (it is not drawn when its region is not in) */
     if (page < PAGE_COUNT && text_end <= art_y) sprite(d, PAGE_ART[page], (SCREEN_W - PAGE_ART_W) / 2, art_y, 0);
+    if (sc->page_note[0]) { /* after a level: the flowers it still had, over "turn the page" */
+        int lines = s8_text_width(&FONT_SMALL, sc->page_note) / (pw - 80) + 1;
+        wrapped_text(d, &FONT_SMALL, px0 + 40, py0 + ph - 30 - lines * FONT_SMALL.line_height, pw - 80, sc->page_note, C_RED);
+    }
     s8_text_centered(d, &FONT_SMALL, SCREEN_W / 2, py0 + ph - 26, str_get(STR_PAGE_NEXT), C_TEAL, C_TEAL);
 done:
     draw_overlay(sc, d, overlay);

@@ -66,6 +66,7 @@ typedef enum {
     MI_PLAY, /* title: never returned (MI_CONTINUE or MI_NEW instead) */
     MI_SETTINGS, /* title and pause: to the settings screen */
     MI_HELPER, /* settings: the tit comes with a tip when they are stuck (help_off) */
+    MI_EASY, /* settings: the easy setting for small children (easy); never over the network */
     MI_NET_PEER, /* net: play with the Mac found first; MI_NET_PEER + i for the others */
     MI_BIND = MI_NET_PEER + 4, /* keys: MI_BIND + player * KA_COUNT + action */
     MI_COUNT = MI_BIND + 10
@@ -98,6 +99,10 @@ typedef struct {
     int update, update_pct; /* MENU_UPDATE_*: a new version of the program, and how much has come */
     int music; /* MUSIC_ALWAYS 0, MUSIC_SOMETIMES 1 or MUSIC_OFF 2 (music.h): shown with the sound */
     int help_off; /* 1: the helper (core/helper.c) is not drawn, heard or read here */
+    int easy; /* 1: the easy setting (campaign_set_easy) */
+    /* the pause menu's lines about the level (records_lines), set by the shell before menu_open */
+    int rec_lines;
+    char rec[3][320]; /* (RECORDS_LINE_MAX) */
     int low_detail; /* 1 low, 0 full, -1 not offered */
     int can_fullscreen, can_quit;
     /* network play: set by the shell */

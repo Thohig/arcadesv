@@ -342,6 +342,52 @@ const char *const STRINGS_SV[STR_COUNT] = {
         "Mellan dem var berget tjockt, och varje gång stängdes av luckor.\n\n"
         "– En plåt där uppe öppnar en lucka här nere, sa pappa och pekade.\n\n"
         "– Då tar jag den övre, sa Majken. Och vi öppnar för varandra.",
+    [STR_SECRET_FOUND] = "En gömd speldosa! Den spelar en visa som ingen har hört.",
+    [STR_STORY_SECRET1_TITLE] = "Speldosan i gräset",
+    [STR_STORY_SECRET1] =
+        "Det var länge sedan. En midsommarnatt hade ett barn tappat en liten speldosa i gräset bakom ladan, "
+        "och ingen kom tillbaka för att leta.\n\n"
+        "Mosslurven hittade den. Han vred på den lilla veven, och den spelade en visa så fin att han satte sig "
+        "alldeles stilla i mossan.\n\n"
+        "– Den här är min nu, viskade han. Ingen annan ville ha den.",
+    [STR_STORY_SECRET2_TITLE] = "Under granarna",
+    [STR_STORY_SECRET2] =
+        "Varje midsommar hörde Mosslurven dansen från ängen, fiolerna och skratten. Men ingen bjöd in honom.\n\n"
+        "Så han satt under granarna och vevade sin speldosa i stället.\n\n"
+        "Visan hade blivit kortare. För varje år tappade den en ton, som ett löv som faller.",
+    [STR_STORY_SECRET3_TITLE] = "Vid vattnet",
+    [STR_STORY_SECRET3] =
+        "En natt satte han sig vid tjärnen där Näcken spelade. Han höll upp speldosan och försökte spela med.\n\n"
+        "Men den lilla visan drunknade i fiolen, och Näcken märkte honom aldrig.\n\n"
+        "Mosslurven gick hem genom vassen och var tyst hela vägen.",
+    [STR_STORY_SECRET4_TITLE] = "Ljusen över myren",
+    [STR_STORY_SECRET4] =
+        "Över myren dansade irrbloss i ring, och Mosslurven tittade på dem från en tuva.\n\n"
+        "– Om jag hade en hel midsommarnatt i min speldosa, tänkte han, så skulle jag också kunna dansa.\n\n"
+        "Speldosan spelade bara tre toner nu. Sedan blev den tyst.",
+    [STR_STORY_SECRET5_TITLE] = "Ekot",
+    [STR_STORY_SECRET5] =
+        "Uppe på berget ropade han ut i natten:\n\n"
+        "– Är det någon som vill lyssna?\n\n"
+        "– … lyssna … lyssna, svarade berget. Det var bara hans eget eko.\n\n"
+        "Det var då han bestämde sig. Han skulle samla alla midsommarnattens ljud i sin säck, så att speldosan aldrig "
+        "mer skulle bli tyst.",
+    [STR_STORY_SECRET6_TITLE] = "Den sista tonen",
+    [STR_STORY_SECRET6] =
+        "Nu sitter han på kullen med säcken full av ljud, och speldosan i knät.\n\n"
+        "Han tror att den som har alla ljud aldrig blir ensam.\n\n"
+        "Men någonstans i skogen är det två som springer efter honom. En pappa och en flicka, som inte har gett upp. "
+        "Kanske är det just det han har väntat på.",
+    [STR_MENU_EASY_ON] = "Lätt läge: på",
+    [STR_MENU_EASY_OFF] = "Lätt läge: av",
+    [STR_REC_FLOWERS] = "Blommor som fattas här – ",
+    [STR_REC_MISSED] = "Blommor ni gick förbi – ",
+    [STR_REC_ALL_FOUND] = "Ni har hittat alla sju sorterna i den här banan.",
+    [STR_REC_AT_START] = "i början: ",
+    [STR_REC_AT_MIDDLE] = "i mitten: ",
+    [STR_REC_AT_END] = "mot slutet: ",
+    [STR_REC_WREATH] = "Krans: alla blommor och alla stulna ljud i en och samma bana.",
+    [STR_REC_SECRETS] = "Gömda speldosor: ",
     [STR_STORY_NET_TITLE] = "Dimman mellan dem",
     [STR_STORY_NET] =
         "Dimman drog in från skogen, tjock som ull, och en stund kunde de inte se varandra.\n\n"

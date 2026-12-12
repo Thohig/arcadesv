@@ -132,7 +132,7 @@ void helper_step(game_state *s)
     h->t++;
     switch (h->phase) {
     case HELP_AWAY:
-        if (h->still >= HELP_AFTER) {
+        if (h->still >= (s->easy ? EASY_HELP_AFTER : HELP_AFTER)) {
             pick(s);
             h->x = s->moss.b.x;
             h->y = s->moss.b.y - FX(115);
@@ -148,7 +148,7 @@ void helper_step(game_state *s)
         }
         break;
     case HELP_TIP:
-        if (h->still >= HELP_SHOW_AFTER && h->spot_x) {
+        if (h->still >= (s->easy ? EASY_HELP_SHOW_AFTER : HELP_SHOW_AFTER) && h->spot_x) {
             set_phase(h, HELP_SHOW);
         }
         break;
