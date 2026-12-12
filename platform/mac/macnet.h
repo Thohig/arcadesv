@@ -31,6 +31,10 @@ int tcp_join(const char *address, const char *room, int join);
 int tcp_rejoin(const char *address, const char *token);
 /* those who wait with a code on this Mac's network: the relay answers and closes */
 int tcp_near(const char *address);
+/* the newest Mac version the relay has: it answers 12 bytes (build, size, CRC-32) and closes */
+int tcp_version(const char *address);
+/* that version itself: the same 12 bytes, then the MacBinary file, then it closes */
+int tcp_fetch(const char *address, uint32_t build);
 
 int link_poll(void); /* link_state */
 int link_is_host(void); /* AppleTalk: 1 for the Mac that waited. TCP: decided by the relay. */

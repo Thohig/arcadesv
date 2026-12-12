@@ -14,6 +14,20 @@ target_link_options(msnt_web PRIVATE
     -sEXPORTED_RUNTIME_METHODS=HEAP16,HEAP32,HEAPU8,UTF8ToString
     -sEXPORTED_FUNCTIONS=_msnt_init,_msnt_new,_msnt_continue,_msnt_restart_level,_msnt_level_count,_msnt_level_region,_msnt_level_id,_msnt_dream,_msnt_mara,_msnt_mara_glimpse,_msnt_ride_chase,_msnt_rade_twin,_msnt_reread_page,_msnt_players,_msnt_string_ids,_msnt_mode,_msnt_page,_msnt_page_title,_msnt_page_text,_msnt_level,_msnt_background,_msnt_region,_msnt_level_kind,_msnt_wrong_count,_msnt_wrong,_msnt_seed_count,_msnt_seed,_msnt_wind_count,_msnt_wind,_msnt_lantern_count,_msnt_lantern,_msnt_lanterns_lit,_msnt_lily_soft,_msnt_ring_state,_msnt_ring_light,_msnt_berget,_msnt_troll,_msnt_hole,_msnt_relay_ip,_msnt_hole_count,_msnt_bush,_msnt_fog,_msnt_quag,_msnt_trap,_msnt_horse_bolt,_msnt_bonus_lit,_msnt_cart,_msnt_dawn,_msnt_kulle,_msnt_debug_finale,_msnt_debug_place,_msnt_show_level,_msnt_trailer_count,_msnt_trailer_info,_msnt_trailer_caption,_msnt_trailer_start,_msnt_trailer_step,_msnt_saves,_msnt_end_sounds,_msnt_title_show,_msnt_title_sounds,_msnt_title_sfx_ids,_msnt_end_voices,_msnt_progress,_msnt_progress_buffer,_msnt_step,_msnt_snapshot,_msnt_hash,_msnt_selftest,_msnt_selftest_level,_msnt_string,_msnt_layout,_msnt_sfx_count,_msnt_sfx_rate,_msnt_sfx_hq_rate,_msnt_sfx_length,_msnt_sfx,_msnt_sfx_play,_msnt_sfx_pitch,_msnt_music,_msnt_net_buf,_msnt_net_open,_msnt_net_feed,_msnt_net_take,_msnt_net_status,_msnt_net_started,_msnt_net_me,_msnt_net_host_start,_msnt_net_begin,_msnt_net_local,_msnt_net_step,_msnt_net_bye,_msnt_net_token,_msnt_net_peer_lost,_msnt_net_alone,_msnt_takeover,_msnt_music_mode,_msnt_net_sim,_msnt_net_reconnected,_msnt_net_report,_msnt_view_target,_msnt_art_level_count,_msnt_play_bonus,_msnt_bonus,_msnt_wreath,_msnt_spare,_msnt_bonus_title)
 
+# The guide for old Macs, at mac/ on the site. The relay's plain-http address, for an old Mac's
+# own browser, only when the build knows it (CMakeLists.txt, MSNT_RELAY_IP).
+set(MAC_EMU "https://infinitemac.org/1996/System%207.5.3%20-%20PowerPC?infinite_hd=false&saved_hd=false&disk_url=https%3A%2F%2Fthohig.github.io%2Farcadesv%2Fmac%2Femu%2F")
+set(MAC_EMU_URL "${MAC_EMU}midsommarnattens-tjuv.zip")
+set(MAC_SELFTEST_URL "${MAC_EMU}msnt-selftest.zip")
+set(MAC_BENCH_URL "${MAC_EMU}msnt-bench.zip")
+if(MSNT_RELAY_IP)
+    set(MAC_RELAY_HTML "<p>Enklast: öppna <code>http://${MSNT_RELAY_IP}/mac</code> i webbläsaren på den gamla Macen\n(Netscape, iCab eller Internet Explorer) och hämta filen därifrån. Annars:</p>\n")
+else()
+    set(MAC_RELAY_HTML "")
+endif()
+string(REPLACE "\\n" "\n" MAC_RELAY_HTML "${MAC_RELAY_HTML}")
+configure_file(${CMAKE_CURRENT_SOURCE_DIR}/mac.html ${CMAKE_BINARY_DIR}/site/mac/index.html @ONLY)
+
 # Copied on every build, so edits to the page or the backgrounds always reach site/.
 add_custom_target(msnt_web_site ALL
     COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/index.html ${CMAKE_BINARY_DIR}/site/index.html

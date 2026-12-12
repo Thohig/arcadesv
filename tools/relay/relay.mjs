@@ -36,6 +36,15 @@
 //   log, and to the file given with --reports: when and where the games went apart, their
 //   hashes and the build. No addresses or names.
 //
+// The Mac version's updates: the relay fetches the newest Mac version from the site (--mac-url,
+// a folder with version.txt: "build size crc32 file") every half hour, checks its size and
+// CRC-32, and keeps it in memory. "MSNT - version" answers 12 bytes (build, size, CRC-32, big
+// endian; all 0 if it has none) and closes; "MSNT - update <build>" the same 12 bytes and then
+// the MacBinary file, if that build is still the newest (else 12 zero bytes). The Mac cannot
+// fetch https itself. --mac-url none turns it off.
+// An old Mac's own browser cannot open https pages either: /mac is a plain page it can show,
+// with the BinHex file (/mac/midsommarnattens-tjuv.hqx) to fetch, also on a relay with --no-site.
+//
 // A few limits keep a relay open to the internet in check (below). Nothing else is stored.
 // Node only: no packages.
 import http from 'node:http';
@@ -53,6 +62,7 @@ const HTTP_HOST = opt('--listen', process.env.MSNT_LISTEN || ''); // 127.0.0.1 b
 const ORIGINS = (opt('--origins', process.env.MSNT_ORIGINS || '')).split(',').map(s => s.trim()).filter(Boolean);
 const NO_SITE = flag('--no-site') || process.env.MSNT_NO_SITE === '1';
 const REPORTS = opt('--reports', process.env.MSNT_REPORTS || '');
+const MAC_URL = opt('--mac-url', process.env.MSNT_MAC_URL || 'https://thohig.github.io/arcadesv/mac/');
 const SITE = path.resolve(args[0] || new URL('../../build-web/site', import.meta.url).pathname);
 
 const MAX_CONNS = 400, MAX_PER_IP = 12;
@@ -286,6 +296,76 @@ setInterval(() => {
     if (!g.seat[0] && !g.seat[1] && now - Math.max(g.since[0], g.since[1]) > HOLD_MAX) endGame(g, `"${g.room}" let go (nobody came back)`);
 }, 5e3).unref();
 
+// ---------- the Mac version's updates ----------
+const CRC_TABLE = Array.from({ length: 256 }, (_, i) => { let c = i; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+const crc32 = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC_TABLE[(c ^ b[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+let macRelease = null; // { build, size, crc, data, hqx }
+let macFetching = 0; // files being sent now
+const MAC_SENDS_MAX = 4;
+function macHead(r) {
+  const h = Buffer.alloc(12);
+  if (r) { h.writeUInt32BE(r.build, 0); h.writeUInt32BE(r.size, 4); h.writeUInt32BE(r.crc, 8); }
+  return h;
+}
+async function macCheck() {
+  if (MAC_URL === 'none') return;
+  try {
+    const base = MAC_URL.endsWith('/') ? MAC_URL : MAC_URL + '/';
+    const v = await fetch(base + 'version.txt', { cache: 'no-store' });
+    if (!v.ok) return;
+    const [build, size, crc, file] = (await v.text()).trim().split(/\s+/);
+    const b = +build, s = +size, c = parseInt(crc, 16) >>> 0;
+    if (!(b > 0) || !(s > 128) || !/^[\w.-]+$/.test(file || '') || (macRelease && macRelease.build >= b)) return;
+    const f = await fetch(base + file, { cache: 'no-store' });
+    if (!f.ok) return;
+    const data = Buffer.from(await f.arrayBuffer());
+    if (data.length !== s || crc32(data) !== c) { log(`Mac version ${b}: the file does not match version.txt`); return; }
+    const h = await fetch(base + file.replace(/\.bin$/, '.hqx'), { cache: 'no-store' });
+    const hqx = h.ok ? Buffer.from(await h.arrayBuffer()) : null;
+    macRelease = { build: b, size: s, crc: c, data, hqx };
+    log(`Mac version ${b} (${s} bytes) ready to hand out`);
+  } catch (e) { log(`Mac version: ${e.message}`); }
+}
+macCheck();
+setInterval(macCheck, 30 * 60e3).unref();
+// the page for an old Mac's browser: HTML 3.2, the letters as entities, nothing it cannot show
+const MAC_PAGE = `<html><head><title>Midsommarnattens tjuv</title></head>
+<body bgcolor="#f4eedf" text="#2a2420" link="#a8322a" vlink="#a8322a">
+<h1><i>Midsommarnattens tjuv</i></h1>
+<p>En saga om en midsommarnatt, f&ouml;r en eller tv&aring;. F&ouml;r Macar med PowerPC och Mac OS 7.5 till 9.</p>
+<p><b><a href="/mac/midsommarnattens-tjuv.hqx">H&auml;mta spelet (BinHex, ungef&auml;r 10 MB)</a></b></p>
+<ol>
+<li>H&auml;mta filen. Dubbelklicka p&aring; den om den inte packas upp av sig sj&auml;lv: StuffIt Expander packar upp spelet.</li>
+<li>Dra <i>Midsommarnattens tjuv</i> till h&aring;rddisken och dubbelklicka.</li>
+</ol>
+<p>Det beh&ouml;vs minst 7 MB ledigt minne (helst 8) och 12 MB p&aring; h&aring;rddisken.
+F&ouml;r spel &ouml;ver n&auml;tet: MacTCP eller Open Transport.</p>
+<p>Spelet fr&aring;gar sj&auml;lv efter nya versioner, i titelmenyn.</p>
+</body></html>
+`;
+function macPage(u, res) {
+  if (u.pathname === '/mac' || u.pathname === '/mac/') {
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=iso-8859-1', 'Cache-Control': 'no-store' });
+    res.end(macRelease && macRelease.hqx ? MAC_PAGE : MAC_PAGE.replace(/<p><b>.*<\/b><\/p>/, '<p>Spelet finns inte h&auml;r just nu. F&ouml;rs&ouml;k igen om en stund.</p>'));
+    return true;
+  }
+  if (u.pathname === '/mac/midsommarnattens-tjuv.hqx' && macRelease && macRelease.hqx) {
+    res.writeHead(200, { 'Content-Type': 'application/mac-binhex40', 'Content-Length': macRelease.hqx.length,
+      'Content-Disposition': 'attachment; filename="midsommarnattens-tjuv.hqx"' });
+    res.end(macRelease.hqx);
+    return true;
+  }
+  return false;
+}
+function macSend(sock, want) {
+  const r = macRelease && macRelease.build === want && macFetching < MAC_SENDS_MAX ? macRelease : null;
+  if (!r) { sock.end(macHead(null)); return; }
+  macFetching++;
+  sock.once('close', () => macFetching--);
+  sock.write(macHead(r));
+  sock.end(r.data);
+}
+
 // ---------- TCP: the Mac and the SDL shell ----------
 net.createServer(sock => {
   sock.setNoDelay(true);
@@ -306,6 +386,8 @@ net.createServer(sock => {
       if (line[0] !== 'MSNT') { sock.destroy(); return; }
       const w = line.slice(2), kv = k => { const e = w.find(x => x.startsWith(k + '=')); return e ? e.slice(k.length + 1) : null; };
       if (w.includes('near')) { p.send(nearby(ip)); sock.end(); return; }
+      if (w[0] === 'version') { sock.end(macHead(macRelease)); return; }
+      if (w[0] === 'update') { macSend(sock, +w[1]); return; }
       if (w.includes('v3')) p.v = 3;
       if (kv('kind') === 'sdl') p.kind = 'sdl';
       try { p.pname = cleanName(decodeURIComponent(kv('name') || '')); } catch { p.pname = ''; }
@@ -335,9 +417,10 @@ const server = http.createServer((req, res) => {
     let paired = 0;
     for (const p of players) if (p.mate) paired++;
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' });
-    res.end(JSON.stringify({ ok: true, waiting: waiting.size, playing: paired / 2, held, connections: players.size, pairs_since_start: pairs }));
+    res.end(JSON.stringify({ ok: true, waiting: waiting.size, playing: paired / 2, held, connections: players.size, pairs_since_start: pairs, mac_build: macRelease ? macRelease.build : 0 }));
     return;
   }
+  if (macPage(u, res)) return;
   if (NO_SITE) { res.writeHead(404).end('Reläet för Midsommarnattens tjuv'); return; }
   let f = path.join(SITE, path.normalize(decodeURIComponent(u.pathname)).replace(/^(\.\.[/\\])+/, ''));
   if (!f.startsWith(SITE)) { res.writeHead(403).end(); return; }

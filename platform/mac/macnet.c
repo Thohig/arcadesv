@@ -523,6 +523,18 @@ int tcp_near(const char *address)
     return tcp_open(address);
 }
 
+int tcp_version(const char *address)
+{
+    snprintf(hello, sizeof hello, "MSNT - version\n");
+    return tcp_open(address);
+}
+
+int tcp_fetch(const char *address, uint32_t build)
+{
+    snprintf(hello, sizeof hello, "MSNT - update %lu\n", (unsigned long)build);
+    return tcp_open(address);
+}
+
 static int tcp_open(const char *address)
 {
     uint32_t ip;

@@ -52,6 +52,7 @@ void menu_open(menu_t *m, int screen)
         if (m->can_net) add(m, MI_NET);
         add(m, MI_HOWTO);
         add(m, MI_SETTINGS);
+        if (m->update) add(m, MI_UPDATE);
         if (m->can_quit) add(m, MI_QUIT);
         break;
     case MENU_SETTINGS:
@@ -336,6 +337,15 @@ const char *menu_label(const menu_t *m, int item)
         snprintf(bonus, sizeof bonus, "%s%s (%d/6)", str_get(STR_MENU_BONUS), str_get(names[r - 1]), open);
         return bonus;
     }
+    case MI_UPDATE: {
+        static char buf[64];
+        if (m->update == MENU_UPDATE_FETCHING) {
+            snprintf(buf, sizeof buf, "%s%d %%", str_get(STR_UPDATE_FETCHING), m->update_pct);
+            return buf;
+        }
+        id = m->update == MENU_UPDATE_DONE ? STR_UPDATE_DONE : m->update == MENU_UPDATE_FAILED ? STR_UPDATE_FAILED : STR_UPDATE_AVAILABLE;
+        break;
+    }
     case MI_NET_INVITE:
         if (m->net_invite[0]) { /* the code to give the other one */
             static char buf[48];
@@ -393,6 +403,17 @@ void menu_net_refresh(menu_t *m)
     menu_open(m, MENU_NET);
     for (i = 0; i < m->count; i++)
         if (m->items[i] == item) m->sel = i;
+    m->net_rev++;
+}
+
+void menu_title_refresh(menu_t *m)
+{
+    int item = m->count ? m->items[m->sel] : MI_NONE, i;
+    if (m->screen == MENU_TITLE) {
+        menu_open(m, MENU_TITLE);
+        for (i = 0; i < m->count; i++)
+            if (m->items[i] == item) m->sel = i;
+    }
     m->net_rev++;
 }
 

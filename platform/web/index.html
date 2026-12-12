@@ -43,6 +43,7 @@
   #start .menu h2 { margin: 0 0 0.5em; font-weight: normal; font-style: italic; color: #b8323a; font-size: clamp(18px, 2.4vw, 28px); }
   #start .menu p { margin: 0 0 0.5em; text-align: left; font-size: clamp(13px, 1.4vw, 17px); }
   #start .menu p.ask { text-align: center; }
+  #start .menu p.macguide.small { font-size: clamp(11px, 1.15vw, 14px); opacity: 0.8; }
   #start .menu p.code { text-align: center; font-size: clamp(26px, 4vw, 44px); letter-spacing: 0.12em; color: #2f6a72; margin: 0.2em 0 0.3em; }
   #start .menu p.link { text-align: center; font-size: clamp(11px, 1.2vw, 14px); word-break: break-all; user-select: all; color: #2f6a72; }
   #start .menu input.name { display: block; margin: 0.2em auto 0.7em; width: 12em; text-align: center; font: inherit; font-size: clamp(16px, 2.2vw, 22px); padding: 2px 8px; border: 2px solid #d8a840; border-radius: 8px; background: #fffaf0; color: #2a2420; }
@@ -824,9 +825,12 @@ const TOUCH = matchMedia('(pointer: coarse)').matches; // a phone or a tablet: b
 let players = localStorage.getItem('msnt-players') !== null ? +localStorage.getItem('msnt-players') : TOUCH ? 1 : 0;
 const PLAYER_LABELS = ['PLAYERS_TWO', 'PLAYERS_LASSE', 'PLAYERS_MAJKEN'];
 function menuItems(screen) {
-  if (screen === 'title') return ['play', ...(savedProgress() ? ['new'] : []), ...(bonusOpen() ? ['bonus'] : []), ...(netRelayUrl() ? ['net'] : []), 'howto', 'settings'];
+  if (screen === 'title') return ['play', ...(savedProgress() ? ['new'] : []), ...(bonusOpen() ? ['bonus'] : []), ...(netRelayUrl() ? ['net'] : []), 'howto', 'settings', 'mac'];
   if (screen === 'settings') return ['players', 'sound', 'music', 'fullscreen', 'keys', 'mac', 'back'];
-  if (screen === 'mac') return [...MAC_LINKS.map((_, i) => 'maclink' + i), 'back'];
+  if (screen === 'mac') return ['maclink0', 'macemu', 'macreal', 'maclink3', 'macfiles', 'back'];
+  if (screen === 'macemu') return ['maclink1', 'back'];
+  if (screen === 'macreal') return ['maclink2', 'back'];
+  if (screen === 'macfiles') return ['maclink4', 'maclink5', 'maclink6', 'maclink7', 'back'];
   // over the network nothing may change the chase on one machine only
   if (screen === 'pause' && netPlay) return ['resume', 'sound', 'music', 'fullscreen', 'keys', 'howto', 'title'];
   if (screen === 'pause') return ['resume', ...(mode === MODE.PLAY ? ['restart', 'reread'] : []), 'howto', 'settings', 'title'];
@@ -864,11 +868,28 @@ let howtoPage = 0;
 const expandKeys = t => t.replace(/\{([LM])([0-4])\}/g, (_, p, a) => keyName(playerKeys[p === 'M' ? 1 : 0][KEY_ACTIONS[a]]));
 // The Mac OS 7.5–9 version (PowerPC), built by the same workflow: to play in Infinite Mac, or to download.
 const EMU = z => `https://infinitemac.org/1996/System%207.5.3%20-%20PowerPC?infinite_hd=false&saved_hd=false&disk_url=${encodeURIComponent(`https://thohig.github.io/arcadesv/mac/emu/${z}`)}`;
-const MAC_LINKS = [['Spela i Infinite Mac', EMU('midsommarnattens-tjuv.zip')], ['Ladda ner programmet (zip)', 'mac/midsommarnattens-tjuv.zip'],
-  ['Ladda ner diskavbilden', 'mac/midsommarnattens-tjuv.dsk'], ['Ladda ner MacBinary', 'mac/midsommarnattens-tjuv.bin'],
+// A guide by what one has: no old Mac, an emulator, or a real old Mac (also at mac/, a page of its own).
+const MAC_LINKS = [['Spela i webbläsaren (Infinite Mac)', EMU('midsommarnattens-tjuv.zip')], ['Ladda ner diskavbilden', 'mac/midsommarnattens-tjuv.dsk'],
+  ['Ladda ner BinHex-filen (.hqx)', 'mac/midsommarnattens-tjuv.hqx'], ['Hela guiden på en egen sida', 'mac/'],
+  ['Ladda ner programmet (zip)', 'mac/midsommarnattens-tjuv.zip'], ['Ladda ner MacBinary', 'mac/midsommarnattens-tjuv.bin'],
   ['Självtest i Infinite Mac', EMU('msnt-selftest.zip')], ['Fartmätning i Infinite Mac', EMU('msnt-bench.zip')]];
+const MAC_NEEDS = 'Det behövs en Mac med PowerPC och Mac OS 7.5 till 9, minst 7 MB ledigt minne (helst 8) och 12 MB på hårddisken. ' +
+  'För spel över nätet: MacTCP eller Open Transport. Mac-versionen hämtar själv nya versioner, i titelmenyn.';
+const MAC_TEXT = {
+  mac: ['Midsommarnattens tjuv finns också för gamla Macar. Vad har du?'],
+  macemu: ['1. Ladda ner diskavbilden.', '2. Lägg till den som en skiva i emulatorn, till exempel SheepShaver eller QEMU.',
+    '3. Starta Macen i emulatorn, dra Midsommarnattens tjuv från skivan till hårddisken och dubbelklicka. Läs gärna »Läs mig först« på skivan.'],
+  macreal: () => [
+    ...(relayIp() ? [`Enklast: öppna http://${relayIp()}/mac i webbläsaren på den gamla Macen (Netscape, iCab eller Internet Explorer) och hämta filen där.`] : []),
+    'Eller ladda ner BinHex-filen här och flytta den till den gamla Macen med USB-minne, nätverk eller e-post. En vanlig fil klarar inte flytten, men BinHex-filen gör det.',
+    'Dubbelklicka på den på den gamla Macen. StuffIt Expander packar upp spelet. Dra det till hårddisken och dubbelklicka.'],
+};
+const relayIp = () => (core ? core.UTF8ToString(core._msnt_relay_ip()) : '');
 function itemLabel(it) {
-  if (it === 'mac') return 'Mac-versionen';
+  if (it === 'mac') return 'Spela på en gammal Mac';
+  if (it === 'macemu') return 'Jag har en emulator';
+  if (it === 'macreal') return 'Jag har en riktig gammal Mac';
+  if (it === 'macfiles') return 'Andra filer';
   if (it.startsWith('maclink')) return MAC_LINKS[+it.slice(7)][0];
   if (it === 'howto') return str(STR.MENU_HOWTO);
   if (it === 'play') return str(STR.MENU_PLAY);
@@ -987,7 +1008,12 @@ function drawMenu() {
   if (card) return drawCard(el);
   const add = (tag, text, cls) => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; el.appendChild(e); return e; };
   add('h2', menu.screen === 'pause' ? mstr('PAUSE') : menu.screen === 'keys' ? mstr('KEYS') : menu.screen === 'net' || menu.screen === 'netjoin' ? mstr('NET')
-    : menu.screen === 'howto' ? str(STR.MENU_HOWTO) : menu.screen === 'settings' ? str(STR.MENU_SETTINGS) : menu.screen === 'mac' ? 'Mac-versionen' : str(STR.TITLE));
+    : menu.screen === 'howto' ? str(STR.MENU_HOWTO) : menu.screen === 'settings' ? str(STR.MENU_SETTINGS) : menu.screen.startsWith('mac') ? 'Spela på en gammal Mac' : str(STR.TITLE));
+  if (menu.screen in MAC_TEXT) { // the guide's words for this step
+    const t = MAC_TEXT[menu.screen];
+    for (const para of typeof t === 'function' ? t() : t) add('p', para, 'macguide');
+    if (menu.screen !== 'mac') add('p', MAC_NEEDS, 'macguide small');
+  }
   if (menu.screen === 'howto') {
     const page = add('div', '', 'howto'), h = document.createElement('h3');
     h.append(str(STR.HOWTO_0_TITLE + 2 * howtoPage), Object.assign(document.createElement('span'), { textContent: `${howtoPage + 1} / ${HOWTO_PAGES}` }));
@@ -1091,7 +1117,8 @@ function menuKey(k) {
   } else if (k === 'back') {
     if (menu.screen === 'keys') return openMenu(menu.keysFrom, 'keys');
     if (menu.screen === 'settings') return openMenu(menu.from, 'settings');
-    if (menu.screen === 'mac') return openMenu('settings', 'mac');
+    if (menu.screen === 'mac') return openMenu(menu.macFrom || 'settings', 'mac');
+    if (menu.screen.startsWith('mac')) return openMenu('mac', menu.screen);
     if (menu.screen === 'title') return openMenu('splash');
     if (menu.screen === 'howto') return openMenu(menu.from, 'howto');
     if (menu.screen === 'ask') return openMenu(menu.from, 'new');
@@ -1120,7 +1147,8 @@ function menuKey(k) {
       case 'music': setMusicMode(musicMode + 1); break;
       case 'fullscreen': toggleFullscreen(); break;
       case 'keys': return openMenu('keys');
-      case 'mac': return openMenu('mac');
+      case 'mac': menu.macFrom = menu.screen; return openMenu('mac');
+      case 'macemu': case 'macreal': case 'macfiles': return openMenu(it);
       case 'settings': return openMenu('settings');
       case 'howto': howtoPage = 0; return openMenu('howto');
       case 'howtonext': howtoPage = (howtoPage + 1) % HOWTO_PAGES; break;
@@ -1128,7 +1156,8 @@ function menuKey(k) {
       case 'back': return menuKey('back');
       default:
         if (it.startsWith('near') && netNear[+it.slice(4)]) return netConnect(netNear[+it.slice(4)].code, true);
-        if (it.startsWith('maclink')) window.open(MAC_LINKS[+it.slice(7)][1], '_blank', 'noopener');
+        if (it.startsWith('maclink')) { window.open(MAC_LINKS[+it.slice(7)][1], '_blank', 'noopener'); break; }
+      // falls through
       case 'title': return showTitle();
     }
   }

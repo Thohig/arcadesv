@@ -862,6 +862,199 @@ static void poll_near(void)
     peers_to_menu();
 }
 
+/* ---------------------------------------------------------------- a new version from the relay */
+/* At the title the Mac asks the relay for the newest Mac version (tools/relay/relay.mjs). The
+   relay has fetched it from the site and checked it. If it is newer than this build, the title
+   menu offers it; the file comes over the same TCP link and is written as a new program next to
+   this one ("Midsommarnattens tjuv (ny)"), its two forks from the MacBinary file, and kept only
+   if its CRC-32 is the one announced. A program cannot replace itself while it runs. */
+enum { UP_IDLE = 0, UP_ASKING, UP_ASKED, UP_FETCHING };
+static struct {
+    int state;
+    unsigned long next;
+    uint8_t head[12]; /* the relay's: build, size, CRC-32 */
+    int head_n;
+    uint8_t bin[128]; /* the MacBinary file's own header */
+    uint32_t build, size, crc, got, sum, dlen, rlen;
+    short df, rf;
+    int created;
+    FSSpec spec;
+} U;
+
+static uint32_t crc_table[256];
+static uint32_t crc32_add(uint32_t crc, const uint8_t *p, long n)
+{
+    if (!crc_table[1]) {
+        uint32_t i, k, c;
+        for (i = 0; i < 256; i++) {
+            for (c = i, k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320u ^ (c >> 1) : c >> 1;
+            crc_table[i] = c;
+        }
+    }
+    crc = ~crc;
+    while (n-- > 0) crc = crc_table[(crc ^ *p++) & 0xFF] ^ (crc >> 8);
+    return ~crc;
+}
+static uint32_t be32(const uint8_t *p) { return (uint32_t)p[0] << 24 | (uint32_t)p[1] << 16 | (uint32_t)p[2] << 8 | p[3]; }
+
+static void update_state(int st, int pct)
+{
+    int was = G.menu.update;
+    if (st == G.menu.update && pct == G.menu.update_pct) return;
+    G.menu.update = st;
+    G.menu.update_pct = pct;
+    if ((was == MENU_UPDATE_NONE) != (st == MENU_UPDATE_NONE)) menu_title_refresh(&G.menu);
+    else G.menu.net_rev++;
+}
+
+static void update_close(int keep)
+{
+    if (U.df) FSClose(U.df);
+    if (U.rf) FSClose(U.rf);
+    U.df = U.rf = 0;
+    if (U.created && !keep) FSpDelete(&U.spec);
+    if (U.created) FlushVol(NULL, U.spec.vRefNum);
+    U.created = 0;
+}
+
+/* the new program's file, in this one's folder, from the MacBinary header */
+static int update_create(const uint8_t *h)
+{
+    FCBPBRec pb;
+    Str255 name;
+    FInfo fi;
+    OSType type = be32(h + 65), creator = be32(h + 69);
+    memset(&pb, 0, sizeof pb);
+    pb.ioNamePtr = name;
+    pb.ioRefNum = LMGetCurApRefNum();
+    if (PBGetFCBInfoSync(&pb) != noErr) return -1;
+    if (FSMakeFSSpec(pb.ioFCBVRefNum, pb.ioFCBParID, "\pMidsommarnattens tjuv (ny)", &U.spec) == noErr) FSpDelete(&U.spec);
+    if (FSpCreate(&U.spec, creator, type, smSystemScript) != noErr) return -1;
+    U.created = 1;
+    if (FSpGetFInfo(&U.spec, &fi) == noErr) {
+        fi.fdFlags = (uint16_t)(h[73] << 8 | h[101]) & ~0x0100; /* (not "inited": the Finder reads the icons again) */
+        FSpSetFInfo(&U.spec, &fi);
+    }
+    if (FSpOpenDF(&U.spec, fsRdWrPerm, &U.df) != noErr) return -1;
+    if (FSpOpenRF(&U.spec, fsRdWrPerm, &U.rf) != noErr) return -1;
+    return 0;
+}
+
+/* the part of [at, at+n) that falls in [from, from+len), written to the fork */
+static int write_part(short ref, uint32_t at, const uint8_t *p, long n, uint32_t from, uint32_t len)
+{
+    uint32_t a = at > from ? at : from, b = at + (uint32_t)n < from + len ? at + (uint32_t)n : from + len;
+    long count;
+    if (b <= a) return 0;
+    count = (long)(b - a);
+    return FSWrite(ref, &count, p + (a - at)) == noErr ? 0 : -1;
+}
+
+/* file bytes as they come: the header, then the data fork, then the resource fork */
+static int update_take(const uint8_t *p, long n)
+{
+    uint32_t at = U.got, rstart;
+    if (n <= 0) return 0;
+    if (at + (uint32_t)n > U.size) return -1;
+    U.sum = crc32_add(U.sum, p, n);
+    if (at < 128) { /* the header */
+        long k = 128 - (long)at < n ? 128 - (long)at : n;
+        memcpy(U.bin + at, p, (size_t)k);
+        if (at + (uint32_t)k == 128) {
+            if (U.bin[0] != 0 || U.bin[1] == 0 || U.bin[1] > 63) return -1;
+            U.dlen = be32(U.bin + 83);
+            U.rlen = be32(U.bin + 87);
+            if (128 + ((U.dlen + 127) & ~127u) + U.rlen > U.size) return -1;
+            if (update_create(U.bin) != 0) return -1;
+        }
+    }
+    if (at + (uint32_t)n > 128) {
+        rstart = 128 + ((U.dlen + 127) & ~127u);
+        if (write_part(U.df, at, p, n, 128, U.dlen) != 0 || write_part(U.rf, at, p, n, rstart, U.rlen) != 0) return -1;
+    }
+    U.got += (uint32_t)n;
+    return 0;
+}
+
+static void update_pump(void)
+{
+    uint8_t buf[4096];
+    int st, n;
+    if (MSNT_BUILD == 0 || !relay_address()[0]) return;
+    if (N.active) { /* network play took the link */
+        if (U.state == UP_ASKING) {
+            U.state = UP_IDLE;
+            U.next = TickCount() + 600;
+        } else if (U.state == UP_FETCHING) {
+            update_close(0);
+            U.state = UP_ASKED;
+            update_state(MENU_UPDATE_FAILED, 0);
+        }
+        return;
+    }
+    if (U.state == UP_IDLE) { /* ask once, at the title, a moment after the start */
+        if ((G.menu.screen != MENU_SPLASH && G.menu.screen != MENU_TITLE) || TickCount() < U.next) return;
+        U.state = tcp_version(relay_address()) == 0 ? UP_ASKING : UP_ASKED;
+        U.head_n = 0;
+        return;
+    }
+    if (U.state != UP_ASKING && U.state != UP_FETCHING) return;
+    st = link_poll();
+    while (st == LINK_OPEN || st == LINK_FAILED) {
+        if (U.head_n < 12) { /* build, size and CRC first */
+            n = link_read(U.head + U.head_n, 12 - U.head_n);
+            if (n <= 0) break;
+            U.head_n += n;
+            if (U.head_n == 12 && U.state == UP_FETCHING &&
+                (be32(U.head) != U.build || be32(U.head + 4) != U.size || be32(U.head + 8) != U.crc)) break; /* not that one any more */
+            continue;
+        }
+        if (U.state != UP_FETCHING) break;
+        n = link_read(buf, (int)sizeof buf);
+        if (n <= 0) break;
+        if (update_take(buf, n) != 0) {
+            st = LINK_FAILED;
+            U.got = 0; /* (failed) */
+            break;
+        }
+    }
+    if (U.state == UP_FETCHING) {
+        int done = U.got == U.size && U.size > 0;
+        if (!done && st != LINK_FAILED && !(U.head_n == 12 && be32(U.head) != U.build)) {
+            update_state(MENU_UPDATE_FETCHING, U.size ? (int)((double)U.got * 100.0 / U.size) : 0);
+            return;
+        }
+        link_drop();
+        U.state = UP_ASKED;
+        done = done && U.sum == U.crc;
+        update_close(done);
+        update_state(done ? MENU_UPDATE_DONE : MENU_UPDATE_FAILED, 100);
+        return;
+    }
+    if (st != LINK_FAILED) return; /* (the relay closes once it has answered) */
+    link_drop();
+    U.state = UP_ASKED;
+    if (U.head_n == 12 && be32(U.head) > (uint32_t)MSNT_BUILD && be32(U.head + 4) > 128) {
+        U.build = be32(U.head);
+        U.size = be32(U.head + 4);
+        U.crc = be32(U.head + 8);
+        update_state(MENU_UPDATE_AVAILABLE, 0);
+    }
+}
+
+static void update_fetch(void)
+{
+    if (G.menu.update != MENU_UPDATE_AVAILABLE && G.menu.update != MENU_UPDATE_FAILED) return;
+    if (U.state != UP_ASKED || tcp_fetch(relay_address(), U.build) != 0) {
+        update_state(MENU_UPDATE_FAILED, 0);
+        return;
+    }
+    U.state = UP_FETCHING;
+    U.head_n = 0;
+    U.got = U.sum = 0;
+    update_state(MENU_UPDATE_FETCHING, 0);
+}
+
 /* The line at the top while playing over the network. */
 static void net_line(void)
 {
@@ -1039,6 +1232,10 @@ static input_t net_keys(void)
 static void choose(int item)
 {
     int r;
+    if (item == MI_UPDATE) {
+        update_fetch();
+        return;
+    }
     if (item >= MI_NET_PEER && item < MI_NET_PEER + MENU_NET_PEERS) {
         int i = item - MI_NET_PEER;
         N.polling = 0;
@@ -1300,6 +1497,7 @@ int main(void)
     G.scene.menu = &G.menu;
     G.menu.sound = 1;
     G.menu.music = MUSIC_SOMETIMES;
+    U.next = TickCount() + 180; /* (the new version: asked for a moment after the start) */
     G.menu.can_quit = 1;
     G.menu.can_net = 1;
     G.menu.key_name = key_name;
@@ -1323,6 +1521,7 @@ int main(void)
 
         handle_events();
         net_pump();
+        update_pump();
 
         if (N.begun) {
             /* over the network: one step of this Mac's keys per 20 ms, and every step both
@@ -1430,6 +1629,7 @@ int main(void)
     }
 
     if (N.active) net_leave();
+    update_close(0); /* a new version not all here is not kept */
     link_quit();
     write_timing();
     sound_quit();

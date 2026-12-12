@@ -77,6 +77,8 @@ jobs:
         # the relay's address is a secret, not in the repository (CMakeLists.txt, MSNT_RELAY_IP)
         env:
           MSNT_RELAY_IP: ${{ secrets.MSNT_RELAY_IP }}
+          # the build's number: the Mac version asks the relay for a newer one (CMakeLists.txt)
+          MSNT_BUILD: ${{ github.run_number }}
         run: |
           command -v python3 >/dev/null || (apt-get update && apt-get install -y python3)
           TC=$(find / -name retroppc.toolchain.cmake -path '*powerpc-apple-macos*' 2>/dev/null | head -1)
@@ -85,7 +87,19 @@ jobs:
           cmake --build build-mac
           mkdir -p mac
           cp build-mac/platform/mac/MSNT.dsk mac/midsommarnattens-tjuv.dsk
+          # "Läs mig först" on the disk image, as a SimpleText file (MacRoman, CR line ends)
+          apt-get update -qq && apt-get install -y -qq hfsutils >/dev/null || true
+          python3 -c "import sys; open('readme.mac','wb').write(open(sys.argv[1],encoding='utf-8').read().replace('\n','\r').encode('mac_roman'))" platform/mac/las-mig-forst.txt
+          README_NAME=$(printf ':L\212s mig f\232rst') # (ä and ö in MacRoman)
+          if hmount mac/midsommarnattens-tjuv.dsk && hcopy -r readme.mac "$README_NAME" && hattrib -t TEXT -c ttxt "$README_NAME"; then hls -l; else echo "::warning::Läs mig först kom inte med på diskavbilden"; fi
+          humount 2>/dev/null || true
           cp build-mac/platform/mac/MSNT.bin mac/midsommarnattens-tjuv.bin
+          # what the relay hands out to the Macs that ask: build, size, CRC-32 and the file
+          python3 -c "import zlib,sys; d=open('mac/midsommarnattens-tjuv.bin','rb').read(); print(sys.argv[1], len(d), '%08x' % zlib.crc32(d), 'midsommarnattens-tjuv.bin')" "$MSNT_BUILD" > mac/version.txt
+          cat mac/version.txt
+          # BinHex: plain text that keeps both forks on the way to a real old Mac
+          python3 tools/binhex.py mac/midsommarnattens-tjuv.bin "Midsommarnattens tjuv" mac/midsommarnattens-tjuv.hqx
+          python3 tools/binhex.py --check mac/midsommarnattens-tjuv.hqx mac/midsommarnattens-tjuv.bin
           cp build-mac/platform/mac/MSNTSelftest.dsk mac/msnt-selftest.dsk
           cp build-mac/platform/mac/MSNTBench.dsk mac/msnt-bench.dsk
           # The raw HFS images again for Infinite Mac's disk_url. Its server reads the size from

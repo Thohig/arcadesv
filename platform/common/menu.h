@@ -44,6 +44,7 @@ typedef enum {
     MI_REREAD, /* pause: the level's page again */
     MI_PLAYERS, /* two people, or one with the computer as the other */
     MI_SOUND,
+    MI_UPDATE, /* the title: fetch the new version (the Mac shell; menu_t.update) */
     MI_MUSIC, /* settings: always, now and then, never (music.h, MUSIC_*) */
     MI_DETAIL,
     MI_FULLSCREEN,
@@ -93,6 +94,7 @@ typedef struct {
     int in_level; /* the pause came during a level (not on a page) */
     int players; /* players_mode */
     int sound; /* 1 on, 0 off, -1 the shell has no sound */
+    int update, update_pct; /* MENU_UPDATE_*: a new version of the program, and how much has come */
     int music; /* MUSIC_ALWAYS 0, MUSIC_SOMETIMES 1 or MUSIC_OFF 2 (music.h): shown with the sound */
     int low_detail; /* 1 low, 0 full, -1 not offered */
     int can_fullscreen, can_quit;
@@ -126,6 +128,9 @@ const char *menu_label(const menu_t *m, int item);
 int menu_type(menu_t *m, int ch);
 /* The net screen again, after the peers changed, keeping the chosen item. */
 void menu_net_refresh(menu_t *m);
+enum { MENU_UPDATE_NONE = 0, MENU_UPDATE_AVAILABLE, MENU_UPDATE_FETCHING, MENU_UPDATE_DONE, MENU_UPDATE_FAILED };
+/* the title menu again after menu_t.update changed (the item comes or goes) */
+void menu_title_refresh(menu_t *m);
 uint32_t menu_sig(const menu_t *m); /* changes whenever the menu looks different */
 /* The key pressed while a key is chosen on the keys screen (m->binding), or -1 for a key that
    may not be a game key. Returns MI_BIND if the key was taken (the shell saves the settings). */

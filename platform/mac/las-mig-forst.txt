@@ -1,0 +1,26 @@
+Midsommarnattens tjuv
+=====================
+
+En saga om en midsommarnatt, för en eller två.
+
+Installera
+----------
+Dra "Midsommarnattens tjuv" från den här skivan till hårddisken och dubbelklicka.
+
+Det behövs en Mac med PowerPC och Mac OS 7.5 till 9, minst 7 MB ledigt minne (helst 8) och 12 MB på hårddisken.
+
+Spela
+-----
+Pappa Lasse går med A och D, Majken med pilarna. Allt annat står under "Så spelar man" i spelets meny. Spelet sparas mellan banorna.
+
+Spela över nätet
+----------------
+Välj "Spela över nätet" i menyn.
+- Mot den som spelar i en webbläsare eller på en annan Mac någon annanstans: välj "Bjud in" och ge den andra koden, eller skriv in koden du har fått. Det behövs MacTCP eller Open Transport och en förbindelse till internet.
+- Mot en Mac i samma AppleTalk-nät: den syns i listan.
+
+Nya versioner
+-------------
+Spelet frågar själv efter nya versioner. Finns en står "Ny version finns – hämta den" i titelmenyn. Den nya sparas bredvid den gamla som "Midsommarnattens tjuv (ny)". Avsluta spelet, starta den nya och släng den gamla. Sparade jakter och inställningar finns kvar.
+
+Spelet i en webbläsare: https://thohig.github.io/arcadesv/

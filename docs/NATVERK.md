@@ -72,6 +72,31 @@ igen, och den jakten sparas inte, så datorns egen sparade jakt finns kvar. Går
 Vid samma tangentbord gäller något liknande: har den ena inte tryckt på något på 20 sekunder
 medan den andra spelar, tar datorn över den figuren tills dess spelare trycker på en tangent.
 
+## Till en riktig gammal Mac
+
+En gammal Macs webbläsare kan inte öppna https-sidor, alltså inte GitHub Pages. Reläet visar
+därför en enkel sida på `http://<reläets adress>/mac` med spelet som BinHex-fil, som Netscape,
+iCab eller Internet Explorer på Macen kan hämta. Den egna guiden på `…/arcadesv/mac/` visar den
+adressen när bygget känner till reläet. Servern skickar vanlig http vidare till https för allt
+utom `/mac`.
+
+## Nya versioner till Macen
+
+Mac-versionen frågar reläet efter en nyare version några sekunder efter start. Finns en, står
+"Ny version finns – hämta den" i titelmenyn. Väljer man den hämtas programmet från reläet
+och sparas bredvid det gamla som "Midsommarnattens tjuv (ny)". Sedan avslutar man spelet,
+startar det nya och slänger det gamla. Sparade jakter och inställningar finns kvar.
+
+- Varje bygge på GitHub får ett nummer, och sidan publicerar `mac/version.txt` med numret,
+  storleken och en kontrollsumma (CRC-32) för `midsommarnattens-tjuv.bin`.
+- Reläet hämtar filen därifrån var trettionde minut över https, kontrollerar den och håller
+  den i minnet. Macen kan inte hämta https själv, men når reläet med vanlig TCP.
+- Macen skriver programmets två delar ur MacBinary-filen och behåller det nya programmet bara
+  om kontrollsumman stämmer. En avbruten hämtning tas bort.
+- Ett eget bygge (nummer 0) frågar aldrig.
+- Kontrollsumman skyddar mot fel på vägen men inte mot någon som medvetet byter ut filen mellan
+  reläet och Macen. Det skulle kräva en signatur.
+
 ## Varför ett relä behövs
 
 En webbläsare kan inte ta emot anslutningar, bara ringa upp. Två webbläsare kan alltså inte hitta varandra på egen hand. Det finns två vägar runt det:

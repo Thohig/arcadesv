@@ -76,6 +76,13 @@ if(MSNT_RELAY_IP AND NOT MSNT_RELAY_IP MATCHES "^[0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9
     message(FATAL_ERROR "MSNT_RELAY_IP must be four numbers, like 1.2.3.4")
 endif()
 target_compile_definitions(msnt_net PUBLIC MSNT_RELAY_IP="${MSNT_RELAY_IP}")
+# The build's number (GitHub's run number where the site is built; 0 here). The Mac version asks
+# the relay for a newer one and fetches it; a build numbered 0 never asks.
+set(MSNT_BUILD "$ENV{MSNT_BUILD}")
+if(NOT MSNT_BUILD MATCHES "^[0-9]+$")
+    set(MSNT_BUILD 0)
+endif()
+target_compile_definitions(msnt_net PUBLIC MSNT_BUILD=${MSNT_BUILD})
 target_link_libraries(msnt_net PUBLIC msnt_levels)
 
 # ---- tests ----
