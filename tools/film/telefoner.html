@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<title>Film: tv och telefoner</title>
+<style>
+  html, body { margin: 0; background: #2a2420; overflow: hidden; }
+  #film { display: block; width: 1920px; height: 1080px; }
+  #game { position: absolute; left: -2000px; top: 0; width: 900px; height: 460px; border: 0; }
+  .stack img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: none; }
+  .stack img.on { display: block; }
+</style>
+</head>
+<body>
+<!--
+  A short film on playing with phones as game pads (the tv mode, platform/web/pad.html):
+  Lasse and Mosslurven on the sofa in front of the tv, then at the computer, and a voice telling
+  how it is done (tools/film/make.sh records the voice with macOS's own Swedish one).
+  The figures are the game's own, posed by its own code (MSNT_DEBUG.figure in the game page,
+  loaded here unseen); the screens show pictures filmed from the game (tvimg/).
+  Driven from outside a picture at a time: FILM.frame(seconds), then a screenshot.
+-->
+<svg id="film" viewBox="0 0 1920 1080" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8d9b8"/><stop offset="1" stop-color="#d9c59c"/></linearGradient>
+    <linearGradient id="night" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d2a4a"/><stop offset="1" stop-color="#5a6a8a"/></linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#bfe0ff" stop-opacity="0.35"/><stop offset="1" stop-color="#bfe0ff" stop-opacity="0"/></radialGradient>
+    <radialGradient id="lamp" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#ffe9a8" stop-opacity="0.55"/><stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/></radialGradient>
+  </defs>
+  <g id="sceneTv"></g>
+  <g id="scenePc" opacity="0"></g>
+  <g id="phoneBig" opacity="0"></g>
+  <g id="netPic" opacity="0"></g>
+  <g id="caption" opacity="0"><rect x="0" y="960" width="1920" height="120" fill="#2a2420" opacity="0.72"/>
+    <text id="capText" x="960" y="1036" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="44" fill="#f4eedf"></text></g>
+  <g id="title"></g>
+  <rect id="fade" x="0" y="0" width="1920" height="1080" fill="#2a2420" opacity="1"/>
+</svg>
+<iframe id="game" src="index.html"></iframe>
+<script>
+const NS = 'http://www.w3.org/2000/svg', INK = '#2a2420', $ = id => document.getElementById(id);
+const ease = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
+const span = (t, a, b) => ease((t - a) / (b - a)); // 0 before a, 1 after b, smooth between
+const inOut = (t, a, b, f = 0.4) => Math.min(span(t, a, a + f), 1 - span(t, b - f, b)); // up at a, down at b
+let T = {}; // the times of the voice's lines (FILM.start), and the shots that follow them
+let G = null; // the game page's MSNT_DEBUG
+let gameTimes = [];
+
+// ---------- the rooms ----------
+function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+// a screen: a frame with the game's pictures in it (stacked <img>s, decoded before the film starts)
+function screen(parent, x, y, w, h, id) {
+  const fo = el('foreignObject', { x, y, width: w, height: h }, parent);
+  const div = document.createElement('div');
+  div.className = 'stack'; div.id = id;
+  div.style.cssText = `position:relative;width:${w}px;height:${h}px;overflow:hidden;background:#000`;
+  fo.appendChild(div);
+  const over = el('g', { id: id + 'Over' }, parent); // drawn pictures over the screen (the QR page)
+  return over;
+}
+function window_(g, x, y, w, h) {
+  g.innerHTML += `<rect x="${x - 14}" y="${y - 14}" width="${w + 28}" height="${h + 28}" rx="6" fill="#f4eedf" stroke="${INK}" stroke-width="3"/>
+    <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#night)" stroke="${INK}" stroke-width="2"/>
+    <circle cx="${x + w * 0.72}" cy="${y + h * 0.26}" r="${w * 0.1}" fill="#f4e7b8"/>
+    ${Array.from({ length: 14 }, (_, i) => `<circle cx="${x + (i * 73) % w}" cy="${y + 12 + (i * 41) % (h * 0.5)}" r="1.8" fill="#f4eedf" opacity="0.8"/>`).join('')}
+    <path d="M${x} ${y + h * 0.78} Q${x + w * 0.3} ${y + h * 0.66} ${x + w * 0.55} ${y + h * 0.74} T${x + w} ${y + h * 0.7} V${y + h} H${x} Z" fill="#26343a"/>
+    <path d="M${x + w * 0.3} ${y + h * 0.74} v-${h * 0.42} M${x + w * 0.3 - 40} ${y + h * 0.44} h80" stroke="#1a2226" stroke-width="5"/>
+    <circle cx="${x + w * 0.3 - 28}" cy="${y + h * 0.5}" r="14" fill="none" stroke="#1a2226" stroke-width="4"/><circle cx="${x + w * 0.3 + 28}" cy="${y + h * 0.5}" r="14" fill="none" stroke="#1a2226" stroke-width="4"/>
+    <path d="M${x + w / 2} ${y} V${y + h} M${x} ${y + h / 2} H${x + w}" stroke="#f4eedf" stroke-width="10"/>
+    <path d="M${x - 30} ${y - 26} Q${x + 20} ${y + h * 0.5} ${x - 20} ${y + h + 30}" fill="none" stroke="#b0473a" stroke-width="34" stroke-linecap="round" opacity="0.9"/>`;
+}
+function buildTvRoom() {
+  const g = $('sceneTv');
+  g.innerHTML = `<rect width="1920" height="1080" fill="url(#wall)"/>
+    <path d="M0 0 H1920 V24 H0 Z" fill="#c9b48a"/>
+    ${Array.from({ length: 24 }, (_, i) => `<path d="M${i * 82} 24 V820" stroke="#d4bf94" stroke-width="2"/>`).join('')}
+    <rect x="0" y="820" width="1920" height="260" fill="#b98c5a"/>
+    ${Array.from({ length: 9 }, (_, i) => `<path d="M0 ${840 + i * 28} H1920" stroke="#a57a4a" stroke-width="2"/>`).join('')}
+    <rect x="0" y="812" width="1920" height="14" fill="#8a6a44" stroke="${INK}" stroke-width="2"/>
+    <ellipse cx="900" cy="925" rx="620" ry="70" fill="#7a9a6a" stroke="${INK}" stroke-width="3"/>
+    <ellipse cx="900" cy="925" rx="560" ry="56" fill="none" stroke="#e8c45a" stroke-width="6" stroke-dasharray="18 14"/>`;
+  window_(g, 110, 170, 300, 340);
+  // the lamp
+  g.innerHTML += `<circle cx="1110" cy="300" r="170" fill="url(#lamp)"/><path d="M1110 80 V230" stroke="${INK}" stroke-width="3"/>
+    <path d="M1060 300 L1080 228 H1140 L1160 300 Z" fill="#e8c45a" stroke="${INK}" stroke-width="3"/>`;
+  // the sofa (Lasse), seen from its side, facing the tv
+  g.innerHTML += `<rect x="380" y="560" width="70" height="280" rx="26" fill="#7a3b33" stroke="${INK}" stroke-width="4"/>
+    <rect x="420" y="700" width="420" height="110" rx="20" fill="#9a4a3f" stroke="${INK}" stroke-width="4"/>
+    <rect x="430" y="676" width="400" height="44" rx="18" fill="#b0574a" stroke="${INK}" stroke-width="4"/>
+    <rect x="800" y="640" width="74" height="190" rx="28" fill="#8a4238" stroke="${INK}" stroke-width="4"/>
+    <rect x="440" y="810" width="22" height="26" fill="${INK}"/><rect x="820" y="810" width="22" height="26" fill="${INK}"/>`;
+  // Mosslurven's pouf, nearer the tv
+  g.innerHTML += `<ellipse cx="1060" cy="836" rx="96" ry="22" fill="#000" opacity="0.15"/>
+    <path d="M972 786 Q972 760 1060 760 Q1148 760 1148 786 V820 Q1148 842 1060 842 Q972 842 972 820 Z" fill="#c8a24a" stroke="${INK}" stroke-width="4"/>
+    <ellipse cx="1060" cy="768" rx="86" ry="14" fill="#dcb85e" stroke="${INK}" stroke-width="3"/>`;
+  // the tv bench, the computer beside the tv and its cable, the tv
+  g.innerHTML += `<rect x="1300" y="690" width="560" height="130" rx="8" fill="#8a6a44" stroke="${INK}" stroke-width="4"/>
+    <rect x="1326" y="716" width="240" height="80" rx="4" fill="#7a5c3a" stroke="${INK}" stroke-width="2"/><rect x="1594" y="716" width="240" height="80" rx="4" fill="#7a5c3a" stroke="${INK}" stroke-width="2"/>
+    <path d="M1360 690 l-12 -6 h170 l-12 6 Z" fill="#6a7480" stroke="${INK}" stroke-width="3"/>
+    <path d="M1370 684 l18 -80 h120 l-6 80 Z" fill="#4a525c" stroke="${INK}" stroke-width="3"/><path d="M1384 676 l15 -64 h98 l-5 64 Z" fill="#9fc4e0" opacity="0.7"/>
+    <path d="M1508 660 Q1560 660 1570 600" fill="none" stroke="${INK}" stroke-width="5"/>
+    <rect x="1556" y="664" width="22" height="26" fill="#3a3a40"/>
+    <circle cx="1590" cy="470" r="420" fill="url(#glow)" id="tvGlow"/>
+    <rect x="1290" y="300" width="600" height="352" rx="14" fill="#1e1e24" stroke="${INK}" stroke-width="4"/>`;
+  const over = screen(g, 1306, 316, 568, 320, 'tvScreen');
+  // the people: drawn into these each picture
+  el('g', { id: 'lasseTv' }, g);
+  el('g', { id: 'mossTv' }, g);
+  return over;
+}
+function buildPcRoom() {
+  const g = $('scenePc');
+  g.innerHTML = `<rect width="1920" height="1080" fill="#e2e6d8"/>
+    ${Array.from({ length: 30 }, (_, i) => `<path d="M${i * 66} 0 V820" stroke="#d6dccb" stroke-width="16"/>`).join('')}
+    <rect x="0" y="820" width="1920" height="260" fill="#a8845a"/>
+    ${Array.from({ length: 9 }, (_, i) => `<path d="M0 ${840 + i * 28} H1920" stroke="#957248" stroke-width="2"/>`).join('')}
+    <rect x="0" y="812" width="1920" height="14" fill="#7a5e3e" stroke="${INK}" stroke-width="2"/>`;
+  window_(g, 150, 160, 280, 320);
+  // a shelf with books
+  g.innerHTML += `<rect x="560" y="250" width="380" height="16" fill="#8a6a44" stroke="${INK}" stroke-width="3"/>
+    ${[['#b0473a', 30], ['#5a6a80', 24], ['#e8c45a', 34], ['#6f8a4a', 26], ['#9a6aa0', 30], ['#b0473a', 22]].map(([c, w], i, a) => {
+      const x = 580 + a.slice(0, i).reduce((s, [, ww]) => s + ww + 6, 0);
+      return `<rect x="${x}" y="${250 - 70 - (i % 2) * 12}" width="${w}" height="${70 + (i % 2) * 12}" fill="${c}" stroke="${INK}" stroke-width="2.5"/>`;
+    }).join('')}
+    <path d="M880 250 q10 -40 30 -50 q-6 30 6 50" fill="#6f8a4a" stroke="${INK}" stroke-width="2.5"/>`;
+  // the desk and the computer
+  g.innerHTML += `<rect x="1260" y="620" width="600" height="26" rx="6" fill="#9a7650" stroke="${INK}" stroke-width="4"/>
+    <rect x="1290" y="646" width="24" height="176" fill="#7a5c3a" stroke="${INK}" stroke-width="3"/><rect x="1806" y="646" width="24" height="176" fill="#7a5c3a" stroke="${INK}" stroke-width="3"/>
+    <path d="M1546 620 l14 -60 h40 l14 60 Z" fill="#6a7480" stroke="${INK}" stroke-width="3"/>
+    <rect x="1440" y="606" width="190" height="14" rx="4" fill="#4a525c" stroke="${INK}" stroke-width="2"/>
+    <circle cx="1580" cy="420" r="330" fill="url(#glow)"/>
+    <rect x="1336" y="246" width="500" height="320" rx="12" fill="#2a2a30" stroke="${INK}" stroke-width="4"/>
+    <path d="M1700 620 q20 -12 46 -6 q14 6 -2 14 Z" fill="#d8d8dc" stroke="${INK}" stroke-width="2.5"/>
+    <circle cx="1210" cy="470" r="120" fill="url(#lamp)"/>`;
+  screen(g, 1350, 260, 472, 266, 'pcScreen');
+  // Lasse's chair and Mosslurven's stool
+  g.innerHTML += `<rect x="640" y="520" width="40" height="190" rx="12" fill="#5a6a80" stroke="${INK}" stroke-width="4"/>
+    <rect x="640" y="690" width="230" height="36" rx="12" fill="#6a7a90" stroke="${INK}" stroke-width="4"/>
+    <path d="M750 726 V790 M700 820 L750 790 L800 820" stroke="${INK}" stroke-width="7" fill="none"/>
+    <circle cx="700" cy="822" r="8" fill="${INK}"/><circle cx="800" cy="822" r="8" fill="${INK}"/>
+    <rect x="990" y="740" width="170" height="26" rx="10" fill="#c8a24a" stroke="${INK}" stroke-width="4"/>
+    <path d="M1010 766 L998 820 M1140 766 L1152 820 M1075 766 V820" stroke="${INK}" stroke-width="7"/>`;
+  el('g', { id: 'lassePc' }, g);
+  el('g', { id: 'mossPc' }, g);
+}
+// the phone in a figure's hand: the held thing (the key, the music box) gives way to it
+function withPhone(svg, headRot, arms) {
+  const g = document.createElementNS(NS, 'g');
+  g.innerHTML = svg;
+  if (arms) { // the arms held out in front, the phone before his belly (his own sitting pose holds the box up)
+    for (const [k, a] of [['armF', arms[0]], ['armFk', arms[1]], ['armB', arms[2]], ['armBk', arms[3]]])
+      g.querySelectorAll(`[data-p="${k}"]`).forEach(e => { const tr = e.getAttribute('transform') || ''; if (/rotate\(/.test(tr)) e.setAttribute('transform', tr.replace(/rotate\([^)]*\)/, `rotate(${a})`)); });
+  }
+  const fk = g.querySelector('[data-p="armFk"]');
+  if (fk) {
+    const held = [...fk.children].filter(c => c.tagName === 'g');
+    held.forEach(h => h.remove());
+    const hand = fk.querySelector('circle');
+    const hy = hand ? +hand.getAttribute('cy') : 20;
+    fk.insertAdjacentHTML('beforeend', `<g transform="translate(4,${hy - 2}) rotate(70)"><rect x="-13" y="-7" width="26" height="14" rx="3" fill="#1e1e24" stroke="${INK}" stroke-width="1.4"/><rect x="-10" y="-4.5" width="20" height="9" rx="1.5" fill="#9fd18b" opacity="0.9"/></g>`);
+  }
+  if (headRot != null) {
+    const head = g.querySelector('[data-p="head"]');
+    if (head) head.setAttribute('transform', head.getAttribute('transform').replace(/rotate\([^)]*\)/, `rotate(${headRot})`));
+  }
+  return g.innerHTML;
+}
+function figure(type, o, dir) { return G.figure(type, o, dir); }
+
+// ---------- the drawn screens: the tv page with the QR code, and the phone ----------
+function qrPage(g, t, phones) {
+  // the game's "Tv och telefoner" page, drawn: the code, and who has come
+  const qr = qrSvg('https://thohig.github.io/arcadesv/pad.html?c=4721', 150);
+  g.innerHTML = `<rect x="1306" y="316" width="568" height="320" fill="#1b2230"/>
+    <rect x="1336" y="330" width="508" height="292" rx="10" fill="#f4eedf" stroke="#e8c45a" stroke-width="3"/>
+    <text x="1590" y="364" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="22" fill="#b0473a">Tv och telefoner</text>
+    <g transform="translate(1356,378)">${qr.replace('<svg ', '<svg x="0" y="0" ')}</g>
+    <text x="1526" y="420" font-family="Georgia, serif" font-size="14" fill="${INK}">1. Rikta kameran mot koden.</text>
+    <text x="1526" y="446" font-family="Georgia, serif" font-size="14" fill="${INK}">2. Öppna länken.</text>
+    <text x="1526" y="472" font-family="Georgia, serif" font-size="14" fill="${INK}">3. Första telefonen: Pappa,</text>
+    <text x="1542" y="490" font-family="Georgia, serif" font-size="14" fill="${INK}">den andra: Majken.</text>
+    <text x="1600" y="545" text-anchor="middle" font-family="Georgia, serif" font-size="34" letter-spacing="4" fill="#2f6a72">4721</text>
+    ${['Pappa Lasse', 'Majken'].map((n, i) => `<rect x="${1386 + i * 214}" y="566" width="196" height="30" rx="15" fill="${phones[i] ? '#9fd18b' : '#e6dcc4'}"/>
+      <text x="${1484 + i * 214}" y="587" text-anchor="middle" font-family="Georgia, serif" font-size="15" fill="${INK}">${n}: ${phones[i] ? 'ansluten' : 'väntar'}</text>`).join('')}`;
+}
+function qrSvg(text, px) { return G.qrSvg ? G.qrSvg(text, px) : ''; }
+// the big phone: 'camera' (the QR code in the viewfinder), 'pad' (the buttons), with one lit
+function phoneBig(t, mode, lit, who) {
+  const W = 760, H = 380, x = 960 - W / 2, y = 470 - H / 2;
+  let inner = '';
+  if (mode === 'camera') {
+    const qr = qrSvg('https://thohig.github.io/arcadesv/pad.html?c=4721', 210);
+    const found = t > T.scanAt;
+    inner = `<rect x="${x + 30}" y="${y + 22}" width="${W - 60}" height="${H - 44}" rx="18" fill="#3a3530"/>
+      <rect x="${x + 70}" y="${y + 50}" width="${W - 140}" height="${H - 100}" fill="#58524a"/>
+      <g transform="translate(${960 - 105},${y + 85}) rotate(-6 105 105)">${qr}</g>
+      <path d="M${960 - 130} ${y + 70} h40 M${960 - 130} ${y + 70} v40 M${960 + 130} ${y + 70} h-40 M${960 + 130} ${y + 70} v40 M${960 - 130} ${y + 310} h40 M${960 - 130} ${y + 310} v-40 M${960 + 130} ${y + 310} h-40 M${960 + 130} ${y + 310} v-40" stroke="#f6c86a" stroke-width="6" fill="none"/>
+      ${found ? `<g opacity="${span(t, T.scanAt, T.scanAt + 0.3)}"><rect x="${960 - 230}" y="${y + 255}" width="460" height="56" rx="28" fill="#f4eedf" stroke="${INK}" stroke-width="2"/>
+        <text x="960" y="${y + 292}" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="24" fill="#2a64c8">Öppna thohig.github.io</text></g>` : ''}`;
+  } else {
+    const B = (bx, by, bw, bh, label, fill, k, fs = 30) => {
+      const on = lit === k;
+      return `<g transform="translate(0,${on ? 4 : 0})"><rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="18" fill="${on ? '#e8c45a' : fill}" stroke="${on ? '#fff' : 'none'}" stroke-width="4"/>
+        <text x="${bx + bw / 2}" y="${by + bh / 2 + fs * 0.35}" text-anchor="middle" font-family="Georgia, serif" font-style="${k === 'l' || k === 'r' || k === 'd' ? 'normal' : 'italic'}" font-size="${fs}" fill="${INK}">${label}</text></g>`;
+    };
+    inner = `<rect x="${x + 30}" y="${y + 22}" width="${W - 60}" height="${H - 44}" rx="18" fill="#2a2420"/>
+      <text x="${x + 64}" y="${y + 66}" font-family="Georgia, serif" font-style="italic" font-size="26" fill="${who === 2 ? '#f6c86a' : '#9cc4f0'}">${who === 2 ? 'Majken' : 'Pappa Lasse'}</text>
+      <text x="${x + 230}" y="${y + 66}" font-family="Georgia, serif" font-style="italic" font-size="18" fill="#f4eedf" opacity="0.8">ansluten</text>
+      ${B(x + W - 150, y + 40, 90, 36, 'Meny', '#e8c45a', 'm', 18)}
+      ${B(x + 64, y + 110, 110, 110, '←', '#f4eedf', 'l', 50)}${B(x + 188, y + 110, 110, 110, '→', '#f4eedf', 'r', 50)}
+      ${B(x + 64, y + 234, 234, 70, '↓', '#f4eedf', 'd', 40)}
+      ${B(x + W - 230, y + 100, 170, 130, 'Hoppa', '#9fd18b', 'j')}${B(x + W - 230, y + 244, 170, 84, 'Anfall', '#f0a58f', 'a')}`;
+  }
+  return `<rect x="0" y="0" width="1920" height="1080" fill="#2a2420" opacity="0.35"/>
+    <rect x="${x}" y="${y}" width="${W}" height="${H}" rx="46" fill="#121216" stroke="#f4eedf" stroke-width="4"/>
+    <circle cx="${x + 16}" cy="${y + H / 2}" r="5" fill="#333"/>${inner}`;
+}
+// both phones reach the relay on the internet, and the relay the screen
+function netPicture() {
+  const node = (x, y, label, art) => `<g transform="translate(${x},${y})"><circle r="92" fill="#f4eedf" stroke="${INK}" stroke-width="4"/>${art}
+    <text y="140" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="34" fill="#f4eedf" stroke="${INK}" stroke-width="6" paint-order="stroke">${label}</text></g>`;
+  const phone = `<rect x="-26" y="-46" width="52" height="92" rx="9" fill="#1e1e24"/><rect x="-20" y="-36" width="40" height="70" rx="3" fill="#9fd18b"/>`;
+  const cloud = `<path d="M-60 24 Q-80 24 -78 4 Q-76 -18 -50 -18 Q-44 -46 -12 -46 Q20 -46 28 -22 Q62 -26 66 4 Q70 26 44 24 Z" fill="#cfe0f0" stroke="${INK}" stroke-width="3"/>`;
+  const pc = `<rect x="-52" y="-40" width="104" height="66" rx="6" fill="#2a2a30"/><rect x="-44" y="-33" width="88" height="52" fill="#9fc4e0"/><path d="M-12 26 l-6 16 h36 l-6 -16" fill="#6a7480"/>`;
+  return `<rect x="0" y="0" width="1920" height="1080" fill="#2a2420" opacity="0.45"/>
+    <path d="M520 360 L960 520 M520 700 L960 540 M960 530 L1400 530" stroke="#e8c45a" stroke-width="10" stroke-dasharray="26 18" fill="none"/>
+    ${node(520, 330, 'mobilnätet', phone)}${node(520, 690, 'wifi', phone)}${node(960, 520, 'internet', cloud)}${node(1400, 520, 'tv:n eller datorn', pc)}`;
+}
+
+// ---------- the film, a picture at a time ----------
+function showFrame(id, k) {
+  const imgs = $(id).children;
+  for (let i = 0; i < imgs.length; i++) imgs[i].classList.toggle('on', i === k);
+}
+function gameFrame(t) { // the filmed game, looping, at the speed it was filmed
+  const end = gameTimes[gameTimes.length - 1] / 1000, ms = ((t % end) + end) % end * 1000;
+  let k = 0;
+  while (k + 1 < gameTimes.length && gameTimes[k + 1] <= ms) k++;
+  return 2 + k; // after the two still pictures (splash, menu)
+}
+function frame(t) {
+  // which room, and the fades in and out
+  const inPc = span(t, T.pcAt - 0.5, T.pcAt + 0.5);
+  $('sceneTv').setAttribute('opacity', 1 - inPc);
+  $('scenePc').setAttribute('opacity', inPc);
+  $('fade').setAttribute('opacity', Math.max(1 - span(t, 0, 1.2), span(t, T.end - 1.2, T.end)));
+  // the title at the start and the address at the end
+  const ti = inOut(t, 0.4, T.v[0] + 1.6, 0.6), te = span(t, T.endCard, T.endCard + 0.8);
+  $('title').innerHTML = (ti > 0 ? `<g opacity="${ti}"><rect x="360" y="120" width="1200" height="190" rx="24" fill="#f4eedf" stroke="#e8c45a" stroke-width="6"/>
+      <text x="960" y="200" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="64" fill="#b0473a">Midsommarnattens tjuv</text>
+      <text x="960" y="268" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="40" fill="${INK}">med telefonen som handkontroll</text></g>` : '')
+    + (te > 0 ? `<g opacity="${te}"><rect x="0" y="0" width="1920" height="1080" fill="#2a2420" opacity="0.6"/>
+      <rect x="360" y="330" width="1200" height="380" rx="28" fill="#f4eedf" stroke="#e8c45a" stroke-width="6"/>
+      <text x="960" y="430" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="68" fill="#b0473a">Midsommarnattens tjuv</text>
+      <text x="960" y="520" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="40" fill="${INK}">Spela på tv med telefoner</text>
+      <text x="960" y="620" text-anchor="middle" font-family="Georgia, serif" font-size="46" fill="#2f6a72">thohig.github.io/arcadesv</text></g>` : '');
+  // the tv: the title, the menu, the page with the code, then the chase
+  const tvOver = $('tvScreenOver');
+  if (t < T.v[2]) { showFrame('tvScreen', t < T.v[1] + 2.2 ? 0 : 1); tvOver.innerHTML = ''; }
+  else if (t < T.v[2] + 3) { showFrame('tvScreen', 1); tvOver.innerHTML = ''; }
+  else if (t < T.v[5] + 0.6) { showFrame('tvScreen', -1); qrPage(tvOver, t, [t > T.joinA, t > T.joinB]); }
+  else { tvOver.innerHTML = ''; showFrame('tvScreen', gameFrame(t - T.v[5])); }
+  showFrame('pcScreen', gameFrame(t - T.pcAt + 3));
+  // who plays: after the code they press away; a little bounce now and then, as the figures jump
+  const play = t > T.v[5] ? 1 : 0.15, jump = play * Math.max(0, Math.sin(t * 4.6)) ** 8;
+  const lasseO = { sitK: 1, row: 0.08 + 0.07 * play * Math.sin(t * 9), t, blink: (t % 3.7) < 0.12 ? 0 : 5 };
+  const mossO = { sitT: 1, t, blink: (t % 4.3) < 0.12 ? 0 : 5 };
+  // at the very end Mosslurven turns to look at Lasse's phone, and Lasse leans away (he cheats)
+  const cheat = inOut(t, T.v[8] + 1.6, T.v[8] + 4.6, 0.25);
+  const mossDir = cheat > 0.5 ? -1 : 1;
+  const L = withPhone(figure('lasse', lasseO, 1)), M = withPhone(figure('moss', mossO, mossDir), mossDir > 0 ? 4 - 6 * jump : -6, [-38 + 4 * Math.sin(t * 8) * play, -62, -30, -66]);
+  const lasseTvX = 620 - 26 * cheat;
+  $('lasseTv').innerHTML = `<g transform="translate(${lasseTvX},${706 - 10 * jump}) scale(2.55)">${L}</g>`;
+  $('mossTv').innerHTML = `<g transform="translate(${1046 - 40 * cheat},${768 - 14 * jump}) scale(2.5)">${M}</g>`;
+  $('lassePc').innerHTML = `<g transform="translate(${760 - 26 * cheat},${694 - 10 * jump}) scale(2.55)">${L}</g>`;
+  $('mossPc').innerHTML = `<g transform="translate(${1072 - 40 * cheat},${742 - 14 * jump}) scale(2.5)">${M}</g>`;
+  // the big phone: the camera, then the pad, then its buttons one by one
+  const ph = inOut(t, T.v[3] - 0.2, T.v[5] + 6.4, 0.35);
+  $('phoneBig').setAttribute('opacity', ph);
+  if (ph > 0) {
+    const lit = t > T.litMenu ? 'm' : t > T.litJump ? 'j' : t > T.litArrows ? ((t * 2) % 1 < 0.5 ? 'l' : 'r') : t > T.litAttack ? 'a' : null;
+    $('phoneBig').innerHTML = phoneBig(t, t < T.v[4] ? 'camera' : 'pad', lit, 1);
+  }
+  // the picture of the networks
+  const np = inOut(t, T.v[7] + 0.2, T.v[7] + 6.0, 0.4);
+  $('netPic').setAttribute('opacity', np);
+  if (np > 0 && !$('netPic').innerHTML) $('netPic').innerHTML = netPicture();
+  // the words under the picture, short
+  const cap = T.caps.find(c => t >= c[0] && t < c[1]);
+  $('caption').setAttribute('opacity', cap ? inOut(t, cap[0], cap[1], 0.3) : 0);
+  $('capText').textContent = cap ? cap[2] : '';
+}
+
+window.FILM = {
+  // times: { v: [start of each line, s], d: [their lengths] }
+  async start(times) {
+    while (!($('game').contentWindow.MSNT_DEBUG && $('game').contentWindow.MSNT_DEBUG.figure)) await new Promise(r => setTimeout(r, 100));
+    G = $('game').contentWindow.MSNT_DEBUG;
+    const v = times.v, d = times.d;
+    T = { v, d,
+      joinA: v[4] + 1.0, joinB: v[4] + 3.2, scanAt: v[3] + 2.4,
+      litAttack: v[5] + 0.6, litArrows: v[5] + 2.3, litJump: v[5] + 3.5, litMenu: v[5] + 4.6,
+      pcAt: v[6] - 0.6, endCard: v[8] + 3.0, end: v[8] + d[8] + 4.2,
+      caps: [
+        [v[1], v[1] + d[1], 'Öppna spelet i webbläsaren'],
+        [v[2], v[2] + d[2], 'Menyn: »Spela på tv med telefoner«'],
+        [v[3], v[3] + d[3], 'Skanna QR-koden med kameran'],
+        [v[4], v[4] + d[4], 'Första telefonen: Pappa Lasse · andra: Majken'],
+        [v[5], v[5] + d[5], 'Anfall börjar · pilarna springer · Hoppa · Meny'],
+        [v[6], v[6] + d[6], 'Lika bra framför en dator'],
+      ] };
+    buildTvRoom(); buildPcRoom();
+    // the pictures for the screens, decoded before the first picture
+    gameTimes = times.gameTimes;
+    const srcs = ['tvimg/splash.jpg', 'tvimg/menu.jpg', ...gameTimes.map((_, i) => `tvimg/game/g${String(i).padStart(4, '0')}.jpg`)];
+    for (const id of ['tvScreen', 'pcScreen'])
+      for (const s of srcs) { const im = new Image(); im.src = s; await im.decode(); $(id).appendChild(im); }
+    return T.end;
+  },
+  frame,
+};
+</script>
+</body>
+</html>
