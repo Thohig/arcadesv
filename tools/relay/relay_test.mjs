@@ -15,6 +15,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import http from 'node:http';
 
 const RELAY = new URL('./relay.mjs', import.meta.url).pathname;
 const F_BYE = 5, F_LOST = 0x41, F_BACK = 0x42, F_TOKEN = 0x43, F_REPORT = 0x50;
@@ -29,7 +30,7 @@ const freePort = () => new Promise(res => {
 
 async function startRelay(extra, env = {}) {
   const http = await freePort(), tcp = await freePort();
-  const r = spawn(process.execPath, [RELAY, '--no-site', '--mac-url', 'none', '--port', String(http), '--tcp', String(tcp), ...extra],
+  const r = spawn(process.execPath, [RELAY, ...extra, '--no-site', '--mac-url', 'none', '--port', String(http), '--tcp', String(tcp)], // (extra first: the relay takes the first of each)
     { stdio: ['ignore', 'pipe', 'inherit'], env: { ...process.env, ...env } });
   r.http = http; r.tcp = tcp; r.log = '';
   await new Promise((res, rej) => {
@@ -782,6 +783,65 @@ test('those waiting open never share a name', async () => {
   for (let i = 0; i < 40; i++) names.push((await openWait(b, `10.12.0.${i >> 1}`)).name);
   assert.equal(new Set(names).size, 40, names.join(', '));
   await done();
+});
+
+// ---------- codes guessed wrong, and the Mac version's file ----------
+test('at most 10 codes guessed wrong a minute from one address', async () => {
+  const ip = '10.7.7.7';
+  for (let i = 0; i < 10; i++) {
+    const c = await ws('room=1234&join=1&v=3', ip);
+    assert.equal(c.status, 101);
+    assert.deepEqual(await c.read(1), [0]);
+  }
+  assert.equal((await ws('room=1234&join=1&v=3', ip)).status, 503);
+  assert.equal((await ws('pad=4321', ip)).status, 503); // a phone guesses too
+  assert.equal((await ws('room=*&v=3', ip)).status, 101); // asking for a code of one's own is no guess
+  assert.equal((await ws('room=1234&join=1&v=3', '10.7.7.70')).status, 101); // another address still may
+  await done();
+});
+
+test("a phone's code guessed wrong counts, and so does waiting in a four-digit room one was not given", async () => {
+  for (let i = 0; i < 10; i++) assert.equal(await (await ws('pad=0000', '10.7.7.8')).text(), 'x');
+  assert.equal((await ws('pad=0000', '10.7.7.8')).status, 503);
+  assert.equal((await ws('room=1234&join=1&v=3', '10.7.7.8')).status, 503);
+  for (let i = 0; i < 10; i++) assert.equal((await ws(`room=${5000 + i}&v=3`, '10.7.7.9')).status, 101);
+  assert.equal((await ws('room=5999&v=3', '10.7.7.9')).status, 503);
+  await done();
+});
+
+test("the Mac version's file: at most 6 times an hour from one address, over http and over TCP", async () => {
+  const bin = crypto.randomBytes(300), hqx = Buffer.from('(This file must be converted with BinHex 4.0)\n');
+  let crc = 0xFFFFFFFF;
+  for (const b of bin) { crc ^= b; for (let k = 0; k < 8; k++) crc = crc & 1 ? 0xEDB88320 ^ (crc >>> 1) : crc >>> 1; }
+  crc = (crc ^ 0xFFFFFFFF) >>> 0;
+  const files = { '/version.txt': `7 ${bin.length} ${crc.toString(16)} midsommarnattens-tjuv.bin\n`,
+    '/midsommarnattens-tjuv.bin': bin, '/midsommarnattens-tjuv.hqx': hqx };
+  const site = http.createServer((q, s) => files[q.url] ? s.end(files[q.url]) : s.writeHead(404).end());
+  const port = await new Promise(res => site.listen(0, '127.0.0.1', () => res(site.address().port)));
+  const r = await startRelay(['--mac-url', `http://127.0.0.1:${port}/`]);
+  use(r);
+  try {
+    const health = async () => (await fetch(`http://127.0.0.1:${r.http}/health`)).json();
+    for (let i = 0; i < 50 && (await health()).mac_build !== 7; i++) await sleep(50);
+    const get = () => fetch(`http://127.0.0.1:${r.http}/mac/midsommarnattens-tjuv.hqx`, { headers: { 'X-Forwarded-For': '10.8.8.8' } });
+    for (let i = 0; i < 6; i++) assert.equal((await get()).status, 200);
+    assert.equal((await get()).status, 429);
+    assert.equal((await fetch(`http://127.0.0.1:${r.http}/mac/midsommarnattens-tjuv.hqx`, { headers: { 'X-Forwarded-For': '10.8.8.9' } })).status, 200);
+    for (let i = 0; i < 6; i++) {
+      const c = await tcp('MSNT - update 7');
+      assert.equal(Buffer.from(await c.read(12)).readUInt32BE(0), 7);
+      assert.equal((await c.read(bin.length)).length, bin.length);
+    }
+    const c = await tcp('MSNT - update 7');
+    assert.deepEqual(await c.read(12), Array(12).fill(0));
+    await c.gone();
+  } finally {
+    for (const c of open) c.destroy();
+    open.clear();
+    r.kill();
+    site.close();
+    use(relay);
+  }
 });
 
 test('/health', async () => {

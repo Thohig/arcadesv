@@ -177,6 +177,7 @@ Det här är spelregler, så båda datorerna måste räkna likadant. Värden sä
   - Gränser: högst 2 som väntar öppet per adress, högst 10 minuter öppen väntan, högst 8 i listan och högst 30 snabbspel i timmen per adress (annars 503). Listan och närheten får frågas högst 3 gånger i sekunden per adress, 6 på en gång (annars 503, och över TCP inget svar). Listan räknas om högst en gång i sekunden. Två som väntar öppet får aldrig samma namn. Namnen är 750, av 25 adjektiv och 30 djur från ängen, skogen och vattnet.
   - `/health` visar också `open` och `quick`.
 - **Gränser mot missbruk** (2026-12-12). Högst 400 anslutningar och 12 per adress, där IPv6 räknas per /64 och telefonernas och skärmarnas anslutningar räknas med. Var och en får skicka 16 KB i sekunden. Den som ännu inte har fått en medspelare får skicka högst 64 KB, som reläet håller tills parningen. Väntar mer än 256 KB på att gå ut till någon som inte läser stängs den anslutningen, och i ett parti hålls spelet som när förbindelsen bryts. Utan de två sista gick det att fylla reläets minne från ett fåtal adresser.
+  Högst 10 felgissade koder i minuten per adress: en kod där ingen väntar, en telefon till en skärm som inte finns, eller väntan i ett fyrsiffrigt rum man inte fick av reläet. Sedan svarar reläet 503 (över TCP 0) på allt som gissar en kod, tills det har gått en stund. Att be om en egen kod räknas inte. Mac-filen får hämtas högst 6 gånger i timmen per adress, `/mac/midsommarnattens-tjuv.hqx` och `MSNT - update` tillsammans (annars 429, och över TCP tolv nollor).
 
 ## Prövat
 

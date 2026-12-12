@@ -116,6 +116,11 @@ const OPEN_PER_IP = 2, OPEN_WAIT_MAX = 10 * 60e3 * T, LIST_MAX = 8, LIST_MARK = 
 const ASK_PER_S = 3, ASK_BURST = 6;
 // quick play: at most 30 tries an hour from one address
 const QUICK_PER_HOUR = 30, HOUR = 3600e3 * T;
+// codes guessed wrong (a join or a phone with nobody there, or waiting in a four-digit room one was
+// not given): at most 10 a minute from one address, else 503 (on TCP: 0); so that nobody can try
+// the 9000 codes. The Mac version's file: at most 6 times an hour from one address.
+const MISS_PER_MIN = 10, MAC_PER_HOUR = 6;
+const isCode = room => /^\d{4}$/.test(room);
 const F_BYE = 5, F_LOST = 0x41, F_BACK = 0x42, F_TOKEN = 0x43, F_REPORT = 0x50;
 const KINDS = { web: 0, mac: 1, sdl: 2 };
 
@@ -200,7 +205,7 @@ function padArrive(c, want) {
     return;
   }
   const room = pads.get(String(want).replace(/\D/g, '').slice(0, 4));
-  if (!room) { c.send('x'); c.close(); return; }
+  if (!room) { miss(c.ip); c.send('x'); c.close(); return; }
   const slot = room.phones.indexOf(null);
   if (slot < 0) { c.send('f'); c.close(); return; }
   room.phones[slot] = c;
@@ -232,6 +237,7 @@ function padSocket(req, sock, key, want, ip) {
   const frame = (op, d) => sendOrDrop(sock, Buffer.concat([Buffer.from([0x80 | op, d.length]), d]));
   let gone = false, idle = null;
   const c = {
+    ip,
     send: t => frame(1, Buffer.from(t, 'utf8')),
     close: () => { frame(8, Buffer.alloc(0)); sock.end(); },
     onText: () => {}, onGone: () => {},
@@ -285,6 +291,7 @@ function arrive(room, p, join) {
   }
   const other = waiting.get(room);
   if (!other || other.closed) {
+    if (join || (isCode(room) && !p.invited)) miss(p.ip);
     if (join) { // nobody waits with that code
       log(`${p.name} found nobody in "${room}"`);
       p.send(Buffer.from([0]));
@@ -460,14 +467,27 @@ function quickPlay(p) {
   p.wantOpen = true;
   arrive('*', p, false);
 }
-const quicks = new Map(); // ip -> the times of its tries this last hour
-function quickOk(ip) {
-  const now = Date.now(), t = (quicks.get(ip) || []).filter(at => now - at < HOUR);
-  quicks.set(ip, t);
-  if (t.length >= QUICK_PER_HOUR) return false;
+// at most n times an hour from one address: map is ip -> the times of its tries this last hour
+function perHour(map, ip, n) {
+  const now = Date.now(), t = (map.get(ip) || []).filter(at => now - at < HOUR);
+  map.set(ip, t);
+  if (t.length >= n) return false;
   t.push(now);
   return true;
 }
+const quicks = new Map(), macGets = new Map();
+const quickOk = ip => perHour(quicks, ip, QUICK_PER_HOUR);
+// codes guessed wrong: missOk before trying one, miss when nobody was there
+const misses = new Map(); // ip -> { tokens, at }
+function missLeft(ip) {
+  const now = Date.now(), m = misses.get(ip) || { tokens: MISS_PER_MIN, at: now };
+  m.tokens = Math.min(MISS_PER_MIN, m.tokens + (now - m.at) * MISS_PER_MIN / (60e3 * T));
+  m.at = now;
+  misses.set(ip, m);
+  return m;
+}
+const missOk = ip => missLeft(ip).tokens >= 1;
+const miss = ip => { missLeft(ip).tokens--; };
 
 // the list and the nearby list: a few times a second from one address at most
 const asks = new Map(); // ip -> { tokens, at }
@@ -527,7 +547,8 @@ setInterval(() => {
   for (const g of new Set(games.values())) // a game where both dropped
     if (!g.seat[0] && !g.seat[1] && now - Math.max(g.since[0], g.since[1]) > HOLD_MAX) endGame(g, `"${g.room}" let go (nobody came back)`);
   for (const [ip, a] of asks) if (now - a.at > ASK_BURST / ASK_PER_S * 1000) asks.delete(ip); // (full again)
-  for (const [ip, t] of quicks) if (!t.length || now - t[t.length - 1] > HOUR) quicks.delete(ip);
+  for (const map of [quicks, macGets]) for (const [ip, t] of map) if (!t.length || now - t[t.length - 1] > HOUR) map.delete(ip);
+  for (const [ip, m] of misses) if (now - m.at > 60e3 * T) misses.delete(ip); // (full again)
 }, Math.max(10, 5e3 * T)).unref();
 
 // ---------- the Mac version's updates ----------
@@ -577,13 +598,18 @@ F&ouml;r spel &ouml;ver n&auml;tet: MacTCP eller Open Transport.</p>
 <p>Spelet fr&aring;gar sj&auml;lv efter nya versioner, i titelmenyn.</p>
 </body></html>
 `;
-function macPage(u, res) {
+function macPage(u, res, ip) {
   if (u.pathname === '/mac' || u.pathname === '/mac/') {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=iso-8859-1', 'Cache-Control': 'no-store' });
     res.end(macRelease && macRelease.hqx ? MAC_PAGE : MAC_PAGE.replace(/<p><b>.*<\/b><\/p>/, '<p>Spelet finns inte h&auml;r just nu. F&ouml;rs&ouml;k igen om en stund.</p>'));
     return true;
   }
   if (u.pathname === '/mac/midsommarnattens-tjuv.hqx' && macRelease && macRelease.hqx) {
+    if (!perHour(macGets, ip, MAC_PER_HOUR)) {
+      res.writeHead(429, { 'Content-Type': 'text/plain; charset=iso-8859-1', 'Retry-After': '3600' });
+      res.end(Buffer.from('F\xf6r m\xe5nga h\xe4mtningar. F\xf6rs\xf6k igen om en timme.', 'latin1'));
+      return true;
+    }
     res.writeHead(200, { 'Content-Type': 'application/mac-binhex40', 'Content-Length': macRelease.hqx.length,
       'Content-Disposition': 'attachment; filename="midsommarnattens-tjuv.hqx"' });
     res.end(macRelease.hqx);
@@ -591,8 +617,8 @@ function macPage(u, res) {
   }
   return false;
 }
-function macSend(sock, want) {
-  const r = macRelease && macRelease.build === want && macFetching < MAC_SENDS_MAX ? macRelease : null;
+function macSend(sock, want, ip) {
+  const r = macRelease && macRelease.build === want && macFetching < MAC_SENDS_MAX && perHour(macGets, ip, MAC_PER_HOUR) ? macRelease : null;
   if (!r) { sock.end(macHead(null)); return; }
   macFetching++;
   sock.once('close', () => macFetching--);
@@ -621,10 +647,11 @@ net.createServer(sock => {
       const w = line.slice(2), kv = k => { const e = w.find(x => x.startsWith(k + '=')); return e ? e.slice(k.length + 1) : null; };
       if (w.includes('near')) { if (askOk(ip)) p.send(nearby(ip)); sock.end(); return; }
       if (w[0] === 'version') { sock.end(macHead(macRelease)); return; }
-      if (w[0] === 'update') { macSend(sock, +w[1]); return; }
+      if (w[0] === 'update') { macSend(sock, +w[1], ip); return; }
       if (w.includes('v3')) p.v = 3;
       if (kv('kind') === 'sdl') p.kind = 'sdl';
       if (kv('token') && p.v >= 3) comeBack(kv('token'), p);
+      else if ((w.includes('join') || isCode(roomName(line[1]))) && !missOk(ip)) { p.send(Buffer.from([0])); sock.end(); return; }
       else arrive(roomName(line[1]), p, w.includes('join'));
       if (rest.length) p.data(rest);
       return;
@@ -653,7 +680,7 @@ const server = http.createServer((req, res) => {
     res.end(JSON.stringify({ ok: true, waiting: waiting.size, open: [...waiting.values()].filter(w => w.open).length, quick: [...waiting.values()].filter(w => w.quick).length, playing: paired / 2, held, connections: players.size + padConns, pairs_since_start: pairs, mac_build: macRelease ? macRelease.build : 0, screens: pads.size }));
     return;
   }
-  if (macPage(u, res)) return;
+  if (macPage(u, res, netKey(clientIp(req)))) return;
   if (NO_SITE) { res.writeHead(404).end('Reläet för Midsommarnattens tjuv'); return; }
   let f = path.join(SITE, path.normalize(decodeURIComponent(u.pathname)).replace(/^(\.\.[/\\])+/, ''));
   if (!f.startsWith(SITE)) { res.writeHead(403).end(); return; }
@@ -676,6 +703,8 @@ server.on('upgrade', (req, sock) => {
   }
   const ip = netKey(clientIp(req));
   const pad = u.searchParams.get('pad');
+  const guess = pad ? pad !== 'tv' : !u.searchParams.get('token') && (u.searchParams.get('join') === '1' || isCode(roomName(u.searchParams.get('room'))));
+  if (guess && !missOk(ip)) { sock.end('HTTP/1.1 503 Service Unavailable\r\n\r\n'); return; }
   if (pad) { padSocket(req, sock, key, pad, ip); return; }
   if ((near || list) && !askOk(ip)) { sock.end('HTTP/1.1 503 Service Unavailable\r\n\r\n'); return; }
   const quick = u.searchParams.get('quick') === '1';
