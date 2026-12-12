@@ -112,6 +112,26 @@ document.querySelectorAll('.b').forEach(el => {
 });
 $('menu').addEventListener('pointerdown', e => { e.preventDefault(); send('+m'); send('-m'); });
 document.addEventListener('contextmenu', e => e.preventDefault());
+// No zooming. Safari on the iPhone ignores user-scalable=no, and two thumbs on two buttons look
+// to it like a pinch, so the page stops the touches and gestures itself (but leaves the code
+// field and its button alone, so they can be typed in and tapped).
+const free = e => e.target.closest && e.target.closest('#code');
+for (const t of ['touchstart', 'touchmove', 'touchend'])
+  document.addEventListener(t, e => { if (!free(e) && e.cancelable) e.preventDefault(); }, { passive: false });
+for (const t of ['gesturestart', 'gesturechange', 'gestureend', 'dblclick'])
+  document.addEventListener(t, e => e.preventDefault(), { passive: false });
+// And if it got zoomed anyway (an older page, a turn of the phone), back to its own size: Safari
+// lets go of the zoom when the viewport is set anew.
+const vp = document.querySelector('meta[name=viewport]'), VP = vp.content;
+function unzoom() {
+  if (!window.visualViewport || visualViewport.scale <= 1.01) return;
+  vp.content = VP.replace('maximum-scale=1', 'maximum-scale=1.01');
+  requestAnimationFrame(() => { vp.content = VP; });
+}
+if (window.visualViewport) visualViewport.addEventListener('resize', unzoom);
+window.addEventListener('orientationchange', () => setTimeout(unzoom, 300));
+$('codeIn').addEventListener('blur', () => setTimeout(unzoom, 100));
+unzoom();
 $('codeGo').onclick = () => { code = $('codeIn').value.replace(/\D/g, '').slice(0, 4); done = false; connect(); };
 $('codeIn').oninput = () => { if ($('codeIn').value.replace(/\D/g, '').length === 4) $('codeGo').onclick(); };
 connect();
