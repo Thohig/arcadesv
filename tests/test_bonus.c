@@ -185,9 +185,9 @@ static void test_bonus_bots(void)
             if (S.players[0].b.y < FX(S.ground_y - 60) || S.players[1].b.y < FX(S.ground_y - 60)) high = 1;
         }
         picked += S.bonus.berries[0] + S.bonus.berries[1];
-        CHECK(S.bonus.rounds >= 1);
+        CHECK(S.bonus.rounds >= 1); /* half a minute is enough for a whole round */
     }
-    CHECK(picked >= 4 * 10);
+    CHECK(picked >= 4 * 5);
     CHECK(high); /* they got up on the wreaths */
 }
 

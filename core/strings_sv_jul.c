@@ -92,7 +92,7 @@ const char *const STRINGS_SV_JUL[STR_COUNT] = {
     [STR_STORY_BONUS_KULLEN] =
         "På kullen låg allt Mosslurven hade tagit, i hyllor och högar. Mellan kittlarna och spinnrockarna låg lussekatter.\n\n– Försiktigt, viskade Majken. Vittrorna vaktar.",
     [STR_BONUS_START] = "Plocka lussekatter innan timglaset runnit ut!",
-    [STR_BONUS_ROUND] = "Sju lussekatter! En ny stämma i visan",
+    [STR_BONUS_ROUND] = "Fem lussekatter! En ny stämma i visan",
     [STR_BONUS_HORSE] = "Tio lussekatter! En pepparkakshäst i reserv",
     [STR_BONUS_LOST] = "Lussekatterna rullade iväg!",
     [STR_BONUS_RAIN] = "Lussekattsregn! Men en vittra vaknade.",

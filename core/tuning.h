@@ -669,8 +669,8 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define NIGHT_PERCENT(p) ((p) * NIGHT_FULL / 100)
 
 /* ---- bonus levels (bonus.c): one looping picture, an hourglass, strawberries in rounds ---- */
-#define BONUS_TICKS TICKS(60000) /* the hourglass */
-#define BONUS_ROUND 7 /* strawberries in a round */
+#define BONUS_TICKS TICKS(30000) /* the hourglass: half a minute */
+#define BONUS_ROUND 5 /* strawberries in a round */
 #define BONUS_LOSE 3 /* a creature's touch knocks this many of one's own strawberries away */
 #define BONUS_RAIN 3 /* Kullen's bonus: strawberries that fall when a shelf comes down */
 #define BONUS_VITTROR_MAX 4 /* and a vittra wakes in the heap, up to this many */

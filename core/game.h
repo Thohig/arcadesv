@@ -263,7 +263,7 @@ typedef struct {
 } horse_t;
 
 /* A bonus level (bonus.c): one picture that loops, out to the right and in from the left. An
-   hourglass of a minute; midsummer strawberries come in rounds of BONUS_ROUND at spots of the
+   hourglass of half a minute; midsummer strawberries come in rounds of BONUS_ROUND at spots of the
    map; a creature's touch takes no horse but knocks one's last strawberries away. Nobody can
    lose. Trädgården's: the maypole turns, and the wreaths on its arms are the platforms. */
 typedef struct {

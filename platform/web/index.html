@@ -4899,7 +4899,7 @@ function bonusHud() {
   const t = Math.ceil(core._msnt_bonus(1) / SPS), a = core._msnt_bonus(5), b = core._msnt_bonus(6);
   const names = `${liveName(0)} ${a} · ${liveName(1)} ${b}`;
   if (core._msnt_bonus(2)) return `${names}    ${str(STR.BONUS_VOICES)}${core._msnt_bonus(3)}    ${str(STR.BONUS_SPARES)}${core._msnt_bonus(7)}`;
-  return `⌛ ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}    ${names}    ${7 - core._msnt_bonus(4)}/7`;
+  return `⌛ ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}    ${names}    ${5 - core._msnt_bonus(4)}/5`;
 }
 
 // ---------- allmoge GUI from the core state ----------
