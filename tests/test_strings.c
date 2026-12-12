@@ -4,9 +4,17 @@
 #include "strings.h"
 #include "font.h"
 #include "sfx.h"
+#include "figure.h"
 
 extern const char *const STRINGS_SV[STR_COUNT];
 extern const char *const STRINGS_SV_JUL[STR_COUNT];
+extern const char *const STRINGS_SV_LASSE_STINA[STR_COUNT];
+extern const char *const STRINGS_SV_MAJKEN_STINA[STR_COUNT];
+extern const char *const STRINGS_SV_JUL_LASSE_STINA[STR_COUNT];
+extern const char *const STRINGS_SV_JUL_MAJKEN_STINA[STR_COUNT];
+static const char *const *const ALL_TABLES[] = { STRINGS_SV, STRINGS_SV_JUL, STRINGS_SV_LASSE_STINA, STRINGS_SV_MAJKEN_STINA,
+                                                 STRINGS_SV_JUL_LASSE_STINA, STRINGS_SV_JUL_MAJKEN_STINA };
+#define TABLE_COUNT ((int)(sizeof ALL_TABLES / sizeof ALL_TABLES[0]))
 
 static int has_glyph(const font_t *f, unsigned code)
 {
@@ -20,8 +28,8 @@ static int has_glyph(const font_t *f, unsigned code)
 static void test_strings_fonts(void)
 {
     int id;
-    for (id = 1; id < 2 * STR_COUNT; id++) {
-        const unsigned char *p = (const unsigned char *)(id < STR_COUNT ? STRINGS_SV[id] : STRINGS_SV_JUL[id - STR_COUNT]);
+    for (id = 1; id < TABLE_COUNT * STR_COUNT; id++) {
+        const unsigned char *p = (const unsigned char *)ALL_TABLES[id / STR_COUNT][id % STR_COUNT];
         while (p && *p) {
             unsigned c = *p++;
             if (c >= 0xE0) { c = (c & 15) << 12 | (p[0] & 63) << 6 | (p[1] & 63); p += 2; }
@@ -53,6 +61,59 @@ static void test_strings_jul(void)
         if (STRINGS_SV_JUL[id]) CHECK(STRINGS_SV[id] != 0);
 }
 
+/* The texts that name only a figure, as it is: they are chosen by the figure, not the pair */
+static int by_figure(int id)
+{
+    static const int IDS[] = { STR_LASSE_RESPAWN, STR_MAJKEN_RESPAWN, STR_NAME_LASSE, STR_NAME_MAJKEN, STR_CATCH_MAJKEN,
+                               STR_CATCH_LASSE, STR_MENU_PLAYERS_LASSE, STR_MENU_PLAYERS_MAJKEN, STR_RADE_LURE_LASSE,
+                               STR_RADE_LURE_MAJKEN, STR_MENU_PAIR0, STR_MENU_PAIR1, STR_MENU_PAIR2 };
+    int i;
+    for (i = 0; i < (int)(sizeof IDS / sizeof IDS[0]); i++)
+        if (IDS[i] == id) return 1;
+    return 0;
+}
+
+/* The pair's texts: one with Stina never names Majken's sling or Pappa where he is not, and one
+   without Lasse never his key, watch or belly flop as theirs; the Christmas night has its own
+   for every text that has both; the base is there for each. */
+static void test_strings_pair(void)
+{
+    static const char *const NOT1[] = { "Majken", "slangbell", "kottar", "maskros", "glid", 0 };
+    static const char *const NOT2[] = { "Pappa", "pappas axlar", "Lasse", "magplask", "med nyckeln", "stålnyckeln,", 0 };
+    int id, j, k;
+    for (id = 1; id < STR_COUNT; id++) {
+        if (STRINGS_SV_LASSE_STINA[id] || STRINGS_SV_MAJKEN_STINA[id]) CHECK(STRINGS_SV[id] != 0);
+        if (STRINGS_SV_JUL[id] && STRINGS_SV_LASSE_STINA[id]) CHECK(STRINGS_SV_JUL_LASSE_STINA[id] != 0);
+        if (STRINGS_SV_JUL[id] && STRINGS_SV_MAJKEN_STINA[id]) CHECK(STRINGS_SV_JUL_MAJKEN_STINA[id] != 0);
+        if (STRINGS_SV_JUL_LASSE_STINA[id] || STRINGS_SV_JUL_MAJKEN_STINA[id]) CHECK(STRINGS_SV_JUL[id] != 0);
+        if (by_figure(id)) continue;
+        for (j = 0; j < 2; j++) {
+            const char *t1 = str_get_for((string_id)id, PAIR_LASSE_STINA, j), *t2 = str_get_for((string_id)id, PAIR_MAJKEN_STINA, j);
+            /* Majken asleep at home, and the pages that tell of her, may name her */
+            int home1 = strstr(t1, "hängmattan") || strstr(t1, "soffan");
+            for (k = 0; NOT1[k]; k++)
+                if (strstr(t1, NOT1[k]) && !(home1 && k == 0) && !(id == STR_HOWTO_1 || id == STR_SEED_TIP || id == STR_SEED_TAKEN || id == STR_HELP_STUCK) &&
+                    !(k == 3 && (id == STR_STORY_BONUS_SKOGEN || id == STR_STORY_FROET)) /* the giant seeds */) {
+                    printf("  Lasse + Stina, string %d%s: \"%s\"\n", id, j ? " (jul)" : "", NOT1[k]);
+                    CHECK(0);
+                }
+            for (k = 0; NOT2[k]; k++)
+                if (strstr(t2, NOT2[k]) && !(id == STR_STONE_STUCK && k == 3) && !(id == STR_STORY_INTRO && k == 0) /* Pappa stays at the dance */) {
+                    printf("  Majken + Stina, string %d%s: \"%s\"\n", id, j ? " (jul)" : "", NOT2[k]);
+                    CHECK(0);
+                }
+        }
+    }
+    /* what is set: the pair, then back */
+    str_set_pair(PAIR_MAJKEN_STINA);
+    CHECK(strstr(str_get(STR_TOMTE_0), "Majken går") != 0);
+    str_set_jul(1);
+    CHECK(strstr(str_get(STR_TOMTE_0), "Jultomten") != 0 && strstr(str_get(STR_TOMTE_0), "Majken går") != 0);
+    str_set_jul(0);
+    str_set_pair(PAIR_LASSE_MAJKEN);
+    CHECK(strcmp(str_get(STR_TOMTE_0), STRINGS_SV[STR_TOMTE_0]) == 0);
+}
+
 /* The sound effects: each fits the web page's buffer (16384 samples), is not silent and never
    clips the 8-bit range all the way, and is rendered the same way twice. */
 static void test_sfx(void)
@@ -81,6 +142,7 @@ static void test_sfx(void)
 const test_case STRING_TESTS[] = {
     { "every text has glyphs in the Mac fonts", test_strings_fonts },
     { "the Christmas night's texts", test_strings_jul },
+    { "the pairs' texts", test_strings_pair },
     { "the sound effects are sound and deterministic", test_sfx },
     { 0, 0 }
 };

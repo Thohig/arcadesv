@@ -864,7 +864,8 @@ static void draw_wreaths(surface8 *d, const game_state *s)
 
 /* the line under the picture: the hourglass, who has picked what, and the round; at the end the result */
 /* the name of a figure who plays (CHAR_*) */
-static string_id fig_name(int32_t type) { return type == CHAR_LASSE ? STR_NAME_LASSE : type == CHAR_STINA ? STR_NAME_STINA : STR_NAME_MAJKEN; }
+string_id scene_fig_name(int32_t type) { return type == CHAR_LASSE ? STR_NAME_LASSE : type == CHAR_STINA ? STR_NAME_STINA : STR_NAME_MAJKEN; }
+static string_id fig_name(int32_t type) { return scene_fig_name(type); }
 
 static void draw_bonus_hud(surface8 *d, const game_state *s)
 {
@@ -2723,12 +2724,28 @@ static int wrapped_text(surface8 *d, const font_t *f, int x, int y, int w, const
 
 /* The picture of each story page (campaign.h story_page), drawn in the game's style from its own
    figures (platform/web/index.html pageArt): a region's own, but for the dawn's. */
-static const int16_t PAGE_ART[PAGE_COUNT] = {
-    ART_PAGE0, ART_PAGE1, ART_PAGE2, ART_PAGE3, ART_PAGE4, ART_PAGE5, ART_PAGE6, ART_PAGE7, ART_PAGE8,
-    ART_PAGE9, ART_PAGE10, ART_PAGE11, ART_PAGE12, ART_PAGE13, ART_PAGE14, ART_PAGE15, ART_PAGE16, ART_PAGE17,
-    ART_PAGE18, ART_PAGE19, ART_PAGE20, ART_PAGE21, ART_PAGE22, ART_PAGE23, ART_PAGE24, ART_PAGE25, ART_PAGE26,
-    ART_PAGE27, ART_PAGE28, ART_PAGE29,
+/* (as each pair draws it: Lasse + Majken, Lasse + Stina, Majken + Stina; str_pair says which) */
+static const int16_t PAGE_ART_PAIR[STR_PAIRS][PAGE_COUNT] = {
+    {
+        ART_PAGE0, ART_PAGE1, ART_PAGE2, ART_PAGE3, ART_PAGE4, ART_PAGE5, ART_PAGE6, ART_PAGE7, ART_PAGE8,
+        ART_PAGE9, ART_PAGE10, ART_PAGE11, ART_PAGE12, ART_PAGE13, ART_PAGE14, ART_PAGE15, ART_PAGE16, ART_PAGE17,
+        ART_PAGE18, ART_PAGE19, ART_PAGE20, ART_PAGE21, ART_PAGE22, ART_PAGE23, ART_PAGE24, ART_PAGE25, ART_PAGE26,
+        ART_PAGE27, ART_PAGE28, ART_PAGE29,
+    },
+    {
+        ART_PAGE0_P1, ART_PAGE1_P1, ART_PAGE2_P1, ART_PAGE3_P1, ART_PAGE4_P1, ART_PAGE5_P1, ART_PAGE6_P1, ART_PAGE7_P1, ART_PAGE8_P1,
+        ART_PAGE9_P1, ART_PAGE10_P1, ART_PAGE11_P1, ART_PAGE12_P1, ART_PAGE13_P1, ART_PAGE14_P1, ART_PAGE15_P1, ART_PAGE16_P1, ART_PAGE17_P1,
+        ART_PAGE18_P1, ART_PAGE19_P1, ART_PAGE20_P1, ART_PAGE21_P1, ART_PAGE22_P1, ART_PAGE23_P1, ART_PAGE24_P1, ART_PAGE25_P1, ART_PAGE26_P1,
+        ART_PAGE27_P1, ART_PAGE28_P1, ART_PAGE29_P1,
+    },
+    {
+        ART_PAGE0_P2, ART_PAGE1_P2, ART_PAGE2_P2, ART_PAGE3_P2, ART_PAGE4_P2, ART_PAGE5_P2, ART_PAGE6_P2, ART_PAGE7_P2, ART_PAGE8_P2,
+        ART_PAGE9_P2, ART_PAGE10_P2, ART_PAGE11_P2, ART_PAGE12_P2, ART_PAGE13_P2, ART_PAGE14_P2, ART_PAGE15_P2, ART_PAGE16_P2, ART_PAGE17_P2,
+        ART_PAGE18_P2, ART_PAGE19_P2, ART_PAGE20_P2, ART_PAGE21_P2, ART_PAGE22_P2, ART_PAGE23_P2, ART_PAGE24_P2, ART_PAGE25_P2, ART_PAGE26_P2,
+        ART_PAGE27_P2, ART_PAGE28_P2, ART_PAGE29_P2,
+    },
 };
+#define PAGE_ART(page) PAGE_ART_PAIR[str_pair() < STR_PAIRS ? str_pair() : 0][page]
 #define PAGE_ART_W 480
 #define PAGE_ART_H 150
 
@@ -2737,10 +2754,10 @@ static void framed_art(surface8 *d, int page, int x, int y)
 {
     const uint8_t *data;
     const uint32_t *rows;
-    if (art_codes(&ART_SPRITES[art_id(PAGE_ART[page])], &data, &rows) != 0) return; /* its region is not at hand */
+    if (art_codes(&ART_SPRITES[art_id(PAGE_ART(page))], &data, &rows) != 0) return; /* its region is not at hand */
     s8_round_rect(d, x - 8, y - 8, PAGE_ART_W + 16, PAGE_ART_H + 16, 10, C_CREAM);
     s8_round_rect(d, x - 3, y - 3, PAGE_ART_W + 6, PAGE_ART_H + 6, 4, C_GOLD);
-    sprite(d, PAGE_ART[page], x, y, 0);
+    sprite(d, PAGE_ART(page), x, y, 0);
 }
 
 /* A small cream plaque with one line on it, centred on cx. */
@@ -2886,7 +2903,7 @@ void scene_draw_page(scene_t *sc, surface8 *d, int page, scene_overlay overlay)
     s8_text_centered(d, &FONT_MAIN, SCREEN_W / 2, py0 + 26, str_get(campaign_page_title(page)), C_RED, C_RED);
     text_end = wrapped_text(d, &FONT_MAIN, px0 + 36, py0 + 56, pw - 72, str_get(campaign_page_text(page)), C_DARK);
     /* the picture, if the text leaves room for it (it is not drawn when its region is not in) */
-    if (page < PAGE_COUNT && text_end <= art_y) sprite(d, PAGE_ART[page], (SCREEN_W - PAGE_ART_W) / 2, art_y, 0);
+    if (page < PAGE_COUNT && text_end <= art_y) sprite(d, PAGE_ART(page), (SCREEN_W - PAGE_ART_W) / 2, art_y, 0);
     if (sc->page_note[0]) { /* after a level: the flowers it still had, over "turn the page" */
         int lines = s8_text_width(&FONT_SMALL, sc->page_note) / (pw - 80) + 1;
         wrapped_text(d, &FONT_SMALL, px0 + 40, py0 + ph - 30 - lines * FONT_SMALL.line_height, pw - 80, sc->page_note, C_RED);

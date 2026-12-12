@@ -97,6 +97,9 @@ API int msnt_init(uint32_t seed)
 API void msnt_new(uint32_t seed) { campaign_new(&camp, seed); }
 /* the figures who play (PAIR_*, core/figure.h): after msnt_new or msnt_continue */
 API void msnt_set_pair(int pair) { campaign_set_pair(&camp, pair); }
+/* the menu's pair, for the how-to pages and the tips before a game starts (no game changes) */
+API void msnt_text_pair(int pair) { str_set_pair(pair); }
+API int msnt_text_pair_now(void) { return str_pair(); }
 API int msnt_pair(void) { return camp.pair; }
 /* the figure in player slot i of the level being played (CHAR_*: 0 Lasse, 1 Majken, 3 Stina) */
 API int msnt_player_figure(int i) { return i >= 0 && i < NUM_PLAYERS ? state.players[i].b.type : 0; }

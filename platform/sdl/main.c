@@ -525,9 +525,9 @@ static void local_line(void)
     if (NET_ON) return;
     G.scene.net_line[0] = 0;
     if (G.alone && SDL_GetTicks() < G.alone_until)
-        snprintf(G.scene.net_line, sizeof G.scene.net_line, "%s%s", str_get(STR_NET_ALONE), str_get(G.alone_me == PLAYER_LASSE ? STR_NAME_MAJKEN : STR_NAME_LASSE));
+        snprintf(G.scene.net_line, sizeof G.scene.net_line, "%s%s", str_get(STR_NET_ALONE), str_get(scene_fig_name(G.camp.game.players[1 - G.alone_me].b.type)));
     else if (G.takeover.on[0] || G.takeover.on[1])
-        snprintf(G.scene.net_line, sizeof G.scene.net_line, "%s%s%s", str_get(STR_BOT_TAKES), str_get(G.takeover.on[0] ? STR_NAME_LASSE : STR_NAME_MAJKEN),
+        snprintf(G.scene.net_line, sizeof G.scene.net_line, "%s%s%s", str_get(STR_BOT_TAKES), str_get(scene_fig_name(G.camp.game.players[G.takeover.on[0] ? 0 : 1].b.type)),
                  str_get(STR_BOT_TAKES_KEY));
 }
 
@@ -649,6 +649,7 @@ static void scripted_frames(void)
     G.overlay = OVERLAY_NONE;
     G.seed = 7;
     G.scene.low_detail = getenv("MSNT_LOW") != NULL;
+    if (getenv("MSNT_SHOT_PAIR")) str_set_pair(atoi(getenv("MSNT_SHOT_PAIR"))); /* its texts and pages */
     if (getenv("MSNT_SHOT_PAGE")) {
         int page = atoi(getenv("MSNT_SHOT_PAGE"));
         if (page < 0) to_title();
@@ -867,7 +868,7 @@ static void net_end(string_id why)
         bot_init(&G.bot, &BOT_COMPANION, 1 - me, G.seed ^ (uint32_t)G.camp.game.tick ^ 0x5eedu);
         campaign_set_split(&G.camp, 0);
         G.scene.view_on = 0;
-        printf("Nätspel: %s%s\n", str_get(STR_NET_ALONE), str_get(me == PLAYER_LASSE ? STR_NAME_MAJKEN : STR_NAME_LASSE));
+        printf("Nätspel: %s%s\n", str_get(STR_NET_ALONE), str_get(scene_fig_name(G.camp.game.players[1 - me].b.type)));
         fflush(stdout);
         return;
     }

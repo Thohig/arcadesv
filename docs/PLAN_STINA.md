@@ -197,5 +197,15 @@ Kärnan och datorspelaren frågar nu efter vad en figur kan, inte efter Lasse el
 
   De vana datorspelarna klarar varje bana med Lasse + Stina. Med Majken + Stina missar de två gånger på 60 i bana 14 och en gång i bana 16. Svagast är två barn utan Lasse (Majken + Stina, 33–75 % på banorna 1, 4, 7, 10, 11, 14, 15 och 18).
 - **Kontrollsumman** är ny igen efter rättelserna: den sista raden i `core_selftest` är `75cc2797`, och webben ger samma.
-- **Ännu inte gjort:** Tomtens tips och sagosidorna nämner fortfarande Pappa och Majken, vilket par man än valt.
+
+## Texterna och sagobilderna efter paret (gjort)
+
+- **Texterna:** Tomtens tips, sagosidorna, "Så spelar man", tangentsidan och tipsen i banorna har egna texter för Lasse + Stina och Majken + Stina (`core/strings_sv_pair.c`), också i julläget. `str_set_pair` väljer dem, så som `str_set_jul` väljer julens. Det sätts av `campaign_set_pair` när ett spel börjar och av menyn när man väljer par, så att "Så spelar man" visar det valda paret.
+  - Med Lasse + Stina sover Majken i hängmattan, och Stina har sälgpipan och lyktan.
+  - Med Majken + Stina är pappa kvar vid dansen. Majken bär Stina på ryggen och lyfter stenarna. Tipsen nämner inte nyckeln, fickuret eller magplasket: en fastkilad sten slås loss med glidtacklingen, och Näcken träffas med kottar och toner.
+  - Ett test (`test_strings_pair`) ser till att ingen text nämner en figur som inte är med, och att julen har en egen text där både julen och paret har en.
+- **Sagobilderna** ritar paret som spelar (`pageArt(n, pair)` på webben). Macen har 60 nya fångade sidbilder per par, med julbilderna, och väljer efter paret. Mac-filen växte från 12,7 till 15,9 MB.
+- **Namnen efter figur:** webbens tangentsida, raden när datorn tar över en spelare och bonusbanans namn sa "Pappa Lasse" och "Majken" efter plats. Nu säger de figurens namn. Detsamma gäller Mac och SDL när datorn tar över i nätspel.
+- **Webbens meny:** höger och vänster pil bytte inte paret, bara Enter. Nu gör de det, som på Macen.
+- Texterna ändrar inte spelet, så kontrollsumman är densamma, `75cc2797`.
 

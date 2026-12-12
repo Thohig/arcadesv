@@ -1,6 +1,7 @@
 /* The game around the levels. See campaign.h. */
 #include <string.h>
 #include "campaign.h"
+#include "strings.h"
 
 #define PAGE_MIN_TICKS TICKS(600) /* a page stays at least this long, so it is not skipped by mistake */
 #define DAWN_TICKS TICKS(3000)
@@ -242,7 +243,12 @@ void campaign_new(campaign_t *c, uint32_t seed)
     first_page(c, PAGE_INTRO);
 }
 
-void campaign_set_pair(campaign_t *c, int32_t pair) { c->pair = pair >= 0 && pair < PAIR_COUNT ? pair : PAIR_LASSE_MAJKEN; }
+void campaign_set_pair(campaign_t *c, int32_t pair)
+{
+    c->pair = pair >= 0 && pair < PAIR_COUNT ? pair : PAIR_LASSE_MAJKEN;
+    str_set_pair(c->pair); /* the tips and the story pages follow it */
+    (void)sizeof(char[STR_PAIRS == PAIR_COUNT ? 1 : -1]);
+}
 
 int campaign_continue(campaign_t *c, const progress_t *saved, uint32_t seed)
 {

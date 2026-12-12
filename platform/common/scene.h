@@ -12,6 +12,7 @@
 #include "game.h"
 #include "render8.h"
 #include "menu.h"
+#include "strings.h"
 
 #define SCENE_MAX_TEXTS 16
 
@@ -112,5 +113,8 @@ void scene_set_level(scene_t *sc, int level);
 int scene_title_level(int end);
 const rgb8 *scene_palette(void); /* 256 entries: the palette of the region shown */
 unsigned scene_palette_serial(void); /* changes when scene_palette does: set the screen's colours again */
+
+/* a figure's name (core/figure.h's CHAR_*): the shells name the one in a place by it */
+string_id scene_fig_name(int32_t type);
 
 #endif

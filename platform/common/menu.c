@@ -47,6 +47,7 @@ void menu_open(menu_t *m, int screen)
     m->screen = screen;
     m->count = 0;
     m->sel = 0;
+    if (screen == MENU_TITLE) str_set_pair(m->pair); /* out of a game: the menu's pair again */
     switch (screen) {
     case MENU_TITLE:
         add(m, MI_PLAY);
@@ -145,7 +146,10 @@ static int change(menu_t *m, int item, int dir)
     }
     switch (item) {
     case MI_PLAYERS: m->players = (m->players + PLAYERS_COUNT + dir) % PLAYERS_COUNT; return item;
-    case MI_PAIR: m->pair = (m->pair + PAIR_COUNT + dir) % PAIR_COUNT; return item;
+    case MI_PAIR:
+        m->pair = (m->pair + PAIR_COUNT + dir) % PAIR_COUNT;
+        str_set_pair(m->pair); /* the how-to pages show the pair chosen */
+        return item;
     case MI_SOUND: m->sound = !m->sound; return item;
     case MI_MUSIC: m->music = (m->music + 3 + dir) % 3; return item;
     case MI_HELPER: m->help_off = !m->help_off; return item;
@@ -500,6 +504,7 @@ int menu_settings_unpack(menu_t *m, const uint8_t *b, int n)
     m->easy = n >= MENU_SETTINGS_V2_BYTES && version >= 2 && b[10 + 4 * KA_COUNT] == 1;
     m->jul = n >= MENU_SETTINGS_V2_BYTES && version >= 2 && b[11 + 4 * KA_COUNT] <= JUL_OFF ? b[11 + 4 * KA_COUNT] : JUL_AUTO;
     m->pair = n >= MENU_SETTINGS_BYTES && version >= 2 && b[MENU_SETTINGS_V2_BYTES] < PAIR_COUNT ? b[MENU_SETTINGS_V2_BYTES] : PAIR_LASSE_MAJKEN;
+    str_set_pair(m->pair);
     if (version >= 2) {
         int keys[2 * KA_COUNT], ok = 1;
         for (i = 0; i < 2 * KA_COUNT; i++) {

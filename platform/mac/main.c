@@ -1400,9 +1400,9 @@ static void local_line(void)
     char line[sizeof G.scene.net_line];
     line[0] = 0;
     if (G.alone && TickCount() < G.alone_until)
-        snprintf(line, sizeof line, "%s%s", str_get(STR_NET_ALONE), str_get(G.alone_me == PLAYER_LASSE ? STR_NAME_MAJKEN : STR_NAME_LASSE));
+        snprintf(line, sizeof line, "%s%s", str_get(STR_NET_ALONE), str_get(scene_fig_name(G.camp.game.players[1 - G.alone_me].b.type)));
     else if (G.takeover.on[0] || G.takeover.on[1])
-        snprintf(line, sizeof line, "%s%s%s", str_get(STR_BOT_TAKES), str_get(G.takeover.on[0] ? STR_NAME_LASSE : STR_NAME_MAJKEN),
+        snprintf(line, sizeof line, "%s%s%s", str_get(STR_BOT_TAKES), str_get(scene_fig_name(G.camp.game.players[G.takeover.on[0] ? 0 : 1].b.type)),
                  str_get(STR_BOT_TAKES_KEY));
     if (strcmp(line, G.scene.net_line) != 0) {
         memcpy(G.scene.net_line, line, sizeof line);

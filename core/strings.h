@@ -402,6 +402,13 @@ void str_set_language(language lang);
    (strings_sv_jul.c) where there is one. Only words change; the game plays the same. */
 void str_set_jul(int on);
 int str_jul(void);
+/* The pair (core/figure.h's PAIR_*): the texts that name a figure or what it carries follow it
+   (strings_sv_pair.c). campaign_set_pair sets it; a menu that shows the pair's pages does too. */
+#define STR_PAIRS 3
+void str_set_pair(int pair);
+int str_pair(void);
+/* the text of id for one pair and Christmas setting, whatever is set (for the tests) */
+const char *str_get_for(string_id id, int pair, int jul);
 /* Whether the Christmas night is on: setting JUL_AUTO follows the date (1 November to 6 January),
    JUL_ON and JUL_OFF hold all year. month 1..12, day 1..31. */
 enum { JUL_AUTO = 0, JUL_ON = 1, JUL_OFF = 2 };

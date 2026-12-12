@@ -1033,10 +1033,14 @@ const PLAYER_LABELS = ['PLAYERS_TWO', 'PLAYERS_LASSE', 'PLAYERS_MAJKEN'];
 // "Välj två" (docs/PLAN_STINA.md): the figures who play, PAIR_* in core/figure.h; kept in the browser
 const PAIR_FIGS = [['lasse', 'majken'], ['lasse', 'stina'], ['majken', 'stina']];
 let pair = (+localStorage.getItem('msnt-pair') || 0) % 3;
-const figName = slot => str({ lasse: STR.NAME_LASSE, majken: STR.NAME_MAJKEN, stina: STR.NAME_STINA }[PAIR_FIGS[pair][slot]]);
+const FIG_NAME_ID = () => ({ lasse: STR.NAME_LASSE, majken: STR.NAME_MAJKEN, stina: STR.NAME_STINA });
+const figName = slot => str(FIG_NAME_ID()[PAIR_FIGS[pair][slot]]);
+// the name of the one in place `slot` of the game running (a net game has the host's pair)
+const liveName = slot => str(FIG_NAME_ID()[FIG_KEYS[core._msnt_player_figure(slot)]] ?? STR.NAME_LASSE);
 function setPair(p) {
   pair = (p + 3) % 3;
   localStorage.setItem('msnt-pair', String(pair));
+  core._msnt_text_pair(pair); // the how-to pages and tips follow it
 }
 function menuItems(screen) {
   if (screen === 'title') return ['play', ...(savedProgress() ? ['new'] : []), 'pair', ...(bonusOpen() ? ['bonus'] : []), ...(netRelayUrl() ? ['net', 'tv'] : []), 'howto', 'settings', 'mac'];
@@ -1146,6 +1150,7 @@ function openMenu(screen, selItem) {
   if (screen === 'keys' && menu.screen !== 'keys') menu.keysFrom = menu.screen;
   menu.screen = screen;
   menu.binding = null; menu.keyMsg = null;
+  if (screen === 'title') core._msnt_text_pair(pair); // out of a game: the menu's pair again
   menu.items = menuItems(screen);
   menu.sel = Math.max(0, menu.items.indexOf(selItem));
   drawMenu();
@@ -1278,9 +1283,9 @@ function drawMenu() {
     // the ten keys in two columns, then the moves in words
     cols = add('div', '', 'keycols');
     cols.innerHTML = '';
-    for (const id of [STR.NAME_LASSE, STR.NAME_MAJKEN]) {
+    for (const slot of [0, 1]) {
       const c = document.createElement('div');
-      const h = document.createElement('h3'); h.textContent = str(id); c.appendChild(h);
+      const h = document.createElement('h3'); h.textContent = figName(slot); c.appendChild(h);
       cols.appendChild(c);
     }
   }
@@ -1332,6 +1337,7 @@ function menuKey(k) {
   else if (k === 'left' || k === 'right') {
     if (menu.screen === 'howto') howtoPage = (howtoPage + (k === 'left' ? HOWTO_PAGES - 1 : 1)) % HOWTO_PAGES;
     else if (it === 'players') setPlayers(players + (k === 'left' ? -1 : 1));
+    else if (it === 'pair') setPair(pair + (k === 'left' ? -1 : 1));
     else if (it === 'bonus') pickBonus = nextBonus(k === 'left' ? -1 : 1);
     else if (it === 'sound') setMuted(!muted);
     else if (it === 'music') setMusicMode(musicMode + (k === 'left' ? 2 : 1));
@@ -2523,7 +2529,7 @@ function netBar() {
   let t = '';
   if (!netPlay && core && !atTitle) { // two at one keyboard: the computer plays a figure left alone
     const b = netAloneUntil > performance.now() ? 0 : core._msnt_takeover();
-    if (b) t = nstr('BOT_TAKES') + str(b & 1 ? STR.NAME_LASSE : STR.NAME_MAJKEN) + nstr('BOT_TAKES_KEY');
+    if (b) t = nstr('BOT_TAKES') + liveName(b & 1 ? 0 : 1) + nstr('BOT_TAKES_KEY');
     if (netAloneUntil > performance.now()) t = netAloneText;
   }
   if (netPlay && netPlay.begun) {
@@ -2547,7 +2553,7 @@ function netAlone() {
   netView = null;
   if (ws && ws.readyState < 2) ws.close();
   core._msnt_net_alone(me === 0 ? 1 : 2, (crypto.getRandomValues(new Uint32Array(1))[0] >>> 0) || 1);
-  netAloneText = nstr('ALONE') + str(me === 0 ? STR.NAME_MAJKEN : STR.NAME_LASSE);
+  netAloneText = nstr('ALONE') + liveName(me === 0 ? 1 : 0);
   netAloneUntil = performance.now() + 6000;
   netAloneGame = true;
   accumulator = 0;
@@ -3867,12 +3873,14 @@ const JULBORD = (x, y) => `<g transform="translate(${x},${y})">
   <g transform="translate(22,-33) scale(0.5)">${LUSSE_SVG}</g>
   <path d="M34 -33 v-12 q0 -3 4 -3 h2 q4 0 4 3 v12 Z" fill="#5a2a22" stroke="${INK}" stroke-width="0.8"/><path d="M44 -44 q4 2 0 6" stroke="${INK}" stroke-width="0.8" fill="none"/>
   ${[-42, 30].map(cx => `<rect x="${cx - 1.4}" y="-44" width="2.8" height="11" fill="#fbf7ec" stroke="${INK}" stroke-width="0.5"/><path d="M${cx} -50 q2.4 3 0 6 q-2.4 -3 0 -6" fill="#f6c84a"/>`).join('')}</g>`;
-function pageArt(n) {
+// pair: whose pictures (core/figure.h PAIR_*); the texts' pair (str_pair) when left out
+function pageArt(n, pair = core._msnt_text_pair_now()) {
+  const [F0, F1] = PAIR_FIGS[pair] || PAIR_FIGS[0];
   const r = PAGE_REGION[n];
   let o = JUL ? winterSvg(pageBack(n, r)) : pageBack(n, r);
   if (JUL) for (let i = 0; i < 40; i++) o += `<circle cx="${(i * 97) % PAGE_W}" cy="${(i * 53) % (PAGE_H - 10)}" r="${1 + i % 3 * 0.6}" fill="#fbfcff" opacity="0.8"/>`;
-  const L = (oo, x, s = 0.6, d = 1) => pageFig('lasse', oo, x, PG, s, d);
-  const M = (oo, x, s = 0.6, d = 1) => pageFig('majken', oo, x, PG, s, d);
+  const L = (oo, x, s = 0.6, d = 1) => pageFig(F0, oo, x, PG, s, d);
+  const M = (oo, x, s = 0.6, d = 1) => pageFig(F1, oo, x, PG, s, d);
   const S = (oo, x, s = 0.6, d = 1, y = PG) => pageFig('moss', oo, x, y, s, d);
   switch (n) {
     case 0: // the beginning: he runs off with the music box over the meadow
@@ -3893,9 +3901,9 @@ function pageArt(n) {
       o += at(300, PG, 0.55, pagePosed(TOMTE_SVG, g => tomtePose(g, 0, 0.5, -1))) + L({}, 130) + M({}, 175)
         + `<path d="M330 ${PG} V${PG - 34} M360 ${PG} V${PG - 34} M326 ${PG - 26} H364 M326 ${PG - 12} H364" stroke="#8a6a4a" stroke-width="3"/>`; break;
     case 7: // the chase over the meadow
-      o += S({ ...run('moss', 0.5), slipT: 1 }, 380) + L(run('lasse', 2.2), 180) + M(run('majken', 0.8), 240) + flower(300, PG + 8, 2) + flower(90, PG + 10, 5); break;
+      o += S({ ...run('moss', 0.5), slipT: 1 }, 380) + L(run(F0, 2.2), 180) + M(run(F1, 0.8), 240) + flower(300, PG + 8, 2) + flower(90, PG + 10, 5); break;
     case 8: // Skogen: among the spruces, and the giant dandelion seed
-      o += L(walk('lasse', 1), 160) + M(walk('majken', 2.4), 205) + at(330, PG - 60, 0.6, BIG_SEED_SVG); break;
+      o += L(walk(F0, 1), 160) + M(walk(F1, 2.4), 205) + at(330, PG - 60, 0.6, BIG_SEED_SVG); break;
     case 9: // Skogsrået sings between the trees
       o += at(330, PG, 0.55, pagePosed(RADE_SVG, g => radePose(g.firstElementChild, 'sing', 0.4))) + L({}, 120) + M({}, 165); break;
     case 10: // Myren in the dark: Lasse with the lantern, the will-o'-wisps
@@ -3911,19 +3919,19 @@ function pageArt(n) {
       o += `<path d="M300 ${PG} V60 Q340 30 380 60 V${PG} Z" fill="#2a2228" stroke="${INK}" stroke-width="1.5"/>` + at(340, PG, 0.52, trollSvg('stand')) + L({}, 110) + M({}, 155); break;
     case 15: // the mine cart in the tunnel
       o += `<rect x="0" y="0" width="${PAGE_W}" height="${PAGE_H}" fill="#2a2228" opacity="0.55"/>` + rails(PG - 6) + cart(200, PG - 44)
-        + pageFig('lasse', {}, 222, PG - 30, 0.42) + pageFig('majken', {}, 252, PG - 30, 0.42) + at(110, PG - 60, 0.8, `<circle r="8" fill="#f5c542" opacity="0.6"/>`); break;
+        + pageFig(F0, {}, 222, PG - 30, 0.42) + pageFig(F1, {}, 252, PG - 30, 0.42) + at(110, PG - 60, 0.8, `<circle r="8" fill="#f5c542" opacity="0.6"/>`); break;
     case 16: // Kullen: the piles of stolen things, and a stand
       o += at(130, PG, 0.5, nestPileSvg(false)) + at(330, PG, 0.5, nestPileSvg(true)) + at(230, PG, 0.7, STAND_SVG) + at(258, PG - 50, 0.9, standItemSvg(2)) + L({}, 80, 0.53) + M({}, 420, 0.53, -1); break;
     case 17: // the dawn chase up the hill
-      o += S({ ...run('moss', 0.9), slipT: 1 }, 380, 0.56) + L(run('lasse', 2), 170, 0.56) + M(run('majken', 1), 230, 0.56); break;
+      o += S({ ...run('moss', 0.9), slipT: 1 }, 380, 0.56) + L(run(F0, 2), 170, 0.56) + M(run(F1, 1), 230, 0.56); break;
     case 18: // he sits down on the top as the sun comes up
       o += S({ sitT: 1, sadT: 1 }, 240, 0.62) + L({}, 120, 0.56) + M({}, 360, 0.56, -1); break;
     case 19: // the wheelbarrow down the hill
-      o += barrow(230, PG) + pageFig('majken', {}, 260, PG - 20, 0.46) + L(walk('lasse', 1.5), 200, 0.56) + flower(360, PG + 8, 4) + flower(400, PG + 10, 6); break;
+      o += barrow(230, PG) + pageFig(F1, {}, 260, PG - 20, 0.46) + L(walk(F0, 1.5), 200, 0.56) + flower(360, PG + 8, 4) + flower(400, PG + 10, 6); break;
     case 20: // the glide over the treetops under the seed
-      o += pageFig('majken', { ground: false, vy: 40, seed: true, glide: true, t: 0.3 }, 240, PG - 30, 0.56) + at(240, PG - 112, 0.55, BIG_SEED_SVG) + at(360, PG - 80, 0.8, ENEMY_SVG.kraka); break;
+      o += pageFig(F1, { ground: false, vy: 40, seed: true, glide: true, t: 0.3 }, 240, PG - 30, 0.56) + at(240, PG - 112, 0.55, BIG_SEED_SVG) + at(360, PG - 80, 0.8, ENEMY_SVG.kraka); break;
     case 21: // the ride on Bäckahästen
-      o += `<ellipse cx="380" cy="${PG + 2}" rx="70" ry="8" fill="#2a3a36"/>` + at(230, PG, 0.55, pagePosed(HORSE_SVG, g => horsePose(g, 'run', 0.3, 0.5))) + pageFig('lasse', {}, 212, PG - 40, 0.42) + pageFig('majken', {}, 246, PG - 40, 0.42); break;
+      o += `<ellipse cx="380" cy="${PG + 2}" rx="70" ry="8" fill="#2a3a36"/>` + at(230, PG, 0.55, pagePosed(HORSE_SVG, g => horsePose(g, 'run', 0.3, 0.5))) + pageFig(F0, {}, 212, PG - 40, 0.42) + pageFig(F1, {}, 246, PG - 40, 0.42); break;
     case 22: // the bonus level in Skogen: up in the treetops
       o += berries([[100, 40], [160, 60], [240, 30], [300, 55], [380, 35], [420, 70]]) + at(200, PG - 70, 0.45, BIG_SEED_SVG) + M({}, 120, 0.5) + L({}, 360, 0.5, -1); break;
     case 23: // the bonus level in Tjärnen: the pads and the frog
@@ -3941,11 +3949,11 @@ function pageArt(n) {
       o += `<path d="M0 ${PG - 40} C160 ${PG - 50} 320 ${PG - 30} 480 ${PG - 44} V${PG} H0 Z" fill="#1d3a50"/>`
         + `<path d="M150 ${PG - 44} Q150 ${PG - 22} 180 ${PG - 18} H280 Q310 ${PG - 22} 310 ${PG - 44} Z" fill="#7a5032" stroke="${INK}" stroke-width="2"/>`
         + `<path d="M160 ${PG - 40} L110 ${PG - 14} M300 ${PG - 40} L350 ${PG - 14}" stroke="#a07a4a" stroke-width="4" stroke-linecap="round"/>`
-        + pageFig('lasse', {}, 205, PG - 40, 0.42) + pageFig('majken', {}, 258, PG - 40, 0.42, -1)
+        + pageFig(F0, {}, 205, PG - 40, 0.42) + pageFig(F1, {}, 258, PG - 40, 0.42, -1)
         + raft(400, PG - 52) + S({}, 420, 0.3, 1, PG - 52); break;
     case 28: // the split ways: Majken up on the shelf of rock, Lasse under it, a gate on each
       o += at(0, 0, 1, shelfSvg(60, PG - 92, 380, 22)) + at(300, PG - 92, 0.6, rootGateSvg(70)) + at(380, PG, 0.6, rootGateSvg(70))
-        + pageFig('majken', {}, 200, PG - 92, 0.5) + L({}, 170, 0.55) + at(240, PG, 1, PLATE_SVG(40)); break;
+        + pageFig(F1, {}, 200, PG - 92, 0.5) + L({}, 170, 0.55) + at(240, PG, 1, PLATE_SVG(40)); break;
     case 29: // the network game broke: fog between them in the night forest, the tit watching from a branch
       // (it can come anywhere, so it is no region's own: the forest's night drawn here)
       o = pageBack(n, 2)
@@ -4671,7 +4679,7 @@ function syncTroll() {
 // the line under the picture in a bonus level: the hourglass, who has picked what, the round
 function bonusHud() {
   const t = Math.ceil(core._msnt_bonus(1) / SPS), a = core._msnt_bonus(5), b = core._msnt_bonus(6);
-  const names = `${str(STR.NAME_LASSE)} ${a} · ${str(STR.NAME_MAJKEN)} ${b}`;
+  const names = `${liveName(0)} ${a} · ${liveName(1)} ${b}`;
   if (core._msnt_bonus(2)) return `${names}    ${str(STR.BONUS_VOICES)}${core._msnt_bonus(3)}    ${str(STR.BONUS_SPARES)}${core._msnt_bonus(7)}`;
   return `⌛ ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}    ${names}    ${7 - core._msnt_bonus(4)}/7`;
 }
@@ -5328,6 +5336,7 @@ createMsnt({ locateFile: f => CORE_STAMP.startsWith('@') ? f : `${f}?v=${CORE_ST
   core._msnt_init(1);
   core._msnt_music_mode(musicMode);
   core._msnt_jul(JUL ? 1 : 0);
+  core._msnt_text_pair(pair);
   if (JUL) document.title = str(STR.TITLE);
   core._msnt_help_on(helpOn ? 1 : 0);
   loadRecords();

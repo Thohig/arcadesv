@@ -2,14 +2,25 @@
 
 extern const char *const STRINGS_SV[STR_COUNT];
 extern const char *const STRINGS_SV_JUL[STR_COUNT];
+extern const char *const STRINGS_SV_LASSE_STINA[STR_COUNT];
+extern const char *const STRINGS_SV_MAJKEN_STINA[STR_COUNT];
+extern const char *const STRINGS_SV_JUL_LASSE_STINA[STR_COUNT];
+extern const char *const STRINGS_SV_JUL_MAJKEN_STINA[STR_COUNT];
 
 static const char *const *const TABLES[LANG_COUNT] = { STRINGS_SV };
 static const char *const *const JUL_TABLES[LANG_COUNT] = { STRINGS_SV_JUL };
+/* by pair (core/figure.h): 0 Lasse + Majken has none of its own */
+static const char *const *const PAIR_TABLES[LANG_COUNT][STR_PAIRS] = { { 0, STRINGS_SV_LASSE_STINA, STRINGS_SV_MAJKEN_STINA } };
+static const char *const *const JUL_PAIR_TABLES[LANG_COUNT][STR_PAIRS] = {
+    { 0, STRINGS_SV_JUL_LASSE_STINA, STRINGS_SV_JUL_MAJKEN_STINA }
+};
 static language current = LANG_SV;
-static int jul;
+static int jul, pair;
 
 void str_set_jul(int on) { jul = on != 0; }
 int str_jul(void) { return jul; }
+void str_set_pair(int p) { pair = p > 0 && p < STR_PAIRS ? p : 0; }
+int str_pair(void) { return pair; }
 
 void str_set_language(language lang)
 {
@@ -20,7 +31,9 @@ const char *str_get(string_id id)
 {
     const char *s;
     if (id < 0 || id >= STR_COUNT) return "";
-    s = jul ? JUL_TABLES[current][id] : 0;
+    s = jul && JUL_PAIR_TABLES[current][pair] ? JUL_PAIR_TABLES[current][pair][id] : 0;
+    if (!s && PAIR_TABLES[current][pair]) s = PAIR_TABLES[current][pair][id];
+    if (!s && jul) s = JUL_TABLES[current][id];
     if (!s) s = TABLES[current][id];
     return s ? s : "";
 }
@@ -30,4 +43,16 @@ int str_jul_on(int setting, int month, int day)
     if (setting == JUL_ON) return 1;
     if (setting == JUL_OFF) return 0;
     return month == 11 || month == 12 || (month == 1 && day <= 6);
+}
+
+const char *str_get_for(string_id id, int p, int j)
+{
+    int was_pair = pair, was_jul = jul;
+    const char *s;
+    str_set_pair(p);
+    str_set_jul(j);
+    s = str_get(id);
+    pair = was_pair;
+    jul = was_jul;
+    return s;
 }

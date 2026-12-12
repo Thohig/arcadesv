@@ -57,7 +57,9 @@ async function julPass() {
   await capture('gift1_jul', `<g transform="translate(0,-1)">${A.dalaHorse(0.42, false)}</g>`, ivb, 0, 0, { kind: 'item', ...J });
   for (let n = 0; n < A.PAGE_REGION.length; n++) {
     const r = A.PAGE_REGION[n];
-    await capture(`page${n}_jul`, A.pageArt(n), { x: 0, y: 0, w: A.PAGE_W, h: A.PAGE_H }, 0, 0, r ? { kind: 'page', region: r, ...J } : { kind: 'item', ...J }, { tinted: false, scale: 1 });
+    // (and as each pair draws it: page<n>_p1, page<n>_p2, docs/PLAN_STINA.md)
+    for (let p = 0; p < 3; p++)
+      await capture(`page${n}${p ? '_p' + p : ''}_jul`, A.pageArt(n, p), { x: 0, y: 0, w: A.PAGE_W, h: A.PAGE_H }, 0, 0, r ? { kind: 'page', region: r, ...J } : { kind: 'item', ...J }, { tinted: false, scale: 1 });
   }
   await capture('maypole_jul', `<g transform="translate(0,-380)">${A.maypole(0)}</g>`, { x: -80, y: -264, w: 160, h: 268 }, 0, 0, { kind: 'item', ...J });
   log('captured the Christmas items and pages');
@@ -454,7 +456,9 @@ await capture('gift2', A.NOTES_SVG, ivb, 0, 0, { kind: 'item' });
 // each is its region's own, but for the dawn's, which can come anywhere
 for (let n = 0; n < A.PAGE_REGION.length; n++) {
   const r = A.PAGE_REGION[n];
-  await capture(`page${n}`, A.pageArt(n), { x: 0, y: 0, w: A.PAGE_W, h: A.PAGE_H }, 0, 0, r ? { kind: 'page', region: r } : { kind: 'item' }, { tinted: false, scale: 1 });
+  // as each pair draws it (docs/PLAN_STINA.md): page<n> Lasse + Majken, page<n>_p1, page<n>_p2
+  for (let p = 0; p < 3; p++)
+    await capture(`page${n}${p ? '_p' + p : ''}`, A.pageArt(n, p), { x: 0, y: 0, w: A.PAGE_W, h: A.PAGE_H }, 0, 0, r ? { kind: 'page', region: r } : { kind: 'item' }, { tinted: false, scale: 1 });
 }
 // the feast's maypole on the top, its foot at 0
 await capture('maypole', `<g transform="translate(0,-380)">${A.maypole(0)}</g>`, { x: -80, y: -264, w: 160, h: 268 }, 0, 0, { kind: 'item' });
