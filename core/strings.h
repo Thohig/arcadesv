@@ -160,20 +160,6 @@ typedef enum {
     STR_KEY_ATTACK,
     STR_KEY_SPACE,       /* names of keys without a letter */
     STR_MENU_WEB_KEYS,   /* the web page's own keys */
-    STR_MENU_HOWTO,      /* "Så spelar man": pages of help from the title and pause menus */
-    STR_MENU_HOWTO_NEXT,
-    STR_MENU_BONUS, /* title: a bonus level again; the level's name follows */
-    STR_HOWTO_HELP,
-    STR_HOWTO_0_TITLE,   /* then title and text of each page in turn (menu.h HOWTO_PAGES); the */
-    STR_HOWTO_0,         /* texts name the keys with {L0}..{M4} (menu_expand_keys) */
-    STR_HOWTO_1_TITLE,
-    STR_HOWTO_1,
-    STR_HOWTO_2_TITLE,
-    STR_HOWTO_2,
-    STR_HOWTO_3_TITLE,
-    STR_HOWTO_3,
-    STR_HOWTO_4_TITLE,
-    STR_HOWTO_4,
     STR_RADE_SING,       /* Skogsrået (core/rade.c) */
     STR_RADE_LURE_LASSE,
     STR_RADE_LURE_MAJKEN,
@@ -389,8 +375,6 @@ typedef enum {
     /* Lillasyster Stina (docs/PLAN_STINA.md) */
     STR_STINA_RESPAWN, STR_CATCH_STINA, STR_RADE_LURE_STINA, STR_STINA_CALL,
     STR_NAME_STINA,
-    STR_MENU_PAIR0, STR_MENU_PAIR1, STR_MENU_PAIR2, /* "Välj två": the pairs, in PAIR_* order */
-    STR_MENU_PLAYERS_AS, /* "Spelare: en, som " and the figure's name */
     /* the web: those who wait open to all, from anywhere (docs/PLAN_MEDSPELARE.md) */
     STR_NET_LIST,        /* the heading over them */
     STR_NET_WAITED,      /* after a name: ", väntat " and the minutes */
@@ -404,6 +388,29 @@ typedef enum {
     STR_NET_QUICK_NO,    /* quick play could not begin (too many from this address, or too often) */
     STR_NET_HIDDEN_LEFT, /* the window was hidden 30 s while waiting open: left the list */
     STR_NET_QUICK_ASK, STR_NET_QUICK_WAIT, STR_NET_QUICK_BOT, /* nobody in 3 minutes: wait on, or play with the computer */
+    /* "Innan natten börjar" (docs/PLAN_MENY.md): Spela opens a page of the story book where
+       Tomten's questions are answered by filling in the story. Each row is a beginning (_PRE)
+       and a word or two chosen with ← →; Tomten's question for the row chosen is under it. */
+    STR_BOOK_TITLE, STR_BOOK_INTRO,
+    STR_BOOK_SAVED_PRE,  /* "Förra gången somnade de " and where (STR_BOOK_WHERE1 + region - 1) */
+    STR_BOOK_WHERE1, STR_BOOK_WHERE2, STR_BOOK_WHERE3, STR_BOOK_WHERE4, STR_BOOK_WHERE5, STR_BOOK_WHERE6,
+    STR_BOOK_SAVED_GO, STR_BOOK_SAVED_NEW,
+    STR_BOOK_SAVED_BONUS1, STR_BOOK_SAVED_BONUS2, STR_BOOK_SAVED_BONUS3, /* a bonus level first, by region */
+    STR_BOOK_SAVED_BONUS4, STR_BOOK_SAVED_BONUS5, STR_BOOK_SAVED_BONUS6,
+    STR_BOOK_PAIR_PRE, STR_BOOK_PAIR0, STR_BOOK_PAIR1, STR_BOOK_PAIR2, /* in PAIR_* order */
+    STR_BOOK_HOW_PRE, STR_BOOK_HOW_TWO, STR_BOOK_HOW_ONE, STR_BOOK_HOW_NET, STR_BOOK_HOW_TV, /* BOOK_HOW_* order */
+    STR_BOOK_ME_PRE,     /* the figure's name follows */
+    STR_BOOK_FRIEND_PRE, STR_BOOK_FRIEND_INVITE, STR_BOOK_FRIEND_CODE, STR_BOOK_FRIEND_QUICK, STR_BOOK_FRIEND_LIST,
+    STR_BOOK_FRIEND_NEAR, /* BOOK_FRIEND_* order */
+    STR_BOOK_EASY_PRE, STR_BOOK_EASY_ON, STR_BOOK_EASY_OFF,
+    STR_BOOK_TURN,       /* "Vänd blad" */
+    STR_BOOK_ASK_SAVED, STR_BOOK_ASK_PAIR, STR_BOOK_ASK_HOW, STR_BOOK_ASK_ME, STR_BOOK_ASK_FRIEND, STR_BOOK_ASK_EASY,
+    STR_BOOK_ASK_TURN,   /* Tomten's question for each row, in the rows' order */
+    STR_BOOK_BLANK,      /* a row not yet answered, the first time */
+    STR_BOOK_HELP,
+    STR_MENU_KEYCARD,    /* the pause menu: the keys of the pair, and changing them */
+    /* what Trädgården teaches the first time it happens, instead of the old how-to pages */
+    STR_TIP_NIGHT, STR_TIP_HORSE, STR_TIP_FLOWER,
     STR_COUNT
 } string_id;
 

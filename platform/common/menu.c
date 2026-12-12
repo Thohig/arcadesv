@@ -14,7 +14,6 @@ static void add(menu_t *m, int item)
 
 static void settings(menu_t *m)
 {
-    add(m, MI_PLAYERS);
     if (m->sound >= 0) add(m, MI_SOUND);
     if (m->sound >= 0) add(m, MI_MUSIC);
     add(m, MI_HELPER);
@@ -25,23 +24,30 @@ static void settings(menu_t *m)
     add(m, MI_KEYS);
 }
 
-/* the next open bonus level that way (the regions are 1..6) */
-static void next_bonus(menu_t *m, int dir)
+/* the ways the friend can be found here: the shell's, or at least a code given */
+static int friend_ok(const menu_t *m, int f) { return f >= 0 && f < BOOK_FRIENDS && (m->book_friends ? (m->book_friends >> f) & 1 : f == BOOK_FRIEND_INVITE); }
+
+/* the answers kept from last time, made to fit what can be chosen now */
+static void book_fit(menu_t *m)
 {
-    int k, r = m->bonus_region;
-    for (k = 0; k < 6; k++) {
-        r = (r - 1 + 6 + dir) % 6 + 1;
-        if (m->bonus_open & (1 << (r - 1))) {
-            m->bonus_region = r;
-            return;
-        }
+    int r;
+    if (m->book_how < 0 || m->book_how >= BOOK_HOWS || m->book_how == BOOK_HOW_TV || (m->book_how == BOOK_HOW_NET && !m->can_net))
+        m->book_how = BOOK_HOW_TWO;
+    if (m->book_me != 1) m->book_me = 0;
+    if (!friend_ok(m, m->book_friend)) {
+        int f;
+        for (f = 0; f < BOOK_FRIENDS && !friend_ok(m, f); f++) {}
+        m->book_friend = f < BOOK_FRIENDS ? f : BOOK_FRIEND_INVITE;
     }
+    r = m->book_start - 1;
+    if (!m->can_continue || m->book_start < 0 || (r >= 1 && (r > 6 || !(m->bonus_open & (1 << (r - 1)))))) m->book_start = BOOK_START_GO;
+    if (m->pair < 0 || m->pair >= PAIR_COUNT) m->pair = 0;
 }
 
 void menu_open(menu_t *m, int screen)
 {
     /* the screens under the title and the pause menu go back to the one they came from */
-    if ((screen == MENU_SETTINGS || screen == MENU_ASK_NEW || screen == MENU_HOWTO) && (m->screen == MENU_TITLE || m->screen == MENU_PAUSE))
+    if ((screen == MENU_SETTINGS || screen == MENU_ASK_NEW) && (m->screen == MENU_TITLE || m->screen == MENU_PAUSE || m->screen == MENU_BOOK))
         m->from = m->screen;
     if (screen == MENU_KEYS && m->screen != MENU_KEYS) m->keys_from = m->screen;
     m->screen = screen;
@@ -51,15 +57,6 @@ void menu_open(menu_t *m, int screen)
     switch (screen) {
     case MENU_TITLE:
         add(m, MI_PLAY);
-        if (m->can_continue) add(m, MI_NEW);
-        add(m, MI_PAIR);
-        add(m, MI_PLAYERS);
-        if (m->can_continue && m->bonus_open) {
-            if (!(m->bonus_open & (1 << (m->bonus_region - 1)))) next_bonus(m, 1);
-            add(m, MI_BONUS);
-        }
-        if (m->can_net) add(m, MI_NET);
-        add(m, MI_HOWTO);
         add(m, MI_SETTINGS);
         if (m->update) add(m, MI_UPDATE);
         if (m->can_quit) add(m, MI_QUIT);
@@ -75,7 +72,6 @@ void menu_open(menu_t *m, int screen)
             if (m->sound >= 0) add(m, MI_MUSIC);
             add(m, MI_HELPER);
             add(m, MI_KEYS);
-            add(m, MI_HOWTO);
             add(m, MI_TITLE);
             break;
         }
@@ -83,10 +79,21 @@ void menu_open(menu_t *m, int screen)
             add(m, MI_RESTART);
             add(m, MI_REREAD);
         }
-        add(m, MI_HOWTO);
+        add(m, MI_KEYS);
         add(m, MI_SETTINGS);
         add(m, MI_TITLE);
         if (m->can_quit) add(m, MI_QUIT);
+        break;
+    case MENU_BOOK:
+        book_fit(m);
+        str_set_pair(m->pair); /* the pair's names in the story */
+        if (m->can_continue && m->book_how != BOOK_HOW_NET) add(m, MI_BOOK_SAVED);
+        add(m, MI_PAIR);
+        add(m, MI_BOOK_HOW);
+        if (m->book_how == BOOK_HOW_ONE || m->book_how == BOOK_HOW_NET) add(m, MI_BOOK_ME);
+        if (m->book_how == BOOK_HOW_NET) add(m, MI_BOOK_FRIEND);
+        else add(m, MI_EASY);
+        add(m, MI_BOOK_TURN);
         break;
     case MENU_KEYS: {
         int i;
@@ -97,10 +104,6 @@ void menu_open(menu_t *m, int screen)
         m->key_msg = 0;
         break;
     }
-    case MENU_HOWTO:
-        add(m, MI_HOWTO_NEXT);
-        add(m, MI_BACK);
-        break;
     case MENU_ASK_NEW:
         add(m, MI_NO);
         add(m, MI_YES);
@@ -127,23 +130,66 @@ static void open_at(menu_t *m, int screen, int item)
         if (m->items[i] == item) m->sel = i;
 }
 
-/* back to the title or the pause, with the item that led away chosen */
-static void go_back(menu_t *m, int item) { open_at(m, m->from ? m->from : MENU_TITLE, item); }
+/* back to the title, the pause or the book, with the item that led away chosen (in the book: Vänd blad) */
+static void go_back(menu_t *m, int item)
+{
+    int to = m->from ? m->from : MENU_TITLE;
+    open_at(m, to, to == MENU_BOOK ? MI_BOOK_TURN : item);
+}
 
 /* from a screen with a Tillbaka row or Esc */
 static void back(menu_t *m)
 {
     if (m->screen == MENU_KEYS) open_at(m, m->keys_from ? m->keys_from : MENU_SETTINGS, MI_KEYS);
-    else if (m->screen == MENU_HOWTO) go_back(m, MI_HOWTO);
     else if (m->screen == MENU_SETTINGS) go_back(m, MI_SETTINGS);
     else if (m->screen == MENU_ASK_NEW) go_back(m, MI_NEW);
 }
 
+/* the book's row of `item` as a bit of book_asked */
+static int book_bit(int item) { return item >= MI_PAIR && item <= MI_BOOK_FRIEND ? 1 << (item - MI_PAIR) : item == MI_EASY ? 1 << 8 : 0; }
+
+/* the next answer of the saved chase: go on, start over, then the open bonus levels */
+static void next_start(menu_t *m, int dir)
+{
+    int k;
+    for (k = 0; k < 8; k++) {
+        int r;
+        m->book_start = (m->book_start + 8 + dir) % 8;
+        r = m->book_start - 1;
+        if (m->book_start <= BOOK_START_NEW || (m->bonus_open & (1 << (r - 1)))) return;
+    }
+}
+
+/* how many play: two, one, then over the network where the shell can */
+static void next_how(menu_t *m, int dir)
+{
+    int n = m->can_net ? 3 : 2;
+    m->book_how = (m->book_how + n + dir) % n;
+}
+
+static void next_friend(menu_t *m, int dir)
+{
+    int k;
+    for (k = 0; k < BOOK_FRIENDS; k++) {
+        m->book_friend = (m->book_friend + BOOK_FRIENDS + dir) % BOOK_FRIENDS;
+        if (friend_ok(m, m->book_friend)) return;
+    }
+}
+
+/* the book again, its rows maybe changed, with `item` still chosen */
+static void book_again(menu_t *m, int item) { open_at(m, MENU_BOOK, item); }
+
 static int change(menu_t *m, int item, int dir)
 {
-    if (m->screen == MENU_HOWTO) { /* ← → turn the pages */
-        m->howto_page = (m->howto_page + HOWTO_PAGES + dir) % HOWTO_PAGES;
-        return MI_NONE;
+    if (m->screen == MENU_BOOK) {
+        m->book_asked |= book_bit(item);
+        switch (item) {
+        case MI_BOOK_SAVED: next_start(m, dir); return MI_NONE;
+        case MI_BOOK_HOW: next_how(m, dir); book_again(m, item); return MI_NONE;
+        case MI_BOOK_ME: m->book_me = !m->book_me; return MI_NONE;
+        case MI_BOOK_FRIEND: next_friend(m, dir); return MI_NONE;
+        default: break;
+        }
     }
     switch (item) {
     case MI_PLAYERS: m->players = (m->players + PLAYERS_COUNT + dir) % PLAYERS_COUNT; return item;
@@ -157,7 +203,6 @@ static int change(menu_t *m, int item, int dir)
     case MI_EASY: m->easy = !m->easy; return item;
     case MI_JUL: m->jul = (m->jul + 3 + dir) % 3; return item;
     case MI_DETAIL: m->low_detail = !m->low_detail; return item;
-    case MI_BONUS: next_bonus(m, dir); return MI_NONE;
     default:
         if (item >= MI_BIND && item < MI_BIND + 2 * KA_COUNT) {
             /* left and right go to the same action of the other figure */
@@ -167,6 +212,44 @@ static int change(menu_t *m, int item, int dir)
         }
         return MI_NONE;
     }
+}
+
+/* Vänd blad: the answers become the settings, and the chase begins (or the net screen opens) */
+static int book_turn(menu_t *m)
+{
+    m->book_known = 1;
+    m->players = m->book_how == BOOK_HOW_ONE || m->book_how == BOOK_HOW_NET ? PLAYERS_LASSE + m->book_me : PLAYERS_TWO;
+    if (m->book_how == BOOK_HOW_NET) {
+        int at = m->book_friend == BOOK_FRIEND_CODE ? MI_NET_CODE : m->book_friend == BOOK_FRIEND_NEAR ? MI_NET_HOST : MI_NET_INVITE;
+        m->net_then = m->book_friend == BOOK_FRIEND_INVITE ? MI_NET_INVITE : 0;
+        m->net_msg = 0;
+        m->from = MENU_BOOK;
+        open_at(m, MENU_NET, at);
+        return MI_NET;
+    }
+    if (m->can_continue && m->book_start == BOOK_START_NEW) {
+        menu_open(m, MENU_ASK_NEW); /* (from the book) */
+        return MI_NONE;
+    }
+    if (m->can_continue && m->book_start > BOOK_START_NEW) {
+        m->bonus_region = m->book_start - 1;
+        return MI_BONUS;
+    }
+    return m->can_continue ? MI_CONTINUE : MI_NEW;
+}
+
+/* OK on a row of the book: the first time, on to the next row not yet answered; then Vänd blad */
+static int book_ok(menu_t *m, int item)
+{
+    int k;
+    m->book_asked |= book_bit(item);
+    if (item != MI_BOOK_TURN && !m->book_known)
+        for (k = 0; k < m->count; k++)
+            if (m->items[k] != MI_BOOK_TURN && !(m->book_asked & book_bit(m->items[k]))) {
+                m->sel = k;
+                return MI_NONE;
+            }
+    return book_turn(m);
 }
 
 int menu_key(menu_t *m, int key)
@@ -197,6 +280,7 @@ int menu_key(menu_t *m, int key)
     case MK_BACK:
         if (m->screen == MENU_PAUSE) return MI_RESUME;
         if (m->screen == MENU_TITLE) menu_open(m, MENU_SPLASH);
+        else if (m->screen == MENU_BOOK) open_at(m, MENU_TITLE, MI_PLAY);
         else if (m->screen == MENU_NET) {
             go_back(m, MI_NET);
             return MI_NET_LEAVE;
@@ -207,6 +291,7 @@ int menu_key(menu_t *m, int key)
     default:
         return MI_NONE;
     }
+    if (m->screen == MENU_BOOK) return book_ok(m, item);
     switch (item) {
     case MI_PLAYERS:
     case MI_PAIR:
@@ -228,16 +313,12 @@ int menu_key(menu_t *m, int key)
         menu_open(m, MENU_SETTINGS);
         return MI_NONE;
     case MI_PLAY:
-        return m->can_continue ? MI_CONTINUE : MI_NEW;
+        m->book_asked = 0;
+        m->from = MENU_TITLE;
+        menu_open(m, MENU_BOOK);
+        return MI_NONE;
     case MI_BACK:
         back(m);
-        return MI_NONE;
-    case MI_HOWTO:
-        m->howto_page = 0;
-        menu_open(m, MENU_HOWTO);
-        return MI_NONE;
-    case MI_HOWTO_NEXT:
-        m->howto_page = (m->howto_page + 1) % HOWTO_PAGES;
         return MI_NONE;
     case MI_NO:
         go_back(m, MI_NEW);
@@ -258,6 +339,10 @@ int menu_key(menu_t *m, int key)
     case MI_NET_LEAVE:
         go_back(m, MI_NET);
         return MI_NET_LEAVE;
+    case MI_NET_INVITE:
+    case MI_NET_HOST:
+        m->net_then = 0;
+        return item;
     default:
         if (item >= MI_BIND && item < MI_BIND + 2 * KA_COUNT) {
             m->binding = item;
@@ -331,25 +416,34 @@ const char *menu_label(const menu_t *m, int item)
     case MI_RESTART: id = STR_MENU_RESTART; break;
     case MI_REREAD: id = STR_MENU_REREAD; break;
     case MI_PLAYERS:
-        if (m->players > PLAYERS_TWO && m->players < PLAYERS_COUNT && m->pair > 0 && m->pair < PAIR_COUNT) {
-            /* one, as the figure in that slot of the pair */
-            static char one[64];
-            int32_t f = pair_figure(m->pair, m->players == PLAYERS_MAJKEN);
-            snprintf(one, sizeof one, "%s%s", str_get(STR_MENU_PLAYERS_AS),
-                     str_get(f == CHAR_LASSE ? STR_NAME_LASSE : f == CHAR_STINA ? STR_NAME_STINA : STR_NAME_MAJKEN));
-            return one;
-        }
         id = players[m->players >= 0 && m->players < PLAYERS_COUNT ? m->players : 0];
         break;
-    case MI_PAIR: id = (string_id)(STR_MENU_PAIR0 + (m->pair >= 0 && m->pair < PAIR_COUNT ? m->pair : 0)); break;
+    case MI_PAIR: id = (string_id)(STR_BOOK_PAIR0 + (m->pair >= 0 && m->pair < PAIR_COUNT ? m->pair : 0)); break;
+    case MI_BOOK_SAVED:
+        id = m->book_start == BOOK_START_GO ? STR_BOOK_SAVED_GO : m->book_start == BOOK_START_NEW || m->book_start > 7 ? STR_BOOK_SAVED_NEW
+           : (string_id)(STR_BOOK_SAVED_BONUS1 + m->book_start - 2);
+        break;
+    case MI_BOOK_HOW: id = (string_id)(STR_BOOK_HOW_TWO + (m->book_how >= 0 && m->book_how < BOOK_HOWS ? m->book_how : 0)); break;
+    case MI_BOOK_ME: {
+        int32_t f = pair_figure(m->pair >= 0 && m->pair < PAIR_COUNT ? m->pair : 0, m->book_me == 1);
+        static char me[48];
+        snprintf(me, sizeof me, "%s.", str_get(f == CHAR_LASSE ? STR_NAME_LASSE : f == CHAR_STINA ? STR_NAME_STINA : STR_NAME_MAJKEN));
+        if (!m->book_known && !(m->book_asked & book_bit(item))) return str_get(STR_BOOK_BLANK);
+        return me;
+    }
+    case MI_BOOK_FRIEND: id = (string_id)(STR_BOOK_FRIEND_INVITE + (m->book_friend >= 0 && m->book_friend < BOOK_FRIENDS ? m->book_friend : 0)); break;
+    case MI_BOOK_TURN: id = STR_BOOK_TURN; break;
     case MI_SOUND: id = m->sound ? STR_MENU_SOUND_ON : STR_MENU_SOUND_OFF; break;
     case MI_MUSIC: id = m->music == 0 ? STR_MENU_MUSIC_ALWAYS : m->music == 2 ? STR_MENU_MUSIC_OFF : STR_MENU_MUSIC_SOMETIMES; break;
     case MI_HELPER: id = m->help_off ? STR_MENU_HELPER_OFF : STR_MENU_HELPER_ON; break;
-    case MI_EASY: id = m->easy ? STR_MENU_EASY_ON : STR_MENU_EASY_OFF; break;
+    case MI_EASY:
+        if (m->screen == MENU_BOOK) id = m->easy ? STR_BOOK_EASY_ON : STR_BOOK_EASY_OFF;
+        else id = m->easy ? STR_MENU_EASY_ON : STR_MENU_EASY_OFF;
+        break;
     case MI_JUL: id = m->jul == JUL_ON ? STR_MENU_JUL_ON : m->jul == JUL_OFF ? STR_MENU_JUL_OFF : STR_MENU_JUL_AUTO; break;
     case MI_DETAIL: id = m->low_detail ? STR_MENU_DETAIL_LOW : STR_MENU_DETAIL_FULL; break;
     case MI_FULLSCREEN: id = STR_MENU_FULLSCREEN; break;
-    case MI_KEYS: id = STR_MENU_KEYS; break;
+    case MI_KEYS: id = m->screen == MENU_PAUSE ? STR_MENU_KEYCARD : STR_MENU_KEYS; break;
     case MI_TITLE: id = STR_MENU_TITLE; break;
     case MI_QUIT: id = STR_MENU_QUIT; break;
     case MI_YES: id = STR_MENU_YES; break;
@@ -359,19 +453,6 @@ const char *menu_label(const menu_t *m, int item)
     case MI_NET_HOST: id = STR_MENU_NET_HOST; break;
     case MI_NET_LEAVE: id = STR_MENU_BACK; break;
     case MI_KEY_RESET: id = STR_MENU_KEY_RESET; break;
-    case MI_HOWTO: id = STR_MENU_HOWTO; break;
-    case MI_HOWTO_NEXT: id = STR_MENU_HOWTO_NEXT; break;
-    case MI_BONUS: {
-        /* the bonus levels' names, by region (the title of their story page) */
-        static const string_id names[6] = { STR_STORY_BONUS_TRADGARDEN_TITLE, STR_STORY_BONUS_SKOGEN_TITLE, STR_STORY_BONUS_TJARNEN_TITLE,
-                                            STR_STORY_BONUS_MYREN_TITLE, STR_STORY_BONUS_BERGET_TITLE, STR_STORY_BONUS_KULLEN_TITLE };
-        static char bonus[80];
-        int r = m->bonus_region >= 1 && m->bonus_region <= 6 ? m->bonus_region : 1, k, open = 0;
-        for (k = 0; k < 6; k++) open += (m->bonus_open >> k) & 1;
-        /* and how many are open: the others wait for five kinds of flowers in their region */
-        snprintf(bonus, sizeof bonus, "%s%s (%d/6)", str_get(STR_MENU_BONUS), str_get(names[r - 1]), open);
-        return bonus;
-    }
     case MI_UPDATE: {
         static char buf[64];
         if (m->update == MENU_UPDATE_FETCHING) {
@@ -413,7 +494,36 @@ const char *menu_label(const menu_t *m, int item)
         break;
     }
     if (item == MI_TITLE && m->net_on) id = STR_MENU_NET_TITLE; /* nothing is saved */
+    /* the first time, a row of the book is blank until it is answered */
+    if (m->screen == MENU_BOOK && !m->book_known && book_bit(item) && !(m->book_asked & book_bit(item))) id = STR_BOOK_BLANK;
     return str_get(id);
+}
+
+void menu_book_pre(const menu_t *m, int item, char *pre, int n)
+{
+    string_id id = item == MI_BOOK_SAVED ? STR_BOOK_SAVED_PRE : item == MI_PAIR ? STR_BOOK_PAIR_PRE : item == MI_BOOK_HOW ? STR_BOOK_HOW_PRE
+                 : item == MI_BOOK_ME ? STR_BOOK_ME_PRE : item == MI_BOOK_FRIEND ? STR_BOOK_FRIEND_PRE : item == MI_EASY ? STR_BOOK_EASY_PRE : STR_NONE;
+    if (n <= 0) return;
+    if (item == MI_BOOK_SAVED) { /* and where they fell asleep */
+        int r = m->saved_region >= 1 && m->saved_region <= 6 ? m->saved_region : 1;
+        snprintf(pre, (size_t)n, "%s%s", str_get(id), str_get((string_id)(STR_BOOK_WHERE1 + r - 1)));
+        return;
+    }
+    snprintf(pre, (size_t)n, "%s", id == STR_NONE ? "" : str_get(id));
+}
+
+int menu_book_ask(const menu_t *m, int item)
+{
+    (void)m;
+    switch (item) {
+    case MI_BOOK_SAVED: return STR_BOOK_ASK_SAVED;
+    case MI_PAIR: return STR_BOOK_ASK_PAIR;
+    case MI_BOOK_HOW: return STR_BOOK_ASK_HOW;
+    case MI_BOOK_ME: return STR_BOOK_ASK_ME;
+    case MI_BOOK_FRIEND: return STR_BOOK_ASK_FRIEND;
+    case MI_EASY: return STR_BOOK_ASK_EASY;
+    default: return STR_BOOK_ASK_TURN;
+    }
 }
 
 int menu_type(menu_t *m, int ch)
@@ -456,8 +566,10 @@ void menu_title_refresh(menu_t *m)
 
 uint32_t menu_sig(const menu_t *m)
 {
-    uint32_t k = (uint32_t)m->binding * 31u + (uint32_t)m->key_msg * 7u + (uint32_t)m->howto_page * 1009u +
-                 (uint32_t)m->bonus_region * 40503u + (uint32_t)m->pair * 7919u;
+    uint32_t k = (uint32_t)m->binding * 31u + (uint32_t)m->key_msg * 7u + (uint32_t)m->easy * 1009u +
+                 (uint32_t)m->bonus_region * 40503u + (uint32_t)m->pair * 7919u + (uint32_t)m->book_how * 104729u +
+                 (uint32_t)m->book_me * 15485863u + (uint32_t)m->book_friend * 3571u + (uint32_t)m->book_start * 524287u +
+                 (uint32_t)m->book_asked * 2147483647u + (uint32_t)m->book_known * 86028121u;
     int i;
     for (i = 0; i < 2 * KA_COUNT; i++) k = k * 2654435761u + (uint32_t)m->keys[i / KA_COUNT][i % KA_COUNT];
     return ((uint32_t)m->screen | (uint32_t)m->sel << 4 | (uint32_t)m->count << 9 | (uint32_t)m->players << 14 |
@@ -490,6 +602,10 @@ void menu_settings_pack(const menu_t *m, int detail_chosen, uint8_t b[MENU_SETTI
     b[10 + 4 * KA_COUNT] = (uint8_t)m->easy; /* (0 in older settings: off) */
     b[11 + 4 * KA_COUNT] = (uint8_t)m->jul; /* (0 in older settings: by the date) */
     b[MENU_SETTINGS_V2_BYTES] = (uint8_t)m->pair; /* (not in older settings: Lasse and Majken) */
+    b[MENU_SETTINGS_PAIR_BYTES] = (uint8_t)m->book_how; /* (not in older settings: from players) */
+    b[MENU_SETTINGS_PAIR_BYTES + 1] = (uint8_t)m->book_me;
+    b[MENU_SETTINGS_PAIR_BYTES + 2] = (uint8_t)m->book_friend;
+    b[MENU_SETTINGS_PAIR_BYTES + 3] = (uint8_t)m->book_known;
 }
 
 int menu_settings_unpack(menu_t *m, const uint8_t *b, int n)
@@ -504,8 +620,17 @@ int menu_settings_unpack(menu_t *m, const uint8_t *b, int n)
     m->help_off = b[9] == 1;
     m->easy = n >= MENU_SETTINGS_V2_BYTES && version >= 2 && b[10 + 4 * KA_COUNT] == 1;
     m->jul = n >= MENU_SETTINGS_V2_BYTES && version >= 2 && b[11 + 4 * KA_COUNT] <= JUL_OFF ? b[11 + 4 * KA_COUNT] : JUL_AUTO;
-    m->pair = n >= MENU_SETTINGS_BYTES && version >= 2 && b[MENU_SETTINGS_V2_BYTES] < PAIR_COUNT ? b[MENU_SETTINGS_V2_BYTES] : PAIR_LASSE_MAJKEN;
+    m->pair = n >= MENU_SETTINGS_PAIR_BYTES && version >= 2 && b[MENU_SETTINGS_V2_BYTES] < PAIR_COUNT ? b[MENU_SETTINGS_V2_BYTES] : PAIR_LASSE_MAJKEN;
     str_set_pair(m->pair);
+    if (n >= MENU_SETTINGS_BYTES && version >= 2) {
+        m->book_how = b[MENU_SETTINGS_PAIR_BYTES] < BOOK_HOWS ? b[MENU_SETTINGS_PAIR_BYTES] : BOOK_HOW_TWO;
+        m->book_me = b[MENU_SETTINGS_PAIR_BYTES + 1] == 1;
+        m->book_friend = b[MENU_SETTINGS_PAIR_BYTES + 2] < BOOK_FRIENDS ? b[MENU_SETTINGS_PAIR_BYTES + 2] : BOOK_FRIEND_INVITE;
+        m->book_known = b[MENU_SETTINGS_PAIR_BYTES + 3] == 1;
+    } else { /* from before the book: as the players setting said */
+        m->book_how = m->players == PLAYERS_TWO ? BOOK_HOW_TWO : BOOK_HOW_ONE;
+        m->book_me = m->players == PLAYERS_MAJKEN;
+    }
     if (version >= 2) {
         int keys[2 * KA_COUNT], ok = 1;
         for (i = 0; i < 2 * KA_COUNT; i++) {

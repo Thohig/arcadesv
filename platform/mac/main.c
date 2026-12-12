@@ -682,6 +682,9 @@ static void open_menu(int screen)
     progress_t p;
     G.menu.can_continue = load_progress(&p) == 0;
     G.menu.bonus_open = G.menu.can_continue ? (int)p.bonus_open : 0; /* the bonus levels played again from here */
+    G.menu.saved_region = G.menu.can_continue && p.level >= 0 && p.level < LEVEL_COUNT ? (int)LEVELS[p.level].region : 1;
+    /* the book's ways to find the friend: a code given or got, or a Mac near */
+    G.menu.book_friends = 1 << BOOK_FRIEND_INVITE | 1 << BOOK_FRIEND_CODE | 1 << BOOK_FRIEND_NEAR;
     G.menu.in_level = G.camp.mode == CAMP_PLAY;
     G.menu.low_detail = G.scene.low_detail;
     G.menu.rec_lines = 0;
@@ -737,9 +740,11 @@ static void start(int cont)
     takeover_reset(&G.takeover);
     G.seed = (uint32_t)TickCount() * 2654435761u + now_us() + 1u;
     if (!cont || load_progress(&p) != 0 || campaign_continue(&G.camp, &p, G.seed) != 0) campaign_new(&G.camp, G.seed);
-    campaign_set_pair(&G.camp, G.menu.pair); /* "Välj två" */
+    campaign_set_pair(&G.camp, G.menu.pair); /* the book's pair */
+    campaign_set_easy(&G.camp, G.menu.easy);
     G.saves = G.camp.saves;
     if (!cont) save_progress();
+    save_settings(); /* the book's answers, for next time */
     start_bot();
     close_menu();
 }
@@ -753,7 +758,9 @@ static void start_bonus(void)
     G.seed = (uint32_t)TickCount() * 2654435761u + now_us() + 1u;
     if (load_progress(&p) != 0 || campaign_play_bonus(&G.camp, &p, G.menu.bonus_region, G.seed) != 0) return;
     campaign_set_pair(&G.camp, G.menu.pair);
+    campaign_set_easy(&G.camp, G.menu.easy);
     G.saves = G.camp.saves;
+    save_settings();
     start_bot();
     close_menu();
 }
@@ -1325,8 +1332,14 @@ static void choose(int item)
     switch (item) {
     case MI_NET:
         N.active = 1;
+        save_settings(); /* the book's answers, for next time */
         r = at_start();
         net_message(r ? r : STR_MENU_NET_LOOKING);
+        if (G.menu.net_then) { /* the book said how: a code to give */
+            int then = G.menu.net_then;
+            G.menu.net_then = 0;
+            choose(then);
+        }
         break;
     case MI_NET_HOST:
         N.polling = 0;

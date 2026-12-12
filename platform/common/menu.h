@@ -7,15 +7,22 @@
  *   splash: the title screen (the name, the picture of the theft, "Tryck på en tangent").
  *          Any key opens the title menu; Esc there comes back here. The shell passes every
  *          key as MK_OK.
- *   title: Spela (continues the saved chase, or starts one: returns MI_CONTINUE or MI_NEW),
- *          Ny jakt (only with a saved chase; asks first), Välj två (← → or OK: the pair), Bonusbana: <namn> (← → among the
- *          open ones), Spela över nätet, Så spelar man, Inställningar, Avsluta
- *   pause: Fortsätt, Börja om banan, Läs sidan igen, Så spelar man, Inställningar,
+ *   title: Spela (opens the book), Inställningar, the update (Mac), Avsluta
+ *   book:  "Innan natten börjar" (docs/PLAN_MENY.md), a page of the story book where Tomten's
+ *          questions are answered by filling in the story, a row each: the saved chase (go on,
+ *          start over, or a bonus level first; only with a saved chase), the pair, how many
+ *          play (two here, one with the computer, or over the network), who you are (one, or
+ *          over the network), the friend (over the network: a code given or got, a Mac near),
+ *          the courage (the easy setting; not over the network) and Vänd blad. ← → change the
+ *          word, OK goes on (the first time to the next row not yet answered) and Vänd blad
+ *          returns MI_CONTINUE, MI_NEW, MI_BONUS (bonus_region) or MI_NET (net_then: the item to
+ *          do at once on the net screen, or 0). Starting over asks first. The answers are kept
+ *          with the settings, so next time only Vänd blad is needed.
+ *   pause: Fortsätt, Börja om banan, Läs sidan igen, Tangentkort, Inställningar,
  *          Till titeln, Avsluta
- *   settings: Spelare, Ljud, Musik, Hjälp, Lätt läge, Jul, Detaljnivå, Helskärm, Tangenter, Tillbaka
+ *   settings: Ljud, Musik, Hjälp, Lätt läge, Jul, Detaljnivå, Helskärm, Tangenter, Tillbaka
  *   end:   the end screen after the last page: end_sounds and end_voices, set by the shell.
  *          Any key goes on to the title screen.
- *   howto: "Så spelar man", HOWTO_PAGES pages turned with ← → or Nästa sida, and Tillbaka.
  *   keys:  the five keys of each figure (two columns), Standardtangenter, Tillbaka. Choosing a
  *          key waits for the next key pressed: the shell passes it to menu_bind, or -1 if it
  *          may not be a game key (Shift, Command, Esc, R, F1, F2, M, F). A key already used by
@@ -23,7 +30,8 @@
  *
  *   net:   Vänta på en medspelare (AppleTalk), Spela med <namn> for each Mac found,
  *          Relä: <adress> (typed in), Tillbaka. Only in shells that can play over the network.
- *          Over the network the pause menu has only Fortsätt, Ljud, Tangenter and Till titeln.
+ *          Over the network the pause menu has only Fortsätt, Ljud, Musik, Hjälp, Tangentkort
+ *          and Till titeln. Opened from the book, Esc goes back there.
  *
  * Items a shell cannot offer (no sound, no fullscreen) are left out.
  */
@@ -32,7 +40,7 @@
 
 #include <stdint.h>
 
-typedef enum { MENU_CLOSED = 0, MENU_TITLE, MENU_PAUSE, MENU_KEYS, MENU_ASK_NEW, MENU_NET, MENU_HOWTO, MENU_SPLASH, MENU_SETTINGS,
+typedef enum { MENU_CLOSED = 0, MENU_TITLE, MENU_PAUSE, MENU_KEYS, MENU_ASK_NEW, MENU_NET, MENU_BOOK, MENU_SPLASH, MENU_SETTINGS,
                MENU_END } menu_screen;
 
 typedef enum {
@@ -60,15 +68,18 @@ typedef enum {
     MI_NET_HOST, /* net: wait for another Mac to join (AppleTalk) */
     MI_NET_LEAVE, /* net: back to the title (returned, so the shell stops looking) */
     MI_KEY_RESET, /* keys: back to the shell's default keys */
-    MI_HOWTO, /* title and pause: how to play */
-    MI_HOWTO_NEXT, /* howto: the next page */
-    MI_BONUS, /* title: the bonus level of region bonus_region again */
-    MI_PLAY, /* title: never returned (MI_CONTINUE or MI_NEW instead) */
+    MI_BONUS, /* returned by the book: the bonus level of region bonus_region again */
+    MI_PLAY, /* title: opens the book; never returned */
     MI_SETTINGS, /* title and pause: to the settings screen */
     MI_HELPER, /* settings: the tit comes with a tip when they are stuck (help_off) */
     MI_EASY, /* settings: the easy setting for small children (easy); never over the network */
     MI_JUL, /* settings: the Christmas night (jul): in November-December, always or never */
-    MI_PAIR, /* title: "Välj två", the figures who play (PAIR_*, core/figure.h) */
+    MI_PAIR, /* book: the figures who play (PAIR_*, core/figure.h) */
+    MI_BOOK_SAVED, /* book: the saved chase: go on, start over, or a bonus level first (book_start) */
+    MI_BOOK_HOW, /* book: how many play (book_how) */
+    MI_BOOK_ME, /* book: who you are, one alone or over the network (book_me) */
+    MI_BOOK_FRIEND, /* book: where the friend is (book_friend) */
+    MI_BOOK_TURN, /* book: Vänd blad */
     MI_NET_PEER, /* net: play with the Mac found first; MI_NET_PEER + i for the others */
     MI_BIND = MI_NET_PEER + 4, /* keys: MI_BIND + player * KA_COUNT + action */
     MI_COUNT = MI_BIND + 10
@@ -81,8 +92,13 @@ typedef enum { MK_UP = 1, MK_DOWN, MK_LEFT, MK_RIGHT, MK_OK, MK_BACK } menu_keyc
 
 typedef enum { PLAYERS_TWO = 0, PLAYERS_LASSE, PLAYERS_MAJKEN, PLAYERS_COUNT } players_mode;
 
+/* The book's answers: how many play, and where the friend is (the web page has the same) */
+enum { BOOK_HOW_TWO = 0, BOOK_HOW_ONE, BOOK_HOW_NET, BOOK_HOW_TV, BOOK_HOWS };
+enum { BOOK_FRIEND_INVITE = 0, BOOK_FRIEND_CODE, BOOK_FRIEND_QUICK, BOOK_FRIEND_LIST, BOOK_FRIEND_NEAR, BOOK_FRIENDS };
+/* book_start: 0 go on with the saved chase, 1 start over, 1 + r region r's bonus level first */
+enum { BOOK_START_GO = 0, BOOK_START_NEW = 1 };
+
 #define MENU_MAX_ITEMS 16
-#define HOWTO_PAGES 5
 #define MENU_NET_PEERS 4
 #define MENU_NAME_MAX 72 /* (a name from the relay, 24 bytes, where it plays and the room's name) */
 
@@ -124,7 +140,16 @@ typedef struct {
     const char *(*key_name)(int code); /* the shell's name for a key (UTF-8) */
     int binding; /* the MI_BIND item waiting for a key, or 0 */
     int key_msg; /* string_id shown on the keys screen, or 0 */
-    int howto_page; /* the page of "Så spelar man" shown */
+    /* the book (MENU_BOOK); its answers are kept with the settings */
+    int book_how; /* BOOK_HOW_* */
+    int book_me; /* the place in the pair (0 or 1) of the one playing here, alone or over the network */
+    int book_friend; /* BOOK_FRIEND_* */
+    int book_start; /* BOOK_START_* or 1 + a region; only with a saved chase */
+    int book_known; /* the book has been answered once: its rows are never blank again */
+    int book_asked; /* the rows answered this time (bit: menu_item - MI_PAIR), while not book_known */
+    int book_friends; /* set by the shell: bit BOOK_FRIEND_* for the ways it offers */
+    int saved_region; /* set by the shell: the region of the saved chase (1..6) */
+    int net_then; /* the item to do at once on the net screen the book opened, or 0 */
     int keys_from; /* where the keys screen goes back to */
     int end_sounds, end_voices; /* shown on the end screen: set by the shell before menu_open */
 } menu_t;
@@ -146,6 +171,10 @@ uint32_t menu_sig(const menu_t *m); /* changes whenever the menu looks different
 /* The key pressed while a key is chosen on the keys screen (m->binding), or -1 for a key that
    may not be a game key. Returns MI_BIND if the key was taken (the shell saves the settings). */
 int menu_bind(menu_t *m, int code);
+/* The book's row `item` as the story tells it: the beginning (`pre`, before the word chosen),
+   the word chosen (menu_label) and Tomten's question for it (string_id). */
+void menu_book_pre(const menu_t *m, int item, char *pre, int n);
+int menu_book_ask(const menu_t *m, int item);
 /* `src` with {L0}..{L4} and {M0}..{M4} replaced by the names of Lasse's and Majken's keys for
    that key_action (Tomten's tips name the keys as they are now). */
 void menu_expand_keys(const menu_t *m, const char *src, char *out, int n);
@@ -156,13 +185,15 @@ void menu_set_default_keys(menu_t *m, const int keys[2][KA_COUNT]);
  * The settings kept between runs (the web page keeps the same in localStorage): "MSNV",
  * version, players, sound and detail, one byte each, two zero bytes, and the ten keys
  * (Lasse's five, then Majken's, in key_action order) as big-endian 16-bit shell key codes, the
- * easy setting, Jul, and the pair (byte 32; settings without it are Lasse and Majken). A
+ * easy setting, Jul, the pair (byte 32; settings without it are Lasse and Majken) and the
+ * book's answers: how many, who you are, the friend and whether it was answered (33-36). A
  * setting the shell does not offer, or a detail level nobody chose by hand, is stored as 0xFF
  * and left alone when read back. Version 1 files (8 bytes, no keys) still load.
  */
-#define MENU_SETTINGS_BYTES 33
+#define MENU_SETTINGS_BYTES 37
 #define MENU_SETTINGS_V1_BYTES 8
 #define MENU_SETTINGS_V2_BYTES 32 /* before the pair (byte 32) */
+#define MENU_SETTINGS_PAIR_BYTES 33 /* before the book (bytes 33-36) */
 void menu_settings_pack(const menu_t *m, int detail_chosen, uint8_t b[MENU_SETTINGS_BYTES]);
 /* `n`: bytes in `b`. -1 if `b` is not a settings file; otherwise 1 if it held a detail level
    chosen by hand. */

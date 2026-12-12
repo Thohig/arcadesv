@@ -2401,15 +2401,138 @@ static void menu_row(surface8 *d, const font_t *f, int cx, int y, int w, const c
     s8_text_centered(d, f, cx, y, label, C_DARK, C_DARK);
 }
 
+/* ---- the book (MENU_BOOK): "Innan natten börjar", Tomten's questions filled in as the story ---- */
+
+/* Words of `p` flowing on from (*x, *y) inside [x0, x0 + w): drawn only if `draw`. */
+static void flow(surface8 *d, const font_t *f, int x0, int w, int *x, int *y, const char *p, uint8_t c, int draw)
+{
+    char word[96];
+    int space = s8_text_width(f, " ");
+    while (*p) {
+        size_t n = 0;
+        int ww;
+        while (*p == ' ') p++;
+        if (!*p) break;
+        while (*p && *p != ' ' && n + 1 < sizeof word) word[n++] = *p++;
+        word[n] = 0;
+        ww = s8_text_width(f, word);
+        if (*x > x0 && *x + ww > x0 + w) {
+            *x = x0;
+            *y += f->line_height;
+        }
+        if (draw) s8_text(d, f, *x, *y, word, c);
+        *x += ww + space;
+    }
+}
+
+/* One row of the story: its beginning, then the word chosen (with ← → when it is the row chosen).
+   Returns the y under it. */
+static int book_row(surface8 *d, const menu_t *m, int item, int chosen, int x0, int w, int y0, int draw)
+{
+    const font_t *f = &FONT_MAIN;
+    char pre[160], word[200];
+    int x = x0, y = y0;
+    menu_book_pre(m, item, pre, (int)sizeof pre);
+    if (chosen) snprintf(word, sizeof word, "\xE2\x86\x90 %s \xE2\x86\x92", menu_label(m, item));
+    else snprintf(word, sizeof word, "%s", menu_label(m, item));
+    flow(d, f, x0, w, &x, &y, pre, C_DARK, draw);
+    flow(d, f, x0, w, &x, &y, word, chosen ? C_RED : C_TEAL, draw);
+    return y + f->line_height;
+}
+
+/* A figure of the pair as a picture (feet at x, y); `pale`: the one the computer or the friend plays. */
+static void book_figure(surface8 *d, int32_t type, int x, int y, int flip, int pale)
+{
+    static const int idle[3] = { ART_LASSE_IDLE0, ART_MAJKEN_IDLE0, ART_STINA_IDLE0 };
+    int id = idle[type == CHAR_LASSE ? 0 : type == CHAR_STINA ? 2 : 1];
+    const art_sprite *a = &ART_SPRITES[art_id(id)];
+    sprite(d, id, x, y, flip);
+    if (pale) s8_dither_rect(d, x - a->w, y - a->h - 4, 2 * a->w, a->h + 8, C_CREAM);
+}
+
+/* The picture beside the story: the two at the garden gate, as the answers have it. */
+static void book_picture(surface8 *d, const menu_t *m, int x0, int y0, int w, int h)
+{
+    int pair = m->pair >= 0 && m->pair < PAIR_COUNT ? m->pair : 0;
+    int gy = y0 + h - 30, k, me = m->book_me == 1;
+    int32_t a = pair_figure(pair, 0), b = pair_figure(pair, 1);
+    s8_round_rect(d, x0, y0, w, h, 12, COL[K_SKY]);
+    for (k = 0; k < 14; k++) s8_disc(d, x0 + 12 + (int)((k * 37u) % (unsigned)(w - 24)), y0 + 14 + (int)((k * 53u) % 90u), 1, C_CREAM); /* stars */
+    s8_disc(d, x0 + w - 34, y0 + 30, 14, COL[K_LAMP]); /* the moon */
+    s8_round_rect(d, x0, gy, w, y0 + h - gy, 8, str_jul() ? COL[K_SNOW] : COL[K_LEAF_DARK]); /* grass, or snow */
+    /* the gate: two posts and the slats */
+    s8_rect(d, x0 + 14, gy - 70, 8, 72, COL[K_WOOD]);
+    s8_rect(d, x0 + 54, gy - 70, 8, 72, COL[K_WOOD]);
+    for (k = 0; k < 3; k++) s8_rect(d, x0 + 22, gy - 60 + k * 22, 32, 5, COL[K_WOOD_END]);
+    if (m->book_how == BOOK_HOW_NET) { /* the friend far away, in a round window */
+        int cx = x0 + w - 44, cy = y0 + 80;
+        book_figure(d, me ? b : a, x0 + w / 2 - 4, gy + 4, 0, 0);
+        s8_disc(d, cx, cy, 30, C_CREAM);
+        s8_ring(d, cx, cy, 30, COL[K_WOOD]);
+        {
+            static const int idle[3] = { ART_LASSE_IDLE0, ART_MAJKEN_IDLE0, ART_STINA_IDLE0 };
+            int32_t t = me ? a : b;
+            int id = idle[t == CHAR_LASSE ? 0 : t == CHAR_STINA ? 2 : 1];
+            const art_sprite *as = &ART_SPRITES[art_id(id)];
+            s8_sprite_t sp;
+            sp.w = as->w;
+            sp.h = as->h;
+            sp.ox = as->ox;
+            sp.oy = as->oy;
+            if (art_codes(as, &sp.data, &sp.rows) == 0) s8_sprite_scaled(d, &sp, cx, cy + 26, 1, 40);
+        }
+        return;
+    }
+    book_figure(d, a, x0 + w / 2 - 14, gy + 4, 0, m->book_how == BOOK_HOW_ONE && me);
+    book_figure(d, b, x0 + w / 2 + 34, gy + 4, 1, m->book_how == BOOK_HOW_ONE && !me);
+}
+
+static void draw_book(surface8 *d, const menu_t *m)
+{
+    const font_t *f = &FONT_MAIN;
+    const int px0 = 20, py0 = 12, pw = SCREEN_W - 40, ph = SCREEN_H - 24;
+    const int tx = px0 + 28, tw = 380, picx = tx + tw + 14, picw = px0 + pw - 20 - picx;
+    int y, i, sel = m->count ? m->items[m->sel] : MI_NONE;
+    s8_round_rect(d, px0, py0, pw, ph, 18, C_CREAM);
+    s8_round_rect(d, px0 + 8, py0 + 8, pw - 16, 3, 1, C_GOLD);
+    s8_round_rect(d, px0 + 8, py0 + ph - 11, pw - 16, 3, 1, C_GOLD);
+    s8_text_centered(d, f, SCREEN_W / 2, py0 + 22, str_get(STR_BOOK_TITLE), C_RED, C_RED);
+    y = wrapped_text(d, f, tx, py0 + 52, tw, str_get(STR_BOOK_INTRO), C_DARK) + 6;
+    book_picture(d, m, picx, py0 + 52, picw, 236);
+    for (i = 0; i < m->count; i++) {
+        int item = m->items[i];
+        if (item == MI_BOOK_TURN) {
+            y += 8;
+            menu_row(d, f, tx + tw / 2, y, 200, menu_label(m, item), i == m->sel);
+            y += 28;
+            continue;
+        }
+        if (i == m->sel) { /* a soft mark under the row chosen */
+            int h = book_row(d, m, item, 1, tx, tw, y, 0) - y;
+            s8_round_rect(d, tx - 8, y - 3, tw + 16, h + 4, 8, COL[K_LAMP]);
+        }
+        y = book_row(d, m, item, i == m->sel, tx, tw, y, 1) + 4;
+    }
+    /* Tomten's question for the row chosen, under the story */
+    if (y < py0 + 300) y = py0 + 300;
+    s8_round_rect(d, tx - 8, y + 6, pw - 2 * (tx - px0) + 16, 2, 1, C_GOLD);
+    wrapped_text(d, f, tx, y + 18, pw - 2 * (tx - px0), str_get((string_id)menu_book_ask(m, sel)), C_RED);
+    s8_text_centered(d, &FONT_SMALL, SCREEN_W / 2, py0 + ph - 28, str_get(STR_BOOK_HELP), C_TEAL, C_TEAL);
+}
+
 static void draw_menu(surface8 *d, const menu_t *m)
 {
     const font_t *f = &FONT_MAIN;
     const int lh = 24, klh = 22;
     int w = m->screen == MENU_KEYS ? 600 : 440, x = (SCREEN_W - w) / 2, h, y, i = 0, body = 0, rows = m->count;
     string_id head = m->screen == MENU_PAUSE ? STR_MENU_PAUSE : m->screen == MENU_KEYS ? STR_MENU_KEYS : m->screen == MENU_NET ? STR_MENU_NET
-                   : m->screen == MENU_HOWTO ? STR_MENU_HOWTO : m->screen == MENU_SETTINGS ? STR_MENU_SETTINGS : STR_TITLE;
+                   : m->screen == MENU_SETTINGS ? STR_MENU_SETTINGS : STR_TITLE;
     string_id note = m->screen == MENU_NET ? (m->net_msg ? (string_id)m->net_msg : STR_MENU_NET_MAC_HELP) : STR_NONE;
     s8_dither_rect(d, 0, 0, SCREEN_W, SCREEN_H, C_INK);
+    if (m->screen == MENU_BOOK) {
+        draw_book(d, m);
+        return;
+    }
     if (m->screen == MENU_KEYS) {
         /* the ten keys in two columns, then the moves in words */
         body = 6 * klh + 10 + 7 * f->line_height + 16;
@@ -2420,11 +2543,6 @@ static void draw_menu(surface8 *d, const menu_t *m)
         int k;
         for (k = 0, body = 8; k < m->rec_lines && k < 3; k++)
             body += (s8_text_width(&FONT_SMALL, m->rec[k]) / (w - 70) + 1) * FONT_SMALL.line_height + 2;
-    }
-    if (m->screen == MENU_HOWTO) {
-        w = 580;
-        x = (SCREEN_W - w) / 2;
-        body = 220;
     }
     if (m->screen == MENU_NET) {
         w = 520;
@@ -2457,17 +2575,6 @@ static void draw_menu(surface8 *d, const menu_t *m)
         wrapped_text(d, f, x + 24, y, w - 48, str_get(STR_MENU_SHELL_KEYS), C_TEAL);
         y = top + body;
         i = 2 * KA_COUNT;
-    } else if (m->screen == MENU_HOWTO) {
-        /* one page: its title, which page of how many, and the text with the keys chosen */
-        static char text[1200];
-        char num[16];
-        int top = y, page = m->howto_page;
-        snprintf(num, sizeof num, "%d / %d", page + 1, HOWTO_PAGES);
-        s8_text(d, f, x + 30, y, str_get((string_id)(STR_HOWTO_0_TITLE + 2 * page)), C_TEAL);
-        s8_text(d, &FONT_SMALL, x + w - 30 - s8_text_width(&FONT_SMALL, num), y + 2, num, C_TEAL);
-        menu_expand_keys(m, str_get((string_id)(STR_HOWTO_0 + 2 * page)), text, (int)sizeof text);
-        wrapped_text(d, f, x + 30, y + f->line_height + 8, w - 60, text, C_DARK);
-        y = top + body;
     } else if (m->screen == MENU_ASK_NEW) {
         y = wrapped_text(d, f, x + 30, y, w - 60, str_get(STR_MENU_NEW_ASK), C_DARK) + 10;
     } else if (m->screen == MENU_PAUSE && m->rec_lines) { /* the level's flowers, the wreath, the boxes */
@@ -2478,11 +2585,16 @@ static void draw_menu(surface8 *d, const menu_t *m)
         int top = y;
         wrapped_text(d, f, x + 30, y, w - 60, str_get(note), C_DARK);
         y = top + body;
+        if (m->net_invite[0]) { /* the code to give the other one, as a note pinned in the book */
+            const char *code = m->net_invite;
+            int cw = s8_text_width(f, code) + 40;
+            s8_round_rect(d, x + w - cw - 14, y - 50, cw, 30, 4, COL[K_LAMP]);
+            s8_disc(d, x + w - cw / 2 - 14, y - 50, 4, C_RED);
+            s8_text_centered(d, f, x + w - cw / 2 - 14, y - 44, code, C_DARK, C_DARK);
+        }
     }
     for (; i < m->count; i++, y += lh) menu_row(d, f, SCREEN_W / 2, y, w - 80, menu_label(m, m->items[i]), i == m->sel);
-    if (m->screen == MENU_HOWTO)
-        s8_text_centered(d, &FONT_SMALL, SCREEN_W / 2, y + 12, str_get(STR_HOWTO_HELP), C_TEAL, C_TEAL);
-    else if (m->screen == MENU_KEYS && m->key_msg)
+    if (m->screen == MENU_KEYS && m->key_msg)
         s8_text_centered(d, &FONT_SMALL, SCREEN_W / 2, y + 12, str_get((string_id)m->key_msg), C_RED, C_RED);
     else
         s8_text_centered(d, &FONT_SMALL, SCREEN_W / 2, y + 12, str_get(STR_MENU_HELP), C_TEAL, C_TEAL);

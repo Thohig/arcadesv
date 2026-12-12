@@ -380,6 +380,7 @@ static void open_menu(int screen)
     progress_t p;
     G.menu.can_continue = load_progress(&p) == 0;
     G.menu.bonus_open = G.menu.can_continue ? (int)p.bonus_open : 0; /* the bonus levels played again from here */
+    G.menu.saved_region = G.menu.can_continue && p.level >= 0 && p.level < LEVEL_COUNT ? (int)LEVELS[p.level].region : 1;
     G.menu.in_level = G.camp.mode == CAMP_PLAY;
     G.menu.low_detail = G.scene.low_detail;
     G.menu.rec_lines = 0;
@@ -434,9 +435,11 @@ static void start(int cont)
     takeover_reset(&G.takeover);
     G.seed = (uint32_t)SDL_GetTicks() * 2654435761u + 1u;
     if (!cont || load_progress(&p) != 0 || campaign_continue(&G.camp, &p, G.seed) != 0) campaign_new(&G.camp, G.seed);
-    campaign_set_pair(&G.camp, G.menu.pair); /* "Välj två" */
+    campaign_set_pair(&G.camp, G.menu.pair); /* the book's pair */
+    campaign_set_easy(&G.camp, G.menu.easy);
     G.saves = G.camp.saves;
     if (!cont) save_progress();
+    save_settings(); /* the book's answers, for next time */
     start_bot();
     close_menu();
 }
@@ -450,7 +453,9 @@ static void start_bonus(void)
     G.seed = (uint32_t)SDL_GetTicks() * 2654435761u + 1u;
     if (load_progress(&p) != 0 || campaign_play_bonus(&G.camp, &p, G.menu.bonus_region, G.seed) != 0) return;
     campaign_set_pair(&G.camp, G.menu.pair);
+    campaign_set_easy(&G.camp, G.menu.easy);
     G.saves = G.camp.saves;
+    save_settings();
     start_bot();
     close_menu();
 }
@@ -621,7 +626,8 @@ static void handle_events(void)
    MSNT_SHOT_HORSE: Majken starts on Bäckahästen (with MSNT_SHOT_X near it).
    MSNT_SHOT_GLIDE=x: once Lasse has a giant dandelion seed he glides, going right up to x.
    MSNT_SHOT_PAGE (-1: the title) with MSNT_SHOT_MENU (a menu_screen) draws a page or a
-   menu; MSNT_SHOT_BIND: the keys screen waiting for a key; MSNT_SHOT_HOWTO: a page of Så spelar man;
+   menu; MSNT_SHOT_BIND: the keys screen waiting for a key; MSNT_SHOT_BOOK=how: the book (MENU_BOOK) with BOOK_HOW_* how,
+   MSNT_SHOT_SEL its row chosen, MSNT_SHOT_BLANK the first time (rows blank);
    MSNT_SHOT_MS: that moment of the title's play (titleshow.h). MSNT_SHOT_PAIR: the figures (PAIR_*). */
 static int shot_frames(void)
 {
@@ -659,7 +665,16 @@ static void scripted_frames(void)
         int page = atoi(getenv("MSNT_SHOT_PAGE"));
         if (page < 0) to_title();
         if (getenv("MSNT_SHOT_MENU")) open_menu(atoi(getenv("MSNT_SHOT_MENU")));
-        if (getenv("MSNT_SHOT_HOWTO")) G.menu.howto_page = atoi(getenv("MSNT_SHOT_HOWTO")); /* that page of it */
+        if (getenv("MSNT_SHOT_BOOK")) { /* the book, answered as asked */
+            G.menu.book_how = atoi(getenv("MSNT_SHOT_BOOK"));
+            G.menu.book_known = !getenv("MSNT_SHOT_BLANK");
+            if (G.menu.book_how == BOOK_HOW_NET) G.menu.can_net = 1;
+            if (getenv("MSNT_SHOT_PAIR")) G.menu.pair = atoi(getenv("MSNT_SHOT_PAIR"));
+            if (getenv("MSNT_SHOT_JUL")) str_set_jul(1);
+            menu_open(&G.menu, MENU_BOOK);
+            G.overlay = OVERLAY_TITLE;
+            if (getenv("MSNT_SHOT_SEL")) G.menu.sel = atoi(getenv("MSNT_SHOT_SEL"));
+        }
         if (G.menu.screen == MENU_KEYS && getenv("MSNT_SHOT_BIND")) { /* waiting for a key */
             G.menu.sel = 2;
             menu_key(&G.menu, MK_OK);

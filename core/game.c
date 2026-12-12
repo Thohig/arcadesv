@@ -263,6 +263,10 @@ void game_step(game_state *s, const input_t in[NUM_PLAYERS])
     /* in a bonus level, in a dream and once he has sat down on the top (the sun is up) the night stands still */
     if (!s->dawn && !s->bonus.on && !s->dream && !(s->kulle.on && s->kulle.phase >= KULLE_SIT)) {
         if (s->night < s->night_full) s->night++;
+        /* Trädgården: a fifth of its night gone, Tomten points at the watch (once a chase: the
+           night of a region goes on from level to level) */
+        if (s->night_region == 1 && s->night == s->night_full / 5)
+            game_emit(s, EV_TEXT, STR_TIP_NIGHT, 0, s->camera_x + FX(VIEW_W / 2), FX(130));
         if (s->night >= s->night_full) {
             s->dawn = 1;
             game_emit(s, EV_TEXT, STR_DAWN_CAME, 0, s->camera_x + FX(VIEW_W / 2), FX(160));

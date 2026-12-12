@@ -10,9 +10,6 @@
 const char *const STRINGS_SV_LASSE_STINA[STR_COUNT] = {
     [STR_KEYS_LASSE] = "Pappa Lasse: attack slår med nyckeln, ner i luften magplask, ner+attack fickuret, attack med Stina på axlarna kastar henne.",
     [STR_KEYS_MAJKEN] = "Stina: attack blåser en ljudvåg i sälgpipan, ner+attack en lång ton, ner kryper. Hoppa ner på pappa: upp på axlarna, hoppa högt, ner av.",
-    [STR_MENU_NET_HELP] =
-        "Var och en spelar på sin egen dator. Den som bjuder in väljer vilka två, och spelar Pappa Lasse, eller Stina om det är "
-        "valt under Inställningar. Spelare och rum får påhittade namn.",
 
     [STR_TOMTE_0] = "Tomten: Mosstussarna är hans spår. Följ dem! Pappa går med {L0} {L1} och Stina med {M0} {M1}.",
     [STR_TOMTE_1] = "Tomten: Upp på hässjan! Pappa hoppar med {L2} och Stina med {M2}.",
@@ -34,33 +31,6 @@ const char *const STRINGS_SV_LASSE_STINA[STR_COUNT] = {
     [STR_CHASE_TIP] = "Han springer mot skogen! Träffa honom med nyckeln eller ljudvågorna.",
     [STR_DAWN_CHASE_TIP] = "Han springer mot toppen! Häng med solen och träffa honom med nyckeln eller ljudvågorna.",
     [STR_RADE_TIP] = "Skogsrået lockar! Spring fram och ta den andra i handen, eller träffa henne med nyckeln eller ljudvågorna.",
-
-    [STR_HOWTO_0] =
-        "Mosslurven har stulit farmors speldosa och midsommarnattens ljud. Pappa Lasse och lillasyster Stina följer hans spår av "
-        "mossa genom natten, region för region. I slutet av varje bana är ni honom nära, men han slinker undan till nästa.\n\n"
-        "Fickuret högst upp i mitten visar hur långt natten har kommit. Varje del av resan har sin egen bit av natten. "
-        "Hinner ni inte igenom den kallnar spåret, och ni börjar om där den delen började. Spelet sparas mellan banorna.\n\n"
-        "Är du ensam väljer du under Inställningar om du är Lasse eller Stina. Datorn spelar den andra: den följer dig, "
-        "väntar in dig och hjälper till där det behövs två.",
-    [STR_HOWTO_2] =
-        "{L0} och {L1} går, och håller han in tangenten springer han. {L2} hoppar.\n\n"
-        "{L4} slår med stålnyckeln. Stål skrämmer väsen och Mosslurven.\n"
-        "{L3} i luften är ett magplask som skrämmer allt runt omkring.\n"
-        "{L3} med {L4} drar upp fickuret: väsendena och Mosslurven står still en stund, men natten rusar. Hinner någon fram "
-        "till honom tar den ett ljud ur hans säck.\n"
-        "{L3} bredvid en sten lyfter den, {L4} kastar den och {L3} ställer ner den.\n\n"
-        "När Stina sitter på pappas axlar kastar {L4} upp henne.",
-    [STR_HOWTO_3_TITLE] = "Stina",
-    [STR_HOWTO_3] =
-        "{M0} och {M1} går och springer, och {M2} hoppar. Hon är liten och lätt: gungflyet bär henne, men en träff "
-        "knuffar henne långt.\n\n"
-        "{M4} blåser en ljudvåg i sälgpipan. Den fäller det första väsen den möter en kort stund och tar ner det som "
-        "flyger mot er.\n"
-        "{M3} med {M4} blåser en lång ton: fåglarna flyger i väg och irrblossen somnar.\n"
-        "{M3} vid en springa eller en gärdesgård kryper hon under.\n"
-        "Lyktan hon bär viker undan dimman runt henne.\n\n"
-        "Hoppa ner på pappas axlar. Därifrån hoppar hon högt med {M2}, och {M3} tar henne ner.\n"
-        "Hon knuffar en sten genom att gå mot den. Står hon på en sten när pappa lyfter den, bär han henne.",
 
     [STR_STORY_INTRO] =
         "Medan familjen dansade kring stången smög någon ut genom huset. Det var Mosslurven, "
@@ -196,9 +166,6 @@ const char *const STRINGS_SV_LASSE_STINA[STR_COUNT] = {
 const char *const STRINGS_SV_MAJKEN_STINA[STR_COUNT] = {
     [STR_KEYS_LASSE] = "Majken: attack slangbella, ner i spring glid, ner+attack maskros, ner vid en sten lyfter den, attack med Stina på ryggen kastar henne.",
     [STR_KEYS_MAJKEN] = "Stina: attack blåser en ljudvåg i sälgpipan, ner+attack en lång ton, ner kryper. Hoppa ner på Majken: upp på ryggen, hoppa högt, ner av.",
-    [STR_MENU_NET_HELP] =
-        "Var och en spelar på sin egen dator. Den som bjuder in väljer vilka två, och spelar Majken, eller Stina om det är "
-        "valt under Inställningar. Spelare och rum får påhittade namn.",
 
     [STR_TOMTE_0] = "Tomten: Mosstussarna är hans spår. Följ dem! Majken går med {L0} {L1} och Stina med {M0} {M1}.",
     [STR_TOMTE_1] = "Tomten: Upp på hässjan! Majken hoppar med {L2} och Stina med {M2}.",
@@ -230,33 +197,6 @@ const char *const STRINGS_SV_MAJKEN_STINA[STR_COUNT] = {
     [STR_CHASE_TIP] = "Han springer mot skogen! Träffa honom med kottarna eller ljudvågorna.",
     [STR_DAWN_CHASE_TIP] = "Han springer mot toppen! Häng med solen och träffa honom med kottarna eller ljudvågorna.",
     [STR_RADE_TIP] = "Skogsrået lockar! Spring fram och ta den andra i handen, eller träffa henne med kottarna eller ljudvågorna.",
-
-    [STR_HOWTO_0] =
-        "Mosslurven har stulit farmors speldosa och midsommarnattens ljud. Majken och lillasyster Stina följer hans spår av "
-        "mossa genom natten, region för region. I slutet av varje bana är ni honom nära, men han slinker undan till nästa.\n\n"
-        "Fickuret högst upp i mitten visar hur långt natten har kommit. Varje del av resan har sin egen bit av natten. "
-        "Hinner ni inte igenom den kallnar spåret, och ni börjar om där den delen började. Spelet sparas mellan banorna.\n\n"
-        "Är du ensam väljer du under Inställningar om du är Majken eller Stina. Datorn spelar den andra: den följer dig, "
-        "väntar in dig och hjälper till där det behövs två.",
-    [STR_HOWTO_2_TITLE] = "Majken",
-    [STR_HOWTO_2] =
-        "{L0} och {L1} går och springer, och {L2} hoppar.\n\n"
-        "{L4} skjuter kottar med slangbellan. Kottarna skjuter också ner det som flyger mot er.\n"
-        "{L3} när hon springer är en glidtackling under det som är lågt. Den slår också loss en sten som sitter fast.\n"
-        "{L3} med {L4} blåser maskrosfrön som söver väsen.\n"
-        "{L3} bredvid en sten lyfter den, {L4} kastar den och {L3} ställer ner den.\n\n"
-        "Utan pappa är det Majken som bär: Stina sitter på hennes rygg, och {L4} kastar upp henne.",
-    [STR_HOWTO_3_TITLE] = "Stina",
-    [STR_HOWTO_3] =
-        "{M0} och {M1} går och springer, och {M2} hoppar. Hon är liten och lätt: gungflyet bär henne, men en träff "
-        "knuffar henne långt.\n\n"
-        "{M4} blåser en ljudvåg i sälgpipan. Den fäller det första väsen den möter en kort stund och tar ner det som "
-        "flyger mot er.\n"
-        "{M3} med {M4} blåser en lång ton: fåglarna flyger i väg och irrblossen somnar.\n"
-        "{M3} vid en springa eller en gärdesgård kryper hon under.\n"
-        "Lyktan hon bär viker undan dimman runt henne.\n\n"
-        "Hoppa ner på Majkens rygg. Därifrån hoppar hon högt med {M2}, och {M3} tar henne ner.\n"
-        "Hon knuffar en sten genom att gå mot den. Står hon på en sten när Majken lyfter den, bär Majken henne.",
 
     [STR_STORY_INTRO] =
         "Medan familjen dansade kring stången smög någon ut genom huset. Det var Mosslurven, "
@@ -416,13 +356,6 @@ const char *const STRINGS_SV_JUL_LASSE_STINA[STR_COUNT] = {
     [STR_TOMTE_6] = "Jultomten: Stina kryper under det som är lågt med {M3}, och {M3} med {M4} ger en lång ton som skrämmer fåglarna i sekunder.",
     [STR_TOMTE_11] = "Jultomten: Ta lyktan, den som bär den har en hand fri. Lussegubbarnas ljus somnar av Stinas långa ton, {M3} med {M4}.",
     [STR_RADE_TIP] = "Tomtenissan lockar! Spring fram och ta den andra i handen, eller träffa henne med nyckeln eller ljudvågorna.",
-    [STR_HOWTO_0] =
-        "Mosslurven har stulit farmors speldosa och julnattens ljud. Pappa Lasse och lillasyster Stina följer hans spår av "
-        "mossa i snön, region för region. I slutet av varje bana är ni honom nära, men han slinker undan till nästa.\n\n"
-        "Fickuret högst upp i mitten visar hur långt natten har kommit. Varje del av resan har sin egen bit av natten. "
-        "Hinner ni inte igenom den kallnar spåret, och ni börjar om där den delen började. Spelet sparas mellan banorna.\n\n"
-        "Är du ensam väljer du under Inställningar om du är Lasse eller Stina. Datorn spelar den andra: den följer dig, "
-        "väntar in dig och hjälper till där det behövs två.",
     [STR_STORY_INTRO] =
         "Medan familjen dansade kring granen smög någon ut genom huset. Det var Mosslurven, det ensamma skogsväsendet, "
         "och under armen bar han farmors speldosa.\n\n"
@@ -485,13 +418,6 @@ const char *const STRINGS_SV_JUL_MAJKEN_STINA[STR_COUNT] = {
     [STR_TOMTE_11] = "Jultomten: Ta lyktan, den som bär den har en hand fri. Lussegubbarnas ljus somnar av Majkens frön, {L3} med {L4}, och Stinas långa ton, {M3} med {M4}.",
     [STR_TOMTE_12] = "Jultomten: Majken lyfter stenar med {L3}. Sitter en fast slår hennes glidtackling loss den!",
     [STR_RADE_TIP] = "Tomtenissan lockar! Spring fram och ta den andra i handen, eller träffa henne med kottarna eller ljudvågorna.",
-    [STR_HOWTO_0] =
-        "Mosslurven har stulit farmors speldosa och julnattens ljud. Majken och lillasyster Stina följer hans spår av "
-        "mossa i snön, region för region. I slutet av varje bana är ni honom nära, men han slinker undan till nästa.\n\n"
-        "Fickuret högst upp i mitten visar hur långt natten har kommit. Varje del av resan har sin egen bit av natten. "
-        "Hinner ni inte igenom den kallnar spåret, och ni börjar om där den delen började. Spelet sparas mellan banorna.\n\n"
-        "Är du ensam väljer du under Inställningar om du är Majken eller Stina. Datorn spelar den andra: den följer dig, "
-        "väntar in dig och hjälper till där det behövs två.",
     [STR_STORY_INTRO] =
         "Medan familjen dansade kring granen smög någon ut genom huset. Det var Mosslurven, det ensamma skogsväsendet, "
         "och under armen bar han farmors speldosa.\n\n"

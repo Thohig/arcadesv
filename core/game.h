@@ -609,6 +609,7 @@ typedef struct {
     int32_t hole_x[MAX_HOLES], hole_age[MAX_HOLES];
     int32_t hole_tips; /* 1: the holes were explained; 2: filling one was praised */
     int32_t owl_tip; /* the owl was explained */
+    int32_t learn_tips; /* Trädgården teaches the first time (docs/PLAN_MENY.md): bit 1 a horse lost, bit 2 a flower */
     projectile_t projectiles[MAX_PROJECTILES];
     sound_item_t sound_items[MAX_SOUND_ITEMS];
     pickup_t pickups[MAX_PICKUPS];

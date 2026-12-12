@@ -768,6 +768,10 @@ void player_hurt(game_state *s, int idx, fx from_x)
     }
     p->horses--;
     p->regen = 0;
+    if (s->night_region == 1 && !(s->learn_tips & 2)) { /* Trädgården: what a horse is, the first time one goes */
+        s->learn_tips |= 2;
+        game_emit(s, EV_TEXT, STR_TIP_HORSE, 0, p->b.x, p->b.y - FX(170));
+    }
     seed_let_go(s, idx); /* the knock blows the seed away */
     lantern_put_down(s, idx); /* and drops the lantern */
     stone_drop(s, idx); /* and the stone */
@@ -1743,6 +1747,10 @@ void pickups_step(game_state *s)
                 game_emit(s, EV_TEXT, STR_FLOWER_0 + f->flower, (s->flowers & bit) ? 1 : 0, f->x, f->y - FX(60));
                 game_emit(s, EV_SOUND, SFX_FLOWER, f->flower, f->x, f->y);
                 s->flowers |= bit;
+                if (s->night_region == 1 && !(s->learn_tips & 4) && !s->bouquet) { /* Trädgården: what the flowers are for */
+                    s->learn_tips |= 4;
+                    game_emit(s, EV_TEXT, STR_TIP_FLOWER, 0, f->x, f->y - FX(120));
+                }
                 if (!s->bouquet && flower_kinds(s->flowers) >= BONUS_FLOWERS) {
                     /* enough kinds to open the region's bonus level once the level is done */
                     s->bouquet = 1;

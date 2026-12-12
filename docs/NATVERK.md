@@ -4,7 +4,7 @@ Två personer spelar på varsin dator: den ena är Lasse och den andra Majken. B
 
 ## Så spelar man
 
-Välj **Spela över nätet** i titelmenyn. Den ena väljer **Bjud in en medspelare** och får en kod med fyra siffror, och på webben också en länk. Den andra väljer **Gå med** och skriver koden, eller öppnar länken. Den som bjuder in väljer figur, och jakten börjar från början. Figuren ställs in med **Spelare** under **Inställningar**: väljer man Majken får den andra Lasse, annars tvärtom. Webben och Macen kan spela med varandra.
+Välj **Spela** och svara i sagoboken att ni är *två, men vid varsin dator*. Raden om kompisen säger hur: den ena väljer att kompisen *fick en hemlig kod av dig* och får en kod med fyra siffror, och på webben också en länk. Den andra väljer att kompisen *hade redan gett dig en kod* och skriver koden, eller öppnar länken. På webben finns också Snabbspel och listan över dem som väntar. Den som bjuder in bestämmer i sagoboken vilka två som spelar och vem den själv är, och jakten börjar från början. Webben och Macen kan spela med varandra.
 
 Båda tangentuppsättningarna styr ens egen figur. Esc öppnar menyn, men spelet går vidare under tiden. Ingenting sparas, så ens egen sparade jakt finns kvar.
 
@@ -37,7 +37,7 @@ Båda tangentuppsättningarna styr ens egen figur. Esc öppnar menyn, men spelet
 
 Spelet kan visas på en stor skärm med telefoner som handkontroller. Skärmen är vilken dator som helst med webbversionen öppen, till exempel en dator som är kopplad till tv:n. Den kan också vara en tv eller spelkonsol med webbläsare.
 
-1. Välj "Spela på tv med telefoner" i titelmenyn. Skärmen visar en QR-kod och en fyrsiffrig kod.
+1. Välj **Spela** och svara i sagoboken att ni är *framför tv:n, med varsin telefon*. Skärmen visar en QR-kod och en fyrsiffrig kod.
 2. Rikta telefonens kamera mot QR-koden och öppna länken. Det går också att öppna `pad.html` och skriva koden.
 3. Den första telefonen blir Pappa Lasse och den andra Majken. Med bara en telefon spelar datorn den andra figuren.
 4. Välj Spela, med Anfall-knappen på telefonen eller på skärmen.
@@ -68,7 +68,7 @@ Med en kod från webben skriver man till exempel `MSNT_NET=192.168.1.20:8661/482
 
 ## Mac OS 7.5 och senare
 
-Välj **Spela över nätet** i titelmenyn. Skärmen har tre sorters rader:
+Välj **Spela**, svara *två, men vid varsin dator* och välj hur kompisen hittas (en kod given, en kod fått eller en Mac i närheten). Vänd blad öppnar nätskärmen, som har tre sorters rader:
 
 - **Bjud in en medspelare** och **Gå med, kod:** som ovan, över internet. Koden skrivs med siffertangenterna.
 - **Vänta på en Mac i närheten:** Macen syns för de andra Macarna i samma AppleTalk-nät, under ett påhittat namn som "Glada Ekorren" som väljs varje gång programmet startar. Den som väntar blir värd, väljer par med **Välj två** och plats med **Spelare** och startar en ny jakt. Den andra får samma par.

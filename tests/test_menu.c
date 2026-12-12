@@ -31,22 +31,83 @@ static void test_menu_settings(void)
     CHECK(menu_settings_unpack(&back, b, MENU_SETTINGS_BYTES) == -1);
 }
 
-/* Changing the players setting in the menu goes round the three choices. */
-static void test_menu_players(void)
+/* The book: Spela opens it, the first time its rows are blank and OK goes from row to row,
+   ← → change the words, Vänd blad begins, and the answers are kept for next time. */
+static void test_menu_book(void)
 {
-    menu_t m;
+    menu_t m, back;
+    uint8_t b[MENU_SETTINGS_BYTES];
     int i;
     memset(&m, 0, sizeof m);
     m.sound = -1;
     m.low_detail = -1;
     menu_open(&m, MENU_TITLE);
-    while (m.items[m.sel] != MI_SETTINGS) menu_key(&m, MK_DOWN);
-    CHECK(menu_key(&m, MK_OK) == MI_NONE && m.screen == MENU_SETTINGS);
-    for (i = 0; i < m.count && m.items[i] != MI_PLAYERS; i++) menu_key(&m, MK_DOWN);
-    CHECK(m.items[m.sel] == MI_PLAYERS);
-    CHECK(menu_key(&m, MK_RIGHT) == MI_PLAYERS && m.players == PLAYERS_LASSE);
-    CHECK(menu_key(&m, MK_RIGHT) == MI_PLAYERS && m.players == PLAYERS_MAJKEN);
-    CHECK(menu_key(&m, MK_RIGHT) == MI_PLAYERS && m.players == PLAYERS_TWO);
+    CHECK(m.items[0] == MI_PLAY && menu_key(&m, MK_OK) == MI_NONE && m.screen == MENU_BOOK);
+    /* nothing saved, no network: who, how many, the courage, Vänd blad */
+    CHECK(m.count == 4 && m.items[0] == MI_PAIR && m.items[1] == MI_BOOK_HOW && m.items[2] == MI_EASY && m.items[3] == MI_BOOK_TURN);
+    CHECK(strcmp(menu_label(&m, MI_PAIR), str_get(STR_BOOK_BLANK)) == 0); /* blank, the first time */
+    CHECK(menu_book_ask(&m, MI_PAIR) == STR_BOOK_ASK_PAIR);
+    CHECK(menu_key(&m, MK_RIGHT) == MI_PAIR && m.pair == PAIR_LASSE_STINA && strstr(menu_label(&m, MI_PAIR), "Stina") != NULL);
+    CHECK(menu_key(&m, MK_OK) == MI_NONE && m.items[m.sel] == MI_BOOK_HOW); /* on to the next row */
+    CHECK(menu_key(&m, MK_RIGHT) == MI_NONE && m.book_how == BOOK_HOW_ONE);
+    /* alone: who you are comes in, as one of the pair */
+    CHECK(m.count == 5 && m.items[2] == MI_BOOK_ME && m.items[m.sel] == MI_BOOK_HOW);
+    CHECK(menu_key(&m, MK_RIGHT) == MI_NONE && m.book_how == BOOK_HOW_TWO && m.count == 4); /* no network here */
+    menu_key(&m, MK_LEFT);
+    CHECK(menu_key(&m, MK_OK) == MI_NONE && m.items[m.sel] == MI_BOOK_ME);
+    CHECK(strcmp(menu_label(&m, MI_BOOK_ME), str_get(STR_BOOK_BLANK)) == 0);
+    menu_key(&m, MK_RIGHT);
+    CHECK(m.book_me == 1 && strcmp(menu_label(&m, MI_BOOK_ME), "Stina.") == 0);
+    CHECK(menu_key(&m, MK_OK) == MI_NONE && m.items[m.sel] == MI_EASY);
+    CHECK(menu_key(&m, MK_OK) == MI_NEW); /* all answered: Vänd blad, and nothing was saved */
+    CHECK(m.book_known && m.players == PLAYERS_MAJKEN);
+
+    /* kept: next time nothing is blank and OK anywhere turns the page */
+    menu_settings_pack(&m, 0, b);
+    memset(&back, 0, sizeof back);
+    CHECK(menu_settings_unpack(&back, b, MENU_SETTINGS_BYTES) == 0);
+    CHECK(back.book_known && back.book_how == BOOK_HOW_ONE && back.book_me == 1 && back.pair == PAIR_LASSE_STINA);
+    back.sound = back.low_detail = -1;
+    back.can_continue = 1;
+    back.saved_region = 3;
+    back.bonus_open = 1 << 1; /* Skogen's bonus level */
+    menu_open(&back, MENU_TITLE);
+    menu_key(&back, MK_OK);
+    CHECK(back.items[0] == MI_BOOK_SAVED && strcmp(menu_label(&back, MI_PAIR), str_get(STR_BOOK_PAIR1)) == 0);
+    {
+        char pre[160];
+        menu_book_pre(&back, MI_BOOK_SAVED, pre, (int)sizeof pre);
+        CHECK(strstr(pre, "vid Tjärnen") != NULL);
+    }
+    CHECK(menu_key(&back, MK_OK) == MI_CONTINUE);
+    /* the saved chase's row: go on, start over (asks first), Skogen's bonus level, and round */
+    menu_open(&back, MENU_BOOK);
+    menu_key(&back, MK_RIGHT);
+    CHECK(back.book_start == BOOK_START_NEW && menu_key(&back, MK_OK) == MI_NONE && back.screen == MENU_ASK_NEW);
+    CHECK(menu_key(&back, MK_OK) == MI_NONE && back.screen == MENU_BOOK && back.items[back.sel] == MI_BOOK_TURN); /* Nej */
+    back.sel = 0;
+    menu_key(&back, MK_RIGHT);
+    CHECK(back.book_start == 1 + 2 && strcmp(menu_label(&back, MI_BOOK_SAVED), str_get(STR_BOOK_SAVED_BONUS2)) == 0);
+    CHECK(menu_key(&back, MK_OK) == MI_BONUS && back.bonus_region == 2);
+    menu_open(&back, MENU_BOOK);
+    menu_key(&back, MK_RIGHT);
+    CHECK(back.book_start == BOOK_START_GO);
+    menu_key(&back, MK_LEFT);
+    menu_key(&back, MK_LEFT);
+    CHECK(back.book_start == BOOK_START_NEW);
+    menu_key(&back, MK_OK);
+    menu_key(&back, MK_DOWN); /* Ja */
+    CHECK(back.items[back.sel] == MI_YES && menu_key(&back, MK_OK) == MI_NEW);
+    /* Esc goes back to the title, on Spela */
+    menu_open(&back, MENU_BOOK);
+    CHECK(menu_key(&back, MK_BACK) == MI_NONE && back.screen == MENU_TITLE && back.items[back.sel] == MI_PLAY);
+
+    /* settings from before the book follow the players setting */
+    b[4] = 2;
+    memset(&back, 0, sizeof back);
+    CHECK(menu_settings_unpack(&back, b, MENU_SETTINGS_PAIR_BYTES) == 0);
+    CHECK(back.book_how == BOOK_HOW_ONE && back.book_me == 1 && !back.book_known);
+    for (i = 0; i < m.count; i++) CHECK(menu_label(&m, m.items[i])[0] != 0);
 }
 
 /* The net screen: found Macs, the relay address typed in, and back to the title. */
@@ -57,13 +118,28 @@ static void test_menu_net(void)
     memset(&m, 0, sizeof m);
     m.sound = 1;
     m.low_detail = -1;
-    menu_open(&m, MENU_TITLE);
-    for (i = 0; i < m.count; i++) CHECK(m.items[i] != MI_NET); /* the shell cannot */
+    m.book_known = 1;
+    menu_open(&m, MENU_BOOK);
+    while (m.items[m.sel] != MI_BOOK_HOW) menu_key(&m, MK_DOWN);
+    menu_key(&m, MK_LEFT); /* round: no network in this shell */
+    CHECK(m.book_how == BOOK_HOW_ONE);
     m.can_net = 1;
-    menu_open(&m, MENU_TITLE);
-    while (m.items[m.sel] != MI_NET) menu_key(&m, MK_DOWN);
-    CHECK(menu_key(&m, MK_OK) == MI_NET && m.screen == MENU_NET);
+    m.book_friends = 1 << BOOK_FRIEND_INVITE | 1 << BOOK_FRIEND_CODE | 1 << BOOK_FRIEND_NEAR;
+    menu_key(&m, MK_RIGHT);
+    CHECK(m.book_how == BOOK_HOW_NET && m.items[m.count - 2] == MI_BOOK_FRIEND && m.items[m.count - 3] == MI_BOOK_ME);
+    for (i = 0; i < m.count; i++) CHECK(m.items[i] != MI_EASY); /* never over the network */
+    m.sel = m.count - 2;
+    menu_key(&m, MK_RIGHT);
+    CHECK(m.book_friend == BOOK_FRIEND_CODE);
+    menu_key(&m, MK_RIGHT);
+    CHECK(m.book_friend == BOOK_FRIEND_NEAR); /* (no quick play or list on a Mac) */
+    menu_key(&m, MK_RIGHT);
+    CHECK(m.book_friend == BOOK_FRIEND_INVITE);
+    /* Vänd blad with a code to give: the net screen, and the invitation at once */
+    CHECK(menu_key(&m, MK_OK) == MI_NET && m.screen == MENU_NET && m.net_then == MI_NET_INVITE && m.items[m.sel] == MI_NET_INVITE);
     CHECK(m.count == 4 && m.items[0] == MI_NET_INVITE && m.items[1] == MI_NET_CODE && m.items[2] == MI_NET_HOST && m.items[3] == MI_NET_LEAVE);
+    m.net_then = 0;
+    m.sel = 0;
 
     /* the code: four digits, nothing else */
     menu_key(&m, MK_DOWN);
@@ -97,7 +173,7 @@ static void test_menu_net(void)
     menu_key(&m, MK_UP);
     CHECK(menu_type(&m, 8) && strcmp(m.net_code, "482") == 0);
 
-    CHECK(menu_key(&m, MK_BACK) == MI_NET_LEAVE && m.screen == MENU_TITLE && m.items[m.sel] == MI_NET);
+    CHECK(menu_key(&m, MK_BACK) == MI_NET_LEAVE && m.screen == MENU_BOOK && m.items[m.sel] == MI_BOOK_TURN);
 
     /* over the network the pause menu changes nothing in the chase */
     m.net_on = 1;
@@ -200,7 +276,6 @@ static void test_menu_expand_keys(void)
     }
 }
 
-/* "Så spelar man" from the title: pages turn both ways and wrap, and Esc goes back to it. */
 /* The title screen leads to the menu; Spela continues or starts; the settings go back where
    they came from; the end screen leads to the title screen. */
 static void test_menu_title(void)
@@ -211,14 +286,17 @@ static void test_menu_title(void)
     m.low_detail = -1;
     menu_open(&m, MENU_SPLASH);
     CHECK(m.count == 0 && menu_key(&m, MK_OK) == MI_NONE && m.screen == MENU_TITLE);
-    CHECK(m.items[0] == MI_PLAY && m.items[1] == MI_PAIR && m.items[2] == MI_PLAYERS && m.items[3] == MI_HOWTO && m.items[4] == MI_SETTINGS && m.count == 5);
+    CHECK(m.items[0] == MI_PLAY && m.items[1] == MI_SETTINGS && m.count == 2); /* (and Avsluta, the update where there are) */
+    m.book_known = 1;
+    CHECK(menu_key(&m, MK_OK) == MI_NONE && m.screen == MENU_BOOK);
     CHECK(menu_key(&m, MK_OK) == MI_NEW); /* nothing saved: a new chase */
     m.can_continue = 1;
+    menu_open(&m, MENU_BOOK);
+    CHECK(m.items[0] == MI_BOOK_SAVED && menu_key(&m, MK_OK) == MI_CONTINUE);
     menu_open(&m, MENU_TITLE);
-    CHECK(m.items[1] == MI_NEW && menu_key(&m, MK_OK) == MI_CONTINUE);
-    menu_key(&m, MK_UP); /* Inställningar */
+    menu_key(&m, MK_DOWN); /* Inställningar */
     CHECK(m.items[m.sel] == MI_SETTINGS && menu_key(&m, MK_OK) == MI_NONE && m.screen == MENU_SETTINGS);
-    CHECK(m.items[0] == MI_PLAYERS && m.items[m.count - 1] == MI_BACK);
+    CHECK(m.items[0] == MI_SOUND && m.items[m.count - 1] == MI_BACK);
     CHECK(menu_key(&m, MK_BACK) == MI_NONE && m.screen == MENU_TITLE && m.items[m.sel] == MI_SETTINGS);
     CHECK(menu_key(&m, MK_BACK) == MI_NONE && m.screen == MENU_SPLASH);
 
@@ -233,32 +311,22 @@ static void test_menu_title(void)
     CHECK(menu_key(&m, MK_OK) == MI_NONE && m.screen == MENU_SPLASH);
 }
 
-static void test_menu_howto(void)
+/* The pause menu's Tangentkort: the keys screen, and back to the pause. */
+static void test_menu_keycard(void)
 {
     menu_t m;
-    int i, at = -1;
     memset(&m, 0, sizeof m);
     m.sound = m.low_detail = -1;
-    menu_open(&m, MENU_TITLE);
-    for (i = 0; i < m.count; i++)
-        if (m.items[i] == MI_HOWTO) at = i;
-    CHECK(at >= 0);
-    m.sel = at;
-    menu_key(&m, MK_OK);
-    CHECK(m.screen == MENU_HOWTO && m.howto_page == 0 && m.items[m.sel] == MI_HOWTO_NEXT);
-    menu_key(&m, MK_OK);
-    CHECK(m.howto_page == 1);
-    menu_key(&m, MK_LEFT);
-    menu_key(&m, MK_LEFT);
-    CHECK(m.howto_page == HOWTO_PAGES - 1);
-    menu_key(&m, MK_BACK);
-    CHECK(m.screen == MENU_TITLE && m.items[m.sel] == MI_HOWTO);
     m.in_level = 1;
     menu_open(&m, MENU_PAUSE);
-    for (at = -1, i = 0; i < m.count; i++)
-        if (m.items[i] == MI_HOWTO) at = i;
-    CHECK(at >= 0);
-    for (i = 0; i < HOWTO_PAGES; i++) CHECK(str_get((string_id)(STR_HOWTO_0 + 2 * i))[0] != 0);
+    while (m.items[m.sel] != MI_KEYS) menu_key(&m, MK_DOWN);
+    CHECK(strcmp(menu_label(&m, MI_KEYS), str_get(STR_MENU_KEYCARD)) == 0);
+    CHECK(menu_key(&m, MK_OK) == MI_NONE && m.screen == MENU_KEYS);
+    CHECK(menu_key(&m, MK_BACK) == MI_NONE && m.screen == MENU_PAUSE && m.items[m.sel] == MI_KEYS);
+    m.net_on = 1;
+    menu_open(&m, MENU_PAUSE);
+    while (m.items[m.sel] != MI_KEYS) menu_key(&m, MK_DOWN);
+    CHECK(m.items[m.sel] == MI_KEYS);
 }
 
 /* The records: the easy setting is kept, and the flowers of a level are remembered, saved and
@@ -290,11 +358,11 @@ static void test_records(void)
     CHECK(menu_settings_unpack(&m, sb, MENU_SETTINGS_BYTES) >= 0 && m.pair == PAIR_MAJKEN_STINA);
     CHECK(menu_settings_unpack(&m, sb, MENU_SETTINGS_V2_BYTES) >= 0 && m.pair == PAIR_LASSE_MAJKEN);
     m.pair = PAIR_LASSE_STINA;
-    m.players = PLAYERS_MAJKEN;
-    CHECK(strstr(menu_label(&m, MI_PLAYERS), "Stina") != NULL && strstr(menu_label(&m, MI_PAIR), "Lasse och Stina") != NULL);
-    menu_open(&m, MENU_TITLE);
+    m.book_known = 1;
+    CHECK(strstr(menu_label(&m, MI_PAIR), "Lasse och lilla Stina") != NULL);
+    menu_open(&m, MENU_BOOK);
     while (m.items[m.sel] != MI_PAIR) menu_key(&m, MK_DOWN);
-    CHECK(menu_key(&m, MK_RIGHT) == MI_PAIR && m.pair == PAIR_MAJKEN_STINA && menu_key(&m, MK_OK) == MI_PAIR && m.pair == PAIR_LASSE_MAJKEN);
+    CHECK(menu_key(&m, MK_RIGHT) == MI_PAIR && m.pair == PAIR_MAJKEN_STINA && menu_key(&m, MK_RIGHT) == MI_PAIR && m.pair == PAIR_LASSE_MAJKEN);
     m.players = PLAYERS_TWO;
 
     memset(&r, 0, sizeof r);
@@ -328,11 +396,11 @@ static void test_records(void)
 const test_case MENU_TESTS[] = {
     { "the records: flowers per level, the wreath, the boxes, and the easy setting kept", test_records },
     { "the title screen, Spela, the settings and the end screen", test_menu_title },
-    { "Så spelar man: pages, and back to the menu", test_menu_howto },
+    { "the pause menu's Tangentkort", test_menu_keycard },
     { "Tomten's tips name the keys chosen", test_menu_expand_keys },
     { "the keys screen: choose, swap, refuse, reset, keep", test_menu_keys },
-    { "the net screen: Macs found, the relay typed in", test_menu_net },
+    { "the net screen from the book: Macs found, the code typed in", test_menu_net },
     { "the menu's settings are kept between runs", test_menu_settings },
-    { "the players setting goes round its choices", test_menu_players },
+    { "the book: Tomten's questions, Vänd blad, the answers kept", test_menu_book },
     { 0, 0 }
 };

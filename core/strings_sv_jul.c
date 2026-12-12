@@ -5,6 +5,21 @@
 
 const char *const STRINGS_SV_JUL[STR_COUNT] = {
     [STR_TITLE] = "Julnattens tjuv",
+    [STR_BOOK_INTRO] = "Det var julnatt, snön låg tjock, och Mosslurven hade stulit ljuden ur trädgården.",
+    [STR_BOOK_PAIR_PRE] = "Ut i snön smög",
+    [STR_BOOK_SAVED_BONUS1] = "men först plockar de lussekatter kring granen",
+    [STR_BOOK_SAVED_BONUS4] = "men först plockar de lussekatter bland lussegubbarna",
+    [STR_BOOK_EASY_OFF] = "modiga som snögubbar.",
+    [STR_BOOK_ASK_SAVED] = "Jultomten gäspar: – Ska ni vakna där ni somnade, eller börja om?",
+    [STR_BOOK_ASK_PAIR] = "Jultomten undrar: – Vilka två smyger ut i snön i natt?",
+    [STR_BOOK_ASK_HOW] = "Jultomten räknar på vantarna: – Hur många är ni som ska jaga Mosslurven?",
+    [STR_BOOK_ASK_ME] = "Jultomten pekar: – Och vem vill du själv vara?",
+    [STR_BOOK_ASK_FRIEND] = "Jultomten kikar bakom granen: – Var gömmer sig kompisen?",
+    [STR_BOOK_ASK_EASY] = "Jultomten blinkar: – Hur modiga känner ni er i natt?",
+    [STR_BOOK_ASK_TURN] = "Jultomten nickar: – Då så! Vänd blad, så börjar sagan.",
+    [STR_TIP_NIGHT] = "Jultomten: Ser ni fickuret högst upp? Hinner ni inte fram innan natten är slut kallnar spåret i snön. Skynda er!",
+    [STR_TIP_HORSE] = "Aj! Ett väsen tog en pepparkakshäst. En lussekatt ger tillbaka den.",
+    [STR_TIP_FLOWER] = "En julblomma! Fem sorter i samma bana öppnar en hemlighet …",
     [STR_SPLASH_SUB] = "En saga om en julnatt, för en eller två",
     [STR_BONUS_FLOWERS] = "Fem sorters julblommor! En bonusbana väntar när banan är klar.",
     [STR_BERRY] = "En lussekatt! +1 pepparkakshäst",
@@ -84,25 +99,6 @@ const char *const STRINGS_SV_JUL[STR_COUNT] = {
     [STR_BONUS_BEAT] = "Lussekatterna syns bara i takt med musiken.",
     [STR_BONUS_CAT] = "Tomtens katt snor lussekatterna ingen hunnit ta!",
     [STR_SPARE_HORSE] = "Reservhästen av pepparkaka kommer springande!",
-    [STR_HOWTO_0] =
-        "Mosslurven har stulit farmors speldosa och julnattens ljud. Pappa Lasse och Majken "
-        "följer hans spår av mossa i snön, region för region. I slutet av varje bana är ni "
-        "honom nära, men han slinker undan till nästa.\n\n"
-        "Fickuret högst upp i mitten visar hur långt natten har kommit. Varje del av resan har sin "
-        "egen bit av natten. Hinner ni inte igenom den kallnar spåret, och ni börjar om där den "
-        "delen började. Spelet sparas mellan banorna.\n\n"
-        "Är du ensam väljer du under Inställningar om du är Lasse eller Majken. Datorn spelar den "
-        "andra: den följer dig, väntar in dig och hjälper till där det behövs två.",
-    [STR_HOWTO_1_TITLE] = "Pepparkakshästar, blommor och ljud",
-    [STR_HOWTO_1] =
-        "Pepparkakshästarna vid era namn är era liv. Ett väsen som når er tar en häst, och en lussekatt "
-        "ger tillbaka en. Den som tappar sin sista häst får hämta andan en stund och tappar då en "
-        "blomma. Hämtar båda andan samtidigt börjar banan om, eller vid den senast tända lyktan.\n\n"
-        "Plocka julblommorna längs vägen. Skrämda väsen tappar ibland en sort ni saknar. "
-        "Med fem sorter i en bana öppnas områdets bonusbana när banan är klar, och med alla sju "
-        "får ni båda alla pepparkakshästar tillbaka.\n\n"
-        "Mosslurven tappar stulna ljud när ni nästan har honom. Och för varje väsen ni möter "
-        "kommer ett nytt instrument in i musiken.",
     /* Skogsrået is Tomtenissan, and the lantern men carry Lucia crowns */
     [STR_RADE_HAS] = "Hon fnissar och är borta. Hon tog en pepparkakshäst!",
     [STR_RADE_TWIN] = "Två tomtenissor? Den ena är bara ett sken – den fladdrar som snö.",

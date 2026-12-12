@@ -52,7 +52,9 @@
   #start .menu p { margin: 0 0 0.5em; text-align: left; font-size: clamp(13px, 1.4vw, 17px); }
   #start .menu p.ask { text-align: center; }
   #start .menu p.macguide.small { font-size: clamp(11px, 1.15vw, 14px); opacity: 0.8; }
-  #start .menu p.code { text-align: center; font-size: clamp(26px, 4vw, 44px); letter-spacing: 0.12em; color: #2f6a72; margin: 0.2em 0 0.3em; }
+  #start .menu p.code { text-align: center; font-size: clamp(26px, 4vw, 44px); letter-spacing: 0.12em; color: #2f6a72; margin: 0.4em auto 0.5em;
+    width: fit-content; padding: 4px 22px; background: #f6e08a; transform: rotate(-2deg); box-shadow: 0 2px 6px rgba(0,0,0,0.25); position: relative; }
+  #start .menu p.code::before { content: ''; position: absolute; left: 50%; top: -6px; width: 11px; height: 11px; margin-left: -5px; border-radius: 50%; background: #c4374a; box-shadow: 0 1px 2px rgba(0,0,0,0.4); }
   #start .menu .qr { display: flex; gap: 22px; align-items: center; justify-content: center; margin: 0.4em 0; }
   #start .menu .qr svg { flex: none; width: clamp(150px, 22vw, 240px); height: auto; border-radius: 6px; }
   #start .menu .qr ol { margin: 0; padding-left: 1.2em; text-align: left; }
@@ -69,8 +71,19 @@
   #start .menu .keycols { display: flex; gap: 12px; }
   #start .menu .keycols > div { flex: 1; }
   #start .menu .keycols h3 { margin: 0.2em 0; font-weight: normal; font-style: italic; color: #b8323a; font-size: clamp(15px, 1.7vw, 20px); }
-  #start .menu .howto { white-space: pre-line; min-height: 15em; }
-  #start .menu .howto h3 { display: flex; justify-content: space-between; margin: 0.2em 0 0.5em; font-weight: normal; color: #2f6f78; font-size: clamp(15px, 1.7vw, 20px); }
+  /* the book (Spela): "Innan natten börjar", the answers filled into the story (docs/PLAN_MENY.md) */
+  #start .menu.book { width: min(920px, 94%); max-width: 94%; }
+  #start .menu .bookwrap { display: flex; gap: 20px; align-items: flex-start; }
+  #start .menu .booktext { flex: 1; min-width: 0; }
+  #start .menu .bookpic { flex: none; width: clamp(140px, 26vw, 270px); }
+  #start .menu .bookpic svg { display: block; width: 100%; height: auto; border-radius: 12px; }
+  #start .menu p.brow { margin: 0 0 0.3em; padding: 3px 8px; border-radius: 8px; cursor: pointer; font-size: clamp(14px, 1.6vw, 19px); }
+  #start .menu p.brow.sel { background: #f7dc8a; }
+  #start .menu p.brow .val { color: #2f6a72; }
+  #start .menu p.brow.sel .val { color: #b8323a; }
+  #start .menu p.brow .arr { color: #b8323a; padding: 0 0.35em; cursor: pointer; user-select: none; }
+  #start .menu p.bookask { color: #b8323a; font-style: italic; border-top: 2px solid #d8a840; padding-top: 0.5em; margin: 0.7em 0 0; }
+  #start .menu .item.bturn { width: auto; display: block; margin: 0.5em auto 0.2em; padding: 3px 28px; }
   #start.card { background: none; }
   #start.card:not(.end) { padding: 3% 0 4%; box-sizing: border-box; }
   #start.card:not(.end) .menu { height: 100%; max-height: none; display: flex; flex-direction: column; align-items: center; }
@@ -1043,16 +1056,20 @@ function setPair(p) {
   core._msnt_text_pair(pair); // the how-to pages and tips follow it
 }
 function menuItems(screen) {
-  if (screen === 'title') return ['play', ...(savedProgress() ? ['new'] : []), 'pair', 'players', ...(bonusOpen() ? ['bonus'] : []), ...(netRelayUrl() ? ['net', 'tv'] : []), 'howto', 'settings', 'mac'];
-  if (screen === 'settings') return ['players', 'sound', 'music', 'helper', ...(netPlay ? [] : ['easy']), 'jul', 'fullscreen', 'keys', 'mac', 'back'];
+  if (screen === 'title') return ['play', 'settings'];
+  if (screen === 'book') { // the saved chase (not over the network or with phones), who, how many, who you are, the friend, the courage
+    bookFit();
+    return [...(savedProgress() && book.how < BOOK_HOW.NET ? ['bsaved'] : []), 'pair', 'bhow', ...(book.how === BOOK_HOW.ONE || book.how === BOOK_HOW.NET ? ['bme'] : []),
+      ...(book.how === BOOK_HOW.NET ? ['bfriend'] : book.how === BOOK_HOW.TV ? [] : ['easy']), 'bturn'];
+  }
+  if (screen === 'settings') return ['sound', 'music', 'helper', ...(netPlay ? [] : ['easy']), 'jul', 'fullscreen', 'keys', 'mac', 'back'];
   if (screen === 'mac') return ['maclink0', 'macemu', 'macreal', 'maclink3', 'macfiles', 'back'];
   if (screen === 'macemu') return ['maclink1', 'back'];
   if (screen === 'macreal') return ['maclink2', 'back'];
   if (screen === 'macfiles') return ['maclink4', 'maclink5', 'maclink6', 'maclink7', 'back'];
   // over the network nothing may change the chase on one machine only
-  if (screen === 'pause' && netPlay) return ['resume', 'sound', 'music', 'helper', 'fullscreen', 'keys', 'howto', 'title'];
-  if (screen === 'pause') return ['resume', ...(mode === MODE.PLAY ? ['restart', 'reread'] : []), 'howto', 'settings', 'title'];
-  if (screen === 'howto') return ['howtonext', 'back'];
+  if (screen === 'pause' && netPlay) return ['resume', 'sound', 'music', 'helper', 'fullscreen', 'keys', 'title'];
+  if (screen === 'pause') return ['resume', ...(mode === MODE.PLAY ? ['restart', 'reread'] : []), 'keys', 'settings', 'title'];
   // (quick play and inviting open to all only with a relay that knows them: netRelayNew)
   if (screen === 'net') return netPlay ? (netPlay.asked === true ? ['quickwait', 'quickbot', 'title'] : ['title'])
     : [...netNear.map((_, i) => 'near' + i), ...(netRelayNew ? ['quick'] : []), 'netinvite', ...(netRelayNew ? ['netopen'] : []), 'netjoin',
@@ -1084,9 +1101,145 @@ function startAtLevel(i) {
   localStorage.setItem(SAVE_KEY, Array.from(core.HEAPU8.subarray(b, b + 40), x => x.toString(16).padStart(2, '0')).join(''));
   startGame(true);
 }
-// "Så spelar man" (menu.h HOWTO_PAGES): the page shown, its text naming the keys chosen.
-const HOWTO_PAGES = 5;
-let howtoPage = 0;
+// ---------- the book: "Innan natten börjar" (platform/common/menu.h, MENU_BOOK) ----------
+// Spela opens a page of the story book. Tomten's questions are answered by filling in the
+// story, a row each; ← → change the word, Enter goes on, and Vänd blad begins. The answers are
+// kept, so next time only Vänd blad is needed; the very first time the rows are blank.
+const BOOK_HOW = { TWO: 0, ONE: 1, NET: 2, TV: 3 }, BOOK_FRIEND = { INVITE: 0, CODE: 1, QUICK: 2, LIST: 3 };
+// the book's strings, in the order of core/strings.h from STR_BOOK_TITLE
+const BOOK_STR = ['TITLE', 'INTRO', 'SAVED_PRE', 'WHERE1', 'WHERE2', 'WHERE3', 'WHERE4', 'WHERE5', 'WHERE6', 'SAVED_GO', 'SAVED_NEW',
+  'SAVED_BONUS1', 'SAVED_BONUS2', 'SAVED_BONUS3', 'SAVED_BONUS4', 'SAVED_BONUS5', 'SAVED_BONUS6', 'PAIR_PRE', 'PAIR0', 'PAIR1', 'PAIR2',
+  'HOW_PRE', 'HOW_TWO', 'HOW_ONE', 'HOW_NET', 'HOW_TV', 'ME_PRE', 'FRIEND_PRE', 'FRIEND_INVITE', 'FRIEND_CODE', 'FRIEND_QUICK',
+  'FRIEND_LIST', 'FRIEND_NEAR', 'EASY_PRE', 'EASY_ON', 'EASY_OFF', 'TURN', 'ASK_SAVED', 'ASK_PAIR', 'ASK_HOW', 'ASK_ME', 'ASK_FRIEND',
+  'ASK_EASY', 'ASK_TURN', 'BLANK', 'HELP', 'KEYCARD'];
+const bstr = name => str(STR.BOOK_TITLE + BOOK_STR.indexOf(name));
+const book = Object.assign({ how: players ? BOOK_HOW.ONE : BOOK_HOW.TWO, me: players === 2 ? 1 : 0, friend: 0, start: 0, known: false },
+  JSON.parse(localStorage.getItem('msnt-book') || '{}'), { asked: new Set() });
+const saveBook = () => localStorage.setItem('msnt-book', JSON.stringify({ how: book.how, me: book.me, friend: book.friend, known: book.known }));
+const bookHows = () => [BOOK_HOW.TWO, BOOK_HOW.ONE, ...(netRelayUrl() ? [BOOK_HOW.NET, BOOK_HOW.TV] : [])];
+const bookFriends = () => [BOOK_FRIEND.INVITE, BOOK_FRIEND.CODE, ...(netRelayNew ? [BOOK_FRIEND.QUICK] : []), BOOK_FRIEND.LIST];
+// the saved chase: go on (0), start over (1), or first a bonus level that is open (1 + its region)
+function bookStarts() { const open = bonusOpen(), st = [0, 1]; for (let r = 1; r <= 6; r++) if ((open >> (r - 1)) & 1) st.push(1 + r); return st; }
+function bookFit() {
+  if (!bookHows().includes(book.how)) book.how = BOOK_HOW.TWO;
+  if (!bookFriends().includes(book.friend)) book.friend = BOOK_FRIEND.INVITE;
+  if (!savedProgress() || !bookStarts().includes(book.start)) book.start = 0;
+  if (book.me !== 1) book.me = 0;
+}
+const cycle = (list, v, d) => list[(Math.max(0, list.indexOf(v)) + d + list.length) % list.length];
+// the region the saved chase fell asleep in: version 3 saves name the level by its id (region * 16 + n)
+function savedRegion() {
+  const h = savedProgress();
+  if (!h) return 1;
+  const first = parseInt(h.substr(8, 8), 16), v = parseInt(h.substr(56, 8), 16);
+  const r = v >= 3 ? first >> 4 : core._msnt_level_region(first);
+  return r >= 1 && r <= 6 ? r : 1;
+}
+function bookPre(it) {
+  if (it === 'bsaved') return bstr('SAVED_PRE') + bstr('WHERE' + savedRegion());
+  return bstr({ pair: 'PAIR_PRE', bhow: 'HOW_PRE', bme: 'ME_PRE', bfriend: 'FRIEND_PRE', easy: 'EASY_PRE' }[it]);
+}
+function bookWord(it) {
+  if (it === 'bturn') return bstr('TURN');
+  if (!book.known && !book.asked.has(it)) return bstr('BLANK'); // the first time: blank until answered
+  if (it === 'bsaved') return bstr(book.start === 0 ? 'SAVED_GO' : book.start === 1 ? 'SAVED_NEW' : 'SAVED_BONUS' + (book.start - 1));
+  if (it === 'pair') return bstr('PAIR' + pair);
+  if (it === 'bhow') return bstr(['HOW_TWO', 'HOW_ONE', 'HOW_NET', 'HOW_TV'][book.how]);
+  if (it === 'bme') return figName(book.me) + '.';
+  if (it === 'bfriend') return bstr(['FRIEND_INVITE', 'FRIEND_CODE', 'FRIEND_QUICK', 'FRIEND_LIST'][book.friend]);
+  if (it === 'easy') return bstr(easyOn ? 'EASY_ON' : 'EASY_OFF');
+  return '';
+}
+const bookAsk = it => bstr({ bsaved: 'ASK_SAVED', pair: 'ASK_PAIR', bhow: 'ASK_HOW', bme: 'ASK_ME', bfriend: 'ASK_FRIEND', easy: 'ASK_EASY' }[it] || 'ASK_TURN');
+// ← → on a row of the book
+function bookChange(it, d) {
+  book.asked.add(it);
+  if (it === 'bsaved') book.start = cycle(bookStarts(), book.start, d);
+  else if (it === 'pair') setPair(pair + d);
+  else if (it === 'bhow') { book.how = cycle(bookHows(), book.how, d); menu.items = menuItems('book'); menu.sel = menu.items.indexOf('bhow'); }
+  else if (it === 'bme') book.me = 1 - book.me;
+  else if (it === 'bfriend') book.friend = cycle(bookFriends(), book.friend, d);
+  else if (it === 'easy') setEasy(!easyOn);
+}
+// Enter on a row: the first time, on to the next row not yet answered; then Vänd blad
+function bookOk(it) {
+  if (it !== 'bturn') book.asked.add(it);
+  if (it !== 'bturn' && !book.known) {
+    const next = menu.items.findIndex(x => x !== 'bturn' && !book.asked.has(x));
+    if (next >= 0) { menu.sel = next; return drawMenu(); }
+  }
+  bookTurn();
+}
+// Vänd blad: the answers become the settings, and the chase begins (or the net or tv screen opens)
+function bookTurn() {
+  book.known = true;
+  saveBook();
+  if (book.how === BOOK_HOW.TWO) setPlayers(0);
+  else if (book.how !== BOOK_HOW.TV) setPlayers(1 + book.me);
+  if (book.how === BOOK_HOW.NET) {
+    netMsg = '';
+    if (book.friend === BOOK_FRIEND.INVITE) return netConnect('*', false);
+    if (book.friend === BOOK_FRIEND.QUICK) return netConnect('*', false, { quick: true });
+    if (book.friend === BOOK_FRIEND.CODE) { menu.joinFrom = 'book'; return openMenu('netjoin'); }
+    openMenu('net'); netNearPoll(); return netListPoll();
+  }
+  if (book.how === BOOK_HOW.TV) { tvOpen(); return openMenu('tv'); }
+  if (!savedProgress()) return startGame(false);
+  if (book.start === 1) return openMenu('ask');
+  if (book.start > 1) return startBonus(book.start - 1);
+  return startGame(true);
+}
+// The picture beside the story: the two at the garden gate, as the answers have it (pageFig: the
+// game's own figures). Alone, the one the computer plays is paler; over the network the friend is
+// in a round window far away.
+function bookPicture() {
+  const W = 200, H = 236, G = 200, [f0, f1] = PAIR_FIGS[pair], me = book.me;
+  let o = `<rect width="${W}" height="${H}" fill="${JUL ? '#0c1834' : '#14223e'}"/>`;
+  for (let k = 0; k < 16; k++) o += `<circle cx="${10 + (k * 37) % (W - 20)}" cy="${12 + (k * 53) % 100}" r="1.2" fill="#f4ead0"/>`;
+  o += `<circle cx="${W - 34}" cy="32" r="15" fill="#ffd77a"/>`;
+  o += `<rect y="${G}" width="${W}" height="${H - G}" fill="${JUL ? '#eef2f8' : '#3f6a35'}"/>`;
+  o += `<g fill="#7a5032" stroke="#2a2420" stroke-width="1.2"><rect x="14" y="${G - 72}" width="8" height="74"/><rect x="54" y="${G - 72}" width="8" height="74"/>`;
+  for (let k = 0; k < 3; k++) o += `<rect x="22" y="${G - 62 + k * 22}" width="32" height="5" fill="#c89a62"/>`;
+  o += '</g>';
+  if (book.how === BOOK_HOW.NET) {
+    const here = me ? f1 : f0, there = me ? f0 : f1;
+    o += pageFig(here, {}, W / 2 + 6, G, 0.82);
+    o += `<circle cx="${W - 44}" cy="88" r="31" fill="#f4ead0" stroke="#7a5032" stroke-width="3"/>` + pageFig(there, {}, W - 44, 114, 0.3, -1);
+  } else {
+    const pale = (k, svg) => book.how === BOOK_HOW.ONE && k !== me ? `<g opacity="0.42">${svg}</g>` : svg;
+    o += pale(0, pageFig(f0, {}, W / 2 - 6, G, 0.82)) + pale(1, pageFig(f1, {}, W / 2 + 56, G, 0.82, -1));
+  }
+  return `<svg viewBox="0 0 ${W} ${H}" xmlns="${NS}">${o}</svg>`;
+}
+function drawBook(el, add) {
+  add('h2', bstr('TITLE'));
+  const wrap = add('div', '', 'bookwrap'), text = document.createElement('div'), pic = document.createElement('div');
+  text.className = 'booktext';
+  pic.className = 'bookpic';
+  pic.innerHTML = bookPicture();
+  wrap.append(text, pic);
+  text.appendChild(Object.assign(document.createElement('p'), { textContent: bstr('INTRO') }));
+  const span = (t, cls) => Object.assign(document.createElement('span'), { textContent: t, className: cls || '' });
+  menu.items.forEach((it, i) => {
+    if (it === 'bturn') {
+      const b = Object.assign(document.createElement('button'), { textContent: bookWord(it), className: 'item bturn' + (i === menu.sel ? ' sel' : '') });
+      b.onclick = e => { e.stopPropagation(); menu.sel = i; menuKey('ok'); };
+      return text.appendChild(b);
+    }
+    const p = document.createElement('p'), sel = i === menu.sel;
+    p.className = 'brow' + (sel ? ' sel' : '');
+    p.append(bookPre(it) + ' ');
+    if (sel) { const a = span('←', 'arr'); a.onclick = e => { e.stopPropagation(); menuKey('left'); }; p.append(a); }
+    const v = span(bookWord(it), 'val');
+    v.onclick = e => { e.stopPropagation(); menu.sel = i; menuKey('right'); };
+    p.append(v);
+    if (sel) { const a = span('→', 'arr'); a.onclick = e => { e.stopPropagation(); menuKey('right'); }; p.append(a); }
+    p.onclick = e => { e.stopPropagation(); menu.sel = i; drawMenu(); };
+    text.appendChild(p);
+  });
+  add('p', bookAsk(menu.items[menu.sel]), 'bookask');
+  add('p', bstr('HELP'), 'help');
+}
 // (a player on a phone (the tv mode) is told the phone's buttons instead)
 const PAD_NAMES = ['←', '→', 'Hoppa-knappen', '↓', 'Anfall-knappen'];
 const expandKeys = t => t.replace(/\{([LM])([0-4])\}/g, (_, p, a) => typeof tvPad !== 'undefined' && tvPad.phones[p === 'M' ? 1 : 0]
@@ -1116,15 +1269,9 @@ function itemLabel(it) {
   if (it === 'macreal') return 'Jag har en riktig gammal Mac';
   if (it === 'macfiles') return 'Andra filer';
   if (it.startsWith('maclink')) return MAC_LINKS[+it.slice(7)][0];
-  if (it === 'howto') return str(STR.MENU_HOWTO);
   if (it === 'play') return str(STR.MENU_PLAY);
   if (it === 'settings') return str(STR.MENU_SETTINGS);
-  if (it === 'howtonext') return str(STR.MENU_HOWTO_NEXT);
-  if (it === 'bonus') { // and how many are open: the others wait for five kinds of flowers in their region
-    pickBonus = nextBonus(0);
-    let open = 0; for (let b = bonusOpen(); b; b &= b - 1) open++;
-    return str(STR.MENU_BONUS) + str(core._msnt_bonus_title(pickBonus)) + ` (${open}/6)`;
-  }
+  if (it === 'keys' && menu.screen === 'pause') return bstr('KEYCARD');
   if (it === 'keyreset') return str(STR.MENU_KEY_RESET);
   if (it.startsWith('bind')) {
     const i = +it.slice(4), a = KEY_ACTIONS[i % 5];
@@ -1142,8 +1289,7 @@ function itemLabel(it) {
   if (it.startsWith('near')) { const e = netNear[+it.slice(4)]; return e ? nstr('NEAR') + netWho(e.name, e.kind, e.code) : ''; }
   if (it.startsWith('list')) { const e = netListShown()[+it.slice(4)]; return e ? netWho(e.name, e.kind) + netWaited(e.secs) : ''; }
   if (it === 'title' && (netPlay || menu.screen === 'net')) return mstr('NET_TITLE'); // nothing is saved
-  if (it === 'players') return players && pair ? str(STR.MENU_PLAYERS_AS) + figName(players - 1) : mstr(PLAYER_LABELS[players]);
-  if (it === 'pair') return str(STR.MENU_PAIR0 + pair);
+  if (it === 'players') return mstr(PLAYER_LABELS[players]);
   if (it === 'sound') return mstr(muted ? 'SOUND_OFF' : 'SOUND_ON');
   if (it === 'music') return nstr(['MUSIC_ALWAYS', 'MUSIC_SOMETIMES', 'MUSIC_OFF'][musicMode]);
   if (it === 'helper') return str(helpOn ? STR.MENU_HELPER_ON : STR.MENU_HELPER_OFF);
@@ -1154,13 +1300,15 @@ function itemLabel(it) {
 }
 function openMenu(screen, selItem) {
   // the screens under the title and the pause menu go back to the one they came from
-  if ((screen === 'settings' || screen === 'ask' || screen === 'howto') && (menu.screen === 'title' || menu.screen === 'pause')) menu.from = menu.screen;
+  if ((screen === 'settings' || screen === 'ask') && (menu.screen === 'title' || menu.screen === 'pause' || menu.screen === 'book')) menu.from = menu.screen;
+  if (screen === 'netjoin' && menu.screen !== 'netjoin' && menu.screen !== 'book') menu.joinFrom = menu.screen;
   if (screen === 'keys' && menu.screen !== 'keys') menu.keysFrom = menu.screen;
   menu.screen = screen;
   menu.binding = null; menu.keyMsg = null;
   if (screen === 'title') core._msnt_text_pair(pair); // out of a game: the menu's pair again
   menu.items = menuItems(screen);
   menu.sel = Math.max(0, menu.items.indexOf(selItem));
+  if (screen === 'book' && selItem === 'bturn') menu.sel = menu.items.length - 1;
   drawMenu();
   $('start').style.display = '';
 }
@@ -1245,8 +1393,10 @@ function drawMenu() {
   $('start').classList.toggle('end', menu.screen === 'end');
   if (card) return drawCard(el);
   const add = (tag, text, cls) => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; el.appendChild(e); return e; };
+  el.classList.toggle('book', menu.screen === 'book');
+  if (menu.screen === 'book') return drawBook(el, add);
   add('h2', menu.screen === 'pause' ? mstr('PAUSE') : menu.screen === 'keys' ? mstr('KEYS') : menu.screen === 'net' || menu.screen === 'netjoin' ? mstr('NET')
-    : menu.screen === 'howto' ? str(STR.MENU_HOWTO) : menu.screen === 'settings' ? str(STR.MENU_SETTINGS) : menu.screen.startsWith('mac') ? 'Spela på en gammal Mac'
+    : menu.screen === 'settings' ? str(STR.MENU_SETTINGS) : menu.screen.startsWith('mac') ? 'Spela på en gammal Mac'
     : menu.screen === 'tv' ? 'Tv och telefoner' : str(STR.TITLE));
   if (menu.screen === 'pause' && core && inLevel(mode)) // the level's flowers still missing and where, the wreath, the boxes
     for (let k = 0, n = core._msnt_records_lines(); k < n; k++) add('p', core.UTF8ToString(core._msnt_records_line(k)), 'rec');
@@ -1254,13 +1404,6 @@ function drawMenu() {
     const t = MAC_TEXT[menu.screen];
     for (const para of typeof t === 'function' ? t() : t) add('p', para, 'macguide');
     if (menu.screen !== 'mac') add('p', MAC_NEEDS, 'macguide small');
-  }
-  if (menu.screen === 'howto') {
-    const page = add('div', '', 'howto'), h = document.createElement('h3');
-    h.append(str(STR.HOWTO_0_TITLE + 2 * howtoPage), Object.assign(document.createElement('span'), { textContent: `${howtoPage + 1} / ${HOWTO_PAGES}` }));
-    page.appendChild(h);
-    for (const para of expandKeys(str(STR.HOWTO_0_TITLE + 2 * howtoPage + 1)).split('\n\n'))
-      page.appendChild(Object.assign(document.createElement('p'), { textContent: para }));
   }
   if (menu.screen === 'net') {
     if (netPlay && netPlay.code) { // invited: the code, and a link that opens the join screen with it
@@ -1322,7 +1465,7 @@ function drawMenu() {
     b.onclick = e => { e.stopPropagation(); menu.sel = i; menuKey('ok'); };
   });
   if (menu.keyMsg !== null) add('p', str(menu.keyMsg), 'warn');
-  else add('p', menu.screen === 'howto' ? str(STR.HOWTO_HELP) : mstr('HELP'), 'help');
+  else add('p', mstr('HELP'), 'help');
 }
 // The key pressed while a key is chosen on the keys screen: as menu_bind in menu.c. A key in
 // use by another action swaps places with the old one, so no key does two things.
@@ -1350,10 +1493,8 @@ function menuKey(k) {
   if (k === 'up') menu.sel = (menu.sel + menu.items.length - 1) % menu.items.length;
   else if (k === 'down') menu.sel = (menu.sel + 1) % menu.items.length;
   else if (k === 'left' || k === 'right') {
-    if (menu.screen === 'howto') howtoPage = (howtoPage + (k === 'left' ? HOWTO_PAGES - 1 : 1)) % HOWTO_PAGES;
+    if (menu.screen === 'book') bookChange(it, k === 'left' ? -1 : 1);
     else if (it === 'players') setPlayers(players + (k === 'left' ? -1 : 1));
-    else if (it === 'pair') setPair(pair + (k === 'left' ? -1 : 1));
-    else if (it === 'bonus') pickBonus = nextBonus(k === 'left' ? -1 : 1);
     else if (it === 'sound') setMuted(!muted);
     else if (it === 'music') setMusicMode(musicMode + (k === 'left' ? 2 : 1));
     else if (it === 'helper') setHelp(!helpOn);
@@ -1367,23 +1508,21 @@ function menuKey(k) {
     if (menu.screen === 'mac') return openMenu(menu.macFrom || 'settings', 'mac');
     if (menu.screen.startsWith('mac')) return openMenu('mac', menu.screen);
     if (menu.screen === 'title') return openMenu('splash');
-    if (menu.screen === 'howto') return openMenu(menu.from, 'howto');
-    if (menu.screen === 'ask') return openMenu(menu.from, 'new');
+    if (menu.screen === 'book') return openMenu('title', 'play');
+    if (menu.screen === 'ask') return openMenu(menu.from, menu.from === 'book' ? 'bturn' : 'new');
     if (menu.screen === 'pause') return resume();
-    if (menu.screen === 'net') { netStop(); netMsg = ''; return showTitle('title', 'net'); }
-    if (menu.screen === 'netjoin') return openMenu('net', 'netjoin');
-    if (menu.screen === 'tv') { tvClose(); return showTitle('title', 'tv'); }
+    if (menu.screen === 'net') { netStop(); netMsg = ''; return showTitle('book', 'bturn'); }
+    if (menu.screen === 'netjoin') return menu.joinFrom === 'net' ? openMenu('net', 'netjoin') : showTitle('book', 'bturn');
+    if (menu.screen === 'tv') { tvClose(); return showTitle('book', 'bturn'); }
     return;
   } else if (k === 'ok') {
     if (it.startsWith('bind')) { menu.binding = it; menu.keyMsg = STR.MENU_KEY_PRESS; drawMenu(); return; }
+    if (menu.screen === 'book') return bookOk(it);
     switch (it) {
-      case 'play': return startGame(!!savedProgress());
+      case 'play': book.asked = new Set(); return openMenu('book');
       case 'continue': return startGame(true);
-      case 'bonus': return startBonus(pickBonus);
       case 'new': if (savedProgress()) return openMenu('ask'); return startGame(false);
       case 'yes': return startGame(false);
-      case 'net': netMsg = ''; openMenu('net'); netNearPoll(); return netListPoll();
-      case 'tv': tvOpen(); return openMenu('tv');
       case 'tvplay': // the figures the phones play; the computer the one without a phone
         setPlayers(tvPad.phones[0] && tvPad.phones[1] ? 0 : tvPad.phones[0] ? 1 : 2);
         return startGame(!!savedProgress());
@@ -1392,14 +1531,13 @@ function menuKey(k) {
       case 'quick': return netConnect('*', false, { quick: true });
       case 'quickwait': netPlay.asked = 'done'; menu.items = menuItems('net'); menu.sel = 0; break;
       case 'quickbot': netStop(); return startGame(!!savedProgress());
-      case 'netjoin': return openMenu('netjoin');
+      case 'netjoin': menu.joinFrom = 'net'; return openMenu('netjoin');
       case 'netgo': return netJoin();
-      case 'no': return openMenu(menu.from, 'new');
+      case 'no': return openMenu(menu.from, menu.from === 'book' ? 'bturn' : 'new');
       case 'resume': return resume();
       case 'restart': core._msnt_restart_level(); savesSeen = core._msnt_saves(); afterSteps(snapshot()); return resume();
       case 'reread': core._msnt_reread_page(); savesSeen = core._msnt_saves(); afterSteps(snapshot()); return resume();
       case 'players': setPlayers(players + 1); break;
-      case 'pair': setPair(pair + 1); break;
       case 'sound': setMuted(!muted); break;
       case 'music': setMusicMode(musicMode + 1); break;
       case 'helper': setHelp(!helpOn); break;
@@ -1410,8 +1548,6 @@ function menuKey(k) {
       case 'mac': menu.macFrom = menu.screen; return openMenu('mac');
       case 'macemu': case 'macreal': case 'macfiles': return openMenu(it);
       case 'settings': return openMenu('settings');
-      case 'howto': howtoPage = 0; return openMenu('howto');
-      case 'howtonext': howtoPage = (howtoPage + 1) % HOWTO_PAGES; break;
       case 'keyreset': DEFAULT_KEYS.forEach((k, p) => Object.assign(playerKeys[p], k)); saveKeys(); menu.keyMsg = null; break;
       case 'back': return menuKey('back');
       default:
@@ -2011,11 +2147,10 @@ const STUN = { NONE: 0, FALL: 1, SLEEP: 2 };
 // string ids, taken from the core at start (msnt_string_ids in web_api.c, same order)
 const STR_NAMES = ['ALREADY_HAVE', 'CREATURE_SLEEP', 'CREATURE_FALL', 'CREATURE_SCARED', 'PAGE_NEXT', 'TITLE', 'KEYS_LASSE',
   'KEYS_MAJKEN', 'MENU', 'LEVEL', 'MENU_KEY_RESET', 'MENU_KEY_PRESS', 'MENU_KEY_TAKEN', 'KEY_LEFT',
-  'KEY_SPACE', 'MENU_WEB_KEYS', 'NAME_LASSE', 'NAME_MAJKEN', 'MENU_HOWTO', 'MENU_HOWTO_NEXT', 'HOWTO_HELP',
-  'HOWTO_0_TITLE', 'MENU_BONUS', 'BONUS_VOICES', 'BONUS_SPARES', 'MENU_PLAY', 'MENU_SETTINGS', 'SPLASH_SUB', 'SPLASH_PRESS',
+  'KEY_SPACE', 'MENU_WEB_KEYS', 'NAME_LASSE', 'NAME_MAJKEN', 'BONUS_VOICES', 'BONUS_SPARES', 'MENU_PLAY', 'MENU_SETTINGS', 'SPLASH_SUB', 'SPLASH_PRESS',
   'END_TITLE', 'END_SOUNDS', 'END_VOICES', 'END_THANKS', 'TITLE_KNOCK', 'NET_INVITE', 'MENU_HELPER_ON', 'MENU_HELPER_OFF',
   'MENU_EASY_ON', 'MENU_EASY_OFF', 'REC_SECRETS', 'DREAM_BEGINS', 'DREAM_WOKE', 'MENU_JUL_AUTO', 'MENU_JUL_ON', 'MENU_JUL_OFF',
-  'NAME_STINA', 'MENU_PAIR0', 'MENU_PLAYERS_AS', 'NET_LIST', 'NET_WAITED', 'NET_MINUTES', 'NET_JUST_NOW', 'NET_TAKEN',
+  'NAME_STINA', 'BOOK_TITLE', 'NET_LIST', 'NET_WAITED', 'NET_MINUTES', 'NET_JUST_NOW', 'NET_TAKEN',
   'NET_QUICK', 'NET_INVITE_CODE', 'NET_INVITE_OPEN', 'NET_SEEN_AS', 'NET_SEEKING', 'NET_QUICK_NO', 'NET_HIDDEN_LEFT', 'NET_QUICK_ASK', 'NET_QUICK_WAIT', 'NET_QUICK_BOT'];
 // the net strings follow STR_NET_INVITE in the order of core/strings.h
 const NET_STR = ['INVITE', 'JOIN', 'CODE', 'INVITED', 'LINK', 'JOIN_ASK', 'JOIN_GO', 'NO_CODE', 'NO_RELAY',
@@ -2204,14 +2339,6 @@ function loadSaved(h) {
 function bonusOpen() {
   const h = savedProgress();
   return h && h.length === 80 && parseInt(h.substr(56, 8), 16) >= 3 ? parseInt(h.substr(64, 8), 16) & 63 : 0;
-}
-let pickBonus = 1;
-function nextBonus(dir) {
-  const open = bonusOpen();
-  let r = pickBonus;
-  if (!dir && (open >> (r - 1)) & 1) return r;
-  for (let k = 0; k < 6; k++) { r = (r - 1 + 6 + (dir || 1)) % 6 + 1; if ((open >> (r - 1)) & 1) return r; }
-  return 1;
 }
 // a bonus level again from the title: afterwards the core is in MODE.TITLE
 function startBonus(r) {

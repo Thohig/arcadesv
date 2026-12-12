@@ -115,16 +115,16 @@ const char *const STRINGS_SV[STR_COUNT] = {
     [STR_MENU_KEYS] = "Tangenter",
     [STR_MENU_TITLE] = "Till titeln (jakten är sparad)",
     [STR_MENU_QUIT] = "Avsluta",
-    [STR_MENU_NEW_ASK] = "Börja en ny jakt? Den sparade jakten försvinner.",
-    [STR_MENU_YES] = "Ja, en ny jakt",
-    [STR_MENU_NO] = "Nej",
+    [STR_MENU_NEW_ASK] = "Tomten kliar sig i skägget: – Börja om vid grinden? Säkert? Då glömmer jag var ni var.",
+    [STR_MENU_YES] = "Ja, vi börjar om",
+    [STR_MENU_NO] = "Nej, vänta",
     [STR_MENU_BACK] = "Tillbaka",
     [STR_MENU_PAUSE] = "Paus",
     [STR_MENU_HELP] = "↑ ↓ välj · ← → ändra · mellanslag eller Enter · Esc tillbaka",
     [STR_MENU_SOLO_NOTE] = "Med en spelare styr datorn den andra, och båda tangentuppsättningarna styr din figur.",
     [STR_MENU_SHELL_KEYS] = "Esc meny · R börja om banan · F1 felsökning · F2 detaljnivå",
     [STR_MENU_NET] = "Spela över nätet",
-    [STR_MENU_NET_HELP] = "Var och en spelar på sin egen dator. Den som bjuder in spelar Pappa Lasse, eller Majken om det är valt under Inställningar. Spelare och rum får påhittade namn.",
+    [STR_MENU_NET_HELP] = "Var och en spelar på sin egen dator. Den som bjuder in bestämmer i sagoboken vilka två som smyger ut och vem den själv är. Spelare och rum får påhittade namn.",
     [STR_MENU_NET_WAIT] = "Väntar på medspelaren …",
     [STR_MENU_NET_NONE] = "Får ingen kontakt för nätspel just nu. Försök igen om en stund.",
     [STR_MENU_NET_GONE] = "Förbindelsen med medspelaren bröts.",
@@ -185,54 +185,6 @@ const char *const STRINGS_SV[STR_COUNT] = {
     [STR_KEY_ATTACK] = "Attack",
     [STR_KEY_SPACE] = "Mellanslag",
     [STR_MENU_WEB_KEYS] = "Esc meny · R börja om banan · M ljud · F helskärm · F1 felsökning",
-    [STR_MENU_HOWTO] = "Så spelar man",
-    [STR_MENU_HOWTO_NEXT] = "Nästa sida",
-    [STR_MENU_BONUS] = "Bonusbana: ",
-    [STR_HOWTO_HELP] = "← → bläddra · Esc tillbaka",
-    [STR_HOWTO_0_TITLE] = "Jakten",
-    [STR_HOWTO_0] =
-        "Mosslurven har stulit farmors speldosa och midsommarnattens ljud. Pappa Lasse och Majken "
-        "följer hans spår av mossa genom natten, region för region. I slutet av varje bana är ni "
-        "honom nära, men han slinker undan till nästa.\n\n"
-        "Fickuret högst upp i mitten visar hur långt natten har kommit. Varje del av resan har sin "
-        "egen bit av natten. Hinner ni inte igenom den kallnar spåret, och ni börjar om där den "
-        "delen började. Spelet sparas mellan banorna.\n\n"
-        "Är du ensam väljer du under Inställningar om du är Lasse eller Majken. Datorn spelar den "
-        "andra: den följer dig, väntar in dig och hjälper till där det behövs två.",
-    [STR_HOWTO_1_TITLE] = "Dalahästar, blommor och ljud",
-    [STR_HOWTO_1] =
-        "Dalahästarna vid era namn är era liv. Ett väsen som når er tar en häst, och ett smultron "
-        "ger tillbaka en. Den som tappar sin sista häst får hämta andan en stund och tappar då en "
-        "blomma. Hämtar båda andan samtidigt börjar banan om, eller vid den senast tända lyktan.\n\n"
-        "Plocka midsommarblommorna längs vägen. Skrämda väsen tappar ibland en sort ni saknar. "
-        "Med fem sorter i en bana öppnas områdets bonusbana när banan är klar, och med alla sju "
-        "får ni båda alla dalahästar tillbaka.\n\n"
-        "Mosslurven tappar stulna ljud när ni nästan har honom. Och för varje väsen ni möter "
-        "kommer ett nytt instrument in i musiken.",
-    [STR_HOWTO_2_TITLE] = "Pappa Lasse",
-    [STR_HOWTO_2] =
-        "{L0} och {L1} går, och håller han in tangenten springer han. {L2} hoppar.\n\n"
-        "{L4} slår med stålnyckeln. Stål skrämmer väsen och Mosslurven.\n"
-        "{L3} i luften är ett magplask som skrämmer allt runt omkring.\n"
-        "{L3} med {L4} drar upp fickuret: väsendena och Mosslurven står still en stund, men natten "
-        "rusar. Hinner någon fram till honom tar den ett ljud ur hans säck.\n"
-        "{L3} bredvid en sten lyfter den, {L4} kastar den och {L3} ställer ner den.\n\n"
-        "När Majken sitter på pappas axlar kastar {L4} upp henne.",
-    [STR_HOWTO_3_TITLE] = "Majken",
-    [STR_HOWTO_3] =
-        "{M0} och {M1} går och springer, och {M2} hoppar.\n\n"
-        "{M4} skjuter kottar med slangbellan. Kottarna skjuter också ner det som flyger mot er.\n"
-        "{M3} när hon springer är en glidtackling under det som är lågt.\n"
-        "{M3} med {M4} blåser maskrosfrön som söver väsen.\n\n"
-        "Hoppa ner på pappas axlar. Därifrån hoppar hon högt med {M2}, och {M3} tar henne ner.\n"
-        "Hon knuffar en sten genom att gå mot den. Står hon på en sten när pappa lyfter den, bär han henne.",
-    [STR_HOWTO_4_TITLE] = "En eller två, och nätspel",
-    [STR_HOWTO_4] =
-        "Ni kan vara två vid samma tangentbord, eller en med datorn som den andra: välj under "
-        "Spelare. Egna tangenter väljer ni under Tangenter.\n\n"
-        "Över nätet spelar ni på varsin dator: välj Spela över nätet. Den ena bjuder in och "
-        "ger koden till den andra, som väljer Gå med. På webben kan man också välja Snabbspel, "
-        "och spela med någon annan som väntar. Två Macar i samma AppleTalk-nät hittar varandra.",
     [STR_RADE_SING] = "Någon sjunger mellan träden …",
     [STR_RADE_LURE_LASSE] = "Pappa går som i en dröm mot henne …",
     [STR_RADE_LURE_MAJKEN] = "Majken går som i en dröm mot henne …",
@@ -387,10 +339,6 @@ const char *const STRINGS_SV[STR_COUNT] = {
     [STR_RADE_LURE_STINA] = "Stina går som i en dröm mot henne …",
     [STR_STINA_CALL] = "Piiiip!",
     [STR_NAME_STINA] = "Stina",
-    [STR_MENU_PAIR0] = "Välj två: Lasse och Majken",
-    [STR_MENU_PAIR1] = "Välj två: Lasse och Stina",
-    [STR_MENU_PAIR2] = "Välj två: Majken och Stina",
-    [STR_MENU_PLAYERS_AS] = "Spelare: en, som ",
     [STR_NET_LIST] = "Väntar på en medspelare just nu:",
     [STR_NET_WAITED] = ", väntat ",
     [STR_NET_MINUTES] = " min",
@@ -406,6 +354,56 @@ const char *const STRINGS_SV[STR_COUNT] = {
     [STR_NET_QUICK_ASK] = "Ingen har kommit än. Vänta vidare, eller spela med datorn?",
     [STR_NET_QUICK_WAIT] = "Vänta vidare",
     [STR_NET_QUICK_BOT] = "Spela med datorn",
+    [STR_BOOK_TITLE] = "Innan natten börjar",
+    [STR_BOOK_INTRO] = "Det var midsommarnatt, och Mosslurven hade stulit ljuden ur trädgården.",
+    [STR_BOOK_SAVED_PRE] = "Förra gången somnade de ",
+    [STR_BOOK_WHERE1] = "i Trädgården,",
+    [STR_BOOK_WHERE2] = "i Skogen,",
+    [STR_BOOK_WHERE3] = "vid Tjärnen,",
+    [STR_BOOK_WHERE4] = "på Myren,",
+    [STR_BOOK_WHERE5] = "på Berget,",
+    [STR_BOOK_WHERE6] = "på Kullen,",
+    [STR_BOOK_SAVED_GO] = "och nu vaknar de där igen",
+    [STR_BOOK_SAVED_NEW] = "men nu börjar de om vid grinden",
+    [STR_BOOK_SAVED_BONUS1] = "men först plockar de smultron kring midsommarstången",
+    [STR_BOOK_SAVED_BONUS2] = "men först plockar de smultron i grantopparna",
+    [STR_BOOK_SAVED_BONUS3] = "men först dansar de bland näckrosorna",
+    [STR_BOOK_SAVED_BONUS4] = "men först plockar de smultron bland irrblossen",
+    [STR_BOOK_SAVED_BONUS5] = "men först plockar de smultron i stentrappan",
+    [STR_BOOK_SAVED_BONUS6] = "men först plockar de smultron bland de stulna sakerna",
+    [STR_BOOK_PAIR_PRE] = "Ut genom grinden smög",
+    [STR_BOOK_PAIR0] = "Pappa Lasse och Majken.",
+    [STR_BOOK_PAIR1] = "Pappa Lasse och lilla Stina.",
+    [STR_BOOK_PAIR2] = "Majken och lilla Stina.",
+    [STR_BOOK_HOW_PRE] = "De var",
+    [STR_BOOK_HOW_TWO] = "två, vid samma tangentbord.",
+    [STR_BOOK_HOW_ONE] = "bara en, och datorn hjälpte till.",
+    [STR_BOOK_HOW_NET] = "två, men vid varsin dator.",
+    [STR_BOOK_HOW_TV] = "framför tv:n, med varsin telefon.",
+    [STR_BOOK_ME_PRE] = "Själv var du",
+    [STR_BOOK_FRIEND_PRE] = "Kompisen",
+    [STR_BOOK_FRIEND_INVITE] = "fick en hemlig kod av dig.",
+    [STR_BOOK_FRIEND_CODE] = "hade redan gett dig en kod.",
+    [STR_BOOK_FRIEND_QUICK] = "var vem som helst som ville leka.",
+    [STR_BOOK_FRIEND_LIST] = "väntade redan någonstans.",
+    [STR_BOOK_FRIEND_NEAR] = "satt vid en Mac alldeles i närheten.",
+    [STR_BOOK_EASY_PRE] = "Och de kände sig",
+    [STR_BOOK_EASY_ON] = "lite pirriga (lätt läge).",
+    [STR_BOOK_EASY_OFF] = "modiga som bergtroll.",
+    [STR_BOOK_TURN] = "Vänd blad →",
+    [STR_BOOK_ASK_SAVED] = "Tomten gäspar: – Ska ni vakna där ni somnade, eller börja om?",
+    [STR_BOOK_ASK_PAIR] = "Tomten undrar: – Vilka två smyger ut i natt?",
+    [STR_BOOK_ASK_HOW] = "Tomten räknar på fingrarna: – Hur många är ni som ska jaga Mosslurven?",
+    [STR_BOOK_ASK_ME] = "Tomten pekar: – Och vem vill du själv vara?",
+    [STR_BOOK_ASK_FRIEND] = "Tomten kikar bakom stenen: – Var gömmer sig kompisen?",
+    [STR_BOOK_ASK_EASY] = "Tomten blinkar: – Hur modiga känner ni er i natt?",
+    [STR_BOOK_ASK_TURN] = "Tomten nickar: – Då så! Vänd blad, så börjar sagan.",
+    [STR_BOOK_BLANK] = "…",
+    [STR_BOOK_HELP] = "↑ ↓ välj rad · ← → byt ord · Enter vänd blad · Esc tillbaka",
+    [STR_MENU_KEYCARD] = "Tangentkort",
+    [STR_TIP_NIGHT] = "Tomten: Ser ni fickuret högst upp? Hinner ni inte fram innan natten är slut kallnar spåret. Skynda er!",
+    [STR_TIP_HORSE] = "Aj! Ett väsen tog en dalahäst. Ett smultron ger tillbaka den.",
+    [STR_TIP_FLOWER] = "En midsommarblomma! Fem sorter i samma bana öppnar en hemlighet …",
     [STR_REC_FLOWERS] = "Blommor som fattas här – ",
     [STR_REC_MISSED] = "Blommor ni gick förbi – ",
     [STR_REC_ALL_FOUND] = "Ni har hittat alla sju sorterna i den här banan.",

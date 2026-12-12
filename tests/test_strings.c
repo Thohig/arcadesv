@@ -66,7 +66,7 @@ static int by_figure(int id)
 {
     static const int IDS[] = { STR_LASSE_RESPAWN, STR_MAJKEN_RESPAWN, STR_NAME_LASSE, STR_NAME_MAJKEN, STR_CATCH_MAJKEN,
                                STR_CATCH_LASSE, STR_MENU_PLAYERS_LASSE, STR_MENU_PLAYERS_MAJKEN, STR_RADE_LURE_LASSE,
-                               STR_RADE_LURE_MAJKEN, STR_MENU_PAIR0, STR_MENU_PAIR1, STR_MENU_PAIR2 };
+                               STR_RADE_LURE_MAJKEN, STR_BOOK_PAIR0, STR_BOOK_PAIR1, STR_BOOK_PAIR2 };
     int i;
     for (i = 0; i < (int)(sizeof IDS / sizeof IDS[0]); i++)
         if (IDS[i] == id) return 1;
@@ -92,7 +92,7 @@ static void test_strings_pair(void)
             /* Majken asleep at home, and the pages that tell of her, may name her */
             int home1 = strstr(t1, "hängmattan") || strstr(t1, "soffan");
             for (k = 0; NOT1[k]; k++)
-                if (strstr(t1, NOT1[k]) && !(home1 && k == 0) && !(id == STR_HOWTO_1 || id == STR_SEED_TIP || id == STR_SEED_TAKEN || id == STR_HELP_STUCK) &&
+                if (strstr(t1, NOT1[k]) && !(home1 && k == 0) && !(id == STR_SEED_TIP || id == STR_SEED_TAKEN || id == STR_HELP_STUCK) &&
                     !(k == 3 && (id == STR_STORY_BONUS_SKOGEN || id == STR_STORY_FROET)) /* the giant seeds */) {
                     printf("  Lasse + Stina, string %d%s: \"%s\"\n", id, j ? " (jul)" : "", NOT1[k]);
                     CHECK(0);
