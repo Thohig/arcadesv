@@ -8,6 +8,13 @@
  * players, so CI notices when a change makes a level impossible or much harder.
  * Every run is deterministic: level, persona and seed give the same game every time, and the
  * report names the seeds of the runs that went wrong so they can be looked at.
+ *
+ * PLAYTEST_PHONE=1 plays every person as on a phone (platform/web/pad.html): the left thumb has
+ * ← → ↓ ↙ ↘ (a slanted one is ↓ and an arrow at once) and the right thumb Hoppa and Anfall, one
+ * button each at a time, so Hoppa goes with no Anfall; a thumb takes a moment to move from one
+ * button to the next, and the press reaches the screen a little later, through the relay
+ * (PLAYTEST_PHONE_LAG and PLAYTEST_PHONE_TAP change those). PLAYTEST_PHONE=2: without ↙ ↘.
+ * The computer as companion plays as before.
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -37,6 +44,7 @@ typedef struct {
 } stats_t;
 
 static game_state S;
+static int phone; /* PLAYTEST_PHONE=1: people play on phones */
 static int trace; /* PLAYTEST_TRACE=1: print every lost horse with what was around */
 
 static void trace_hurt(const bot_persona *ps, uint32_t seed, int step, int k, input_t in)
@@ -60,13 +68,82 @@ static void trace_hurt(const bot_persona *ps, uint32_t seed, int step, int k, in
     printf("\n");
 }
 
+/* ---------- a phone in the hand ---------- */
+#define PHONE_LAG_MAX 16
+static int phone_lag = 3; /* steps (60 ms) from the touch to the screen: the relay and the touch itself (PLAYTEST_PHONE_LAG) */
+#define PHONE_MOVE 3 /* steps a thumb needs to slide from one button to another */
+static int phone_tap = 4; /* the shortest press a thumb makes, in steps (80 ms; PLAYTEST_PHONE_TAP) */
+typedef struct {
+    input_t lag[PHONE_LAG_MAX];
+    int head;
+    input_t want; /* what the player wanted last step */
+    input_t last[2]; /* the button each thumb (left, right) is on or going to */
+    int since[2]; /* steps since it let go of it */
+    int move[2]; /* steps left while the thumb slides to another button */
+    input_t from[2]; /* the button it slides from: what both share stays down on the way */
+    int tap[2]; /* steps the button it came to stays down at least */
+} phone_t;
+
+/* One thumb over its buttons (a button may be two keys at once: a slanted arrow). It holds one
+   at a time: one just wanted before the one it is on, else the one it is on, else the first.
+   Going to another button soon after the last one takes a moment of sliding; when it gets there
+   it presses at least a short tap, even if the wish was shorter. */
+static input_t thumb(phone_t *ph, int t, input_t want, const input_t *order, int n)
+{
+    input_t pick = 0, fresh = want & ~ph->want;
+    int i;
+    if (ph->move[t]) { /* on its way */
+        if (--ph->move[t] > 0) return ph->from[t] & ph->last[t];
+        ph->tap[t] = phone_tap;
+        ph->since[t] = 0;
+        return ph->last[t];
+    }
+    if (ph->tap[t] > 0) {
+        ph->tap[t]--;
+        if ((want & ph->last[t]) != ph->last[t]) return ph->last[t];
+    }
+    for (i = 0; i < n && !pick; i++)
+        if ((want & order[i]) == order[i] && (order[i] & fresh)) pick = order[i];
+    for (i = 0; i < n && !pick; i++)
+        if ((want & order[i]) == order[i] && order[i] == ph->last[t]) pick = order[i];
+    for (i = 0; i < n && !pick; i++)
+        if ((want & order[i]) == order[i]) pick = order[i];
+    if (!pick) { ph->since[t]++; return 0; }
+    if (pick != ph->last[t] && ph->last[t] && ph->since[t] < 2 * PHONE_MOVE) {
+        ph->from[t] = ph->since[t] ? 0 : ph->last[t];
+        ph->last[t] = pick;
+        ph->move[t] = PHONE_MOVE;
+        return ph->from[t] & pick;
+    }
+    ph->last[t] = pick;
+    ph->since[t] = 0;
+    return pick;
+}
+
+static input_t phone_input(phone_t *ph, input_t want)
+{
+    /* the left thumb: ← → ↓ ↙ ↘ (↓ and an arrow at once), or without ↙ ↘ with PLAYTEST_PHONE=2 */
+    static const input_t LEFT_ORDER[] = { IN_DOWN | IN_RIGHT, IN_DOWN | IN_LEFT, IN_DOWN, IN_RIGHT, IN_LEFT },
+                         RIGHT_ORDER[] = { IN_ATTACK, IN_JUMP };
+    input_t out, held;
+    held = (phone != 2 ? thumb(ph, 0, want, LEFT_ORDER, 5) : thumb(ph, 0, want, LEFT_ORDER + 2, 3)) |
+           thumb(ph, 1, want, RIGHT_ORDER, 2);
+    ph->want = want;
+    out = ph->lag[ph->head];
+    ph->lag[ph->head] = held;
+    ph->head = (ph->head + 1) % phone_lag;
+    return out;
+}
+
 static void run(const level_t *lv, const bot_persona *ps, const bot_persona *partner, uint32_t seed, stats_t *st)
 {
     bot_t bot[NUM_PLAYERS];
+    phone_t ph[NUM_PLAYERS];
     int kinds = 0, bouquet = 0;
     int k, step, outcome = OUT_DAWN, prev_horses[NUM_PLAYERS], since_progress = 0, stuck_counted = 0;
     fx best = 0;
     game_init(&S, lv, seed);
+    memset(ph, 0, sizeof ph);
     for (k = 0; k < NUM_PLAYERS; k++) {
         bot_init(&bot[k], k == PLAYER_MAJKEN && partner ? partner : ps, k, seed);
         prev_horses[k] = S.players[k].horses;
@@ -76,7 +153,10 @@ static void run(const level_t *lv, const bot_persona *ps, const bot_persona *par
         int i, prev_berries = 0, berries = 0;
         for (i = 0; i < MAX_PICKUPS; i++)
             if (S.pickups[i].active && S.pickups[i].kind == PICKUP_BERRY) prev_berries++;
-        for (k = 0; k < NUM_PLAYERS; k++) in[k] = bot_input(&bot[k], &S);
+        for (k = 0; k < NUM_PLAYERS; k++) {
+            in[k] = bot_input(&bot[k], &S);
+            if (phone && bot[k].persona != &BOT_COMPANION) in[k] = phone_input(&ph[k], in[k]);
+        }
         game_step(&S, in);
         for (i = 0; i < MAX_PICKUPS; i++)
             if (S.pickups[i].active && S.pickups[i].kind == PICKUP_BERRY) berries++;
@@ -210,6 +290,11 @@ int main(int argc, char **argv)
     int seeds = argc > 1 ? atoi(argv[1]) : 100, l, p, failed = 0;
     FILE *f = argc > 2 ? fopen(argv[2], "w") : stdout;
     trace = getenv("PLAYTEST_TRACE") != NULL;
+    phone = getenv("PLAYTEST_PHONE") ? atoi(getenv("PLAYTEST_PHONE")) : 0;
+    if (getenv("PLAYTEST_PHONE_LAG")) phone_lag = atoi(getenv("PLAYTEST_PHONE_LAG"));
+    if (getenv("PLAYTEST_PHONE_TAP")) phone_tap = atoi(getenv("PLAYTEST_PHONE_TAP"));
+    if (phone_lag < 1) phone_lag = 1;
+    if (phone_lag > PHONE_LAG_MAX) phone_lag = PHONE_LAG_MAX;
     if (!f || seeds <= 0) {
         fprintf(stderr, "usage: msnt_playtest [seeds] [report.md]\n");
         return 2;

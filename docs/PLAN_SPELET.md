@@ -485,3 +485,11 @@ När Maran rider in dem i drömmen såg det ut som att banan började om. Nu bli
 ## Tv med telefoner som handkontroller (2026-12-12)
 
 Webbversionen kan visas på en stor skärm, och telefonerna blir handkontroller. Titelmenyn har "Spela på tv med telefoner", som visar en QR-kod och en kod. Telefonen får en sida med pilar, Hoppa, Anfall och Meny. Trycken går genom reläet och blir spelarens egna tangenter på skärmen, så ingenting i spelets kärna är ändrat. Med en telefon spelar datorn den andra figuren, och Tomten nämner telefonens knappar för den som spelar med telefon. Se docs/NATVERK.md, "Tv och telefoner".
+
+Senare samma dag kom:
+
+- en Paus/Fortsätt-knapp och snedpilarna ↙ ↘ på telefonen;
+- en paus med QR-koden när en telefon försvinner, och koden i pausmenyn så att telefoner går att byta;
+- ett skydd mot att Safari zoomar in sidan;
+- provspelning med telefon (docs/PROVSPELNING.md, "Med telefonen som handkontroll");
+- två filmer med speakerröst: om telefonerna, och om att spela vid en dator (README, "Filmerna").

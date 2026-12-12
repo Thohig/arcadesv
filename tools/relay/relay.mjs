@@ -45,6 +45,8 @@
 //   such screen) or "f" (two phones there already) and is closed. The screen gets "j1"/"j2".
 // - What a phone sends (at most 8 letters, a few dozen a second) goes to the screen with the
 //   phone's place in front: "1+l". "p" is only a ping and goes nowhere.
+// - The screen may send "P1" (the game stands still) or "P0" (it goes on): every phone gets it,
+//   and so does one that comes later, for its Paus/Fortsätt button. Nothing else from the screen.
 // - A phone that leaves: the screen gets "l1"/"l2". A screen that leaves: the phones get "e".
 //
 // The Mac version's updates: the relay fetches the newest Mac version from the site (--mac-url,
@@ -127,7 +129,12 @@ function padArrive(c, want) {
     const room = { tv: c, phones: [null, null] };
     pads.set(code, room);
     c.send('c' + code);
-    c.onText = () => {}; // its pings
+    // its pings, and whether the game stands still (P1) or goes on (P0), for the phones' Paus button
+    c.onText = t => {
+      if (t !== 'P1' && t !== 'P0') return;
+      room.paused = t;
+      for (const ph of room.phones) if (ph) ph.send(t);
+    };
     c.onGone = () => {
       room.closed = true;
       pads.delete(code);
@@ -142,6 +149,7 @@ function padArrive(c, want) {
   if (slot < 0) { c.send('f'); c.close(); return; }
   room.phones[slot] = c;
   c.send('s' + (slot + 1));
+  if (room.paused) c.send(room.paused);
   room.tv.send('j' + (slot + 1));
   let budget = PAD_PER_S, at = Date.now();
   c.onText = t => {

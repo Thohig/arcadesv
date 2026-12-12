@@ -8,24 +8,30 @@
 <title>Handkontroll – Midsommarnattens tjuv</title>
 <style>
   /* A phone as the game pad for the big screen (the tv mode in index.html), through the relay's
-     pad rooms (tools/relay/relay.mjs). It only sends which button is down: "+l" and "-l". */
+     pad rooms (tools/relay/relay.mjs). It only sends which button is down: "+l" and "-l" (a
+     slanted arrow sends two keys), and "paus" for its Paus/Fortsätt button; the screen tells it
+     "P1"/"P0" when the game stands still or goes on. */
   html, body { margin: 0; height: 100%; background: #2a2420; color: #f4eedf; font-family: Georgia, serif;
     -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; overflow: hidden; }
   #top { position: absolute; top: 0; left: 0; right: 0; height: 56px; display: flex; align-items: center; gap: 12px;
     padding: 0 max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left)); font-style: italic; }
   #who { font-size: 22px; }
   #state { flex: 1; font-size: 15px; opacity: 0.8; }
-  #menu { font: inherit; font-size: 16px; color: #2a2420; background: #e8c45a; border: 0; border-radius: 18px; padding: 8px 16px; }
+  #menu, #pause { font: inherit; font-size: 16px; color: #2a2420; background: #e8c45a; border: 0; border-radius: 18px; padding: 8px 16px; }
+  #pause { background: #f4eedf; min-width: 6.5em; }
+  #pause.on { background: #9fd18b; }
   #pad { position: absolute; top: 56px; bottom: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: center;
     padding: 0 max(14px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(14px, env(safe-area-inset-left)); }
   .side { display: grid; gap: 14px; }
-  #left { grid-template-columns: 1fr 1fr; grid-template-rows: auto auto; }
+  #left { grid-template-columns: repeat(6, 1fr); grid-template-rows: auto auto; }
+  #left .arrow { grid-column: span 3; }
   #right { grid-template-columns: 1fr; }
   .b { display: flex; align-items: center; justify-content: center; border-radius: 26px; background: #f4eedf; color: #2a2420;
     font-size: 26px; font-style: italic; box-shadow: 0 5px 0 #b9ab8e; }
   .b.down { transform: translateY(4px); box-shadow: 0 1px 0 #b9ab8e; background: #e8c45a; }
   .arrow { width: 26vmin; height: 26vmin; max-width: 150px; max-height: 150px; font-size: 44px; font-style: normal; }
-  #bd { grid-column: 1 / span 2; height: 15vmin; max-height: 80px; width: auto; font-size: 30px; }
+  #bd, .slant { grid-column: span 2; height: 15vmin; max-height: 80px; width: auto; font-size: 30px; font-style: normal; }
+  .slant { background: #e6dcc4; }
   #bj { width: 34vmin; height: 30vmin; max-width: 190px; max-height: 170px; background: #9fd18b; }
   #ba { width: 34vmin; height: 20vmin; max-width: 190px; max-height: 110px; background: #f0a58f; }
   #bj.down, #ba.down { background: #e8c45a; }
@@ -38,12 +44,14 @@
 </style>
 </head>
 <body>
-<div id="top"><span id="who">Handkontroll</span><span id="state">ansluter …</span><button id="menu">Meny</button></div>
+<div id="top"><span id="who">Handkontroll</span><span id="state">ansluter …</span><button id="pause">Paus</button><button id="menu">Meny</button></div>
 <div id="pad">
   <div class="side" id="left">
     <div class="b arrow" id="bl" data-k="l">←</div>
     <div class="b arrow" id="br" data-k="r">→</div>
+    <div class="b slant" id="bdl" data-k="d l" aria-label="ner och vänster">↙</div>
     <div class="b" id="bd" data-k="d">↓</div>
+    <div class="b slant" id="bdr" data-k="d r" aria-label="ner och höger">↘</div>
   </div>
   <div class="side" id="right">
     <div class="b" id="bj" data-k="j">Hoppa</div>
@@ -79,6 +87,7 @@ function connect() {
     } else if (t === 'x') { done = true; say('ingen tv med den koden'); code = ''; setTimeout(connect, 1500); }
     else if (t === 'f') { done = true; say('två telefoner är redan med'); }
     else if (t === 'e') { done = true; say('tv:n slutade spela'); }
+    else if (t === 'P1' || t === 'P0') showPaused(t === 'P1'); // the tv tells whether the game stands still
   };
   ws.onclose = () => {
     releaseAll();
@@ -93,13 +102,16 @@ async function keepAwake() { // the screen stays on while one plays
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) keepAwake(); else releaseAll(); });
 // Each button follows the finger that pressed it; several fingers at once (run and jump).
-const held = {};
+// A slanted arrow (↙ ↘) is ↓ and an arrow at once: to crawl in under a gate, or slide while running.
+const held = {}, down = {}; // the buttons down, and how many buttons hold each key
 function press(el, on) {
-  const k = el.dataset.k;
-  if (!!held[k] === on) return;
-  held[k] = on;
+  if (!!held[el.id] === on) return;
+  held[el.id] = on;
   el.classList.toggle('down', on);
-  send((on ? '+' : '-') + k);
+  for (const k of el.dataset.k.split(' ')) {
+    down[k] = Math.max(0, (down[k] || 0) + (on ? 1 : -1));
+    if (on ? down[k] === 1 : down[k] === 0) send((on ? '+' : '-') + k);
+  }
   if (on && navigator.vibrate) navigator.vibrate(8);
 }
 function releaseAll() { document.querySelectorAll('.b').forEach(el => press(el, false)); }
@@ -111,6 +123,9 @@ document.querySelectorAll('.b').forEach(el => {
   el.addEventListener('lostpointercapture', up);
 });
 $('menu').addEventListener('pointerdown', e => { e.preventDefault(); send('+m'); send('-m'); });
+// Paus stops the game and Fortsätt lets it go on; the tv says which it is now
+function showPaused(on) { $('pause').textContent = on ? 'Fortsätt' : 'Paus'; $('pause').classList.toggle('on', on); }
+$('pause').addEventListener('pointerdown', e => { e.preventDefault(); send('paus'); if (navigator.vibrate) navigator.vibrate(8); });
 document.addEventListener('contextmenu', e => e.preventDefault());
 // No zooming. Safari on the iPhone ignores user-scalable=no, and two thumbs on two buttons look
 // to it like a pinch, so the page stops the touches and gestures itself (but leaves the code

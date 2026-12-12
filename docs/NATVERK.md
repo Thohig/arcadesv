@@ -36,7 +36,19 @@ Spelet kan visas på en stor skärm med telefoner som handkontroller. Skärmen �
 3. Den första telefonen blir Pappa Lasse och den andra Majken. Med bara en telefon spelar datorn den andra figuren.
 4. Välj Spela, med Anfall-knappen på telefonen eller på skärmen.
 
-Telefonsidan (`platform/web/pad.html`) har pilar, Hoppa, Anfall och Meny. Den skickar bara vilken knapp som är nere, och reläet skickar det vidare till skärmen. Skärmen gör om trycken till den spelarens egna tangenter, så menyer, sagosidor och jakten fungerar som med ett tangentbord. Reläet gör det i rum av ett eget slag, `/net?pad=tv` och `/net?pad=1234`, som beskrivs i början av `tools/relay/relay.mjs`. De går genom samma väg som nätspelet, så servern behöver ingen ny inställning. Reläet på internet hämtar den nya versionen själv inom en timme.
+Telefonsidan (`platform/web/pad.html`) har ← → ↓, snedpilarna ↙ och ↘, Hoppa, Anfall, Meny och Paus.
+
+- **Snedpilarna** är ↓ och en pil på samma gång. De behövs för att krypa in under en grind, eftersom en tumme bara kan trycka en knapp i taget.
+- **Paus** stoppar spelet med pausmenyn och heter sedan Fortsätt. Skärmen berättar för telefonerna när spelet står still. Därför visar knappen rätt ord även när spelet stoppades på annat sätt.
+- **Sidan zoomar inte.** Safari på iPhone bryr sig inte om `user-scalable=no`, och två tummar på två knappar ser för Safari ut som en nypning. Sidan stoppar därför beröringarna och gesterna själv. Har den ändå blivit inzoomad sätts viewporten om, så att den får tillbaka sin storlek.
+
+**Byta telefon, eller när en telefon försvinner:**
+
+- Spelet pausar och visar QR-koden och koden, med en rad om vems telefon som försvann.
+- Har den andra telefonen kvar sin figur spelar datorn den figuren när man väljer Fortsätt.
+- En ny telefon som skannar koden tar den lediga platsen, och figuren blir dess igen.
+- Pausmenyn visar alltid koden och vilka telefoner som är anslutna, så telefoner går att byta när som helst.
+- En telefon som bara tappade kontakten ansluter själv igen med samma kod. Den skickar bara vilken knapp som är nere, och reläet skickar det vidare till skärmen. Skärmen gör om trycken till den spelarens egna tangenter, så menyer, sagosidor och jakten fungerar som med ett tangentbord. Reläet gör det i rum av ett eget slag, `/net?pad=tv` och `/net?pad=1234`, som beskrivs i början av `tools/relay/relay.mjs`. De går genom samma väg som nätspelet, så servern behöver ingen ny inställning. Reläet på internet hämtar den nya versionen själv inom en timme.
 
 Hemma utan internet startar man reläet som under "Hemma, utan internet". Öppna sedan spelet med datorns adress på nätverket, inte localhost, så att telefonerna hittar dit.
 

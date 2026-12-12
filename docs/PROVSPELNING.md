@@ -7,7 +7,16 @@
 ```
 cmake --build build && ./build/msnt_playtest 200 rapport.md
 PLAYTEST_TRACE=1 ./build/msnt_playtest 20 /dev/null   # varje förlorad dalahäst, med väsendet som tog den
+PLAYTEST_PHONE=1 ./build/msnt_playtest 60 telefon.md   # personerna spelar med telefonen som handkontroll
 ```
+
+Med `PLAYTEST_PHONE=1` spelar varje person som med telefonsidan (`platform/web/pad.html`). Datorn som medspelare spelar som vanligt. Telefonen begränsar så här:
+
+- **En knapp per tumme.** Vänster tumme har ← → ↓ ↙ ↘ och höger tumme Hoppa och Anfall. En snedpil är ↓ och en pil på samma gång. Hoppa och Anfall går alltså inte samtidigt.
+- **Tummen behöver tid att flytta sig.** Att gå till en annan knapp strax efter den förra tar 60 ms. Väl framme trycker tummen minst 80 ms, även om personen ville ha ett kortare tryck. Glider tummen från → till ↘ släpps inte → på vägen.
+- **Trycket kommer fram 60 ms senare**, genom reläet.
+
+`PLAYTEST_PHONE=2` spelar utan snedpilarna. `PLAYTEST_PHONE_LAG` och `PLAYTEST_PHONE_TAP` ändrar fördröjningen och det kortaste trycket, räknat i steg (20 ms).
 
 ## Spelartyper
 
@@ -414,3 +423,22 @@ Med 6-1 och 6-2 använder barnen ungefär halva kullens 6 minuter.
 
 De andra banornas siffror är oförändrade.
 
+### Med telefonen som handkontroll (2026-12-12)
+
+Rapporten kördes med 60 frön, en gång med tangentbord och en gång med telefon (`PLAYTEST_PHONE`). Siffrorna är andelen klarade körningar, i ordningen tangentbord / telefon utan snedpilar / telefon med snedpilar:
+
+| Bana | van | lugn + ivrig människa | nybörjare + medspelare | litet barn + medspelare | lugn människa + litet barn |
+| --- | --- | --- | --- | --- | --- |
+| 3-4 | 100 / 100 / 100 | 100 / 100 / 100 | 100 / 100 / 100 | 100 / 92 / 92 | 97 / 75 / 75 |
+| 4-1 | 100 / 97 / 100 | 100 / 95 / 100 | 97 / 93 / 93 | 78 / 70 / 75 | 87 / 85 / 83 |
+| 5-1 | 100 / 0 / 0 | 100 / 0 / 30 | 98 / 98 / 100 | 83 / 17 / 13 | 100 / 0 / 20 |
+| 5-2 | 100 / 0 / 0 | 100 / 0 / 0 | 100 / 100 / 100 | 100 / 100 / 100 | 100 / 0 / 0 |
+| 5-3 | 100 / 92 / 85 | 98 / 65 / 62 | 100 / 97 / 80 | 98 / 88 / 53 | 68 / 63 / 47 |
+| 6-1 | 100 / 0 / 0 | 100 / 0 / 95 | 100 / 0 / 0 | 100 / 10 / 3 | 100 / 0 / 95 |
+
+Övriga banor klaras lika ofta med telefon som med tangentbord.
+
+- **Springan under grinden (5-1, 6-1).** Majken kryper in med ↓ och → samtidigt. Båda ligger under vänster tumme, så utan snedpilar går det inte alls. Därför fick telefonsidan ↙ och ↘. Med dem klarar två människor 6-1 i 95 % av körningarna och 5-1 i 20–30 %, men de vana datorspelarna och små barn klarar sig fortfarande inte. Datorspelarna styr inte snedpilarna så som en människa skulle göra, så siffrorna med snedpilar är osäkra. Det behöver provas med riktiga telefoner.
+- **5-2 med telefon.** Majken pendlar fram och tillbaka på en avsats där hon ska stanna, och Lasse väntar på henne. Varken fördröjningen eller det kortaste trycket gör skillnad. Det är tummens tid att byta riktning som får datorspelaren att springa förbi. En människa rättar troligen till det, så det är mer datorspelarens svaghet än banans.
+- **3-4 och 5-3** blir svårare för de långsamma spelarna, med upp till 20–30 procentenheter.
+- **Första körningen gav 0 % på 1-1**, men det var ett fel i modellen. Datorspelaren trycker ↓ i ett enda steg (20 ms) för att glida under staketet, och tummen hann inte fram. En människa håller ↓ en stund, så nu kommer trycket fram när tummen väl är där.

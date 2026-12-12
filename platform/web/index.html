@@ -53,6 +53,8 @@
   #start .menu .phones { display: flex; gap: 18px; justify-content: center; margin: 0.3em 0 0.6em; }
   #start .menu .phones span { padding: 4px 12px; border-radius: 14px; background: #e6dcc4; }
   #start .menu .phones span.on { background: #9fd18b; }
+  #start .menu .qr.small svg { width: clamp(90px, 13vw, 150px); }
+  #start .menu .qr.small p { margin: 0; max-width: 18em; text-align: left; }
   #start .menu p.link { text-align: center; font-size: clamp(11px, 1.2vw, 14px); word-break: break-all; user-select: all; color: #2f6a72; }
   #netbar { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 40; display: none; padding: 6px 16px; border-radius: 10px; background: #2a2420e0; color: #fff6dc; font: italic clamp(14px, 1.8vw, 19px) Georgia, serif; pointer-events: none; text-align: center; max-width: 90vw; }
   #start .menu input.code { display: block; margin: 0.3em auto 0.6em; width: 5.2em; text-align: center; font: inherit; font-size: clamp(26px, 4vw, 44px); letter-spacing: 0.12em; padding: 2px 8px; border: 2px solid #d8a840; border-radius: 8px; background: #fffaf0; color: #2a2420; }
@@ -830,6 +832,7 @@ const overlayShown = () => $('start').style.display !== 'none';
 function resume() {
   if (!core) return;
   menu.screen = null;
+  if (typeof tvPad !== 'undefined') tvPad.gone = -1; // the phone's figure goes on with the computer
   $('start').style.display = 'none';
   for (const k in keys) delete keys[k];
   for (const k in tapped) delete tapped[k];
@@ -1068,6 +1071,7 @@ function drawMenu() {
     }
   }
   if (menu.screen === 'tv') drawTvScreen(el, add);
+  if (menu.screen === 'pause' && tvPad.code && !atTitle) drawTvPause(el, add);
   if (menu.screen === 'netjoin') {
     add('p', nstr('JOIN_ASK'), 'ask');
     const inp = add('input', '', 'code');
@@ -1998,7 +2002,7 @@ function netRelayUrl() {
 // The tv shows a code; each phone that comes is a player (1 Pappa, 2 Majken), and what it
 // presses becomes that player's own keys here, as if pressed on this keyboard: menus, pages
 // and the chase all work as they do. Nothing goes over the network but the presses.
-const tvPad = { ws: null, code: '', phones: [false, false], held: [new Set(), new Set()], ping: 0, lost: false };
+const tvPad = { ws: null, code: '', phones: [false, false], held: [new Set(), new Set()], ping: 0, watch: 0, told: '', lost: false, gone: -1 };
 const PAD_ACTIONS = { l: 'l', r: 'r', j: 'j', d: 'd', a: 'a' };
 function tvKey(p, k, down) {
   const key = k === 'm' ? 'escape' : PAD_ACTIONS[k] ? playerKeys[p][PAD_ACTIONS[k]] : null;
@@ -2006,8 +2010,38 @@ function tvKey(p, k, down) {
   if (down) tvPad.held[p].add(key); else tvPad.held[p].delete(key);
   window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { key }));
 }
+// a phone's Paus button: the pause menu in a game, and away again (Fortsätt). The phones are
+// told when the game stands still or goes on, whatever stopped it, so their button says which.
+function tvPaused() { return !atTitle && overlayShown() && menu.screen === 'pause'; }
+function tvPause() {
+  if (tvPaused()) resume();
+  else if (!atTitle && !overlayShown() && $('page').style.display !== 'flex') pause();
+  tvTell();
+}
+function tvTell() {
+  const now = tvPaused() ? 'P1' : 'P0';
+  if (tvPad.ws && tvPad.ws.readyState === 1 && now !== tvPad.told) { tvPad.told = now; tvPad.ws.send(now); }
+}
+// In a game the figures follow the phones: a phone that comes takes its figure over from the
+// computer, and one that leaves gives its figure to the computer while the other phone plays on.
+// A phone that leaves in a game stops it, and the pause shows the code, so a new one can come.
+function tvInGame() { return !atTitle && core && tvPad.ws; }
+function tvPlayers() {
+  if (!tvInGame() || !tvPad.phones.some(Boolean)) return;
+  const want = tvPad.phones[0] && tvPad.phones[1] ? 0 : tvPad.phones[0] ? 1 : 2;
+  if (want !== players) setPlayers(want);
+}
+function tvGone(p) {
+  if (!tvInGame()) return;
+  tvPad.gone = p;
+  tvPlayers();
+  if (!overlayShown()) pause();
+}
 function tvRelease(p) { for (const key of [...tvPad.held[p]]) { tvPad.held[p].delete(key); window.dispatchEvent(new KeyboardEvent('keyup', { key })); } }
-function tvRedraw() { if (overlayShown() && menu.screen === 'tv') { menu.items = menuItems('tv'); menu.sel = Math.min(menu.sel, menu.items.length - 1); drawMenu(); } }
+function tvRedraw() {
+  if (overlayShown() && menu.screen === 'tv') { menu.items = menuItems('tv'); menu.sel = Math.min(menu.sel, menu.items.length - 1); drawMenu(); }
+  else if (overlayShown() && menu.screen === 'pause' && tvPad.code) drawMenu();
+}
 function tvOpen() {
   if (tvPad.ws) return;
   const url = netRelayUrl();
@@ -2017,25 +2051,29 @@ function tvOpen() {
   ws.onmessage = e => {
     const t = String(e.data), p = +t[1] - 1;
     if (t[0] === 'c') { tvPad.code = t.slice(1); tvRedraw(); }
-    else if (t[0] === 'j' && p >= 0 && p < 2) { tvPad.phones[p] = true; tvRedraw(); }
-    else if (t[0] === 'l' && p >= 0 && p < 2) { tvPad.phones[p] = false; tvRelease(p); tvRedraw(); }
+    else if (t[0] === 'j' && p >= 0 && p < 2) { tvPad.phones[p] = true; tvPad.told = ''; tvTell(); tvPlayers(); if (tvPad.gone === p) tvPad.gone = -1; tvRedraw(); }
+    else if (t[0] === 'l' && p >= 0 && p < 2) { tvPad.phones[p] = false; tvRelease(p); tvGone(p); tvRedraw(); }
     else if ((t[0] === '1' || t[0] === '2') && (t[1] === '+' || t[1] === '-')) tvKey(+t[0] - 1, t[2], t[1] === '+');
+    else if ((t[0] === '1' || t[0] === '2') && t.slice(1) === 'paus') tvPause();
   };
   ws.onclose = () => {
     if (tvPad.ws !== ws) return;
     tvPad.ws = null; tvPad.code = ''; tvPad.lost = true;
     [0, 1].forEach(p => { tvPad.phones[p] = false; tvRelease(p); });
-    clearInterval(tvPad.ping);
+    clearInterval(tvPad.ping); clearInterval(tvPad.watch);
     tvRedraw();
   };
   clearInterval(tvPad.ping);
   tvPad.ping = setInterval(() => { if (ws.readyState === 1) ws.send('p'); }, 20000);
+  clearInterval(tvPad.watch);
+  tvPad.watch = setInterval(tvTell, 250); // the pause, however it came or went
 }
 function tvClose() {
   const ws = tvPad.ws;
   tvPad.ws = null; tvPad.code = '';
   [0, 1].forEach(p => { tvPad.phones[p] = false; tvRelease(p); });
-  clearInterval(tvPad.ping);
+  clearInterval(tvPad.ping); clearInterval(tvPad.watch);
+  tvPad.gone = -1;
   if (ws) ws.close();
 }
 // The phones' page: this site's pad.html with the code, and on the internet the relay's name
@@ -2045,6 +2083,18 @@ function tvPadUrl() {
   u.searchParams.set('c', tvPad.code);
   if (!NET_HERE) u.searchParams.set('r', new URL(netRelayUrl()).host);
   return u.href;
+}
+// the pause with phones: the code to come with (a new phone, or one that lost its way) and who is here
+function drawTvPause(el, add) {
+  const name = ['Pappa Lasses', 'Majkens'][tvPad.gone], other = ['Majken', 'Pappa Lasse'][tvPad.gone];
+  if (tvPad.gone >= 0 && !tvPad.phones[tvPad.gone])
+    add('p', `${name} telefon försvann. Skanna koden med en ny telefon${tvPad.phones[1 - tvPad.gone] ? `, eller välj Fortsätt så spelar datorn ${tvPad.gone ? 'Majken' : 'Lasse'} med ${other}` : ''}.`, 'ask');
+  const box = add('div', '', 'qr small');
+  box.innerHTML = qrSvg(tvPadUrl(), 150);
+  box.appendChild(Object.assign(document.createElement('p'), { textContent: `Byta telefon: skanna koden, eller skriv ${tvPad.code} på telefonen.` }));
+  const ph = add('div', '', 'phones');
+  ['Pappa Lasse', 'Majken'].forEach((n, i) => ph.appendChild(Object.assign(document.createElement('span'),
+    { textContent: `${n}: ${tvPad.phones[i] ? 'ansluten' : 'ingen telefon'}`, className: tvPad.phones[i] ? 'on' : '' })));
 }
 function drawTvScreen(el, add) {
   if (!tvPad.code) { add('p', tvPad.lost ? 'Kontakten med reläet bröts. Gå tillbaka och välj tv igen.' : 'Hämtar en kod …', 'ask'); return; }
