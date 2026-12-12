@@ -8,7 +8,10 @@
 cmake --build build && ./build/msnt_playtest 200 rapport.md
 PLAYTEST_TRACE=1 ./build/msnt_playtest 20 /dev/null   # varje förlorad dalahäst, med väsendet som tog den
 PLAYTEST_PHONE=1 ./build/msnt_playtest 60 telefon.md   # personerna spelar med telefonen som handkontroll
+PLAYTEST_PAIR=1 ./build/msnt_playtest 60 stina.md       # paret: 0 Lasse + Majken, 1 Lasse + Stina, 2 Majken + Stina
 ```
+
+Med `PLAYTEST_PAIR` spelar datorspelarna ett annat par. Rapporten namnger då figurerna efter paret, till exempel "barn som Majken, medspelare som Stina".
 
 Med `PLAYTEST_PHONE=1` spelar varje person som med telefonsidan (`platform/web/pad.html`). Datorn som medspelare spelar som vanligt. Telefonen begränsar så här:
 
@@ -449,4 +452,19 @@ Rapporten kördes med 60 frön, en gång med tangentbord och en gång med telefo
 - Barnet fastnar ofta i Berget, i bana 14.
 
 Provspelningen gick inte igenom julläget. Julen ändrar bara bilder, ljud och ord, och kärnan spelar likadant.
+
+## De tre paren (2026-12-12)
+
+Efter att Lillasyster Stina kom till (se [PLAN_STINA.md](PLAN_STINA.md)) provspelades varje par med 60 frön. Siffrorna är andelen körningar som klarade banan, efter rättelserna av datorspelaren som gjordes då:
+
+| Par | Klarade |
+| --- | --- |
+| Lasse + Majken | 99,5 % |
+| Lasse + Stina | 99,2 % |
+| Majken + Stina | 95,6 % |
+
+- De vana datorspelarna klarar varje bana med Lasse + Stina. Med Majken + Stina missar de två gånger av 60 i bana 14 och en gång i bana 16.
+- Svagast är två barn med Majken + Stina, 33–75 % på banorna 1, 4, 7, 10, 11, 14, 15 och 18. Det är två små barn utan Lasse, som ingen blockerar väsen åt.
+- Ett litet barn som Lasse står länge vid stenen i bana 14 och försöker lyfta den, lika med Majken som med Stina. Med Stina hinner paret då oftare inte fram före gryningen (41 %).
+- Rättelserna: datorspelaren räknar Stinas pipa som ett vapen på håll, som slangbellan (`RANGED` i `core/bot.c`). Den som hoppar kort tar sats mot trollets stenblock, eller hoppar stående i tid efter sin reaktionstid. Stina hoppar över Näckens höga toner i stället för att vissla mot dem.
 

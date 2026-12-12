@@ -65,7 +65,7 @@ Med en kod från webben skriver man till exempel `MSNT_NET=192.168.1.20:8661/482
 Välj **Spela över nätet** i titelmenyn. Skärmen har tre sorters rader:
 
 - **Bjud in en medspelare** och **Gå med, kod:** som ovan, över internet. Koden skrivs med siffertangenterna.
-- **Vänta på en Mac i närheten:** Macen syns för de andra Macarna i samma AppleTalk-nät, under ett påhittat namn som "Glada Ekorren" som väljs varje gång programmet startar. Den som väntar blir värd, väljer figur med **Spelare** och startar en ny jakt.
+- **Vänta på en Mac i närheten:** Macen syns för de andra Macarna i samma AppleTalk-nät, under ett påhittat namn som "Glada Ekorren" som väljs varje gång programmet startar. Den som väntar blir värd, väljer par med **Välj två** och plats med **Spelare** och startar en ny jakt. Den andra får samma par.
 - **Spela med …:** en rad för varje Mac som väntar, högst fyra. Listan uppdateras ungefär varannan sekund.
 
 AppleTalk måste vara påslaget i Väljaren. Mot reläet behövs MacTCP eller Open Transport med TCP/IP; Open Transport har MacTCP:s gränssnitt inbyggt.
@@ -124,6 +124,7 @@ startar det nya och slänger det gamla. Sparade jakter och inställningar finns 
   Att hämta ny kod till reläet (en gång i timmen, eller direkt med
   `msnt-relay-update.service`) startar det inte om när koden är densamma.
 - Ett eget bygge (nummer 0) frågar aldrig.
+- Reläet frågar Pages bara var trettionde minut. När ett nytt bygge ska ut på en gång, och `/health` visar `connections` 0, startar man om `msnt-relay`; efter några sekunder visar `/health` det nya numret i `mac_build`. Så gjordes det med Stina (bygge 115, 2026-12-12).
 - Kontrollsumman skyddar mot fel på vägen men inte mot någon som medvetet byter ut filen mellan
   reläet och Macen. Det skulle kräva en signatur.
 
@@ -151,7 +152,7 @@ Det här är spelregler, så båda datorerna måste räkna likadant. Värden sä
 
 - **Ramar:** varje meddelande är en byte för längden, en byte för typen och sedan innehållet, med tal i big-endian. Samma bytes kan gå över TCP, WebSocket eller AppleTalk.
   - `HELLO`: protokollversion och ett fingeravtryck av spelkärnan, ett kort självtest. Två olika versioner av spelet vägrar spela ihop.
-  - `START`: från värden. Det innehåller fröet, om jakten är ny eller fortsatt (med de 40 bytena framsteg; protokollversion 2), och vilken figur värden spelar.
+  - `START`: från värden. Det innehåller fröet, om jakten är ny eller fortsatt (med de 40 bytena framsteg; protokollversion 2), och vilken plats värden spelar. Sist kommer en byte med paret, som värden har valt under **Välj två** (`net_start.pair`, 2026-12-12). Saknas den, som från en äldre version, blir det Lasse + Majken. Protokollnumret är detsamma, men kärnans fingeravtryck i `HELLO` skiljer en version med Stina från en utan, så de spelar aldrig ihop.
   - `KEYS`: stegets nummer och en byte knappar.
   - `HASH`: vart 50:e steg skickar båda `game_hash`. Om de skiljer sig har spelen gått isär. Det är ett fel i spelet, och båda stannar.
   - `BYE`: man har lämnat spelet.

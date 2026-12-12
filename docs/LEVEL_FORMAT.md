@@ -16,7 +16,7 @@ Banan är en karta utan rutor. Allt ligger i objektlager, och koordinaterna är 
 | `pickups` | punkt med typ `flower` (egenskap `flower` 0–6) eller `berry` | Blommor och smultron. |
 | `water` | rektangel | Vatten i stället för mark, från `x` till `x + width`. Ytan ligger 4 under `ground_y`. Den som ramlar i hamnar på stranden före vattnet och förlorar en dalahäst. Mosslurven vadar. |
 | `lilies` | rektangel med egenskap `beat` (0–2), eller `soft` = `true` | Ett näckrosblad på vattnet, från `x` till `x + width`. Det går under en gång per takt, på sitt slag (se `core/tuning.h`). Med `soft` är det ett gungfly (Myren): det följer ingen takt utan sjunker under den som står på det och ger vika efter ungefär 1,6 sekunder, och kommer upp igen när det är tomt. |
-| `tomte` | punkt med egenskap `tip` (0–8) | Ett ställe där Tomten står och ger ett tips (`STR_TOMTE_0` och framåt). Tipsen nämner tangenterna med platshållare, `{L0}`–`{L4}` för Lasse och `{M0}`–`{M4}` för Majken i ordningen vänster, höger, hoppa, ner och attack, så att de stämmer med tangenterna man har valt. Han står vid det första. När den som går först har passerat honom travar han vidare till nästa. |
+| `tomte` | punkt med egenskap `tip` (0–8) | Ett ställe där Tomten står och ger ett tips (`STR_TOMTE_0` och framåt). Tipsen nämner tangenterna med platshållare, `{L0}`–`{L4}` för den första i paret (Lasse) och `{M0}`–`{M4}` för den andra (Majken, eller Stina) i ordningen vänster, höger, hoppa, ner och attack, så att de stämmer med tangenterna man har valt. Han står vid det första. När den som går först har passerat honom travar han vidare till nästa. |
 | `rade` | punkt | Ett ställe där skogsrået visar sig (Skogen). När den som går först har passerat det med 140 px reser hon sig ur skogen där, bakom spelarna, och sjunger. |
 | `paths` | rektangel | En stig som ser rätt ut men leder fel. Den som följer den förbi rektangelns högra kant, med fötterna inom rektangeln, har gått i ring och står där stigen började, på marken. Webben ritar en vägvisare mot "Kullen" vid början och blommor på stockarna inom den. |
 | `seeds` | punkt | Ett jättelikt maskrosfrö som står i mossan (Skogen). Den som rör vid det med tomma händer bär det i 10 sekunder och glider under det genom att hålla hopp i luften. Där ett frö har tagits växer ett nytt upp efter 3 sekunder. |
@@ -49,6 +49,8 @@ Marans dröm har ingen egen karta. Den är plattformsbanan spegelvänd av `level
 I mötet med bergtrollet (`kind` = `troll`, Berget 5-2) är banan en enda bild framför Bergaporten. Trollet står vid `TROLL_HOME_X` och kyrkklockan ligger vid `TROLL_BELL_X` (`core/tuning.h`); kärnan lägger ut klockan som en sten. Banan behöver bara `spawns`.
 
 I en jakt (`kind` = `chase`) springer Mosslurven från sitt startläge mot skogen vid `catch_x` och kastar mosstussar bakåt. Tre träffar med nyckeln eller kottarna får honom att snubbla och tappa ett stulet ljud. Banan är klarad när han når skogen.
+
+**Figurerna i tabellen** står för rollerna. "Lasse" är den som bär, lyfter stenar och klockan och tränger sig genom buskar, och "Majken" den som bärs, skjuter stenar och kryper. Med Lasse + Stina har Stina Majkens roller. Med Majken + Stina bär och lyfter Majken, och Stina har den andra rollen. Ingen tränger sig då genom buskar, och en fastkilad sten slås loss med Majkens glidtackling i stället för magplasket. Banorna är desamma för alla par (`player_can` i `core/figure.c`, se [PLAN_STINA.md](PLAN_STINA.md)).
 
 ## Binärt format (version 1)
 

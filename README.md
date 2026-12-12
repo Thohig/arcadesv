@@ -4,6 +4,21 @@ Ett 2D-plattformsspel för två spelare, för Mac OS 7 på PowerPC och för webb
 
 **Spela testversionen:** https://thohig.github.io/arcadesv/
 
+## Tre figurer, välj två
+
+Före jakten väljer man två av tre i titelmenyn (**Välj två**, med pilarna eller Enter): Pappa Lasse, storasyster Majken och lillasyster Stina. Spelet är alltid för två, så nätspelet och korsspelet med Macen fungerar med alla tre paren.
+
+| | Pappa Lasse | Majken | Stina |
+| --- | --- | --- | --- |
+| Roll | närkamp | allround | distans |
+| Vapen | stålnyckeln, som slås nära framför honom | slangbellan, som skjuter kottar | sälgpipan, en ljudvåg rakt fram |
+| Kan | bära den andra på axlarna, lyfta stenar, tränga sig genom buskar, stå emot väsen framifrån | krypa, glidtackla, skjuta stenar | krypa, också under gärdesgårdar; gungflyet bär henne; hennes lykta viker undan dimman |
+| Special | fickuret och magplasket | maskrosfrön som söver | en lång ton som skrämmer fåglar och söver irrbloss |
+
+Saknar paret någon som bär, tar den större över: med Majken + Stina bär Majken Stina på ryggen och lyfter stenarna. En fastkilad sten slås då loss med Majkens glidtackling, och Näcken träffas med kottar och ljudvågor. Tomtens tips, sagosidorna och deras bilder och *Så spelar man* följer paret som spelar (`core/strings_sv_pair.c`). Planen, matrisen över figurerna och provspelningen per par finns i [docs/PLAN_STINA.md](docs/PLAN_STINA.md).
+
+## Banorna
+
 Spelet har alla sina arton banor, i sex regioner:
 
 | Region | Banor |
@@ -19,7 +34,7 @@ Den som klarar en bana med fem sorters blommor öppnar regionens bonusbana: en m
 
 Varje region har dessutom sitt eget väsen eller hinder: grävlingen som gräver hål i Trädgården, ugglan som dyker mot den som står still i Skogen, dimbanken vid Tjärnen där den som går först visar vägen, gungflyn på Myren, vättarna som rullar ihop sig till sten på Berget och skatorna och Mosslurvens fällor på Kullen. Mötena har två faser och färdbanorna har något som följer efter. Planen för det finns i [docs/PLAN_VARIATION.md](docs/PLAN_VARIATION.md).
 
-Varje region har en egen bit av natten. Hinner man inte igenom den kallnar spåret, och regionen börjar om. Musiken växer med ett instrument för varje möte. På Mosslurvens kulle är allt tyst utom speldosan, tills spelarna spelar de återfunna ljuden vid ställningarna. Majken kan krypa genom springor där pappa är för stor. Planen finns i [docs/PLAN.md](docs/PLAN.md), det som återstår i [docs/PLAN_SPELET.md](docs/PLAN_SPELET.md), planen för de återstående banorna i [docs/PLAN_BANOR.md](docs/PLAN_BANOR.md) och designen i [docs/Arcade Sverige - designdokument.md](docs/Arcade%20Sverige%20-%20designdokument.md).
+Varje region har en egen bit av natten. Hinner man inte igenom den kallnar spåret, och regionen börjar om. Musiken växer med ett instrument för varje möte. På Mosslurvens kulle är allt tyst utom speldosan, tills spelarna spelar de återfunna ljuden vid ställningarna. Majken och Stina kan krypa genom springor där pappa är för stor. Planen finns i [docs/PLAN.md](docs/PLAN.md), det som återstår i [docs/PLAN_SPELET.md](docs/PLAN_SPELET.md), planen för de återstående banorna i [docs/PLAN_BANOR.md](docs/PLAN_BANOR.md) och designen i [docs/Arcade Sverige - designdokument.md](docs/Arcade%20Sverige%20-%20designdokument.md).
 
 ## Struktur
 
@@ -77,6 +92,8 @@ cmake -S . -B build-mac -DMSNT_TESTS=OFF -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOL
 
 Resultatet hamnar i `build-mac/platform/mac/`: `MSNT.dsk` är en diskavbild med programmet och `MSNT.bin` är programmet i MacBinary. `MSNTSelftest` skriver ut samma kontrollsummor som `core_selftest`. CI bygger samma filer och lägger dem på Pages under `mac/`. Diskavbilden får där också filen *Läs mig först* (`platform/mac/las-mig-forst.txt`), och programmet görs också som BinHex (`tools/binhex.py`), som överlever flytten till en riktig gammal Mac. `mac/version.txt` talar om byggets nummer för uppdateringarna via reläet.
 
+Programmet ber om 8 MB minne och nöjer sig med 7 MB. Den största regionens bilder är 3,3 MB sedan julbilderna och sagobilderna för de tre paren kom till, och det är inte provat på en riktig Mac om 7 MB räcker.
+
 Mac-versionen ställer om skärmen till 256 färger och döljer menyraden medan den körs. Med Kommando-Q avslutar du. Då skrivs bildfrekvensen och tiden för ritning och blittning till filen `MSNT timing` bredvid programmet. F1 visar bildfrekvensen i spelet.
 
 Om spelet går långsammare än 24 bilder per sekund under de första 3 sekunderna byter det till låg detalj. Då används tre sammanslagna bakgrundslager i stället för sex. F2 växlar detaljnivå för hand. `MSNTBench` mäter hur lång tid det tar att rita en bildruta på den egna Macen, och lokalt gör `build/platform/sdl/msnt_bench` samma sak. Mätningar, uppskattningar för en 601 och vad som återstår finns i [docs/PRESTANDA.md](docs/PRESTANDA.md).
@@ -118,9 +135,11 @@ Julen är bara bilder, ljud och ord, så korsspelet påverkas inte. Stugorna har
 
 ## Korsspel och determinism
 
-Webben och Mac OS 7 kör samma C-kärna, så samma frö och samma knapptryckningar ger exakt samma spel. `core_selftest` spelar varje bana i två minuter med slumpade knapptryckningar för fem frön och skriver ut en kontrollsumma av tillståndet. CI kör samma test i WebAssembly (`node tools/web_selftest.mjs`) och på 32-bitars big-endian PowerPC under QEMU, med samma byteordning som Mac-versionen. Utskrifterna måste vara identiska, annars publiceras ingenting. Mac-programmet `MSNTSelftest` ska ge samma utskrift.
+Webben och Mac OS 7 kör samma C-kärna, så samma frö och samma knapptryckningar ger exakt samma spel. `core_selftest` spelar varje bana i två minuter med slumpade knapptryckningar för fem frön, med de tre paren i tur och ordning, och skriver ut en kontrollsumma av tillståndet. CI kör samma test i WebAssembly (`node tools/web_selftest.mjs`) och på 32-bitars big-endian PowerPC under QEMU, med samma byteordning som Mac-versionen. Utskrifterna måste vara identiska, annars publiceras ingenting. Mac-programmet `MSNTSelftest` ska ge samma utskrift.
 
 ## Kontroller
+
+Standardtangenterna gäller platserna: den första i paret har den vänstra uppsättningen och den andra den högra. Stina är alltid den andra, och med Majken + Stina har Majken den vänstra.
 
 | | Pappa Lasse | Majken |
 | --- | --- | --- |
@@ -130,6 +149,7 @@ Webben och Mac OS 7 kör samma C-kärna, så samma frö och samma knapptryckning
 | Ner | S i luften: magplask | ↓ i spring: glidtackling |
 | Special | S + E: fickuret | ↓ + Enter: maskrosblås |
 | Axlarna | E kastar upp Majken när hon sitter på hans axlar | hoppa ner på pappas axlar; ↑ hoppar högt därifrån, ↓ tar henne ner |
+| Stina | | Enter: ljudvåg i sälgpipan, ↓ + Enter: lång ton, ↓ vid en springa eller gärdesgård: kryp |
 | Sten (Berget) | S bredvid en sten lyfter den, E kastar, S ställer ner, S i luften släpper | |
 
 Lyktan i Myren tas av den som går fram till den, och attack ställer ner den; bäraren kan inte kasta eller skjuta. Maskrosfröet i Skogen tas på samma sätt: håll in hopp i luften för att glida, och attack släpper det. Smultron ger tillbaka en dalahäst, och med alla sju sorters blommor får båda alla hästar tillbaka. I finalen på kullens topp tar man en gåva genom att stanna vid den en kort stund och bär den sedan fram till Mosslurven. Den som står helt stilla för länge i en plattformsbana kan få besök av Maran.
@@ -138,4 +158,4 @@ I hörnen syns figurerna och deras tre dalahästar. Fickuret i mitten visar natt
 
 På webben fyller spelet hela webbläsarfönstret. Spelar man över nätet och den andra kan vara en Mac visar webben samma del av banan som Macen. Guiden **Spela på en gammal Mac** finns i titelmenyn och under Inställningar, och som egen sida på `…/arcadesv/mac/` (`platform/web/mac.html`). Den visar vägen efter vad man har: ingen gammal Mac (Infinite Mac i webbläsaren), en emulator (diskavbilden) eller en riktig gammal Mac (BinHex-filen, som den gamla Macens egen webbläsare kan hämta från reläet över vanlig http). På en telefon spelar man en figur med knappar på skärmen i liggande läge, och datorn spelar den andra. Hålls telefonen på höjden fortsätter himlen ovanför bilden och marken under den; titeln säger att spelet fungerar bäst på en dator med tangentbord. Två datorspelare kan provspela banorna: `./build/msnt_playtest 200 rapport.md`. Se [docs/PROVSPELNING.md](docs/PROVSPELNING.md).
 
-Titelskärmen visar Mosslurven som retas med kameran och knackar på glaset. Titeln är en meny: piltangenterna eller W och S väljer, mellanslag, Enter eller E bekräftar och Esc går tillbaka. Där väljer man också om man är två, eller en med datorn som den andra figuren. *Så spelar man* har fem sidor om jakten, dalahästarna och blommorna, Lasses och Majkens rörelser (med de tangenter man har valt) och nätspel; den finns också i pausmenyn. Under *Tangenter* kan var och en välja egna tangenter; tabellen ovan visar standardtangenterna, och Tomtens tips i första banan nämner de tangenter man har valt. På sagoboksidorna vänder hopp eller attack bladet. Esc öppnar pausmenyn, R börjar om banan och F1 visar felsökningsinformation. F2 växlar detaljnivå på Mac och i SDL-versionen. På webben slår M av och på ljudet, och F (eller dubbelklick) ger helskärm. Spelet pausar av sig självt när fönstret tappar fokus. Ljudeffekterna och musiken är desamma som på Mac. De räknas fram av `platform/common/sfx.c` och `platform/common/music.c` i WebAssembly och spelas med Web Audio. `./build/msnt_sfx_wav ljud.wav` skriver alla ljudeffekterna till en WAV-fil. Om musiken och hur man ändrar låten: [docs/MUSIK.md](docs/MUSIK.md).
+Titelskärmen visar Mosslurven som retas med kameran och knackar på glaset. Titeln är en meny: piltangenterna eller W och S väljer, mellanslag, Enter eller E bekräftar och Esc går tillbaka. Där väljer man också om man är två, eller en med datorn som den andra figuren. *Så spelar man* har fem sidor om jakten, dalahästarna och blommorna, de två valda figurernas rörelser (med de tangenter man har valt) och nätspel; den finns också i pausmenyn. Under *Tangenter* kan var och en välja egna tangenter; tabellen ovan visar standardtangenterna, och Tomtens tips i första banan nämner de tangenter man har valt. På sagoboksidorna vänder hopp eller attack bladet. Esc öppnar pausmenyn, R börjar om banan och F1 visar felsökningsinformation. F2 växlar detaljnivå på Mac och i SDL-versionen. På webben slår M av och på ljudet, och F (eller dubbelklick) ger helskärm. Spelet pausar av sig självt när fönstret tappar fokus. Ljudeffekterna och musiken är desamma som på Mac. De räknas fram av `platform/common/sfx.c` och `platform/common/music.c` i WebAssembly och spelas med Web Audio. `./build/msnt_sfx_wav ljud.wav` skriver alla ljudeffekterna till en WAV-fil. Om musiken och hur man ändrar låten: [docs/MUSIK.md](docs/MUSIK.md).

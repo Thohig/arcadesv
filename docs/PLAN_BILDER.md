@@ -32,6 +32,15 @@ Bildreferenser hämtas bara ur de tre filerna:
       och behåller de andra.
     - Verktyget tömmer inte längre `assets/art/` när det startar. Det tar bara bort bilder
       som inte längre fångas, när fångsten är klar.
+    - Fångsten skriver om alla bilder, och många skiljer sig då bara i kantutjämningen. När
+      bara några bilder är nya behålls de nya filerna, de andra återställs med git, och
+      `manifest.json` får bara de nya posterna. Så gjordes Stinas bilder och sagobilderna per
+      par (2026-12-12).
+    - **Stina** fångas som Lasse och Majken: alla ställningar, krypandet (`stina_crawl0–3`),
+      ljudvågen i tre storlekar (`wave0–2`) och panelens ansikten (`face0_*`, `face1_*`).
+    - **Sagobilderna** fångas en gång per par: `page<n>` för Lasse + Majken, `page<n>_p1` för
+      Lasse + Stina och `page<n>_p2` för Majken + Stina, och julens med `_jul` efter.
+      Webbens `pageArt(n, pair)` ritar paret, och `scene.c` väljer bilden efter `str_pair()`.
     - Det som bara ska synas på webben ritas inte med `?capture`, eller ritas så
       genomskinligt (under halv täckning) att `build_assets.py` hoppar över det.
   - **Färdbanornas saker** (skottkärran, bäcken, gruvvagnen) ritas för hand på båda ställena:

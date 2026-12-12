@@ -34,9 +34,11 @@ Macens bilder är färdiga bilder ur `tools/capture_art.py`. Julbilderna fångas
 
 Julbilderna är med när paletterna väljs, men de påverkar dem inte, så midsommarens bilder ser ut som förut. Sagosidorna visas bara i vinterpaletten, så de kodas mot regionens vinterfärger (`winter_colour`, samma som i `scene.c`). Julbilderna gör Mac-programmet ungefär 1 MB större: `MSNT.bin` växer från 11,5 till 12,6 MB. Den största regionen växer från 2,83 till 2,95 MB, och det ryms gott i 8 MB.
 
+**Stina i julen (2026-12-12):** hon har blont hår och Luciakrona, ett ljus i stället för lyktan och en bjällra i stället för pipan. Hennes julbilder och julens sagobilder för de två nya paren (`page<n>_p1_jul`, `page<n>_p2_jul`) fångas med `capture.html?jul` som de andra. Med alla sagobilderna per par är `MSNT.bin` 15,9 MB, och den största regionen 3,3 MB.
+
 ## Hur det är byggt
 
-- **Texterna:** `core/strings_sv_jul.c` har julversionen av ungefär 80 texter. `str_set_jul(1)` gör att `str_get` tar julversionen när det finns en, och annars den vanliga. `str_jul_on(inställning, månad, dag)` avgör om det är jul. `tests/test_strings.c` provar datumen, att julens alla tecken finns i Macens typsnitt och att varje jultext har en vanlig motsvarighet.
+- **Texterna:** `core/strings_sv_jul.c` har julversionen av ungefär 80 texter. `str_set_jul(1)` gör att `str_get` tar julversionen när det finns en, och annars den vanliga. Paren med Stina har egna jultexter (`STRINGS_SV_JUL_LASSE_STINA` och `STRINGS_SV_JUL_MAJKEN_STINA` i `core/strings_sv_pair.c`). `str_get` tar först parets jultext, sedan parets text, sedan julens och sist den vanliga; testet ser till att ett par har en egen jultext där både julen och paret har en. `str_jul_on(inställning, månad, dag)` avgör om det är jul. `tests/test_strings.c` provar datumen, att julens alla tecken finns i Macens typsnitt och att varje jultext har en vanlig motsvarighet.
 - **Musiken:** `music_set_jul` byter instrument på två kanaler. Tonerna och raderna är desamma, så näckrosbladen håller takten. `tests/test_music.c` har en egen kontrollsumma för julmusiken. `msnt_music_wav ut.wav jul` gör en ljudfil.
 - **Menyn:** `MI_JUL` och `menu_t.jul`, sparad i byte 31 i inställningarna. Äldre inställningar har en nolla där, och den betyder november–december.
 - **Webben:**
