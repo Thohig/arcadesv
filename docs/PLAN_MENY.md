@@ -4,9 +4,19 @@ Användaren godkände 2026-12-13 hela förslaget nedan. Alla åtta steg byggdes 
 
 **Avvikelser från förslaget:**
 - Tipsen om fickuret, dalahästarna och blommorna visas i Trädgården (region 1), inte en gång per sparad jakt. En ny jakt börjar alltid där, och då behövs inget nytt i sparfilen eller i nätspelets startpaket.
-- Lätt läge finns kvar under Inställningar också, så att det går att ändra mitt i en jakt.
-- Webbens guide *Spela på en gammal Mac* ligger nu bara under Inställningar.
+- Lätt läge fanns kvar under Inställningar också, så att det gick att ändra mitt i en jakt (ändrat, se nedan).
+- Webbens guide *Spela på en gammal Mac* låg bara under Inställningar (nu i titeln).
 - Tangentkortet är tangentsidan som fanns förut, nu direkt i pausmenyn.
+
+**Ändrat 2026-12-13, samma dag:** skärmen Inställningar är borta. Användaren godkände förslaget att flytta varje val:
+- **Hjälp** är en rad i sagoboken (*"Om de körde fast* **viskade talgoxen ett gott råd** *"*) och finns i pausmenyn.
+- **Lätt läge** finns bara i sagoboken (modet). Mitt i en jakt går det alltså inte att ändra.
+- **Jul** är sagans första ord i jultiden: *"Det var* **julnatt** / **midsommarnatt** *"*. *Alltid* finns inte längre.
+- **Detaljnivå** väljs av sig själv (Macen och SDL mäter de första tre sekunderna), F2 för hand.
+- **Helskärm** är tangenten F (webben och SDL; SDL minns det).
+- **Tangenter** nås från **Tangentkort** bredvid Vänd blad i sagoboken och från pausmenyn.
+- **Ljud** och **Musik** ligger direkt i titeln och pausmenyn, M slår av och på ljudet. Webbens guide *Spela på en gammal Mac* ligger i titeln.
+- Längst ner på sagobokssidan står *F helskärm · M ljud av eller på* (bara det skalet har).
 
 **Kvar att pröva:** sagoboken på en riktig Mac (640×480, minnet) och nätspel mellan webb och Mac från sagoboken.
 

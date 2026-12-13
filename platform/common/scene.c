@@ -2543,12 +2543,13 @@ static int book_row(surface8 *d, const menu_t *m, int item, int chosen, int x0, 
 {
     const font_t *f = &FONT_MAIN;
     char pre[160], word[200];
-    int x = x0, y = y0;
+    int x = x0, y = y0, post = menu_book_post(m, item);
     menu_book_pre(m, item, pre, (int)sizeof pre);
     if (chosen) snprintf(word, sizeof word, "\xE2\x86\x90 %s \xE2\x86\x92", menu_label(m, item));
     else snprintf(word, sizeof word, "%s", menu_label(m, item));
     flow(d, f, x0, w, &x, &y, pre, C_DARK, draw);
     flow(d, f, x0, w, &x, &y, word, chosen ? C_RED : C_TEAL, draw);
+    if (post != STR_NONE) flow(d, f, x0, w, &x, &y, str_get((string_id)post), C_DARK, draw);
     return y + f->line_height;
 }
 
@@ -2604,15 +2605,24 @@ static void draw_book(surface8 *d, const menu_t *m)
     const font_t *f = &FONT_MAIN;
     const int px0 = 20, py0 = 12, pw = SCREEN_W - 40, ph = SCREEN_H - 24;
     const int tx = px0 + 28, tw = 380, picx = tx + tw + 14, picw = px0 + pw - 20 - picx;
-    int y, i, sel = m->count ? m->items[m->sel] : MI_NONE;
+    int y, i, sel = m->count ? m->items[m->sel] : MI_NONE, keys = menu_book_keys(m);
     s8_round_rect(d, px0, py0, pw, ph, 18, C_CREAM);
     s8_round_rect(d, px0 + 8, py0 + 8, pw - 16, 3, 1, C_GOLD);
     s8_round_rect(d, px0 + 8, py0 + ph - 11, pw - 16, 3, 1, C_GOLD);
     s8_text_centered(d, f, SCREEN_W / 2, py0 + 22, str_get(STR_BOOK_TITLE), C_RED, C_RED);
-    y = wrapped_text(d, f, tx, py0 + 52, tw, str_get(STR_BOOK_INTRO), C_DARK) + 6;
+    /* in the Christmas time the first words are a row of their own (MI_JUL) */
+    y = m->count && m->items[0] == MI_JUL ? py0 + 52 : wrapped_text(d, f, tx, py0 + 52, tw, str_get(STR_BOOK_INTRO), C_DARK) + 6;
     book_picture(d, m, picx, py0 + 52, picw, 236);
     for (i = 0; i < m->count; i++) {
         int item = m->items[i];
+        if (item == MI_KEYS && i + 1 < m->count && m->items[i + 1] == MI_BOOK_TURN) { /* side by side */
+            y += 8;
+            menu_row(d, f, tx + tw / 4 - 6, y, 170, menu_label(m, item), i == m->sel);
+            menu_row(d, f, tx + 3 * tw / 4 + 6, y, 170, menu_label(m, MI_BOOK_TURN), i + 1 == m->sel);
+            y += 28;
+            i++;
+            continue;
+        }
         if (item == MI_BOOK_TURN) {
             y += 8;
             menu_row(d, f, tx + tw / 2, y, 200, menu_label(m, item), i == m->sel);
@@ -2629,7 +2639,13 @@ static void draw_book(surface8 *d, const menu_t *m)
     if (y < py0 + 300) y = py0 + 300;
     s8_round_rect(d, tx - 8, y + 6, pw - 2 * (tx - px0) + 16, 2, 1, C_GOLD);
     wrapped_text(d, f, tx, y + 18, pw - 2 * (tx - px0), str_get((string_id)menu_book_ask(m, sel)), C_RED);
-    s8_text_centered(d, &FONT_SMALL, SCREEN_W / 2, py0 + ph - 28, str_get(STR_BOOK_HELP), C_TEAL, C_TEAL);
+    if (keys != STR_NONE) {
+        char line[200];
+        snprintf(line, sizeof line, "%s \xC2\xB7 %s", str_get(STR_BOOK_HELP), str_get((string_id)keys));
+        s8_text_centered(d, &FONT_SMALL, SCREEN_W / 2, py0 + ph - 28, line, C_TEAL, C_TEAL);
+    } else {
+        s8_text_centered(d, &FONT_SMALL, SCREEN_W / 2, py0 + ph - 28, str_get(STR_BOOK_HELP), C_TEAL, C_TEAL);
+    }
 }
 
 static void draw_menu(surface8 *d, const menu_t *m)
@@ -2638,7 +2654,7 @@ static void draw_menu(surface8 *d, const menu_t *m)
     const int lh = 24, klh = 22;
     int w = m->screen == MENU_KEYS ? 600 : 440, x = (SCREEN_W - w) / 2, h, y, i = 0, body = 0, rows = m->count;
     string_id head = m->screen == MENU_PAUSE ? STR_MENU_PAUSE : m->screen == MENU_KEYS ? STR_MENU_KEYS : m->screen == MENU_NET ? STR_MENU_NET
-                   : m->screen == MENU_SETTINGS ? STR_MENU_SETTINGS : STR_TITLE;
+                   : STR_TITLE;
     string_id note = m->screen == MENU_NET ? (m->net_msg ? (string_id)m->net_msg : STR_MENU_NET_MAC_HELP) : STR_NONE;
     s8_dither_rect(d, 0, 0, SCREEN_W, SCREEN_H, C_INK);
     if (m->screen == MENU_BOOK) {

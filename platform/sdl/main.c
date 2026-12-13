@@ -124,7 +124,8 @@ static struct {
     int alone_me; /* (the figure this one plays then) */
     unsigned long alone_until; /* the line saying so shows until then (ms) */
     input_t held[NUM_PLAYERS]; /* keys still down from the menu: ignored until let go */
-    int fullscreen;
+    int detail_decided; /* the detail level was chosen (F2) or measured: no more trial */
+    int trial_frames, trial_ms; /* the first seconds of play, measured to choose the detail level */
     int saves; /* campaign saves already written */
     char save_path[1024];
     char settings_path[1024];
@@ -209,7 +210,17 @@ static void load_settings(void)
     if (!f) return;
     n = (int)fread(b, 1, sizeof b, f);
     fclose(f);
-    if (menu_settings_unpack(&G.menu, b, n) > 0) G.scene.low_detail = G.menu.low_detail;
+    if (menu_settings_unpack(&G.menu, b, n) > 0) {
+        G.scene.low_detail = G.menu.low_detail;
+        G.detail_decided = 1;
+    }
+}
+
+/* The key F: fullscreen or a window, kept with the settings */
+static void set_fullscreen(int on)
+{
+    G.menu.fullscreen = on;
+    if (G.window) SDL_SetWindowFullscreen(G.window, on ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
 }
 
 /* The Christmas night (docs/PLAN_JUL.md): by the date and the setting "Jul", its texts, music and snow */
@@ -218,6 +229,7 @@ static void apply_jul(void)
     time_t now = time(0);
     struct tm *t = localtime(&now);
     int on = str_jul_on(G.menu.jul, t ? t->tm_mon + 1 : 6, t ? t->tm_mday : 21);
+    G.menu.jul_season = str_jul_on(JUL_AUTO, t ? t->tm_mon + 1 : 6, t ? t->tm_mday : 21); /* the book asks then */
     str_set_jul(on);
     G.scene.jul = on;
     scene_invalidate(&G.scene);
@@ -228,7 +240,7 @@ static void save_settings(void)
     uint8_t b[MENU_SETTINGS_BYTES];
     FILE *f;
     if (!G.settings_path[0]) return;
-    menu_settings_pack(&G.menu, 1, b);
+    menu_settings_pack(&G.menu, G.detail_decided, b);
     f = fopen(G.settings_path, "wb");
     if (!f) return;
     fwrite(b, 1, sizeof b, f);
@@ -481,10 +493,6 @@ static void choose(int item)
         start_bot();
         save_settings();
         break;
-    case MI_DETAIL:
-        G.scene.low_detail = G.menu.low_detail;
-        save_settings();
-        break;
     case MI_JUL:
         apply_jul();
         save_settings();
@@ -499,10 +507,6 @@ static void choose(int item)
     case MI_KEY_RESET:
     case MI_BIND:
         save_settings();
-        break;
-    case MI_FULLSCREEN:
-        G.fullscreen = !G.fullscreen;
-        SDL_SetWindowFullscreen(G.window, G.fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
         break;
     case MI_TITLE: to_title(); break;
     case MI_QUIT: G.running = 0; break;
@@ -596,7 +600,8 @@ static void handle_events(void)
             }
             if (G.overlay != OVERLAY_NONE) {
                 int mk = menu_key_of(k);
-                if (!mk && (G.menu.screen == MENU_SPLASH || G.menu.screen == MENU_END)) mk = MK_OK; /* any key */
+                if (!mk && (G.menu.screen == MENU_SPLASH || G.menu.screen == MENU_END) && k != SDL_SCANCODE_F && k != SDL_SCANCODE_M)
+                    mk = MK_OK; /* any key (but F and M, below) */
                 if (mk) choose(menu_key(&G.menu, mk));
             } else if (NET_ON) {
                 /* over the network nothing may change the chase on one machine only */
@@ -609,6 +614,15 @@ static void handle_events(void)
             if (k == SDL_SCANCODE_F1) G.scene.debug = !G.scene.debug;
             if (k == SDL_SCANCODE_F2) {
                 G.scene.low_detail = G.menu.low_detail = !G.scene.low_detail;
+                G.detail_decided = 1;
+                save_settings();
+            }
+            if (k == SDL_SCANCODE_F && G.menu.can_fullscreen) { /* (named under the book) */
+                set_fullscreen(!G.menu.fullscreen);
+                save_settings();
+            }
+            if (k == SDL_SCANCODE_M && G.menu.sound >= 0) {
+                G.menu.sound = !G.menu.sound;
                 save_settings();
             }
         }
@@ -670,7 +684,8 @@ static void scripted_frames(void)
             G.menu.book_known = !getenv("MSNT_SHOT_BLANK");
             if (G.menu.book_how == BOOK_HOW_NET) G.menu.can_net = 1;
             if (getenv("MSNT_SHOT_PAIR")) G.menu.pair = atoi(getenv("MSNT_SHOT_PAIR"));
-            if (getenv("MSNT_SHOT_JUL")) str_set_jul(1);
+            if (getenv("MSNT_SHOT_JUL")) str_set_jul(1), G.menu.jul_season = 1; /* and its first row */
+            if (getenv("MSNT_SHOT_SAVED")) G.menu.can_continue = 1, G.menu.saved_region = atoi(getenv("MSNT_SHOT_SAVED"));
             menu_open(&G.menu, MENU_BOOK);
             G.overlay = OVERLAY_TITLE;
             if (getenv("MSNT_SHOT_SEL")) G.menu.sel = atoi(getenv("MSNT_SHOT_SEL"));
@@ -1058,6 +1073,16 @@ static void frame(void)
     }
     audio_pump(G.overlay == OVERLAY_NONE || NET_ON, (int32_t)(G.accumulator * MUSIC_RATE / SDL_GetPerformanceFrequency()));
 
+    /* the detail level, the first time: low if the first 3 s of play run under 24 frames a second */
+    if (G.overlay == OVERLAY_NONE && G.camp.mode == CAMP_PLAY && !G.detail_decided && !NET_ON) {
+        G.trial_frames++;
+        G.trial_ms += ms;
+        if (G.trial_ms >= 3000) {
+            if (G.trial_frames * 1000 / G.trial_ms < 24) G.scene.low_detail = G.menu.low_detail = 1;
+            G.detail_decided = 1;
+            save_settings();
+        }
+    }
     G.frames++;
     G.fps_ms += ms;
     if (G.fps_ms >= 1000) {
@@ -1143,6 +1168,7 @@ int main(int argc, char **argv)
     if (A.dev) G.menu.sound = 1;
     load_settings();
     apply_jul();
+    if (G.menu.fullscreen && G.menu.can_fullscreen) set_fullscreen(1);
     load_records();
     to_title();
 #ifndef __EMSCRIPTEN__

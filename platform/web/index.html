@@ -86,6 +86,8 @@
   #start .menu p.brow .arr { color: #b8323a; padding: 0 0.35em; cursor: pointer; user-select: none; }
   #start .menu p.bookask { color: #b8323a; font-style: italic; border-top: 2px solid #d8a840; padding-top: 0.5em; margin: 0.7em 0 0; }
   #start .menu .item.bturn { width: auto; display: block; margin: 0.5em auto 0.2em; padding: 3px 28px; }
+  #start .menu .bbuttons { display: flex; justify-content: space-around; gap: 12px; }
+  #start .menu .bbuttons .item.bturn { margin: 0.5em 0 0.2em; }
   #start.card { background: none; }
   #start.card:not(.end) { padding: 3% 0 4%; box-sizing: border-box; }
   #start.card:not(.end) .menu { height: 100%; max-height: none; display: flex; flex-direction: column; align-items: center; }
@@ -217,7 +219,7 @@ let LEVEL = 4200; // replaced by the level length from the core
 let REGION = 3, LEVEL_KIND = 0; // the loaded level's region and kind (0 platform, 1 ride, 2 meeting, 3 chase)
 const $ = id => document.getElementById(id);
 // ---------- the Christmas night (docs/PLAN_JUL.md) ----------
-// From 1 November to 6 January (or always, or never: "Jul" under Inställningar) the midsummer
+// From 1 November to 6 January (unless the book's first row says midsommarnatt) the midsummer
 // night is a Christmas night: snow, a Christmas tree for the maypole, gingerbread horses, Lucia
 // buns for the strawberries, Christmas flowers, Jultomten with his sack. Only pictures, sounds
 // and words change: the core plays the same, so a Christmas page and a midsummer Mac play
@@ -225,7 +227,8 @@ const $ = id => document.getElementById(id);
 // the title. The tools that draw the Mac's pictures or film (?capture, ?trailer) get midsummer,
 // and ?jul=1 or ?jul=0 chooses.
 const JUL_Q = new URLSearchParams(location.search);
-let julSetting = (+localStorage.getItem('msnt-jul') || 0) % 3; // 0 by the date, 1 always, 2 never (JUL_* in strings.h)
+// 0 by the date, 2 never (JUL_* in strings.h); 1 (always) from before is by the date now: the book asks only in the Christmas time
+let julSetting = (+localStorage.getItem('msnt-jul') || 0) % 3 === 2 ? 2 : 0;
 function julByDate(setting, d = new Date()) {
   const m = d.getMonth() + 1;
   return setting === 1 || (setting === 0 && (m >= 11 || (m === 1 && d.getDate() <= 6)));
@@ -1067,7 +1070,7 @@ function pause() {
 
 // ---------- the title and pause menus: the same choices as platform/common/menu.c ----------
 // splash: the title screen, and end: the end screen, have no items; any key goes on from them
-const menu = { screen: null, from: 'title', keysFrom: 'settings', sel: 0, items: [], binding: null, keyMsg: null };
+const menu = { screen: null, from: 'title', keysFrom: 'pause', sel: 0, items: [], binding: null, keyMsg: null };
 const TOUCH = matchMedia('(pointer: coarse)').matches; // a phone or a tablet: buttons on the screen
 // 0 two, 1 one as Lasse, 2 one as Majken; on a touch screen one player, unless chosen otherwise
 let players = localStorage.getItem('msnt-players') !== null ? +localStorage.getItem('msnt-players') : TOUCH ? 1 : 0;
@@ -1085,20 +1088,22 @@ function setPair(p) {
   core._msnt_text_pair(pair); // the how-to pages and tips follow it
 }
 function menuItems(screen) {
-  if (screen === 'title') return ['play', 'settings'];
-  if (screen === 'book') { // the saved chase (not over the network or with phones), who, how many, who you are, the friend, the courage
+  // there is no settings screen: the rest is asked in the book, and F is fullscreen
+  if (screen === 'title') return ['play', 'sound', 'music', 'mac'];
+  if (screen === 'book') { // in the Christmas time the first words, the saved chase (not over the network or with phones), who,
+    // how many, who you are, the friend, the courage, the help, then Tangentkort and Vänd blad side by side
     bookFit();
-    return [...(savedProgress() && book.how < BOOK_HOW.NET ? ['bsaved'] : []), 'pair', 'bhow', ...(book.how === BOOK_HOW.ONE || book.how === BOOK_HOW.NET ? ['bme'] : []),
-      ...(book.how === BOOK_HOW.NET ? ['bfriend'] : book.how === BOOK_HOW.TV ? [] : ['easy']), 'bturn'];
+    return [...(julByDate(0) ? ['bjul'] : []), ...(savedProgress() && book.how < BOOK_HOW.NET ? ['bsaved'] : []), 'pair', 'bhow',
+      ...(book.how === BOOK_HOW.ONE || book.how === BOOK_HOW.NET ? ['bme'] : []),
+      ...(book.how === BOOK_HOW.NET ? ['bfriend'] : book.how === BOOK_HOW.TV ? [] : ['easy']), 'helper', 'keys', 'bturn'];
   }
-  if (screen === 'settings') return ['sound', 'music', 'helper', ...(netPlay ? [] : ['easy']), 'jul', 'fullscreen', 'keys', 'mac', 'back'];
   if (screen === 'mac') return ['maclink0', 'macemu', 'macreal', 'maclink3', 'macfiles', 'back'];
   if (screen === 'macemu') return ['maclink1', 'back'];
   if (screen === 'macreal') return ['maclink2', 'back'];
   if (screen === 'macfiles') return ['maclink4', 'maclink5', 'maclink6', 'maclink7', 'back'];
   // over the network nothing may change the chase on one machine only
-  if (screen === 'pause' && netPlay) return ['resume', 'sound', 'music', 'helper', 'fullscreen', 'keys', 'title'];
-  if (screen === 'pause') return ['resume', ...(mode === MODE.PLAY ? ['restart', 'reread'] : []), 'keys', 'settings', 'title'];
+  if (screen === 'pause' && netPlay) return ['resume', 'sound', 'music', 'helper', 'keys', 'title'];
+  if (screen === 'pause') return ['resume', ...(mode === MODE.PLAY ? ['restart', 'reread'] : []), 'keys', 'sound', 'music', 'helper', 'title'];
   // (quick play and inviting open to all only with a relay that knows them: netRelayNew)
   if (screen === 'net') return netPlay ? (netPlay.asked === true ? ['quickwait', 'quickbot', 'title'] : ['title'])
     : [...netNear.map((_, i) => 'near' + i), ...(netRelayNew ? ['quick'] : []), 'netinvite', ...(netRelayNew ? ['netopen'] : []), 'netjoin',
@@ -1141,7 +1146,11 @@ const BOOK_STR = ['TITLE', 'INTRO', 'SAVED_PRE', 'WHERE1', 'WHERE2', 'WHERE3', '
   'HOW_PRE', 'HOW_TWO', 'HOW_ONE', 'HOW_NET', 'HOW_TV', 'ME_PRE', 'FRIEND_PRE', 'FRIEND_INVITE', 'FRIEND_CODE', 'FRIEND_QUICK',
   'FRIEND_LIST', 'FRIEND_NEAR', 'EASY_PRE', 'EASY_ON', 'EASY_OFF', 'TURN', 'ASK_SAVED', 'ASK_PAIR', 'ASK_HOW', 'ASK_ME', 'ASK_FRIEND',
   'ASK_EASY', 'ASK_TURN', 'BLANK', 'HELP', 'KEYCARD'];
-const bstr = name => str(STR.BOOK_TITLE + BOOK_STR.indexOf(name));
+// and the rows that were settings before, in the order of core/strings.h from STR_BOOK_JUL_PRE
+const BOOK2_STR = ['JUL_PRE', 'JUL_ON', 'JUL_OFF', 'JUL_POST', 'HELPER_PRE', 'HELPER_ON', 'HELPER_OFF', 'ASK_JUL', 'ASK_HELPER', 'ASK_KEYS',
+  'KEYS_FM', 'KEYS_F', 'KEYS_M'];
+const bstr = name => BOOK_STR.includes(name) ? str(STR.BOOK_TITLE + BOOK_STR.indexOf(name)) : str(STR.BOOK_JUL_PRE + BOOK2_STR.indexOf(name));
+const BOOK_QUESTIONS = ['bsaved', 'pair', 'bhow', 'bme', 'bfriend', 'easy', 'helper']; // blank the first time, until answered
 const book = Object.assign({ how: players ? BOOK_HOW.ONE : BOOK_HOW.TWO, me: players === 2 ? 1 : 0, friend: 0, start: 0, known: false },
   JSON.parse(localStorage.getItem('msnt-book') || '{}'), { asked: new Set() });
 const saveBook = () => localStorage.setItem('msnt-book', JSON.stringify({ how: book.how, me: book.me, friend: book.friend, known: book.known }));
@@ -1166,10 +1175,12 @@ function savedRegion() {
 }
 function bookPre(it) {
   if (it === 'bsaved') return bstr('SAVED_PRE') + bstr('WHERE' + savedRegion());
-  return bstr({ pair: 'PAIR_PRE', bhow: 'HOW_PRE', bme: 'ME_PRE', bfriend: 'FRIEND_PRE', easy: 'EASY_PRE' }[it]);
+  return bstr({ pair: 'PAIR_PRE', bhow: 'HOW_PRE', bme: 'ME_PRE', bfriend: 'FRIEND_PRE', easy: 'EASY_PRE', bjul: 'JUL_PRE', helper: 'HELPER_PRE' }[it]);
 }
 function bookWord(it) {
   if (it === 'bturn') return bstr('TURN');
+  if (it === 'keys') return bstr('KEYCARD');
+  if (it === 'bjul') return bstr(julSetting === 2 ? 'JUL_OFF' : 'JUL_ON');
   if (!book.known && !book.asked.has(it)) return bstr('BLANK'); // the first time: blank until answered
   if (it === 'bsaved') return bstr(book.start === 0 ? 'SAVED_GO' : book.start === 1 ? 'SAVED_NEW' : 'SAVED_BONUS' + (book.start - 1));
   if (it === 'pair') return bstr('PAIR' + pair);
@@ -1177,9 +1188,11 @@ function bookWord(it) {
   if (it === 'bme') return figName(book.me) + '.';
   if (it === 'bfriend') return bstr(['FRIEND_INVITE', 'FRIEND_CODE', 'FRIEND_QUICK', 'FRIEND_LIST'][book.friend]);
   if (it === 'easy') return bstr(easyOn ? 'EASY_ON' : 'EASY_OFF');
+  if (it === 'helper') return bstr(helpOn ? 'HELPER_ON' : 'HELPER_OFF');
   return '';
 }
-const bookAsk = it => bstr({ bsaved: 'ASK_SAVED', pair: 'ASK_PAIR', bhow: 'ASK_HOW', bme: 'ASK_ME', bfriend: 'ASK_FRIEND', easy: 'ASK_EASY' }[it] || 'ASK_TURN');
+const bookAsk = it => bstr({ bsaved: 'ASK_SAVED', pair: 'ASK_PAIR', bhow: 'ASK_HOW', bme: 'ASK_ME', bfriend: 'ASK_FRIEND', easy: 'ASK_EASY',
+  bjul: 'ASK_JUL', helper: 'ASK_HELPER', keys: 'ASK_KEYS' }[it] || 'ASK_TURN');
 // ← → on a row of the book
 function bookChange(it, d) {
   book.asked.add(it);
@@ -1189,12 +1202,19 @@ function bookChange(it, d) {
   else if (it === 'bme') book.me = 1 - book.me;
   else if (it === 'bfriend') book.friend = cycle(bookFriends(), book.friend, d);
   else if (it === 'easy') setEasy(!easyOn);
+  else if (it === 'helper') setHelp(!helpOn);
+  else if (it === 'keys' || it === 'bturn') menu.sel = menu.items.indexOf(it === 'keys' ? 'bturn' : 'keys'); // side by side
+  else if (it === 'bjul') { // the pictures follow as the page loads: it loads again, with the book open
+    sessionStorage.setItem('msnt-reopen-book', JSON.stringify([...book.asked]));
+    if (!setJul(julSetting === 2 ? 0 : 2)) sessionStorage.removeItem('msnt-reopen-book');
+  }
 }
 // Enter on a row: the first time, on to the next row not yet answered; then Vänd blad
 function bookOk(it) {
+  if (it === 'keys') return openMenu('keys');
   if (it !== 'bturn') book.asked.add(it);
   if (it !== 'bturn' && !book.known) {
-    const next = menu.items.findIndex(x => x !== 'bturn' && !book.asked.has(x));
+    const next = menu.items.findIndex(x => BOOK_QUESTIONS.includes(x) && !book.asked.has(x));
     if (next >= 0) { menu.sel = next; return drawMenu(); }
   }
   bookTurn();
@@ -1247,13 +1267,16 @@ function drawBook(el, add) {
   pic.className = 'bookpic';
   pic.innerHTML = bookPicture();
   wrap.append(text, pic);
-  text.appendChild(Object.assign(document.createElement('p'), { textContent: bstr('INTRO') }));
+  // in the Christmas time the first words are a row of their own (bjul)
+  if (menu.items[0] !== 'bjul') text.appendChild(Object.assign(document.createElement('p'), { textContent: bstr('INTRO') }));
   const span = (t, cls) => Object.assign(document.createElement('span'), { textContent: t, className: cls || '' });
+  let buttons = null; // Tangentkort and Vänd blad side by side
   menu.items.forEach((it, i) => {
-    if (it === 'bturn') {
+    if (it === 'bturn' || it === 'keys') {
+      if (!buttons) buttons = text.appendChild(Object.assign(document.createElement('div'), { className: 'bbuttons' }));
       const b = Object.assign(document.createElement('button'), { textContent: bookWord(it), className: 'item bturn' + (i === menu.sel ? ' sel' : '') });
       b.onclick = e => { e.stopPropagation(); menu.sel = i; menuKey('ok'); };
-      return text.appendChild(b);
+      return buttons.appendChild(b);
     }
     const p = document.createElement('p'), sel = i === menu.sel;
     p.className = 'brow' + (sel ? ' sel' : '');
@@ -1263,11 +1286,12 @@ function drawBook(el, add) {
     v.onclick = e => { e.stopPropagation(); menu.sel = i; menuKey('right'); };
     p.append(v);
     if (sel) { const a = span('→', 'arr'); a.onclick = e => { e.stopPropagation(); menuKey('right'); }; p.append(a); }
+    if (it === 'bjul') p.append(' ' + bstr('JUL_POST'));
     p.onclick = e => { e.stopPropagation(); menu.sel = i; drawMenu(); };
     text.appendChild(p);
   });
   add('p', bookAsk(menu.items[menu.sel]), 'bookask');
-  add('p', bstr('HELP'), 'help');
+  add('p', TOUCH ? bstr('HELP') : `${bstr('HELP')} · ${bstr('KEYS_FM')}`, 'help');
 }
 // (a player on a phone (the tv mode) is told the phone's buttons instead)
 const PAD_NAMES = ['←', '→', 'Hoppa-knappen', '↓', 'Anfall-knappen'];
@@ -1299,8 +1323,7 @@ function itemLabel(it) {
   if (it === 'macfiles') return 'Andra filer';
   if (it.startsWith('maclink')) return MAC_LINKS[+it.slice(7)][0];
   if (it === 'play') return str(STR.MENU_PLAY);
-  if (it === 'settings') return str(STR.MENU_SETTINGS);
-  if (it === 'keys' && menu.screen === 'pause') return bstr('KEYCARD');
+  if (it === 'keys') return bstr('KEYCARD');
   if (it === 'keyreset') return str(STR.MENU_KEY_RESET);
   if (it.startsWith('bind')) {
     const i = +it.slice(4), a = KEY_ACTIONS[i % 5];
@@ -1323,13 +1346,12 @@ function itemLabel(it) {
   if (it === 'music') return nstr(['MUSIC_ALWAYS', 'MUSIC_SOMETIMES', 'MUSIC_OFF'][musicMode]);
   if (it === 'helper') return str(helpOn ? STR.MENU_HELPER_ON : STR.MENU_HELPER_OFF);
   if (it === 'easy') return str(easyOn ? STR.MENU_EASY_ON : STR.MENU_EASY_OFF);
-  if (it === 'jul') return str([STR.MENU_JUL_AUTO, STR.MENU_JUL_ON, STR.MENU_JUL_OFF][julSetting]);
   return mstr({ continue: 'CONTINUE', new: 'NEW', resume: 'RESUME', restart: 'RESTART', reread: 'REREAD', fullscreen: 'FULLSCREEN',
     keys: 'KEYS', title: 'TITLE', yes: 'YES', no: 'NO', back: 'BACK' }[it]);
 }
 function openMenu(screen, selItem) {
   // the screens under the title and the pause menu go back to the one they came from
-  if ((screen === 'settings' || screen === 'ask') && (menu.screen === 'title' || menu.screen === 'pause' || menu.screen === 'book')) menu.from = menu.screen;
+  if (screen === 'ask' && (menu.screen === 'title' || menu.screen === 'pause' || menu.screen === 'book')) menu.from = menu.screen;
   if (screen === 'netjoin' && menu.screen !== 'netjoin' && menu.screen !== 'book') menu.joinFrom = menu.screen;
   if (screen === 'keys' && menu.screen !== 'keys') menu.keysFrom = menu.screen;
   menu.screen = screen;
@@ -1425,7 +1447,7 @@ function drawMenu() {
   el.classList.toggle('book', menu.screen === 'book');
   if (menu.screen === 'book') return drawBook(el, add);
   add('h2', menu.screen === 'pause' ? mstr('PAUSE') : menu.screen === 'keys' ? mstr('KEYS') : menu.screen === 'net' || menu.screen === 'netjoin' ? mstr('NET')
-    : menu.screen === 'settings' ? str(STR.MENU_SETTINGS) : menu.screen.startsWith('mac') ? 'Spela på en gammal Mac'
+    : menu.screen.startsWith('mac') ? 'Spela på en gammal Mac'
     : menu.screen === 'tv' ? 'Tv och telefoner' : str(STR.TITLE));
   if (menu.screen === 'pause' && core && inLevel(mode)) // the level's flowers still missing and where, the wreath, the boxes
     for (let k = 0, n = core._msnt_records_lines(); k < n; k++) add('p', core.UTF8ToString(core._msnt_records_line(k)), 'rec');
@@ -1528,13 +1550,11 @@ function menuKey(k) {
     else if (it === 'music') setMusicMode(musicMode + (k === 'left' ? 2 : 1));
     else if (it === 'helper') setHelp(!helpOn);
     else if (it === 'easy') setEasy(!easyOn);
-    else if (it === 'jul') setJul(julSetting + (k === 'left' ? 2 : 1));
     else if (it.startsWith('bind')) { const i = +it.slice(4); menu.sel = menu.items.indexOf('bind' + ((i + 5) % 10)); }
     else return;
   } else if (k === 'back') {
     if (menu.screen === 'keys') return openMenu(menu.keysFrom, 'keys');
-    if (menu.screen === 'settings') return openMenu(menu.from, 'settings');
-    if (menu.screen === 'mac') return openMenu(menu.macFrom || 'settings', 'mac');
+    if (menu.screen === 'mac') return openMenu(menu.macFrom || 'title', 'mac');
     if (menu.screen.startsWith('mac')) return openMenu('mac', menu.screen);
     if (menu.screen === 'title') return openMenu('splash');
     if (menu.screen === 'book') return openMenu('title', 'play');
@@ -1571,12 +1591,9 @@ function menuKey(k) {
       case 'music': setMusicMode(musicMode + 1); break;
       case 'helper': setHelp(!helpOn); break;
       case 'easy': setEasy(!easyOn); break;
-      case 'jul': setJul(julSetting + 1); break;
-      case 'fullscreen': toggleFullscreen(); break;
       case 'keys': return openMenu('keys');
       case 'mac': menu.macFrom = menu.screen; return openMenu('mac');
       case 'macemu': case 'macreal': case 'macfiles': return openMenu(it);
-      case 'settings': return openMenu('settings');
       case 'keyreset': DEFAULT_KEYS.forEach((k, p) => Object.assign(playerKeys[p], k)); saveKeys(); menu.keyMsg = null; break;
       case 'back': return menuKey('back');
       default:
@@ -1612,6 +1629,9 @@ window.addEventListener('keydown', e => {
       if (!e.repeat && !['f', 'm', 'shift', 'control', 'alt', 'meta'].includes(kk)) { e.preventDefault(); menuKey('ok'); }
       if (kk !== 'f' && kk !== 'm') return;
     }
+    // F and M in the menus too (named under the book): fullscreen, and the sound
+    if (!e.repeat && kk === 'f') return toggleFullscreen();
+    if (!e.repeat && kk === 'm') { setMuted(!muted); return drawMenu(); }
     if (e.repeat && MENU_KEYS[kk] !== 'up' && MENU_KEYS[kk] !== 'down') return;
     if (MENU_KEYS[kk]) { e.preventDefault(); menuKey(MENU_KEYS[kk]); }
     return;
@@ -2196,7 +2216,8 @@ const STR_NAMES = ['ALREADY_HAVE', 'CREATURE_SLEEP', 'CREATURE_FALL', 'CREATURE_
   'END_TITLE', 'END_SOUNDS', 'END_VOICES', 'END_THANKS', 'TITLE_KNOCK', 'NET_INVITE', 'MENU_HELPER_ON', 'MENU_HELPER_OFF',
   'MENU_EASY_ON', 'MENU_EASY_OFF', 'REC_SECRETS', 'DREAM_BEGINS', 'DREAM_WOKE', 'MENU_JUL_AUTO', 'MENU_JUL_ON', 'MENU_JUL_OFF',
   'NAME_STINA', 'BOOK_TITLE', 'NET_LIST', 'NET_WAITED', 'NET_MINUTES', 'NET_JUST_NOW', 'NET_TAKEN',
-  'NET_QUICK', 'NET_INVITE_CODE', 'NET_INVITE_OPEN', 'NET_SEEN_AS', 'NET_SEEKING', 'NET_QUICK_NO', 'NET_HIDDEN_LEFT', 'NET_QUICK_ASK', 'NET_QUICK_WAIT', 'NET_QUICK_BOT'];
+  'NET_QUICK', 'NET_INVITE_CODE', 'NET_INVITE_OPEN', 'NET_SEEN_AS', 'NET_SEEKING', 'NET_QUICK_NO', 'NET_HIDDEN_LEFT', 'NET_QUICK_ASK', 'NET_QUICK_WAIT', 'NET_QUICK_BOT',
+  'BOOK_JUL_PRE'];
 // the net strings follow STR_NET_INVITE in the order of core/strings.h
 const NET_STR = ['INVITE', 'JOIN', 'CODE', 'INVITED', 'LINK', 'JOIN_ASK', 'JOIN_GO', 'NO_CODE', 'NO_RELAY',
   'WITH', 'KIND_WEB', 'KIND_MAC', 'KIND_SDL', 'SOMEONE', 'NEAR', 'RECONNECTING', 'PEER_LOST', 'BACK', 'IN',
@@ -3360,17 +3381,20 @@ function setEasy(on) {
   easyOn = on;
   localStorage.setItem('msnt-easy', on ? '1' : '0');
 }
-// "Jul": by the date, always or never. The pictures are chosen as the page loads, so when the
+// "Jul": by the date or never (the book's first row in the Christmas time). The pictures are chosen as the page loads, so when the
 // Christmas night comes or goes the page loads again, at the title; in a level it waits until
 // the title (or the next time the page is opened).
 function setJul(v) {
   julSetting = ((v % 3) + 3) % 3;
   localStorage.setItem('msnt-jul', String(julSetting));
-  julMaybeReload();
+  return julMaybeReload();
 }
+// true if the page loads again
 function julMaybeReload() {
-  if (JUL_Q.has('jul') || JUL_Q.has('capture') || JUL_Q.has('trailer')) return;
-  if (julByDate(julSetting) !== JUL && atTitle && !netPlay && !(typeof tvPad !== 'undefined' && tvPad.ws)) location.reload();
+  if (JUL_Q.has('jul') || JUL_Q.has('capture') || JUL_Q.has('trailer')) return false;
+  if (julByDate(julSetting) === JUL || !atTitle || netPlay || (typeof tvPad !== 'undefined' && tvPad.ws)) return false;
+  location.reload();
+  return true;
 }
 function setHelp(on) {
   helpOn = on;
@@ -5929,6 +5953,9 @@ createMsnt({ locateFile: f => CORE_STAMP.startsWith('@') ? f : `${f}?v=${CORE_ST
   const imgs = ['sky', 'l0', 'l1', 'l2', 'l3', 'l4'].map(n => { const i = new Image(); i.src = `bg/${JUL ? 'titel_jul' : 'titel'}/${n}.svg`; return i.decode().catch(() => {}); });
   Promise.race([Promise.all(imgs), new Promise(r => setTimeout(r, 4000))]).then(() => {
     if (!atTitle) return;
+    const reopen = sessionStorage.getItem('msnt-reopen-book'); // the book's first row changed the night
+    sessionStorage.removeItem('msnt-reopen-book');
+    if (reopen) { book.asked = new Set(JSON.parse(reopen)); return showTitle('book', 'bjul'); }
     showTitle();
     // an invitation link: straight to the join screen, with the code filled in
     const code = (new URLSearchParams(location.search).get('kod') || '').replace(/\D/g, '').slice(0, 4);

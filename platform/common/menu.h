@@ -7,20 +7,23 @@
  *   splash: the title screen (the name, the picture of the theft, "Tryck på en tangent").
  *          Any key opens the title menu; Esc there comes back here. The shell passes every
  *          key as MK_OK.
- *   title: Spela (opens the book), Inställningar, the update (Mac), Avsluta
+ *   title: Spela (opens the book), Ljud, Musik, the update (Mac), Avsluta
  *   book:  "Innan natten börjar" (docs/PLAN_MENY.md), a page of the story book where Tomten's
- *          questions are answered by filling in the story, a row each: the saved chase (go on,
- *          start over, or a bonus level first; only with a saved chase), the pair, how many
- *          play (two here, one with the computer, or over the network), who you are (one, or
- *          over the network), the friend (over the network: a code given or got, a Mac near),
- *          the courage (the easy setting; not over the network) and Vänd blad. ← → change the
- *          word, OK goes on (the first time to the next row not yet answered) and Vänd blad
- *          returns MI_CONTINUE, MI_NEW, MI_BONUS (bonus_region) or MI_NET (net_then: the item to
- *          do at once on the net screen, or 0). Starting over asks first. The answers are kept
- *          with the settings, so next time only Vänd blad is needed.
- *   pause: Fortsätt, Börja om banan, Läs sidan igen, Tangentkort, Inställningar,
+ *          questions are answered by filling in the story, a row each: in the Christmas time
+ *          (jul_season) the story's first words (julnatt or midsommarnatt: the setting jul), the
+ *          saved chase (go on, start over, or a bonus level first; only with a saved chase),
+ *          the pair, how many play (two here, one with the computer, or over the network), who
+ *          you are (one, or over the network), the friend (over the network: a code given or
+ *          got, a Mac near), the courage (the easy setting; not over the network), the help
+ *          when they are stuck (help_off), then Tangentkort and Vänd blad side by side. ← →
+ *          change the word, OK goes on (the first time to the next row not yet answered) and
+ *          Vänd blad returns MI_CONTINUE, MI_NEW, MI_BONUS (bonus_region) or MI_NET (net_then:
+ *          the item to do at once on the net screen, or 0). Starting over asks first. The
+ *          answers are kept with the settings, so next time only Vänd blad is needed.
+ *   pause: Fortsätt, Börja om banan, Läs sidan igen, Tangentkort, Ljud, Musik, Hjälp,
  *          Till titeln, Avsluta
- *   settings: Ljud, Musik, Hjälp, Lätt läge, Jul, Detaljnivå, Helskärm, Tangenter, Tillbaka
+ *          There is no settings screen: the detail level is chosen by the shell (F2 by hand),
+ *          fullscreen is the key F, and the rest is asked in the book.
  *   end:   the end screen after the last page: end_sounds and end_voices, set by the shell.
  *          Any key goes on to the title screen.
  *   keys:  the five keys of each figure (two columns), Standardtangenter, Tillbaka. Choosing a
@@ -40,7 +43,7 @@
 
 #include <stdint.h>
 
-typedef enum { MENU_CLOSED = 0, MENU_TITLE, MENU_PAUSE, MENU_KEYS, MENU_ASK_NEW, MENU_NET, MENU_BOOK, MENU_SPLASH, MENU_SETTINGS,
+typedef enum { MENU_CLOSED = 0, MENU_TITLE, MENU_PAUSE, MENU_KEYS, MENU_ASK_NEW, MENU_NET, MENU_BOOK, MENU_SPLASH,
                MENU_END } menu_screen;
 
 typedef enum {
@@ -54,9 +57,7 @@ typedef enum {
     MI_SOUND,
     MI_UPDATE, /* the title: fetch the new version (the Mac shell; menu_t.update) */
     MI_MUSIC, /* settings: always, now and then, never (music.h, MUSIC_*) */
-    MI_DETAIL,
-    MI_FULLSCREEN,
-    MI_KEYS,
+    MI_KEYS, /* pause and book: the keys card (the keys screen) */
     MI_TITLE, /* pause: to the title */
     MI_QUIT,
     MI_YES, /* "a new chase?" */
@@ -70,10 +71,9 @@ typedef enum {
     MI_KEY_RESET, /* keys: back to the shell's default keys */
     MI_BONUS, /* returned by the book: the bonus level of region bonus_region again */
     MI_PLAY, /* title: opens the book; never returned */
-    MI_SETTINGS, /* title and pause: to the settings screen */
-    MI_HELPER, /* settings: the tit comes with a tip when they are stuck (help_off) */
-    MI_EASY, /* settings: the easy setting for small children (easy); never over the network */
-    MI_JUL, /* settings: the Christmas night (jul): in November-December, always or never */
+    MI_HELPER, /* pause and book: the tit comes with a tip when they are stuck (help_off) */
+    MI_EASY, /* book: the easy setting for small children (easy); never over the network */
+    MI_JUL, /* book, in the Christmas time: the Christmas night (jul: JUL_AUTO) or midsummer (JUL_OFF) */
     MI_PAIR, /* book: the figures who play (PAIR_*, core/figure.h) */
     MI_BOOK_SAVED, /* book: the saved chase: go on, start over, or a bonus level first (book_start) */
     MI_BOOK_HOW, /* book: how many play (book_how) */
@@ -121,12 +121,14 @@ typedef struct {
     int music; /* MUSIC_ALWAYS 0, MUSIC_SOMETIMES 1 or MUSIC_OFF 2 (music.h): shown with the sound */
     int help_off; /* 1: the helper (core/helper.c) is not drawn, heard or read here */
     int easy; /* 1: the easy setting (campaign_set_easy) */
-    int jul; /* JUL_AUTO, JUL_ON or JUL_OFF (strings.h): the shell asks str_jul_on with the date */
+    int jul; /* JUL_AUTO or JUL_OFF (strings.h; JUL_ON from older settings is read as JUL_AUTO): the shell asks str_jul_on with the date */
+    int jul_season; /* set by the shell: the date is in the Christmas time (str_jul_on(JUL_AUTO, ...)) */
     /* the pause menu's lines about the level (records_lines), set by the shell before menu_open */
     int rec_lines;
     char rec[3][320]; /* (RECORDS_LINE_MAX) */
-    int low_detail; /* 1 low, 0 full, -1 not offered */
-    int can_fullscreen, can_quit;
+    int low_detail; /* 1 low, 0 full, -1 not offered: the shell chooses it, F2 by hand */
+    int can_fullscreen, can_quit; /* can_fullscreen: the key F, named in the book */
+    int fullscreen; /* kept with the settings for the shell that has it */
     /* network play: set by the shell */
     int can_net; /* the shell can play over the network */
     int net_on; /* a chase over the network is going on: the pause menu changes nothing */
@@ -161,7 +163,7 @@ typedef struct {
 
 void menu_open(menu_t *m, int screen);
 /* Returns the item chosen or changed; the menu has already changed its own settings and
-   screen (MI_PLAYERS, MI_SOUND and MI_DETAIL hold the new value in the menu). */
+   screen (MI_PLAYERS, MI_SOUND and MI_JUL hold the new value in the menu). */
 int menu_key(menu_t *m, int key);
 const char *menu_label(const menu_t *m, int item);
 /* A typed character while the relay address is chosen: digits, '.' and ':', or 8 to erase.
@@ -180,6 +182,10 @@ int menu_bind(menu_t *m, int code);
    the word chosen (menu_label) and Tomten's question for it (string_id). */
 void menu_book_pre(const menu_t *m, int item, char *pre, int n);
 int menu_book_ask(const menu_t *m, int item);
+/* The words after the word chosen on the row (the first row's story goes on), or STR_NONE. */
+int menu_book_post(const menu_t *m, int item);
+/* The shell's own keys named under the book (F helskärm, M ljud), or STR_NONE. */
+int menu_book_keys(const menu_t *m);
 /* `src` with {L0}..{L4} and {M0}..{M4} replaced by the names of Lasse's and Majken's keys for
    that key_action (Tomten's tips name the keys as they are now). */
 void menu_expand_keys(const menu_t *m, const char *src, char *out, int n);
@@ -191,14 +197,16 @@ void menu_set_default_keys(menu_t *m, const int keys[2][KA_COUNT]);
  * version, players, sound and detail, one byte each, two zero bytes, and the ten keys
  * (Lasse's five, then Majken's, in key_action order) as big-endian 16-bit shell key codes, the
  * easy setting, Jul, the pair (byte 32; settings without it are Lasse and Majken) and the
- * book's answers: how many, who you are, the friend and whether it was answered (33-36). A
+ * book's answers: how many, who you are, the friend and whether it was answered (33-36), and
+ * fullscreen (37; settings without it: a window). A
  * setting the shell does not offer, or a detail level nobody chose by hand, is stored as 0xFF
  * and left alone when read back. Version 1 files (8 bytes, no keys) still load.
  */
-#define MENU_SETTINGS_BYTES 37
+#define MENU_SETTINGS_BYTES 38
 #define MENU_SETTINGS_V1_BYTES 8
 #define MENU_SETTINGS_V2_BYTES 32 /* before the pair (byte 32) */
 #define MENU_SETTINGS_PAIR_BYTES 33 /* before the book (bytes 33-36) */
+#define MENU_SETTINGS_BOOK_BYTES 37 /* before fullscreen (byte 37) */
 void menu_settings_pack(const menu_t *m, int detail_chosen, uint8_t b[MENU_SETTINGS_BYTES]);
 /* `n`: bytes in `b`. -1 if `b` is not a settings file; otherwise 1 if it held a detail level
    chosen by hand. */

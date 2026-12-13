@@ -1,6 +1,6 @@
 # Julnatten: julversionen av spelet
 
-Från 1 november till 6 januari blir midsommarnatten en julnatt. Under Inställningar finns raden **Jul: november–december / alltid / aldrig**. Den sparas med de andra inställningarna, och november–december är förvalet.
+Från 1 november till 6 januari blir midsommarnatten en julnatt. Under den tiden börjar sagobokssidan med raden *"Det var* **julnatt** / **midsommarnatt** *"*, som sparas med de andra inställningarna. Julnatt är förvalet. (Före 2026-12-13 fanns raden **Jul** under Inställningar, också med *alltid*; en sparad *alltid* följer nu datumet.)
 
 ## Det som inte ändras
 

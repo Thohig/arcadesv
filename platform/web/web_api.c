@@ -249,7 +249,8 @@ static const int32_t string_ids[] = { STR_ALREADY_HAVE, STR_CREATURE_SLEEP, STR_
                                       STR_NAME_STINA, STR_BOOK_TITLE,
                                       STR_NET_LIST, STR_NET_WAITED, STR_NET_MINUTES, STR_NET_JUST_NOW, STR_NET_TAKEN,
                                       STR_NET_QUICK, STR_NET_INVITE_CODE, STR_NET_INVITE_OPEN, STR_NET_SEEN_AS, STR_NET_SEEKING,
-                                      STR_NET_QUICK_NO, STR_NET_HIDDEN_LEFT, STR_NET_QUICK_ASK, STR_NET_QUICK_WAIT, STR_NET_QUICK_BOT };
+                                      STR_NET_QUICK_NO, STR_NET_HIDDEN_LEFT, STR_NET_QUICK_ASK, STR_NET_QUICK_WAIT, STR_NET_QUICK_BOT,
+                                      STR_BOOK_JUL_PRE };
 API const int32_t *msnt_string_ids(void) { return string_ids; }
 API int msnt_mode(void) { return camp.mode; }
 API int msnt_page(void) { return camp.page; }

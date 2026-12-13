@@ -318,7 +318,7 @@ typedef enum {
     STR_BONUS_CAT, /* Kullen's: the cat takes the strawberries */
     STR_BONUS_STONES, /* Berget's: the stones are laid out again each round */
     STR_MENU_PLAY,       /* title: continue the saved chase, or start one */
-    STR_MENU_SETTINGS,   /* title and pause: players, sound, detail, fullscreen and keys */
+    STR_MENU_SETTINGS,   /* (no longer shown: the settings are asked in the book) */
     STR_SPLASH_SUB,      /* the title screen (menu.h MENU_SPLASH), under the name */
     STR_SPLASH_PRESS,
     STR_END_TITLE,       /* the end screen (MENU_END), after the last page */
@@ -418,6 +418,13 @@ typedef enum {
     /* the platform game's obstacles, the first time each one happens (core/hinder.c) */
     STR_STOMP, STR_MUSH_BOUNCE, STR_PIT_FALL, STR_LOG_CREAKS, STR_SEESAW_THROW, STR_NEST_BUMP,
     STR_BURROW_IN, STR_BURROW_LOOT, STR_ROLL_COMES, STR_PINE_FALLS,
+    /* the book's rows that were settings before (platform/common/menu.h): the story's first
+       words in the Christmas time (_PRE, the word, then _POST), the help when they are stuck,
+       Tangentkort, and the shell's own keys under the page */
+    STR_BOOK_JUL_PRE, STR_BOOK_JUL_ON, STR_BOOK_JUL_OFF, STR_BOOK_JUL_POST,
+    STR_BOOK_HELPER_PRE, STR_BOOK_HELPER_ON, STR_BOOK_HELPER_OFF,
+    STR_BOOK_ASK_JUL, STR_BOOK_ASK_HELPER, STR_BOOK_ASK_KEYS,
+    STR_BOOK_KEYS_FM, STR_BOOK_KEYS_F, STR_BOOK_KEYS_M,
     STR_COUNT
 } string_id;
 

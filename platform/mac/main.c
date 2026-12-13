@@ -63,7 +63,7 @@ extern pascal void Microseconds(msnt_wide *t);
 
 enum {
     K_A = 0x00, K_S = 0x01, K_D = 0x02, K_W = 0x0D, K_E = 0x0E, K_R = 0x0F, K_Q = 0x0C,
-    K_RETURN = 0x24, K_SPACE = 0x31, K_ESCAPE = 0x35, K_KP_ENTER = 0x4C, K_F1 = 0x7A, K_F2 = 0x78,
+    K_RETURN = 0x24, K_SPACE = 0x31, K_ESCAPE = 0x35, K_KP_ENTER = 0x4C, K_F1 = 0x7A, K_F2 = 0x78, K_M = 0x2E, K_F = 0x03,
     K_LEFT = 0x7B, K_RIGHT = 0x7C, K_DOWN = 0x7D, K_UP = 0x7E, K_NONE = 0xFF
 };
 
@@ -79,7 +79,7 @@ static int key_allowed(int code, int modifiers)
 {
     if (modifiers & (cmdKey | shiftKey)) return 0;
     switch (code) {
-    case K_ESCAPE: case K_R: case K_F1: case K_F2: case 0x2E /* M */: case 0x03 /* F */:
+    case K_ESCAPE: case K_R: case K_F1: case K_F2: case K_M: case K_F:
     case 0x36: case 0x37: case 0x38: case 0x39: case 0x3A: case 0x3B: case 0x3C: case 0x3D: case 0x3E:
         return 0; /* Command, Shift, Caps Lock, Option and Control */
     default:
@@ -642,6 +642,7 @@ static void apply_jul(void)
     GetDateTime(&secs);
     SecondsToDate(secs, &t);
     on = str_jul_on(G.menu.jul, t.month, t.day);
+    G.menu.jul_season = str_jul_on(JUL_AUTO, t.month, t.day); /* the book asks then */
     str_set_jul(on);
     G.scene.jul = on;
     scene_invalidate(&G.scene);
@@ -1532,12 +1533,6 @@ static void choose(int item)
     case MI_BIND:
         save_settings();
         break;
-    case MI_DETAIL:
-        /* by hand: the automatic choice no longer applies */
-        G.scene.low_detail = G.menu.low_detail;
-        G.detail_decided = 1;
-        save_settings();
-        break;
     case MI_TITLE:
         if (N.active) net_leave();
         to_title();
@@ -1635,7 +1630,7 @@ static void handle_key(int code, int modifiers)
     }
     if (G.overlay != OVERLAY_NONE) {
         int mk = menu_key_of(code);
-        if (!mk && (G.menu.screen == MENU_SPLASH || G.menu.screen == MENU_END)) mk = MK_OK; /* any key */
+        if (!mk && (G.menu.screen == MENU_SPLASH || G.menu.screen == MENU_END) && code != K_M) mk = MK_OK; /* any key (but M, below) */
         if (mk) choose(menu_key(&G.menu, mk));
     } else if (code == K_ESCAPE) {
         open_menu(MENU_PAUSE);
@@ -1648,6 +1643,10 @@ static void handle_key(int code, int modifiers)
         /* by hand: the automatic choice no longer applies */
         G.scene.low_detail = G.menu.low_detail = !G.scene.low_detail;
         G.detail_decided = 1;
+        save_settings();
+    }
+    if (code == K_M && G.menu.sound >= 0) { /* sound on or off (named under the book) */
+        G.menu.sound = !G.menu.sound;
         save_settings();
     }
 }
