@@ -5583,7 +5583,82 @@ function cartTunnel(z) {
   }
   $('rideStream').innerHTML = JUL ? winterSvg(g) : g; // (the Christmas night: in winter colours)
 }
+// The other rides seen from behind, rendered in Blender (tools/bg_blender/farder.py), for the web
+// only: the ground (mark: water, banks, the path and its ruts) runs along the way and stands
+// still, and the things beside the way go by as a picture each, a row every 90 units. Their
+// boxes (x0, x1, y0, y1 at k*SIDE = 1, the foot at 0,0) are farder.py's SAKER.
+const RIDE_SAKER = {
+  vass: [-60, 60, -150, 12], sten: [-80, 80, -80, 16], ormbunke: [-80, 80, -90, 12], al: [-170, 170, -600, 16],
+  nackros: [-120, 120, -40, 24], stack: [-80, 80, -190, 14], stolpe: [-50, 50, -110, 12], tuva: [-45, 45, -50, 10],
+  bjork: [-150, 150, -640, 16],
+};
+const rideHash = n => { let h = Math.imul(n | 0, 2654435761) >>> 0; h ^= h >>> 15; return Math.imul(h, 2246822519) >>> 0; };
+// what stands beside the way in a row: [thing, lx]; the sides take turns, as before
+const RIDE_RADER = {
+  backen: row => { // the stream: reeds, stones and ferns on the banks, an alder now and then
+    const s = row % 2 ? 1 : -1, h = rideHash(row), t = h % 4;
+    const out = [[t < 2 ? 'vass' : t === 2 ? 'sten' : 'ormbunke', s * (t === 3 ? 275 : t === 2 ? 222 : 230)]];
+    if (h % 5 === 0) out.push(['al', -s * (380 + (h >>> 8) % 80)]);
+    return out;
+  },
+  tjarnen: row => { // the tarn: reeds and stones on the far shores, lily pads on the water
+    const s = row % 2 ? 1 : -1, h = rideHash(row);
+    const out = [[h % 3 ? 'vass' : 'sten', s * (540 + (h >>> 4) % 40)]];
+    if (h % 3 === 0) out.push(['nackros', -s * (240 + (h >>> 6) % 140)]);
+    if (h % 7 === 0) out.push(['al', s * (720 + (h >>> 9) % 100)]);
+    return out;
+  },
+  karran: row => { // down the hill: stacks and fence posts, tufts at the path's edge, birches
+    const s = row % 2 ? 1 : -1, h = rideHash(row);
+    const out = [[row % 5 === 0 ? 'stack' : 'stolpe', s * 240], ['tuva', -s * (198 + h % 14)]];
+    if (h % 6 === 0) out.push(['bjork', s * (430 + (h >>> 5) % 120)]);
+    return out;
+  },
+};
+const RIDE_POOL = 48;
+function rideBlender(bana, z) {
+  let root = document.getElementById('fard');
+  if (!root || root.dataset.bana !== bana) {
+    const dir = `bg/fard_${bana}${JUL ? '_jul' : ''}/`;
+    $('rideStream').innerHTML = `<g id="fard" data-bana="${bana}" data-dir="${dir}">
+      <image href="${dir}mark.webp" x="${RIDE.CX - 700}" y="0" width="1400" height="460" preserveAspectRatio="none"/>
+      <g id="fardKrus"></g><g id="fardSaker">${'<image display="none"/>'.repeat(RIDE_POOL)}</g></g>`;
+    root = document.getElementById('fard');
+  }
+  const STEP = 90;
+  if (bana !== 'karran') { // ripples coming at the rafts (the boat)
+    const lxs = bana === 'tjarnen' ? [-440, -300, -150, -60, 30, 120, 270, 410] : [-150, -60, 30, 120];
+    let g = '';
+    for (let d = STEP - (z % STEP) - RIDE.BACK; d < RIDE.SEE; d += STEP) {
+      const op = Math.min(0.45, (RIDE.SEE - d) / 1400);
+      for (const lx of lxs) {
+        const q = rideProj(d, lx + ((Math.floor((z + d) / STEP) * 37) % 50));
+        g += `<path d="M${(q.x - 18 * q.k).toFixed(1)} ${q.y.toFixed(1)} q${(18 * q.k).toFixed(1)} ${(-5 * q.k).toFixed(1)} ${(36 * q.k).toFixed(1)} 0" stroke="#7fa6b8" stroke-width="${(2.5 * q.k).toFixed(2)}" fill="none" opacity="${op.toFixed(2)}"/>`;
+      }
+    }
+    document.getElementById('fardKrus').innerHTML = JUL ? winterSvg(g) : g;
+  }
+  const items = [];
+  for (let d = STEP - (z % STEP) - RIDE.BACK; d < RIDE.SEE; d += STEP)
+    for (const [sak, lx] of RIDE_RADER[bana](Math.floor((z + d) / STEP))) items.push([d, lx, sak]);
+  items.sort((a, b) => b[0] - a[0]); // the farthest first
+  const els = document.getElementById('fardSaker').children, dir = root.dataset.dir;
+  for (let i = 0; i < els.length; i++) {
+    const el = els[i], it = items[i];
+    if (!it) { el.setAttribute('display', 'none'); continue; }
+    const [d, lx, sak] = it, r = RIDE_SAKER[sak], p = rideProj(d, lx);
+    if (el.dataset.sak !== sak) {
+      el.dataset.sak = sak;
+      el.setAttribute('href', dir + sak + '.webp');
+      el.setAttribute('x', r[0]); el.setAttribute('y', r[2]); el.setAttribute('width', r[1] - r[0]); el.setAttribute('height', r[3] - r[2]);
+    }
+    el.setAttribute('display', '');
+    el.setAttribute('opacity', Math.max(0, Math.min(1, (RIDE.SEE - d) / 700)).toFixed(2));
+    el.setAttribute('transform', `translate(${p.x.toFixed(1)},${p.y.toFixed(1)}) scale(${(p.k * RIDE.SIDE).toFixed(4)})`);
+  }
+}
 function barrowHill(z) {
+  if (!forMac) { rideBlender('karran', z); return; }
   // the meadow down the hill at dusk, the cart track in it, and fences and hay racks going by
   const far = rideProj(RIDE.SEE, 0), near = rideProj(-RIDE.BACK, 0), w = 190 * RIDE.SIDE;
   let g = `<rect x="-400" y="${RIDE.HORIZON - 4}" width="1400" height="300" fill="#4f7d4a"/>
@@ -5605,6 +5680,7 @@ function barrowHill(z) {
   $('rideStream').innerHTML = JUL ? winterSvg(g) : g; // (the Christmas night: in winter colours)
 }
 function rideStream(z) {
+  if (!forMac) { rideBlender(boating ? 'tjarnen' : 'backen', z); return; }
   // the banks and the water, with ripples that come towards the rafts
   const far = rideProj(RIDE.SEE, 0), near = rideProj(-RIDE.BACK, 0), w = RIDE.BANK * RIDE.SIDE;
   let g = `<rect x="-400" y="${RIDE.HORIZON - 4}" width="1400" height="300" fill="#24392c"/>
