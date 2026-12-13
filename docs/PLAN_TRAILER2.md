@@ -11,7 +11,7 @@ Förslag 2026-12-13. Användaren godkände planen samma dag, och den byggdes i g
 - Adressen är `thohig.github.io/arcadesv`, och raden under titeln är "Ett plattformsspel för två · Mac OS 7 och webbläsaren".
 - Det som syns i klippen kontrolleras av `tests/test_trailer.c`. Den gamla trailerns kontrollsummor är tagna från `main` (c5bdaff), och dess ljud och Mac-bilder gav samma md5 efter ändringen.
 
-**Hittat på vägen, inte rättat:** När Stina är spelare 2 och blåser den långa tonen står det "Piiiip! (har redan)". `whistle_call` i `core/actors.c` skickar spelarens nummer som händelsens `arg`, och webben läser `arg` 1 som "har redan". Rättelsen ändrar kontrollsumman (händelserna ingår i den), så Macen och webben måste uppdateras samtidigt. Den görs därför för sig. Trailerns klipp 5 visar texten tills dess.
+**Hittat på vägen, rättat 2026-12-13:** När Stina var spelare 2 och blåste den långa tonen stod det "Piiiip! (har redan)". `whistle_call` i `core/actors.c` skickade spelarens nummer som händelsens `arg`, och webben och `scene.c` läser `arg` 1 som "har redan". Samma fel fanns i 18 andra texter (`actors.c`, `stone.c`, `hinder.c`, `bog.c`), som nu alla skickar 0. Rättelsen ändrar `game_hash` men inte kärnans fingeravtryck, så Macen och webben måste uppdateras samtidigt.
 
 ---
 
