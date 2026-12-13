@@ -6,7 +6,7 @@
      each stop of the "rade" layer and draws away the one who has strayed from the other.
      Twice a giant dandelion seed stands by an updraft ("seeds" and "wind"): who takes it and
      glides into the wind is lifted to the treetops, where a berry and a flower wait. -->
-<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="290" height="23" tilewidth="20" tileheight="20" infinite="0" nextlayerid="12" nextobjectid="904">
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="290" height="23" tilewidth="20" tileheight="20" infinite="0" nextlayerid="16" nextobjectid="923">
  <properties>
   <property name="length" type="int" value="5800"/>
   <property name="ground_y" type="int" value="380"/>
@@ -79,6 +79,12 @@
   <object id="63" type="berry" x="3400" y="240"><point/></object>
   <object id="64" type="berry" x="3960" y="324"><point/></object>
   <object id="65" type="berry" x="4940" y="240"><point/></object>
+  <object id="917" type="berry" x="1180" y="290"><point/></object>
+  <object id="918" type="berry" x="1240" y="200"><point/></object>
+  <object id="919" type="berry" x="1300" y="290"><point/></object>
+  <object id="920" type="berry" x="3060" y="284"><point/></object>
+  <object id="921" type="berry" x="3110" y="210"><point/></object>
+  <object id="922" type="berry" x="3160" y="284"><point/></object>
  </objectgroup>
  <objectgroup id="8" name="seeds">
   <object id="70" x="1960" y="380"><point/></object>
@@ -96,5 +102,29 @@
  <!-- Tomten near the start with the region's tip (STR_TOMTE_0 + tip) -->
  <objectgroup id="11" name="tomte">
   <object id="80" x="380" y="380"><properties><property name="tip" type="int" value="9"/></properties><point/></object>
+  <object id="904" x="1080" y="380"><properties><property name="tip" type="int" value="15"/></properties><point/></object>
+  <object id="905" x="2800" y="380"><properties><property name="tip" type="int" value="16"/></properties><point/></object>
+ </objectgroup>
+ <!-- fly agarics: one bounces up to the high logs (lära), one by the second climb (pröva), one under the owl (vrida) -->
+ <objectgroup id="12" name="mushrooms">
+  <object id="906" x="1200" y="380"><point/></object>
+  <object id="907" x="3080" y="380"><point/></object>
+  <object id="908" x="4460" y="380"><point/></object>
+ </objectgroup>
+ <!-- spruce cones that fall on whoever stands under them -->
+ <objectgroup id="13" name="pines">
+  <object id="909" x="900" y="220"><point/></object>
+  <object id="910" x="2460" y="220"><point/></object>
+  <object id="911" x="4140" y="210"><point/></object>
+  <object id="912" x="5040" y="220"><point/></object>
+ </objectgroup>
+ <objectgroup id="14" name="nests">
+  <object id="913" x="2960" y="266"><properties><property name="gives" type="string" value="berry"/></properties><point/></object>
+  <object id="914" x="3560" y="266"><properties><property name="gives" type="string" value="berries"/></properties><point/></object>
+  <object id="915" x="5180" y="266"><properties><property name="gives" type="string" value="berry"/></properties><point/></object>
+ </objectgroup>
+ <!-- the badger's burrow: the small one (Majken, Stina) crawls in with down and comes up at its end; its store of smultron the first time -->
+ <objectgroup id="15" name="burrows">
+  <object id="916" x="4620" y="380" width="360" height="20"><properties><property name="berries" type="int" value="3"/></properties></object>
  </objectgroup>
 </map>

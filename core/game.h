@@ -46,6 +46,15 @@
 #define MAX_CHECKPOINTS 8
 #define MAX_BONUS_SPOTS 24 /* where a bonus level's strawberries may lie */
 #define MAX_WREATHS 4
+/* the platform game's obstacles (core/hinder.c) */
+#define MAX_MUSHROOMS 10
+#define MAX_PITS 8
+#define MAX_MOVERS 16
+#define MAX_SEESAWS 3
+#define MAX_NESTS 10
+#define MAX_ROLLERS 3
+#define MAX_PINES 10
+#define MAX_BURROWS 3
 
 typedef struct {
     int32_t x, y, w;
@@ -241,6 +250,48 @@ typedef struct {
     int32_t rock_x[CAVE_ROCKS];
     fx rock_y[CAVE_ROCKS], rock_vy[CAVE_ROCKS];
 } cave_t;
+/* A log that moves (core/hinder.c): platform `plat` slides to and fro along x (MOVER_X) or y
+   (MOVER_Y), `range` px from where the map put it and back in `period` steps; or it falls under a
+   foot (MOVER_FALL) and comes back. */
+enum { MOVER_X = 0, MOVER_Y = 1, MOVER_FALL = 2 };
+enum { FALL_STILL = 0, FALL_SHAKING, FALL_FALLING, FALL_GONE_ };
+typedef struct {
+    int32_t plat, kind, range, period;
+    int32_t x0, y0; /* where the map put it */
+    int32_t t; /* steps: the slide's place in its period, or steps in the fall's state */
+    int32_t phase; /* a falling log: FALL_* */
+    fx fy, vy; /* a falling log: where it is and how fast it falls */
+} mover_t;
+typedef struct { int32_t plat, kind, range, period; } level_mover_t;
+/* A seesaw: its left half is platform `plat`, the right one `plat + 1`. tilt FX_ONE: the left half
+   down, the right one up; -FX_ONE the other way. */
+typedef struct {
+    int32_t x, y, w, plat;
+    fx tilt, want;
+    int32_t thrown; /* steps since it threw somebody (only drawn) */
+} seesaw_t;
+typedef struct { int32_t x, y, w; } level_seesaw_t;
+/* A nest box: centre x, bottom y; what it gives (NEST_*), the flower, and whether it gave it */
+enum { NEST_BERRY = 0, NEST_FLOWER = 1, NEST_BERRIES = 2 };
+typedef struct {
+    int32_t x, y, gives, flower;
+    int32_t used, bump, plat;
+} nest_t;
+typedef struct { int32_t x, y, gives, flower; } level_nest_t;
+/* A place that sends stones rolling (Berget) */
+typedef struct {
+    int32_t x, every; /* steps between stones */
+    int32_t t; /* steps until the next; 0: asleep */
+    int32_t on; /* a stone is rolling */
+    fx rx, ry, vy, turn;
+    int32_t start_x; /* where it started rolling */
+} roller_t;
+/* A cone that falls (Skogen): it hangs at x, y */
+enum { PINE_HANG = 0, PINE_SHAKING, PINE_FALLING, PINE_LYING, PINE_GROWING };
+typedef struct {
+    int32_t x, y, phase, t;
+    fx fy, vy;
+} pine_t;
 typedef struct { int32_t x, y, goal_x, stuck; } level_stone_t;
 typedef struct { int32_t x, top, crack, fence, bottom; } level_gate_t;
 /* A shelf of rock (Berget's split ways): walked on like a platform, and nobody jumps up through it */
@@ -349,6 +400,7 @@ typedef struct {
     int32_t coyote; /* players: steps left in which a jump still works after leaving the ground */
     int32_t jbuf; /* players: steps left in which a jump pressed in the air is made on landing */
     int32_t glide; /* players: gliding under a seed this step (2: Lasse carrying Majken) */
+    int32_t spring; /* landed on a fly agaric this step: its index + 1 (players_step throws one up) */
 } body_t;
 
 typedef struct {
@@ -380,6 +432,9 @@ typedef struct {
     int32_t regen; /* the easy setting: steps unhurt towards a horse coming back (EASY_REGEN) */
     int32_t stride; /* footsteps (mood.c): distance walked since the last one, fx */
     int32_t fear_cool; /* steps before a väsen close in front frightens this one again */
+    int32_t burrow; /* in a burrow: its index + 1 (hidden, under the ground, on the way to its end) */
+    int32_t burrow_t; /* steps in it */
+    int32_t stomps; /* väsen landed on in a row, without touching the ground (only counted) */
 } player_t;
 
 typedef struct {
@@ -599,6 +654,26 @@ typedef struct {
     troll_t troll;
     kulle_t kulle;
 
+    /* the platform game's obstacles (core/hinder.c) */
+    int32_t log_count; /* the map's own logs: the platforms before the shelves, boxes and seesaws */
+    int32_t mush_count;
+    int32_t mush_x[MAX_MUSHROOMS], mush_y[MAX_MUSHROOMS], mush_squash[MAX_MUSHROOMS];
+    int32_t pit_count;
+    int32_t pit_x0[MAX_PITS], pit_x1[MAX_PITS];
+    int32_t mover_count;
+    mover_t movers[MAX_MOVERS];
+    int32_t seesaw_count;
+    seesaw_t seesaws[MAX_SEESAWS];
+    int32_t nest_count;
+    nest_t nests[MAX_NESTS];
+    int32_t roller_count;
+    roller_t rollers[MAX_ROLLERS];
+    int32_t pine_count;
+    pine_t pines[MAX_PINES];
+    int32_t burrow_count;
+    int32_t burrow_x0[MAX_BURROWS], burrow_x1[MAX_BURROWS], burrow_berries[MAX_BURROWS], burrow_looted[MAX_BURROWS];
+    int32_t hinder_tips; /* HTIP_* bits: what has been explained */
+
     int32_t tick;
     rng_t rng;
 
@@ -717,6 +792,23 @@ typedef struct {
     int32_t quag_x0[MAX_QUAGS], quag_x1[MAX_QUAGS];
     int32_t trap_count;
     int32_t trap_x[MAX_TRAPS], trap_kind[MAX_TRAPS];
+    /* the platform game's obstacles (core/hinder.c) */
+    int32_t mush_count;
+    int32_t mush_x[MAX_MUSHROOMS], mush_y[MAX_MUSHROOMS];
+    int32_t pit_count;
+    int32_t pit_x0[MAX_PITS], pit_x1[MAX_PITS];
+    int32_t mover_count;
+    level_mover_t movers[MAX_MOVERS];
+    int32_t seesaw_count;
+    level_seesaw_t seesaws[MAX_SEESAWS];
+    int32_t nest_count;
+    level_nest_t nests[MAX_NESTS];
+    int32_t roller_count;
+    int32_t roller_x[MAX_ROLLERS], roller_every[MAX_ROLLERS];
+    int32_t pine_count;
+    int32_t pine_x[MAX_PINES], pine_y[MAX_PINES];
+    int32_t burrow_count;
+    int32_t burrow_x0[MAX_BURROWS], burrow_x1[MAX_BURROWS], burrow_berries[MAX_BURROWS];
 } level_t;
 
 /* level.c: parse a binary level. Returns 0 on success. */
@@ -889,6 +981,24 @@ void seeds_step(game_state *s);
 void seed_let_go(game_state *s, int idx);
 int seed_carried(const game_state *s, int idx); /* glides under a seed (Lasse also under hers) */
 int in_wind(const game_state *s, const body_t *b); /* the updraft the feet are in, or -1 */
+
+/* hinder.c: the platform game's obstacles */
+enum { HTIP_STOMP = 1, HTIP_MUSH = 2, HTIP_PIT = 4, HTIP_FALL = 8, HTIP_SEESAW = 16, HTIP_NEST = 32, HTIP_BURROW = 64, HTIP_ROLL = 128, HTIP_PINE = 256 };
+void hinder_init(game_state *s, const level_t *lv); /* after the shelves are platforms */
+void movers_step(game_state *s); /* before the players: the logs carry who stands on them */
+void hinder_step(game_state *s); /* after the players */
+int pit_at(const game_state *s, fx x); /* the pit under x, or -1 */
+int figure_head(int32_t type); /* how far a figure's head is over its feet */
+fx mush_landing(const game_state *s, fx x, fx old_y, fx y, int *which); /* a cap landed on, or 0 */
+void nests_bump(game_state *s, body_t *b, fx old_y); /* a head going up into a box stops there */
+int burrow_mouth(const game_state *s, fx x); /* the burrow whose mouth is at x, or -1 */
+void burrow_enter(game_state *s, int idx, int burrow);
+int burrow_step(game_state *s, int idx); /* 1 while player idx is in a burrow */
+void creature_stomp(game_state *s, int k, creature_t *e); /* player k lands on e */
+int stomps_on(const game_state *s, const player_t *p, const creature_t *e); /* coming down on it from above */
+int rollers_key(game_state *s, fx x, fx y); /* the key at x, y: a stone it breaks; 1 if it hit */
+void pit_fall(game_state *s, int idx); /* player idx fell into a pit */
+int platform_is_log(const game_state *s, int i); /* a log of the map (not a shelf, box or seesaw) */
 
 /* mara.c */
 enum { DREAM_CAUGHT = 1, DREAM_REACHED = 2 };

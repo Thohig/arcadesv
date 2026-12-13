@@ -1516,6 +1516,53 @@ static int held_open_for(const game_state *s, const player_t *o, const body_t *m
     return 0;
 }
 
+/* The platform game's dangers on the way, whatever the rest decided (core/hinder.c): the long
+   jump over a pit, as late as its speed allows, and on across it in the air; a hop over a stone
+   rolling at it. */
+static input_t hinder_guard(bot_t *b, const game_state *s, input_t in)
+{
+    const player_t *p = &s->players[b->idx];
+    const body_t *me = &p->b;
+    int k, dir = in & IN_RIGHT ? 1 : in & IN_LEFT ? -1 : 0;
+    if (p->resting || p->bubble || p->burrow || p->riding || p->horse || s->ride) return in;
+    if (b->pit_hold > 0) { /* in the jump: the whole of it, and on across */
+        b->pit_hold--;
+        in |= IN_JUMP;
+    }
+    for (k = 0; k < s->pit_count; k++) {
+        fx x0 = FX(s->pit_x0[k]), x1 = FX(s->pit_x1[k]);
+        if (!me->ground) {
+            if (b->pit_dir && me->x > x0 - FX(60) && me->x < x1 + FX(60)) /* over it: keep going */
+                in = (input_t)((in & ~(IN_LEFT | IN_RIGHT)) | (b->pit_dir > 0 ? IN_RIGHT : IN_LEFT));
+            continue;
+        }
+        if (dir && me->y >= FX(s->ground_y) - FX_ONE && b->pit_hold <= 0) {
+            /* it sees the edge coming and presses in time for its own reaction (bot_input) */
+            int32_t late = b->persona->human && b->delay ? b->delay : b->persona->reaction;
+            fx d = (dir > 0 ? x0 - me->x : me->x - x1) - fx_abs(me->vx) * late, across = x1 - x0 - FX(2 * PIT_LIP - 8);
+            fx carry = fx_abs(me->vx) * (2 * body_tuning(me)->jump / GRAVITY);
+            if (d < FX(60) && (dir > 0 ? x0 - me->x : me->x - x1) > FX(-PIT_LIP) && (d < carry - across || d < FX(4 - PIT_LIP))) {
+                b->pit_hold = 20;
+                b->pit_dir = dir;
+                in |= IN_JUMP;
+            }
+        }
+    }
+    if (me->ground && b->pit_hold <= 0) b->pit_dir = 0;
+    if (me->ground)
+        for (k = 0; k < s->roller_count; k++) {
+            const roller_t *r = &s->rollers[k];
+            fx d = r->rx - me->x;
+            int32_t late = b->persona->human && b->delay ? b->delay : b->persona->reaction;
+            d -= (fx_abs(me->vx) + ROLL_SPEED) * late;
+            if (r->on && d > FX(ROLL_R + 6) - FX(ROLL_R + 70) && d < FX(ROLL_R + 70) && fx_abs(r->ry - me->y) < FX(30) && sees(b, s, r->rx) && b->pit_hold <= 0) {
+                b->pit_hold = 14;
+                in |= IN_JUMP;
+            }
+        }
+    return in;
+}
+
 static input_t decide(bot_t *b, const game_state *s)
 {
     const bot_persona *ps = b->persona;
@@ -1531,7 +1578,7 @@ static input_t decide(bot_t *b, const game_state *s)
     } else {
         b->other_stuck++;
     }
-    in = decide_work(b, s);
+    in = hinder_guard(b, s, decide_work(b, s));
     shows = ps->lead < 0 && !ps->human && s->gate_count && !o->resting && !o->bubble && !s->ride && !s->cleared;
     b->point_x = 0;
     if (!shows) return in;
@@ -1556,6 +1603,7 @@ static input_t decide_work(bot_t *b, const game_state *s)
     fx near = FX(30000);
 
     if (p->resting || p->bubble || s->cleared) return 0;
+    if (p->burrow) return 0; /* down a burrow: it comes up by itself */
     if (s->bonus.on) return s->bonus.over ? 0 : bonus_decide(b, s, p);
     human_think(b, s);
     if (s->encounter && s->water_count >= 2) return encounter_decide(b, s, p);
@@ -1611,6 +1659,17 @@ static input_t decide_work(bot_t *b, const game_state *s)
     } else if (!o->resting && me->x - o->b.x > FX(ps->lead ? ps->lead : ps->human ? b->lead_now : PARTNER_LEAD)) {
         move = 0;
     }
+    /* Skogsrået draws one who walks alone: near her, the one in front goes back to the other
+       (and past her together they go) */
+    if (s->rade.count && (s->rade.phase == RADE_RISE || s->rade.phase == RADE_SING) && s->rade.victim < 0 && !o->resting && !o->bubble &&
+        fx_abs(s->rade.x - me->x) < FX(RADE_REACH + 250) && me->x - o->b.x > FX(70)) {
+        if (me->ground && p->stuck <= 0 && !p->riding) return IN_LEFT;
+        move = 0;
+    }
+    /* and the one behind does not walk up to her alone while she rises: it waits for the other */
+    if (s->rade.count && s->rade.phase == RADE_RISE && !o->resting && !o->bubble && s->rade.x - me->x > 0 &&
+        s->rade.x - me->x < FX(160) && o->b.x - me->x > FX(90))
+        move = 0;
     if (b->dawdle > 0) {
         b->dawdle--;
         move = 0;
@@ -1701,6 +1760,26 @@ static input_t decide_work(bot_t *b, const game_state *s)
             fx d = (FX(s->trap_x[t]) - me->x) * move;
             if (s->trap_kind[t] == TRAP_WIRE && s->trap_state[t] == 1 && d > FX(10) && d < FX(44) && sees(b, s, FX(s->trap_x[t])))
                 b->jump_hold = 12;
+        }
+    }
+
+    /* the platform game's obstacles (core/hinder.c) */
+    if (me->ground && p->stuck <= 0 && !p->burrow) {
+        int k;
+        /* never wait on a rotten log: it falls */
+        for (k = 0; k < s->mover_count; k++) {
+            const mover_t *m = &s->movers[k];
+            const platform_t *pl = &s->platforms[m->plat];
+            if (m->kind == MOVER_FALL && m->phase != FALL_GONE_ && me->y == FX(pl->y) && me->x >= FX(pl->x) && me->x <= FX(pl->x + pl->w))
+                move = 1;
+        }
+        /* a cone about to fall in front: wait until it is down; under one: on, out from under it */
+        for (k = 0; k < s->pine_count; k++) {
+            const pine_t *c = &s->pines[k];
+            fx d = FX(c->x) - me->x;
+            if (c->phase != PINE_SHAKING && c->phase != PINE_FALLING) continue;
+            if (fx_abs(d) <= FX(PINE_HIT + 10)) move = 1;
+            else if (d > FX(PINE_HIT + 10) && d < FX(80)) move = 0;
         }
     }
 

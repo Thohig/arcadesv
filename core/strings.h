@@ -142,6 +142,10 @@ typedef enum {
     STR_TOMTE_12,
     STR_TOMTE_13,
     STR_TOMTE_14,
+    STR_TOMTE_15, /* the platform game's obstacles (core/hinder.c): landing on väsen and the fly agarics */
+    STR_TOMTE_16, /* the nest boxes and the burrows */
+    STR_TOMTE_17, /* the logs that move and the rotten ones that fall */
+    STR_TOMTE_18, /* the pits, the rolling stones and the seesaw */
     STR_CHASE_TIP,       /* the chase over the meadow */
     STR_CHASE_HIT,
     STR_CHASE_GIVES,
@@ -411,6 +415,9 @@ typedef enum {
     STR_MENU_KEYCARD,    /* the pause menu: the keys of the pair, and changing them */
     /* what Trädgården teaches the first time it happens, instead of the old how-to pages */
     STR_TIP_NIGHT, STR_TIP_HORSE, STR_TIP_FLOWER,
+    /* the platform game's obstacles, the first time each one happens (core/hinder.c) */
+    STR_STOMP, STR_MUSH_BOUNCE, STR_PIT_FALL, STR_LOG_CREAKS, STR_SEESAW_THROW, STR_NEST_BUMP,
+    STR_BURROW_IN, STR_BURROW_LOOT, STR_ROLL_COMES, STR_PINE_FALLS,
     STR_COUNT
 } string_id;
 

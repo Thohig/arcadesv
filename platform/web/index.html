@@ -133,6 +133,7 @@
         <animateTransform attributeName="transform" type="translate" additive="sum" values="0,0;0,-5;0,0" dur="0.8s" repeatCount="indefinite"/></g></g>
       <g id="traps"></g>
       <g id="platforms"></g>
+      <g id="hinder"></g>
       <g id="prints"></g>
       <g id="fogbanks" style="pointer-events:none"></g>
       <g id="lilies"></g>
@@ -146,6 +147,7 @@
       <g id="holes"></g>
       <g id="enemies"></g>
       <g id="chars"></g>
+      <g id="hinderFront"></g>
       <g id="rideFront"></g>
       <g id="carried"></g>
       <g id="proj"></g>
@@ -528,6 +530,9 @@ function makeChar(type, x, ctrl) {
 const platforms = [], waters = [], lilies = [], wrongPaths = [], seedSpots = [], winds = [];
 const WATER_BELOW = 4; // core/tuning.h: the surface lies this far below the ground
 const inWater = (x, pad = 0) => waters.some(w => x > w.x0 - pad && x < w.x1 + pad);
+const pits = []; // the pits of the level (core/hinder.c): no ground there, like the water
+const gaps = () => [...waters, ...pits].sort((a, b) => a.x0 - b.x0);
+const inGap = (x, pad = 0) => inWater(x, pad) || pits.some(w => x > w.x0 - pad && x < w.x1 + pad);
 function rnd(a, b) { return a + Math.random() * (b - a); }
 function cartoonPine(x, base, h, pal, inkW) {
   const tiers = Math.max(4, Math.round(h / 34)), w = h * 0.34;
@@ -604,13 +609,13 @@ function mountains(y, col, op, seed) {
 function groundRects(y, fill, op) {
   let r = '', x = -400;
   const piece = (a, b) => `<rect x="${a}" y="${y}" width="${b - a}" height="120" fill="${fill}"${op < 1 ? ` opacity="${op}"` : ''}/>`;
-  for (const w of [...waters].sort((a, b) => a.x0 - b.x0)) { r += piece(x, w.x0 - 4); x = w.x1 + 4; }
+  for (const w of gaps()) { r += piece(x, w.x0 - 4); x = w.x1 + 4; }
   return r + piece(x, LEVEL + 800);
 }
 // the ink line along the ground, broken where the water is
 function groundLine() {
   let d = '', x = -400;
-  for (const w of [...waters].sort((a, b) => a.x0 - b.x0)) { d += `M${x} ${GROUND} H${w.x0 - 6} `; x = w.x1 + 6; }
+  for (const w of gaps()) { d += `M${x} ${GROUND} H${w.x0 - 6} `; x = w.x1 + 6; }
   return d + `M${x} ${GROUND} H${LEVEL + 800}`;
 }
 // ---------- Trädgården (region 1): after Zorn's Midsommardans and Prins Eugen's Sommarnatt ----------
@@ -779,6 +784,31 @@ function gardenDecor() {
   }
   $('near').innerHTML = near;
 }
+// a log of the map (the platforms of a platform level): its bark, a cut end, a twig and moss
+function logSvg(x, y, w) {
+    let bark = '';
+    for (let k = 0; k < 3; k++) {
+      const yy = y + 5 + k * 4;
+      bark += `<path d="M${x + 14 + rnd(0, 10)} ${yy} q${w * 0.15} ${rnd(-2, 2).toFixed(1)} ${w * 0.3} 0 M${x + w * 0.45 + rnd(0, 10)} ${yy + 1} q${w * 0.12} ${rnd(-2, 2).toFixed(1)} ${w * 0.35} 0" stroke="${INK}" stroke-width="0.8" fill="none" opacity="0.75"/>`;
+    }
+    const kx = x + w * rnd(0.3, 0.7);
+    return `<g>
+      <path d="M${x + 8} ${y} H${x + w - 6} l4 3 l-3 3 l4 3 l-3 3 l3 4 H${x + 8} Z" fill="#8a5a32" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/>
+      <path d="M${x + 10} ${y + 16} H${x + w - 8}" stroke="#5e3c22" stroke-width="3" opacity="0.6"/>
+      ${bark}
+      <ellipse cx="${kx}" cy="${y + 9}" rx="4" ry="2.6" fill="#5e3c22" stroke="${INK}" stroke-width="0.9"/><ellipse cx="${kx}" cy="${y + 9}" rx="1.6" ry="1" fill="#d6aa7c"/>
+      <ellipse cx="${x + 9}" cy="${y + 10}" rx="7" ry="10" fill="#e0b47c" stroke="${INK}" stroke-width="1.6"/>
+      <ellipse cx="${x + 9}" cy="${y + 10}" rx="4.4" ry="6.6" fill="none" stroke="#a87a4a" stroke-width="0.9"/>
+      <ellipse cx="${x + 9}" cy="${y + 10}" rx="2" ry="3.2" fill="none" stroke="#a87a4a" stroke-width="0.8"/>
+      <path d="M${x + 9} ${y + 2} v16" stroke="#a87a4a" stroke-width="0.5"/>
+      <path d="M${x + w * 0.55} ${y + 1} l6 -12 l4 1 l-5 11" fill="#8a5a32" stroke="${INK}" stroke-width="1.2" stroke-linejoin="round"/>
+      <ellipse cx="${x + w * 0.55 + 9}" cy="${y - 13}" rx="5" ry="3" fill="#7f9a4a" stroke="${INK}" stroke-width="0.8" transform="rotate(-30 ${x + w * 0.55 + 9} ${y - 13})"/>
+      <path d="M${x + w * 0.12} ${y + 1} q${w * 0.15} -8 ${w * 0.32} -1 q-${w * 0.15} 3 -${w * 0.32} 1 Z" fill="#6f8f45" stroke="${INK}" stroke-width="1"/>
+      <path d="M${x + w * 0.16} ${y - 2} l-1 -3 M${x + w * 0.22} ${y - 4} l0 -4 M${x + w * 0.3} ${y - 3} l1 -3" stroke="${INK}" stroke-width="0.8"/>
+      ${shroom(x + w * 0.78, y + 1)}${Math.random() < 0.5 ? shroom(x + w * 0.78 + 10, y + 1) : ''}
+      <path d="M${x + 14} ${y + 20} q2 9 -2 15 M${x + w - 18} ${y + 20} q3 8 0 13 M${x + w * 0.4} ${y + 20} q-2 6 1 10" stroke="#4f6a3a" stroke-width="1.4" fill="none"/>
+    </g>`;
+}
 function buildLevel() {
   const garden = REGION === 1;
   const farPal = { dark: '#7f9088', light: '#a6b4aa', trunk: '#6a5a4a' };
@@ -799,7 +829,7 @@ function buildLevel() {
   let g = `${groundRects(GROUND, '#6f9a62', 1)}${groundRects(GROUND + 18, '#5a8452', 0.6)}
     <path d="${groundLine()}" stroke="${INK}" stroke-width="1.6"/>`;
   for (let x = -400; x < LEVEL + 800; x += 14) {
-    const h = rnd(4, 11), wet = inWater(x, 6), at = g.length; // the same random numbers, wet or dry
+    const h = rnd(4, 11), wet = inGap(x, 6), at = g.length; // the same random numbers, wet or dry
     g += `<path d="M${x} ${GROUND + 2} l${rnd(-2, 2).toFixed(1)} ${(-h).toFixed(1)} M${x + 4} ${GROUND + 2} l${rnd(-3, 3).toFixed(1)} ${(-h * 0.7).toFixed(1)}" stroke="${INK}" stroke-width="1" opacity="0.65"/>`;
     if (Math.random() < 0.06) g += noSnowFlower(`<circle cx="${x}" cy="${GROUND - h - 2}" r="2.6" fill="${['#e88aa8', '#f2c46a', '#9cc4e8', '#fff', '#c8a0e0'][Math.floor(Math.random() * 5)]}" stroke="${INK}" stroke-width="0.5"/>`);
     if (wet) g = g.slice(0, at);
@@ -841,7 +871,7 @@ function buildLevel() {
     }
   }
   for (let x = 0; x < LEVEL + 600; x += rnd(120, 220)) {
-    const r = Math.random(), wet = inWater(x, 70), at = g.length;
+    const r = Math.random(), wet = inGap(x, 70), at = g.length;
     if (garden) { if (r < 0.1) g += rock(x, GROUND + 1, rnd(24, 40)); else if (r < 0.5) g += bush(x, GROUND + 1); else if (r < 0.62) g += stump(x, GROUND + 1); continue; }
     if (r < 0.25) g += rock(x, GROUND + 1, rnd(30, 60));
     else if (r < 0.42) g += stump(x, GROUND + 1);
@@ -852,7 +882,7 @@ function buildLevel() {
   }
   for (let x = 30; x < LEVEL + 600; x += rnd(60, 110)) {
     const e = `<ellipse cx="${x}" cy="${GROUND + rnd(26, 70)}" rx="${rnd(14, 30)}" ry="${rnd(3, 6)}" fill="#6a7f45" opacity="0.7"/>`;
-    if (!inWater(x, 30)) g += e;
+    if (!inGap(x, 30)) g += e;
   }
   if (garden && LEVEL_KIND === 3) {
     // the forest edge: Mosslurven runs in among the spruces and is gone
@@ -879,6 +909,15 @@ function buildLevel() {
     // in front of the figures: the water a fallen figure sinks into
     front += `<rect x="${w.x0}" y="${top + 6}" width="${wd}" height="120" fill="#33586a" opacity="0.85"/>
       <path d="M${w.x0} ${top + 6} H${w.x1}" stroke="#a8c8d0" stroke-width="1.4" opacity="0.7"/>`;
+  }
+  // the pits: dark earth walls, roots, and the dark deep down; in front, the dark a fallen figure sinks into
+  for (const w of pits) {
+    const wd = w.x1 - w.x0;
+    g += `<path d="M${w.x0 - 6} ${GROUND} q7 1 8 9 l-3 30 l4 40 V${GROUND + 120} H${w.x0 - 6} Z M${w.x1 + 6} ${GROUND} q-7 1 -8 9 l2 34 l-4 36 V${GROUND + 120} H${w.x1 + 6} Z" fill="#5a4630" stroke="${INK}" stroke-width="1.6"/>
+      <rect x="${w.x0 + 1}" y="${GROUND + 2}" width="${wd - 2}" height="120" fill="#1c140e"/>
+      <path d="M${w.x0 + 3} ${GROUND + 8} q6 10 2 22 M${w.x1 - 4} ${GROUND + 6} q-5 12 0 24 M${w.x0 + wd * 0.4} ${GROUND + 2} q3 8 -1 14" stroke="#7a5a3a" stroke-width="1.6" fill="none"/>`;
+    front += `<defs><linearGradient id="pitDark${w.x0}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c140e" stop-opacity="0"/><stop offset="0.45" stop-color="#1c140e" stop-opacity="0.9"/><stop offset="1" stop-color="#0c0806"/></linearGradient></defs>
+      <rect x="${w.x0 - 2}" y="${GROUND + 18}" width="${wd + 4}" height="110" fill="url(#pitDark${w.x0})"/>`;
   }
   $('ground').innerHTML = g;
   $('waterfront').innerHTML = front;
@@ -910,31 +949,17 @@ function buildLevel() {
     shelves.push({ x: core._msnt_berget(-1, i, 0), y: core._msnt_berget(-1, i, 1), w: core._msnt_berget(-1, i, 2), h: core._msnt_berget(-1, i, 3) });
   for (const pl of platforms) {
     const x = pl.x, y = pl.y, w = pl.w, sh = shelves.find(q => q.x === x && q.y === y && q.w === w);
-    if (sh) { p += `<g>${shelfSvg(x, y, w, sh.h)}</g>`; continue; } // (the core puts them last of the platforms)
-    if (garden) { p += hayRack(x, y, w); continue; }
-    if (glide) { p += spruceTop(x, y, w); continue; }
-    let bark = '';
-    for (let k = 0; k < 3; k++) {
-      const yy = y + 5 + k * 4;
-      bark += `<path d="M${x + 14 + rnd(0, 10)} ${yy} q${w * 0.15} ${rnd(-2, 2).toFixed(1)} ${w * 0.3} 0 M${x + w * 0.45 + rnd(0, 10)} ${yy + 1} q${w * 0.12} ${rnd(-2, 2).toFixed(1)} ${w * 0.35} 0" stroke="${INK}" stroke-width="0.8" fill="none" opacity="0.75"/>`;
-    }
-    const kx = x + w * rnd(0.3, 0.7);
-    p += `<g>
-      <path d="M${x + 8} ${y} H${x + w - 6} l4 3 l-3 3 l4 3 l-3 3 l3 4 H${x + 8} Z" fill="#8a5a32" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/>
-      <path d="M${x + 10} ${y + 16} H${x + w - 8}" stroke="#5e3c22" stroke-width="3" opacity="0.6"/>
-      ${bark}
-      <ellipse cx="${kx}" cy="${y + 9}" rx="4" ry="2.6" fill="#5e3c22" stroke="${INK}" stroke-width="0.9"/><ellipse cx="${kx}" cy="${y + 9}" rx="1.6" ry="1" fill="#d6aa7c"/>
-      <ellipse cx="${x + 9}" cy="${y + 10}" rx="7" ry="10" fill="#e0b47c" stroke="${INK}" stroke-width="1.6"/>
-      <ellipse cx="${x + 9}" cy="${y + 10}" rx="4.4" ry="6.6" fill="none" stroke="#a87a4a" stroke-width="0.9"/>
-      <ellipse cx="${x + 9}" cy="${y + 10}" rx="2" ry="3.2" fill="none" stroke="#a87a4a" stroke-width="0.8"/>
-      <path d="M${x + 9} ${y + 2} v16" stroke="#a87a4a" stroke-width="0.5"/>
-      <path d="M${x + w * 0.55} ${y + 1} l6 -12 l4 1 l-5 11" fill="#8a5a32" stroke="${INK}" stroke-width="1.2" stroke-linejoin="round"/>
-      <ellipse cx="${x + w * 0.55 + 9}" cy="${y - 13}" rx="5" ry="3" fill="#7f9a4a" stroke="${INK}" stroke-width="0.8" transform="rotate(-30 ${x + w * 0.55 + 9} ${y - 13})"/>
-      <path d="M${x + w * 0.12} ${y + 1} q${w * 0.15} -8 ${w * 0.32} -1 q-${w * 0.15} 3 -${w * 0.32} 1 Z" fill="#6f8f45" stroke="${INK}" stroke-width="1"/>
-      <path d="M${x + w * 0.16} ${y - 2} l-1 -3 M${x + w * 0.22} ${y - 4} l0 -4 M${x + w * 0.3} ${y - 3} l1 -3" stroke="${INK}" stroke-width="0.8"/>
-      ${shroom(x + w * 0.78, y + 1)}${Math.random() < 0.5 ? shroom(x + w * 0.78 + 10, y + 1) : ''}
-      <path d="M${x + 14} ${y + 20} q2 9 -2 15 M${x + w - 18} ${y + 20} q3 8 0 13 M${x + w * 0.4} ${y + 20} q-2 6 1 10" stroke="#4f6a3a" stroke-width="1.4" fill="none"/>
-    </g>`;
+    if (pl.skip && !sh) continue; // a nest box or a seesaw's half: drawn by hinderBuild
+    if (sh) { p += `<g>${shelfSvg(x, y, w, sh.h)}</g>`; continue; } // (the core puts them after the map's logs)
+    let art = garden ? hayRack(x, y, w) : glide ? spruceTop(x, y, w) : logSvg(x, y, w);
+    // a log that moves (core/hinder.c): moved each frame by hinderStep, as the Mac moves its picture
+    if (pl.mover === 2) // rotten: grey-green, cracked, with bracket fungi; it falls when stood on
+      art = `<g>${art}<path d="M${x + 8} ${y + 2} H${x + w - 6} V${y + 18} H${x + 8} Z" fill="#6f7a5a" opacity="0.45"/>
+        <path d="M${x + w * 0.3} ${y + 1} l4 7 l-3 5 M${x + w * 0.7} ${y + 2} l-3 6 l4 6" stroke="${INK}" stroke-width="1.3" fill="none"/>
+        <path d="M${x + w * 0.5} ${y + 18} q5 5 12 0 Z M${x + w * 0.2} ${y + 18} q4 4 9 0 Z" fill="#d8c08a" stroke="${INK}" stroke-width="0.9"/></g>`;
+    else if (pl.mover !== undefined) // the ropes it hangs in say it moves
+      art = `<g>${art}<path d="M${x + 14} ${y + 4} v-8 M${x + w - 14} ${y + 4} v-8" stroke="#d8c08a" stroke-width="2" stroke-linecap="round"/></g>`;
+    p += art;
   }
   if (LEVEL_KIND === BONUS_KIND) p += '<g id="wreaths"></g>'; // moved each frame (syncBonus)
   $('platforms').innerHTML = p;
@@ -986,10 +1011,10 @@ function julLevel(shelves, garden) {
   $('prints').innerHTML = '';
   for (const id of ['far', 'near', 'fg', 'lilies']) $(id).innerHTML = winterSvg($(id).innerHTML);
   let g = winterSvg($('ground').innerHTML), x = -400;
-  for (const w of [...waters].sort((a, b) => a.x0 - b.x0)) { g += snowDrift(x, w.x0 - 8, GROUND - 3); x = w.x1 + 8; }
+  for (const w of gaps()) { g += snowDrift(x, w.x0 - 8, GROUND - 3); x = w.x1 + 8; }
   $('ground').innerHTML = g + snowDrift(x, LEVEL + 800, GROUND - 3);
   let p = winterSvg($('platforms').innerHTML);
-  for (const pl of platforms) if (!shelves.some(q => q.x === pl.x && q.y === pl.y && q.w === pl.w)) p += snowCap(pl.x + (garden ? 0 : 6), pl.y, pl.w - (garden ? 0 : 8));
+  for (const pl of platforms) if (!pl.skip && pl.mover === undefined && !shelves.some(q => q.x === pl.x && q.y === pl.y && q.w === pl.w)) p += snowCap(pl.x + (garden ? 0 : 6), pl.y, pl.w - (garden ? 0 : 8));
   $('platforms').innerHTML = p;
 }
 // ---------- input ----------
@@ -2220,6 +2245,7 @@ function lerpFields() {
   for (let i = 0; i < SNAP.MAX_PICKUPS; i++) { const o = SNAP.OFF_PICKUPS + i * SNAP.PICKUP; F.push([o + 3, far], [o + 4, far]); }
   for (let i = 0; i < SNAP.MAX_LILIES; i++) { const o = SNAP.OFF_LILIES + i * SNAP.LILY; F.push([o, 20], [o + 2, 20]); } // plain units
   for (let i = 0; i < 2; i++) { const o = SNAP.OFF_RAFTS + i * SNAP.RAFT; F.push([o + 1, far], [o + 2, far]); }
+  for (let i = 0; i < SNAP.MAX_PLATFORMS; i++) { const o = SNAP.OFF_PLATFORMS + i * SNAP.PLATFORM; F.push([o, 20], [o + 1, 30]); } // moving logs (plain units)
   return F;
 }
 function snapStepped(s) { // after each core step
@@ -3138,10 +3164,15 @@ function loadLevelGeometry(s) {
   REGION = core._msnt_region(); LEVEL_KIND = core._msnt_level_kind();
   platforms.length = 0;
   const fixedPlatforms = core._msnt_bonus(0) && core._msnt_bonus(9) ? core._msnt_bonus(10) : s[SNAP.H.PLATFORMS];
+  const logs = core._msnt_hinder(8, -1, 0), movers = new Map();
+  for (let i = 0, n = core._msnt_hinder(2, -1, 0); i < n; i++) movers.set(core._msnt_hinder(2, i, 0), core._msnt_hinder(2, i, 1));
   for (let i = 0; i < fixedPlatforms; i++) {
     const o = SNAP.OFF_PLATFORMS + i * SNAP.PLATFORM;
-    platforms.push({ x: s[o], y: s[o + 1], w: s[o + 2] });
+    // past the map's logs: shelves, then nest boxes and seesaw halves (hinderBuild draws those)
+    platforms.push({ x: s[o], y: s[o + 1], w: s[o + 2], mover: movers.get(i), skip: i >= logs && !core._msnt_bonus(0) });
   }
+  pits.length = 0;
+  for (let i = 0, n = core._msnt_hinder(1, -1, 0); i < n; i++) pits.push({ x0: core._msnt_hinder(1, i, 0), x1: core._msnt_hinder(1, i, 1) });
   waters.length = 0;
   for (let i = 0; i < s[SNAP.H.WATERS]; i++) {
     const o = SNAP.OFF_WATERS + i * SNAP.WATER;
@@ -3162,6 +3193,7 @@ function loadLevelGeometry(s) {
     lilies.push({ x: s[o], w: s[o + 1], soft: !!core._msnt_lily_soft(i) });
   }
   buildLevel();
+  hinderBuild(s);
   buildRide(s);
 }
 
@@ -4658,9 +4690,131 @@ function syncBushes() {
     v.setAttribute('transform', t > 0 ? `skewX(${(Math.sin(t * 24) * t * 14).toFixed(1)})` : '');
   });
 }
+// ---------- the platform game's obstacles (core/hinder.c): drawn where the core has them ----------
+// msnt_hinder(what, i, k) in web_api.c: 0 fly agarics, 1 pits, 2 moving logs, 3 seesaws, 4 nest boxes,
+// 5 rolling stones, 6 falling cones, 7 burrows, 8 the map's own logs, 9 a player in a burrow
+const MUSH_H = 30, MUSH_W = 44, NEST_W = 30, NEST_H = 26, ROLL_R = 14, FALL_SHAKE = 28, FALL_FADE = 25;
+const PINE_SHAKING = 1, PINE_FALLING = 2, PINE_LYING = 3, PINE_GROWING = 4, PINE_GROW = 225;
+let hinderViews = null;
+const hn = (w, i, k) => core._msnt_hinder(w, i, k);
+function flyAgaric(h) { // a big fly agaric, its foot at 0 and its cap's top (where one lands) at -h
+  const r = MUSH_W / 2, b = -h + 15; // the cap's rim
+  return `<path d="M-7 0 q-2 -${(h - 12) / 2} 2 -${h - 12} h10 q4 ${(h - 12) / 2} 2 ${h - 12} Z" fill="#f4ecd6" stroke="${INK}" stroke-width="1.6"/>
+    <g data-cap><path d="M-${r} ${b} Q-${r} -${h} 0 -${h} Q${r} -${h} ${r} ${b} Q0 ${b + 5} -${r} ${b} Z" fill="#d23a26" stroke="${INK}" stroke-width="1.8"/>
+    <circle cx="-11" cy="${b - 5}" r="3.2" fill="#fff8ec" stroke="${INK}" stroke-width="0.6"/><circle cx="2" cy="${-h + 5}" r="2.6" fill="#fff8ec" stroke="${INK}" stroke-width="0.6"/>
+    <circle cx="12" cy="${b - 4}" r="3" fill="#fff8ec" stroke="${INK}" stroke-width="0.6"/><circle cx="-3" cy="${b - 1}" r="1.6" fill="#fff8ec"/><circle cx="-17" cy="${b - 1}" r="1.5" fill="#fff8ec"/></g>`;
+}
+function nestBox() { // a nest box, its bottom's middle at 0
+  const w = NEST_W, h = NEST_H;
+  return `<g data-box><rect x="${-w / 2}" y="${-h}" width="${w}" height="${h}" rx="2" fill="#b07a48" stroke="${INK}" stroke-width="1.6"/>
+    <path d="M${-w / 2 - 4} ${-h + 1} L0 ${-h - 11} L${w / 2 + 4} ${-h + 1} Z" fill="#6a4a2e" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M${-w / 2 + 3} ${-h + 7} h${w - 6} M${-w / 2 + 3} ${-h + 15} h${w - 6}" stroke="#8a5a32" stroke-width="1"/>
+    <circle data-hole cx="0" cy="${-h + 11}" r="5" fill="#2a1c12" stroke="${INK}" stroke-width="1"/>
+    <g data-full><circle cx="0" cy="${-h + 11}" r="3" fill="#e0b040"/><path d="M-3 ${-h + 18} h6" stroke="#f4eedf" stroke-width="1.4"/></g>
+    <path d="M0 ${-h + 19} v5" stroke="${INK}" stroke-width="1.6"/></g>`;
+}
+function rollStone() {
+  return `<circle r="${ROLL_R}" fill="#8a8c90" stroke="${INK}" stroke-width="1.8"/><path d="M-6 -6 q5 -4 10 0 M-8 4 q4 3 8 1 M4 3 l5 4" stroke="#5e6066" stroke-width="1.4" fill="none"/>
+    <path d="M-9 -4 q2 -6 8 -8" stroke="#b8bac0" stroke-width="1.4" fill="none"/>`;
+}
+function pineCone() { // a spruce cone, hanging from its stalk at 0
+  let sc = '';
+  for (let k = 0; k < 4; k++) sc += `<path d="M-5 ${4 + k * 5} q5 3 10 0" stroke="#4a2e1a" stroke-width="1" fill="none"/>`;
+  return `<path d="M0 0 C-7 3 -7 22 0 26 C7 22 7 3 0 0 Z" fill="#8a5a32" stroke="${INK}" stroke-width="1.4"/>${sc}`;
+}
+function hinderBuild(s) {
+  const back = $('hinder'), front = $('hinderFront');
+  back.innerHTML = ''; front.innerHTML = '';
+  hinderViews = { mush: [], movers: [], seesaws: [], nests: [], rollers: [], pines: [] };
+  const add = (host, html) => { const g = document.createElementNS(NS, 'g'); g.innerHTML = html; host.appendChild(g); return g; };
+  // the burrows: a mound with a dark mouth, and a smaller one where it comes up
+  for (let i = 0, n = hn(7, -1, 0); i < n; i++) {
+    const x0 = hn(7, i, 0), x1 = hn(7, i, 1);
+    add(back, `<g transform="translate(${x0},${GROUND})"><path d="M-30 2 Q-26 -22 0 -24 Q26 -22 30 2 Z" fill="#7a6040" stroke="${INK}" stroke-width="1.6"/>
+      <path d="M-14 2 Q-13 -15 0 -15 Q13 -15 14 2 Z" fill="#1c140e" stroke="${INK}" stroke-width="1.2"/>
+      <path d="M-24 -8 q-4 -8 -2 -14 M22 -10 q5 -6 3 -12" stroke="#55703a" stroke-width="1.6" fill="none"/></g>
+      <g transform="translate(${x1},${GROUND})"><path d="M-20 2 Q-16 -14 0 -15 Q16 -14 20 2 Z" fill="#7a6040" stroke="${INK}" stroke-width="1.4"/>
+      <path d="M-9 2 Q-8 -9 0 -9 Q8 -9 9 2 Z" fill="#1c140e"/></g>`);
+  }
+  for (let i = 0, n = hn(0, -1, 0); i < n; i++) {
+    const g = add(back, `<g transform="translate(${hn(0, i, 0)},${hn(0, i, 1)})">${flyAgaric(MUSH_H)}</g>`);
+    hinderViews.mush.push({ cap: g.querySelector('[data-cap]'), y: hn(0, i, 1) });
+  }
+  const logEls = $('platforms').children; // a moving log is the map's own log, moved
+  for (let i = 0, n = hn(2, -1, 0); i < n; i++) {
+    const plat = hn(2, i, 0);
+    hinderViews.movers.push({ g: logEls[plat], plat, kind: hn(2, i, 1), x0: hn(2, i, 4), y0: hn(2, i, 5) });
+  }
+  for (let i = 0, n = hn(3, -1, 0); i < n; i++) {
+    const x = hn(3, i, 0), y = hn(3, i, 1), w = hn(3, i, 2), cx = x + w / 2;
+    add(back, `<path d="M${cx - 18} ${GROUND + 2} L${cx} ${y + 6} L${cx + 18} ${GROUND + 2} Z" fill="#7d838c" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/>
+      <path d="M${cx - 8} ${GROUND - 10} l6 -10 M${cx + 4} ${GROUND - 4} l5 -8" stroke="#a9b0b8" stroke-width="1.4"/>`);
+    const plank = add(back, `<rect x="${-w / 2}" y="-1" width="${w}" height="11" rx="3" fill="#a07040" stroke="${INK}" stroke-width="1.8"/>
+      <path d="M${-w / 2 + 6} 4 H${w / 2 - 6}" stroke="#7a5032" stroke-width="1.2"/><circle cx="${-w / 2 + 8}" cy="4.5" r="1.6" fill="${INK}"/><circle cx="${w / 2 - 8}" cy="4.5" r="1.6" fill="${INK}"/>`);
+    hinderViews.seesaws.push({ g: plank, x, w, plat: hn(3, i, 5) }); // its halves: platforms plat and plat + 1
+  }
+  for (let i = 0, n = hn(4, -1, 0); i < n; i++) {
+    const g = add(back, `<g transform="translate(${hn(4, i, 0)},${hn(4, i, 1)})">${nestBox()}</g>`);
+    hinderViews.nests.push({ box: g.querySelector('[data-box]'), full: g.querySelector('[data-full]') });
+  }
+  for (let i = 0, n = hn(5, -1, 0); i < n; i++) {
+    const g = add(front, rollStone());
+    g.style.display = 'none';
+    hinderViews.rollers.push({ g });
+  }
+  for (let i = 0, n = hn(6, -1, 0); i < n; i++) {
+    const x = hn(6, i, 0), y = hn(6, i, 1);
+    add(back, `<path d="M${x - 34} ${y - 10} q20 -6 44 2" stroke="#4a3a2a" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <path d="M${x - 30} ${y - 12} l-6 -8 M${x - 18} ${y - 14} l-4 -10 M${x - 6} ${y - 13} l2 -10 M${x + 6} ${y - 10} l6 -8 M${x - 26} ${y - 9} l-6 6 M${x - 12} ${y - 10} l-2 8 M${x + 2} ${y - 8} l4 7" stroke="#3f5e45" stroke-width="3" stroke-linecap="round"/>`);
+    const g = add(front, pineCone());
+    hinderViews.pines.push({ g, x, y });
+  }
+}
+function hinderStep(s) {
+  if (!hinderViews) return;
+  const P = k => SNAP.OFF_PLATFORMS + k * SNAP.PLATFORM;
+  hinderViews.mush.forEach((v, i) => {
+    const q = hn(0, i, 2) / 15; // squashed when it throws
+    v.cap.setAttribute('transform', q > 0 ? `translate(0,${(-MUSH_H * 0.2 * q).toFixed(1)}) scale(${(1 + 0.18 * q).toFixed(2)},${(1 - 0.25 * q).toFixed(2)}) translate(0,${(MUSH_H * 0.2 * q).toFixed(1)})` : '');
+  });
+  hinderViews.movers.forEach((v, i) => {
+    const x = s[P(v.plat)], y = s[P(v.plat) + 1], st = hn(2, i, 2), t = hn(2, i, 3);
+    if (v.g && v.kind === 2 && st === 3) { v.g.style.display = 'none'; return; }
+    if (!v.g) return;
+    v.g.style.display = '';
+    const shake = v.kind === 2 && st === 1 ? Math.sin(t * 2.3) * Math.min(3, 1 + t / 10) : 0;
+    v.g.setAttribute('transform', `translate(${(x - v.x0 + shake).toFixed(1)},${(y - v.y0).toFixed(1)})`);
+    v.g.setAttribute('opacity', v.kind === 2 && st === 0 && t < FALL_FADE ? (t / FALL_FADE).toFixed(2) : '1');
+  });
+  hinderViews.seesaws.forEach(v => {
+    const yl = s[P(v.plat) + 1], yr = s[P(v.plat + 1) + 1];
+    const a = Math.atan2(yr - yl, v.w / 2) * 180 / Math.PI;
+    v.g.setAttribute('transform', `translate(${v.x + v.w / 2},${((yl + yr) / 2).toFixed(1)}) rotate(${a.toFixed(1)})`);
+  });
+  hinderViews.nests.forEach((v, i) => {
+    const b = hn(4, i, 3);
+    v.box.setAttribute('transform', b > 0 ? `translate(0,${(-Math.sin(b / 12 * Math.PI) * 5).toFixed(1)})` : '');
+    v.full.style.display = hn(4, i, 2) ? 'none' : '';
+  });
+  hinderViews.rollers.forEach((v, i) => {
+    if (!hn(5, i, 0)) { v.g.style.display = 'none'; return; }
+    v.g.style.display = '';
+    v.g.setAttribute('transform', `translate(${hn(5, i, 1)},${hn(5, i, 2) - ROLL_R}) rotate(${(hn(5, i, 3) * 360 / 256).toFixed(0)})`);
+  });
+  hinderViews.pines.forEach((v, i) => {
+    const st = hn(6, i, 2), t = hn(6, i, 3), fy = hn(6, i, 4);
+    let tr = `translate(${v.x},${v.y})`;
+    if (st === PINE_SHAKING) tr = `translate(${v.x},${v.y}) rotate(${(Math.sin(t * 1.9) * 14).toFixed(0)})`;
+    else if (st === PINE_FALLING) tr = `translate(${v.x},${fy - 26})`;
+    else if (st === PINE_LYING) tr = `translate(${v.x - 13},${GROUND - 6}) rotate(-90)`;
+    else if (st === PINE_GROWING) tr = `translate(${v.x},${v.y}) scale(${Math.min(1, t / PINE_GROW).toFixed(2)})`;
+    v.g.setAttribute('transform', tr);
+  });
+}
 function syncFromCore(s) {
   fogStep(s);
   trapsStep();
+  hinderStep(s);
   syncLilies(s);
   syncBushes();
   // players and Mosslurven
@@ -4671,6 +4825,7 @@ function syncFromCore(s) {
     c.hp = s[o + 6]; c.hurtT = s[o + 7] / SPS; c.cool = s[o + 8] / SPS;
     c.attackT = s[o + 9] / SPS; c.blowT = s[o + 10] / SPS; c.slideT = s[o + 11] / SPS; c.pound = !!s[o + 12];
     c.g.style.display = s[o + 16] ? 'none' : ''; // catching its breath, out of the game
+    if (core._msnt_hinder(9, i, 0)) c.g.style.display = 'none'; // down a burrow (core/hinder.c)
     c.riding = !!(s[o + 17] & 1); c.wading = !!(s[o + 17] & 2); c.thrown = !!(s[o + 17] & 4);
     c.onHorse = !!(s[o + 17] & 8);
     c.seed = !!(s[o + 17] & 16); c.glide = !!(s[o + 17] & 32); c.crawl = !!(s[o + 17] & 64);
@@ -5567,7 +5722,7 @@ createMsnt({ locateFile: f => CORE_STAMP.startsWith('@') ? f : `${f}?v=${CORE_ST
     BG_INFO, setBg, clockFx, buildLevel, platforms, waters, lilies, level: () => LEVEL, freeze: () => { capturing = true; },
     // level i's geometry and decor (drawn again with the page's Math.random), and its region, kind and background
     showLevel: i => { core._msnt_show_level(i); loadLevelGeometry(snapshot()); return { region: REGION, kind: LEVEL_KIND, bg: VEC_BG[REGION] }; }, bgFile,
-    levelCount: () => core._msnt_art_level_count(), shelfCount: () => core._msnt_berget(-1, -1, 0), wreathSvg, bonusPole, trollSvg, TROLL_POSES, BOULDER_SVG, bellStoneSvg };
+    levelCount: () => core._msnt_art_level_count(), shelfCount: () => core._msnt_berget(-1, -1, 0), logCount: () => core._msnt_hinder(8, -1, 0), wreathSvg, bonusPole, trollSvg, TROLL_POSES, BOULDER_SVG, bellStoneSvg };
   window.MSNT_DEBUG = { endScreen: () => showTitle('end'), chars: () => [lasse, majken], titleAt: ms => { titleMs = ms; }, core: () => core, net: () => netPlay, netInvite: () => netConnect('*', false), netJoin: c => netConnect(c, true), netDrop: () => netPlay && netPlay.ws && netPlay.ws.close(), netLeave: () => showTitle(), netNear: () => netNear, netBar: () => $('netbar').textContent, tv: () => tvPad, tvUrl: () => tvPadUrl(), figure: (type, o, dir) => pageFig(type, o || {}, 0, 0, 1, dir || 1), qrSvg, menu: () => menu, menuKey, startAtLevel, startBonus, finale: (ph, t) => core._msnt_debug_finale(ph, t | 0), place: x => core._msnt_debug_place(x | 0), smooth: on => { smoothMotion = !!on; localStorage.setItem('msnt_smooth', on ? '1' : '0'); } }; // for testing from outside
   if (TRAILER) { trailerMode(); return; }
   setMuted(muted);

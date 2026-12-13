@@ -366,6 +366,79 @@ API int msnt_trap(int i, int k) { return i < 0 ? state.trap_count : k == 0 ? sta
 /* Myren's quags: their count (i < 0), or quag i's left (k 0) or right (k 1) edge. */
 API int msnt_quag(int i, int k) { return i < 0 ? state.quag_count : k ? state.quag_x1[i] : state.quag_x0[i]; }
 
+/* The platform game's obstacles (core/hinder.c), for drawing: msnt_hinder(what, -1, 0) is how many
+   there are of `what`, and msnt_hinder(what, i, k) field k of the i:th.
+   0 fly agarics: x, foot y, squash steps
+   1 pits: x0, x1
+   2 moving logs: platform, kind (MOVER_*), state (FALL_*), steps in it, x0, y0
+   3 seesaws: x, y, w, tilt in thousandths (1000: the left half down), steps since it threw, its left half's platform
+   4 nest boxes: x, bottom y, used, bump steps, what it gives
+   5 rolling stones: rolling, x, y, turn (0..255), and the place it rolls from
+   6 falling cones: x, y where it hangs, state (PINE_*), steps in it, y now
+   7 burrows: x0 (its mouth), x1 (its end), looted
+   8 (count only) the map's own logs: the platforms before the shelves, boxes and seesaws
+   9 players: in a burrow (its index + 1), steps in it */
+API int msnt_hinder(int what, int i, int k)
+{
+    const game_state *s = &state;
+    if (i < 0) {
+        switch (what) {
+        case 0: return s->mush_count;
+        case 1: return s->pit_count;
+        case 2: return s->mover_count;
+        case 3: return s->seesaw_count;
+        case 4: return s->nest_count;
+        case 5: return s->roller_count;
+        case 6: return s->pine_count;
+        case 7: return s->burrow_count;
+        case 8: return s->log_count;
+        case 9: return NUM_PLAYERS;
+        default: return 0;
+        }
+    }
+    switch (what) {
+    case 0:
+        if (i >= s->mush_count) return 0;
+        return k == 0 ? s->mush_x[i] : k == 1 ? s->mush_y[i] : s->mush_squash[i];
+    case 1:
+        if (i >= s->pit_count) return 0;
+        return k ? s->pit_x1[i] : s->pit_x0[i];
+    case 2: {
+        const mover_t *m = &s->movers[i];
+        if (i >= s->mover_count) return 0;
+        return k == 0 ? m->plat : k == 1 ? m->kind : k == 2 ? m->phase : k == 3 ? m->t : k == 4 ? m->x0 : m->y0;
+    }
+    case 3: {
+        const seesaw_t *w = &s->seesaws[i];
+        if (i >= s->seesaw_count) return 0;
+        return k == 0 ? w->x : k == 1 ? w->y : k == 2 ? w->w : k == 3 ? (int)((int64_t)w->tilt * 1000 / FX_ONE) : k == 4 ? w->thrown : w->plat;
+    }
+    case 4: {
+        const nest_t *n = &s->nests[i];
+        if (i >= s->nest_count) return 0;
+        return k == 0 ? n->x : k == 1 ? n->y : k == 2 ? n->used : k == 3 ? n->bump : n->gives;
+    }
+    case 5: {
+        const roller_t *r = &s->rollers[i];
+        if (i >= s->roller_count) return 0;
+        return k == 0 ? r->on : k == 1 ? FX_ROUND(r->rx) : k == 2 ? FX_ROUND(r->ry) : k == 3 ? (FX_INT(r->turn) & 255) : r->x;
+    }
+    case 6: {
+        const pine_t *c = &s->pines[i];
+        if (i >= s->pine_count) return 0;
+        return k == 0 ? c->x : k == 1 ? c->y : k == 2 ? c->phase : k == 3 ? c->t : FX_ROUND(c->fy);
+    }
+    case 7:
+        if (i >= s->burrow_count) return 0;
+        return k == 0 ? s->burrow_x0[i] : k == 1 ? s->burrow_x1[i] : s->burrow_looted[i];
+    case 9:
+        if (i >= NUM_PLAYERS) return 0;
+        return k ? s->players[i].burrow_t : s->players[i].burrow;
+    default:
+        return 0;
+    }
+}
+
 /* Tjärnen's fog banks: their count (i < 0), or bank i's left (k 0) or right (k 1) edge. */
 API int msnt_fog(int i, int k) { return i < 0 ? state.fog_count : k ? state.fog_x1[i] : state.fog_x0[i]; }
 

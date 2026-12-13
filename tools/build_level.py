@@ -12,7 +12,9 @@ import xml.etree.ElementTree as ET
 CREATURE_TYPES = {"vittra": 0, "groda": 1, "kraka": 2, "irrbloss": 3, "katt": 4, "gravling": 5, "uggla": 6, "vatte": 7, "skata": 8}
 PICKUP_TYPES = {"flower": 0, "berry": 1}
 LEVEL_KINDS = {"platform": 0, "ride": 1, "encounter": 2, "chase": 3, "skogsra": 4, "ringdans": 5, "bonus": 6, "troll": 7, "kulle": 8}
-TOMTE_TIPS = 15  # STR_TOMTE_0 .. in core/strings.h
+TOMTE_TIPS = 19  # STR_TOMTE_0 .. in core/strings.h
+STEPS_PER_SECOND = 50
+NEST_GIVES = {"berry": 0, "flower": 1, "berries": 2}
 SPAWN_NAMES = ["lasse", "majken", "mosslurven"]
 RIDE_TYPES = {"rock": 0, "branch": 1, "whirl": 2, "log": 3, "bell": 4, "switch": 5, "beam": 6, "gap": 7, "vittra": 8, "fence": 9, "hen": 10, "line": 11, "drop": 12}
 VEHICLES = {"raft": 0, "cart": 1, "barrow": 2, "boat": 3}
@@ -82,13 +84,34 @@ def parse(path):
         "fogs": [],
         "quags": [],
         "traps": [],
+        "mushrooms": [],
+        "pits": [],
+        "movers": [],
+        "seesaws": [],
+        "nests": [],
+        "rollers": [],
+        "pines": [],
+        "burrows": [],
     }
     for group in root.findall("objectgroup"):
         name = group.get("name")
         objs = group.findall("object")
         if name == "platforms":
             for o in objs:
+                pr = props(o)
+                index = len(level["platforms"])
                 level["platforms"].append((num(o.get("x")), num(o.get("y")), num(o.get("width"))))
+                # a log that moves: move_x or move_y px from where it lies and back in `period`
+                # seconds; or one that falls under a foot (fall: true) and comes back
+                if "move_x" in pr or "move_y" in pr:
+                    kind = 0 if "move_x" in pr else 1
+                    rng = num(pr["move_x"] if kind == 0 else pr["move_y"])
+                    period = int(round(float(pr.get("period", 4)) * STEPS_PER_SECOND))
+                    if not 0 < period < 32000 or rng == 0:
+                        fail(f"log at {o.get('x')} moves {rng} px in {period} steps")
+                    level["movers"].append((index, kind, rng, period))
+                elif pr.get("fall") in ("true", "1"):
+                    level["movers"].append((index, 2, 0, 0))
         elif name == "water":
             for o in objs:
                 x = num(o.get("x"))
@@ -203,6 +226,42 @@ def parse(path):
             for o in objs:
                 x, y = num(o.get("x")), num(o.get("y"))
                 level["wrong"].append((x, y, x + num(o.get("width")), y + num(o.get("height"))))
+        elif name == "mushrooms":
+            # a fly agaric: the point is its foot, on the ground or a log
+            for o in objs:
+                level["mushrooms"].append((num(o.get("x")), num(o.get("y"))))
+            level["mushrooms"].sort()
+        elif name == "pits":
+            # a pit: no ground from x to x + width
+            for o in objs:
+                x = num(o.get("x"))
+                level["pits"].append((x, x + num(o.get("width"))))
+            level["pits"].sort()
+        elif name == "seesaws":
+            # a seesaw: its middle at the rectangle's top, as wide as it
+            for o in objs:
+                level["seesaws"].append((num(o.get("x")), num(o.get("y")), num(o.get("width"))))
+        elif name == "nests":
+            # a nest box: the point is the middle of its bottom; gives berry, berries or flower
+            for o in objs:
+                pr = props(o)
+                gives = pr.get("gives", "berry")
+                if gives not in NEST_GIVES:
+                    fail(f"a nest gives {gives}, not berry, berries or flower")
+                level["nests"].append((num(o.get("x")), num(o.get("y")), NEST_GIVES[gives], num(pr.get("flower", 0))))
+        elif name == "rollers":
+            # where stones come rolling from, every `every` seconds
+            for o in objs:
+                level["rollers"].append((num(o.get("x")), int(round(float(props(o).get("every", 3)) * STEPS_PER_SECOND))))
+        elif name == "pines":
+            # a cone that falls: the point is where it hangs
+            for o in objs:
+                level["pines"].append((num(o.get("x")), num(o.get("y"))))
+        elif name == "burrows":
+            # a burrow from its mouth at x to its end at x + width, with `berries` stored in it
+            for o in objs:
+                x = num(o.get("x"))
+                level["burrows"].append((x, x + num(o.get("width")), num(props(o).get("berries", 3))))
         elif name == "spawns":
             for o in objs:
                 level["spawns"][o.get("name")] = num(o.get("x"))
@@ -325,6 +384,12 @@ def encode(level):
     if level["lilies"]:
         sections.append(section("LILY", struct.pack(">H", len(level["lilies"]))
                                 + b"".join(struct.pack(">3h", *l) for l in level["lilies"])))
+    for tag, key, fmt in (("MUSH", "mushrooms", ">2h"), ("PITS", "pits", ">2h"), ("MOVE", "movers", ">4h"),
+                          ("SSAW", "seesaws", ">3h"), ("NEST", "nests", ">4h"), ("ROLL", "rollers", ">2h"),
+                          ("PINE", "pines", ">2h"), ("BURR", "burrows", ">3h")):
+        if level[key]:
+            sections.append(section(tag, struct.pack(">H", len(level[key]))
+                                    + b"".join(struct.pack(fmt, *t) for t in level[key])))
     if level["ride"]:
         sections.append(section("RIDE", struct.pack(">H", len(level["ride"]))
                                 + b"".join(struct.pack(">3h", *r) for r in level["ride"])))

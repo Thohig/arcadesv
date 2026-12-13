@@ -72,6 +72,7 @@ void game_init_carry(game_state *s, const level_t *lv, uint32_t seed, const carr
         s->lilies[i] = lv->lilies[i];
         s->lilies[i].depth = lily_depth(0, s->lilies[i].beat);
     }
+    hinder_init(s, lv); /* the boxes and seesaws become platforms after the shelves (core/hinder.c) */
 
     for (i = 0; i < NUM_PLAYERS; i++) {
         player_t *p = &s->players[i];
@@ -221,7 +222,9 @@ void game_step(game_state *s, const input_t in[NUM_PLAYERS])
         mara_watch(s, in);
         bonus_step(s);
         lilies_step(s);
+        movers_step(s); /* the moving logs carry who stands on them */
         players_step(s, in);
+        hinder_step(s);
         idle_step(s, in);
         holes_step(s);
         owls_watch(s);

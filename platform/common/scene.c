@@ -505,6 +505,118 @@ static void draw_level(surface8 *d, const game_state *s)
     }
 }
 
+/* The platform game's obstacles (core/hinder.c), drawn with shapes: behind the figures the fly
+   agarics, nest boxes, seesaws, burrows and the branches the cones hang from; in front of them
+   (draw_hinder_front) the rolling stones, the cones and the dark down in the pits. A moving
+   log is the map's own log picture, drawn where the core has it (draw_level). */
+static void draw_hinder(surface8 *d, const game_state *s)
+{
+    int i, gy = sy(FX(s->ground_y));
+    for (i = 0; i < s->burrow_count; i++) {
+        int x0 = sx(FX(s->burrow_x0[i])), x1 = sx(FX(s->burrow_x1[i]));
+        if (x1 < -40 || x0 > SCREEN_W + 40) continue;
+        s8_ellipse(d, x0, gy, wscale(31), wscale(25), C_INK);
+        s8_ellipse(d, x0, gy, wscale(29), wscale(23), COL[K_WOOD]);
+        s8_ellipse(d, x0, gy + 1, wscale(14), wscale(15), COL[K_TUNNEL]);
+        s8_ellipse(d, x1, gy, wscale(20), wscale(15), C_INK);
+        s8_ellipse(d, x1, gy, wscale(19), wscale(14), COL[K_WOOD]);
+        s8_ellipse(d, x1, gy + 1, wscale(9), wscale(9), COL[K_TUNNEL]);
+        s8_rect(d, x0 - wscale(32), gy + 1, wscale(64), wscale(26), COL[K_BANK]); /* the earth below the line */
+        s8_rect(d, x1 - wscale(22), gy + 1, wscale(44), wscale(16), COL[K_BANK]);
+    }
+    for (i = 0; i < s->mush_count; i++) { /* its cap's top is where a figure lands */
+        int x = sx(FX(s->mush_x[i])), y = sy(FX(s->mush_y[i])), q = s->mush_squash[i];
+        int h = wscale(MUSH_H) - q * wscale(5) / MUSH_SQUASH, rx = wscale(MUSH_W / 2) + q * wscale(4) / MUSH_SQUASH;
+        if (x < -40 || x > SCREEN_W + 40) continue;
+        s8_rect(d, x - wscale(6) - 1, y - h + wscale(8), wscale(12) + 2, h - wscale(8) + 1, C_INK);
+        s8_rect(d, x - wscale(6), y - h + wscale(8), wscale(12), h - wscale(8), C_CREAM);
+        s8_ellipse(d, x, y - h + wscale(7), rx + 1, wscale(7) + 1, C_INK);
+        s8_ellipse(d, x, y - h + wscale(7), rx, wscale(7), COL[K_RED]);
+        s8_disc(d, x - rx / 2, y - h + wscale(5), wscale(2) + 1, C_CREAM);
+        s8_disc(d, x + wscale(2), y - h + wscale(3), wscale(2), C_CREAM);
+        s8_disc(d, x + rx / 2 + 1, y - h + wscale(7), wscale(2) + 1, C_CREAM);
+    }
+    for (i = 0; i < s->nest_count; i++) {
+        const nest_t *n = &s->nests[i];
+        int up = n->bump > 0 ? wscale(5) * n->bump / NEST_BUMP : 0;
+        int x = sx(FX(n->x)), y = sy(FX(n->y)) - up, w = wscale(NEST_W), h = wscale(NEST_H);
+        if (x < -40 || x > SCREEN_W + 40) continue;
+        s8_rect(d, x - w / 2 - 1, y - h - 1, w + 2, h + 2, C_INK);
+        s8_rect(d, x - w / 2, y - h, w, h, COL[K_WOOD_END]);
+        s8_triangle(d, x - w / 2 - wscale(5), y - h + 1, x + w / 2 + wscale(5), y - h + 1, x, y - h - wscale(12), C_INK);
+        s8_triangle(d, x - w / 2 - wscale(3), y - h, x + w / 2 + wscale(3), y - h, x, y - h - wscale(10), COL[K_WOOD]);
+        s8_disc(d, x, y - h + wscale(11), wscale(5), COL[K_TUNNEL]);
+        if (!n->used) s8_disc(d, x, y - h + wscale(11), wscale(2) + 1, COL[K_GOLD]);
+    }
+    for (i = 0; i < s->seesaw_count; i++) {
+        const seesaw_t *w = &s->seesaws[i];
+        const platform_t *l = &s->platforms[w->plat], *r = &s->platforms[w->plat + 1];
+        int cx = sx(FX(w->x + w->w / 2)), x0 = sx(FX(w->x)), x1 = sx(FX(w->x + w->w));
+        int yl = sy(FX(l->y)), yr = sy(FX(r->y)), k;
+        if (x1 < -20 || x0 > SCREEN_W + 20) continue;
+        s8_triangle(d, cx - wscale(19), gy + 1, cx + wscale(19), gy + 1, cx, sy(FX(w->y + 4)), C_INK);
+        s8_triangle(d, cx - wscale(16), gy, cx + wscale(16), gy, cx, sy(FX(w->y + 7)), COL[K_ROCK]);
+        for (k = -1; k <= wscale(10); k++) s8_line(d, x0, yl + k, x1, yr + k, k < 0 || k == wscale(10) ? C_INK : COL[K_WOOD]);
+    }
+    for (i = 0; i < s->pine_count; i++) {
+        int x = sx(FX(s->pines[i].x)), y = sy(FX(s->pines[i].y)), k;
+        if (x < -60 || x > SCREEN_W + 60) continue;
+        for (k = -1; k <= 1; k++) s8_line(d, x - wscale(34), y - wscale(10) + k, x + wscale(10), y - wscale(8) + k, COL[K_WOOD]);
+        for (k = 0; k < 5; k++) {
+            int bx = x - wscale(30) + k * wscale(9);
+            s8_line(d, bx, y - wscale(11), bx - wscale(5), y - wscale(19), COL[K_LEAF_DARK]);
+            s8_line(d, bx, y - wscale(10), bx + wscale(3), y - wscale(3), COL[K_LEAF_DARK]);
+        }
+    }
+}
+
+static void draw_cone(surface8 *d, int x, int y)
+{
+    s8_ellipse(d, x, y + wscale(13), wscale(6) + 1, wscale(13) + 1, C_INK);
+    s8_ellipse(d, x, y + wscale(13), wscale(6), wscale(13), COL[K_WOOD]);
+    s8_hline(d, x - wscale(4), x + wscale(4), y + wscale(8), C_INK);
+    s8_hline(d, x - wscale(4), x + wscale(4), y + wscale(15), C_INK);
+}
+
+static void draw_hinder_front(surface8 *d, const game_state *s)
+{
+    int i, gy = sy(FX(s->ground_y));
+    for (i = 0; i < s->pit_count; i++) { /* the dark that a figure sinks into */
+        int x0 = sx(FX(s->pit_x0[i])), x1 = sx(FX(s->pit_x1[i]));
+        if (x1 < 0 || x0 > SCREEN_W) continue;
+        s8_dither_rect(d, x0, gy + wscale(18), x1 - x0, wscale(16), COL[K_TUNNEL]);
+        s8_rect(d, x0, gy + wscale(34), x1 - x0, SCREEN_H - gy, COL[K_TUNNEL]);
+    }
+    for (i = 0; i < s->roller_count; i++) {
+        const roller_t *r = &s->rollers[i];
+        int x = sx(r->rx), y = sy(r->ry - FX(ROLL_R)), rr = wscale(ROLL_R), a = FX_INT(r->turn) & 255;
+        fx c = fx_sin(FX(a + 64)), sn = fx_sin(FX(a));
+        if (!r->on || x < -30 || x > SCREEN_W + 30) continue;
+        s8_disc(d, x, y, rr + 1, C_INK);
+        s8_disc(d, x, y, rr, COL[K_ROCK]);
+        s8_line(d, x - FX_INT(fx_mul(c, FX(rr - 3))), y - FX_INT(fx_mul(sn, FX(rr - 3))), x + FX_INT(fx_mul(c, FX(rr - 3))), y + FX_INT(fx_mul(sn, FX(rr - 3))), C_INK);
+        s8_disc(d, x - rr / 3, y - rr / 3, 2, COL[K_ROCK_HI]);
+    }
+    for (i = 0; i < s->pine_count; i++) {
+        const pine_t *c = &s->pines[i];
+        int x = sx(FX(c->x)), y = sy(FX(c->y));
+        if (x < -40 || x > SCREEN_W + 40) continue;
+        switch (c->phase) {
+        case PINE_SHAKING: draw_cone(d, x + ((c->t / 3) & 1 ? 2 : -2), y); break;
+        case PINE_FALLING: draw_cone(d, x, sy(c->fy) - wscale(26)); break;
+        case PINE_LYING:
+            s8_ellipse(d, x, gy - wscale(6), wscale(13) + 1, wscale(6) + 1, C_INK);
+            s8_ellipse(d, x, gy - wscale(6), wscale(13), wscale(6), COL[K_WOOD]);
+            break;
+        case PINE_GROWING:
+            if (c->t > PINE_GROW / 2) draw_cone(d, x, y);
+            else s8_disc(d, x, y + wscale(4), wscale(3), COL[K_LEAF]);
+            break;
+        default: draw_cone(d, x, y); break;
+        }
+    }
+}
+
 /* The lily pads: they sink on their beat and shiver just before (core/physics.c). */
 static void draw_lilies(surface8 *d, const game_state *s)
 {
@@ -1160,7 +1272,7 @@ static void draw_jul_ground(const scene_t *sc, surface8 *d, const game_state *s)
     for (x = 0; x < SCREEN_W; x += 8) { /* the ground's edge, a little wavy */
         int32_t wx = FX_INT(cam_x) + x * VIEW_SCALE_DEN / VIEW_SCALE_NUM;
         int bump = (int)((wx / 9) % 3);
-        if (on_water(s, wx)) continue;
+        if (on_water(s, wx) || pit_at(s, FX(wx)) >= 0) continue; /* (no snow over a pit either) */
         s8_hline(d, x, x + 7, gy - 3 - bump, C_INK);
         s8_rect(d, x, gy - 2 - bump, 8, 3 + bump, COL[K_SNOW]);
     }
@@ -2695,6 +2807,7 @@ void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay ove
     S8_STAT_KIND(2);
     draw_berget_back(d, s);
     draw_level(d, s);
+    draw_hinder(d, s);
     draw_jul_ground(sc, d, s);
     draw_lilies(d, s);
     S8_STAT_KIND(3);
@@ -2761,7 +2874,7 @@ void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay ove
         f.hang = p->b.glide > 0 || (p->seed > 0 && !p->riding && !p->horse);
         f.seated = player_sits(s, i);
         f.mood = kid_mood(sc, s, i);
-        if (p->resting) continue; /* catching its breath, out of the picture */
+        if (p->resting || p->burrow) continue; /* catching its breath, or down a burrow: out of the picture */
         if (p->horse) { /* astride: the legs go behind the horse */
             body_t b = p->b;
             b.y += FX(HORSE_SIT_DY);
@@ -2784,6 +2897,7 @@ void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay ove
     draw_hand_lantern(sc, d, s);
     draw_berget(sc, d, s);
     draw_horse(sc, d, &s->horse); /* in front of its rider */
+    draw_hinder_front(d, s);
     draw_water_front(d, s);
     S8_STAT_KIND(4);
     draw_foreground(d);

@@ -469,6 +469,17 @@ static void stone_fall(game_state *s, stone_t *st)
 {
     fx old_y = st->y, old_x = st->x, top, ground = FX(s->ground_y);
     int i, landed = 0;
+    if (pit_at(s, st->x) >= 0) { /* a pit (core/hinder.c): no ground; gone down it, it lies where it lay */
+        ground = FX(30000);
+        if (st->y > FX(s->ground_y + PIT_DEEP)) {
+            st->x = st->home_x;
+            st->y = st->home_y;
+            st->vx = st->vy = 0;
+            st->ground = 1;
+            st->thrown = 0;
+            return;
+        }
+    }
     st->vy += GRAVITY;
     st->x += st->vx;
     st->y += st->vy;
@@ -509,7 +520,7 @@ static void stone_fall(game_state *s, stone_t *st)
 static int stone_supported(const game_state *s, const stone_t *st)
 {
     int i;
-    if (st->y >= FX(s->ground_y)) return 1;
+    if (st->y >= FX(s->ground_y)) return pit_at(s, st->x) < 0;
     for (i = 0; i < s->platform_count; i++) {
         const platform_t *p = &s->platforms[i];
         if (st->x > FX(p->x) && st->x < FX(p->x + p->w) && st->y == FX(p->y)) return 1;

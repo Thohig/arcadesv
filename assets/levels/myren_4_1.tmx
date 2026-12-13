@@ -5,7 +5,7 @@
      must keep moving. Will-o'-wisps hover over the water,
      above the hops, and one by the logs hangs low. Two lanterns along the way
      ("checkpoints") light up when passed and give a little light of their own. -->
-<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="285" height="23" tilewidth="20" tileheight="20" infinite="0" nextlayerid="11" nextobjectid="72">
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="285" height="23" tilewidth="20" tileheight="20" infinite="0" nextlayerid="13" nextobjectid="78">
  <properties>
   <property name="length" type="int" value="5700"/>
   <property name="ground_y" type="int" value="380"/>
@@ -18,10 +18,10 @@
   <object id="2" x="1350" y="320" width="140" height="20"/>
   <object id="3" x="1540" y="276" width="120" height="20"/>
   <object id="4" x="2620" y="322" width="160" height="20"/>
-  <object id="5" x="2860" y="280" width="140" height="20"/>
+  <object id="5" x="2860" y="280" width="140" height="20"><properties><property name="fall" type="bool" value="true"/></properties></object>
   <object id="6" x="3050" y="236" width="160" height="20"/>
   <object id="7" x="3900" y="326" width="150" height="20"/>
-  <object id="8" x="4120" y="290" width="140" height="20"/>
+  <object id="8" x="4120" y="290" width="140" height="20"><properties><property name="fall" type="bool" value="true"/></properties></object>
   <object id="9" x="5000" y="324" width="170" height="20"/>
  </objectgroup>
  <objectgroup id="2" name="spawns">
@@ -91,6 +91,9 @@
   <object id="63" type="berry" x="4560" y="384"><point/></object>
   <object id="64" type="berry" x="5060" y="318"><point/></object>
   <object id="65" type="berry" x="5300" y="380"><point/></object>
+  <object id="75" type="berry" x="5300" y="280"><point/></object>
+  <object id="76" type="berry" x="5360" y="190"><point/></object>
+  <object id="77" type="berry" x="5420" y="280"><point/></object>
  </objectgroup>
  <objectgroup id="8" name="checkpoints">
   <object id="66" x="2560" y="380"><point/></object>
@@ -103,5 +106,12 @@
  <objectgroup id="10" name="quags">
   <object id="70" x="2620" y="370" width="200" height="20"/>
   <object id="71" x="4980" y="370" width="220" height="20"/>
+ </objectgroup>
+ <objectgroup id="11" name="mushrooms">
+  <object id="72" x="5320" y="380"><point/></object>
+ </objectgroup>
+ <objectgroup id="12" name="nests">
+  <object id="73" x="1460" y="266"><properties><property name="gives" type="string" value="berries"/></properties><point/></object>
+  <object id="74" x="3980" y="266"><properties><property name="gives" type="string" value="berry"/></properties><point/></object>
  </objectgroup>
 </map>

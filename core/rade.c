@@ -61,7 +61,7 @@ void rade_init(game_state *s, const level_t *lv)
 static int present(const game_state *s, int k)
 {
     const player_t *p = &s->players[k];
-    return !p->resting && !p->bubble;
+    return !p->resting && !p->bubble && !p->burrow;
 }
 
 /* may she draw player k now */

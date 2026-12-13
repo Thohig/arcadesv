@@ -112,7 +112,8 @@ void chase_step(game_state *s)
     if (c->pose) target = fx_min(target, CHASE_WALK); /* he slows down to throw */
     m->b.dir = 1;
     m->b.hold = target > t->walk_max ? (RUN_HOLD_MS / STEP_MS) + 1 : 0;
-    body_step(s, &m->b, 1, m->b.ground && rng_chance(&s->rng, MOSS_JUMP_CHANCE_NUM, MOSS_JUMP_CHANCE_DEN));
+    body_step(s, &m->b, 1, m->b.ground && (pit_at(s, m->b.x + FX(40)) >= 0 || /* over a pit (core/hinder.c) */
+                                           rng_chance(&s->rng, MOSS_JUMP_CHANCE_NUM, MOSS_JUMP_CHANCE_DEN)));
     m->b.vx = fx_min(m->b.vx, target);
 
     if (c->pose) c->pose--;

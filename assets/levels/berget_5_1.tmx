@@ -11,7 +11,7 @@
      ledge. Last of all the heap (a gate with crack: true, as wide as the rectangle): Lasse does
      not get through it, but Majken crawls (or slides) in through the crack at its foot and
      stands on the latched plate on the far side, and the heap rises out of his way. -->
-<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="290" height="23" tilewidth="20" tileheight="20" infinite="0" nextlayerid="12" nextobjectid="48">
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="290" height="23" tilewidth="20" tileheight="20" infinite="0" nextlayerid="14" nextobjectid="56">
  <properties>
   <property name="length" type="int" value="5800"/>
   <property name="ground_y" type="int" value="380"/>
@@ -76,6 +76,11 @@
   <object id="39" type="berry" x="4300" y="380"><point/></object>
   <object id="40" type="berry" x="5150" y="380"><point/></object>
   <object id="41" type="berry" x="5650" y="380"><point/></object>
+  <object id="51" type="berry" x="1830" y="350"><point/></object>
+  <object id="52" type="berry" x="1880" y="318"><point/></object>
+  <object id="53" type="berry" x="1930" y="350"><point/></object>
+  <object id="54" type="berry" x="5090" y="170"><point/></object>
+  <object id="55" type="berry" x="5090" y="140"><point/></object>
  </objectgroup>
  <objectgroup id="9" name="checkpoints">
   <object id="42" x="2750" y="380"><point/></object>
@@ -84,5 +89,14 @@
  <!-- Tomten near the start with the region's tip (STR_TOMTE_0 + tip) -->
  <objectgroup id="11" name="tomte">
   <object id="47" x="380" y="380"><properties><property name="tip" type="int" value="12"/></properties><point/></object>
+  <object id="48" x="1760" y="380"><properties><property name="tip" type="int" value="18"/></properties><point/></object>
+ </objectgroup>
+ <!-- a pit: no ground there; the one who falls in loses a horse and comes back by the other -->
+ <objectgroup id="12" name="pits">
+  <object id="49" x="1850" y="380" width="60" height="60"/>
+ </objectgroup>
+ <!-- a seesaw: land hard on the high end and the one on the low end flies -->
+ <objectgroup id="13" name="seesaws">
+  <object id="50" x="4950" y="352" width="160" height="12"/>
  </objectgroup>
 </map>

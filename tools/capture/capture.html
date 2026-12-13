@@ -628,8 +628,9 @@ for (let L = 0; L < A.levelCount(); L++) {
   if (info.kind === 1) continue; // a ride is drawn with shapes in front of the backgrounds
   const meta = (kind, extra) => Object.assign({ kind, level: L }, extra);
   const logs = doc.getElementById('platforms').children;
-  // (a shelf of rock, last of the platforms, the Mac draws with shapes: scene.c, draw_level)
-  for (let i = 0; i < A.platforms.length - A.shelfCount(); i++) {
+  // only the map's own logs: shelves of rock, nest boxes and seesaws after them the Mac draws
+  // with shapes (scene.c, draw_level); a moving log is captured where it starts
+  for (let i = 0; i < A.logCount(); i++) {
     const p = A.platforms[i];
     // a hay rack's poles reach down to the ground
     await capture(`log${i}_l${L}`, logs[i].outerHTML, { x: p.x - 20, y: p.y - 40, w: p.w + 50, h: Math.max(90, 400 - p.y + 10) }, p.x, p.y, meta('log', { index: i }));

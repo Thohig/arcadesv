@@ -72,6 +72,8 @@ typedef struct {
     int32_t dawdle; /* steps left standing still */
     int32_t waiting; /* a follower that has caught up and stands still */
     int32_t jump_hold; /* steps left holding jump */
+    int32_t pit_hold; /* steps left holding the long jump over a pit (hinder_guard) */
+    int32_t pit_dir; /* and which way it jumped */
     int32_t target, target_t; /* the pickup it is going for, and for how long */
     fx aim_x; /* where a hop over water should come down, or 0 */
     int32_t hop; /* 1 while a hop over water it decided on waits for its reaction time */

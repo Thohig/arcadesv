@@ -32,6 +32,7 @@ add_library(msnt_core STATIC
     core/rade.c
     core/ring.c
     core/troll.c
+    core/hinder.c
     core/kulle.c
     core/bonus.c
     core/mara.c
@@ -106,6 +107,7 @@ if(MSNT_TESTS AND NOT EMSCRIPTEN)
     tests/test_bonus.c
     tests/test_mara.c
     tests/test_troll.c
+    tests/test_hinder.c
     tests/test_cart.c
     tests/test_strings.c platform/common/font_data.c platform/common/font_small.c platform/common/sfx.c)
     target_include_directories(core_tests PRIVATE platform/common)

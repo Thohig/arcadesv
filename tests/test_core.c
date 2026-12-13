@@ -261,7 +261,8 @@ static void test_level_load(void)
     CHECK(LV.length == 5400);
     CHECK(LV.ground_y == 380);
     CHECK(LV.spawn_x[0] == 140 && LV.spawn_x[1] == 80 && LV.spawn_x[2] == 420);
-    CHECK(LV.platform_count == 12);
+    CHECK(LV.platform_count == 16); /* the last four move (core/hinder.c): the ferry, two rotten, one up and down */
+    CHECK(LV.mover_count == 4 && LV.movers[0].plat == 12 && LV.movers[0].kind == MOVER_X && LV.movers[1].kind == MOVER_FALL);
     /* and one high up, with a flower: only from Lasse's shoulders */
     CHECK(LV.ground_y - LV.platforms[11].y > 120 && LV.ground_y - LV.platforms[11].y < 160);
     for (i = 0; i < 11 && i < LV.platform_count; i++) {
@@ -273,7 +274,7 @@ static void test_level_load(void)
         else berries++;
     }
     CHECK(flowers == 7);
-    CHECK(berries == 15); /* three of them in the air over the first tarn: off Bäckahästen */
+    CHECK(berries == 20); /* three of them in the air over the first tarn: off Bäckahästen; five over the rotten logs */
     CHECK(LV.horse_x > 0 && LV.horse_x < LV.waters[0].x0);
     CHECK(LV.creature_count > 10);
     for (i = 0; i < LV.creature_count; i++)

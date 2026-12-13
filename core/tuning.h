@@ -739,4 +739,66 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define SPLIT_FAR 1200 /* and here it stops */
 #define SPLIT_BUBBLE 1500 /* thrown or carried further (a horse, a shoulder throw): the bubble */
 
+/* ---- the platform game's obstacles (core/hinder.c, docs/LEVEL_FORMAT.md) ---- */
+/* Landing on a väsen from above puts it to sleep a while, and bounces one up. Holding jump bounces
+   higher. Walking into it from the side still hurts. */
+#define STOMP_ABOVE 8 /* the feet were over its feet by this much the step before: it came from above */
+#define STOMP_TOP 36 /* feet this far over its feet, coming down, are on it */
+#define STOMP_BOUNCE VEL(330) /* about 55 px */
+#define STOMP_BOUNCE_HELD VEL(470) /* about 113 px */
+/* A fly agaric (flugsvamp): its cap carries from above like a log, and throws a player up. */
+#define MUSH_W 44 /* the cap's width */
+#define MUSH_H 30 /* the cap's top over the foot */
+#define MUSH_BOUNCE VEL(540) /* about 149 px */
+#define MUSH_BOUNCE_HELD VEL(640) /* about 209 px */
+#define MUSH_CARRY_MUL FX_FRAC(85, 100) /* with her on his shoulders */
+#define MUSH_SQUASH TICKS(300) /* the cap squashes when it throws (only drawn) */
+/* A pit (stup): no ground. Whoever falls this far under the ground is out: a horse poorer, and back
+   to the other in a bubble (or on the edge before it). The feet stand on its edges this far in. */
+#define PIT_LIP 6
+#define PIT_DEEP 80
+#define PIT_EDGE_BACK 34 /* back on the ground this far before the pit, when nobody is there to float to */
+/* Moving logs: `period` is a whole to-and-fro. A falling log shakes under a foot and then falls. */
+#define FALL_SHAKE TICKS(550)
+#define FALL_GRAVITY ACC(1400) /* faster than a figure falls: it drops away from under the feet */
+#define FALL_GONE 220 /* this far under the ground it is gone */
+#define FALL_BACK TICKS(4000) /* and back in its place after this */
+#define FALL_FADE TICKS(500) /* back in its place, it fades in (only drawn) */
+/* A seesaw (gungbräda): two halves, the low one SEESAW_DROP under the middle, the high one over it.
+   Who stands on the high half tips it slowly; who lands hard there (or in a belly flop) snaps it,
+   and whoever stands on the other half is thrown up. */
+#define SEESAW_DROP 18
+#define SEESAW_SLOW FX_FRAC(1, 30)
+#define SEESAW_FAST FX_FRAC(1, 4)
+#define SEESAW_HIT VEL(360) /* landing this fast is hard: a fall of about 66 px */
+#define SEESAW_LAUNCH VEL(700) /* about 250 px */
+#define SEESAW_LAUNCH_LIGHT VEL(600) /* a smaller one landing: about 184 px */
+/* A nest box (holk): a block in the air, NEST_W wide and NEST_H high; its top carries, and a head
+   bumping it from below shakes out what it holds, once. */
+#define NEST_W 30
+#define NEST_H 26
+#define NEST_BUMP TICKS(240) /* it jumps when bumped (only drawn) */
+#define NEST_BERRY_COUNT 3 /* a box of berries (kind 2) gives this many */
+/* Rolling stones (Berget): each place sends a stone rolling towards the players now and then, once
+   the one in front is within ROLL_WAKE and still before it. */
+#define ROLL_R 14 /* the stone's radius: jumping clears it */
+#define ROLL_SPEED VEL(160)
+#define ROLL_WAKE 640
+#define ROLL_NEAR 140 /* nearer than this it waits, so no stone starts on top of a player */
+#define ROLL_RANGE 1100 /* it rolls this far and crumbles */
+#define ROLL_FIRST TICKS(600) /* the first comes this soon after waking */
+/* Falling cones (Skogen): one hangs at its point, shakes when somebody walks under it, and falls. */
+#define PINE_WAKE 34
+#define PINE_SHAKE TICKS(500)
+#define PINE_HIT 14 /* px either side of it */
+#define PINE_LIE TICKS(1500) /* it lies on the ground */
+#define PINE_GROW TICKS(4500) /* and a new one hangs there after this */
+/* A burrow (gryt): the small ones go down at its mouth with ↓ and come up at its end; the first time,
+   with what the badger had stored there. */
+#define BURROW_MOUTH 20
+#define BURROW_SPEED VEL(320)
+#define BURROW_MIN TICKS(900)
+#define BURROW_HOP VEL(300)
+#define BURROW_DEEP 60 /* where one is in there, under the ground (nothing on the ground meets her) */
+
 #endif

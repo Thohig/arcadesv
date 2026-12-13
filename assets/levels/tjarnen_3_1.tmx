@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="270" height="23" tilewidth="20" tileheight="20" infinite="0" nextlayerid="10" nextobjectid="1002">
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="270" height="23" tilewidth="20" tileheight="20" infinite="0" nextlayerid="11" nextobjectid="1013">
  <properties>
   <property name="length" type="int" value="5400"/>
   <property name="ground_y" type="int" value="380"/>
@@ -19,6 +19,10 @@
   <object id="60" x="3720" y="326" width="160" height="20"/>
   <object id="61" x="4330" y="324" width="180" height="20"/>
   <object id="73" x="3560" y="232" width="90" height="20"/>
+  <object id="1003" x="3970" y="330" width="100" height="20"><properties><property name="move_x" type="int" value="160"/><property name="period" type="float" value="4.5"/></properties></object>
+  <object id="1004" x="4560" y="318" width="110" height="20"><properties><property name="fall" type="bool" value="true"/></properties></object>
+  <object id="1005" x="4740" y="280" width="110" height="20"><properties><property name="fall" type="bool" value="true"/></properties></object>
+  <object id="1006" x="4930" y="250" width="100" height="20"><properties><property name="move_y" type="int" value="-70"/><property name="period" type="float" value="4"/></properties></object>
  </objectgroup>
  <objectgroup id="2" name="spawns">
   <object id="11" name="lasse" x="140" y="380"><point/></object>
@@ -80,6 +84,11 @@
   <object id="75" type="berry" x="1930" y="282"><point/></object>
   <object id="76" type="berry" x="1975" y="272"><point/></object>
   <object id="77" type="berry" x="2020" y="282"><point/></object>
+  <object id="1007" type="berry" x="4590" y="300"><point/></object>
+  <object id="1008" type="berry" x="4657" y="238"><point/></object>
+  <object id="1009" type="berry" x="4723" y="238"><point/></object>
+  <object id="1010" type="berry" x="4790" y="300"><point/></object>
+  <object id="1011" type="berry" x="4980" y="160"><point/></object>
  </objectgroup>
  <!-- a lantern between the two tarns: a game over starts again there -->
  <objectgroup id="7" name="checkpoints">
@@ -88,8 +97,12 @@
  <!-- Tomten near the start with the region's tip (STR_TOMTE_0 + tip) -->
  <objectgroup id="8" name="tomte">
   <object id="1000" x="380" y="380"><properties><property name="tip" type="int" value="10"/></properties><point/></object>
+  <object id="1002" x="3300" y="380"><properties><property name="tip" type="int" value="17"/></properties><point/></object>
  </objectgroup>
  <objectgroup id="9" name="fog">
   <object id="1001" x="2600" y="150" width="1300" height="230"/>
+ </objectgroup>
+ <objectgroup id="10" name="nests">
+  <object id="1012" x="2480" y="266"><properties><property name="gives" type="string" value="berries"/></properties><point/></object>
  </objectgroup>
 </map>

@@ -272,6 +272,80 @@ int level_load(level_t *out, const uint8_t *data, size_t size)
                 out->pickups[k].x = rd_i16(&sec);
                 out->pickups[k].y = rd_i16(&sec);
             }
+        } else if (tag == TAG('M', 'U', 'S', 'H')) {
+            n = rd_u16(&sec);
+            if (n > MAX_MUSHROOMS) return -4;
+            out->mush_count = n;
+            for (k = 0; k < n; k++) {
+                out->mush_x[k] = rd_i16(&sec);
+                out->mush_y[k] = rd_i16(&sec);
+            }
+        } else if (tag == TAG('P', 'I', 'T', 'S')) {
+            n = rd_u16(&sec);
+            if (n > MAX_PITS) return -4;
+            out->pit_count = n;
+            for (k = 0; k < n; k++) {
+                out->pit_x0[k] = rd_i16(&sec);
+                out->pit_x1[k] = rd_i16(&sec);
+            }
+        } else if (tag == TAG('M', 'O', 'V', 'E')) {
+            n = rd_u16(&sec);
+            if (n > MAX_MOVERS) return -4;
+            out->mover_count = n;
+            for (k = 0; k < n; k++) {
+                out->movers[k].plat = rd_i16(&sec);
+                out->movers[k].kind = rd_i16(&sec);
+                out->movers[k].range = rd_i16(&sec);
+                out->movers[k].period = rd_i16(&sec);
+                if (out->movers[k].kind < MOVER_X || out->movers[k].kind > MOVER_FALL) return -4;
+                if (out->movers[k].kind != MOVER_FALL && out->movers[k].period <= 0) return -4;
+            }
+        } else if (tag == TAG('S', 'S', 'A', 'W')) {
+            n = rd_u16(&sec);
+            if (n > MAX_SEESAWS) return -4;
+            out->seesaw_count = n;
+            for (k = 0; k < n; k++) {
+                out->seesaws[k].x = rd_i16(&sec);
+                out->seesaws[k].y = rd_i16(&sec);
+                out->seesaws[k].w = rd_i16(&sec);
+            }
+        } else if (tag == TAG('N', 'E', 'S', 'T')) {
+            n = rd_u16(&sec);
+            if (n > MAX_NESTS) return -4;
+            out->nest_count = n;
+            for (k = 0; k < n; k++) {
+                out->nests[k].x = rd_i16(&sec);
+                out->nests[k].y = rd_i16(&sec);
+                out->nests[k].gives = rd_i16(&sec);
+                out->nests[k].flower = rd_i16(&sec);
+                if (out->nests[k].flower < 0 || out->nests[k].flower >= FLOWER_KINDS) out->nests[k].flower = 0;
+            }
+        } else if (tag == TAG('R', 'O', 'L', 'L')) {
+            n = rd_u16(&sec);
+            if (n > MAX_ROLLERS) return -4;
+            out->roller_count = n;
+            for (k = 0; k < n; k++) {
+                out->roller_x[k] = rd_i16(&sec);
+                out->roller_every[k] = rd_i16(&sec);
+                if (out->roller_every[k] < STEPS_PER_SECOND) out->roller_every[k] = STEPS_PER_SECOND;
+            }
+        } else if (tag == TAG('P', 'I', 'N', 'E')) {
+            n = rd_u16(&sec);
+            if (n > MAX_PINES) return -4;
+            out->pine_count = n;
+            for (k = 0; k < n; k++) {
+                out->pine_x[k] = rd_i16(&sec);
+                out->pine_y[k] = rd_i16(&sec);
+            }
+        } else if (tag == TAG('B', 'U', 'R', 'R')) {
+            n = rd_u16(&sec);
+            if (n > MAX_BURROWS) return -4;
+            out->burrow_count = n;
+            for (k = 0; k < n; k++) {
+                out->burrow_x0[k] = rd_i16(&sec);
+                out->burrow_x1[k] = rd_i16(&sec);
+                out->burrow_berries[k] = rd_i16(&sec);
+            }
         }
         /* Unknown sections are skipped, so newer tools can add data older games ignore. */
         if (sec.bad) return -5;
@@ -325,6 +399,9 @@ void level_mirror(level_t *lv)
     lv->creature_count = lv->pickup_count = lv->obstacle_count = 0;
     lv->tomte_count = lv->rade_count = lv->wrong_count = lv->check_count = 0;
     lv->stone_count = lv->plate_count = lv->gate_count = lv->cave_count = lv->bush_count = lv->fog_count = lv->quag_count = lv->trap_count = 0;
+    /* the platform game's obstacles: the logs lie still where the map put them, and the rest is gone */
+    lv->mush_count = lv->pit_count = lv->mover_count = lv->seesaw_count = lv->nest_count = 0;
+    lv->roller_count = lv->pine_count = lv->burrow_count = 0;
     lv->dark = 0;
     lv->lantern_x = lv->lantern_y = 0;
     lv->horse_x = 0;

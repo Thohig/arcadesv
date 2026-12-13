@@ -716,15 +716,27 @@ void creatures_step(game_state *s)
             }
         }
         if (s->bonus.on) e->x = game_wrap(s, e->x);
+        /* a creature on the ground turns at the edge of a pit */
+        if (s->pit_count && !CREATURE_FLIES(e) && e->platform < 0 && !e->gone && pit_at(s, e->x) >= 0) {
+            e->dir = -e->dir;
+            e->vx = -e->vx;
+            while (pit_at(s, e->x) >= 0) e->x += FX(4) * e->dir;
+        }
 
         /* Touching a player. */
         for (k = 0; k < NUM_PLAYERS; k++) {
             player_t *p = &s->players[k];
             if (e->gone) break;
+            /* down on it from above: it falls asleep, and one bounces up (core/hinder.c) */
+            if (!e->held && p->slide <= 0 && !p->pound && stomps_on(s, p, e)) {
+                creature_stomp(s, k, e);
+                continue;
+            }
             if (feet_dx(s, p->b.x, e->x) < FX(TOUCH_DX) &&
                 fx_abs((p->b.y - FX(30)) - (e->y - FX(12))) < FX(TOUCH_DY)) {
                 /* a meeting's thief or choir is no fighter: whoever runs into it scares it off */
                 if (p->horse || (e->held && e->stun <= 0) || ((p->slide > 0 || p->pound) && !CREATURE_LIGHT(e))) { creature_scare(s, e); continue; }
+                if (p->burrow || p->resting || p->bubble) continue;
                 if (e->stun > 0 || s->freeze > 0) continue;
                 if (e->type == CREATURE_MAGPIE) { magpie_steal(s, e, k); continue; } /* no harm, only theft */
                 /* närkamp (docs/PLAN_STINA.md): standing his ground and facing it, he knocks it over */
@@ -750,7 +762,7 @@ void creatures_step(game_state *s)
 void player_hurt(game_state *s, int idx, fx from_x)
 {
     player_t *p = &s->players[idx];
-    if (p->hurt > 0 || p->resting || p->bubble || s->lost || p->horse) return;
+    if (p->hurt > 0 || p->resting || p->bubble || s->lost || p->horse || p->burrow) return;
     p->hurt = HURT_TICKS;
     p->b.vx = (p->b.x < from_x ? -1 : 1) * (HURT_PUSH * figure_push(p->b.type) / 100);
     p->b.vy = -HURT_HOP;
@@ -988,7 +1000,7 @@ static int bubble_step(game_state *s, int i)
     if (!p->bubble) {
         int out = s->split ? o->x - p->b.x > FX(SPLIT_BUBBLE) : (p->b.x < left || p->b.x > right);
         p->outside = out ? p->outside + 1 : 0;
-        if (p->outside < BUBBLE_DELAY || s->players[1 - i].bubble) return 0;
+        if (p->outside < BUBBLE_DELAY || s->players[1 - i].bubble || s->players[1 - i].burrow) return 0;
         if (crack_between(s, p->b.x, o->x)) return 0; /* not past a heap: it waits there for her */
         if (s->shelf_count && ((p->b.x > FX(s->shelves[0].x) && p->b.x < FX(s->shelves[0].x + s->shelves[0].w)) ||
                                (o->x > FX(s->shelves[0].x) && o->x < FX(s->shelves[0].x + s->shelves[0].w))))
@@ -999,6 +1011,7 @@ static int bubble_step(game_state *s, int i)
     }
     {
         fx tx = o->x - FX(RESPAWN_OFFSET) * o->dir, ty = o->y - FX(BUBBLE_ABOVE);
+        if (pit_at(s, tx) >= 0) tx = o->x; /* not let go over the pit behind (core/hinder.c) */
         fx dx = tx - p->b.x, dy = ty - p->b.y, d = fx_hypot(dx, dy);
         if (d < FX(BUBBLE_ARRIVE) || d < BUBBLE_SPEED) {
             p->b.x = tx;
@@ -1063,7 +1076,7 @@ static void rubber_band(game_state *s, int i, fx old_x)
 /* ------------------------------------------------------------------ together */
 
 /* Lasse can carry her: not knocked, floating, out of breath or in a belly flop. */
-static int can_carry(const player_t *l) { return !l->resting && !l->bubble && l->hurt <= 0 && !l->pound; }
+static int can_carry(const player_t *l) { return !l->resting && !l->bubble && !l->burrow && l->hurt <= 0 && !l->pound; }
 
 /* Off his shoulders: a little hop to the side, and a moment before she can sit down again. */
 static void get_off(game_state *s, player_t *m, fx vx, fx vy)
@@ -1157,6 +1170,7 @@ void players_step(game_state *s, const input_t in[NUM_PLAYERS])
             /* invisible, carried along with the other player until it is back */
             const body_t *o = &s->players[1 - i].b;
             p->b.x = o->x - FX(RESPAWN_OFFSET) * o->dir;
+            if (pit_at(s, p->b.x) >= 0) p->b.x = o->x; /* not back into the pit behind (core/hinder.c) */
             p->b.y = o->y;
             p->b.vx = p->b.vy = 0;
             p->b.ground = o->ground;
@@ -1174,6 +1188,13 @@ void players_step(game_state *s, const input_t in[NUM_PLAYERS])
             continue;
         }
         if (p->remount > 0) p->remount--;
+        if (burrow_step(s, i)) {
+            /* in a burrow (core/hinder.c): under the ground, on the way to its end */
+            if (p->cool > 0) p->cool--;
+            no_jump_help(p);
+            p->prev_input = k;
+            continue;
+        }
         if (p->horse) {
             /* on Bäckahästen: it decides where to go; jump to get off, and throw or shoot */
             if (pressed(k, p->prev_input, IN_JUMP)) horse_jump_off(s, i);
@@ -1202,6 +1223,14 @@ void players_step(game_state *s, const input_t in[NUM_PLAYERS])
             if (p->hurt > 0) p->hurt--;
             if (p->cool > 0) p->cool--;
             no_jump_help(p);
+            p->prev_input = k;
+            continue;
+        }
+        if (s->burrow_count && player_can(s, i, CAN_CRAWL) && p->b.ground && fx_abs(p->b.y - FX(s->ground_y)) < FX_ONE &&
+            pressed(k, p->prev_input, IN_DOWN) && p->hurt <= 0 && p->slide <= 0 && p->stuck <= 0 && !lure &&
+            !lantern_held(s, i) && p->seed <= 0 && !stone_held(s, i) && !other_of(s, p)->riding &&
+            burrow_mouth(s, p->b.x) >= 0) {
+            burrow_enter(s, i, burrow_mouth(s, p->b.x)); /* down the burrow (core/hinder.c) */
             p->prev_input = k;
             continue;
         }
@@ -1245,10 +1274,27 @@ void players_step(game_state *s, const input_t in[NUM_PLAYERS])
             if (lifted && p->b.vy == top + GRAVITY && top > -HELD_STONE_JUMP) p->b.vy = -HELD_STONE_JUMP + GRAVITY; /* he lifts her */
             if (player_can(s, i, CAN_CARRY) && p->b.ground && body_wading(s, &p->b))
                 p->b.vx = fx_clamp(p->b.vx, -LASSE_WADE_SPEED, LASSE_WADE_SPEED);
+            if (p->b.spring) {
+                /* a fly agaric throws one up, higher with jump held (core/hinder.c) */
+                fx up = (k & IN_JUMP) ? MUSH_BOUNCE_HELD : MUSH_BOUNCE;
+                if (carrying) up = fx_mul(up, MUSH_CARRY_MUL);
+                s->mush_squash[p->b.spring - 1] = MUSH_SQUASH;
+                p->b.vy = -up;
+                p->b.ground = 0;
+                p->b.coyote = 0;
+                p->b.jbuf = 0;
+                p->b.coast = 0;
+                game_emit(s, EV_SOUND, SFX_JUMP, p->b.type, p->b.x, p->b.y);
+                if (!(s->hinder_tips & HTIP_MUSH)) {
+                    s->hinder_tips |= HTIP_MUSH;
+                    game_emit(s, EV_TEXT, STR_MUSH_BOUNCE, i, p->b.x, p->b.y - FX(150));
+                }
+            }
             if (player_can(s, i, CAN_RIDE)) try_mount(s, p);
         }
         if (p->b.landed) player_landed(s, p);
         fell_in(s, i);
+        if (s->pit_count) pit_fall(s, i);
 
         if (p->cool > 0) p->cool--;
         if (player_can(s, i, KIT_KEY)) key_actions(s, p, hands(s, i, k));
@@ -1485,6 +1531,8 @@ void moss_step(game_state *s)
     }
     if (move == 1) m->b.dir = 1;
     if (m->b.ground && !m->hide && rng_chance(&s->rng, MOSS_JUMP_CHANCE_NUM, MOSS_JUMP_CHANCE_DEN)) jump = 1;
+    /* a pit just ahead: over it in one leap */
+    if (m->b.ground && move == 1 && s->pit_count && pit_at(s, m->b.x + FX(24)) >= 0 && pit_at(s, m->b.x) < 0) jump = 1;
 
     if (dist < FX(MOSS_RUN_DIST)) target = t->run_max;
     else if (dist < FX(MOSS_HURRY_DIST)) target = fx_mul(t->walk_max, MOSS_HURRY_MUL);
@@ -1543,6 +1591,8 @@ static void key_swing_hit(game_state *s, const body_t *o, int dir, int owner)
         fx x = o->x + dir * FX(18 + (KEY_REACH - 18) * k / 3), y = o->y - FX(KEY_HAND_Y + 30 - (KEY_HAND_Y + 30 - KEY_THROW_Y + 10) * k / 3);
         if (rade_hit(s, x, y, owner) || ring_hit(s, x, y, owner) || troll_bell_hit(s, x, y)) break;
     }
+    for (k = 0; k < 4 && s->roller_count; k++) /* and a rolling stone breaks on the steel */
+        if (rollers_key(s, o->x + dir * FX(18 + (KEY_REACH - 18) * k / 3), o->y - FX(ROLL_R))) break;
 }
 
 void projectiles_step(game_state *s)
@@ -1617,6 +1667,7 @@ void projectiles_step(game_state *s)
             }
             if (!done && (rade_hit(s, p->x, p->y, p->owner) || ring_hit(s, p->x, p->y, p->owner) || troll_bell_hit(s, p->x, p->y)))
                 done = 1;
+            if (!done && s->roller_count && rollers_key(s, p->x, p->y)) done = 1; /* a rolling stone shakes apart */
             for (j = 0; j < MAX_PROJECTILES && !done; j++) {
                 projectile_t *n = &s->projectiles[j];
                 if (n->active && (n->type == PROJ_NOTE || n->type == PROJ_MOSS) && fx_within(n->x - p->x, n->y - p->y, FX(NOTE_CONE_RADIUS))) {

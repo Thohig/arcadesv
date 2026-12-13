@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Trädgården 1-1: from the maypole through the garden and over the meadow. Tomten waits at each stop of the "tomte" layer with a tip (STR_TOMTE_0 + tip) and teaches the controls one at a time; Mosslurven waits past the last stop. Platforms are hay racks and fences. -->
-<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="280" height="23" tilewidth="20" tileheight="20" infinite="0" nextlayerid="9" nextobjectid="54">
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="280" height="23" tilewidth="20" tileheight="20" infinite="0" nextlayerid="10" nextobjectid="912">
  <properties>
   <property name="length" type="int" value="5600"/>
   <property name="ground_y" type="int" value="380"/>
@@ -63,6 +63,15 @@
   <object id="49" type="berry" x="3100" y="380"><point/></object>
   <object id="50" type="berry" x="3620" y="324"><point/></object>
   <object id="51" type="berry" x="4760" y="320"><point/></object>
+  <object id="903" type="berry" x="600" y="330"><point/></object>
+  <object id="904" type="berry" x="650" y="286"><point/></object>
+  <object id="905" type="berry" x="700" y="330"><point/></object>
+  <object id="906" type="berry" x="2100" y="326"><point/></object>
+  <object id="907" type="berry" x="2150" y="280"><point/></object>
+  <object id="908" type="berry" x="2200" y="326"><point/></object>
+  <object id="909" type="berry" x="4240" y="330"><point/></object>
+  <object id="910" type="berry" x="4280" y="284"><point/></object>
+  <object id="911" type="berry" x="4320" y="330"><point/></object>
  </objectgroup>
  <!-- the gärdesgård after Tomten's tip on the slide tackle (gates, fence: true): too tight to
       crawl under and too high to jump; Majken runs and slides under its lowest rail, stands on
@@ -76,5 +85,10 @@
  <!-- a lantern half way: a game over starts again there -->
  <objectgroup id="6" name="checkpoints">
   <object id="900" x="2900" y="380"><point/></object>
+ </objectgroup>
+ <!-- nest boxes on the fence posts: a head bumped up under one gives what it holds -->
+ <objectgroup id="9" name="nests">
+  <object id="901" x="1060" y="266"><properties><property name="gives" type="string" value="berry"/></properties><point/></object>
+  <object id="902" x="1720" y="266"><properties><property name="gives" type="string" value="berries"/></properties><point/></object>
  </objectgroup>
 </map>

@@ -160,6 +160,8 @@ void lilies_step(game_state *s)
    Lasse with Majken on his shoulders), and nobody else (a very low floor). */
 static fx floor_at(const game_state *s, const body_t *b)
 {
+    /* a pit has no ground, but Mosslurven leaps them (moss_step) and never falls in */
+    if (b->type != CHAR_MOSS && pit_at(s, b->x) >= 0) return FX(30000);
     if (over_water(s, b->x) < 0) return FX(s->ground_y);
     return b->wade ? FX(s->ground_y + WATER_BELOW + b->wade) : FX(30000);
 }
@@ -169,12 +171,13 @@ int body_wading(const game_state *s, const body_t *b) { return b->wade && over_w
 int body_step(game_state *s, body_t *b, int move, int want_jump)
 {
     const char_tuning *t = body_tuning(b);
-    fx old_y, ground;
+    fx old_y, old_x, ground;
     int landed = 0, i, jumped = 0;
     /* Lasse and Majken may jump a moment after walking off an edge (coyote time) */
     int forgiving = b->type != CHAR_MOSS, was_ground = b->ground;
 
     b->landed = 0;
+    b->spring = 0;
     if (move != 0) {
         fx target;
         b->hold++;
@@ -214,10 +217,22 @@ int body_step(game_state *s, body_t *b, int move, int want_jump)
         b->vy += GRAVITY;
     }
     old_y = b->y;
+    old_x = b->x;
     b->x += b->vx;
     b->y += b->vy;
     if (s->bonus.on) b->x = game_wrap(s, b->x); /* the picture loops */
     else b->x = fx_clamp(b->x, FX(LEFT_LIMIT), FX(s->level_length + PLAYER_RIGHT_SLACK));
+    /* down in a pit, its walls hold one in: nobody climbs out of it sideways */
+    if (s->pit_count && b->type != CHAR_MOSS && b->y > FX(s->ground_y + 2)) {
+        int w = pit_at(s, old_x);
+        if (w >= 0) {
+            fx lo = FX(s->pit_x0[w] + PIT_LIP) + 1, hi = FX(s->pit_x1[w] - PIT_LIP) - 1;
+            if (b->x < lo || b->x > hi) {
+                b->x = fx_clamp(b->x, lo, hi);
+                b->vx = 0;
+            }
+        }
+    }
     ground = floor_at(s, b);
 
     /* A shelf of rock is a roof: a head going up into it from below stops there. */
@@ -230,6 +245,7 @@ int body_step(game_state *s, body_t *b, int move, int want_jump)
                 b->vy = 0;
             }
         }
+        if (s->nest_count) nests_bump(s, b, old_y); /* a nest box is a roof too, and a head shakes it */
     }
 
     /* Logs only carry from above: land if we were above the top last step and are at or below it now. */
@@ -260,6 +276,16 @@ int body_step(game_state *s, body_t *b, int move, int want_jump)
             if (top) {
                 b->y = top;
                 landed = 1;
+            }
+        }
+        if (s->mush_count && b->type != CHAR_MOSS) {
+            /* a fly agaric's cap: players_step throws the one who lands on it up */
+            int which = -1;
+            fx top = mush_landing(s, b->x, old_y, b->y, &which);
+            if (top) {
+                b->y = top;
+                landed = 1;
+                b->spring = which + 1;
             }
         }
     }
