@@ -126,6 +126,20 @@
   <svg id="svg" viewBox="0 0 900 460" xmlns="http://www.w3.org/2000/svg">
     <defs>
       <pattern id="paper" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#ece4cc"/><circle cx="1" cy="1" r="0.5" fill="#d8cfb4"/></pattern>
+      <!-- The figures in the moonlight of the Blender backgrounds (docs/BAKGRUNDER.md): the light comes
+           from the right, the front and above. The outline becomes a low rim; the side turned away
+           darkens a cool step, the side turned towards it brightens one, the middle keeps its colour. -->
+      <filter id="figlit" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+        <feGaussianBlur in="SourceAlpha" stdDeviation="2.6" result="bump"/>
+        <feDiffuseLighting in="bump" surfaceScale="4" diffuseConstant="1" lighting-color="#fff" result="lit"><feDistantLight azimuth="-40" elevation="38"/></feDiffuseLighting>
+        <feComponentTransfer in="lit" result="sh"><feFuncR type="discrete" tableValues="1 1 0 0 0"/></feComponentTransfer>
+        <feColorMatrix in="sh" type="matrix" values="-0.27 0 0 0 1  -0.25 0 0 0 1  -0.10 0 0 0 1  0 0 0 0 1" result="shMap"/>
+        <feBlend in="SourceGraphic" in2="shMap" mode="multiply" result="shaded"/>
+        <feComponentTransfer in="lit" result="hi"><feFuncR type="discrete" tableValues="0 0 0 0 1"/></feComponentTransfer>
+        <feColorMatrix in="hi" type="matrix" values="0.13 0 0 0 0  0.14 0 0 0 0  0.19 0 0 0 0  0 0 0 0 1" result="hiMap"/>
+        <feBlend in="shaded" in2="hiMap" mode="screen" result="lit2"/>
+        <feComposite in="lit2" in2="SourceAlpha" operator="in"/>
+      </filter>
     </defs>
     <rect id="padSky" x="0" y="-1400" width="900" height="1400" fill="#0d1830"/><rect id="padEarth" x="0" y="460" width="900" height="1400" fill="#0d1830"/>
     <image id="skyimg" href="" x="0" y="0" width="1800" height="460" preserveAspectRatio="none"/><g id="stars" style="pointer-events:none"></g><g id="bg0"><image class="bgl0" href="" x="0" y="0" width="1800" height="460"/><image class="bgl0" href="" x="1800" y="0" width="1800" height="460"/></g><g id="bg1"><image class="bgl1" href="" x="0" y="0" width="1800" height="460"/><image class="bgl1" href="" x="1800" y="0" width="1800" height="460"/></g><g id="bg2"><image class="bgl2" href="" x="0" y="0" width="1800" height="460"/><image class="bgl2" href="" x="1800" y="0" width="1800" height="460"/></g><g id="bg3"><image class="bgl3" href="" x="0" y="0" width="1800" height="460"/><image class="bgl3" href="" x="1800" y="0" width="1800" height="460"/></g><g id="bg4"><image class="bgl4" href="" x="0" y="0" width="1800" height="460"/><image class="bgl4" href="" x="1800" y="0" width="1800" height="460"/></g><g id="far"></g><g id="near"></g>
@@ -527,10 +541,23 @@ function titPose(el, wing, open) {
 
 // ---------- build characters ----------
 const chars = [];
+// The moonlight on the figures (filter figlit) is only on the web: the Mac's and SDL's pictures are
+// captured without it (capture.html), as the figures share 96 colours there and more steps don't fit.
+// Outside the flip, so the light stays on the right when a figure turns round. The filter is drawn
+// anew every frame as the figures move: if the game keeps running slowly (below about 22 frames a
+// second), figLitWatch takes it away for the rest of the visit.
+let FIG_LIT = !JUL_Q.has('capture'), figSlow = 0;
+function figLitWatch(real, playing) {
+  if (!FIG_LIT || !playing || document.hidden) return;
+  figSlow = figSlow * 0.97 + (real > 45 ? 0.03 : 0);
+  if (figSlow < 0.6) return;
+  FIG_LIT = false;
+  document.querySelectorAll('[filter="url(#figlit)"]').forEach(e => e.removeAttribute('filter'));
+}
 function makeChar(type, x, ctrl) {
   const def = CHARS[type];
   const g = document.createElementNS(NS, 'g');
-  g.innerHTML = `<ellipse data-p="shadow" cx="0" cy="2" rx="30" ry="5" fill="${INK}" opacity="0.15"/><g data-p="flip"><g data-p="clip"><g data-p="root">${def.svg()}</g></g>${def.front ? def.front() : ''}</g>`;
+  g.innerHTML = `<ellipse data-p="shadow" cx="0" cy="2" rx="30" ry="5" fill="${INK}" opacity="0.15"/><g${FIG_LIT ? ' filter="url(#figlit)"' : ''}><g data-p="flip"><g data-p="clip"><g data-p="root">${def.svg()}</g></g>${def.front ? def.front() : ''}</g></g>`;
   $('chars').appendChild(g);
   const parts = {};
   g.querySelectorAll('[data-p]').forEach(el => { if (!parts[el.dataset.p]) parts[el.dataset.p] = el; });
@@ -5919,6 +5946,7 @@ function frame(now) {
   const real = Math.min(250, now - last); last = now;
   const dt = Math.min(0.033, real / 1000);
   const playing = !overlayShown();
+  figLitWatch(real, playing);
   let s = null;
   if (!capturing) {
     if (netPlay && netPlay.begun) {

@@ -72,6 +72,17 @@ På webben ser sagosidornas bilder målade ut (2026-12-14). `pageSvg(n)` i `plat
 
 Filtret gäller också slutskärmen och julnattens sidor. Macen och SDL fångar `pageArt` utan filtret, eftersom 256 färger skulle göra kornet och fläckarna grova.
 
+## Figurerna i månljuset
+
+På webben har figurerna samma månljus som Blender-bakgrunderna (2026-12-14): ljuset kommer från höger, framifrån och uppifrån, i tre tonsteg. Filtret `figlit` i `platform/web/index.html` gör figurens kontur till en låg kant:
+- den sida som vänder bort från ljuset blir ett kallt steg mörkare
+- den sida som vänder mot ljuset blir ett steg ljusare
+- mitten behåller sin egen färg.
+
+Filtret sitter utanför vändningen, så ljuset ligger kvar till höger när en figur vänder sig om. Det gäller Lasse, Majken, Stina och Mosslurven, i banorna och på sagosidorna.
+
+Filtret ritas om i varje bildruta när figurerna rör sig. Om spelet går långsamt en längre stund (under ungefär 22 bilder i sekunden) tar `figLitWatch` bort det för resten av besöket. Macen och SDL fångar figurerna utan filtret (`?capture`): där delar figurerna 96 färger, och fler tonsteg ryms inte.
+
 ## Att se över
 
 - Bläcket blir ibland streckat längs ovankanter.
