@@ -31,7 +31,7 @@ static void stone_stuck_say(game_state *s, stone_t *st, int idx)
 {
     if (st->stuck_said > 0) return;
     st->stuck_said = STONE_STUCK_SAY;
-    game_emit(s, EV_TEXT, STR_STONE_STUCK, idx, st->x, st->y - FX(120));
+    game_emit(s, EV_TEXT, STR_STONE_STUCK, 0, st->x, st->y - FX(120));
     game_emit(s, EV_SOUND, SFX_PIP, idx, st->x, st->y);
 }
 
@@ -370,12 +370,12 @@ input_t stone_hands(game_state *s, int idx, input_t k, int32_t prev)
         if (majken_on(s, st->x, st->y - FX(STONE_H))) {
             /* the tower: she stands on it, and he lifts her too (stones_move takes her up) */
             s->stone_lifted = 1;
-            game_emit(s, EV_TEXT, STR_STONE_TOWER, idx, p->b.x, p->b.y - FX(200));
+            game_emit(s, EV_TEXT, STR_STONE_TOWER, 0, p->b.x, p->b.y - FX(200));
         } else if (st->bell) {
-            game_emit(s, EV_TEXT, STR_BELL_LIFTED, idx, p->b.x, p->b.y - FX(170));
+            game_emit(s, EV_TEXT, STR_BELL_LIFTED, 0, p->b.x, p->b.y - FX(170));
         } else if (!s->stone_lifted) {
             s->stone_lifted = 1;
-            game_emit(s, EV_TEXT, STR_STONE_LIFTED, idx, p->b.x, p->b.y - FX(170));
+            game_emit(s, EV_TEXT, STR_STONE_LIFTED, 0, p->b.x, p->b.y - FX(170));
         }
         return (input_t)(k & ~IN_DOWN);
     }

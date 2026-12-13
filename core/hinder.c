@@ -109,7 +109,7 @@ static void seesaws_step(game_state *s)
                 game_emit(s, EV_SOUND, SFX_JUMP, p->b.type, p->b.x, p->b.y);
                 if (!(s->hinder_tips & HTIP_SEESAW)) {
                     s->hinder_tips |= HTIP_SEESAW;
-                    game_emit(s, EV_TEXT, STR_SEESAW_THROW, k, p->b.x, p->b.y - FX(150));
+                    game_emit(s, EV_TEXT, STR_SEESAW_THROW, 0, p->b.x, p->b.y - FX(150));
                 }
             }
             game_emit(s, EV_SOUND, SFX_KNOCK, hit, FX(w->x + w->w / 2), FX(w->y));
@@ -346,7 +346,7 @@ static void nest_give(game_state *s, nest_t *n, int k)
     game_emit(s, EV_SOUND, SFX_KNOCK, k, FX(n->x), FX(n->y));
     if (!(s->hinder_tips & HTIP_NEST)) {
         s->hinder_tips |= HTIP_NEST;
-        game_emit(s, EV_TEXT, STR_NEST_BUMP, k, FX(n->x), FX(n->y - 100));
+        game_emit(s, EV_TEXT, STR_NEST_BUMP, 0, FX(n->x), FX(n->y - 100));
     }
 }
 
@@ -391,7 +391,7 @@ void creature_stomp(game_state *s, int k, creature_t *e)
     p->stomps++;
     if (!(s->hinder_tips & HTIP_STOMP)) {
         s->hinder_tips |= HTIP_STOMP;
-        game_emit(s, EV_TEXT, STR_STOMP, k, e->x, e->y - FX(90));
+        game_emit(s, EV_TEXT, STR_STOMP, 0, e->x, e->y - FX(90));
     }
 }
 
@@ -425,7 +425,7 @@ void pit_fall(game_state *s, int idx)
     }
     if (!(s->hinder_tips & HTIP_PIT)) {
         s->hinder_tips |= HTIP_PIT;
-        game_emit(s, EV_TEXT, STR_PIT_FALL, idx, o->b.x, o->b.y - FX(160));
+        game_emit(s, EV_TEXT, STR_PIT_FALL, 0, o->b.x, o->b.y - FX(160));
     }
 }
 
@@ -450,7 +450,7 @@ void burrow_enter(game_state *s, int idx, int burrow)
     game_emit(s, EV_SOUND, SFX_RUSTLE, idx, p->b.x, p->b.y);
     if (!(s->hinder_tips & HTIP_BURROW)) {
         s->hinder_tips |= HTIP_BURROW;
-        game_emit(s, EV_TEXT, STR_BURROW_IN, idx, p->b.x, p->b.y - FX(110));
+        game_emit(s, EV_TEXT, STR_BURROW_IN, 0, p->b.x, p->b.y - FX(110));
     }
 }
 
@@ -488,7 +488,7 @@ int burrow_step(game_state *s, int idx)
         s->burrow_looted[i] = 1;
         for (j = 0; j < n; j++)
             put_pickup(s, PICKUP_BERRY, 0, s->burrow_x1[i] + 40 + j * 30, s->ground_y - 20 - (j % 2) * 34);
-        game_emit(s, EV_TEXT, STR_BURROW_LOOT, idx, p->b.x, p->b.y - FX(130));
+        game_emit(s, EV_TEXT, STR_BURROW_LOOT, 0, p->b.x, p->b.y - FX(130));
         game_emit(s, EV_SOUND, SFX_MOOD_CHEER, idx, p->b.x, p->b.y);
     }
     return 1;
@@ -603,7 +603,7 @@ static void pines_step(game_state *s)
                     game_emit(s, EV_SOUND, SFX_RUSTLE, 0, FX(c->x), FX(c->y));
                     if (!(s->hinder_tips & HTIP_PINE)) {
                         s->hinder_tips |= HTIP_PINE;
-                        game_emit(s, EV_TEXT, STR_PINE_FALLS, k, FX(c->x), FX(c->y - 30));
+                        game_emit(s, EV_TEXT, STR_PINE_FALLS, 0, FX(c->x), FX(c->y - 30));
                     }
                     break;
                 }
