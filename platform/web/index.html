@@ -3195,9 +3195,11 @@ function nightAirStep(s, dt) {
     e.setAttribute('opacity', (dew * (0.25 + 0.75 * tw * tw)).toFixed(3));
   });
 }
-// Layers rendered in Blender (tools/bg_blender/berget.py), for the web only: the Mac's pictures are
-// still captured from the vector layers beside them (tools/capture_art.py freezes the page first)
-const BLENDER_BG = { berget: ['l0', 'l1', 'l2'], berget_jul: ['l0', 'l1', 'l2'] };
+// Layers rendered in Blender (tools/bg_blender/berget.py, and regioner.py for the other regions),
+// for the web only: the Mac's pictures are still captured from the vector layers beside them
+// (tools/capture_art.py freezes the page first)
+const BLENDER_BG = Object.fromEntries(['berget', 'tradgarden', 'skogen', 'tjarnen', 'myren', 'kullen']
+  .flatMap(r => [[r, ['l0', 'l1', 'l2']], [r + '_jul', ['l0', 'l1', 'l2']]]));
 let forMac = new URLSearchParams(location.search).has('capture'); // and A.freeze() below
 const bgFile = (k, f) => { // the prototype's sets are .png, a region's vector set .svg
   if (BG_NAMES.includes(k)) return f;
