@@ -233,7 +233,7 @@ function julByDate(setting, d = new Date()) {
   const m = d.getMonth() + 1;
   return setting === 1 || (setting === 0 && (m >= 11 || (m === 1 && d.getDate() <= 6)));
 }
-const JUL = JUL_Q.has('jul') ? JUL_Q.get('jul') !== '0' : !JUL_Q.has('capture') && !JUL_Q.has('trailer') && julByDate(julSetting);
+const JUL = JUL_Q.has('jul') ? JUL_Q.get('jul') !== '0' : !JUL_Q.has('capture') && !JUL_Q.has('trailer') && !JUL_Q.has('film') && julByDate(julSetting);
 // Winter colours for the summer pictures: green that is not dark turns to snow, dark green to a
 // cold spruce green, pale straw and sand to snow, the rest a little colder. Ink, the moss of
 // Mosslurven's trail and the Christmas tree's own greens stay as they are.
@@ -2429,8 +2429,12 @@ function showTitle(screen = 'splash', sel) {
   $('page').style.display = 'none';
   openMenu(screen, sel);
 }
+// The film of the whole game (?film, tools/film/game.mjs): the page is played as a person
+// would see it, but from the first page on the computer plays both figures and turns the pages
+// (platform/common/film.h), from seed 1, so tools/film_mac.c plays the same game for the sound.
+const FILM = JUL_Q.has('film');
 function startGame(cont) {
-  seed = (crypto.getRandomValues(new Uint32Array(1))[0] >>> 0) || 1;
+  seed = FILM ? 1 : (crypto.getRandomValues(new Uint32Array(1))[0] >>> 0) || 1;
   const h = cont && savedProgress();
   if (h) {
     core._msnt_continue(seed, loadSaved(h));
@@ -2441,6 +2445,7 @@ function startGame(cont) {
   savesSeen = core._msnt_saves();
   if (!h) saveProgress();
   core._msnt_players(players, seed ^ 0x5eed);
+  if (FILM) core._msnt_film(1);
   // No game key is down when the menu closes: one empty step tells the core so, or a press
   // that comes before the first frame would count as a key still held from the menu.
   core._msnt_step(0, 0);

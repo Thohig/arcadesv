@@ -1,52 +1,47 @@
 #!/bin/sh
-# Makes one of the films, with a voice telling how (macOS's Swedish voice Alva):
-#   telefoner: Lasse and Mosslurven in front of the tv, then the computer, with phones as game pads
-#   dator: at a computer, alone or two at one keyboard, with the phones named as a way too
-#   tools/film/make.sh <work dir> [telefoner|dator] [out.mp4]
-# Needs build-web (the game, with MSNT_DEBUG), build/msnt_music_wav and a Chromium-like browser
-# (CHROME=…; else Google Chrome, or Playwright's Chromium); everything is made in <work dir>.
+# Films the whole game twice (README: Hela spelet på film):
+#   build/film/Midsommarnattens_tjuv_Mac.mp4   the Mac's pictures, 640 x 480 three times larger
+#   build/film/Midsommarnattens_tjuv_webb.mp4  the web page, 1920 x 1080
+# Needs the native and web builds, Swift (AVFoundation encodes) and, for the web's, Node and a
+# headless Chromium: CHROME, or the one Playwright keeps in ~/Library/Caches/ms-playwright.
+# make.sh mac or make.sh webb makes only one of them (the web's needs the Mac's sound).
 set -e
-W=${1:?work dir}; FILM=${2:-telefoner}; OUT=${3:-$W/$FILM.mp4}
-ROOT=$(cd "$(dirname "$0")/../.." && pwd)
-case $FILM in
-  telefoner) PAGE=film.html; SRC=telefoner.html; SCRIPT=manus.txt ;;
-  dator) PAGE=dator.html; SRC=dator.html; SCRIPT=manus_dator.txt ;;
-  *) echo "okänd film: $FILM (telefoner eller dator)"; exit 2 ;;
-esac
-if [ -z "$CHROME" ]; then
-  CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-  [ -x "$CHROME" ] || CHROME=$(ls -d "$HOME"/Library/Caches/ms-playwright/chromium-*/chrome-mac*/*.app/Contents/MacOS/* 2>/dev/null | head -1)
+cd "$(dirname "$0")/../.."
+OUT=build/film
+mkdir -p "$OUT/mac" "$OUT/webb"
+cmake --build build --target msnt_film_mac
+swiftc -O -o "$OUT/encode_stream" tools/film/encode_stream.swift
+swiftc -O -o "$OUT/mux" tools/film/mux.swift
+
+if [ "$1" != webb ]; then
+    ./build/platform/sdl/msnt_film_mac "$OUT/mac" | "$OUT/encode_stream" "$OUT/mac/bild.mp4" 50 hevc 12 3 nearest
+    "$OUT/mux" "$OUT/mac/bild.mp4" "$OUT/mac/film.wav" 0 "$OUT/Midsommarnattens_tjuv_Mac.mp4"
+    rm -f "$OUT/mac/bild.mp4"
 fi
-PORT=${PORT:-8652}; CDP_PORT=${CDP_PORT:-9336}; export CDP_PORT SITE="http://127.0.0.1:$PORT/"
-mkdir -p "$W/voice"
-rm -f "$W"/voice/v*.wav
-# the voice, a line at a time
-i=0
-while IFS= read -r line; do
-  i=$((i + 1))
-  say -v Alva -r 168 -o "$W/voice/v$i.aiff" "$line"
-  afconvert -f WAVE -d LEI16@44100 -c 1 "$W/voice/v$i.aiff" "$W/voice/v$i.wav"
-done < "$ROOT/tools/film/$SCRIPT"
-# the music under it
-"$ROOT/build/msnt_music_wav" "$W/musik.wav" > /dev/null
-afconvert -f WAVE -d LEI16@44100 -c 1 "$W/musik.wav" "$W/musik44.wav"
-# the site, the film page beside the game, and a browser to drive
-SITE_DIR="$ROOT/build-web/site"
-cp "$ROOT/tools/film/$SRC" "$SITE_DIR/$PAGE"
-python3 -m http.server "$PORT" --bind 127.0.0.1 --directory "$SITE_DIR" > /dev/null 2>&1 & SRV=$!
-"$CHROME" --headless=new --remote-debugging-port="$CDP_PORT" --user-data-dir="$W/chrome" --hide-scrollbars --mute-audio about:blank > /dev/null 2>&1 & CHR=$!
-trap 'kill $SRV $CHR 2>/dev/null; rm -rf "$SITE_DIR/$PAGE" "$SITE_DIR/tvimg" "$SITE_DIR/img"' EXIT
-sleep 2
-cd "$ROOT/tools/film"
-# the game on the screens: the two-player chase for both, and for dator the settings, one
-# player and the pause
-node capture.mjs "$W/tvimg"
-[ "$FILM" = dator ] && node capture_dator.mjs "$W/img"
-rm -rf "$SITE_DIR/tvimg" "$SITE_DIR/img"
-cp -R "$W/tvimg" "$SITE_DIR/tvimg"
-[ "$FILM" = dator ] && cp -R "$W/img" "$SITE_DIR/img"
-python3 sound.py "$W" "$FILM"
-node record.mjs "$W" "$PAGE"
-swiftc -O "$ROOT/tools/trailer/encode_web.swift" -o "$W/encode_web"
-"$W/encode_web" "$W/frames" "$W/audio.wav" "$OUT"
-echo "$OUT"
+[ "$1" = mac ] && exit 0
+
+cmake --build build-web
+CHROME=${CHROME:-$(ls -d "$HOME"/Library/Caches/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-mac-*/chrome-headless-shell 2>/dev/null | tail -1)}
+[ -x "$CHROME" ] || { echo "ingen Chromium: sätt CHROME"; exit 1; }
+python3 -m http.server 8652 --bind 127.0.0.1 --directory build-web/site >/dev/null 2>&1 &
+SERVER=$!
+trap 'kill $SERVER 2>/dev/null' EXIT
+sleep 1
+node tools/film/game.mjs "$CHROME" "http://127.0.0.1:8652/?film&jul=0" "$OUT/encode_stream" "$OUT/webb/bild.mp4"
+# the sound: the Mac film's title music, then its chase from the picture the web's chase starts at
+python3 - "$OUT" <<'PY'
+import json, sys, wave
+out = sys.argv[1]
+def rd(p):
+    w = wave.open(p); d = w.readframes(w.getnframes()); w.close(); return d
+film, jakt = rd(out + '/mac/film.wav'), rd(out + '/mac/jakt.wav')
+mac_start = int(next(l for l in open(out + '/mac/film.txt', encoding='utf-8') if l.startswith('jakten börjar')).split()[-1])
+j = json.load(open(out + '/webb/bild.mp4.json'))
+web_start = j['firstStepAt'] - j['firstStep'] + 2  # the picture that shows the chase's first step (2191 in the film of 2026-12-13)
+pf = 44100 // 50 * 2
+intro = film[:min(mac_start, web_start) * pf]
+w = wave.open(out + '/webb/ljud.wav', 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(44100)
+w.writeframes(intro + b'\0' * (web_start * pf - len(intro)) + jakt); w.close()
+PY
+"$OUT/mux" "$OUT/webb/bild.mp4" "$OUT/webb/ljud.wav" 0 "$OUT/Midsommarnattens_tjuv_webb.mp4"
+rm -f "$OUT/webb/bild.mp4"

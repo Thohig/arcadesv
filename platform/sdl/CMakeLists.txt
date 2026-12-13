@@ -20,3 +20,7 @@ add_executable(msnt_trailer ${CMAKE_SOURCE_DIR}/tools/trailer.c ${COMMON}/traile
     ${COMMON}/font_small.c ${COMMON}/art_data.c ${COMMON}/art_regions.c ${COMMON}/music.c ${COMMON}/sfx.c)
 target_include_directories(msnt_trailer PRIVATE ${COMMON})
 target_link_libraries(msnt_trailer msnt_core msnt_levels)
+
+# the film of the whole game in the Mac's pictures (tools/film_mac.c, tools/film/make.sh)
+add_executable(msnt_film_mac ${CMAKE_SOURCE_DIR}/tools/film_mac.c ${COMMON}/film.c ${COMMON}/art_regions.c)
+target_link_libraries(msnt_film_mac msnt_common msnt_levels)

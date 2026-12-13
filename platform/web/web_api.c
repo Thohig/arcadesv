@@ -17,6 +17,7 @@
 #include "relay_addr.h"
 #include "titleshow.h"
 #include "trailer_shots.h"
+#include "film.h"
 #include "takeover.h"
 #include "records.h"
 
@@ -635,13 +636,21 @@ API uint8_t *msnt_progress(void)
 }
 API uint8_t *msnt_progress_buffer(void) { return progress_buf; } /* to fill before msnt_continue */
 
+/* The film of the whole game (film.h, index.html?film): from msnt_film(1) on, the computer
+   plays both figures and turns the pages, whatever keys msnt_step is given. */
+static film_t film;
+static int film_on;
+API void msnt_film(int on) { film_on = on; film_init(&film); }
+API int msnt_film_steps(void) { return film.steps; } /* steps played since msnt_film(1) */
 /* One fixed step. Inputs are IN_* bitmasks for Lasse and Majken. */
 API void msnt_step(int lasse, int majken)
 {
     input_t in[NUM_PLAYERS];
     in[0] = (input_t)lasse;
     in[1] = (input_t)majken;
-    if (solo) {
+    if (film_on) {
+        film_inputs(&film, &camp, in);
+    } else if (solo) {
         /* both key sets steer the person's figure */
         int me = solo == 1 ? PLAYER_LASSE : PLAYER_MAJKEN;
         in[me] |= in[1 - me];

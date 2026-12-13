@@ -143,6 +143,14 @@ Två korta filmer, ungefär en minut var, där en speakerröst förklarar hur ma
 
 Figurerna är spelets egna och poseras av spelets egen kod (`MSNT_DEBUG.figure`). Skärmarna i filmen visar bilder som filmats ur spelet (`capture.mjs`, `capture_dator.mjs`). Spelets musik ligger svagt under rösten (`sound.py`). Filmsidan (`telefoner.html`, `dator.html`) ritas bild för bild i en fönsterlös Chromium (`record.mjs`), och `tools/trailer/encode_web.swift` gör MP4-filen. Filmen hamnar i arbetsmappen, som `telefoner.mp4` eller `dator.mp4`.
 
+## Hela spelet på film
+
+```bash
+tools/film/make.sh
+```
+
+Två filmer av hela spelet, från titeln och sagoboken till slutskärmen, för att leta fel och se alla delar av spelet: `build/film/Midsommarnattens_tjuv_webb.mp4` (webben, 1920×1080) och `build/film/Midsommarnattens_tjuv_Mac.mp4` (Macens bilder, 640×480 förstorade tre gånger). Båda har 50 bilder i sekunden och är ungefär 27 minuter långa. Datorn spelar båda figurerna genom hela jakten (`platform/common/film.c`), sagosidorna står kvar i 8 sekunder och det fuskas: varje regions bonusbana öppnas och varje speldosa hittas. Webben och Macen spelar samma jakt från samma frö, så Mac-filmens ljud (`tools/film_mac.c`) läggs också under webbfilmen. Webbsidan filmas med `index.html?film` i en fönsterlös Chromium (`tools/film/game.mjs`), där sidans klocka går 20 ms per bild. Mac-filmen tar några minuter och webbfilmen ungefär en och en halv timme.
+
 ## Julnatten
 
 Från 1 november till 6 januari är spelet en julnatt: **Julnattens tjuv**. Det blir snö och norrsken, en julgran i stället för midsommarstången, pepparkakshästar, lussekatter, julblommor och Jultomten med säck. Musiken spelas med celesta och slädbjällror. Under den tiden börjar sagobokssidan med raden *"Det var* **julnatt** *"*, och där kan man byta till **midsommarnatt** om man hellre vill ha sommar.
