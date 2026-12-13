@@ -249,7 +249,7 @@ static void magpie_steal(game_state *s, creature_t *e, int k)
     e->wait = f + 1;
     e->base_y -= FX(MAGPIE_LIFT);
     game_emit(s, EV_SOUND, SFX_SCARE, e->type, e->x, e->y);
-    game_emit(s, EV_TEXT, s->magpie_tip ? STR_MAGPIE_STOLE : STR_MAGPIE_TIP, k, e->x, e->y - FX(60));
+    game_emit(s, EV_TEXT, s->magpie_tip ? STR_MAGPIE_STOLE : STR_MAGPIE_TIP, 0, e->x, e->y - FX(60));
     s->magpie_tip = 1;
 }
 
@@ -526,7 +526,7 @@ void traps_step(game_state *s)
             game_emit(s, EV_SOUND, SFX_TUMBLE, k, p->b.x, p->b.y);
             if (!(s->trap_tip & 1)) {
                 s->trap_tip |= 1;
-                game_emit(s, EV_TEXT, STR_TRIP_TIP, k, p->b.x, p->b.y - FX(150));
+                game_emit(s, EV_TEXT, STR_TRIP_TIP, 0, p->b.x, p->b.y - FX(150));
             }
             break;
         }
@@ -546,7 +546,7 @@ void quags_step(game_state *s)
         }
         if (!s->quag_tip && p->sink == TICKS(300)) {
             s->quag_tip = 1;
-            game_emit(s, EV_TEXT, STR_QUAG_TIP, i, p->b.x, p->b.y - FX(150));
+            game_emit(s, EV_TEXT, STR_QUAG_TIP, 0, p->b.x, p->b.y - FX(150));
         }
         if (++p->sink < QUAG_SINK) continue;
         p->sink = 0;
@@ -905,7 +905,7 @@ static void shoulder_throw(game_state *s, player_t *l)
     l->attack = KEY_ATTACK_TICKS;
     l->cool = KEY_COOLDOWN;
     game_emit(s, EV_SOUND, SFX_THROW, index_of(s, l), l->b.x, l->b.y);
-    game_emit(s, EV_TEXT, STR_SHOULDER_THROW, index_of(s, l), l->b.x, l->b.y - FX(150));
+    game_emit(s, EV_TEXT, STR_SHOULDER_THROW, 0, l->b.x, l->b.y - FX(150));
 }
 
 /* KIT_KEY: the steel key, the pocket watch and the belly flop (Lasse) */
@@ -919,7 +919,7 @@ static void key_actions(game_state *s, player_t *p, input_t in)
         s->freeze = WATCH_FREEZE_TICKS;
         s->watch_grab = 0;
         p->cool = WATCH_COOLDOWN;
-        game_emit(s, EV_TEXT, STR_WATCH, index_of(s, p), p->b.x, p->b.y - FX(150));
+        game_emit(s, EV_TEXT, STR_WATCH, 0, p->b.x, p->b.y - FX(150));
         game_emit(s, EV_WATCH, index_of(s, p), 0, p->b.x, p->b.y - FX(170));
         game_emit(s, EV_SOUND, SFX_WATCH, index_of(s, p), p->b.x, p->b.y);
     } else if (attack && p->cool <= 0 && count_projectiles(s, PROJ_KEY) == 0) {
@@ -968,7 +968,7 @@ static void whistle_call(game_state *s, int idx)
         if (CREATURE_LIGHT(e)) { if (e->stun <= 0) creature_stun(s, e, STUN_SLEEP); }
         else if (CREATURE_FLIES(e)) creature_scare(s, e);
     }
-    game_emit(s, EV_TEXT, STR_STINA_CALL, idx, b->x + FX(40) * b->dir, b->y - FX(100));
+    game_emit(s, EV_TEXT, STR_STINA_CALL, 0, b->x + FX(40) * b->dir, b->y - FX(100));
     game_emit(s, EV_SOUND, SFX_WHISTLE, 1, b->x, b->y);
 }
 
@@ -1301,7 +1301,7 @@ void players_step(game_state *s, const input_t in[NUM_PLAYERS])
                 game_emit(s, EV_SOUND, SFX_JUMP, p->b.type, p->b.x, p->b.y);
                 if (!(s->hinder_tips & HTIP_MUSH)) {
                     s->hinder_tips |= HTIP_MUSH;
-                    game_emit(s, EV_TEXT, STR_MUSH_BOUNCE, i, p->b.x, p->b.y - FX(150));
+                    game_emit(s, EV_TEXT, STR_MUSH_BOUNCE, 0, p->b.x, p->b.y - FX(150));
                 }
             }
             if (player_can(s, i, CAN_RIDE)) try_mount(s, p);

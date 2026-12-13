@@ -10,7 +10,7 @@ uint32_t net_fingerprint(void)
 {
     static level_t lv;
     if (level_load(&lv, LEVELS[0].data, *LEVELS[0].size) != 0) return 0;
-    return game_selftest(&lv, 12345, 300) ^ (NET_PROTOCOL * 0x9e3779b9u);
+    return game_selftest(&lv, 12345, 300) ^ (NET_PROTOCOL * 0x9e3779b9u) ^ (NET_RULES * 0x85ebca6bu);
 }
 
 static void put32(uint8_t *p, uint32_t v)

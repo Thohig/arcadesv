@@ -58,7 +58,7 @@ void lantern_step(game_state *s)
             p->b.y < s->lantern_y - FX(LANTERN_TAKE_DY))
             continue;
         s->lantern_holder = k;
-        game_emit(s, EV_TEXT, STR_LANTERN_TAKEN, k, p->b.x, p->b.y - FX(150));
+        game_emit(s, EV_TEXT, STR_LANTERN_TAKEN, 0, p->b.x, p->b.y - FX(150));
         game_emit(s, EV_SOUND, SFX_PIP, k, p->b.x, p->b.y);
         break;
     }
