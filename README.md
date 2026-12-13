@@ -1,6 +1,6 @@
 # Midsommarnattens tjuv
 
-Ett 2D-plattformsspel för två spelare, för Mac OS 7 på PowerPC och för webbläsaren. Man spelar två vid samma tangentbord, ensam med datorn som den andra figuren, eller över nätet med en kod, också mellan webben och en Mac. På webben kan man också hitta en medspelare man inte känner, med Snabbspel eller i listan över dem som väntar.
+Ett 2D-plattformsspel för två spelare, för Mac OS 7 på PowerPC och för webbläsaren. Man spelar två vid samma tangentbord, ensam med datorn som den andra figuren, eller över nätet med en kod, också mellan webben och en Mac. På webben och på Macen kan man också hitta en medspelare man inte känner, med Snabbspel eller i listan över dem som väntar.
 
 **Spela testversionen:** https://thohig.github.io/arcadesv/
 

@@ -38,8 +38,9 @@
 //   log, and to the file given with --reports: when and where the games went apart, their
 //   hashes and the build. No addresses or names.
 //
-// Waiting open to all (docs/PLAN_MEDSPELARE.md), for the web with v=3. Nothing here reaches a
-// client that does not ask for it; the Mac's TCP line has none of it yet:
+// Waiting open to all (docs/PLAN_MEDSPELARE.md), with v=3. Nothing here reaches a client that
+// does not ask for it. On the TCP line (the Mac) the same words come without "=1":
+// "MSNT - list v3 build=…", "MSNT * open v3 kind=mac build=…", "MSNT - quick v3 kind=mac build=…".
 // - build=<hex>: the core's fingerprint (net_fingerprint). Only equal builds are listed for each
 //   other, since unequal ones refuse to play together anyway.
 // - room=*&open=1&build=…: the wait is listed. After 4 and the code the relay sends 5, the length
@@ -646,11 +647,18 @@ net.createServer(sock => {
       if (line[0] !== 'MSNT') { sock.destroy(); return; }
       const w = line.slice(2), kv = k => { const e = w.find(x => x.startsWith(k + '=')); return e ? e.slice(k.length + 1) : null; };
       if (w.includes('near')) { if (askOk(ip)) p.send(nearby(ip)); sock.end(); return; }
+      if (w.includes('list')) { if (askOk(ip)) p.send(listing(buildOf(kv('build')))); sock.end(); return; }
       if (w[0] === 'version') { sock.end(macHead(macRelease)); return; }
       if (w[0] === 'update') { macSend(sock, +w[1], ip); return; }
       if (w.includes('v3')) p.v = 3;
       if (kv('kind') === 'sdl') p.kind = 'sdl';
+      p.build = buildOf(kv('build'));
+      p.wantOpen = w.includes('open');
       if (kv('token') && p.v >= 3) comeBack(kv('token'), p);
+      else if (w.includes('quick')) {
+        if (!quickOk(ip)) { p.send(Buffer.from([0])); sock.end(); return; } // (the web gets 503)
+        quickPlay(p);
+      }
       else if ((w.includes('join') || isCode(roomName(line[1]))) && !missOk(ip)) { p.send(Buffer.from([0])); sock.end(); return; }
       else arrive(roomName(line[1]), p, w.includes('join'));
       if (rest.length) p.data(rest);

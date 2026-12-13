@@ -1,6 +1,6 @@
 # Hitta en medspelare
 
-Status: **beslutat; steg 1–7 byggda.** Steg 8 (Macen) är för senare. Skrivet 2026-12-12. Samma dag valde ägaren alla förslag under [Beslut](#beslut).
+Status: **beslutat; steg 1–8 byggda.** Steg 8 (Macen) är byggt men inte provat på en riktig Mac. Skrivet 2026-12-12. Samma dag valde ägaren alla förslag under [Beslut](#beslut).
 
 Idag kan man bara spela över nätet med någon man kan ge en kod, eller med någon på samma nät ("Spelare i närheten"). Målet är att två som inte känner varandra ska kunna hitta varandra och spela, från webben, var de än sitter. Förslaget följer Killes öppna bord ([~/code/kille/docs/oppna-bord.md](../../kille/docs/oppna-bord.md)) där spelen liknar varandra:
 
@@ -268,4 +268,10 @@ Varje steg går att prova för sig. Inget steg ändrar något för Macen eller f
    - README nämner Snabbspel och listan.
    - Sidan "En eller två, och nätspel" under Så spelar man, i spelet, sa att webben behövde ett relä hemma och att Macen skulle få en adress inskriven. Båda delarna var gamla. Sidan säger nu: bjud in och ge koden, Gå med, och Snabbspel på webben.
    - Utlagt i den här ordningen: reläet i steg 1–4 och webben i steg 5–6, varje steg pushat för sig. Om servern har bytt till det nya reläet är inte kontrollerat. Syns inga nya val på webben har servern ännu inte hämtat det.
-8. **Macen, senare** (fråga 7). De nya orden på TCP-raden, listan i Mac-menyn och provspel på en riktig Mac tillsammans med det som redan väntar (NATVERK.md, Inte byggt än).
+8. **Macen** (fråga 7). De nya orden på TCP-raden, listan i Mac-menyn och provspel på en riktig Mac tillsammans med det som redan väntar (NATVERK.md, Inte byggt än).
+   *Byggt 2026-12-13, inte provat på en riktig Mac.* Detaljer:
+   - Reläet: TCP-raden tar `list`, `open`, `quick` och `build=`, med samma svar som webben. Snabbspel över gränsen i timmen får 0 och stängs (webben får 503). 52 prov (2 nya): Macen läser listan, väntar öppet som Mac och syns i webbens lista med sorten 1, webben går med från listan, och Macens snabbspel paras med en som väntar öppet eller väntar själv.
+   - Macen (`platform/mac/main.c`, `macnet.c`): på nätskärmen frågar Macen i tur och ordning efter närheten och listan, var tredje sekund. Svarar reläet inte med 0xA1 direkt, eller inte alls på 1,5 sekunder, är det ett äldre relä, och Macen frågar inte efter listan igen på fem minuter. `open` och `quick` skickas bara när reläet har svarat med listan.
+   - Menyn (`platform/common/menu.c`), som SDL-skalet också använder: `net_list_ok` ger Snabbspel och de två sätten att bjuda in, `net_seen` namnet och `net_seeking` sekunderna. Upp till sex rader Spela med … (`MENU_NET_PEERS`). SDL-skalet sätter aldrig `net_list_ok` och är oförändrat.
+   - Inte med på Macen: frågan efter tre minuter i snabbspel och regeln för dolda fönster. Tillbaka lämnar kön.
+   - Mac-versionen byggs utan varningar med Retro68. Menytestet täcker de nya raderna.

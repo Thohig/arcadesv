@@ -110,7 +110,9 @@ void menu_open(menu_t *m, int screen)
         break;
     case MENU_NET: {
         int i;
+        if (m->net_list_ok) add(m, MI_NET_QUICK);
         add(m, MI_NET_INVITE);
+        if (m->net_list_ok) add(m, MI_NET_OPEN);
         add(m, MI_NET_CODE);
         add(m, MI_NET_HOST);
         for (i = 0; i < m->net_peers && i < MENU_NET_PEERS; i++) add(m, MI_NET_PEER + i);
@@ -341,6 +343,8 @@ int menu_key(menu_t *m, int key)
         return MI_NET_LEAVE;
     case MI_NET_INVITE:
     case MI_NET_HOST:
+    case MI_NET_QUICK:
+    case MI_NET_OPEN:
         m->net_then = 0;
         return item;
     default:
@@ -470,7 +474,22 @@ const char *menu_label(const menu_t *m, int item)
             snprintf(buf, sizeof buf, "%s%s (%s)", str_get(STR_NET_CODE), m->net_invite, room);
             return buf;
         }
-        return str_get(STR_NET_INVITE);
+        return str_get(m->net_list_ok ? STR_NET_INVITE_CODE : STR_NET_INVITE);
+    case MI_NET_QUICK:
+        if (m->net_seeking) { /* "Söker en medspelare … 0:42" */
+            static char buf[64];
+            int t = m->net_seeking - 1;
+            snprintf(buf, sizeof buf, "%s%d:%02d", str_get(STR_NET_SEEKING), t / 60, t % 60);
+            return buf;
+        }
+        return str_get(STR_NET_QUICK);
+    case MI_NET_OPEN:
+        if (m->net_seen[0] && !m->net_seeking) {
+            static char buf[96];
+            snprintf(buf, sizeof buf, "%s%s", str_get(STR_NET_SEEN_AS), m->net_seen);
+            return buf;
+        }
+        return str_get(STR_NET_INVITE_OPEN);
     case MI_NET_CODE: {
         static char buf[48];
         int chosen = m->count && m->items[m->sel] == MI_NET_CODE;
@@ -542,6 +561,8 @@ int menu_type(menu_t *m, int ch)
     m->net_rev++;
     return 1;
 }
+
+typedef char net_peers_fit[MI_BIND - MI_NET_PEER >= MENU_NET_PEERS ? 1 : -1]; /* (menu.h) */
 
 void menu_net_refresh(menu_t *m)
 {

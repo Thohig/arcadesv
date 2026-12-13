@@ -697,6 +697,65 @@ test('quick play: the first waits, the second is paired with it at once', async 
   await done();
 });
 
+// the Mac's list over TCP: the same bytes as for the web, then closed
+async function tcpList(build) {
+  const c = await tcp(`MSNT - list v3 build=${build}`);
+  const [mark, n] = await c.read(2), rows = [];
+  for (let k = 0; k < n; k++) {
+    const h = await c.read(9);
+    rows.push({ code: String.fromCharCode(...h.slice(0, 4)), kind: h[4], flags: h[5], name: Buffer.from(await c.read(h[8])).toString('utf8') });
+  }
+  await c.gone();
+  return { mark, rows };
+}
+
+test('TCP: the Mac reads the list, waits open as a Mac, and the web joins from the list', async () => {
+  const b = freshBuild();
+  const w = await openWait(b, '10.12.0.1');
+  const l = await tcpList(b);
+  assert.equal(l.mark, 0xA1);
+  assert.deepEqual(l.rows, [{ code: w.code, kind: 0, flags: 0, name: w.name }]);
+  w.c.destroy();
+  const mac = await tcp(`MSNT * open v3 kind=mac build=${b.toUpperCase()}`);
+  const [four, ...digits] = await mac.read(5);
+  assert.equal(four, 4);
+  const [five, n] = await mac.read(2);
+  assert.equal(five, 5);
+  const name = Buffer.from(await mac.read(n)).toString('utf8');
+  assert.match(name, NAME);
+  const code = String.fromCharCode(...digits);
+  await sleep(1100); // (the list for a build is made again at most once a second)
+  const row = (await list(b)).rows.find(r => r.code === code);
+  assert.deepEqual(row && { kind: row.kind, flags: row.flags, name: row.name }, { kind: 1, flags: 0, name });
+  const web = await ws(`room=${code}&join=1&v=3`, '10.12.0.2');
+  const m = await mac.hello(), g = await web.hello();
+  assert.equal(m.role, 1); assert.equal(g.role, 2);
+  assert.equal(g.kind, 1); assert.equal(g.name, name);
+  await done();
+});
+
+test('TCP: quick play from the Mac, paired with one waiting open, or waiting itself', async () => {
+  const b = freshBuild();
+  const w = await openWait(b, '10.12.0.3');
+  const mac = await tcp(`MSNT - quick v3 kind=mac build=${b}`);
+  const m = await mac.hello(), h = await w.c.hello();
+  assert.equal(m.role, 2); assert.equal(m.name, w.name);
+  assert.equal(h.role, 1); assert.equal(h.kind, 1);
+  const b2 = freshBuild();
+  const alone = await tcp(`MSNT - quick v3 kind=mac build=${b2}`);
+  const [four] = await alone.read(5);
+  assert.equal(four, 4);
+  const [five, n] = await alone.read(2);
+  assert.equal(five, 5);
+  await alone.read(n);
+  await sleep(50);
+  const [row] = (await list(b2)).rows;
+  assert.equal(row.kind, 1); assert.equal(row.flags, 1);
+  const none = await tcp('MSNT - quick v3 kind=mac'); // no build: 0
+  assert.deepEqual(await none.read(1), [0]);
+  await done();
+});
+
 test('quick play takes the one who has waited longest, open or quick', async () => {
   const b = freshBuild();
   const older = await openWait(b, '10.11.0.3');

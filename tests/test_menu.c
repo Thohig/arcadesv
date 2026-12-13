@@ -169,6 +169,23 @@ static void test_menu_net(void)
     CHECK(m.count == 6 && m.items[m.sel] == MI_NET_HOST);
     CHECK(strcmp(menu_label(&m, MI_NET_PEER + 1), "Spela med Skolans") == 0);
 
+    /* a relay with the list: quick play and an open invite, the code row stays chosen */
+    m.net_list_ok = 1;
+    menu_net_refresh(&m);
+    CHECK(m.count == 8 && m.items[0] == MI_NET_QUICK && m.items[2] == MI_NET_OPEN && m.items[m.sel] == MI_NET_HOST);
+    CHECK(strcmp(menu_label(&m, MI_NET_QUICK), "Snabbspel") == 0);
+    CHECK(strcmp(menu_label(&m, MI_NET_INVITE), "Bjud in – bara med koden") == 0);
+    CHECK(strcmp(menu_label(&m, MI_NET_OPEN), "Bjud in – synas för alla") == 0);
+    strcpy(m.net_seen, "Sömniga Myran");
+    CHECK(strcmp(menu_label(&m, MI_NET_OPEN), "Du syns för alla som Sömniga Myran") == 0);
+    m.net_seeking = 43;
+    CHECK(strcmp(menu_label(&m, MI_NET_QUICK), "Söker en medspelare … 0:42") == 0);
+    m.net_seeking = 0;
+    m.net_seen[0] = 0;
+    m.net_list_ok = 0;
+    menu_net_refresh(&m);
+    CHECK(m.count == 6 && m.items[m.sel] == MI_NET_HOST);
+
     CHECK(!menu_type(&m, '5')); /* only the code row takes digits */
     menu_key(&m, MK_UP);
     CHECK(menu_type(&m, 8) && strcmp(m.net_code, "482") == 0);

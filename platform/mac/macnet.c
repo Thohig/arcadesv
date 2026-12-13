@@ -487,6 +487,12 @@ int tcp_rejoin(const char *address, const char *token)
     return tcp_open(address);
 }
 
+int tcp_line(const char *address, const char *line)
+{
+    snprintf(hello, sizeof hello, "%s\n", line);
+    return tcp_open(address);
+}
+
 int tcp_near(const char *address)
 {
     snprintf(hello, sizeof hello, "MSNT - near\n");

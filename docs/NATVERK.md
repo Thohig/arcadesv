@@ -4,12 +4,12 @@ Två personer spelar på varsin dator: den ena är Lasse och den andra Majken. B
 
 ## Så spelar man
 
-Välj **Spela** och svara i sagoboken att ni är *två, men vid varsin dator*. Raden om kompisen säger hur: den ena väljer att kompisen *fick en hemlig kod av dig* och får en kod med fyra siffror, och på webben också en länk. Den andra väljer att kompisen *hade redan gett dig en kod* och skriver koden, eller öppnar länken. På webben finns också Snabbspel och listan över dem som väntar. Den som bjuder in bestämmer i sagoboken vilka två som spelar och vem den själv är, och jakten börjar från början. Webben och Macen kan spela med varandra.
+Välj **Spela** och svara i sagoboken att ni är *två, men vid varsin dator*. Raden om kompisen säger hur: den ena väljer att kompisen *fick en hemlig kod av dig* och får en kod med fyra siffror, och på webben också en länk. Den andra väljer att kompisen *hade redan gett dig en kod* och skriver koden, eller öppnar länken. Det finns också Snabbspel och listan över dem som väntar, på webben och på Macen. Den som bjuder in bestämmer i sagoboken vilka två som spelar och vem den själv är, och jakten börjar från början. Webben och Macen kan spela med varandra.
 
 Båda tangentuppsättningarna styr ens egen figur. Esc öppnar menyn, men spelet går vidare under tiden. Ingenting sparas, så ens egen sparade jakt finns kvar.
 
 - **Spelare i närheten:** den som väntar med en kod på samma nät syns överst i menyn, till exempel "Spela med Lisa (webben)". Ett val går med, precis som att skriva koden. "Samma nät" betyder att reläet ser samma internetadress, alltså oftast samma router. Andra syns aldrig. På Macen står de i samma lista som Macarna som hittas över AppleTalk.
-- **Med någon man inte känner (webben):** menyn har också **Snabbspel** och **Bjud in – synas för alla**. "Bjud in – bara med koden" fungerar som förut och är det enda som finns på Macen.
+- **Med någon man inte känner:** menyn har också **Snabbspel** och **Bjud in – synas för alla**, på webben och på Macen. "Bjud in – bara med koden" fungerar som förut. Valen syns bara när reläet har listan; mot ett äldre relä ser menyn ut som förut.
   - **Bjud in – synas för alla** ger en kod som vanligt, men man syns också för alla under sitt påhittade namn: "Du syns för alla som Sömniga Myran."
   - **Väntar på en medspelare just nu** står längst ner i menyn och visar högst åtta som väntar öppet, från vilket nät som helst. Den som väntat längst står först, med namn, webben eller Mac, och hur länge personen har väntat ("väntat 3 min"). Ett val går med. Den som väntade blir värd och väljer par, som när man går med med en kod. Har någon annan hunnit före står det "Någon hann före. Välj en annan." Bara samma version av spelet syns, så två som ändå inte kan spela ihop hittar aldrig varandra.
   - **Snabbspel** parar ihop en direkt med den som har väntat längst, öppet eller i snabbspel, från ett annat nät. Väntar ingen blir man själv den som väntar och syns i listan: "Söker en medspelare … (0:42)". Efter tre minuter frågar menyn om man vill vänta vidare eller spela med datorn.
@@ -70,9 +70,9 @@ Med en kod från webben skriver man till exempel `MSNT_NET=192.168.1.20:8661/482
 
 Välj **Spela**, svara *två, men vid varsin dator* och välj hur kompisen hittas (en kod given, en kod fått eller en Mac i närheten). Vänd blad öppnar nätskärmen, som har tre sorters rader:
 
-- **Bjud in en medspelare** och **Gå med, kod:** som ovan, över internet. Koden skrivs med siffertangenterna.
+- **Bjud in en medspelare** och **Gå med, kod:** som ovan, över internet. Koden skrivs med siffertangenterna. När reläet har listan står där i stället **Snabbspel**, **Bjud in – bara med koden** och **Bjud in – synas för alla**. I snabbspel räknar raden sekunderna ("Söker en medspelare … 0:42"), och en öppen inbjudan visar namnet som listan visar ("Du syns för alla som Sömniga Myran"). Macen har inte webbens fråga efter tre minuter; Tillbaka lämnar kön.
 - **Vänta på en Mac i närheten:** Macen syns för de andra Macarna i samma AppleTalk-nät, under ett påhittat namn som "Glada Ekorren" som väljs varje gång programmet startar. Den som väntar blir värd, väljer par med **Välj två** och plats med **Spelare** och startar en ny jakt. Den andra får samma par.
-- **Spela med …:** en rad för varje Mac som väntar, högst fyra. Listan uppdateras ungefär varannan sekund.
+- **Spela med …:** en rad för varje Mac som väntar, sedan de som väntar med en kod i närheten och sist de som väntar öppet för alla ("Kloka Grävlingen (webben), väntat 3 min"), högst sex rader. Listan uppdateras ungefär var tredje sekund. Hann någon före till en rad ur listan står det "Någon hann före. Välj en annan."
 
 AppleTalk måste vara påslaget i Väljaren. Mot reläet behövs MacTCP eller Open Transport med TCP/IP; Open Transport har MacTCP:s gränssnitt inbyggt.
 
@@ -169,7 +169,7 @@ Det här är spelregler, så båda datorerna måste räkna likadant. Värden sä
   - `near` ger en lista över dem som väntar med en kod från samma internetadress: antal, och för var och en fyra siffror, sort, namnlängd och namn. Sedan stänger reläet.
   - Reläet läser spelets ramar och skickar bara vidare hela ramar. Direkt efter parningen får var och en en token i en egen ram (typ `0x43`). Bryts en förbindelse utan spelets `BYE` får den andra ramen `0x41`, och spelet hålls i 60 sekunder. Den som föll bort ansluter igen med sin token, får byten 3, och den andra får `0x42`. Båda ber sedan om de knapptryckningar som gick förlorade (`RESUME`, typ 6), och spelet fortsätter. Hälsningen och starten skickas också om, ifall de försvann. Webben och Macen ansluter också igen om inget har kommit på åtta sekunder och reläet inte har sagt att den andra är borta.
   - En ram av typ `0x50` (`net_report`) skickas inte vidare. Reläet skriver den till loggen och till filen som anges med `--reports`. Den innehåller tiden, steget, båda kontrollsummorna, spelets fingeravtryck, banan, om rapporten kom från värden och vilka sorter av datorer som spelade, men inga adresser och inga namn.
-- **Öppen väntan, listan och snabbspel** (2026-12-12, bara för webben med `v=3`, se början av `tools/relay/relay.mjs`). Ingen klient får något av detta utan att be om det, och Macens TCP-rad är oförändrad.
+- **Öppen väntan, listan och snabbspel** (2026-12-12 på webben, 2026-12-13 på Macen; `v=3`, se början av `tools/relay/relay.mjs`). Ingen klient får något av detta utan att be om det. På TCP-raden kommer samma ord utan `=1`: `MSNT - list v3 build=…`, `MSNT * open v3 kind=mac build=…` och `MSNT - quick v3 kind=mac build=…`. Svaren är samma byte som på webben; snabbspel som nått gränsen i timmen får 0 i stället för 503.
   - `build=` är kärnans fingeravtryck i hex (`msnt_net_fingerprint`). Bara samma bygge listas för varandra och paras i snabbspel.
   - `room=*&open=1&build=…`: efter 4 och koden skickar reläet 5, längden och det påhittade namnet. Utan `build`, eller när adressen redan har två som väntar öppet, blir det en vanlig väntan utan 5.
   - `list=1&build=…` svarar 0xA1, antalet och sedan för var och en: koden, sorten, flaggor (1 betyder snabbspel), sekunder i två byte, namnets längd och namnet. Därefter stänger reläet. Ett äldre relä tar `list=1` för rummet `msnt` och svarar inget, så webben väntar 1,5 sekunder på 0xA1. Får den inget svar frågar den inte igen på fem minuter, och då visas inga nya val.
@@ -198,4 +198,4 @@ Det här är spelregler, så båda datorerna måste räkna likadant. Värden sä
 ## Inte byggt än
 
 - **Provspel på riktiga Macar** av AppleTalk och MacTCP, och av version 3: listan i närheten, återanslutningen och raden överst är bara byggda för Macen.
-- **Macen i listan och i snabbspel.** Macen väntar bara privat och syns inte i listan. Det som behövs är nya ord på TCP-raden (`open`, `quick`, `build=`, `list`) och listan i Mac-menyn (steg 8 i [PLAN_MEDSPELARE.md](PLAN_MEDSPELARE.md)).
+- **Macens lista och snabbspel på en riktig Mac.** Byggt 2026-12-13 (steg 8 i [PLAN_MEDSPELARE.md](PLAN_MEDSPELARE.md)) och provat mot reläet i `relay_test.mjs`, men Macens egen kod är bara byggd, inte körd.

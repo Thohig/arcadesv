@@ -785,6 +785,18 @@ static struct {
     char near_code[MENU_NET_PEERS][5];
     char near_name[MENU_NET_PEERS][MENU_NAME_MAX];
     int near_n;
+    /* those who wait open to all, from the relay's list (docs/PLAN_MEDSPELARE.md): asked for in
+       turn with the nearby ones, as long as the relay has it */
+    int poll_list; /* the question going on is for the list */
+    unsigned long poll_began;
+    int list_state; /* 0 not known yet, 1 the relay has the list, 2 an older relay */
+    unsigned long list_next; /* an older relay: when to ask again */
+    char list_code[MENU_NET_PEERS][5];
+    char list_name[MENU_NET_PEERS][MENU_NAME_MAX];
+    int list_n;
+    int from_list; /* joining one chosen in the list: a 0 means someone else was first */
+    int quick; /* quick play: a 0 means it cannot be had now */
+    unsigned long seek_since; /* quick play, waiting: since when */
     char other[MENU_NAME_MAX]; /* the other one, and where it plays */
     char room[5]; /* the code of the room over the relay, "" on AppleTalk */
     unsigned long with_until, back_until;
@@ -836,7 +848,11 @@ static void net_leave(void)
     N.connecting = N.polling = N.head_n = 0;
     N.retry_until = 0;
     N.s.token[0] = 0;
-    N.near_n = N.at_peers = 0;
+    N.near_n = N.at_peers = N.list_n = 0;
+    N.from_list = N.quick = 0;
+    N.seek_since = 0;
+    G.menu.net_seeking = 0;
+    G.menu.net_seen[0] = 0;
     if (G.scene.net_line[0]) scene_invalidate(&G.scene);
     G.scene.net_line[0] = 0;
     G.menu.net_on = 0;
@@ -897,21 +913,74 @@ static void peers_to_menu(void)
             memcpy(G.menu.net_peer[n], N.near_name[i], MENU_NAME_MAX);
             changed = 1;
         }
+    for (i = 0; i < N.list_n && n < MENU_NET_PEERS; i++, n++)
+        if (strcmp(N.list_name[i], G.menu.net_peer[n]) != 0) {
+            memcpy(G.menu.net_peer[n], N.list_name[i], MENU_NAME_MAX);
+            changed = 1;
+        }
     if (n != G.menu.net_peers) changed = 1;
     G.menu.net_peers = n;
     if (changed) menu_net_refresh(&G.menu);
 }
 
-/* Who waits nearby, asked of the relay now and then while the net screen shows and the link is
-   free: it answers with a count, then four digits, a kind, a name length and a name each. */
+/* An older relay, which has no list: no quick play or open invite; asked again in five minutes */
+static void list_old(void)
+{
+    N.list_state = 2;
+    N.list_next = TickCount() + 5 * 60 * 60;
+    N.list_n = 0;
+    if (G.menu.net_list_ok) {
+        G.menu.net_list_ok = 0;
+        menu_net_refresh(&G.menu);
+    }
+}
+
+/* The list's rows (tools/relay/relay.mjs): LIST_MARK 0xA1, a count, and for each the four digits,
+   its kind, flags, seconds waited (2 bytes), the length of its name and the name. One also
+   among the nearby ones is shown only there. */
+static void read_list(void)
+{
+    int k, at = 2, j;
+    if (N.poll_n < 2 || N.poll[0] != 0xA1) { list_old(); return; }
+    N.list_n = 0;
+    for (k = 0; k < N.poll[1] && N.list_n < MENU_NET_PEERS && at + 9 <= N.poll_n; k++) {
+        int len = N.poll[at + 8], secs = N.poll[at + 6] << 8 | N.poll[at + 7], dup = 0;
+        char *name = N.list_name[N.list_n];
+        if (at + 9 + len > N.poll_n) break;
+        memcpy(N.list_code[N.list_n], N.poll + at, 4);
+        N.list_code[N.list_n][4] = 0;
+        for (j = 0; j < N.near_n; j++) dup |= strcmp(N.near_code[j], N.list_code[N.list_n]) == 0;
+        who(name, MENU_NAME_MAX, N.poll + at + 9, len, N.poll[at + 4], NULL);
+        if (secs < 60) snprintf(name + strlen(name), MENU_NAME_MAX - strlen(name), "%s", str_get(STR_NET_JUST_NOW));
+        else snprintf(name + strlen(name), MENU_NAME_MAX - strlen(name), "%s%d%s", str_get(STR_NET_WAITED), secs / 60, str_get(STR_NET_MINUTES));
+        if (!dup) N.list_n++;
+        at += 9 + len;
+    }
+    N.list_state = 1;
+    if (!G.menu.net_list_ok) {
+        G.menu.net_list_ok = 1;
+        menu_net_refresh(&G.menu);
+    }
+}
+
+/* Who waits nearby, and who waits open to all, asked of the relay in turn now and then while the
+   net screen shows and the link is free. Nearby: a count, then four digits, a kind, a name
+   length and a name each. The list: read_list. An older relay takes "list" for a room and
+   waits there, or pairs: so the list is given up on at once when the first byte is not 0xA1,
+   and after a second and a half with no answer. */
 static void poll_near(void)
 {
     int st, n, at, k;
     if (!N.polling) {
+        char line[48];
         if (N.connecting || N.role_known || !relay_address()[0] || TickCount() < N.poll_next) return;
-        if (tcp_near(relay_address()) != 0) { N.poll_next = TickCount() + 600; return; }
+        if (N.list_state == 2 && TickCount() >= N.list_next) N.list_state = 0;
+        N.poll_list = N.list_state != 2 && !N.poll_list;
+        snprintf(line, sizeof line, "MSNT - list v3 build=%lx", (unsigned long)net_fingerprint());
+        if ((N.poll_list ? tcp_line(relay_address(), line) : tcp_near(relay_address())) != 0) { N.poll_next = TickCount() + 600; return; }
         N.polling = 1;
         N.poll_n = 0;
+        N.poll_began = TickCount();
         return;
     }
     st = link_poll();
@@ -920,10 +989,23 @@ static void poll_near(void)
         if (n <= 0) break;
         N.poll_n += n;
     }
+    if (N.poll_list && st != LINK_FAILED && ((N.poll_n > 0 && N.poll[0] != 0xA1) || TickCount() - N.poll_began > 90)) {
+        link_drop(); /* an older relay, or none answering */
+        N.polling = 0;
+        N.poll_next = TickCount() + 180;
+        if (N.list_state != 1 || N.poll_n > 0) list_old();
+        peers_to_menu();
+        return;
+    }
     if (st != LINK_FAILED) return; /* (the relay closes once it has answered) */
     link_drop();
     N.polling = 0;
     N.poll_next = TickCount() + 180;
+    if (N.poll_list) {
+        read_list();
+        peers_to_menu();
+        return;
+    }
     N.near_n = 0;
     for (k = 0, at = 1; N.poll_n > 0 && k < N.poll[0] && N.near_n < MENU_NET_PEERS && at + 6 <= N.poll_n; k++) {
         int len = N.poll[at + 5];
@@ -1186,6 +1268,14 @@ static int relay_head(const uint8_t *buf, int n)
             memcpy(N.room, G.menu.net_invite, 5);
             net_message(STR_NET_INVITED);
             skip = 5;
+        } else if (N.head[0] == 5) { /* waiting open: the name the list shows */
+            int len;
+            if (N.head_n < 2 || N.head_n < 2 + N.head[1]) return used;
+            len = N.head[1] < 24 ? N.head[1] : 24;
+            memcpy(G.menu.net_seen, N.head + 2, (size_t)len);
+            G.menu.net_seen[len] = 0;
+            G.menu.net_rev++;
+            skip = 2 + N.head[1];
         } else if (N.head[0] == 3 && N.role_known) {
             N.retry_until = 0;
             net_reconnected(&N.s);
@@ -1196,6 +1286,9 @@ static int relay_head(const uint8_t *buf, int n)
             who(N.other, MENU_NAME_MAX, N.head + 3, N.head[2], N.head[1], N.room);
             net_init(&N.s, N.head[0] == 1, 3, N.fingerprint);
             N.role_known = 1;
+            N.seek_since = 0; /* paired: no longer waiting in any list */
+            G.menu.net_seeking = 0;
+            G.menu.net_seen[0] = 0;
             skip = 3 + N.head[2];
             break;
         }
@@ -1214,6 +1307,13 @@ static void net_pump(void)
     uint8_t buf[512];
     int n, st;
     if (!N.active) return;
+    if (N.seek_since && !N.role_known) { /* quick play: the seconds waited, on its row */
+        int t = (int)((TickCount() - N.seek_since) / 60) + 1;
+        if (t != G.menu.net_seeking) {
+            G.menu.net_seeking = t;
+            G.menu.net_rev++;
+        }
+    }
     if (G.menu.screen == MENU_NET && !N.begun) {
         poll_near();
         if (N.polling) { peers_to_menu(); return; }
@@ -1245,7 +1345,11 @@ static void net_pump(void)
         N.last_rx = TickCount();
         if (N.head_n >= 0) {
             at = relay_head(buf, n);
-            if (at < 0) { N.retry_until = 0; net_fail(N.role_known ? STR_MENU_NET_GONE : STR_NET_NO_CODE); return; }
+            if (at < 0) {
+                N.retry_until = 0;
+                net_fail(N.role_known ? STR_MENU_NET_GONE : N.quick ? STR_NET_QUICK_NO : N.from_list ? STR_NET_TAKEN : STR_NET_NO_CODE);
+                return;
+            }
             if (N.head_n >= 0) continue;
         }
         if (at < n) net_feed(&N.s, buf + at, n - at);
@@ -1320,9 +1424,14 @@ static void choose(int item)
         N.connecting = 1;
         N.role_known = N.begun = 0;
         N.head_n = 0;
+        N.quick = N.from_list = 0;
         if (i < N.at_peers) { N.room[0] = 0; r = at_join(i); }
         else if (i - N.at_peers < N.near_n) {
             memcpy(N.room, N.near_code[i - N.at_peers], 5);
+            r = tcp_join(relay_address(), N.room, 1);
+        } else if (i - N.at_peers - N.near_n < N.list_n) { /* one waiting open, from the list */
+            memcpy(N.room, N.list_code[i - N.at_peers - N.near_n], 5);
+            N.from_list = 1;
             r = tcp_join(relay_address(), N.room, 1);
         } else r = STR_NET_NO_CODE;
         if (r) N.connecting = 0;
@@ -1358,12 +1467,37 @@ static void choose(int item)
         N.connecting = 1;
         N.head_n = 0;
         G.menu.net_invite[0] = 0;
+        N.quick = N.from_list = 0;
         if (item == MI_NET_CODE) memcpy(N.room, G.menu.net_code, 5);
         else N.room[0] = 0; /* the relay picks the code */
         r = tcp_join(relay_address(), item == MI_NET_INVITE ? "*" : G.menu.net_code, item == MI_NET_CODE);
         if (r) N.connecting = 0;
         net_message(r ? r : STR_MENU_NET_CONNECTING);
         break;
+    case MI_NET_QUICK:
+    case MI_NET_OPEN: { /* only offered when the relay has the list (read_list) */
+        char line[48];
+        if (!relay_address()[0]) { net_message(STR_NET_NO_RELAY); break; }
+        N.role_known = N.begun = 0;
+        N.polling = 0;
+        N.connecting = 1;
+        N.head_n = 0;
+        N.room[0] = 0;
+        N.quick = item == MI_NET_QUICK;
+        N.from_list = 0;
+        G.menu.net_invite[0] = 0;
+        G.menu.net_seen[0] = 0;
+        snprintf(line, sizeof line, N.quick ? "MSNT - quick v3 kind=mac build=%lx" : "MSNT * open v3 kind=mac build=%lx",
+                 (unsigned long)net_fingerprint());
+        r = tcp_line(relay_address(), line);
+        if (r) N.connecting = 0;
+        else if (N.quick) {
+            N.seek_since = TickCount();
+            G.menu.net_seeking = 1;
+        }
+        net_message(r ? r : STR_MENU_NET_CONNECTING);
+        break;
+    }
     case MI_NET_LEAVE: net_leave(); break;
     case MI_CONTINUE: start(1); break;
     case MI_NEW: start(0); break;

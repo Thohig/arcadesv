@@ -29,6 +29,9 @@ int at_join(int peer); /* ask a Mac found to play */
 int tcp_join(const char *address, const char *room, int join);
 /* the same game again after a dropped connection, with the relay's token (lockstep.h) */
 int tcp_rejoin(const char *address, const char *token);
+/* any other line to the relay, without its newline: the list ("MSNT - list v3 build=…"), an
+   open wait ("MSNT * open v3 kind=mac build=…") or quick play ("MSNT - quick v3 kind=mac build=…") */
+int tcp_line(const char *address, const char *line);
 /* those who wait with a code on this Mac's network: the relay answers and closes */
 int tcp_near(const char *address);
 /* the newest Mac version the relay has: it answers 12 bytes (build, size, CRC-32) and closes */

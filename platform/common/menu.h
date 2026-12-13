@@ -80,8 +80,10 @@ typedef enum {
     MI_BOOK_ME, /* book: who you are, one alone or over the network (book_me) */
     MI_BOOK_FRIEND, /* book: where the friend is (book_friend) */
     MI_BOOK_TURN, /* book: Vänd blad */
+    MI_NET_QUICK, /* net: quick play, with whoever has waited longest (only when net_list_ok) */
+    MI_NET_OPEN, /* net: invite, seen in everyone's list (only when net_list_ok) */
     MI_NET_PEER, /* net: play with the Mac found first; MI_NET_PEER + i for the others */
-    MI_BIND = MI_NET_PEER + 4, /* keys: MI_BIND + player * KA_COUNT + action */
+    MI_BIND = MI_NET_PEER + 6, /* keys: MI_BIND + player * KA_COUNT + action (6: MENU_NET_PEERS) */
     MI_COUNT = MI_BIND + 10
 } menu_item;
 
@@ -99,7 +101,7 @@ enum { BOOK_FRIEND_INVITE = 0, BOOK_FRIEND_CODE, BOOK_FRIEND_QUICK, BOOK_FRIEND_
 enum { BOOK_START_GO = 0, BOOK_START_NEW = 1 };
 
 #define MENU_MAX_ITEMS 16
-#define MENU_NET_PEERS 4
+#define MENU_NET_PEERS 6 /* (MI_BIND above leaves room for them) */
 #define MENU_NAME_MAX 72 /* (a name from the relay, 24 bytes, where it plays and the room's name) */
 
 typedef struct {
@@ -133,6 +135,9 @@ typedef struct {
     char net_peer[MENU_NET_PEERS][MENU_NAME_MAX];
     char net_code[5]; /* the code typed in to join with */
     char net_invite[5]; /* the code the relay gave this machine to invite with, or "" */
+    int net_list_ok; /* the relay answered the list: quick play and an open invite are offered */
+    char net_seen[MENU_NAME_MAX]; /* waiting open or in quick play: the made-up name the list shows */
+    int net_seeking; /* quick play, waiting: the seconds waited + 1, or 0 */
     uint32_t net_rev; /* the shell counts it up when the peers or the message change */
     /* the keys: the shell's own key codes, set by the shell before menu_settings_unpack */
     int keys[2][KA_COUNT];
