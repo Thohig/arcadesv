@@ -24,8 +24,8 @@ Mosslurven har stulit farmors speldosa och ljuden ur trädgården, och två ur f
 | `platform/mac/` | Mac OS 7.5–9 (Retro68). Regionernas bilder ligger som `'ARTR'`-resurser i delar och läses en region i taget (`art_res.c`). |
 | `platform/net/` | Nätspel i låst takt: AppleTalk mellan Macar, och ett relä (`tools/relay/`) mellan webb och Mac. Se [docs/NATVERK.md](docs/NATVERK.md). |
 | `assets/art/` | Figurerna och bakgrunderna fångade från webbsidans SVG (`tools/capture_art.py`) och kodade till 256 färger (`tools/build_assets.py`). |
-| `assets/backgrounds/` | Bakgrunderna som vektorgrafik, en himmel och fem lager per region, plus bonusbanornas smultronvarianter och titelns och slutets gård vid tjärnen. De ritas av `tools/bg_vector.py`. |
-| `tools/` | Banverktyg (`build_level.py`), bakgrunderna (`bg_vector.py`, vinterbakgrunderna `bg_jul.py`), bildfångst för Macen (`capture_art.py`, `build_assets.py`), typsnittsverktyg (`build_font.py`), självtest för WebAssembly (`web_selftest.mjs`), provspelning (`playtest.c`), trailern (`trailer.c`, `trailer/`), filmerna med speakerröst (`film/`), reläet för nätspel (`relay/`) och ljud till WAV (`music_wav.c`, `sfx_wav.c`). |
+| `assets/backgrounds/` | Bakgrunderna som vektorgrafik, en himmel och fem lager per region, plus bonusbanornas smultronvarianter och titelns och slutets gård vid tjärnen. De ritas av `tools/bg_vector.py`. Webben visar dem renderade i Blender (`l0.webp`–`l4.webp` bredvid SVG-filerna), Macen fångar SVG-filerna ([docs/BAKGRUNDER.md](docs/BAKGRUNDER.md)). |
+| `tools/` | Banverktyg (`build_level.py`), bakgrunderna (`bg_vector.py`, vinterbakgrunderna `bg_jul.py`, Blender-lagren för webben `bg_blender/`), bildfångst för Macen (`capture_art.py`, `build_assets.py`), typsnittsverktyg (`build_font.py`), självtest för WebAssembly (`web_selftest.mjs`), provspelning (`playtest.c`), trailern (`trailer.c`, `trailer/`), filmerna med speakerröst (`film/`), reläet för nätspel (`relay/`) och ljud till WAV (`music_wav.c`, `sfx_wav.c`). |
 | `assets/levels/` | Banor i Tiled-format. Se [docs/LEVEL_FORMAT.md](docs/LEVEL_FORMAT.md). |
 | `tests/` | Tester av kärnan som körs utan grafik. |
 

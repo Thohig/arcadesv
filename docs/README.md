@@ -20,6 +20,7 @@ Mappen har tre delar:
 | [MUSIK.md](MUSIK.md) | Trackern, låten och hur man ändrar den |
 | [PRESTANDA.md](PRESTANDA.md) | Vad en bildruta kostar på Macen och vad som återstår för en 601 |
 | [PROVSPELNING.md](PROVSPELNING.md) | Datorspelarna, `msnt_playtest` och vad provspelningen har hittat |
+| [BAKGRUNDER.md](BAKGRUNDER.md) | Bakgrunderna och färdbanorna: SVG som original, Blender på webben, Macens fångade bilder |
 | [FILMER.md](FILMER.md) | Trailrarna och filmerna, också de av hela spelet |
 | [gemensam-server.md](gemensam-server.md) | Servern hos Hetzner som tre spel delar. Filen är likadan i alla tre repona: ändras den här ska den kopieras till de andra |
 
@@ -30,7 +31,7 @@ Mappen har tre delar:
 | [PLAN.md](planer/PLAN.md) | Byggd 2026-12-09–10: den tekniska grunden och Tjärnen 3-1 |
 | [PLAN_SPELET.md](planer/PLAN_SPELET.md) | Faserna A–E byggda. Fas F har det som återstår: riktiga Macar, prestanda på en 601, släppet |
 | [PLAN_BANOR.md](planer/PLAN_BANOR.md) | Byggd 2026-12-11: de åtta sista banorna och finalen |
-| [PLAN_VARIATION.md](planer/PLAN_VARIATION.md) | Delvis byggd: väsen, hinder och bonusbanor. Fas 6, nya bakgrunder, pågår område för område |
+| [PLAN_VARIATION.md](planer/PLAN_VARIATION.md) | Delvis byggd: väsen, hinder och bonusbanor. Fas 6, nya bakgrunder, pågår område för område. Alla lager utom himlen har på webben fått volym i Blender, se [BAKGRUNDER.md](BAKGRUNDER.md) |
 | [PLAN_BILDER.md](planer/PLAN_BILDER.md) | Delvis byggd: hur bilderna i `inspiration/` används, och arbetet med nya landskap |
 | [FORSLAG_HUD.md](planer/FORSLAG_HUD.md) | Byggd 2026-12-11: medaljongen. Skisserna ligger i `planer/hud/` |
 | [PLAN_STINA.md](planer/PLAN_STINA.md) | Byggd 2026-12-12: Stina och välj två av tre. Nuläget står i [FIGURER.md](FIGURER.md) |
