@@ -3195,7 +3195,15 @@ function nightAirStep(s, dt) {
     e.setAttribute('opacity', (dew * (0.25 + 0.75 * tw * tw)).toFixed(3));
   });
 }
-const bgFile = (k, f) => BG_NAMES.includes(k) ? f : f.replace('.png', '.svg'); // the prototype's sets are .png
+// Layers rendered in Blender (tools/bg_blender/berget.py), for the web only: the Mac's pictures are
+// still captured from the vector layers beside them (tools/capture_art.py freezes the page first)
+const BLENDER_BG = { berget: ['l0', 'l1', 'l2'], berget_jul: ['l0', 'l1', 'l2'] };
+let forMac = new URLSearchParams(location.search).has('capture'); // and A.freeze() below
+const bgFile = (k, f) => { // the prototype's sets are .png, a region's vector set .svg
+  if (BG_NAMES.includes(k)) return f;
+  const n = f.replace('.png', '');
+  return !forMac && BLENDER_BG[k] && BLENDER_BG[k].includes(n) ? n + '.webp' : n + '.svg';
+};
 function loadLevelGeometry(s) {
   levelShown = core._msnt_level();
   dreamShown = core._msnt_dream();
@@ -5996,7 +6004,7 @@ createMsnt({ locateFile: f => CORE_STAMP.startsWith('@') ? f : `${f}?v=${CORE_ST
   // from exactly the same pictures.
   window.MSNT_ART = { setNoPole: v => { noPole = v; }, FIG_FACE, julTree, BONUS_POLE_H, pageArt, PAGE_REGION, PAGE_W, PAGE_H, maypole, CHARS, makeChar, pose, chars, TIT_SVG, titPose, HORSE_SVG, horsePose, TOMTE_SVG, tomtePose, RADE_SVG, RADE_BACK_SVG, radePose, BIG_SEED_SVG, HAND_LANTERN_SVG, lyktgubbeSvg, STONE_SVG, ROCK_SVG, cliffSvg, rootGateSvg, heapSvg, chairsGateSvg, junkShelfSvg, nestPileSvg, JUNK, STAND_SVG, standItemSvg, PLATE_SVG, ENEMY_SVG, creaturePose, PROJ_SVG, NACK_SVG, NACK_MOUTH, BERRY_SVG, soundItemSvg, flowerArt, FLOWERS,
     bouquetSvg, NOTES_SVG, dalaHorse,
-    BG_INFO, setBg, clockFx, buildLevel, platforms, waters, lilies, level: () => LEVEL, freeze: () => { capturing = true; },
+    BG_INFO, setBg, clockFx, buildLevel, platforms, waters, lilies, level: () => LEVEL, freeze: () => { capturing = true; forMac = true; },
     // level i's geometry and decor (drawn again with the page's Math.random), and its region, kind and background
     showLevel: i => { core._msnt_show_level(i); loadLevelGeometry(snapshot()); return { region: REGION, kind: LEVEL_KIND, bg: VEC_BG[REGION] }; }, bgFile,
     levelCount: () => core._msnt_art_level_count(), shelfCount: () => core._msnt_berget(-1, -1, 0), logCount: () => core._msnt_hinder(8, -1, 0), wreathSvg, bonusPole, trollSvg, TROLL_POSES, BOULDER_SVG, bellStoneSvg };
