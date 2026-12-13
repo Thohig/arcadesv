@@ -2341,7 +2341,20 @@ static void draw_plaques(scene_t *sc, const game_state *s, surface8 *d)
     sprite(d, s->players[0].b.type == CHAR_MAJKEN ? ART_FACE0_MAJKEN : ART_FACE0_LASSE, 0, 0, 0);
     sprite(d, s->players[1].b.type == CHAR_STINA ? ART_FACE1_STINA : ART_FACE1_MAJKEN, 0, 0, 0);
     for (p = 0; p < NUM_PLAYERS; p++)
-        for (i = 0; i < MAX_HORSES && i < s->players[p].horses; i++) sprite(d, ART_HORSE0_0 + p * 3 + i, 0, 0, 0);
+        for (i = 0; i < MAX_HORSES; i++) {
+            int id = ART_HORSE0_0 + p * 3 + i;
+            if (i < s->players[p].horses) {
+                sprite(d, id, 0, 0, 0);
+            } else {
+                /* an empty place: the web's dashed outline is only loose dots this small, so the
+                   horse's own shape, dark with a cream edge, over them */
+                sprite_mono(d, id, -1, 0, 0, C_CREAM);
+                sprite_mono(d, id, 1, 0, 0, C_CREAM);
+                sprite_mono(d, id, 0, -1, 0, C_CREAM);
+                sprite_mono(d, id, 0, 1, 0, C_CREAM);
+                sprite_mono(d, id, 0, 0, 0, C_DARK);
+            }
+        }
     for (i = 0; i < FLOWER_KINDS; i++)
         if (s->flowers & (1 << i)) sprite(d, ART_GUIFLOWER0 + i, 0, i == hop ? -3 : 0, 0);
     {
