@@ -61,6 +61,17 @@ De fyra färdbanorna som ses bakifrån ritades i webben med enkla former i kod. 
 
 Färdbanorna från sidan (2-2, 4-2, 6-2) har inget eget. De använder regionens lager.
 
+## Sagobilderna: tusch och lavering
+
+På webben ser sagosidornas bilder målade ut (2026-12-14). `pageSvg(n)` i `platform/web/index.html` lägger SVG-filtret `PAGE_WASH` över `pageArt(n)`:
+- kanterna darrar lite som en penselkant (`feDisplacementMap`, 2,6 enheter)
+- färgen samlas vid kanterna
+- färgen ligger ojämnt i stora, mjuka fläckar
+- ett fint papperskorn
+- färgerna är något dämpade och varmare.
+
+Filtret gäller också slutskärmen och julnattens sidor. Macen och SDL fångar `pageArt` utan filtret, eftersom 256 färger skulle göra kornet och fläckarna grova.
+
 ## Att se över
 
 - Bläcket blir ibland streckat längs ovankanter.

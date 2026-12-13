@@ -1443,7 +1443,7 @@ function drawCard(el) {
   if (!end) add('p', str(STR.SPLASH_SUB), 'sub');
   if (end) {
     const art = add('div', '', 'art');
-    art.innerHTML = `<svg viewBox="0 0 ${PAGE_W} ${PAGE_H}" xmlns="${NS}">${pageArt(3)}</svg>`;
+    art.innerHTML = pageSvg(3);
     add('p', str(STR.END_SOUNDS) + core._msnt_end_sounds(), 'stat');
     const v = core._msnt_end_voices();
     if (v > 0) add('p', str(STR.END_VOICES) + v, 'stat');
@@ -3028,7 +3028,7 @@ function showPage(n) {
   $('page').querySelector('h2').textContent = str(core._msnt_page_title(n));
   $('page').querySelector('.text').innerHTML = '';
   for (const t of paras) { const el = document.createElement('p'); el.textContent = t; $('page').querySelector('.text').appendChild(el); }
-  $('page').querySelector('.art').innerHTML = `<svg viewBox="0 0 ${PAGE_W} ${PAGE_H}" xmlns="${NS}">${pageArt(n)}</svg>`;
+  $('page').querySelector('.art').innerHTML = pageSvg(n);
   $('page').querySelector('.next').textContent = str(STR.PAGE_NEXT);
   // after a level: the kinds of flowers it still had, and where (records.h)
   const missed = core.UTF8ToString(core._msnt_records_missed()), old = $('page').querySelector('.missed');
@@ -4238,6 +4238,24 @@ const JULBORD = (x, y) => `<g transform="translate(${x},${y})">
   <path d="M34 -33 v-12 q0 -3 4 -3 h2 q4 0 4 3 v12 Z" fill="#5a2a22" stroke="${INK}" stroke-width="0.8"/><path d="M44 -44 q4 2 0 6" stroke="${INK}" stroke-width="0.8" fill="none"/>
   ${[-42, 30].map(cx => `<rect x="${cx - 1.4}" y="-44" width="2.8" height="11" fill="#fbf7ec" stroke="${INK}" stroke-width="0.5"/><path d="M${cx} -50 q2.4 3 0 6 q-2.4 -3 0 -6" fill="#f6c84a"/>`).join('')}</g>`;
 // pair: whose pictures (core/figure.h PAIR_*); the texts' pair (str_pair) when left out
+// On the web the pictures look painted in ink and wash: the edges tremble a little like a brush's,
+// the colour lies unevenly in large soft patches and gathers at the edges, on a fine paper grain.
+// Only here: the Mac and SDL capture pageArt as it is, since 256 colours would make the grain coarse.
+const PAGE_WASH = `<filter id="pgwash" filterUnits="userSpaceOnUse" x="0" y="0" width="${PAGE_W}" height="${PAGE_H}" color-interpolation-filters="sRGB">
+  <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="4" result="wobN"/>
+  <feDisplacementMap in="SourceGraphic" in2="wobN" scale="2.6" xChannelSelector="R" yChannelSelector="G" result="wob"/>
+  <feGaussianBlur in="wob" stdDeviation="1.6" result="wobBlur"/>
+  <feComposite in="wob" in2="wobBlur" operator="arithmetic" k2="1.32" k3="-0.32" result="pool"/>
+  <feTurbulence type="fractalNoise" baseFrequency="0.012 0.02" numOctaves="3" seed="9" result="mottN"/>
+  <feColorMatrix in="mottN" type="matrix" values="0.24 0 0 0 0.86  0.24 0 0 0 0.86  0.20 0 0 0 0.88  0 0 0 0 1" result="mott"/>
+  <feBlend in="pool" in2="mott" mode="multiply" result="mottled"/>
+  <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" seed="2" result="grainN"/>
+  <feColorMatrix in="grainN" type="matrix" values="0.16 0 0 0 0.86  0.16 0 0 0 0.86  0.16 0 0 0 0.86  0 0 0 0 1" result="grain"/>
+  <feBlend in="mottled" in2="grain" mode="multiply" result="grained"/>
+  <feColorMatrix in="grained" type="saturate" values="0.88" result="soft"/>
+  <feColorMatrix in="soft" type="matrix" values="0.94 0 0 0 0.05  0 0.94 0 0 0.045  0 0 0.92 0 0.03  0 0 0 1 0"/>
+</filter>`;
+const pageSvg = n => `<svg viewBox="0 0 ${PAGE_W} ${PAGE_H}" xmlns="${NS}"><defs>${PAGE_WASH}</defs><g filter="url(#pgwash)">${pageArt(n)}</g></svg>`;
 function pageArt(n, pair = core._msnt_text_pair_now()) {
   const [F0, F1] = PAIR_FIGS[pair] || PAIR_FIGS[0];
   const r = PAGE_REGION[n];
