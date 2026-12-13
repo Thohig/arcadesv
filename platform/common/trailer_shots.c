@@ -7,6 +7,7 @@
  */
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include "trailer_shots.h"
 #include "campaign.h"
 
@@ -17,43 +18,44 @@
 #define G5 (G4 | GIVES_LUR)
 
 static const trailer_shot_t LONG_SHOTS[] = {
-    { 0x11, 0, 0, 100, S_KNOCK, 0, "En midsommarnatt …" },
-    { 0x11, 0, 0, 80, S_STILL, 0, "… försvann alla ljud." },
-    { 0x12, 0, 40, 90, S_PLAY, 0, "Mosslurven tog dem." },
-    { 0x12, 1850, 40, 75, S_PLAY, G1, "Grävlingen gräver hål i vägen" },
-    { 0x21, 2650, 60, 75, S_PLAY, G1, "Ugglan vakar i gläntan" },
-    { 0x31, 2620, 60, 75, S_PLAY, G2, "Dimman döljer stigen" },
-    { 0x41, 2450, 60, 75, S_PLAY, G2, "Irrbloss och gungfly" },
-    { 0x51, 3450, 60, 75, S_PLAY, G3, "Vättarna blir till sten" },
-    { 0x61, 2800, 60, 75, S_PLAY, G3, "Skatorna snor blommor" },
-    { 0x43, 0, 580, 75, S_PLAY, G4, "Bäckahästen skenar" },
-    { 0x33, 0, 300, 75, S_PLAY, G4, "Näcken spelar falskt" },
-    { 0x53, 0, 500, 100, S_PLAY, G5, "Två spelare – vid samma tangentbord eller över nätet" },
-    { 0x21, 0, 0, 75, S_MARA, 0, "Stå inte still för länge …" },
-    { 0x21, 0, 40, 75, S_DREAM, 0, 0 },
-    { 0x62, 0, 300, 100, S_PLAY, G5, "I gryningen …" },
-    { 0x63, 0, 0, 200, S_FINALE, 0, "… ingen strid. Bara rätt gåva." },
-    { 0x63, 0, 0, 150, S_FEAST, GIVES_ALL, 0 },
-    { 0x63, 0, 0, 175, S_TITLE, GIVES_ALL, 0 },
+    { 0x11, 0, 0, 100, S_KNOCK, 0, "En midsommarnatt …", 0, 0, 0 },
+    { 0x11, 0, 0, 80, S_STILL, 0, "… försvann alla ljud.", 0, 0, 0 },
+    { 0x12, 0, 40, 90, S_PLAY, 0, "Mosslurven tog dem.", 0, 0, 0 },
+    { 0x12, 1850, 40, 75, S_PLAY, G1, "Grävlingen gräver hål i vägen", 0, 0, 0 },
+    { 0x21, 2650, 60, 75, S_PLAY, G1, "Ugglan vakar i gläntan", 0, 0, 0 },
+    { 0x31, 2620, 60, 75, S_PLAY, G2, "Dimman döljer stigen", 0, 0, 0 },
+    { 0x41, 2450, 60, 75, S_PLAY, G2, "Irrbloss och gungfly", 0, 0, 0 },
+    { 0x51, 3450, 60, 75, S_PLAY, G3, "Vättarna blir till sten", 0, 0, 0 },
+    { 0x61, 2800, 60, 75, S_PLAY, G3, "Skatorna snor blommor", 0, 0, 0 },
+    { 0x43, 0, 580, 75, S_PLAY, G4, "Bäckahästen skenar", 0, 0, 0 },
+    { 0x33, 0, 300, 75, S_PLAY, G4, "Näcken spelar falskt", 0, 0, 0 },
+    { 0x53, 0, 500, 100, S_PLAY, G5, "Två spelare – vid samma tangentbord eller över nätet", 0, 0, 0 },
+    { 0x21, 0, 0, 75, S_MARA, 0, "Stå inte still för länge …", 0, 0, 0 },
+    { 0x21, 0, 40, 75, S_DREAM, 0, 0, 0, 0, 0 },
+    { 0x62, 0, 300, 100, S_PLAY, G5, "I gryningen …", 0, 0, 0 },
+    { 0x63, 0, 0, 200, S_FINALE, 0, "… ingen strid. Bara rätt gåva.", 0, 0, 0 },
+    { 0x63, 0, 0, 150, S_FEAST, GIVES_ALL, 0, 0, 0, 0 },
+    { 0x63, 0, 0, 175, S_TITLE, GIVES_ALL, 0, 0, 0, 0 },
 };
 
 static const trailer_shot_t SHORT_SHOTS[] = {
-    { 0x11, 0, 0, 60, S_KNOCK, 0, "En midsommarnatt försvann alla ljud …" },
-    { 0x12, 1850, 40, 40, S_PLAY, G1, 0 },
-    { 0x31, 2620, 60, 40, S_PLAY, G2, 0 },
-    { 0x51, 3450, 60, 40, S_PLAY, G3, 0 },
-    { 0x43, 0, 600, 40, S_PLAY, G4, 0 },
-    { 0x63, 0, 0, 70, S_FEAST, GIVES_ALL, 0 },
-    { 0x63, 0, 0, 85, S_TITLE, GIVES_ALL, 0 },
+    { 0x11, 0, 0, 60, S_KNOCK, 0, "En midsommarnatt försvann alla ljud …", 0, 0, 0 },
+    { 0x12, 1850, 40, 40, S_PLAY, G1, 0, 0, 0, 0 },
+    { 0x31, 2620, 60, 40, S_PLAY, G2, 0, 0, 0, 0 },
+    { 0x51, 3450, 60, 40, S_PLAY, G3, 0, 0, 0, 0 },
+    { 0x43, 0, 600, 40, S_PLAY, G4, 0, 0, 0, 0 },
+    { 0x63, 0, 0, 70, S_FEAST, GIVES_ALL, 0, 0, 0, 0 },
+    { 0x63, 0, 0, 85, S_TITLE, GIVES_ALL, 0, 0, 0, 0 },
 };
 
 #define COUNT(a) ((int)(sizeof a / sizeof a[0]))
 
-int trailer_count(int version) { return version ? COUNT(SHORT_SHOTS) : COUNT(LONG_SHOTS); }
+int trailer_count(int version) { return version == 2 ? trailer2_count() : version ? COUNT(SHORT_SHOTS) : COUNT(LONG_SHOTS); }
 
 const trailer_shot_t *trailer_shot(int version, int s)
 {
     if (s < 0 || s >= trailer_count(version)) return 0;
+    if (version == 2) return trailer2_shot(s);
     return version ? &SHORT_SHOTS[s] : &LONG_SHOTS[s];
 }
 
@@ -68,18 +70,30 @@ int trailer_level_index(int32_t id)
 
 void trailer_inputs(bot_t bots[NUM_PLAYERS], const game_state *g, const trailer_shot_t *sh, input_t in[NUM_PLAYERS])
 {
+    const trailer_key_t *kk;
     int k;
     for (k = 0; k < NUM_PLAYERS; k++)
         in[k] = sh->special == S_STILL || sh->special == S_MARA || sh->special == S_KNOCK ? 0 : bot_input(&bots[k], g);
+    /* the script, over the computer (its bot still sees the step, so it plays on from there) */
+    for (kk = sh->keys; kk && kk->steps > 0; kk++)
+        if (g->tick >= kk->at && g->tick < kk->at + kk->steps && kk->player >= 0 && kk->player < NUM_PLAYERS)
+            in[kk->player] = (input_t)kk->keys;
 }
 
 int trailer_start(game_state *g, level_t *lv, bot_t bots[NUM_PLAYERS], const trailer_shot_t *sh)
 {
     input_t none[NUM_PLAYERS] = { 0, 0 };
+    carry_t carry;
     int which = trailer_level_index(sh->id), i, k;
     if (level_load(lv, LEVELS[which].data, *LEVELS[which].size) != 0) exit(1);
     if (sh->special == S_DREAM) level_mirror(lv);
-    game_init(g, lv, 11);
+    if (sh->pair) {
+        memset(&carry, 0, sizeof carry);
+        carry.pair = sh->pair;
+        game_init_carry(g, lv, 11, &carry);
+    } else {
+        game_init(g, lv, 11); /* (the first trailer, as it always was) */
+    }
     if (sh->special == S_DREAM) dream_init(g);
     for (i = 0; i < NUM_PLAYERS; i++) bot_init(&bots[i], &BOT_EXPERIENCED, i, 5 + i);
     if (sh->x > 0) {

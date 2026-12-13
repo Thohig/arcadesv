@@ -29,6 +29,7 @@ extern const test_case TROLL_TESTS[];
 extern const test_case CART_TESTS[];
 extern const test_case STRING_TESTS[];
 extern const test_case HINDER_TESTS[];
+extern const test_case TRAILER_TESTS[];
 
 double px(fx v) { return v / 65536.0; }
 double px_per_s(fx v) { return v / 65536.0 * STEPS_PER_SECOND; }
@@ -128,6 +129,7 @@ int main(void)
     n += run(NET_TESTS);
     n += run(STRING_TESTS);
     n += run(HINDER_TESTS);
+    n += run(TRAILER_TESTS);
     printf("\n%d tests, %d failed checks\n", n, test_failures);
     return test_failures ? 1 : 0;
 }

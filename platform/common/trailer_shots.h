@@ -26,6 +26,18 @@ enum {
 
 #define GIVES_ALL (GIVES_BELL | GIVES_WHISTLE | GIVES_COWBELL | GIVES_CHURCHBELL | GIVES_LUR | GIVES_FIDDLE)
 
+/* A key script (the second trailer): from game step `at` (game_state.tick) player `player`
+   holds `keys` (IN_*) for `steps` steps instead of what the computer would press. A list ends
+   with steps 0. */
+typedef struct {
+    int32_t at, steps, player, keys;
+} trailer_key_t;
+
+enum {
+    TF_NONE = 0,
+    TF_NO_VEIL = 1 << 0 /* S_DREAM: the mirrored level at once, without the dark veil and its words */
+};
+
 typedef struct {
     int32_t id; /* level_info.id: region << 4 | place */
     int32_t x; /* > 0: the players are put here (world units) before the shot is played in */
@@ -34,9 +46,15 @@ typedef struct {
     int32_t special; /* S_* */
     int32_t gives; /* the instruments heard */
     const char *caption; /* over the lower part of the picture, or 0 */
+    /* The second trailer's (docs/PLAN_TRAILER2.md); the first leaves them 0: Lasse and Majken,
+       played by the computer throughout. */
+    int32_t pair; /* PAIR_* (figure.h) */
+    const trailer_key_t *keys; /* or 0 */
+    int32_t flags; /* TF_* */
 } trailer_shot_t;
 
-/* version 0 the long trailer (about 70 s), 1 the short one (15 s) */
+/* version 0 the long trailer (about 70 s), 1 the short one (15 s), 2 the second trailer's
+   game shots ("Välj två", trailer2_shots.c) */
 int trailer_count(int version);
 const trailer_shot_t *trailer_shot(int version, int s);
 int trailer_level_index(int32_t id); /* the index in LEVELS of a level id */
@@ -48,5 +66,9 @@ int trailer_start(game_state *g, level_t *lv, bot_t bots[NUM_PLAYERS], const tra
 
 /* The keys of one step of the shot (none while the level only lies there). */
 void trailer_inputs(bot_t bots[NUM_PLAYERS], const game_state *g, const trailer_shot_t *sh, input_t in[NUM_PLAYERS]);
+
+/* the second trailer's shots (trailer2_shots.c) */
+int trailer2_count(void);
+const trailer_shot_t *trailer2_shot(int s);
 
 #endif

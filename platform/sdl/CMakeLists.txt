@@ -16,10 +16,14 @@ target_compile_definitions(msnt_bench PRIVATE MSNT_STATS)
 target_link_libraries(msnt_bench msnt_core msnt_levels)
 
 # the trailer: shots of the game played by the computer, drawn and mixed as the game does
-add_executable(msnt_trailer ${CMAKE_SOURCE_DIR}/tools/trailer.c ${COMMON}/trailer_shots.c ${COMMON}/render8.c ${COMMON}/scene.c ${COMMON}/menu.c ${COMMON}/titleshow.c ${COMMON}/font_data.c
+add_executable(msnt_trailer ${CMAKE_SOURCE_DIR}/tools/trailer.c ${COMMON}/trailer_shots.c ${COMMON}/trailer2_shots.c ${COMMON}/render8.c ${COMMON}/scene.c ${COMMON}/menu.c ${COMMON}/titleshow.c ${COMMON}/font_data.c
     ${COMMON}/font_small.c ${COMMON}/art_data.c ${COMMON}/art_regions.c ${COMMON}/music.c ${COMMON}/sfx.c)
 target_include_directories(msnt_trailer PRIVATE ${COMMON})
 target_link_libraries(msnt_trailer msnt_core msnt_levels)
+
+# the second trailer, "Välj två" (docs/PLAN_TRAILER2.md, tools/trailer/make_valj_tva.sh)
+add_executable(msnt_trailer2 ${CMAKE_SOURCE_DIR}/tools/trailer2.c ${COMMON}/trailer_shots.c ${COMMON}/trailer2_shots.c ${COMMON}/art_regions.c)
+target_link_libraries(msnt_trailer2 msnt_common msnt_levels)
 
 # the film of the whole game in the Mac's pictures (tools/film_mac.c, tools/film/make.sh)
 add_executable(msnt_film_mac ${CMAKE_SOURCE_DIR}/tools/film_mac.c ${COMMON}/film.c ${COMMON}/art_regions.c)
