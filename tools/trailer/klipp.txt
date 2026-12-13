@@ -1,0 +1,78 @@
+# Klipplistan till trailern "Midsommarnattens tjuv – Välj två" (docs/PLAN_TRAILER2.md).
+# Läses av tools/trailer2.c (ljudet) och tools/trailer/compose.swift (bilden). 50 bilder/s.
+#
+# Bilden: segmenten följer på varandra i den ordning de står.
+#   blender <scen> <sek>                 PNG-bilderna i build/trailer2/blender/<scen>/ (från början)
+#   spel <klipp> <sek> [från <sek>]      webbens bild av spelklipp nr <klipp> (platform/common/trailer2_shots.c)
+#   delad <klipp> <sek>                  Macens bild till vänster och webbens till höger, samma steg
+#   svart <sek>
+# Ett segment kan sluta med  in=<sek>  och/eller  ut=<sek>: det tonas in från / ut till svart.
+#
+# Ovanpå, på tider räknade från trailerns början:
+#   skylt <från> <till> "<text>"         en textskylt i nedre delen av bilden
+#   etiketter <från> <till>              "Mac OS 7 · 1995" och "Webbläsaren · i dag" över den delade bilden
+#   titel <från> <till>                  titeln, raden under den och adressen
+#
+# Ljudet (spelklippens egna ljud kommer alltid med):
+#   musik <tid> <läge> [volym] [början]
+#     lägen: speldosa (bara speldosan), tyst, alla (alla instrument), G1 … G5 (som mötena
+#     ger dem), dröm (speldosan baklänges), fest (alla och stämman)
+#     volym: 0–1 (1 om inget anges). början: låten börjar om från första takten.
+
+# Akt 1 – Speldosan
+blender b1_tjarnen 6 in=1
+blender b2_stolden 6
+blender b3_leendet 3
+blender b4_fonstret 3
+skylt 12.4 15 "Han fuskar."
+musik 0 speldosa 1 början
+musik 15 tyst
+
+# Akt 2 – Välj två
+blender b5_lasse 3
+spel 0 1.5 från 0.1
+spel 1 1.5 från 0.2
+blender b5_majken 3
+spel 2 1.5 från 0.2
+spel 3 1.5
+blender b5_stina 3
+spel 4 1.2 från 0.3
+spel 5 1.8
+blender b6_tre 2
+spel 6 1.3
+spel 7 1.3
+spel 8 1.4
+skylt 36.4 42 "Välj två av tre."
+musik 18 alla 0.45
+
+# Akt 3 – Jakten
+spel 9 1.5
+spel 10 1.5
+spel 11 1.5
+spel 12 1.5
+spel 13 1.5
+spel 14 1.7
+spel 15 1.3
+spel 17 1
+spel 16 2.5
+musik 42 G1
+musik 43.5 G2
+musik 45 G3
+musik 46.5 G4
+musik 48 G5
+musik 52.5 dröm
+musik 53.5 G5
+
+# Akt 4 – Två datorer, en jakt
+blender b7_datorer 3
+delad 18 9
+etiketter 59.3 67.8
+skylt 60 67.6 "Spela tillsammans – på samma tangentbord, över nätet, mellan 1995 och i dag."
+musik 56 alla 0.8
+
+# Akt 5 – Avslutning
+spel 19 4
+spel 20 3 ut=0.6
+titel 72.2 75
+musik 68 speldosa 1 början
+musik 71.5 fest

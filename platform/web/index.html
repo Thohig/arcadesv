@@ -5941,7 +5941,7 @@ body{cursor:none}`;
     count: v => core._msnt_trailer_count(v),
     // frames at 50 a second, its special and caption
     info: (v, s) => ({ frames: core._msnt_trailer_info(v, s, 0) * 2, special: core._msnt_trailer_info(v, s, 1),
-      caption: core.UTF8ToString(core._msnt_trailer_caption(v, s)) }),
+      flags: core._msnt_trailer_info(v, s, 3), caption: core.UTF8ToString(core._msnt_trailer_caption(v, s)) }),
     start(v, s) {
       shot = this.info(v, s);
       core._msnt_trailer_start(v, s);
@@ -5951,6 +5951,8 @@ body{cursor:none}`;
       setBg(trailerKnock ? 'titel' : levelBg()); // (capturing keeps the page from changing it itself)
       if (trailerKnock) { titleStep(0); titleMs = 12500; }
       else syncFromCore(snapshot());
+      // TF_NO_VEIL (the second trailer's glimpse of the dream): as if the veil had come and gone
+      if (shot.flags & 1) { veil.was = 1; veil.inAt = -1e9; }
       cap.textContent = shot.caption;
       return shot;
     },

@@ -567,8 +567,9 @@ API int msnt_wind(int i, int k)
     return k == 0 ? w->x0 : k == 1 ? w->y0 : k == 2 ? w->x1 : k == 3 ? w->y1 : w->lift;
 }
 /* The trailer (platform/common/trailer_shots.h), filmed from this page by tools/trailer/record.swift:
-   version 0 the long one, 1 the short one. Shot s's frames at TRAILER_FPS (k 0), its special
-   (k 1) and its caption (msnt_trailer_caption); msnt_trailer_start(v, s) puts its level on
+   version 0 the long one, 1 the short one, 2 the second trailer's game shots ("Välj två"). Shot
+   s's frames at TRAILER_FPS (k 0), its special (k 1), its level id (k 2), its flags (TF_*, k 3)
+   and its caption (msnt_trailer_caption); msnt_trailer_start(v, s) puts its level on
    screen as the shot starts, and msnt_trailer_step() plays one step of it. */
 static bot_t trailer_bots[NUM_PLAYERS];
 static const trailer_shot_t *trailer_now;
@@ -576,7 +577,7 @@ API int msnt_trailer_count(int v) { return trailer_count(v); }
 API int msnt_trailer_info(int v, int s, int k)
 {
     const trailer_shot_t *sh = trailer_shot(v, s);
-    return !sh ? 0 : k == 0 ? sh->frames : k == 1 ? sh->special : sh->id;
+    return !sh ? 0 : k == 0 ? sh->frames : k == 1 ? sh->special : k == 3 ? sh->flags : sh->id;
 }
 API const char *msnt_trailer_caption(int v, int s)
 {

@@ -1,0 +1,298 @@
+// Cuts the trailer "Midsommarnattens tjuv – Välj två" together (docs/PLAN_TRAILER2.md) after
+// tools/trailer/klipp.txt: the Blender scenes (PNG pictures), the web's films of the game shots
+// (tools/trailer/record2.mjs), the Mac's film of the split shot (msnt_trailer2 mac), the
+// captions, the title and the sound msnt_trailer2 mixed for the same cut. 1920 x 1080 at 50
+// pictures a second, H.264 and AAC, with AVFoundation only (no ffmpeg).
+//   compose <klipp.txt> <blender dir> <web dir> <mac dir> <ljud.wav> <out.mp4> [--snabb]
+// A Blender scene that is not there yet is drawn as a dark card with its name, so the trailer
+// can be cut and watched before the scenes are made. --snabb: every other picture (25 a
+// second), to look at the cut quickly.
+import AVFoundation
+import AppKit
+import CoreText
+
+let args = CommandLine.arguments.filter { $0 != "--snabb" }
+let quick = CommandLine.arguments.contains("--snabb")
+guard args.count >= 7 else {
+    FileHandle.standardError.write("användning: compose <klipp.txt> <blender-mapp> <webb-mapp> <mac-mapp> <ljud.wav> <ut.mp4> [--snabb]\n".data(using: .utf8)!)
+    exit(2)
+}
+let cutPath = args[1], blenderDir = args[2], webDir = args[3], macDir = args[4], wavPath = args[5], outPath = args[6]
+let W = 1920, H = 1080, FPS = 50
+let step = quick ? 2 : 1 // pictures of the cut per picture written
+let outFPS = FPS / step
+
+func fail(_ s: String) -> Never { FileHandle.standardError.write((s + "\n").data(using: .utf8)!); exit(1) }
+
+// ---------- the cut ----------
+
+enum Kind { case blender(String), game(Int), split(Int), black }
+struct Segment { var kind: Kind; var start = 0.0, secs = 0.0, from = 0.0, fadeIn = 0.0, fadeOut = 0.0 }
+enum OverlayKind { case caption(String), labels, title }
+struct Overlay { var kind: OverlayKind; var from: Double, to: Double }
+
+var segments: [Segment] = [], overlays: [Overlay] = []
+var t = 0.0
+for (n, raw) in (try! String(contentsOfFile: cutPath, encoding: .utf8)).components(separatedBy: "\n").enumerated() {
+    let line = raw.trimmingCharacters(in: .whitespaces)
+    if line.isEmpty || line.hasPrefix("#") { continue }
+    var words = line.split(separator: " ").map(String.init)
+    let quoted: String? = line.firstIndex(of: "\"").map { a in String(line[line.index(after: a)..<line.lastIndex(of: "\"")!]) }
+    func num(_ i: Int) -> Double { guard i < words.count, let v = Double(words[i]) else { fail("\(cutPath):\(n + 1): saknar ett tal") }; return v }
+    func opt(_ key: String) -> Double { words.first { $0.hasPrefix(key + "=") }.flatMap { Double($0.dropFirst(key.count + 1)) } ?? 0 }
+    switch words[0] {
+    case "blender", "spel", "delad", "svart":
+        var s = Segment(kind: .black)
+        switch words[0] {
+        case "blender": s.kind = .blender(words[1]); s.secs = num(2)
+        case "spel": s.kind = .game(Int(words[1])!); s.secs = num(2)
+        case "delad": s.kind = .split(Int(words[1])!); s.secs = num(2)
+        default: s.secs = num(1)
+        }
+        if let i = words.firstIndex(of: "från") { s.from = num(i + 1) }
+        s.fadeIn = opt("in"); s.fadeOut = opt("ut")
+        s.start = t; t += s.secs
+        segments.append(s)
+    case "skylt": overlays.append(Overlay(kind: .caption(quoted ?? ""), from: num(1), to: num(2)))
+    case "etiketter": overlays.append(Overlay(kind: .labels, from: num(1), to: num(2)))
+    case "titel": overlays.append(Overlay(kind: .title, from: num(1), to: num(2)))
+    case "musik": break // the sound's (tools/trailer2.c)
+    default: fail("\(cutPath):\(n + 1): okänd rad: \(words[0])")
+    }
+    words.removeAll()
+}
+let total = Int((t * Double(FPS)).rounded())
+print("\(segments.count) segment, \(String(format: "%.2f", t)) s, \(total) bilder")
+
+// ---------- the pictures ----------
+
+let rgb = CGColorSpaceCreateDeviceRGB()
+func image(_ path: String) -> CGImage? { NSImage(contentsOfFile: path)?.cgImage(forProposedRect: nil, context: nil, hints: nil) }
+
+// a film read picture by picture from `from` seconds on
+final class Film {
+    let reader: AVAssetReader, out: AVAssetReaderTrackOutput
+    var last: CGImage?
+    init?(_ path: String, from: Double) {
+        guard FileManager.default.fileExists(atPath: path) else { return nil }
+        let asset = AVURLAsset(url: URL(fileURLWithPath: path))
+        guard let track = asset.tracks(withMediaType: .video).first, let r = try? AVAssetReader(asset: asset) else { return nil }
+        reader = r
+        out = AVAssetReaderTrackOutput(track: track, outputSettings: [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA])
+        reader.timeRange = CMTimeRange(start: CMTime(seconds: from, preferredTimescale: 600), duration: .positiveInfinity)
+        reader.add(out)
+        reader.startReading()
+    }
+    func next() -> CGImage? {
+        guard let sb = out.copyNextSampleBuffer(), let pb = CMSampleBufferGetImageBuffer(sb) else { return last }
+        CVPixelBufferLockBaseAddress(pb, .readOnly)
+        defer { CVPixelBufferUnlockBaseAddress(pb, .readOnly) }
+        let ctx = CGContext(data: CVPixelBufferGetBaseAddress(pb), width: CVPixelBufferGetWidth(pb), height: CVPixelBufferGetHeight(pb),
+                            bitsPerComponent: 8, bytesPerRow: CVPixelBufferGetBytesPerRow(pb), space: rgb,
+                            bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)!
+        last = ctx.makeImage()
+        return last
+    }
+}
+
+// a Blender scene: its PNG pictures, at 25 or 50 a second (told by how many there are)
+final class Scene {
+    let files: [String], perSecond: Int, name: String
+    init(_ name: String, secs: Double) {
+        self.name = name
+        let dir = blenderDir + "/" + name
+        files = ((try? FileManager.default.contentsOfDirectory(atPath: dir)) ?? []).filter { $0.hasSuffix(".png") }.sorted().map { dir + "/" + $0 }
+        perSecond = Double(files.count) >= secs * 50 - 1 ? 50 : 25
+        if files.isEmpty { print("  (ingen Blender-scen \(name): en platshållare)") }
+        else if Double(files.count) < secs * Double(perSecond) - 0.5 { print("  (Blender-scenen \(name) har \(files.count) bilder, \(Int(secs * Double(perSecond))) behövs: den sista står kvar)") }
+    }
+    var cache: (Int, CGImage)?
+    func picture(at local: Double) -> CGImage? {
+        if files.isEmpty { return nil }
+        let i = min(files.count - 1, Int(local * Double(perSecond) + 1e-6))
+        if let c = cache, c.0 == i { return c.1 }
+        let im = image(files[i])
+        if let im = im { cache = (i, im) }
+        return im
+    }
+}
+
+func font(_ name: String, _ size: CGFloat) -> CTFont { CTFontCreateWithName(name as CFString, size, nil) }
+let cream = CGColor(red: 0.984, green: 0.953, blue: 0.875, alpha: 1)
+
+// a line of text centred at x, its baseline at y (from the bottom), with a soft shadow
+func text(_ ctx: CGContext, _ s: String, _ f: CTFont, x: CGFloat, y: CGFloat, alpha: CGFloat, color: CGColor = cream) {
+    let attr = NSAttributedString(string: s, attributes: [.font: f, .foregroundColor: color.copy(alpha: alpha)!])
+    let line = CTLineCreateWithAttributedString(attr)
+    let w = CTLineGetTypographicBounds(line, nil, nil, nil)
+    ctx.saveGState()
+    ctx.setShadow(offset: CGSize(width: 0, height: -3), blur: 12, color: CGColor(gray: 0, alpha: 0.75 * alpha))
+    ctx.textPosition = CGPoint(x: x - CGFloat(w) / 2, y: y)
+    CTLineDraw(line, ctx)
+    ctx.restoreGState()
+}
+
+// a caption, broken into lines that fit, at the foot of the picture
+func caption(_ ctx: CGContext, _ s: String, alpha: CGFloat) {
+    let f = font("Georgia-Italic", 58)
+    var lines: [String] = [], cur = ""
+    for word in s.split(separator: " ") {
+        let tryLine = cur.isEmpty ? String(word) : cur + " " + word
+        let w = CTLineGetTypographicBounds(CTLineCreateWithAttributedString(NSAttributedString(string: tryLine, attributes: [.font: f])), nil, nil, nil)
+        if w > 1500 && !cur.isEmpty { lines.append(cur); cur = String(word) } else { cur = tryLine }
+    }
+    if !cur.isEmpty { lines.append(cur) }
+    // a dark band under the words, faint, so they read over any picture
+    let top = 96 + CGFloat(lines.count) * 74
+    let band = CGGradient(colorsSpace: rgb, colors: [CGColor(gray: 0, alpha: 0.55 * alpha), CGColor(gray: 0, alpha: 0)] as CFArray, locations: [0, 1])!
+    ctx.drawLinearGradient(band, start: CGPoint(x: 0, y: 0), end: CGPoint(x: 0, y: top + 60), options: [])
+    for (i, l) in lines.enumerated() { text(ctx, l, f, x: CGFloat(W) / 2, y: 92 + CGFloat(lines.count - 1 - i) * 74, alpha: alpha) }
+}
+
+func placeholder(_ ctx: CGContext, _ name: String, _ local: Double) {
+    let g = CGGradient(colorsSpace: rgb, colors: [CGColor(red: 0.10, green: 0.13, blue: 0.22, alpha: 1), CGColor(red: 0.03, green: 0.04, blue: 0.08, alpha: 1)] as CFArray, locations: [0, 1])!
+    ctx.drawLinearGradient(g, start: CGPoint(x: 0, y: CGFloat(H)), end: CGPoint(x: 0, y: 0), options: [])
+    text(ctx, "Blender: \(name)", font("Georgia-Italic", 64), x: CGFloat(W) / 2, y: CGFloat(H) / 2, alpha: 0.8)
+    text(ctx, String(format: "%.1f s", local), font("Georgia", 34), x: CGFloat(W) / 2, y: CGFloat(H) / 2 - 70, alpha: 0.5)
+}
+
+// ---------- the writer ----------
+
+try? FileManager.default.removeItem(atPath: outPath)
+let writer = try! AVAssetWriter(outputURL: URL(fileURLWithPath: outPath), fileType: .mp4)
+let vIn = AVAssetWriterInput(mediaType: .video, outputSettings: [
+    AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: W, AVVideoHeightKey: H,
+    AVVideoCompressionPropertiesKey: [AVVideoAverageBitRateKey: quick ? 8_000_000 : 24_000_000, AVVideoMaxKeyFrameIntervalKey: outFPS * 2,
+                                      AVVideoProfileLevelKey: AVVideoProfileLevelH264HighAutoLevel],
+])
+vIn.expectsMediaDataInRealTime = false
+let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: vIn, sourcePixelBufferAttributes: [
+    kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA, kCVPixelBufferWidthKey as String: W, kCVPixelBufferHeightKey as String: H,
+])
+writer.add(vIn)
+let rate = 44100
+let wav = try! Data(contentsOf: URL(fileURLWithPath: wavPath))
+var pcm = wav.subdata(in: 44..<wav.count)
+let keep = total * rate / FPS * 2
+if pcm.count > keep { pcm = pcm.prefix(keep) }
+let aIn = AVAssetWriterInput(mediaType: .audio, outputSettings: [AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: rate, AVNumberOfChannelsKey: 1, AVEncoderBitRateKey: 192_000])
+aIn.expectsMediaDataInRealTime = false
+writer.add(aIn)
+writer.startWriting()
+writer.startSession(atSourceTime: .zero)
+
+// what each segment reads from, opened as the cut comes to it
+var films: [Int: Film] = [:], macFilms: [Int: Film] = [:], scenes: [Int: Scene] = [:]
+func shotFile(_ dir: String, _ shot: Int) -> String { dir + String(format: "/k%02d.mp4", shot) }
+
+func draw(_ ctx: CGContext, frame: Int) {
+    let time = Double(frame) / Double(FPS)
+    ctx.setFillColor(gray: 0, alpha: 1)
+    ctx.fill(CGRect(x: 0, y: 0, width: W, height: H))
+    guard let si = segments.lastIndex(where: { $0.start <= time + 1e-9 }) else { return }
+    let s = segments[si], local = time - s.start
+    let full = CGRect(x: 0, y: 0, width: W, height: H)
+    switch s.kind {
+    case .blender(let name):
+        if scenes[si] == nil { scenes[si] = Scene(name, secs: s.secs) }
+        if let im = scenes[si]!.picture(at: local) { ctx.interpolationQuality = .high; ctx.draw(im, in: full) }
+        else { placeholder(ctx, name, local) }
+    case .game(let shot):
+        if films[si] == nil { films[si] = Film(shotFile(webDir, shot), from: s.from) ?? { fail("inget webbklipp \(shotFile(webDir, shot))") }() }
+        var im: CGImage?
+        for _ in 0..<step { im = films[si]!.next() }
+        if let im = im { ctx.interpolationQuality = .high; ctx.draw(im, in: full) }
+    case .split(let shot):
+        if films[si] == nil { films[si] = Film(shotFile(webDir, shot), from: s.from) ?? { fail("inget webbklipp \(shotFile(webDir, shot))") }() }
+        if macFilms[si] == nil { macFilms[si] = Film(shotFile(macDir, shot), from: s.from) ?? { fail("inget Mac-klipp \(shotFile(macDir, shot))") }() }
+        var web: CGImage?, mac: CGImage?
+        for _ in 0..<step { web = films[si]!.next(); mac = macFilms[si]!.next() }
+        // each half 960 wide: the Mac's 4:3 picture 960 x 720, the web's 16:9 960 x 540, both in the middle
+        ctx.setFillColor(CGColor(red: 0.04, green: 0.05, blue: 0.09, alpha: 1))
+        ctx.fill(full)
+        if let mac = mac { ctx.interpolationQuality = .none; ctx.draw(mac, in: CGRect(x: 0, y: 180, width: 960, height: 720)) }
+        if let web = web { ctx.interpolationQuality = .high; ctx.draw(web, in: CGRect(x: 960, y: 270, width: 960, height: 540)) }
+        ctx.setFillColor(cream.copy(alpha: 0.85)!)
+        ctx.fill(CGRect(x: 958, y: 0, width: 4, height: H))
+    case .black: break
+    }
+    // fades to and from black
+    var dark = 0.0
+    if s.fadeIn > 0 && local < s.fadeIn { dark = 1 - local / s.fadeIn }
+    if s.fadeOut > 0 && s.secs - local < s.fadeOut { dark = max(dark, 1 - (s.secs - local) / s.fadeOut) }
+    // the overlays, each faded in and out over a quarter of a second
+    for o in overlays where time >= o.from && time < o.to {
+        let a = CGFloat(min(1, (time - o.from) / 0.25, (o.to - time) / 0.25))
+        switch o.kind {
+        case .caption(let s): caption(ctx, s, alpha: a)
+        case .labels:
+            text(ctx, "Mac OS 7 · 1995", font("Georgia-Italic", 40), x: 480, y: 960, alpha: a)
+            text(ctx, "Webbläsaren · i dag", font("Georgia-Italic", 40), x: 1440, y: 960, alpha: a)
+        case .title:
+            let g = CGGradient(colorsSpace: rgb, colors: [CGColor(gray: 0, alpha: 0.62 * a), CGColor(gray: 0, alpha: 0.2 * a)] as CFArray, locations: [0, 1])!
+            ctx.drawRadialGradient(g, startCenter: CGPoint(x: W / 2, y: H / 2), startRadius: 0, endCenter: CGPoint(x: W / 2, y: H / 2), endRadius: 1100, options: [.drawsAfterEndLocation])
+            text(ctx, "Midsommarnattens tjuv", font("Georgia-BoldItalic", 124), x: CGFloat(W) / 2, y: 590, alpha: a)
+            let b = CGFloat(min(1, max(0, (time - o.from - 0.5) / 0.4)))
+            text(ctx, "Ett plattformsspel för två · Mac OS 7 och webbläsaren", font("Georgia-Italic", 46), x: CGFloat(W) / 2, y: 480, alpha: a * b)
+            text(ctx, "thohig.github.io/arcadesv", font("Georgia", 42), x: CGFloat(W) / 2, y: 400, alpha: a * b)
+        }
+    }
+    if dark > 0 { ctx.setFillColor(gray: 0, alpha: CGFloat(dark)); ctx.fill(full) }
+}
+
+let done = DispatchGroup()
+var frame = 0
+let started = Date()
+done.enter()
+vIn.requestMediaDataWhenReady(on: DispatchQueue(label: "video")) {
+    while vIn.isReadyForMoreMediaData && frame < total {
+        autoreleasepool {
+            var pb: CVPixelBuffer?
+            CVPixelBufferPoolCreatePixelBuffer(nil, adaptor.pixelBufferPool!, &pb)
+            CVPixelBufferLockBaseAddress(pb!, [])
+            let ctx = CGContext(data: CVPixelBufferGetBaseAddress(pb!), width: W, height: H, bitsPerComponent: 8,
+                                bytesPerRow: CVPixelBufferGetBytesPerRow(pb!), space: rgb,
+                                bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)!
+            draw(ctx, frame: frame)
+            CVPixelBufferUnlockBaseAddress(pb!, [])
+            adaptor.append(pb!, withPresentationTime: CMTime(value: CMTimeValue(frame / step), timescale: CMTimeScale(outFPS)))
+        }
+        frame += step
+        if frame % 500 < step { print("  \(frame)/\(total) bilder (\(Int(Date().timeIntervalSince(started))) s)") }
+    }
+    if frame >= total { vIn.markAsFinished(); done.leave() }
+}
+
+var asbd = AudioStreamBasicDescription(mSampleRate: Float64(rate), mFormatID: kAudioFormatLinearPCM,
+                                       mFormatFlags: kLinearPCMFormatFlagIsSignedInteger | kLinearPCMFormatFlagIsPacked,
+                                       mBytesPerPacket: 2, mFramesPerPacket: 1, mBytesPerFrame: 2, mChannelsPerFrame: 1,
+                                       mBitsPerChannel: 16, mReserved: 0)
+var afmt: CMAudioFormatDescription?
+CMAudioFormatDescriptionCreate(allocator: nil, asbd: &asbd, layoutSize: 0, layout: nil, magicCookieSize: 0, magicCookie: nil, extensions: nil, formatDescriptionOut: &afmt)
+let totalSamples = pcm.count / 2
+var audioAt = 0
+done.enter()
+aIn.requestMediaDataWhenReady(on: DispatchQueue(label: "audio")) {
+    while aIn.isReadyForMoreMediaData && audioAt < totalSamples {
+        let n = min(4096, totalSamples - audioAt)
+        var block: CMBlockBuffer?
+        CMBlockBufferCreateWithMemoryBlock(allocator: nil, memoryBlock: nil, blockLength: n * 2, blockAllocator: nil,
+                                           customBlockSource: nil, offsetToData: 0, dataLength: n * 2, flags: 0, blockBufferOut: &block)
+        pcm.withUnsafeBytes { raw in
+            _ = CMBlockBufferReplaceDataBytes(with: raw.baseAddress! + audioAt * 2, blockBuffer: block!, offsetIntoDestination: 0, dataLength: n * 2)
+        }
+        var sb: CMSampleBuffer?
+        CMAudioSampleBufferCreateReadyWithPacketDescriptions(allocator: nil, dataBuffer: block!, formatDescription: afmt!, sampleCount: n,
+                                                             presentationTimeStamp: CMTime(value: CMTimeValue(audioAt), timescale: CMTimeScale(rate)),
+                                                             packetDescriptions: nil, sampleBufferOut: &sb)
+        aIn.append(sb!)
+        audioAt += n
+    }
+    if audioAt >= totalSamples { aIn.markAsFinished(); done.leave() }
+}
+done.wait()
+let sem = DispatchSemaphore(value: 0)
+writer.finishWriting { sem.signal() }
+sem.wait()
+if writer.status != .completed { fail("fel: \(String(describing: writer.error))") }
+print("\(total / step) bilder (\(String(format: "%.2f", t)) s, \(W)×\(H), \(outFPS)/s) i \(outPath)")
