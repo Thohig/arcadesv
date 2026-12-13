@@ -1489,6 +1489,10 @@ static void draw_berget(scene_t *sc, surface8 *d, const game_state *s)
                 s8_rect(d, x - 20, y - 2, 40, 5, C_INK);
                 s8_rect(d, x - 19, y - 1, 38, 3, COL[K_WOOD]);
             }
+            for (k = -1; k <= 1; k += 2) { /* the gate's own two stiles, so it rises as one frame */
+                s8_rect(d, x + k * 18 - 2, top + 8 + up, 5, h - 31, C_INK);
+                s8_rect(d, x + k * 18 - 1, top + 9 + up, 3, h - 33, COL[K_WOOD]);
+            }
             s8_line(d, x - 18, bot - 26 + up, x + 18, top + 10 + up, C_INK);
             continue;
         }
@@ -1720,8 +1724,10 @@ static void ride_stream(surface8 *d, const game_state *s)
     int fw = rk(far.k, R_BANK * 17 / 10), nw = rk(near.k, R_BANK * 17 / 10);
     int32_t z = FX_INT(s->ride_z), dd;
     s8_rect(d, 0, far.y - 4, SCREEN_W, SCREEN_H - far.y + 4, COL[K_BANK]);
-    s8_triangle(d, far.x - fw, far.y, far.x + fw, far.y, near.x + nw, near.y, COL[K_DEEP]);
-    s8_triangle(d, far.x - fw, far.y, near.x + nw, near.y, near.x - nw, near.y, COL[K_DEEP]);
+    /* the stream in the water's own blue: the deep blue is too near the banks' dark green in a
+       region's 256 colours, and the stream was lost against them */
+    s8_triangle(d, far.x - fw, far.y, far.x + fw, far.y, near.x + nw, near.y, COL[K_WATER]);
+    s8_triangle(d, far.x - fw, far.y, near.x + nw, near.y, near.x - nw, near.y, COL[K_WATER]);
     s8_line(d, far.x - fw, far.y, near.x - nw, near.y, C_INK);
     s8_line(d, far.x + fw, far.y, near.x + nw, near.y, C_INK);
     for (dd = R_STEP - z % R_STEP - R_BACK; dd < R_SEE; dd += R_STEP) {
@@ -2011,20 +2017,23 @@ static void barrow_draw_thing(surface8 *d, const obstacle_t *o, int32_t dd, int 
     }
 }
 
-/* Mosslurven far ahead: too small for his pictures, so a few shapes */
-static void ride_moss(surface8 *d, rproj p, int cart)
+/* Mosslurven far ahead: too small for his pictures, so a few shapes, with the red cap on his
+   head that tells him from a frog. On his leaf in the stream, in his own cart in the mine, and on
+   foot down the hill ahead of the barrow (as on the web page). */
+static void ride_moss(surface8 *d, rproj p, int cart, int afoot)
 {
     fx k = p.k;
     int y = p.y - rk(k, 4);
     if (cart) y -= rk(k, 30);
-    if (!cart) ride_leaf(d, p, 0);
-    else cart_body(d, p, 0, 0);
+    if (cart) cart_body(d, p, 0, 0);
+    else if (!afoot) ride_leaf(d, p, 0);
     s8_triangle(d, p.x - rk(k, 30), y - rk(k, 70), p.x - rk(k, 12), y - rk(k, 100), p.x - rk(k, 4), y - rk(k, 74), C_INK);
     s8_triangle(d, p.x + rk(k, 30), y - rk(k, 70), p.x + rk(k, 12), y - rk(k, 100), p.x + rk(k, 4), y - rk(k, 74), C_INK);
     inked_ellipse(d, p.x, y - rk(k, 34), rk(k, 30), rk(k, 36), COL[K_MOSSG]);
     inked_ellipse(d, p.x, y - rk(k, 78), rk(k, 22), rk(k, 18), COL[K_MOSSG]);
     s8_disc(d, p.x - rk(k, 8), y - rk(k, 80), 1, C_INK);
     s8_disc(d, p.x + rk(k, 8), y - rk(k, 80), 1, C_INK);
+    inked_ellipse(d, p.x, y - rk(k, 98), rk(k, 14), rk(k, 8), C_RED);
 }
 
 static void ride_player(scene_t *sc, surface8 *d, const game_state *s, int k)
@@ -2215,7 +2224,7 @@ static void draw_ride(scene_t *sc, const game_state *s, surface8 *d)
         const obstacle_t *o = i >= 0 && i < s->obstacle_count ? &s->obstacles[i] : 0;
         int32_t dd = o ? o->z - z : -1000;
         if (!moss_drawn && dd <= moss_d && s->ride_end < 60) {
-            ride_moss(d, ride_proj(moss_d, s->ride_moss_lx), s->ride_cart && !s->ride_barrow && !s->ride_boat);
+            ride_moss(d, ride_proj(moss_d, s->ride_moss_lx), s->ride_cart && !s->ride_barrow && !s->ride_boat, s->ride_barrow);
             moss_drawn = 1;
         }
         if (!rafts_drawn && dd <= (s->ride_barrow ? 70 : 0)) { /* the barrow rolls a little ahead */
@@ -3170,7 +3179,9 @@ void scene_draw_page(scene_t *sc, surface8 *d, int page, scene_overlay overlay)
     }
     /* nearly the whole screen: the text above, the picture under it */
     const int px0 = 20, py0 = 12, pw = SCREEN_W - 40, ph = SCREEN_H - 24;
-    const int art_y = py0 + ph - 40 - PAGE_ART_H;
+    /* after a level, the flowers it still had go under the picture, which moves up to make room */
+    const int note_lines = sc->page_note[0] ? s8_text_width(&FONT_SMALL, sc->page_note) / (pw - 80) + 1 : 0;
+    const int art_y = py0 + ph - 40 - PAGE_ART_H - note_lines * FONT_SMALL.line_height;
     int text_end;
     uint32_t shown = (uint32_t)(page + 2) | (uint32_t)overlay << 8 | (sc->menu && overlay ? menu_sig(sc->menu) << 10 : 0) |
                      (sc->page_note[0] ? 0x80u : 0);
@@ -3202,10 +3213,10 @@ void scene_draw_page(scene_t *sc, surface8 *d, int page, scene_overlay overlay)
     text_end = wrapped_text(d, &FONT_MAIN, px0 + 36, py0 + 56, pw - 72, str_get(campaign_page_text(page)), C_DARK);
     /* the picture, if the text leaves room for it (it is not drawn when its region is not in) */
     if (page < PAGE_COUNT && text_end <= art_y) sprite(d, PAGE_ART(page), (SCREEN_W - PAGE_ART_W) / 2, art_y, 0);
-    if (sc->page_note[0]) { /* after a level: the flowers it still had, over "turn the page" */
-        int lines = s8_text_width(&FONT_SMALL, sc->page_note) / (pw - 80) + 1;
-        wrapped_text(d, &FONT_SMALL, px0 + 40, py0 + ph - 30 - lines * FONT_SMALL.line_height, pw - 80, sc->page_note, C_RED);
-    }
+    if (note_lines == 1) /* between the picture and "turn the page", centred as on the web page */
+        s8_text_centered(d, &FONT_SMALL, SCREEN_W / 2, art_y + PAGE_ART_H + 3, sc->page_note, C_RED, C_RED);
+    else if (note_lines)
+        wrapped_text(d, &FONT_SMALL, px0 + 40, art_y + PAGE_ART_H + 3, pw - 80, sc->page_note, C_RED);
     s8_text_centered(d, &FONT_SMALL, SCREEN_W / 2, py0 + ph - 26, str_get(STR_PAGE_NEXT), C_TEAL, C_TEAL);
 done:
     draw_overlay(sc, d, overlay);

@@ -1124,6 +1124,9 @@ static int gate_work(bot_t *b, const game_state *s, const player_t *p, input_t *
  * jumps when the strawberry is overhead (or on to the high wreath). A cat coming at it on the
  * ground it jumps over.
  */
+#define BONUS_STUCK_JUMP TICKS(300) /* walking without moving this long: it jumps */
+#define BONUS_STUCK_TURN TICKS(1500) /* and this long: it turns round */
+#define BONUS_STUCK_BACK TICKS(1200) /* for this long */
 #define BONUS_REACH 92 /* feet to a strawberry it can get with a jump: Lasse's 55 + BERRY_DY's 40, a little less */
 static input_t bonus_decide(bot_t *b, const game_state *s, const player_t *p)
 {
@@ -1604,7 +1607,22 @@ static input_t decide_work(bot_t *b, const game_state *s)
 
     if (p->resting || p->bubble || s->cleared) return 0;
     if (p->burrow) return 0; /* down a burrow: it comes up by itself */
-    if (s->bonus.on) return s->bonus.over ? 0 : bonus_decide(b, s, p);
+    if (s->bonus.on) {
+        if (s->bonus.over) return 0;
+        in = bonus_decide(b, s, p);
+        /* walking but getting nowhere (against a stone, or the loop's edge): jump; and still
+           stuck after that, turn round a while, the strawberry can be reached the other way */
+        /* (not by a pool: there it waits on the bank for the pads' beat, cross_water) */
+        if ((in & (IN_LEFT | IN_RIGHT)) && me->ground && !s->water_count && fx_abs(me->x - b->best_x) < FX(1)) b->stuck++;
+        else if (b->stuck < BONUS_STUCK_TURN) b->stuck = 0;
+        b->best_x = me->x;
+        if (b->stuck >= BONUS_STUCK_TURN) {
+            if (++b->stuck > BONUS_STUCK_TURN + BONUS_STUCK_BACK) b->stuck = 0;
+            return (in & IN_LEFT) ? IN_RIGHT : IN_LEFT;
+        }
+        if (b->stuck >= BONUS_STUCK_JUMP) in |= IN_JUMP;
+        return in;
+    }
     human_think(b, s);
     if (s->encounter && s->water_count >= 2) return encounter_decide(b, s, p);
     if (s->rade.meet) return rade_decide(b, s, p);

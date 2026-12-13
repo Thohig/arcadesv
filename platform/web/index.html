@@ -45,7 +45,7 @@
   #page .paper { width: 72%; max-height: 82%; overflow: auto; background: #f4eedf; border-radius: 14px; padding: 2.2% 5% 1.6%; box-shadow: 0 4px 24px rgba(0,0,0,0.35); border-top: 3px solid #d8a840; border-bottom: 3px solid #d8a840; }
   #page h2 { margin: 0 0 0.6em; font-weight: normal; font-style: italic; text-align: center; color: #b8323a; font-size: clamp(18px, 2.6vw, 30px); }
   #page p { margin: 0 0 0.8em; font-size: clamp(14px, 1.6vw, 20px); line-height: 1.5; }
-  #page .art svg { display: block; width: 100%; height: auto; margin: 0.2em 0 0; }
+  #page .art svg { display: block; width: 100%; height: auto; margin: 0.2em 0 0; overflow: hidden; } /* (#stage svg lets the play's own picture overflow; a page's picture stays in its frame) */
   #page .missed { text-align: center; color: #a8323e; font-size: clamp(12px, 1.2vw, 15px); margin: 0.4em 0 0; }
   #start .menu p.rec { color: #2f6a72; font-size: clamp(11px, 1.15vw, 14px); margin: 0 0 0.3em; }
   #page .next { text-align: center; color: #2f6a72; font-style: italic; font-size: clamp(12px, 1.2vw, 15px); margin: 0.6em 0 0; }
@@ -98,7 +98,7 @@
   #start.card p { text-align: center; color: #f4eedf; text-shadow: 1px 1px 0 #2a2420, -1px -1px 0 #2a2420, 1px -1px 0 #2a2420, -1px 1px 0 #2a2420; font-size: clamp(14px, 1.7vw, 21px); }
   #start.card p.sub { margin: 0.4em 0 0.8em; font-style: italic; }
   #start.card .art { background: #f4eedf; border: 4px solid #d8a840; border-radius: 14px; padding: 6px; box-shadow: 0 4px 24px rgba(0,0,0,0.35); }
-  #start.card .art svg { display: block; width: 100%; height: auto; }
+  #start.card .art svg { display: block; width: 100%; height: auto; overflow: hidden; }
   #start.card p.stat { margin: 0.6em 0 0; }
   #start.card p.thanks { margin: 0.5em 0 0; color: #e8c060; font-style: italic; }
   #start.card p.press { display: inline-block; margin: 1.4em 0 0; padding: 0.2em 1.2em; border-radius: 10px; background: #f4eedf; color: #2f6a72; text-shadow: none; font-style: italic; animation: msnt-blink 1.6s ease-in-out infinite; }
@@ -182,7 +182,7 @@
     <g id="msgs" style="pointer-events:none"></g>
     <rect id="tint" x="0" y="0" width="900" height="460" fill="none" style="pointer-events:none"/>
     <g id="maraVeil" display="none" style="pointer-events:none"><rect id="maraVeilRect" x="0" y="0" width="900" height="460" fill="#05040c"/>
-      <circle id="maraMoon" cx="450" cy="190" r="110" fill="#e8e2c8" opacity="0.9"/>
+      <circle id="maraMoon" cx="450" cy="222" r="92" fill="#e8e2c8" opacity="0.9"/>
       <path id="maraVeilRider" fill="#05040c" d="M-60 0 C-52 -10 -40 -16 -26 -18 L-10 -20 C-4 -30 2 -36 10 -38 C16 -46 22 -48 26 -44 L22 -38 C30 -34 34 -26 30 -20 L44 -22 C54 -24 62 -20 66 -14 L58 -12 C52 -16 44 -14 40 -10 L38 0 L46 22 L40 24 L30 4 L-8 6 L-22 24 L-28 22 L-20 4 C-34 4 -48 6 -60 0 Z M-4 -22 C-8 -36 -6 -50 2 -60 C8 -66 14 -64 14 -56 C12 -48 8 -40 6 -30 Z"/>
       <text id="maraVeilText" x="450" y="350" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="26" fill="#f4ead0"></text></g>
     <rect id="shadeL" x="0" y="-500" width="0" height="1460" fill="#0d1830" opacity="0.6"/>
@@ -1115,6 +1115,8 @@ function menuItems(screen) {
   if (screen === 'ask') return ['no', 'yes'];
   return [];
 }
+// "Bana 2-3", or a bonus level's own name alone ("Kring midsommarstången", not "Bana Kring …")
+function levelTitle(i) { return i >= core._msnt_level_count() ? levelName(i) : `${str(STR.LEVEL)} ${levelName(i)}`; }
 function levelName(i) {
   const r = core._msnt_level_region(i);
   if (i >= core._msnt_level_count()) return str(core._msnt_bonus_title(r)); // a bonus level
@@ -2441,6 +2443,9 @@ function showTitle(screen = 'splash', sel) {
   atTitle = true;
   if (!capturing) setBg(levelBg());
   $('gLevel').textContent = ''; // the level behind the title is only a picture
+  // the end screen after a bonus level (Kullen's, opened in the finale): its berries, cat and
+  // stands do not belong in the picture of the way home
+  $('world').style.visibility = screen === 'end' && LEVEL_KIND === BONUS_KIND ? 'hidden' : '';
   $('page').style.display = 'none';
   openMenu(screen, sel);
 }
@@ -3002,7 +3007,7 @@ function showPage(n) {
   const missed = core.UTF8ToString(core._msnt_records_missed()), old = $('page').querySelector('.missed');
   if (old) old.remove();
   if (missed) $('page').querySelector('.next').insertAdjacentHTML('beforebegin', '<p class="missed"></p>'), $('page').querySelector('.missed').textContent = missed;
-  $('gLevel').textContent = `${str(STR.LEVEL)} ${levelName(core._msnt_level())}`; // the level the page leads to (the core knows it; the saved bytes may be older)
+  $('gLevel').textContent = levelTitle(core._msnt_level()); namedLevel = -1; // the level the page leads to (the core knows it; the saved bytes may be older)
   $('page').style.display = 'flex';
   if (!calmMotion) { const pg = $('page'); pg.classList.remove('turnIn'); void pg.offsetWidth; pg.classList.add('turnIn'); }
 }
@@ -3131,7 +3136,7 @@ function weatherInit(r) {
 function weatherStep(dt) {
   const w = weather;
   if (!w.kind) return;
-  $('weather').style.display = atTitle ? 'none' : '';
+  $('weather').style.display = atTitle || (carting && !barrowing) ? 'none' : ''; // no rain in the mine
   if (w.kind === 1) { w.gust -= dt; if (w.gust < -2.5) w.gust = 8 + Math.random() * 8; }
   for (const p of w.parts) {
     p.t += dt;
@@ -3212,7 +3217,7 @@ function loadLevelGeometry(s) {
     $('quags').insertAdjacentHTML('beforeend', `<g class="quag"><ellipse cx="${cx}" cy="${GROUND + 4}" rx="${rx}" ry="9" fill="#3c3a26"/>
       <ellipse cx="${cx}" cy="${GROUND + 1}" rx="${rx - 8}" ry="5" fill="#56603a"><animate attributeName="cy" values="${GROUND + 1};${GROUND + 3};${GROUND + 1}" dur="1.6s" repeatCount="indefinite"/></ellipse>${tufts}</g>`);
   }
-  $('gLevel').textContent = `${str(STR.LEVEL)} ${levelName(levelShown)}${core._msnt_records_wreath() ? ' ✿' : ''}`;
+  $('gLevel').textContent = `${levelTitle(levelShown)}${core._msnt_records_wreath() ? ' ✿' : ''}`;
   // the hidden music box: birch bark on a thread from the branches, high over the ground
   const sx = core._msnt_secret_x();
   $('secret').innerHTML = sx ? `<g id="secretBox"><path d="M${sx},${GROUND - 330} v${126}" stroke="#d8d0b8" stroke-width="1.2"/>
@@ -3221,7 +3226,9 @@ function loadLevelGeometry(s) {
     <path d="M-12 -1 h24 M-6 -6 v16 M5 -6 v16" stroke="#3a2a22" stroke-width="1" opacity="0.6"/>
     <circle cx="14" cy="2" r="2.2" fill="#e0b040"/><path d="M14 2 h5" stroke="#6a5038" stroke-width="1.5"/></g>
     <circle r="22" fill="#ffd77a" opacity="0.18"><animate attributeName="opacity" values="0.08;0.26;0.08" dur="2.4s" repeatCount="indefinite"/></circle></g></g>` : '';
-  levelNameAt = performance.now() / 1000; guiFlowers = s[SNAP.H.FLOWERS]; guiPop = -1;
+  // the name shows as a level starts, not again as Maran's dream begins or ends in it
+  if (levelShown !== namedLevel) { levelNameAt = performance.now() / 1000; namedLevel = levelShown; }
+  guiFlowers = s[SNAP.H.FLOWERS]; guiPop = -1;
   LEVEL = s[SNAP.H.LENGTH];
   REGION = core._msnt_region(); LEVEL_KIND = core._msnt_level_kind();
   polishLevel();
@@ -3241,8 +3248,10 @@ function loadLevelGeometry(s) {
     const o = SNAP.OFF_WATERS + i * SNAP.WATER;
     waters.push({ x0: s[o], x1: s[o + 1] });
   }
-  seedSpots.length = 0; winds.length = 0; seedSpotViews = null;
-  bergetViews = null;
+  seedSpots.length = 0; winds.length = 0; seedSpotViews = null; $('world').style.visibility = '';
+  // the last level's stones, gates, caves and stands go with it: a level (or a dream) with none
+  // of its own would otherwise keep showing them, as syncBerget only clears what it knows of
+  bergetViews = null; ['stones', 'caveBack', 'caveRoof'].forEach(id => $(id).innerHTML = '');
   lanternXs.length = 0; lanternViews = null;
   for (let i = 0; i < core._msnt_lantern_count(); i++) lanternXs.push(core._msnt_lantern(i));
   for (let i = 0; i < core._msnt_seed_count(); i++) seedSpots.push({ x: core._msnt_seed(i, 0), y: core._msnt_seed(i, 1) });
@@ -4385,7 +4394,7 @@ function syncMara() {
   const run = glimpse >= 0 ? glimpse : near, rx = 960 - run * 1080, ry = (glimpse >= 0 ? 40 : 70) + Math.sin(run * 18) * 6;
   $('maraRider').setAttribute('transform', `translate(${rx.toFixed(1)},${ry.toFixed(1)}) scale(-1.1,1.1)`);
   $('maraRider').setAttribute('opacity', glimpse >= 0 ? '0.4' : near > 0 && !dream ? Math.min(0.85, near * 2).toFixed(3) : '0');
-  if (moss) { moss.k = dream ? 1.35 : 1; moss.g.style.filter = dream ? 'brightness(0.3) saturate(0.4)' : ''; }
+  if (moss && !riding) { moss.k = dream ? 1.35 : 1; moss.g.style.filter = dream ? 'brightness(0.3) saturate(0.4)' : ''; }
 }
 function syncDawn() {
   const t = performance.now() / 1000;
@@ -5288,8 +5297,9 @@ function syncTroll() {
 function bonusHud() {
   const t = Math.ceil(core._msnt_bonus(1) / SPS), a = core._msnt_bonus(5), b = core._msnt_bonus(6);
   const names = `${liveName(0)} ${a} · ${liveName(1)} ${b}`;
-  if (core._msnt_bonus(2)) return `${names}    ${str(STR.BONUS_VOICES)}${core._msnt_bonus(3)}    ${str(STR.BONUS_SPARES)}${core._msnt_bonus(7)}`;
-  return `⌛ ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}    ${names}    ${5 - core._msnt_bonus(4)}/5`;
+  // (an svg text keeps one space of several: the parts are parted by dashes, not by spaces)
+  if (core._msnt_bonus(2)) return `${names} — ${str(STR.BONUS_VOICES)}${core._msnt_bonus(3)} — ${str(STR.BONUS_SPARES)}${core._msnt_bonus(7)}`;
+  return `⌛ ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')} — ${names} — ${5 - core._msnt_bonus(4)}/5`;
 }
 
 // ---------- allmoge GUI from the core state ----------
@@ -5297,7 +5307,7 @@ function setHearts(i, hp) {
   for (let k = 0; k < 3; k++) { const el = $(`h${i}_${k}`); if (el) el.querySelector('.full').setAttribute('opacity', k < hp ? 1 : 0); }
 }
 // HUD timers run on the page's own clock: they never reach the input or the hash
-let guiFlowers = 0, guiPop = -1, guiPopAt = -1e9, levelNameAt = -1e9;
+let guiFlowers = 0, guiPop = -1, guiPopAt = -1e9, levelNameAt = -1e9, namedLevel = -1;
 function updateGui(s) {
   // behind the title screen and the end screen the level is only a picture
   const card = TRAILER || (overlayShown() && (atTitle || menu.screen === 'splash' || menu.screen === 'end'));
@@ -5323,11 +5333,13 @@ function updateGui(s) {
   const [sx, sy] = pt(-180 + region * 30), [ex, ey] = pt(-150 + region * 30), hurry = part >= 750;
   $('gWedge').setAttribute('d', `M${GUI_CX} ${GUI_CY} L${sx.toFixed(1)} ${sy.toFixed(1)} A${rr} ${rr} 0 0 1 ${ex.toFixed(1)} ${ey.toFixed(1)} Z`);
   $('gWedge').setAttribute('fill', hurry ? '#f2b0a0' : '#f2dc90');
-  const blink = (hurry || freeze > 0) && Math.floor(t * 4) % 2;
+  const blink = (hurry || freeze > 0) && !core._msnt_bonus(0) && Math.floor(t * 4) % 2; // the night stands still in a bonus level
   $('gRing').setAttribute('fill', blink ? F.red : F.gold);
-  // "Bana 2-3" for three seconds as the level starts, and always behind the pause menu
-  const always = (overlayShown() && menu.screen === 'pause') || $('page').style.display === 'flex';
-  const named = $('gLevel').textContent && (always || t - levelNameAt < 3);
+  // "Bana 2-3" for three seconds as the level starts, and always behind the pause menu (not
+  // behind a story page: the page names its level itself, and the name would peek out over it)
+  const always = overlayShown() && menu.screen === 'pause';
+  const onPage = $('page').style.display === 'flex';
+  const named = $('gLevel').textContent && !onPage && (always || t - levelNameAt < 3);
   $('gLevel').setAttribute('display', named ? '' : 'none');
   $('gLevel').setAttribute('opacity', always ? 1 : Math.max(0, Math.min(1, (3 - (t - levelNameAt)) / 0.5)).toFixed(2));
   $('hudM').setAttribute('y', named ? 124 : 100); // Tomten's tip under the wreath, and under the name while it shows
@@ -5443,7 +5455,9 @@ const RAFT_SVG = `<ellipse cx="0" cy="8" rx="74" ry="14" fill="#0c1a28" opacity=
 function buildRide(s) {
   riding = !!s[SNAP.H.RIDE];
   $('ride').setAttribute('display', riding ? '' : 'none');
-  for (const id of ['ground', 'platforms', 'lilies', 'waterfront', 'fg', 'mist', 'bg3', 'bg4', 'items', 'enemies'])
+  // the level's own things are not in the ride: the last level's bell, stones, gates and piles neither
+  for (const id of ['ground', 'platforms', 'lilies', 'waterfront', 'fg', 'mist', 'bg3', 'bg4', 'items', 'enemies',
+    'stones', 'caveRoof', 'caveBack', 'holes', 'quags', 'secret', 'gifts', 'kullePiles', 'feastBack', 'feastFront', 'hinderFront', 'berries'])
     $(id).style.display = riding ? 'none' : '';
   for (const id of ['bg0', 'bg1', 'bg2']) $(id).style.translate = riding ? '0 -120px' : '';
   $('skyimg').style.translate = riding ? '0 -60px' : '';
@@ -5823,7 +5837,8 @@ function drawFrame(s, dt, now) {
 const VIEW_W = 900, SEEN_W = 613, SEEN_INSET = (VIEW_W - SEEN_W) / 2;
 let viewSig = '', viewX = 0, viewL = 0, viewR = VIEW_W; // viewL..viewR: what is seen of the play, in the svg's units
 function frameView() {
-  const left = Math.min(camX, SEEN_INSET);
+  // a ride is drawn in the narrow picture's own units, its middle at RIDE.CX: the view centres there
+  const left = riding ? 0 : Math.min(camX, SEEN_INSET);
   const aspect = stage.clientWidth / Math.max(1, stage.clientHeight);
   const wide = !netPlay || !netPlay.narrow;
   const w = Math.max(SEEN_W, wide ? aspect * 460 : Math.min(VIEW_W, aspect * 460));
@@ -5833,17 +5848,20 @@ function frameView() {
   // the copy standing there whole: so the level is shown in the middle, the rest dark.
   const loop = wide && !atTitle && LEVEL_KIND === BONUS_KIND && w > LEVEL;
   if (loop) x = -camX + (LEVEL - w) / 2;
-  else if (wide && !atTitle) { // not past the ends of the level, when it is wider than the window
-    x = Math.min(x, LEVEL - camX - w);
+  else if (riding) x = SEEN_W / 2 - w / 2;
+  else if (wide && !atTitle) { // not past what the core's camera sees (its VIEW_W, the hill beyond the
+    // level's end included), nor before the level's start
+    x = Math.min(x, VIEW_W - w);
     x = Math.max(x, -camX);
   }
   viewX = x;
   viewL = loop ? -camX : wide ? x : left; viewR = loop ? -camX + LEVEL : wide ? x + w : left + SEEN_W;
-  const sig = `${x.toFixed(1)} 0 ${w.toFixed(1)} 460 ${wide} ${loop}`;
+  const sig = `${x.toFixed(1)} 0 ${w.toFixed(1)} 460 ${wide} ${loop} ${riding}`;
   if (sig === viewSig) return;
   viewSig = sig;
   $('svg').setAttribute('viewBox', `${x.toFixed(1)} 0 ${w.toFixed(1)} 460`);
   $('tint').setAttribute('x', x.toFixed(1)); $('tint').setAttribute('width', w.toFixed(1));
+  $('maraVeilRect').setAttribute('x', (x - 10).toFixed(1)); $('maraVeilRect').setAttribute('width', (w + 20).toFixed(1)); // dark to both edges
   for (const id of ['padSky', 'padEarth']) { $(id).setAttribute('x', x.toFixed(1)); $(id).setAttribute('width', w.toFixed(1)); }
   // the sky stands still: stretched over the whole view
   $('skyimg').setAttribute('x', x.toFixed(1)); $('skyimg').setAttribute('width', Math.max(1800, w).toFixed(1));
