@@ -95,6 +95,11 @@ def main():
         img, adv = render(font, ch, size)
         mask = img.point(lambda v: 255 if v >= 110 else 0)
         bbox = mask.getbbox()
+        if ch == "!" and bbox:
+            # at these sizes the stroke runs into the dot and "!" reads as "l": one row clear
+            # above the dot
+            for x in range(bbox[0], bbox[2]):
+                mask.putpixel((x, bbox[3] - 2), 0)
         if not bbox:
             # The rounded space of the small sizes is 2 px, hardly more than between letters:
             # "Blommor som" read as one word. A space is at least 3 px, as in the main font.

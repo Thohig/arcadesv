@@ -264,7 +264,7 @@ void bonus_step(game_state *s)
         b->t = 0;
         b->over = 1;
         for (i = 0; i < MAX_PICKUPS; i++) s->pickups[i].active = 0;
-        game_emit(s, EV_TEXT, STR_BONUS_TIME, 0, FX(s->level_length / 2), FX(160));
+        game_emit(s, EV_TEXT, STR_BONUS_TIME, 0, FX(s->level_length / 2), FX(210)); /* under the result row at the top */
         game_emit(s, EV_SOUND, SFX_PIP, 0, FX(s->level_length / 2), FX(s->ground_y));
     }
 }
