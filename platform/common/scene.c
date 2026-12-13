@@ -470,6 +470,25 @@ static void draw_background(surface8 *d, int low)
     s8_clip(d, 0, 0, d->w, d->h);
 }
 
+/* Maran's dream is the level mirrored, without its pits and with only the water that has pads:
+   the level's own ground picture (its shafts and banks where the awake level has them) does not
+   fit it, so the dream gets a plain ground from the core's own water. It is darkened anyway. */
+static void draw_dream_ground(surface8 *d, const game_state *s)
+{
+    int gy = sy(FX(s->ground_y)), top = LV->ground >= 0 ? cover_row(LV->ground, sx(0), sy(0)) : gy, i;
+    if (top > gy) top = gy;
+    s8_rect(d, 0, top, SCREEN_W, SCREEN_H - top, COL[K_LEAF]);
+    s8_rect(d, 0, gy + wscale(24), SCREEN_W, SCREEN_H - gy, COL[K_LEAF_DARK]);
+    s8_hline(d, 0, SCREEN_W - 1, gy, C_INK);
+    for (i = 0; i < s->water_count; i++) { /* the opening down to the water (draw_water_front fills it) */
+        int x0 = sx(FX(s->waters[i].x0)), x1 = sx(FX(s->waters[i].x1));
+        if (x1 < 0 || x0 > SCREEN_W) continue;
+        s8_rect(d, x0, gy, x1 - x0, SCREEN_H - gy, COL[K_DEEP]);
+        s8_rect(d, x0 - 1, gy, 2, SCREEN_H - gy, C_INK);
+        s8_rect(d, x1 - 1, gy, 2, SCREEN_H - gy, C_INK);
+    }
+}
+
 static void draw_level(surface8 *d, const game_state *s)
 {
     int i;
@@ -478,7 +497,8 @@ static void draw_level(surface8 *d, const game_state *s)
        in the middle */
     if (LV->ground >= 0 && art_id(LV->ground) != LV->ground)
         sprite(d, s->bonus.on ? ART_JULGRAN_BONUS : ART_JULGRAN, sx(FX(s->bonus.on ? s->bonus.pole_x : 170)), sy(FX(s->ground_y)), 0);
-    if (LV->ground >= 0) sprite(d, LV->ground, sx(0), sy(0), 0);
+    if (s->dream) draw_dream_ground(d, s);
+    else if (LV->ground >= 0) sprite(d, LV->ground, sx(0), sy(0), 0);
     for (i = 0; i < s->platform_count && i < LV->logs; i++) {
         const platform_t *p = &s->platforms[i];
         if (fog_hides(s, FX(p->x + p->w / 2))) continue; /* Tjärnen's fog: far away it does not show */
@@ -544,14 +564,14 @@ static void draw_hinder(surface8 *d, const game_state *s)
     for (i = 0; i < s->burrow_count; i++) {
         int x0 = sx(FX(s->burrow_x0[i])), x1 = sx(FX(s->burrow_x1[i]));
         if (x1 < -40 || x0 > SCREEN_W + 40) continue;
+        s8_clip(d, 0, 0, d->w, gy + 1); /* only the mounds above the line: the ground's own picture is below it */
         s8_ellipse(d, x0, gy, wscale(31), wscale(25), C_INK);
         s8_ellipse(d, x0, gy, wscale(29), wscale(23), COL[K_WOOD]);
         s8_ellipse(d, x0, gy + 1, wscale(14), wscale(15), COL[K_TUNNEL]);
         s8_ellipse(d, x1, gy, wscale(20), wscale(15), C_INK);
         s8_ellipse(d, x1, gy, wscale(19), wscale(14), COL[K_WOOD]);
         s8_ellipse(d, x1, gy + 1, wscale(9), wscale(9), COL[K_TUNNEL]);
-        s8_rect(d, x0 - wscale(32), gy + 1, wscale(64), wscale(26), COL[K_BANK]); /* the earth below the line */
-        s8_rect(d, x1 - wscale(22), gy + 1, wscale(44), wscale(16), COL[K_BANK]);
+        s8_clip(d, 0, 0, d->w, d->h);
     }
     for (i = 0; i < s->mush_count; i++) { /* its cap's top is where a figure lands */
         int x = sx(FX(s->mush_x[i])), y = sy(FX(s->mush_y[i])), q = s->mush_squash[i];
@@ -914,6 +934,11 @@ static void draw_horse(scene_t *sc, surface8 *d, const horse_t *h)
 
 /* ---------------------------------------------------------------- creatures and items */
 
+/* frames counted from a first one must lie as drawn here among the generated art (a vittra's
+   waddle once ran into the frog's pictures; keys and cones take turns) */
+typedef char art_order_check[(ART_KEY1 == ART_KEY0 + 2 && ART_KEY7 == ART_KEY0 + 14 && ART_CONE7 == ART_CONE0 + 14
+                              && ART_KRAKA3 == ART_KRAKA0 + 3 && ART_HORSE_RUN3 == ART_HORSE_RUN0 + 3) ? 1 : -1];
+
 static void draw_creature(surface8 *d, const creature_t *e, int frozen)
 {
     int x = sx(e->x), y = sy(e->y), id;
@@ -938,8 +963,11 @@ static void draw_creature(surface8 *d, const creature_t *e, int frozen)
         id = e->t % (BADGER_DIG_EVERY + BADGER_DIG_TICKS) >= BADGER_DIG_EVERY ? ART_GRAVLING1 : (e->t / 8) % 2 ? ART_GRAVLING2 : ART_GRAVLING0;
     else if (e->type == CREATURE_CAT) /* sits a while and washes a paw, then runs */
         id = e->t % (CAT_RUN_TICKS + CAT_SIT_TICKS) >= CAT_RUN_TICKS ? ART_KATT1 : (e->t / 5) % 2 ? ART_KATT2 : ART_KATT0;
-    else if (e->type == CREATURE_VITTRA) /* the waddle, as the page's 9 rad/s */
-        id = ART_VITTRA0 + (e->t * 2 / 17) % 4;
+    else if (e->type == CREATURE_VITTRA) { /* the waddle, as the page's 9 rad/s; the frames are not
+                                              in a row among the art (VITTRA_FALL and GRODA0 follow VITTRA0) */
+        static const int WADDLE[4] = { ART_VITTRA0, ART_VITTRA1, ART_VITTRA2, ART_VITTRA3 };
+        id = WADDLE[(e->t * 2 / 17) % 4];
+    }
     else if (e->type == CREATURE_FROG) /* crouching before the hop, in the air, croaking */
         id = e->y < e->base_y ? ART_GRODA2 : e->hop > FROG_HOP_TICKS - 18 ? ART_GRODA1
            : e->hop > 12 && e->hop < 44 && (e->t / 20) % 2 ? ART_GRODA3 : ART_GRODA0;
@@ -1069,7 +1097,7 @@ static void draw_items(surface8 *d, const game_state *s)
         if (p->type == PROJ_KEY) {
             int t = p->t < KEY_SWING_TICKS ? p->t : KEY_SWING_TICKS;
             int a = -110 + 170 * t / KEY_SWING_TICKS;
-            sprite(d, ART_KEY0 + (((a + 360 + 22) / 45) & 7), sx(p->x), sy(p->y), p->vx < 0);
+            sprite(d, ART_KEY0 + 2 * (((a + 360 + 22) / 45) & 7), sx(p->x), sy(p->y), p->vx < 0); /* the keys and cones take turns among the art */
             continue;
         }
         if (p->type == PROJ_WAVE) { /* Stina's sound wave: it grows as it goes (three captured sizes) */
@@ -1077,7 +1105,7 @@ static void draw_items(surface8 *d, const game_state *s)
             sprite(d, ART_WAVE0 + (k > 2 ? 2 : k), sx(p->x), sy(p->y), p->vx < 0);
             continue;
         }
-        else if (p->type == PROJ_CONE) id = ART_CONE0 + (p->t * 8 / 25) % 8;
+        else if (p->type == PROJ_CONE) id = ART_CONE0 + 2 * ((p->t * 8 / 25) % 8);
         else if (p->type == PROJ_NOTE) id = ART_NOTE;
         else if (p->type == PROJ_MOSS) id = ART_MOSSBALL0 + (p->vy ? (p->t / 4) & 3 : 0); /* it tumbles until it lands */
         else id = ART_SEED;
