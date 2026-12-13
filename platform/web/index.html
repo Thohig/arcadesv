@@ -88,6 +88,14 @@
   #start .menu .item.bturn { width: auto; display: block; margin: 0.5em auto 0.2em; padding: 3px 28px; }
   #start .menu .bbuttons { display: flex; justify-content: space-around; gap: 12px; }
   #start .menu .bbuttons .item.bturn { margin: 0.5em 0 0.2em; }
+  /* CoMiGo's ink drawings (assets/icons): only their shape is used, so they take the colour of the text */
+  #start .menu .ic { display: inline-block; width: 1.15em; height: 1.15em; margin-right: 0.5em; vertical-align: -0.22em; background: currentColor;
+    -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; opacity: 0.85; }
+  #start .menu .ic.off { opacity: 0.35; }
+  #start .menu .orn { display: flex; justify-content: center; align-items: flex-end; gap: 0.7em; margin: -0.35em 0 0.35em; color: #2f6a72; }
+  #start .menu .orn .ic { margin: 0; width: 1.25em; height: 1.25em; opacity: 0.7; }
+  #start .menu .orn .ic.big { width: 1.8em; height: 1.8em; color: #b8323a; }
+  #start .menu .orn .ic.flip { transform: scaleX(-1); }
   #start.card { background: none; }
   #start.card:not(.end) { padding: 3% 0 4%; box-sizing: border-box; }
   #start.card:not(.end) .menu { height: 100%; max-height: none; display: flex; flex-direction: column; align-items: center; }
@@ -1265,6 +1273,9 @@ function bookPicture() {
 }
 function drawBook(el, add) {
   add('h2', bstr('TITLE'));
+  // an ornament under the heading: a flower between two leaves, and in the Christmas time a star between two spruces
+  const orn = add('div', '', 'orn');
+  orn.append(...(JUL ? [icon('pine'), icon('star', 'big'), icon('pine')] : [icon('herb_02', 'flip'), icon('flower', 'big'), icon('herb_02')]));
   const wrap = add('div', '', 'bookwrap'), text = document.createElement('div'), pic = document.createElement('div');
   text.className = 'booktext';
   pic.className = 'bookpic';
@@ -1278,6 +1289,7 @@ function drawBook(el, add) {
     if (it === 'bturn' || it === 'keys') {
       if (!buttons) buttons = text.appendChild(Object.assign(document.createElement('div'), { className: 'bbuttons' }));
       const b = Object.assign(document.createElement('button'), { textContent: bookWord(it), className: 'item bturn' + (i === menu.sel ? ' sel' : '') });
+      b.prepend(icon(MENU_ICON[it]));
       b.onclick = e => { e.stopPropagation(); menu.sel = i; menuKey('ok'); };
       return buttons.appendChild(b);
     }
@@ -1441,6 +1453,19 @@ function drawCard(el) {
     .style.color = JUL ? '#f2b4a8' : ''; // (a pale red: the Christmas title's sky is dark)
   add('p', TOUCH ? 'Tryck på skärmen' : str(STR.SPLASH_PRESS), 'press'); // a phone has no keys
 }
+// CoMiGo's Fantasy Icons (CC0, assets/icons): a small ink drawing before a menu choice, and the book's ornament.
+// For the web only; the Mac's menus stay words.
+const MENU_ICON = { play: 'book_open', continue: 'book_open', new: 'flag', resume: 'arrow_right_01', restart: 'flag', reread: 'scroll_open',
+  keys: 'hand', sound: 'ear', music: 'sparkles', helper: 'human_plus', easy: 'feather', title: 'home', back: 'arrow_left_01',
+  mac: 'compass', net: 'globe', netinvite: 'seal', netopen: 'gate', netjoin: 'door', netgo: 'door', quick: 'lightning', quickwait: 'lightning',
+  quickbot: 'human', tv: 'human_plus', tvplay: 'book_open', yes: 'tick_02', no: 'cross_01', bturn: 'book_open' };
+function icon(name, cls) {
+  const s = document.createElement('span');
+  s.className = 'ic' + (cls ? ' ' + cls : '');
+  s.style.setProperty('--ic', `url(icons/${name}.png)`);
+  s.setAttribute('aria-hidden', 'true');
+  return s;
+}
 function drawMenu() {
   const el = $('start').querySelector('.menu');
   el.innerHTML = '';
@@ -1506,6 +1531,8 @@ function drawMenu() {
   menu.items.forEach((it, i) => {
     if (it === 'list0') add('p', str(STR.NET_LIST), 'ask'); // the heading over those from anywhere
     const b = add('button', itemLabel(it), 'item' + (i === menu.sel ? ' sel' : ''));
+    if (MENU_ICON[it]) b.prepend(icon(MENU_ICON[it], (it === 'sound' && muted) || (it === 'music' && musicMode === 2)
+      || (it === 'helper' && !helpOn) || (it === 'easy' && !easyOn) ? 'off' : ''));
     if (cols && it.startsWith('bind')) cols.children[+it.slice(4) < 5 ? 0 : 1].appendChild(b);
     if (cols && it === 'keyreset') {
       for (const id of [STR.KEYS_LASSE, STR.KEYS_MAJKEN]) el.insertBefore(Object.assign(document.createElement('p'), { textContent: str(id) }), b);
