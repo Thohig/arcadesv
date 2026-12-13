@@ -179,6 +179,7 @@
     <g id="weather" style="pointer-events:none"></g>
     <g id="nightair" style="pointer-events:none"></g>
     <g id="polishScreen" style="pointer-events:none"></g>
+    <g id="msgs" style="pointer-events:none"></g>
     <rect id="tint" x="0" y="0" width="900" height="460" fill="none" style="pointer-events:none"/>
     <g id="maraVeil" display="none" style="pointer-events:none"><rect id="maraVeilRect" x="0" y="0" width="900" height="460" fill="#05040c"/>
       <circle id="maraMoon" cx="450" cy="190" r="110" fill="#e8e2c8" opacity="0.9"/>
@@ -1375,7 +1376,9 @@ function titlePlaying() { return trailerKnock || (overlayShown() && (menu.screen
 let trailerKnock = false; // the trailer's shot of Mosslurven at the glass
 function titleStep(real) {
   const on = titlePlaying();
-  for (const c of [lasse, majken, moss]) if (c) c.g.style.display = on ? 'none' : '';
+  // hidden while the title plays; otherwise syncFromCore says who is seen (catching breath,
+  // down a burrow, Mosslurven hiding), so it is not touched here
+  if (on) for (const c of [lasse, majken, moss]) if (c) c.g.style.display = 'none';
   if (!on) {
     if (showMoss) { showMoss.g.remove(); chars.splice(chars.indexOf(showMoss), 1); showMoss = null; }
     if (bigMoss) { bigMoss.g.remove(); chars.splice(chars.indexOf(bigMoss), 1); bigMoss = null; }
@@ -1972,11 +1975,23 @@ function pose(c, dt) {
   for (const leg of ['legF', 'legB']) if (c.parts[leg]) c.parts[leg].style.display = c.seat === 2 ? 'none' : ''; // in the boat: under the gunwale
 }
 
-function msg(x, y, text, light) {
+// A floating text: cream with a dark edge, readable by day and by night, over everything of the
+// level, as on the Mac (scene.c add_text). The same text again while it still shows only starts it
+// over; another one where one already floats goes above it, so they never lie on top of each other.
+const MSG_LIFE = 1.6, MSG_RISE = 30, MSG_LINE = 26;
+function msgY(m) { return m.y - (MSG_LIFE - m.life) * MSG_RISE; }
+function msg(x, y, text) {
+  const same = msgs.find(m => m.text === text && m.life > MSG_LIFE / 2);
+  if (same) { same.x = x; same.y = y; same.life = MSG_LIFE; return; }
+  for (let k = 0; k < 4; k++) {
+    const near = msgs.find(m => m.life > 0 && Math.abs(m.x - x) < 200 && Math.abs(msgY(m) - y) < MSG_LINE - 2);
+    if (!near) break;
+    y = msgY(near) - MSG_LINE;
+  }
   const t = document.createElementNS(NS, 'text');
-  t.setAttribute('font-family', 'Georgia, serif'); t.setAttribute('font-style', 'italic'); t.setAttribute('font-size', '22'); t.setAttribute('fill', INK); t.setAttribute('text-anchor', 'middle');
-  if (light) { t.setAttribute('fill', '#f4eedf'); t.setAttribute('stroke', INK); t.setAttribute('stroke-width', 4); t.setAttribute('paint-order', 'stroke'); }
-  t.textContent = text; $('fx').appendChild(t); msgs.push({ t, x, y, life: 1.6 });
+  t.setAttribute('font-family', 'Georgia, serif'); t.setAttribute('font-style', 'italic'); t.setAttribute('font-size', '22'); t.setAttribute('text-anchor', 'middle');
+  t.setAttribute('fill', '#f4eedf'); t.setAttribute('stroke', INK); t.setAttribute('stroke-width', 4); t.setAttribute('paint-order', 'stroke'); t.setAttribute('stroke-linejoin', 'round');
+  t.textContent = text; $('msgs').appendChild(t); msgs.push({ t, text, x, y, life: MSG_LIFE, w: 0 });
 }
 
 // ---------- small väsen ----------
@@ -4781,7 +4796,7 @@ function takeEvents(s) {
   const n = s[SNAP.H.EVENTS];
   for (let i = 0; i < n; i++) {
     const o = SNAP.OFF_EVENTS + i * SNAP.EVENT, type = s[o], id = s[o + 1], arg = s[o + 2], x = fx(s[o + 3]), y = fx(s[o + 4]);
-    if (type === EV.TEXT && riding) { const p = rideProj(0, x); msg(Math.max(150, Math.min(463, p.x)), p.y - 150 - 26 * arg, str(id), true); }
+    if (type === EV.TEXT && riding) { const p = rideProj(0, x); msg(Math.max(150, Math.min(463, p.x)), p.y - 150 - 26 * arg, str(id)); }
     else if (type === EV.TEXT) msg(x, y, str(id) + (arg ? str(STR.ALREADY_HAVE) : ''));
     else if (type === EV.SHAKE) shake = arg;
     else if (type === EV.SHOCKWAVE) shockwaveFx(x, y);
@@ -5767,12 +5782,20 @@ function drawFrame(s, dt, now) {
   if (JUL && inLevel(mode)) snowStep(now / 1000);
   titStep(dt);
   puffStep(Math.min(dt, 0.05));
-  for (const m of msgs) { m.life -= dt; m.t.setAttribute('x', m.x); m.t.setAttribute('y', (m.y - (1.6 - m.life) * 30).toFixed(1)); m.t.setAttribute('opacity', Math.max(0, m.life / 1.6).toFixed(2)); if (m.life <= 0) m.t.remove(); }
+  for (const m of msgs) { // over where it happened, but never past the edge of what is seen
+    m.life -= dt;
+    if (!m.w) m.w = m.t.getComputedTextLength() || 0;
+    const half = m.w / 2 + 8, lo = viewL + camX + half, hi = viewR + camX - half;
+    m.t.setAttribute('x', (hi < lo ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, m.x))).toFixed(1));
+    m.t.setAttribute('y', msgY(m).toFixed(1)); m.t.setAttribute('opacity', Math.max(0, m.life / MSG_LIFE).toFixed(2));
+    if (m.life <= 0) m.t.remove();
+  }
   msgs = msgs.filter(m => m.life > 0);
   shake = Math.max(0, shake - dt * 30);
   camX += polishCamera(dt);
   const sh = shake > 0 ? shake * 0.5 * (Math.sin(now * 0.071) + Math.sin(now * 0.043 + 1.3)) * 0.5 : 0;
   $('world').setAttribute('transform', `translate(${(-camX + sh).toFixed(1)},${(sh * 0.6).toFixed(1)})`);
+  $('msgs').setAttribute('transform', `translate(${(-camX + sh).toFixed(1)},${(sh * 0.6).toFixed(1)})`);
   $('far').setAttribute('transform', `translate(${(-camX * 0.3).toFixed(1)},0)`);
   $('near').setAttribute('transform', `translate(${(-camX * 0.6).toFixed(1)},0)`);
   $('fg').setAttribute('transform', `translate(${(-camX * 1.25).toFixed(1)},0)`);
@@ -5798,19 +5821,25 @@ function drawFrame(s, dt, now) {
 // to see the same: the web fills the whole window with the level. Only the picture differs;
 // the rules are the same either way. The GUI lies over the play area.
 const VIEW_W = 900, SEEN_W = 613, SEEN_INSET = (VIEW_W - SEEN_W) / 2;
-let viewSig = '', viewX = 0;
+let viewSig = '', viewX = 0, viewL = 0, viewR = VIEW_W; // viewL..viewR: what is seen of the play, in the svg's units
 function frameView() {
   const left = Math.min(camX, SEEN_INSET);
   const aspect = stage.clientWidth / Math.max(1, stage.clientHeight);
   const wide = !netPlay || !netPlay.narrow;
   const w = Math.max(SEEN_W, wide ? aspect * 460 : Math.min(VIEW_W, aspect * 460));
   let x = left + SEEN_W / 2 - w / 2;
-  if (wide && !atTitle) { // not past the ends of the level, when it is wider than the window
+  // A bonus level loops: whoever runs out at one edge comes in at the other, and someone near an
+  // edge is drawn at both (ghost). Wider than the level, the window would show beyond its end, and
+  // the copy standing there whole: so the level is shown in the middle, the rest dark.
+  const loop = wide && !atTitle && LEVEL_KIND === BONUS_KIND && w > LEVEL;
+  if (loop) x = -camX + (LEVEL - w) / 2;
+  else if (wide && !atTitle) { // not past the ends of the level, when it is wider than the window
     x = Math.min(x, LEVEL - camX - w);
     x = Math.max(x, -camX);
   }
   viewX = x;
-  const sig = `${x.toFixed(1)} 0 ${w.toFixed(1)} 460 ${wide}`;
+  viewL = loop ? -camX : wide ? x : left; viewR = loop ? -camX + LEVEL : wide ? x + w : left + SEEN_W;
+  const sig = `${x.toFixed(1)} 0 ${w.toFixed(1)} 460 ${wide} ${loop}`;
   if (sig === viewSig) return;
   viewSig = sig;
   $('svg').setAttribute('viewBox', `${x.toFixed(1)} 0 ${w.toFixed(1)} 460`);
@@ -5819,8 +5848,9 @@ function frameView() {
   // the sky stands still: stretched over the whole view
   $('skyimg').setAttribute('x', x.toFixed(1)); $('skyimg').setAttribute('width', Math.max(1800, w).toFixed(1));
   // the shades reach well past the view, over what a still wider window shows beside it
-  $('shadeL').setAttribute('x', (left - 3000).toFixed(1)); $('shadeL').setAttribute('width', wide ? 0 : 3000);
-  $('shadeR').setAttribute('x', (left + SEEN_W).toFixed(1)); $('shadeR').setAttribute('width', wide ? 0 : 3000);
+  $('shadeL').setAttribute('x', (viewL - 3000).toFixed(1)); $('shadeL').setAttribute('width', wide && !loop ? 0 : 3000);
+  $('shadeR').setAttribute('x', viewR.toFixed(1)); $('shadeR').setAttribute('width', wide && !loop ? 0 : 3000);
+  for (const id of ['shadeL', 'shadeR']) { $(id).setAttribute('opacity', loop ? 1 : 0.6); $(id).setAttribute('fill', loop ? '#0a0f1c' : '#0d1830'); }
   if (wide) { // the GUI across the window, up to its full size, centred beyond that
     const gw = Math.min(w, VIEW_W);
     $('overlay').setAttribute('transform', `translate(${(x + (w - gw) / 2).toFixed(1)},0) scale(${gw / VIEW_W})`);

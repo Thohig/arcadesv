@@ -24,7 +24,7 @@
 #define VIEW_TOP 0 /* world y at the top of the screen */
 
 typedef struct {
-    char text[96];
+    char text[144]; /* the longest floating text is 97 bytes in UTF-8 */
     fx x, y;
     int ms; /* time left */
 } scene_text;

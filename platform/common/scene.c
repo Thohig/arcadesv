@@ -237,9 +237,38 @@ void scene_init_level(scene_t *sc)
 
 void scene_invalidate(scene_t *sc) { sc->full = 1; sc->page_shown = 0; }
 
+/* how far a text has risen, in world units: the 21 pixels of draw_texts over its 1600 ms */
+static fx text_rise(const scene_text *t) { return FX(21) * (1600 - t->ms) / 1600; }
+
+/*
+ * A floating text. The same text again while it still shows only starts it over; another one
+ * where one already floats goes above it, so they never lie on top of each other (the web page
+ * does the same, msg in platform/web/index.html).
+ */
 static void add_text(scene_t *sc, const char *a, const char *b, fx x, fx y)
 {
-    int i, best = 0;
+    char text[sizeof sc->texts[0].text];
+    int i, k, best = 0;
+    snprintf(text, sizeof text, "%s%s", a, b);
+    for (i = 0; i < SCENE_MAX_TEXTS; i++) {
+        scene_text *t = &sc->texts[i];
+        if (t->ms > 800 && !strcmp(t->text, text)) {
+            t->x = x;
+            t->y = y;
+            t->ms = 1600;
+            return;
+        }
+    }
+    for (k = 0; k < 4; k++) {
+        const scene_text *near = NULL;
+        for (i = 0; i < SCENE_MAX_TEXTS && !near; i++) {
+            const scene_text *t = &sc->texts[i];
+            fx dx = t->x - x, dy = t->y - text_rise(t) - y;
+            if (t->ms > 0 && dx < FX(180) && dx > -FX(180) && dy < FX(14) && dy > -FX(14)) near = t;
+        }
+        if (!near) break;
+        y = near->y - text_rise(near) - FX(16);
+    }
     for (i = 0; i < SCENE_MAX_TEXTS; i++) {
         if (sc->texts[i].ms <= 0) {
             best = i;
@@ -247,7 +276,7 @@ static void add_text(scene_t *sc, const char *a, const char *b, fx x, fx y)
         }
         if (sc->texts[i].ms < sc->texts[best].ms) best = i;
     }
-    snprintf(sc->texts[best].text, sizeof sc->texts[best].text, "%s%s", a, b);
+    memcpy(sc->texts[best].text, text, sizeof text);
     sc->texts[best].x = x;
     sc->texts[best].y = y;
     sc->texts[best].ms = 1600;
