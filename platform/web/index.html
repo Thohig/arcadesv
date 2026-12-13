@@ -4635,10 +4635,11 @@ function polishSound(id, x, y) {
     case 3: puff(x, y, ground, 10, 0, -60, 220); break; // SFX_POUND
   }
 }
-// a little ahead of the way they run, alone at the keyboard (over the network the picture must stay
-// the one the Mac shows, and a ride has its own camera)
+// a little ahead of the way they run: at one keyboard, or over the network with another web page
+// (the relay says what the other is; with a Mac, or not known, the picture must stay the one the
+// Mac shows), and not on a ride, which has its own camera
 function polishCamera(dt) {
-  const on = !netPlay && inLevel(mode) && !atTitle && !riding && !capturing && !calmMotion && LEVEL_KIND === 0 && lasse && majken;
+  const on = (!netPlay || !netPlay.narrow) && inLevel(mode) && !atTitle && !riding && !capturing && !calmMotion && LEVEL_KIND === 0 && lasse && majken;
   let want = 0;
   if (on) {
     const vs = [lasse, majken].filter(c => c.live !== false && c.g.style.display !== 'none').map(c => c.vx);
