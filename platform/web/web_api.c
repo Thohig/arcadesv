@@ -741,7 +741,7 @@ API int msnt_net_step(void)
 API void msnt_net_bye(void) { net_bye(&net); }
 /* Picking up a dropped connection (lockstep.h): the relay's token, and whether the other is away. */
 API const char *msnt_net_token(void) { return net.token; }
-/* this build, for the relay: only equal builds are listed for each other (docs/PLAN_MEDSPELARE.md) */
+/* this build, for the relay: only equal builds are listed for each other (docs/planer/PLAN_MEDSPELARE.md) */
 API uint32_t msnt_net_fingerprint(void) { static uint32_t f; return f ? f : (f = net_fingerprint()); }
 API int msnt_net_peer_lost(void) { return net.peer_lost; }
 API uint32_t msnt_net_sim(void) { return net.sim; }
@@ -996,7 +996,7 @@ API void msnt_help_on(int on) { help_on = on; }
 
 /* The setting "Musik": MUSIC_ALWAYS, MUSIC_SOMETIMES or MUSIC_OFF (music.h). */
 API void msnt_music_mode(int mode) { music_set_mode(&music, mode); }
-/* the Christmas night (docs/PLAN_JUL.md): its texts and its music; the game plays the same */
+/* the Christmas night (docs/JUL.md): its texts and its music; the game plays the same */
 API void msnt_jul(int on)
 {
     str_set_jul(on);

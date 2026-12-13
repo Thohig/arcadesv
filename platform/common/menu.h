@@ -8,7 +8,7 @@
  *          Any key opens the title menu; Esc there comes back here. The shell passes every
  *          key as MK_OK.
  *   title: Spela (opens the book), Ljud, Musik, the update (Mac), Avsluta
- *   book:  "Innan natten börjar" (docs/PLAN_MENY.md), a page of the story book where Tomten's
+ *   book:  "Innan natten börjar" (docs/planer/PLAN_MENY.md), a page of the story book where Tomten's
  *          questions are answered by filling in the story, a row each: in the Christmas time
  *          (jul_season) the story's first words (julnatt or midsommarnatt: the setting jul), the
  *          saved chase (go on, start over, or a bonus level first; only with a saved chase),

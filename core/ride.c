@@ -33,7 +33,7 @@
  */
 #include "game.h"
 
-/* The rides' two seats (docs/PLAN_STINA.md): the bigger figure steers, rows on the left and ducks
+/* The rides' two seats (docs/FIGURER.md): the bigger figure steers, rows on the left and ducks
    the beams; the smaller one sets the switches and ducks the lines. */
 #define BIG big_one(s)
 #define SMALL (1 - big_one(s))

@@ -14,7 +14,7 @@ Huvudförslaget är **Arcade Sverige**: ett sidoskrollande arkadspel för Mac OS
 
 ## Så blev det i spelet (läget 2026-12-11)
 
-Dokumentet nedan är den ursprungliga designen. Under bygget har några beslut ändrats. Det som gäller står i [PLAN_SPELET.md](PLAN_SPELET.md); här är de avvikelser som en läsare av designen behöver känna till.
+Dokumentet nedan är den ursprungliga designen. Under bygget har några beslut ändrats. Det som gäller står i [PLAN_SPELET.md](../planer/PLAN_SPELET.md); här är de avvikelser som en läsare av designen behöver känna till.
 
 | Designen säger | I spelet | Varför |
 | --- | --- | --- |
@@ -513,7 +513,7 @@ Varje fas slutar med en grind som måste vara uppfylld innan nästa fas börjar 
 
 Uppdraget som gavs till Claude Code för den tekniska grunden och första banan finns i sin helhet i filen `Prompt till Claude Code - Midsommarnattens tjuv.md` i `docs/`. I korthet:
 
-- **Arbetssätt:** skriv först en plan i `docs/PLAN.md` och vänta på godkännande. Fråga innan beslut som är svåra att ändra.
+- **Arbetssätt:** skriv först en plan i `docs/planer/PLAN.md` och vänta på godkännande. Fråga innan beslut som är svåra att ändra.
 - **Arkitektur:** en deterministisk spelkärna i C99 med 16.16 fixpunkt och fast tidssteg i `core/`. Tunna skal för Mac OS 7 (Retro68, GWorld, Sound Manager, GetKeys), webb (Emscripten och GitHub Pages) och SDL2 för utveckling.
 - **Mac-krav:** System 7.5, PowerPC 601, 640×480 i 256 färger och minst 25 bildrutor per sekund.
 - **Speldata:** hastigheter, hopp, kontroller, attacker, väsen, Mosslurvens gummiband, dalahästar, de sju blommorna och gränssnittets skyltar, med värdena från prototypen.

@@ -1,6 +1,6 @@
 /*
  * The bonus levels: one picture that loops, an hourglass of half a minute, and midsummer
- * strawberries in rounds (docs/PLAN_SPELET.md, fas D).
+ * strawberries in rounds (docs/planer/PLAN_SPELET.md, fas D).
  *
  * A level that is cleared with BONUS_FLOWERS kinds of flowers picked opens the region's bonus level
  * (campaign.c). There the night stands still and nobody can lose: a creature's touch takes no

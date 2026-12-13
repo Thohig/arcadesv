@@ -1,6 +1,6 @@
-# Julnatten: julversionen av spelet
+# Julnatten
 
-Från 1 november till 6 januari blir midsommarnatten en julnatt. Under den tiden börjar sagobokssidan med raden *"Det var* **julnatt** / **midsommarnatt** *"*, som sparas med de andra inställningarna. Julnatt är förvalet. (Före 2026-12-13 fanns raden **Jul** under Inställningar, också med *alltid*; en sparad *alltid* följer nu datumet.)
+Från 1 november till 6 januari blir midsommarnatten en julnatt. Under den tiden börjar sagobokssidan med raden *"Det var* **julnatt** / **midsommarnatt** *"*, som sparas med de andra inställningarna. Julnatt är förvalet. En äldre sparad inställning *alltid* följer datumet.
 
 ## Det som inte ändras
 
@@ -34,7 +34,7 @@ Macens bilder är färdiga bilder ur `tools/capture_art.py`. Julbilderna fångas
 
 Julbilderna är med när paletterna väljs, men de påverkar dem inte, så midsommarens bilder ser ut som förut. Sagosidorna visas bara i vinterpaletten, så de kodas mot regionens vinterfärger (`winter_colour`, samma som i `scene.c`). Julbilderna gör Mac-programmet ungefär 1 MB större: `MSNT.bin` växer från 11,5 till 12,6 MB. Den största regionen växer från 2,83 till 2,95 MB, och det ryms gott i 8 MB.
 
-**Stina i julen (2026-12-12):** hon har blont hår och Luciakrona, ett ljus i stället för lyktan och en bjällra i stället för pipan. Hennes julbilder och julens sagobilder för de två nya paren (`page<n>_p1_jul`, `page<n>_p2_jul`) fångas med `capture.html?jul` som de andra. Med alla sagobilderna per par är `MSNT.bin` 15,9 MB. Macen läser bara julens del och det spelande parets julsidor, så den håller som mest 2,8 MB (Skogen), se "Minne på Mac" i PLAN_SPELET.md.
+**Stina i julen:** hon har blont hår och Luciakrona, ett ljus i stället för lyktan och en bjällra i stället för pipan. Hennes julbilder och julens sagobilder för de två nya paren (`page<n>_p1_jul`, `page<n>_p2_jul`) fångas med `capture.html?jul` som de andra. Med alla sagobilderna per par är `MSNT.bin` 15,9 MB. Macen läser bara julens del och det spelande parets julsidor, så den håller som mest 2,8 MB (Skogen), se "Minne på Mac" i [planer/PLAN_SPELET.md](planer/PLAN_SPELET.md).
 
 ## Hur det är byggt
 

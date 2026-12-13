@@ -455,7 +455,7 @@ Provspelningen gick inte igenom julläget. Julen ändrar bara bilder, ljud och o
 
 ## De tre paren (2026-12-12)
 
-Efter att Lillasyster Stina kom till (se [PLAN_STINA.md](PLAN_STINA.md)) provspelades varje par med 60 frön. Siffrorna är andelen körningar som klarade banan, efter rättelserna av datorspelaren som gjordes då:
+Efter att Lillasyster Stina kom till (se [PLAN_STINA.md](planer/PLAN_STINA.md)) provspelades varje par med 60 frön. Siffrorna är andelen körningar som klarade banan, efter rättelserna av datorspelaren som gjordes då:
 
 | Par | Klarade |
 | --- | --- |

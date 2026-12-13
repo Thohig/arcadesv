@@ -1,5 +1,5 @@
 /*
- * The second trailer, "Midsommarnattens tjuv – Välj två" (docs/PLAN_TRAILER2.md). Its game shots
+ * The second trailer, "Midsommarnattens tjuv – Välj två" (docs/planer/PLAN_TRAILER2.md). Its game shots
  * are platform/common/trailer2_shots.c (version 2 of trailer_shots.h); the Blender scenes, the
  * captions and the cut are tools/trailer/compose.swift's, after tools/trailer/klipp.txt.
  *

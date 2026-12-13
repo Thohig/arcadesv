@@ -465,7 +465,7 @@ static void setup_pair(int32_t pair)
     S.players[0].b.x = S.players[1].b.x = FX(300);
 }
 
-/* Stina (docs/PLAN_STINA.md): with Lasse she rides and pushes; with Majken, Majken carries and
+/* Stina (docs/FIGURER.md): with Lasse she rides and pushes; with Majken, Majken carries and
    lifts in Lasse's stead, and Stina rides and pushes */
 static void test_stina_pairs(void)
 {

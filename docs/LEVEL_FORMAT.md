@@ -57,7 +57,7 @@ I mötet med bergtrollet (`kind` = `troll`, Berget 5-2) är banan en enda bild f
 
 I en jakt (`kind` = `chase`) springer Mosslurven från sitt startläge mot skogen vid `catch_x` och kastar mosstussar bakåt. Tre träffar med nyckeln eller kottarna får honom att snubbla och tappa ett stulet ljud. Banan är klarad när han når skogen.
 
-**Figurerna i tabellen** står för rollerna. "Lasse" är den som bär, lyfter stenar och klockan och tränger sig genom buskar, och "Majken" den som bärs, skjuter stenar och kryper. Med Lasse + Stina har Stina Majkens roller. Med Majken + Stina bär och lyfter Majken, och Stina har den andra rollen. Ingen tränger sig då genom buskar, och en fastkilad sten slås loss med Majkens glidtackling i stället för magplasket. Banorna är desamma för alla par (`player_can` i `core/figure.c`, se [PLAN_STINA.md](PLAN_STINA.md)).
+**Figurerna i tabellen** står för rollerna. "Lasse" är den som bär, lyfter stenar och klockan och tränger sig genom buskar, och "Majken" den som bärs, skjuter stenar och kryper. Med Lasse + Stina har Stina Majkens roller. Med Majken + Stina bär och lyfter Majken, och Stina har den andra rollen. Ingen tränger sig då genom buskar, och en fastkilad sten slås loss med Majkens glidtackling i stället för magplasket. Banorna är desamma för alla par (`player_can` i `core/figure.c`, se [PLAN_STINA.md](planer/PLAN_STINA.md)).
 
 ## Binärt format (version 1)
 

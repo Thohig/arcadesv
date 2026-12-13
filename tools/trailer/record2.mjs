@@ -1,4 +1,4 @@
-// Films the second trailer's game shots ("Välj två", docs/PLAN_TRAILER2.md) from the web page's
+// Films the second trailer's game shots ("Välj två", docs/planer/PLAN_TRAILER2.md) from the web page's
 // trailer mode (index.html?trailer, version 2) in a headless Chromium: one film a shot,
 // <out dir>/k07.mp4 and so on, a game step a picture at 50 a second, encoded as the pictures come
 // by tools/film/encode_stream.swift. The page's clock is ours, as in tools/film/game.mjs: 20 ms

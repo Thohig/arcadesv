@@ -1,4 +1,4 @@
-// Cuts the trailer "Midsommarnattens tjuv – Välj två" together (docs/PLAN_TRAILER2.md) after
+// Cuts the trailer "Midsommarnattens tjuv – Välj två" together (docs/planer/PLAN_TRAILER2.md) after
 // tools/trailer/klipp.txt: the Blender scenes (PNG pictures), the web's films of the game shots
 // (tools/trailer/record2.mjs), the Mac's film of the split shot (msnt_trailer2 mac), the
 // captions, the title and the sound msnt_trailer2 mixed for the same cut. 1920 x 1080 at 50

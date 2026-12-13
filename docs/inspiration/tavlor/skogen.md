@@ -132,7 +132,7 @@ Theodor Kittelsen · Public domain · [filsidan](<https://commons.wikimedia.org/
 
 ## Färgnyckel
 
-Nyckeln är målningarna i del 2 av [PLAN_BILDER.md](../../PLAN_BILDER.md#del-2-målningar-som-stämningsnyckel). Vi tar palett och ljus, inte motivet.
+Nyckeln är målningarna i del 2 av [PLAN_BILDER.md](../../planer/PLAN_BILDER.md#del-2-målningar-som-stämningsnyckel). Vi tar palett och ljus, inte motivet.
 
 - Bauer: Broder Martin: John Bauer · Public domain · [filsidan](<https://commons.wikimedia.org/wiki/File:Broder_Martin_by_John_Bauer_1913.jpg>) (finns som bild ovan)
 - Beskow: Tomtebobarnen: Elsa Beskow (1874–1953) · Public domain, PDM · [filsidan](<https://commons.wikimedia.org/wiki/File:Elsa_Beskow_-_Tomtebobarnen,_f%C3%A4rgplansch_till_3-e_uppslaget_-_Google_Art_Project.jpg>) (finns som bild ovan)

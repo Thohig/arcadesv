@@ -1,7 +1,7 @@
 /*
  * A region's own pictures on the Mac: read from the application's resource fork, a region's
  * parts at a time, so that only the shared pictures and what one region shows are in memory
- * (docs/PLAN_SPELET.md, "Minne på Mac"). Resource 'ARTR' 128 + slot * ART_PARTS + part holds
+ * (docs/planer/PLAN_SPELET.md, "Minne på Mac"). Resource 'ARTR' 128 + slot * ART_PARTS + part holds
  * the part that tools/build_assets.py writes as platform/mac/art_r<slot>_<part>.bin: "ARTR",
  * the number of rows, the rows' offsets and the run-length codes, all big-endian like the
  * PowerPC.

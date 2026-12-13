@@ -36,7 +36,7 @@ Tester: lägg till fall i tests/test_core.c (eller där fysiken redan testas). H
 
 Kör sedan provspelningen (./build/msnt_playtest 200 rapport.md) före och efter. Berätta om datorspelarna klarar banorna oftare eller mer sällan.
 
-Uppdatera README eller docs/PLAN_SPELET.md med en mening om ändringen, i samma stil som dokumentet.
+Uppdatera README eller docs/planer/PLAN_SPELET.md med en mening om ändringen, i samma stil som dokumentet.
 
 Jag vill granska ändringen innan den committas, så commita inte.
 ```
@@ -46,7 +46,7 @@ Jag vill granska ändringen innan den committas, så commita inte.
 ## 2. Glidflykt under maskrosfröet (Skogen)
 
 ```
-Designdokumentet tänker sig en färdbana i Skogen med "glidflykt under ett jättelikt maskrosfrö mellan trädtopparna". Enligt beslut 4 i docs/PLAN_SPELET.md väntar Skogens färdbana till senare. Jag vill undersöka om glidningen kan bli en rörelse redan nu, i Skogens plattformsbana.
+Designdokumentet tänker sig en färdbana i Skogen med "glidflykt under ett jättelikt maskrosfrö mellan trädtopparna". Enligt beslut 4 i docs/planer/PLAN_SPELET.md väntar Skogens färdbana till senare. Jag vill undersöka om glidningen kan bli en rörelse redan nu, i Skogens plattformsbana.
 
 Inspiration: i snabbspelsplattformsspelet antcopter (github.com/edubart/antcopter) glider man om man håller hoppknappen i luften. Spelet har ingen angiven licens, så låna inte kod, bara idén.
 
@@ -74,7 +74,7 @@ Inspiration: Pekka Kana 2 (github.com/SaturninTheAlien/pk2_greta) beskriver sina
 Skriv INGEN kod än. Gör så här:
 
 1. Läs core/actors.c, core/game.h, core/tuning.h och hur vittror, grodor och kråkor är byggda nu. Beskriv kort vad de har gemensamt och vad som skiljer dem.
-2. Gå igenom de väsen som står kvar i docs/PLAN_SPELET.md och designdokumentet. För var och en: vad kan uttryckas med gemensamma byggstenar (gå, hoppa, flyga i mönster, vända vid kant, reagera på stål, följa en spelare), och vad är unikt?
+2. Gå igenom de väsen som står kvar i docs/planer/PLAN_SPELET.md och designdokumentet. För var och en: vad kan uttryckas med gemensamma byggstenar (gå, hoppa, flyga i mönster, vända vid kant, reagera på stål, följa en spelare), och vad är unikt?
 3. Föreslå en tabell i C (const-data i kärnan, inte en fil som läses vid körning) och vilka byggstenar som behövs. Visa hur en vittra och en kråka skulle se ut i den.
 4. Säg ärligt om det lönar sig. Om de flesta nya väsen ändå är unika (skogsrået som lockar bort en spelare, irrblossen som leder fel) kanske det inte gör det.
 5. Vilka risker finns för determinismen och för selftestets kontrollsummor om vittror och kråkor flyttas över?
@@ -87,7 +87,7 @@ Ge mig förslaget, högst två skärmar, och vänta på mitt svar.
 ## 4. Stenar som Lasse lyfter och kastar (Berget)
 
 ```
-Berget ska ha "stenar som Lasse lyfter" och vittrornas gångar som rasar om man stör (docs/PLAN_SPELET.md och designdokumentet). Det finns inte i kärnan än. Jag vill ha ett förslag på hur stenarna ska fungera, med pussel som utgår från dem.
+Berget ska ha "stenar som Lasse lyfter" och vittrornas gångar som rasar om man stör (docs/planer/PLAN_SPELET.md och designdokumentet). Det finns inte i kärnan än. Jag vill ha ett förslag på hur stenarna ska fungera, med pussel som utgår från dem.
 
 Inspiration: tiny_crate (github.com/HarmonyHoney/tiny_crate), ett pusselplattformsspel byggt kring att kasta lådor. Det har Unlicense, så idéer och bandesign får lånas fritt. Det är skrivet i Godot, så koden passar inte rakt in. Spela det gärna eller läs banorna om du kan, och sammanfatta vilka sorters pussel lådorna ger.
 
@@ -108,7 +108,7 @@ Vänta på mitt svar innan du bygger något.
 ## 5. Bonusbanorna
 
 ```
-Varje region ska ha en bonusbana som öppnas med en hel bukett av de sju blommorna (docs/PLAN_SPELET.md). Enligt beslut 4 kommer de efter att spelet går att spela igenom, men jag vill ha en idé om formen nu, så att banformatet och spelflödet inte stänger dörren.
+Varje region ska ha en bonusbana som öppnas med en hel bukett av de sju blommorna (docs/planer/PLAN_SPELET.md). Enligt beslut 4 kommer de efter att spelet går att spela igenom, men jag vill ha en idé om formen nu, så att banformatet och spelflödet inte stänger dörren.
 
 Inspiration: CandyWrapper (github.com/HarmonyHoney/CandyWrapper), ett arkadplattformsspel som går runt i en loop på en skärm. Kontrollera licensen innan du lånar något mer än idén.
 

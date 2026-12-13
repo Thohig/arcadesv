@@ -1,0 +1,52 @@
+# Dokumentationen
+
+Mappen har tre delar:
+
+- **`docs/`** beskriver spelet och koden som de är nu. Ändras något i spelet ska dokumentet här ändras med det.
+- **`docs/planer/`** har planerna i den ordning de skrevs. De som är byggda står kvar som historik: de visar varför något blev som det blev, men inte alltid hur det är nu.
+- **`docs/ursprung/`** har det som fanns före koden: designdokumentet, prototypen och de första uppdragen.
+
+`docs/inspiration/` har bildförlagorna och stämningstavlorna för grafiken.
+
+## Så fungerar det nu
+
+| Dokument | Handlar om |
+| --- | --- |
+| [SPELA.md](SPELA.md) | Figurerna, banorna, tangenterna, sagoboken, menyerna, webben och telefonen |
+| [FIGURER.md](FIGURER.md) | Vad varje figur kan, förmågorna i kärnan och hur paren fungerar |
+| [JUL.md](JUL.md) | Julnatten 1 november–6 januari: vad som ändras och hur det är byggt |
+| [LEVEL_FORMAT.md](LEVEL_FORMAT.md) | Banorna i Tiled och det binära banformatet |
+| [NATVERK.md](NATVERK.md) | Nätspel: koder, Spelare i närheten, Snabbspel, reläet, Macen och uppdateringarna |
+| [MUSIK.md](MUSIK.md) | Trackern, låten och hur man ändrar den |
+| [PRESTANDA.md](PRESTANDA.md) | Vad en bildruta kostar på Macen och vad som återstår för en 601 |
+| [PROVSPELNING.md](PROVSPELNING.md) | Datorspelarna, `msnt_playtest` och vad provspelningen har hittat |
+| [FILMER.md](FILMER.md) | Trailrarna och filmerna, också de av hela spelet |
+| [gemensam-server.md](gemensam-server.md) | Servern hos Hetzner som tre spel delar. Filen är likadan i alla tre repona: ändras den här ska den kopieras till de andra |
+
+## Planer
+
+| Plan | Läge |
+| --- | --- |
+| [PLAN.md](planer/PLAN.md) | Byggd 2026-12-09–10: den tekniska grunden och Tjärnen 3-1 |
+| [PLAN_SPELET.md](planer/PLAN_SPELET.md) | Faserna A–E byggda. Fas F har det som återstår: riktiga Macar, prestanda på en 601, släppet |
+| [PLAN_BANOR.md](planer/PLAN_BANOR.md) | Byggd 2026-12-11: de åtta sista banorna och finalen |
+| [PLAN_VARIATION.md](planer/PLAN_VARIATION.md) | Delvis byggd: väsen, hinder och bonusbanor. Fas 6, nya bakgrunder, pågår område för område |
+| [PLAN_BILDER.md](planer/PLAN_BILDER.md) | Delvis byggd: hur bilderna i `inspiration/` används, och arbetet med nya landskap |
+| [FORSLAG_HUD.md](planer/FORSLAG_HUD.md) | Byggd 2026-12-11: medaljongen. Skisserna ligger i `planer/hud/` |
+| [PLAN_STINA.md](planer/PLAN_STINA.md) | Byggd 2026-12-12: Stina och välj två av tre. Nuläget står i [FIGURER.md](FIGURER.md) |
+| [PLAN_MEDSPELARE.md](planer/PLAN_MEDSPELARE.md) | Byggd 2026-12-12–13: Snabbspel och listan. Nuläget står i [NATVERK.md](NATVERK.md). Macens del är inte provad på en riktig Mac |
+| [PLAN_MENY.md](planer/PLAN_MENY.md) | Byggd 2026-12-13: sagoboken i stället för titelmenyn. Nuläget står i [SPELA.md](SPELA.md) |
+| [PLAN_TRAILER2.md](planer/PLAN_TRAILER2.md) | Byggd 2026-12-13: trailern "Välj två" |
+| [UTGAVELINJE.md](planer/UTGAVELINJE.md) | **Inte byggd.** Görs först när en regeländring inte längre ryms på en PowerPC 601 |
+
+## Ursprung
+
+| Fil | Vad |
+| --- | --- |
+| [DESIGNDOKUMENT.md](ursprung/DESIGNDOKUMENT.md) | Designdokumentet. Det är nyare än PDF:en och är det som gäller. Bilderna ligger i `ursprung/images/` |
+| [DESIGNDOKUMENT.pdf](ursprung/DESIGNDOKUMENT.pdf) | Designdokumentet som det var 2026-12-09 |
+| [PROTOTYP.html](ursprung/PROTOTYP.html) | Prototypen i webbläsaren, facit för känslan. Spelets värden i `core/tuning.h` är tagna därifrån |
+| [MOSSLURVEN_GA_OCH_SPRING.html](ursprung/MOSSLURVEN_GA_OCH_SPRING.html), [MOSSLURVEN_VILOANIMATION.html](ursprung/MOSSLURVEN_VILOANIMATION.html) | Mosslurvens första animationer |
+| [UPPDRAGET.md](ursprung/UPPDRAGET.md) | Det första uppdraget till Claude Code, som [PLAN.md](planer/PLAN.md) svarade på |
+| [PROMPTER_GITHUB.md](ursprung/PROMPTER_GITHUB.md) | Sju spår från GitHub-ämnet platformer-game. Spår 1–6 är byggda; spår 7 är en jämförelse |
+| [BILDKALLOR.md](ursprung/BILDKALLOR.md) | Fria foton som förlagor till banorna, med licenserna |

@@ -1,6 +1,6 @@
 # Stämningstavlor per område
 
-En tavla per område, enligt del 3 i [PLAN_BILDER.md](../../PLAN_BILDER.md#del-3-stämningstavlor-per-område).
+En tavla per område, enligt del 3 i [PLAN_BILDER.md](../../planer/PLAN_BILDER.md#del-3-stämningstavlor-per-område).
 Tavlorna är till för att titta, välja och kassera innan någon ritar. Bilderna visas som
 miniatyrer direkt från Wikimedia Commons. Inget är nedladdat och inget ligger i repot.
 

@@ -132,7 +132,7 @@ anagoria · CC BY 3.0 / GFDL · [filsidan](<https://commons.wikimedia.org/wiki/F
 
 ## Färgnyckel
 
-Nyckeln är målningarna i del 2 av [PLAN_BILDER.md](../../PLAN_BILDER.md#del-2-målningar-som-stämningsnyckel). Vi tar palett och ljus, inte motivet.
+Nyckeln är målningarna i del 2 av [PLAN_BILDER.md](../../planer/PLAN_BILDER.md#del-2-målningar-som-stämningsnyckel). Vi tar palett och ljus, inte motivet.
 
 - Bauer: Trollmor och pojken ut ur berget: John Bauer (1882–1918) · Public domain, PDM · [filsidan](<https://commons.wikimedia.org/wiki/File:N%C3%A4r_kv%C3%A4llen_kom,_sm%C3%B6go_sig_trollmor_och_pojken_ut_ur_berget._Trollkittlen_hade_de_emellan_sig_p%C3%A5_en_st%C3%A5ng.jpg>) (finns som bild ovan)
 - Nyström: Tomten, titelsida 1881: Jenny Nyström (1854–1946) · Public domain, PDM · [filsidan](<https://commons.wikimedia.org/wiki/File:Tomten_-_Title_page_1881.jpg>)

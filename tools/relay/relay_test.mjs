@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // A test of the relay (tools/relay/relay.mjs) as it works today, over WebSocket and TCP, so that
-// new things in it can be checked against the old ways (docs/PLAN_MEDSPELARE.md, step 1).
+// new things in it can be checked against the old ways (docs/planer/PLAN_MEDSPELARE.md, step 1).
 //
 //   node tools/relay/relay_test.mjs
 //
@@ -516,7 +516,7 @@ test('a reset while the relay answers the nearby list does not stop it', async (
   await done();
 });
 
-// ---------- step 2 (docs/PLAN_MEDSPELARE.md): waiting open to all, and the list ----------
+// ---------- step 2 (docs/planer/PLAN_MEDSPELARE.md): waiting open to all, and the list ----------
 let askers = 0;
 const asker = () => `10.100.${++askers >> 8}.${askers & 255}`; // a new address for each list asked for
 const freshBuild = () => crypto.randomBytes(4).toString('hex').replace(/^0+/, '') || '1'; // a list nobody else has asked for

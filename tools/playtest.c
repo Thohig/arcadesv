@@ -16,7 +16,7 @@
  * (PLAYTEST_PHONE_LAG and PLAYTEST_PHONE_TAP change those). PLAYTEST_PHONE=2: without ↙ ↘.
  * The computer as companion plays as before.
  *
- * PLAYTEST_PAIR=1 plays Lasse and Stina, 2 Majken and Stina (docs/PLAN_STINA.md); 0, the
+ * PLAYTEST_PAIR=1 plays Lasse and Stina, 2 Majken and Stina (docs/FIGURER.md); 0, the
  * default, Lasse and Majken.
  */
 #include <stdio.h>

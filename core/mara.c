@@ -1,5 +1,5 @@
 /*
- * Maran (docs/PLAN_SPELET.md, "Maran"): when both players have stood still on the ground for
+ * Maran (docs/planer/PLAN_SPELET.md, "Maran"): when both players have stood still on the ground for
  * MARA_TICKS in a platform level, she rides them into a dream. The first time they stand still
  * a while in a level her shadow gallops once over the sky, a hint long before she comes. The level is the one they are
  * in, mirrored (level_mirror), so they run back towards its start, and Mosslurven, bigger and

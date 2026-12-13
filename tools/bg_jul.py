@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The Christmas night's backgrounds (docs/PLAN_JUL.md): the vector sets of tools/bg_vector.py
+"""The Christmas night's backgrounds (docs/JUL.md): the vector sets of tools/bg_vector.py
 in winter, written to assets/backgrounds/<set>_jul/.
 
 The layers keep their shapes and get winter colours, the same mapping as the web page's

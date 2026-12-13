@@ -186,7 +186,7 @@ static struct {
     /* timing, written to "MSNT timing" on quit */
     unsigned long frames, steps, draw_us, blit_us, total_us;
     /* memory, also written there: free in the heap at the start and at its lowest, and the
-       largest block that could still be had then (docs/PLAN_SPELET.md, "Minne på Mac") */
+       largest block that could still be had then (docs/planer/PLAN_SPELET.md, "Minne på Mac") */
     long mem_start, mem_low, block_low;
     int mem_low_level;
 } G;
@@ -632,7 +632,7 @@ static void load_settings(void)
     }
 }
 
-/* The Christmas night (docs/PLAN_JUL.md): by the Mac's clock and the setting "Jul", its texts,
+/* The Christmas night (docs/JUL.md): by the Mac's clock and the setting "Jul", its texts,
    music and snow */
 static void apply_jul(void)
 {
@@ -786,7 +786,7 @@ static struct {
     char near_code[MENU_NET_PEERS][5];
     char near_name[MENU_NET_PEERS][MENU_NAME_MAX];
     int near_n;
-    /* those who wait open to all, from the relay's list (docs/PLAN_MEDSPELARE.md): asked for in
+    /* those who wait open to all, from the relay's list (docs/planer/PLAN_MEDSPELARE.md): asked for in
        turn with the nearby ones, as long as the relay has it */
     int poll_list; /* the question going on is for the list */
     unsigned long poll_began;

@@ -132,7 +132,7 @@ Ernst Josephson · Public domain · [filsidan](<https://commons.wikimedia.org/wi
 
 ## Färgnyckel
 
-Nyckeln är målningarna i del 2 av [PLAN_BILDER.md](../../PLAN_BILDER.md#del-2-målningar-som-stämningsnyckel). Vi tar palett och ljus, inte motivet.
+Nyckeln är målningarna i del 2 av [PLAN_BILDER.md](../../planer/PLAN_BILDER.md#del-2-målningar-som-stämningsnyckel). Vi tar palett och ljus, inte motivet.
 
 - Bauer: Prinsessan Tuvstarr vid tjärnen: John Bauer (1882–1918) · Public domain, PDM · [filsidan](<https://commons.wikimedia.org/wiki/File:John_Bauer_-_Princess_Tuvstarr_gazing_down_into_the_dark_waters_of_the_forest_tarn._-_Google_Art_Project.jpg>) (finns som bild ovan)
 - Ferdinand von Wright: Landskap i morgondimma: Ferdinand von Wright (1822–1906) · Public domain, PDM, CC0 (alla angivna på filsidan) · [filsidan](<https://commons.wikimedia.org/wiki/File:Ferdinand_von_Wright_-_Landscape_in_Morning_Fog_-_A_I_60_-_Finnish_National_Gallery.jpg>) (finns som bild ovan)

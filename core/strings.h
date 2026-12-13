@@ -375,11 +375,11 @@ typedef enum {
     STR_MENU_EASY_ON, STR_MENU_EASY_OFF, /* the setting "Lätt läge" */
     /* the records in the pause menu (records.h): the flowers of the level, the wreath, the boxes */
     STR_REC_FLOWERS, STR_REC_MISSED, STR_REC_ALL_FOUND, STR_REC_AT_START, STR_REC_AT_MIDDLE, STR_REC_AT_END, STR_REC_WREATH, STR_REC_SECRETS,
-    STR_MENU_JUL_AUTO, STR_MENU_JUL_ON, STR_MENU_JUL_OFF, /* the setting "Jul" (docs/PLAN_JUL.md) */
-    /* Lillasyster Stina (docs/PLAN_STINA.md) */
+    STR_MENU_JUL_AUTO, STR_MENU_JUL_ON, STR_MENU_JUL_OFF, /* the setting "Jul" (docs/JUL.md) */
+    /* Lillasyster Stina (docs/FIGURER.md) */
     STR_STINA_RESPAWN, STR_CATCH_STINA, STR_RADE_LURE_STINA, STR_STINA_CALL,
     STR_NAME_STINA,
-    /* the web: those who wait open to all, from anywhere (docs/PLAN_MEDSPELARE.md) */
+    /* the web: those who wait open to all, from anywhere (docs/planer/PLAN_MEDSPELARE.md) */
     STR_NET_LIST,        /* the heading over them */
     STR_NET_WAITED,      /* after a name: ", väntat " and the minutes */
     STR_NET_MINUTES,
@@ -392,7 +392,7 @@ typedef enum {
     STR_NET_QUICK_NO,    /* quick play could not begin (too many from this address, or too often) */
     STR_NET_HIDDEN_LEFT, /* the window was hidden 30 s while waiting open: left the list */
     STR_NET_QUICK_ASK, STR_NET_QUICK_WAIT, STR_NET_QUICK_BOT, /* nobody in 3 minutes: wait on, or play with the computer */
-    /* "Innan natten börjar" (docs/PLAN_MENY.md): Spela opens a page of the story book where
+    /* "Innan natten börjar" (docs/planer/PLAN_MENY.md): Spela opens a page of the story book where
        Tomten's questions are answered by filling in the story. Each row is a beginning (_PRE)
        and a word or two chosen with ← →; Tomten's question for the row chosen is under it. */
     STR_BOOK_TITLE, STR_BOOK_INTRO,
@@ -434,7 +434,7 @@ typedef enum { LANG_SV = 0, LANG_COUNT } language;
 
 const char *str_get(string_id id);
 void str_set_language(language lang);
-/* The Christmas night (docs/PLAN_JUL.md): 1 makes str_get give the Christmas texts
+/* The Christmas night (docs/JUL.md): 1 makes str_get give the Christmas texts
    (strings_sv_jul.c) where there is one. Only words change; the game plays the same. */
 void str_set_jul(int on);
 int str_jul(void);

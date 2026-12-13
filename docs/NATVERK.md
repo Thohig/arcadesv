@@ -1,6 +1,6 @@
 # Nätspel
 
-Två personer spelar på varsin dator: den ena är Lasse och den andra Majken. Båda datorerna räknar hela spelet själva och skickar bara knapptryckningar till varandra (låst takt, beslut 5 i [PLAN_SPELET.md](PLAN_SPELET.md)). Kärnan räknar bit för bit lika på alla datorer, så spelen blir exakt likadana.
+Två personer spelar på varsin dator: den ena är Lasse och den andra Majken. Båda datorerna räknar hela spelet själva och skickar bara knapptryckningar till varandra (låst takt, beslut 5 i [PLAN_SPELET.md](planer/PLAN_SPELET.md)). Kärnan räknar bit för bit lika på alla datorer, så spelen blir exakt likadana.
 
 ## Så spelar man
 
@@ -14,7 +14,7 @@ Båda tangentuppsättningarna styr ens egen figur. Esc öppnar menyn, men spelet
   - **Väntar på en medspelare just nu** står längst ner i menyn och visar högst åtta som väntar öppet, från vilket nät som helst. Den som väntat längst står först, med namn, webben eller Mac, och hur länge personen har väntat ("väntat 3 min"). Ett val går med. Den som väntade blir värd och väljer par, som när man går med med en kod. Har någon annan hunnit före står det "Någon hann före. Välj en annan." Bara samma version av spelet syns, så två som ändå inte kan spela ihop hittar aldrig varandra.
   - **Snabbspel** parar ihop en direkt med den som har väntat längst, öppet eller i snabbspel, från ett annat nät. Väntar ingen blir man själv den som väntar och syns i listan: "Söker en medspelare … (0:42)". Efter tre minuter frågar menyn om man vill vänta vidare eller spela med datorn.
   - Man syns högst tio minuter. En flik som är dold i 30 sekunder lämnar listan, så att en glömd flik aldrig paras ihop med en främling. Privat väntan med bara koden räcker som förut i 30 minuter, också i en dold flik.
-  - Det finns ingen chatt och ingen fritext. Det enda som går mellan två främlingar är knapptryck och de påhittade namnen. Planen och besluten står i [PLAN_MEDSPELARE.md](PLAN_MEDSPELARE.md).
+  - Det finns ingen chatt och ingen fritext. Det enda som går mellan två främlingar är knapptryck och de påhittade namnen. Planen och besluten står i [PLAN_MEDSPELARE.md](planer/PLAN_MEDSPELARE.md).
 - **Namn:** ingen väljer sitt eget namn eller rummets. Reläet hittar på ett namn åt varje spelare, till exempel "Glada Ekorren", och ser till att de två i en jakt inte får samma. Ett namn som en äldre version skickar används inte. Rummet får ett påhittat namn som spelet räknar fram ur koden, till exempel 8700 → "Mossiga Stigen" (`str_room_name` i `core/strings_sv.c`). Webben, Macen och SDL ger samma namn för samma kod, och inget extra skickas över nätet. Koden visas med rummets namn, till exempel "Din kod: 8700 (Mossiga Stigen)", och när jakten börjar står det överst till exempel "Du spelar med Glada Ekorren (Mac) i Mossiga Stigen" i fem sekunder.
 - **Avbrott:** bryts ens förbindelse, till exempel när wifi försvinner en stund, står det "Förbindelsen bröts. Ansluter igen …", och spelet ansluter igen av sig självt. Den andra ser "Medspelarens förbindelse bröts. Väntar …". Reläet håller spelet i en minut. Under tiden står jakten still, och sedan fortsätter den precis där den var.
 - **Om spelen går isär**, vilket är ett fel i spelet, skickar spelet en kort rapport till reläet (se nedan) och visar ett meddelande om det.
@@ -199,4 +199,4 @@ Det här är spelregler, så båda datorerna måste räkna likadant. Värden sä
 ## Inte byggt än
 
 - **Provspel på riktiga Macar** av AppleTalk och MacTCP, och av version 3: listan i närheten, återanslutningen och raden överst är bara byggda för Macen.
-- **Macens lista och snabbspel på en riktig Mac.** Byggt 2026-12-13 (steg 8 i [PLAN_MEDSPELARE.md](PLAN_MEDSPELARE.md)) och provat mot reläet i `relay_test.mjs`, men Macens egen kod är bara byggd, inte körd.
+- **Macens lista och snabbspel på en riktig Mac.** Byggt 2026-12-13 (steg 8 i [PLAN_MEDSPELARE.md](planer/PLAN_MEDSPELARE.md)) och provat mot reläet i `relay_test.mjs`, men Macens egen kod är bara byggd, inte körd.

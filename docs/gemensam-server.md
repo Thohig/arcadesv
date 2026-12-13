@@ -8,7 +8,7 @@ Varje spels egen del står i dess repo:
 
 | Spel | Repo | Spelets egen beskrivning |
 |---|---|---|
-| Midsommarnattens tjuv | arcadesv | `docs/NATVERK.md`, `docs/PLAN_MEDSPELARE.md`, `tools/relay/` |
+| Midsommarnattens tjuv | arcadesv | `docs/NATVERK.md`, `docs/planer/PLAN_MEDSPELARE.md`, `tools/relay/` |
 | Kille | kille | `docs/server.md`, `docs/oppna-bord.md`, `deploy/` |
 | Ormtornet | ormtornet | `docs/server.md`, `docs/niva4.md`, `docs/salen.md`, `deploy/` |
 

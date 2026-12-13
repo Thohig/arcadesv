@@ -10,7 +10,7 @@
  * lap, and the sun comes up. What he throws from his piles pushes but takes no horses: here no
  * one is to lose.
  *
- * Then the finale (docs/PLAN_SPELET.md, fas D): he is sad, and three gifts lie on the top, on the
+ * Then the finale (docs/planer/PLAN_SPELET.md, fas D): he is sad, and three gifts lie on the top, on the
  * side away from him. The hands take one by stopping at it, one at a time, and carried to him
  * it is given. Majken's bouquet makes him sneeze, the Dala horse is too small to ride; then
  * it lies at home again. The sheet with the music box's tune is right: it is played on all the

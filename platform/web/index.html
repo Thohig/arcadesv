@@ -73,7 +73,7 @@
   #start .menu .keycols { display: flex; gap: 12px; }
   #start .menu .keycols > div { flex: 1; }
   #start .menu .keycols h3 { margin: 0.2em 0; font-weight: normal; font-style: italic; color: #b8323a; font-size: clamp(15px, 1.7vw, 20px); }
-  /* the book (Spela): "Innan natten börjar", the answers filled into the story (docs/PLAN_MENY.md) */
+  /* the book (Spela): "Innan natten börjar", the answers filled into the story (docs/planer/PLAN_MENY.md) */
   #start .menu.book { width: min(920px, 94%); max-width: 94%; }
   #start .menu .bookwrap { display: flex; gap: 20px; align-items: flex-start; }
   #start .menu .booktext { flex: 1; min-width: 0; }
@@ -219,7 +219,7 @@ const GROUND = 380;
 let LEVEL = 4200; // replaced by the level length from the core
 let REGION = 3, LEVEL_KIND = 0; // the loaded level's region and kind (0 platform, 1 ride, 2 meeting, 3 chase)
 const $ = id => document.getElementById(id);
-// ---------- the Christmas night (docs/PLAN_JUL.md) ----------
+// ---------- the Christmas night (docs/JUL.md) ----------
 // From 1 November to 6 January (unless the book's first row says midsommarnatt) the midsummer
 // night is a Christmas night: snow, a Christmas tree for the maypole, gingerbread horses, Lucia
 // buns for the strawberries, Christmas flowers, Jultomten with his sack. Only pictures, sounds
@@ -389,7 +389,7 @@ const CHARS = {
       <g data-p="legF">${L('legF', '#c8483a')}</g>`;
     }
   },
-  stina: { // Lillasyster Stina (docs/PLAN_STINA.md): about five, a knitted cap too big for her, a lantern and a willow whistle
+  stina: { // Lillasyster Stina (docs/FIGURER.md): about five, a knitted cap too big for her, a lantern and a willow whistle
     name: 'Stina', scale: 0.82, hip: -28, thigh: 12, shin: 12, stride: 20,
     walkMax: 105, runMax: 195, jump: 320,
     svg() {
@@ -1076,7 +1076,7 @@ const TOUCH = matchMedia('(pointer: coarse)').matches; // a phone or a tablet: b
 // 0 two, 1 one as Lasse, 2 one as Majken; on a touch screen one player, unless chosen otherwise
 let players = localStorage.getItem('msnt-players') !== null ? +localStorage.getItem('msnt-players') : TOUCH ? 1 : 0;
 const PLAYER_LABELS = ['PLAYERS_TWO', 'PLAYERS_LASSE', 'PLAYERS_MAJKEN'];
-// "Välj två" (docs/PLAN_STINA.md): the figures who play, PAIR_* in core/figure.h; kept in the browser
+// "Välj två" (docs/FIGURER.md): the figures who play, PAIR_* in core/figure.h; kept in the browser
 const PAIR_FIGS = [['lasse', 'majken'], ['lasse', 'stina'], ['majken', 'stina']];
 let pair = (+localStorage.getItem('msnt-pair') || 0) % 3;
 const FIG_NAME_ID = () => ({ lasse: STR.NAME_LASSE, majken: STR.NAME_MAJKEN, stina: STR.NAME_STINA });
@@ -2188,7 +2188,7 @@ let slotFigs = ['lasse', 'majken']; // the figures in player slots 0 and 1, from
 const DIM = 'filter:grayscale(1) brightness(0.6)';
 function dim(el, on) { if (on) el.setAttribute('style', DIM); else el.removeAttribute('style'); }
 const HUD_TEXT = `fill="${F.cream}" stroke="${INK}" stroke-width="3" stroke-linejoin="round" paint-order="stroke"`;
-// The medallion in the middle (docs/FORSLAG_HUD.md, C): the pocket watch with this region's
+// The medallion in the middle (docs/planer/FORSLAG_HUD.md, C): the pocket watch with this region's
 // sixth of the night as a light wedge, the seven flowers as a wreath under it, the sack to the
 // right. Lasse and Majken keep their corners.
 const GUI_CX = 450, GUI_CY = 30, GUI_R = 20;
@@ -2764,7 +2764,7 @@ function netNearPoll() {
 }
 setInterval(netNearPoll, 3000);
 // Those who wait open to all, from any network: the relay's list=1, for this build only
-// (docs/PLAN_MEDSPELARE.md). An older relay does not know list=1 and takes it for the room
+// (docs/planer/PLAN_MEDSPELARE.md). An older relay does not know list=1 and takes it for the room
 // "msnt", where it waits and says nothing; so the page goes on only when the answer begins with
 // 0xA1, and otherwise leaves the list alone for five minutes.
 let netList = [], netRelayNew = null, netRelayAgain = 0; // netRelayNew: null not known, true, false (older)
@@ -3104,7 +3104,7 @@ function fogStep(s) {
     fogViews = [...g.querySelectorAll('mask')];
   }
   const px = k => fx(s[SNAP.OFF_PLAYERS + k * SNAP.PLAYER]), py = k => fx(s[SNAP.OFF_PLAYERS + k * SNAP.PLAYER + 1]);
-  // Stina's lantern (docs/PLAN_STINA.md): the platforms show twice as far round her; only in the picture
+  // Stina's lantern (docs/FIGURER.md): the platforms show twice as far round her; only in the picture
   for (const m of fogViews) m.querySelectorAll('ellipse').forEach(e => { const k = +e.dataset.h, big = slotFigs[k] === 'stina' ? 2 : 1;
     e.setAttribute('cx', px(k).toFixed(1)); e.setAttribute('cy', (py(k) - 60).toFixed(1)); e.setAttribute('rx', FOG_SEE * big); e.setAttribute('ry', 150 * big); });
 }
@@ -3508,7 +3508,7 @@ const PROJ_SVG = [
   `<g transform="scale(1.6)"><ellipse cx="-3" cy="6" rx="5.5" ry="4" transform="rotate(-20 -3 6)" fill="#fbf3dc" stroke="${INK}" stroke-width="1.6"/><path d="M2 5 V-12 q7 3 8 10" stroke="${INK}" stroke-width="2" fill="none" stroke-linecap="round"/></g>`,
   // a tuft of moss Mosslurven throws back in the chase
   `<g><path d="M-9 2 Q-11 -6 -4 -8 Q0 -13 5 -8 Q12 -7 10 1 Q9 7 0 7 Q-8 7 -9 2 Z" fill="#6f8a3c" stroke="${INK}" stroke-width="1.3"/><path d="M-5 -2 q2 -3 4 0 M2 -4 q2 -2 4 1 M-2 3 q2 -2 4 0" stroke="#4a6328" stroke-width="1.1" fill="none"/><circle cx="6" cy="-9" r="2.2" fill="#c84a3a" stroke="${INK}" stroke-width="0.7"/></g>`,
-  // Stina's sound wave: three arcs ahead (docs/PLAN_STINA.md)
+  // Stina's sound wave: three arcs ahead (docs/FIGURER.md)
   `<g fill="none" stroke-linecap="round"><path d="M0 -10 Q7 0 0 10" stroke="#fbf3dc" stroke-width="3"/><path d="M6 -14 Q15 0 6 14" stroke="#fbf3dc" stroke-width="2.4" opacity="0.8"/><path d="M12 -17 Q23 0 12 17" stroke="#fbf3dc" stroke-width="1.8" opacity="0.6"/><path d="M0 -10 Q7 0 0 10 M6 -14 Q15 0 6 14" stroke="${INK}" stroke-width="0.6" opacity="0.6"/></g>`,
 ];
 
@@ -3860,7 +3860,7 @@ function syncDark(s) {
   const lit = core._msnt_lanterns_lit();
   lanternXs.forEach((lx, i) => { if (i < lit) h += `<circle cx="${lx + 14}" cy="${GROUND - 82}" r="120" fill="url(#hole)"/>`; });
   ringLights.forEach(p => { h += `<circle cx="${p.x.toFixed(0)}" cy="${(p.y - 4).toFixed(0)}" r="48" fill="url(#hole)"/>`; });
-  // Stina's own lantern lights a ring round her (docs/PLAN_STINA.md); only in the picture
+  // Stina's own lantern lights a ring round her (docs/FIGURER.md); only in the picture
   [lasse, majken].forEach(c => { if (c && c.type === 'stina' && c.live !== false) h += `<circle cx="${(c.x + c.dir * 10).toFixed(0)}" cy="${(c.y - 30).toFixed(0)}" r="${(105 * flick).toFixed(0)}" fill="url(#hole)"/>`; });
   for (let i = 0; i < SNAP.MAX_CREATURES; i++) {
     const o = SNAP.OFF_CREATURES + i * SNAP.CREATURE;
@@ -5185,7 +5185,7 @@ function syncFromCore(s) {
     const type = s[o + 1];
     if (!v || v.type !== type) { if (v) v.g.remove(); v = views.proj[i] = { g: svgGroup('proj', PROJ_SVG[type]), type }; }
     const x = fx(s[o + 3]), y = fx(s[o + 4]), t = s[o + 7] / SPS, life = s[o + 8] / SPS;
-    // the key is swung close (docs/PLAN_STINA.md): from over his head down in front, its vx the side
+    // the key is swung close (docs/FIGURER.md): from over his head down in front, its vx the side
     const swing = Math.min(1, t / 0.26), side = s[o + 5] < 0 ? -1 : 1;
     const spin = type === PROJ.KEY ? ` scale(${side},1) rotate(${(-110 + 170 * swing).toFixed(0)})` : type === PROJ.WAVE ? ` scale(${side * (1 + t * 1.5)},${1 + t * 1.5})` : type === PROJ.CONE ? ` rotate(${(t * 720 % 360).toFixed(0)})`
       : type === PROJ.MOSS && s[o + 6] ? ` rotate(${(t * 400 % 360).toFixed(0)})` : '';

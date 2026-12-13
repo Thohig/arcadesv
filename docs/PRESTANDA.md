@@ -82,7 +82,7 @@ Det här är en grov modell, inte en mätning. Den antar:
 
 Rita, Körningar och Till skärmen är tid per bildruta.
 
-**Färdbanan** (mätt 2026-12-11, innan gruvvagnen och fler färdbanor bygger på samma perspektiv, se [PLAN_BANOR.md](PLAN_BANOR.md)). Bäcken 3-2 ritas med figurer framför bakgrunden. Per bildruta i 1000 steg:
+**Färdbanan** (mätt 2026-12-11, innan gruvvagnen och fler färdbanor bygger på samma perspektiv, se [PLAN_BANOR.md](planer/PLAN_BANOR.md)). Bäcken 3-2 ritas med figurer framför bakgrunden. Per bildruta i 1000 steg:
 
 | | Byte | Körningar | Uppskattat på en 601 | Bildrutor per sekund |
 | --- | ---: | ---: | ---: | ---: |
@@ -104,7 +104,7 @@ Enligt modellen klarar en 601 alltså ungefär 25 bilder per sekund med full det
   - vilken kopieringsväg som användes, den egna eller CopyBits;
   - vilken detaljnivå spelet valde och farten under de första 3 sekunderna;
   - minnet (2026-12-12): partitionens storlek, hur mycket som var ledigt innan regionernas bilder lästes och som minst under spelet, det största block som gick att få då och på vilken bana;
-  - hur mycket bilder som hölls som mest och hur många delar av regionernas bilder som inte gick att läsa. Är det fler än noll räckte inte minnet. Se "Minne på Mac" i [PLAN_SPELET.md](PLAN_SPELET.md).
+  - hur mycket bilder som hölls som mest och hur många delar av regionernas bilder som inte gick att läsa. Är det fler än noll räckte inte minnet. Se "Minne på Mac" i [PLAN_SPELET.md](planer/PLAN_SPELET.md).
 - **F1** visar bildfrekvensen medan man spelar.
 
 ## Om det inte räcker

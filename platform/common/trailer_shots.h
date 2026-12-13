@@ -46,7 +46,7 @@ typedef struct {
     int32_t special; /* S_* */
     int32_t gives; /* the instruments heard */
     const char *caption; /* over the lower part of the picture, or 0 */
-    /* The second trailer's (docs/PLAN_TRAILER2.md); the first leaves them 0: Lasse and Majken,
+    /* The second trailer's (docs/planer/PLAN_TRAILER2.md); the first leaves them 0: Lasse and Majken,
        played by the computer throughout. */
     int32_t pair; /* PAIR_* (figure.h) */
     const trailer_key_t *keys; /* or 0 */

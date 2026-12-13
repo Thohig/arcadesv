@@ -1,4 +1,4 @@
-/* The texts that change with the pair (docs/PLAN_STINA.md): Tomten's tips, the story pages and
+/* The texts that change with the pair (docs/FIGURER.md): Tomten's tips, the story pages and
    the hints that name a figure or what it carries. Lasse + Stina and Majken + Stina have their
    own; every other id falls back to strings_sv.c. {L..} are the keys of the one in place 0,
    {M..} of the one in place 1. The _JUL tables are the Christmas night's: str_get takes one of

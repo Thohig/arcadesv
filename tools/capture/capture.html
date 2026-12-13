@@ -24,7 +24,7 @@ const KG = 640 / 900;           // the GUI plaques keep their size on screen (th
 const DIM = 'filter:grayscale(1) brightness(0.6)'; // as in the page's GUI
 const log = t => { document.getElementById('log').textContent += t + '\n'; };
 const frame = document.getElementById('game');
-// capture.html?jul: only the Christmas night's pictures (docs/PLAN_JUL.md), named <name>_jul and
+// capture.html?jul: only the Christmas night's pictures (docs/JUL.md), named <name>_jul and
 // added to the manifest (tools/capture_art.py keeps the others as they are)
 const JULPASS = new URLSearchParams(location.search).has('jul');
 frame.src = JULPASS ? 'index.html?capture&jul=1' : 'index.html?capture';
@@ -57,7 +57,7 @@ async function julPass() {
   await capture('gift1_jul', `<g transform="translate(0,-1)">${A.dalaHorse(0.42, false)}</g>`, ivb, 0, 0, { kind: 'item', ...J });
   for (let n = 0; n < A.PAGE_REGION.length; n++) {
     const r = A.PAGE_REGION[n];
-    // (and as each pair draws it: page<n>_p1, page<n>_p2, docs/PLAN_STINA.md)
+    // (and as each pair draws it: page<n>_p1, page<n>_p2, docs/FIGURER.md)
     for (let p = 0; p < 3; p++)
       await capture(`page${n}${p ? '_p' + p : ''}_jul`, A.pageArt(n, p), { x: 0, y: 0, w: A.PAGE_W, h: A.PAGE_H }, 0, 0, r ? { kind: 'page', region: r, ...J } : { kind: 'item', ...J }, { tinted: false, scale: 1 });
   }
@@ -456,7 +456,7 @@ await capture('gift2', A.NOTES_SVG, ivb, 0, 0, { kind: 'item' });
 // each is its region's own, but for the dawn's, which can come anywhere
 for (let n = 0; n < A.PAGE_REGION.length; n++) {
   const r = A.PAGE_REGION[n];
-  // as each pair draws it (docs/PLAN_STINA.md): page<n> Lasse + Majken, page<n>_p1, page<n>_p2
+  // as each pair draws it (docs/FIGURER.md): page<n> Lasse + Majken, page<n>_p1, page<n>_p2
   for (let p = 0; p < 3; p++)
     await capture(`page${n}${p ? '_p' + p : ''}`, A.pageArt(n, p), { x: 0, y: 0, w: A.PAGE_W, h: A.PAGE_H }, 0, 0, r ? { kind: 'page', region: r } : { kind: 'item' }, { tinted: false, scale: 1 });
 }
@@ -509,7 +509,7 @@ log('captured Näcken');
   A.tomtePose(g, 0, 4.6, -1); // waving to them with his free hand
   await capture('tomte_wave', g.innerHTML, tvb, 0, 0, { kind: 'creature', who: 'tomte' });
 }
-// Stina's sound wave (docs/PLAN_STINA.md), facing right, growing as it goes
+// Stina's sound wave (docs/FIGURER.md), facing right, growing as it goes
 for (let i = 0; i < 3; i++) await capture(`wave${i}`, `<g transform="scale(${[1, 1.5, 2.1][i]})">${A.PROJ_SVG[5]}</g>`, ivb, 0, 0, { kind: 'item' });
 for (let i = 0; i < 4; i++) await capture(`mossball${i}`, `<g transform="rotate(${i * 90})">${A.PROJ_SVG[4]}</g>`, ivb, 0, 0, { kind: 'item' });
 log('captured Tomten');

@@ -38,7 +38,7 @@
 //   log, and to the file given with --reports: when and where the games went apart, their
 //   hashes and the build. No addresses or names.
 //
-// Waiting open to all (docs/PLAN_MEDSPELARE.md), with v=3. Nothing here reaches a client that
+// Waiting open to all (docs/planer/PLAN_MEDSPELARE.md), with v=3. Nothing here reaches a client that
 // does not ask for it. On the TCP line (the Mac) the same words come without "=1":
 // "MSNT - list v3 build=…", "MSNT * open v3 kind=mac build=…", "MSNT - quick v3 kind=mac build=…".
 // - build=<hex>: the core's fingerprint (net_fingerprint). Only equal builds are listed for each
@@ -111,7 +111,7 @@ const BYTES_PER_S = +process.env.MSNT_BYTES_PER_S || 16384, BYTES_BURST = Math.m
 // not read: past it the connection is closed, so that nobody can fill the relay's memory
 const EARLY_MAX = 65536, SENDQ_MAX = 256 * 1024;
 const HOLD_MAX = 60e3 * T, NEAR_MAX = 8;
-// waiting open to all (docs/PLAN_MEDSPELARE.md): at most 2 a public address, 10 minutes, 8 in
+// waiting open to all (docs/planer/PLAN_MEDSPELARE.md): at most 2 a public address, 10 minutes, 8 in
 // the list; the list and the nearby list asked for at most 3 times a second (6 at once)
 const OPEN_PER_IP = 2, OPEN_WAIT_MAX = 10 * 60e3 * T, LIST_MAX = 8, LIST_MARK = 0xA1;
 const ASK_PER_S = 3, ASK_BURST = 6;

@@ -11,7 +11,7 @@ assets/art/, which tools/build_assets.py turns into the 8-bit data the Mac versi
 Standard library only. Usage:
     python3 tools/capture_art.py [build-web/site] [port]
 then open http://localhost:8643/capture.html (the tool exits when the page is done), or
-capture.html?jul for only the Christmas night's pictures (docs/PLAN_JUL.md).
+capture.html?jul for only the Christmas night's pictures (docs/JUL.md).
 """
 import http.server
 import json
@@ -100,7 +100,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             done.set()
         elif self.path == "/manifest_jul":
             # capture.html?jul: the Christmas night's pictures, put after all the others in place
-            # of the ones captured before (docs/PLAN_JUL.md)
+            # of the ones captured before (docs/JUL.md)
             jul = json.loads(body)["images"]
             with open(os.path.join(OUT, "manifest.json")) as f:
                 manifest = json.load(f)

@@ -148,7 +148,7 @@ int scene_title_level(int end)
     return 0;
 }
 
-/* The Christmas night (docs/PLAN_JUL.md): the region's own colours in winter, the same mapping as
+/* The Christmas night (docs/JUL.md): the region's own colours in winter, the same mapping as
    the web page's winterHex: green that is not dark turns to snow, dark green to a cold spruce green,
    pale straw and sand to snow, the rest a little colder. Only the region's own colours (the
    backgrounds, the ground and the logs): the shared ones of the figures stay as they are. */
@@ -1092,7 +1092,7 @@ static void draw_items(surface8 *d, const game_state *s)
         const projectile_t *p = &s->projectiles[i];
         int id;
         if (!p->active) continue;
-        /* the key is swung close (docs/PLAN_STINA.md): from -110 degrees over his head to 60 down in
+        /* the key is swung close (docs/FIGURER.md): from -110 degrees over his head to 60 down in
            front, mirrored to his side, like the web; cones spin 720 a second: eight captured angles */
         if (p->type == PROJ_KEY) {
             int t = p->t < KEY_SWING_TICKS ? p->t : KEY_SWING_TICKS;
@@ -1310,7 +1310,7 @@ static void draw_night_air(const scene_t *sc, surface8 *d, const game_state *s)
     }
 }
 
-/* The Christmas night (docs/PLAN_JUL.md), simpler than on the web: a snow edge along the ground
+/* The Christmas night (docs/JUL.md), simpler than on the web: a snow edge along the ground
    (not over the water) and on the logs, and snowflakes falling. Only pictures: the game is the
    same. Fewer flakes at low detail. */
 static int on_water(const game_state *s, int32_t wx)
@@ -1627,7 +1627,7 @@ static void draw_darkness(scene_t *sc, surface8 *d, const game_state *s)
         ly = s->players[s->lantern_holder].b.y - FX(30);
     }
     if (s->lantern_holder >= -1) { cx[n] = sx(lx); cy[n] = sy(ly - FX(8)); r[n++] = wscale(140); }
-    for (i = 0; i < NUM_PLAYERS; i++) { /* Stina's own lantern lights a ring round her (docs/PLAN_STINA.md) */
+    for (i = 0; i < NUM_PLAYERS; i++) { /* Stina's own lantern lights a ring round her (docs/FIGURER.md) */
         const player_t *p = &s->players[i];
         if (p->b.type == CHAR_STINA && n < MAX_LIGHTS) { cx[n] = sx(p->b.x + p->b.dir * FX(10)); cy[n] = sy(p->b.y - FX(30)); r[n++] = wscale(95); }
     }

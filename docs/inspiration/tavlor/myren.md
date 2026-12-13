@@ -132,7 +132,7 @@ Böhringer Friedrich · CC BY-SA 2.5 · [filsidan](<https://commons.wikimedia.or
 
 ## Färgnyckel
 
-Nyckeln är målningarna i del 2 av [PLAN_BILDER.md](../../PLAN_BILDER.md#del-2-målningar-som-stämningsnyckel). Vi tar palett och ljus, inte motivet.
+Nyckeln är målningarna i del 2 av [PLAN_BILDER.md](../../planer/PLAN_BILDER.md#del-2-målningar-som-stämningsnyckel). Vi tar palett och ljus, inte motivet.
 
 - Hesselbom: Sommarnatt, studie: Otto Hesselbom (1848–1913) · Public domain, PDM · [filsidan](<https://commons.wikimedia.org/wiki/File:Hesselbom_-_Summer_Night._Study.jpg>) (finns som bild ovan)
 - Böcklin: Irrbloss: Arnold Böcklin (1827–1901) · Public domain, PDM · [filsidan](<https://commons.wikimedia.org/wiki/File:Arnold_Böcklin_-_Das_Irrlicht_-1882.jpeg>) (finns som bild ovan)

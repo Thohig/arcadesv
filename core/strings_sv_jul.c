@@ -1,4 +1,4 @@
-/* The Christmas night (docs/PLAN_JUL.md): the texts that change when the midsummer night is a
+/* The Christmas night (docs/JUL.md): the texts that change when the midsummer night is a
    Christmas night. Only these; every other id falls back to strings_sv.c. The core never reads
    a text, so the game plays the same with or without them. */
 #include "strings.h"

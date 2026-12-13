@@ -32,7 +32,7 @@ static int had_event(int type, int id)
 
 /* ---------------------------------------------------------------- Lasse */
 
-/* The key is swung close in front (närkamp, docs/PLAN_STINA.md): it stays by his hand, reaches
+/* The key is swung close in front (närkamp, docs/FIGURER.md): it stays by his hand, reaches
    KEY_REACH ahead and is gone after the swing; another swing waits for that. */
 static void test_key_swing(void)
 {

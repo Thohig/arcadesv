@@ -109,4 +109,4 @@ Inga riktigt gamla, rustika gungbrädor hittades på Commons; de här visar enkl
 - **CC BY (2.0, 2.5, 3.0, 4.0)**: ange upphovsperson, titel eller länk till filsidan, licensen med länk, och om du har ändrat bilden.
 - **CC BY-SA (3.0, 4.0)**: samma som CC BY, och dessutom måste en bearbetning av själva bilden (t.ex. en inmålad eller beskuren version) delas under samma eller en kompatibel licens. Att bara titta på en bild och rita något eget är vanligtvis inte en bearbetning, men kopierar du in eller spårar av bilden gäller kravet.
 - **GFDL** (dubbellicens): välj CC-licensen i stället; GFDL kräver att hela licenstexten följer med.
-- För bilder som används i spelet eller i trailern: för in dem i `docs/BILDKALLOR.md` med upphovsperson, licens och länk.
+- För bilder som används i spelet eller i trailern: för in dem i `docs/ursprung/BILDKALLOR.md` med upphovsperson, licens och länk.

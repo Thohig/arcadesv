@@ -42,7 +42,7 @@ static int audio_only; /* webb: only the sound, for the web's pictures */
 static game_state g;
 static level_t level;
 static scene_t sc;
-static int jul; /* "jul": the Christmas night's snow and music (docs/PLAN_JUL.md) */
+static int jul; /* "jul": the Christmas night's snow and music (docs/JUL.md) */
 static music_t mus;
 static bot_t bots[NUM_PLAYERS];
 static int32_t mix[MAX_SAMPLES];

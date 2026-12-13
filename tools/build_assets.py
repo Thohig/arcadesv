@@ -2,7 +2,7 @@
 """Step 2 of the art pipeline: turn the captured art (assets/art/, from capture_art.py) into
 8-bit data for the shells that draw the 256-colour frame (SDL desktop and Mac OS).
 
-  * One palette per region (docs/PLAN_SPELET.md, decision 3). Index 0 is white and 255
+  * One palette per region (docs/planer/PLAN_SPELET.md, decision 3). Index 0 is white and 255
     black, as the Mac requires. Indices 1..FIXED are the same in every region: they come from
     the pictures every region shares (figures, creatures, items, the GUI), and those pictures
     use only them, so they look the same everywhere. The rest of each palette comes from that
@@ -47,7 +47,7 @@ OUT_REGIONS_C = os.path.join(ROOT, "platform", "common", "art_regions.c")
 OUT_REGION_BIN = os.path.join(ROOT, "platform", "mac", "art_r{}_{}.bin")
 # A region's own pictures are split in parts, so that a Mac holds only what it shows: the
 # midsommar night's (0), the Christmas night's (1), and the story pages of one pair in one
-# season (2 + 2 * pair + christmas). docs/PLAN_SPELET.md, "Minne på Mac".
+# season (2 + 2 * pair + christmas). docs/planer/PLAN_SPELET.md, "Minne på Mac".
 PARTS = 2 + 2 * 3
 
 
@@ -309,7 +309,7 @@ def main():
     images.sort(key=lambda i: regions.index(i["region"]) if i["kind"] in REGION_KINDS else -1)
     common = [i for i in images if i["kind"] not in REGION_KINDS]
     print("palette …")
-    # the Christmas night's pictures (docs/PLAN_JUL.md, "jul" in the manifest) are drawn with the
+    # the Christmas night's pictures (docs/JUL.md, "jul" in the manifest) are drawn with the
     # colours the others chose: they leave the palettes, and so every other picture, as they were
     fixed = pad(quantize([i for i in common if not i.get("jul")], FIXED), FIXED)
     palettes = {}

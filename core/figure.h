@@ -1,5 +1,5 @@
 /*
- * The figures and what each one can do (docs/PLAN_STINA.md). The core asks for an ability, not
+ * The figures and what each one can do (docs/FIGURER.md). The core asks for an ability, not
  * for Lasse or Majken, so another pair of figures can play the same levels. A role that neither
  * of the two has falls to one of them (player_can): the bigger carries and lifts, the smaller
  * rides and pushes. A player's figure

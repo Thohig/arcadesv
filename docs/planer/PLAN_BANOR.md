@@ -2,7 +2,7 @@
 
 *Alla åtta är byggda 2026-12-11, och finalen också. Tabellen och avsnitt 1 visar läget när planen skrevs. Varje bana har en anteckning "Byggd" med det som blev annorlunda. Det som fortfarande saknas står i [PLAN_SPELET.md](PLAN_SPELET.md), avsnitt 1.*
 
-Den här planen bygger på [PLAN_SPELET.md](PLAN_SPELET.md) (besluten och faserna), designdokumentet ([Arcade Sverige - designdokument.md](Arcade%20Sverige%20-%20designdokument.md)), [LEVEL_FORMAT.md](LEVEL_FORMAT.md), [PROVSPELNING.md](PROVSPELNING.md) och koden i `core/`, som den såg ut 2026-12-11. Det är en plan; ingen kod är skriven.
+Den här planen bygger på [PLAN_SPELET.md](PLAN_SPELET.md) (besluten och faserna), designdokumentet ([Arcade Sverige - designdokument.md](../ursprung/DESIGNDOKUMENT.md)), [LEVEL_FORMAT.md](../LEVEL_FORMAT.md), [PROVSPELNING.md](../PROVSPELNING.md) och koden i `core/`, som den såg ut 2026-12-11. Det är en plan; ingen kod är skriven.
 
 Bonusbanorna och Maran byggs i en annan session och ingår inte här.
 
@@ -29,7 +29,7 @@ Två andra saker att känna till:
 
 ## 2. Det som redan finns att bygga på
 
-- **Färdbanan** (`core/ride.c`, 139 rader): två flottar, tre filer, hinder i fast mönster (`rock`, `branch`, `whirl`, `log`, `bell`), krascher som kostar 2 % av regionens natt och aldrig en dalahäst. Bilden ser bakifrån med perspektiv. Mosslurven flyter på ett eget blad 650 enheter före. Mac och SDL ritar om hela bilden varje gång, och det är inte mätt på en 601 (PLAN_SPELET.md och [PRESTANDA.md](PRESTANDA.md)). `msnt_bench` mäter bara Tjärnen 3-1, inte färdbanan.
+- **Färdbanan** (`core/ride.c`, 139 rader): två flottar, tre filer, hinder i fast mönster (`rock`, `branch`, `whirl`, `log`, `bell`), krascher som kostar 2 % av regionens natt och aldrig en dalahäst. Bilden ser bakifrån med perspektiv. Mosslurven flyter på ett eget blad 650 enheter före. Mac och SDL ritar om hela bilden varje gång, och det är inte mätt på en 601 (PLAN_SPELET.md och [PRESTANDA.md](../PRESTANDA.md)). `msnt_bench` mäter bara Tjärnen 3-1, inte färdbanan.
 - **Mötena** (`encounter.c`, `rade.c`, `ring.c`): en enda bild, 613 enheter bred, med ett litet tillståndsschema per väsen, tre träffar, en svårighet som stiger efter varje träff och ett stulet ljud på slutet. Tar hästarna slut börjar mötet om.
 - **Jakten** (`chase.c`): Mosslurven springer, kastar mosstussar, snubblar efter tre träffar.
 - **Berget** (`stone.c`): stenar som Lasse bär och kastar, Majkens knuff, tornet, hällar och grindar (med `latch`), klippor och grottor där taket rasar.
@@ -70,7 +70,7 @@ Referens: plattformsbanorna tar 31–56 s för de vana (69 s för de människoli
 **2. Längd och svårighet.** 40–60 s för de vana, som mötet med Näcken (34 s) och ringdansen (40–85 s). Lätt till medel; barnen ska klara det nästan alltid, som de andra mötena. Mötena är hittills lättare än plattformsbanorna, och det här bör vara lite svårare än skogsrået (17 s, det lättaste i spelet).
 
 **3. Nytt som måste byggas.**
-- *Kärnan:* `core/troll.c` med trollets faser (gå fram, stampa, rulla block, vråla, hålla för öronen, fly), klockan som föremål (bärs som en sten men ringer), en ny `kind` (`troll`, `GOAL` 6) i `tools/build_level.py`, `core/level.c` och [LEVEL_FORMAT.md](LEVEL_FORMAT.md). Datorspelarna: Lasse bär klockan dit trollet står, Majken skjuter när det vrålar, båda hoppar över blocken och springer från raset.
+- *Kärnan:* `core/troll.c` med trollets faser (gå fram, stampa, rulla block, vråla, hålla för öronen, fly), klockan som föremål (bärs som en sten men ringer), en ny `kind` (`troll`, `GOAL` 6) i `tools/build_level.py`, `core/level.c` och [LEVEL_FORMAT.md](../LEVEL_FORMAT.md). Datorspelarna: Lasse bär klockan dit trollet står, Majken skjuter när det vrålar, båda hoppar över blocken och springer från raset.
 - *Webben:* trollet i SVG (stå, gå, stampa, rulla, vråla, hålla för öronen, fly: ungefär 14 bilder), klockan (vila, buren, svänga), blocken och porten.
 - *SDL och Mac:* samma bilder genom `tools/capture` till region 5:s block. Trollet är stort (cirka 200 px högt), men mötet är en enda bild som inte rullar, så ritningen kostar mindre än en plattformsbana på en 601. Region 5:s block växer från 0,64 MB till ungefär 0,9 MB, fortfarande under Trädgårdens 1,10 MB.
 - *Ljud:* kyrkklockans klang (en ny `sfx` med låga deltoner som klingar länge), trollets vrål och stamp, blocken som rullar. Näverluren i musiken (beslut 12).

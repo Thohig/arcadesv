@@ -271,10 +271,10 @@ static int carrier(const game_state *s) { return fig_or(s, CAN_CARRY, 0); }
 static int rider(const game_state *s) { return fig_or(s, CAN_RIDE, 1); }
 static int lifter(const game_state *s) { return fig_or(s, CAN_LIFT, 0); }
 static int pusher(const game_state *s) { return fig_or(s, CAN_PUSH, 1); }
-/* the one who shoots from afar: Majken's sling or Stina's whistle (docs/PLAN_STINA.md) */
+/* the one who shoots from afar: Majken's sling or Stina's whistle (docs/FIGURER.md) */
 #define RANGED (KIT_SLING | KIT_WHISTLE)
 static int slinger(const game_state *s) { return fig_or(s, RANGED, 1); }
-/* The key is swung close (docs/PLAN_STINA.md): one with it attacks from inside this, not from afar */
+/* The key is swung close (docs/FIGURER.md): one with it attacks from inside this, not from afar */
 #define SWING_AT FX(KEY_REACH - 8)
 static int swings(const bot_t *b, const game_state *s) { return player_can(s, b->idx, KIT_KEY); }
 
@@ -378,7 +378,7 @@ static input_t encounter_decide(bot_t *b, const game_state *s, const player_t *p
     }
     if (player_can(s, b->idx, KIT_KEY) || (who_can(s, KIT_KEY) < 0 && b->idx == 0)) {
         /* (without the key, Majken and Stina: the first rides the pad out and shoots from it) */
-        /* the key is swung close (docs/PLAN_STINA.md): in the silence out on the pad that drifts
+        /* the key is swung close (docs/FIGURER.md): in the silence out on the pad that drifts
            to him, and the swing when it is near; back to the islet before he plays again. A
            beginner is sometimes slow to notice the silence. */
         const lily_t *pad = s->nack.pad >= 0 ? &s->lilies[s->nack.pad] : 0;

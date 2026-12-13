@@ -563,7 +563,7 @@ int fog_hides(const game_state *s, fx x)
     int i, k;
     for (i = 0; i < s->fog_count; i++) {
         if (x < FX(s->fog_x0[i]) || x > FX(s->fog_x1[i])) continue;
-        /* Stina's lantern shows them twice as far (docs/PLAN_STINA.md) */
+        /* Stina's lantern shows them twice as far (docs/FIGURER.md) */
         for (k = 0; k < NUM_PLAYERS; k++)
             if (fx_abs(s->players[k].b.x - x) < FX(s->players[k].b.type == CHAR_STINA ? 2 * FOG_SEE : FOG_SEE)) return 0;
         return 1;
@@ -753,7 +753,7 @@ void creatures_step(game_state *s)
                 if (p->burrow || p->resting || p->bubble) continue;
                 if (e->stun > 0 || s->freeze > 0) continue;
                 if (e->type == CREATURE_MAGPIE) { magpie_steal(s, e, k); continue; } /* no harm, only theft */
-                /* närkamp (docs/PLAN_STINA.md): standing his ground and facing it, he knocks it over */
+                /* närkamp (docs/FIGURER.md): standing his ground and facing it, he knocks it over */
                 if (player_can(s, k, CAN_BLOCK) && p->b.ground && p->hurt <= 0 && !p->resting && !p->bubble && !CREATURE_LIGHT(e) &&
                     game_dx(s, e->x, p->b.x) * p->b.dir >= 0) {
                     creature_stun(s, e, STUN_FALL);

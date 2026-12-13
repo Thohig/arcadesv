@@ -132,7 +132,7 @@ DeFacto · CC BY-SA 4.0 · [filsidan](<https://commons.wikimedia.org/wiki/File:W
 
 ## Färgnyckel
 
-Nyckeln är målningarna i del 2 av [PLAN_BILDER.md](../../PLAN_BILDER.md#del-2-målningar-som-stämningsnyckel). Vi tar palett och ljus, inte motivet.
+Nyckeln är målningarna i del 2 av [PLAN_BILDER.md](../../planer/PLAN_BILDER.md#del-2-målningar-som-stämningsnyckel). Vi tar palett och ljus, inte motivet.
 
 - Gärdesgård i Storängen: Coenzyme-A · CC BY-SA 4.0 · [filsidan](<https://commons.wikimedia.org/wiki/File:Gärdesgård_i_Storängen_naturreservat.jpg>) (finns som bild ovan)
 - Gärdesgård med grind, Duvemåla: Bernt Fransson · CC BY-SA 4.0 · [filsidan](<https://commons.wikimedia.org/wiki/File:Duvemåla_07.JPG>) (finns som bild ovan)

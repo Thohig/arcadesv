@@ -1,5 +1,5 @@
 /*
- * The second trailer's game shots, "Välj två" (docs/PLAN_TRAILER2.md, tools/trailer2.c): version 2
+ * The second trailer's game shots, "Välj två" (docs/planer/PLAN_TRAILER2.md, tools/trailer2.c): version 2
  * of trailer_shots.h. Frames are counted at TRAILER_FPS (25) as in the first trailer; the web and
  * tools/trailer2.c play them a step a picture at 50. Where in the levels things happen was found
  * with `msnt_trailer2 sok`; `start` is game steps played before the shot is filmed.

@@ -320,7 +320,7 @@ uint32_t game_selftest(const level_t *level, uint32_t seed, int32_t steps)
     int k;
     carry_t c;
     memset(&c, 0, sizeof c);
-    c.pair = (int32_t)((seed >> 1) % PAIR_COUNT); /* the seeds play each pair (docs/PLAN_STINA.md) */
+    c.pair = (int32_t)((seed >> 1) % PAIR_COUNT); /* the seeds play each pair (docs/FIGURER.md) */
     game_init_carry(&st, level, seed, &c);
     rng_seed(&r, seed ^ 0x9e3779b9u);
     for (i = 0; i < steps; i++) {

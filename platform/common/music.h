@@ -71,7 +71,7 @@ void music_set_voices(music_t *m, int32_t voices, int now);
 void music_set_fiddle(music_t *m, int on, int now);
 /* MUSIC_ALWAYS, MUSIC_SOMETIMES or MUSIC_OFF; kept by music_init. */
 void music_set_mode(music_t *m, int mode);
-/* The Christmas night (docs/PLAN_JUL.md): the music box plays as a celesta and the cowbell as
+/* The Christmas night (docs/JUL.md): the music box plays as a celesta and the cowbell as
    sleigh bells, from the next note on. Kept by music_init. */
 void music_set_jul(music_t *m, int on);
 void music_render(music_t *m, uint8_t *out, int32_t n);

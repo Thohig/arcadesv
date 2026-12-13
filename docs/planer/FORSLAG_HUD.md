@@ -2,7 +2,7 @@
 
 **Beslut 2026-12-11: C · Medaljongen**, med B:s regel för banans namn (visas 3 s vid start). **Byggt samma dag** på webben, Mac och SDL; Macens GUI-bild är omfångad.
 
-*2026-12-11. Skisser och skärmbilder ligger i [`hud/`](hud/).
+*2026-12-11. Skisser och skärmbilder ligger i [`hud/`](hud).
 Öppna [`hud/skisser.html`](hud/skisser.html) i en webbläsare. Där kan man byta mellan dagens HUD och
 förslagen, spela upp händelser (tappa häst, plocka blomma, hitta ljud, natten går, ny bana) och
 se allt i Macens 640×480.*

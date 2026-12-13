@@ -62,7 +62,7 @@ Mapparna läggs i `build/trailer2/blender/`, eller i den mapp som `BLENDER=` pek
 ## Filer
 
 **Nya**
-- `docs/PLAN_TRAILER2.md`: den här planen.
+- `docs/planer/PLAN_TRAILER2.md`: den här planen.
 - `platform/common/trailer2_shots.c`: spelklippen i den nya trailern, som en egen lista (`trailer_count`/`trailer_shot` får version 2). Klippen delar `trailer_shot_t` med de gamla.
 - `tools/trailer2.c` → målet `msnt_trailer2`, med tre lägen:
   - `ljud`: hela trailerns ljud, 75 s, också under Blender-scenerna (se Ljudet).

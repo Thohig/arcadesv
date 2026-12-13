@@ -11,9 +11,9 @@ behöver nya bakgrunder. Planen har tre delar, som godkändes i förväg:
    titta på dem innan någon ritar.
 
 Bildreferenser hämtas bara ur de tre filerna:
-[fiender.md](inspiration/fiender.md),
-[hinder_och_platser.md](inspiration/hinder_och_platser.md) och
-[vader_ljus_och_mekaniker.md](inspiration/vader_ljus_och_mekaniker.md).
+[fiender.md](../inspiration/fiender.md),
+[hinder_och_platser.md](../inspiration/hinder_och_platser.md) och
+[vader_ljus_och_mekaniker.md](../inspiration/vader_ljus_och_mekaniker.md).
 
 ## Regler för allt bildarbete
 
@@ -537,9 +537,9 @@ Särskilt:
 - Museernas egna villkor kan skilja sig från Commons. Läs filsidan igen innan en målning visas
   direkt.
 
-### Källförteckningen: docs/BILDKALLOR.md
+### Källförteckningen: docs/ursprung/BILDKALLOR.md
 
-`docs/BILDKALLOR.md` finns redan. Den listar fria foton från Pexels, Unsplash, Pixabay och
+`docs/ursprung/BILDKALLOR.md` finns redan. Den listar fria foton från Pexels, Unsplash, Pixabay och
 Commons som förlagor till bakgrunderna. Förslaget är att den blir förteckningen över **varje
 bild vi använt**, som förlaga eller i spelet:
 

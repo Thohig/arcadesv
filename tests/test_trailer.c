@@ -1,5 +1,5 @@
 /* The trailers' shots (platform/common/trailer_shots.h). The old trailer, long and short, must
-   play exactly as it did before the second trailer was added (docs/PLAN_TRAILER2.md): every
+   play exactly as it did before the second trailer was added (docs/planer/PLAN_TRAILER2.md): every
    shot is played as tools/trailer.c plays it, and the game's hash after each shot is folded
    into one number that was taken before the change. */
 #include "test.h"

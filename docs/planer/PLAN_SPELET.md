@@ -1,8 +1,10 @@
 # Plan: resten av Midsommarnattens tjuv
 
-Den här planen tar vid där [PLAN.md](PLAN.md) slutar. Den bygger på designdokumentet ([Arcade Sverige - designdokument.md](Arcade%20Sverige%20-%20designdokument.md)) och på det som redan är byggt.
+*Faserna A–E är byggda. Det som återstår står i fas F: provning på riktiga Macar, prestanda på en 601, ghostingtest och släppet. Avsnitt 1 visar läget 2026-12-11 och uppdateras inte. Avsnitten efter "6. Risker" är tillägg från 2026-12-12. Hur spelet är nu står i [SPELA.md](../SPELA.md) och de andra dokumenten i [docs/README.md](../README.md).*
 
-## 1. Var vi står
+Den här planen tar vid där [PLAN.md](PLAN.md) slutar. Den bygger på designdokumentet ([Arcade Sverige - designdokument.md](../ursprung/DESIGNDOKUMENT.md)) och på det som redan är byggt.
+
+## 1. Var vi stod 2026-12-11
 
 Läget 2026-12-11. Det som finns, och som fungerar på webben, i SDL och på Mac OS 7.5–9 (Mac-versionen är bara byggd, inte prövad på en riktig Mac):
 
@@ -21,16 +23,16 @@ Läget 2026-12-11. Det som finns, och som fungerar på webben, i SDL och på Mac
 - **Bonusbanorna:** alla sex, en per region (se fas D nedan). De öppnas med fem sorters blommor i en bana (beslut 2026-12-11, var en hel bukett) och kan spelas igen från titeln.
 - **Marans drömbana:** står båda stilla för länge i en plattformsbana kommer Maran, en gång per region (se fas D).
 - **Finalen:** de tre gåvorna, visan på alla instrument, speldosan och festen på kullens topp, och en slutsida om försoningen (se fas D).
-- **Datorspelare och provspelning:** datorspelare av flera slag, bland annat två som spelar som människor, provspelar banorna ([PROVSPELNING.md](PROVSPELNING.md)).
+- **Datorspelare och provspelning:** datorspelare av flera slag, bland annat två som spelar som människor, provspelar banorna ([PROVSPELNING.md](../PROVSPELNING.md)).
 - **Grafiken:** prototypens figurer, väsen, föremål och skyltar, och bakgrunder för alla sex regioner: `skymning` (Trädgården), `midnattsljus` (Skogen), `manskensnatt` (Tjärnen), `bauerdimma` (Myren och Berget) och `gryning` (Kullen). `bjorkhage` används inte än. På Mac och i SDL är de kvantiserade till 256 färger, med en palett per region.
-- **Ljud:** musiken med speldosans visa och syntade ljudeffekter. Musiken växer med mötena (beslut 2026-12-11): klockorna efter jakten 1-3, koskällan efter skogsrået, fiolen stannar efter Näcken, visselpipan efter lyktgubbarna; näverluren efter bergtrollet; i finalen spelas visan på alla instrument, och de stämmor man har vunnit nynnar med (`gives` i `assets/levels/levels.c`, se [MUSIK.md](MUSIK.md)). Det Mosslurven tappar följer regionen, och i slutet av Berget 5-1 tappar han kyrkklockan, som ringer mot bergtrollet i 5-2.
-- **Nätspel:** två Macar över AppleTalk, och webb och Mac över internet med en kod genom ett relä, eller via ett relä på hemnätverket ([NATVERK.md](NATVERK.md)).
+- **Ljud:** musiken med speldosans visa och syntade ljudeffekter. Musiken växer med mötena (beslut 2026-12-11): klockorna efter jakten 1-3, koskällan efter skogsrået, fiolen stannar efter Näcken, visselpipan efter lyktgubbarna; näverluren efter bergtrollet; i finalen spelas visan på alla instrument, och de stämmor man har vunnit nynnar med (`gives` i `assets/levels/levels.c`, se [MUSIK.md](../MUSIK.md)). Det Mosslurven tappar följer regionen, och i slutet av Berget 5-1 tappar han kyrkklockan, som ringer mot bergtrollet i 5-2.
+- **Nätspel:** två Macar över AppleTalk, och webb och Mac över internet med en kod genom ett relä, eller via ett relä på hemnätverket ([NATVERK.md](../NATVERK.md)).
 - **Menyer:** parval (**Välj två**), spelarval (två, eller en med datorn), ljud, detaljnivå, helskärm och egna tangenter. Tomtens tips nämner de tangenter man har valt.
 - **Korsspel:** webben, datorn och PowerPC räknar bit för bit lika på alla banor, och det kontrolleras i CI.
 
 Det som saknas för att det ska bli ett helt spel (2026-12-11, efter finalen):
 
-- **Prov på riktiga Macar.** Inget av det som byggts 2026-12-11 har körts på en riktig PowerPC-Mac. Mac-bygget går igenom, och fartmätningen är gjord i modellen ([PRESTANDA.md](PRESTANDA.md)).
+- **Prov på riktiga Macar.** Inget av det som byggts 2026-12-11 har körts på en riktig PowerPC-Mac. Mac-bygget går igenom, och fartmätningen är gjord i modellen ([PRESTANDA.md](../PRESTANDA.md)).
 - **Sagoboksidornas bilder** är ritade 2026-12-11, men inte de fria målningarna från planen. Beslut 2026-12-11: egna bilder i spelets stil i stället för att ladda ner målningarna (se *Sagoboksidornas bilder* nedan).
 - **Mindre avvikelser från planerna:** de fyra som var kvar är byggda 2026-12-11 (se *Byggt 2026-12-11, efter finalen*). Det som återstår står vid varje del i PLAN_BANOR och nedan.
 - **Inte provat:** drömmen och finalen över nätet, och finalen spelad hela vägen på webben (festen är sedd där genom felsökningskroken `MSNT_DEBUG.finale`).
@@ -39,7 +41,7 @@ Det som saknas för att det ska bli ett helt spel (2026-12-11, efter finalen):
 ### Byggt 2026-12-11, efter finalen
 
 - **Nya ljud** (`platform/common/sfx.c`): varje ljudställe på Kullen har sitt instrument (bjällran, koskällan, fiolen, visselpipan och näverluren). Gruvvagnens växel slår om med ett klonk, och vagnen landar på rälsen med ett klack-klack. De stulna sakerna som rasar på Kullen skramlar. Solen som går upp när Mosslurven sätter sig har ett eget ackord. I finalen nyser han åt buketten och trillar av dalahästen.
-- **Musiken:** näverluren har en egen kanal, och stämmorna från bonusbanorna och drömmen hörs som en nynnad stämma (se [MUSIK.md](MUSIK.md)).
+- **Musiken:** näverluren har en egen kanal, och stämmorna från bonusbanorna och drömmen hörs som en nynnad stämma (se [MUSIK.md](../MUSIK.md)).
 - **Bergets bonusbana:** taken rasar i takt. De knarrar en takt och faller på första slaget var fjärde takt, och grottorna turas om en takt i taget. Oväsen får dem inte att rasa där. Kullens bonusbana rasar fortfarande vid oväsen.
 - **Festen i finalen:** en midsommarstång reser sig mitt på toppen. Gästerna kommer in från kanterna: Tomten, skogsrået och två lyktgubbar dansar runt stången ett varv på fyra takter, Näcken spelar fiol på sin sten och bergtrollet stampar takten. Gåvorna läggs undan. Festen varar 14 s i stället för 8. Gästernas platser räknas i kärnan (`kulle_guest`), så webben och SDL/Mac ritar dem likadant, men inget i reglerna beror på dem.
 - **Sagoboksidornas bilder:** varje sida har en bild, 480 × 150, ritad av spelets egna figurer, väsen och föremål i regionens färger (`pageArt` i `platform/web/index.html`). På webben ligger den under texten. I SDL och på Mac är sidans ruta nu nästan hela skärmen, så att texten blir kortare och bilden får plats under den. Bilderna fångas som regionens egna (`kind` `page`), så en Mac behöver bara ha en regions sidor i minnet. Gryningens sida kan komma var som helst, så dess bild är gemensam.
@@ -47,7 +49,7 @@ Det som saknas för att det ska bli ett helt spel (2026-12-11, efter finalen):
 - **Glidflyktens grantoppar:** grenarna i 2-2 är egna grantoppar i stället för stockar.
 - **Kullens bonusbana:** när en hylla rasar faller tre smultron med sakerna, utanför omgången, men en vittra vaknar i högen (högst fyra vittror). Datorspelarna plockar 18,4 smultron mot förut 10,7.
 - **Myrens bonusbana:** irrblossen driver till smultronen och hänger över dem, men vartannat leder ut över gölen där gungflyna sjunker och inget smultron ligger. Datorspelarna plockar 9,3 mot förut 8,8.
-- **Medspelaren som Lasse:** provspelningen mäter nu datorn i båda rollerna. Två ställen där paret fastnade är rättade: det djupa vattnet i Tjärnen 3-1 och stenen i Berget 5-1 (se [PROVSPELNING.md](PROVSPELNING.md)).
+- **Medspelaren som Lasse:** provspelningen mäter nu datorn i båda rollerna. Två ställen där paret fastnade är rättade: det djupa vattnet i Tjärnen 3-1 och stenen i Berget 5-1 (se [PROVSPELNING.md](../PROVSPELNING.md)).
 - **Trailern** (`platform/common/trailer_shots.c`, `tools/trailer.c`, `tools/trailer/`): en lång version på 69 s och en kort på 15 s, inspelade ur spelet med datorspelarna, både med webbens vektorgrafik i 1920×1080 (webbsidans trailerläge, filmat av `record.mjs`) och med Macens 8-bitarsbilder. Den långa: Mosslurven vid glaset, stölden, ett klipp per region med dess nya väsen medan musiken växer, bäckahästen, Näcken, gruvvagnen, Maran och drömmen, gryningen, gåvan, festen och titeln. `tools/trailer/make.sh` gör alla fyra.
 
 ## 2. Beslut som behövs innan arbetet börjar
@@ -116,7 +118,7 @@ Målet är att Tjärnen 3-1 blir en riktig bana i ett riktigt spel.
 - Bubblan: en figur som varit utanför bild i två sekunder svävar tillbaka till den andra.
 - Sparat: en checkpoint vid varje sagoboksida före en bana (40 byte från `progress_pack`, version 3; se bonusbanorna i fas D). Den ligger i Preferences-mappen på Mac, i `localStorage` på webben och i SDL:s preferensmapp. Titelmenyns "Spela" fortsätter den sparade jakten.
 - Banformatet har en ny sektion `GOAL` med banans sort och `catch_x`. Vatten, rörliga plattformar, springor, stenar och utlösare kommer med fas B, när banorna som behöver dem byggs.
-- Provspelning: två datorspelare (`core/bot.c`) spelar varje bana i CI. Se [PROVSPELNING.md](PROVSPELNING.md), som också tar upp de designfrågor provspelningen har väckt.
+- Provspelning: två datorspelare (`core/bot.c`) spelar varje bana i CI. Se [PROVSPELNING.md](../PROVSPELNING.md), som också tar upp de designfrågor provspelningen har väckt.
 - Menyer (2026-12-10): titeln och pausen (Esc) är menyer med samma val på Mac, i SDL och på webben. Mac och SDL delar koden i `platform/common/menu.c`, och webben har samma val i HTML.
   - Titelskärmen (2026-12-11): namnet, "Tryck på en tangent" och ett litet skådespel där Mosslurven gäckar spelarna och kameran (`platform/common/titleshow.c`, samma på Mac, SDL och webben): han kikar ur mossan, flyr när kameran kommer närmare, dyker upp bakom dess rygg, dansar, smiter igen, knackar med nosen på rutan och smyger tillbaka. Därefter titelmenyn: Spela (fortsätter eller börjar), Ny jakt (bara med en sparad jakt; frågar först), Bonusbana, Spela över nätet, Så spelar man, Inställningar (Spelare, Ljud, Detaljnivå, Helskärm, Tangenter) och Avsluta.
   - Slutskärmen (2026-12-11): efter sista sagosidan "Hemma igen" visas festbilden, de stulna ljuden som kom hem, stämmorna i musiken och "Tack för att ni spelade!". En tangent leder till titelskärmen.
@@ -138,7 +140,7 @@ Det här är designdokumentets milstolpe 3: en hel region som visar hur hela spe
 - **Tjärnen 3-2, färdbana:** näckrosbladsflotten nerför bäcken. Banan rullar av sig själv, och spelarna kan bara hoppa, ducka och byta fil. Näckens virvlar suger in den som styr fel. En krasch kostar tid och visar en gag, men aldrig hela banan.
 - **Tjärnen 3-3, möte med Näcken:** kasta stål i vattnet när fiolen tystnar. Näcken släpper då en stulen klocka.
 - **Bäckahästen:** går att rida men vill ner i vattnet, så man måste hoppa av i tid. Den används här och i Myrens färdbana. *Byggt 2026-12-10 (`core/horse.c`):*
-  - En blek häst med vattengräs i manen, efter Kittelsens *Nøkken som hvit hest*, betar vid stranden före den första tjärnen i Tjärnen 3-1 (x 1380). Banformatet har fått en valfri sektion `HRSE` ([LEVEL_FORMAT.md](LEVEL_FORMAT.md)).
+  - En blek häst med vattengräs i manen, efter Kittelsens *Nøkken som hvit hest*, betar vid stranden före den första tjärnen i Tjärnen 3-1 (x 1380). Banformatet har fått en valfri sektion `HRSE` ([LEVEL_FORMAT.md](../LEVEL_FORMAT.md)).
   - Den som landar på ryggen sitter upp. Hästen stegrar sig och galopperar sedan mot vattnet i 280 px/s, fortare än någon springer men långsammare än Mosslurvens skutt. Väsen i vägen skingras, och ryttaren kan inte skadas.
   - Vid vattnet dyker hästen i. Den som sitter kvar ramlar i och förlorar en dalahäst. Den som hoppar av i tid får hästens fart och ett högre hopp, cirka 140 px upp och 250 px fram, och kan inte styra förrän den landar. Tre smultron hänger i luften över tjärnen och nås bara så (eller från Lasses axlar).
   - Efter sju sekunder betar hästen på sitt ställe igen.
@@ -161,11 +163,11 @@ Det här är designdokumentets milstolpe 3: en hel region som visar hur hela spe
 
 **Klart när:** fem personer har spelat hela Tjärnen och tycker att jakten och attackerna är roliga.
 
-**Läget 2026-12-10:** musiksystemet är byggt, se [MUSIK.md](MUSIK.md). Det är en tracker med sex kanaler i `platform/common/music.c`, som spelar på Mac, på webben och i SDL. Speldosans visa är skriven, och klockan, visselpipan och koskällan läggs till när stulna ljud återfinns. Takten räknas i kärnans steg (`MUSIC_STEPS_PER_ROW`).
+**Läget 2026-12-10:** musiksystemet är byggt, se [MUSIK.md](../MUSIK.md). Det är en tracker med sex kanaler i `platform/common/music.c`, som spelar på Mac, på webben och i SDL. Speldosans visa är skriven, och klockan, visselpipan och koskällan läggs till när stulna ljud återfinns. Takten räknas i kärnans steg (`MUSIC_STEPS_PER_ROW`).
 
-Näckrosbladen finns: Tjärnen 3-1 har en sjö (x 1850–2240) i stället för stocken vid 2000, med fyra blad som går under på sina slag medan Näckens fiol spelar. Den som ramlar i hamnar på stranden före sjön och förlorar en dalahäst. Mosslurven vadar. Banformatet har fått lagren `water` och `lilies` ([LEVEL_FORMAT.md](LEVEL_FORMAT.md)), och datorspelaren hoppar i takt. Bladen ritas på webben, i SDL och på Mac (oprövat på riktig Mac).
+Näckrosbladen finns: Tjärnen 3-1 har en sjö (x 1850–2240) i stället för stocken vid 2000, med fyra blad som går under på sina slag medan Näckens fiol spelar. Den som ramlar i hamnar på stranden före sjön och förlorar en dalahäst. Mosslurven vadar. Banformatet har fått lagren `water` och `lilies` ([LEVEL_FORMAT.md](../LEVEL_FORMAT.md)), och datorspelaren hoppar i takt. Bladen ritas på webben, i SDL och på Mac (oprövat på riktig Mac).
 
-Finputsen av Tjärnen 3-1 (2026-12-10): banan är 5 400 px med en andra sjö, väsen träffar inte längre den som precis hoppar över dem, och Mosslurven vadar långsamt genom sjöarna så att spelarna hinner ikapp. Vid sjöarna krusas vattnet när ett blad går under. Se [PROVSPELNING.md](PROVSPELNING.md).
+Finputsen av Tjärnen 3-1 (2026-12-10): banan är 5 400 px med en andra sjö, väsen träffar inte längre den som precis hoppar över dem, och Mosslurven vadar långsamt genom sjöarna så att spelarna hinner ikapp. Vid sjöarna krusas vattnet när ett blad går under. Se [PROVSPELNING.md](../PROVSPELNING.md).
 
 Bäcken 3-2, den första färdbanan (2026-12-10), finns i `core/ride.c`. Bäcken bär båda flottarna framåt, och bilden ser nerför den bakifrån. Var och en har sin egen flotte och byter fil, hoppar och duckar själv. En sten eller en stock hoppar man över, under en gren duckar man, och runt en virvel styr man. En krasch kostar 2 % av natten och visar en gag, men aldrig en dalahäst, så färdbanan går inte att förlora. Klockor på vattnet är stulna ljud. Bäcken är 12 000 enheter lång, 40 sekunder. Webben ritar den med perspektiv. Mac och SDL ritar den med enkla former och figurernas vanliga bilder, och ritar om hela bilden varje gång (oprövat på riktig Mac, och kanske för tungt för en 601). Datorspelaren kan åka den.
 
@@ -189,7 +191,7 @@ Varje region får en plattformsbana, ett möte och en sagoboksida, och några av
 - *1-3 Jakten över ängen* (`core/chase.c`, 1-2 fram till skottkärran) är regionens möte. Mosslurven springer mot skogen och kastar mosstussar bakåt, och den som träffas förlorar en dalahäst. Kottarna skjuter ner tussarna. Tre träffar på honom får honom att snubbla och tappa stulna ljud. När han når skogsbrynet är banan klarad.
 - Bakgrunden är `skymning`, med stugor, gärdesgårdar, björkar och hässjor i stället för stockar.
 - Tomtens tips nämner de tangenter man själv har valt i menyn. I texterna står platshållare som `{L0}` (Lasses tangent för vänster) och `{M4}` (Majkens attack), och skalen fyller i namnen (`menu_expand_keys`, och samma sak på webben).
-- Väsendena kommer först ett i taget, så att den som spelar för första gången hinner lära sig. Se [PROVSPELNING.md](PROVSPELNING.md).
+- Väsendena kommer först ett i taget, så att den som spelar för första gången hinner lära sig. Se [PROVSPELNING.md](../PROVSPELNING.md).
 - Mac och SDL har nu bilder per bana och en palett per region (beslut 3): 96 färger är gemensamma för figurer, föremål och skyltar, och resten tas från regionens egna bilder. Paletten byts när en bana i en annan region kommer, bakom sagoboksidan. Figurerna fångas nu utan regionens färgton, så på Mac ser de likadana ut i alla regioner; i Tjärnen saknar de alltså månskenstonen de hade förut.
 - Bilddatan var då 2,5 MB och Mac-programmet fick 6 MB minne. Sedan 2026-12-10 laddas bilderna per region och partitionen är 7 MB, se "Minne på Mac" under avsnitt 4.
 - Målningarna nedan är ännu inte med på sagoboksidorna, eftersom de måste laddas ner först.
@@ -334,7 +336,7 @@ Alla är public domain. Göteborgs konstmuseums skarpare foto av Josephsons *Nä
 
 ### Fas E: nätverksspel (kan göras parallellt med fas C och D)
 
-*Påbörjad 2026-12-10, se [NATVERK.md](NATVERK.md):*
+*Påbörjad 2026-12-10, se [NATVERK.md](../NATVERK.md):*
 - Låst takt finns i `platform/net/lockstep.c` och har tester.
 - Reläet är byggt i Node utan beroenden (`tools/relay/relay.mjs`). Det visar också spelet på hemnätverket.
 - Webben har fått menyvalet *Spela över nätet*: bjud in och få en kod (och en länk), eller gå med med koden. Reläet på internet är igång sedan 2026-12-11, och två webbsidor på GitHub Pages har spelat mot varandra genom det.
@@ -367,7 +369,7 @@ Alla är public domain. Göteborgs konstmuseums skarpare foto av Josephsons *Nä
 - **Ljudeffekter:** `platform/common/sfx.c` är en liten synt med upp till sex lager per ljud: fyrkant med valfri pulsbredd, triangel, sågtand, sinus och filtrerat brus, med tonsvep, arpeggio, vibrato och envelope. Allt räknas i heltal, så Mac, webb och SDL får samma bytes. Nyckeln viner iväg och klingar, slangbellan snärtar, magplasket dunsar, fickuret tickar och slår, maskrosen blåses, en stulen klocka ringer, blommorna glittrar, plasket stänker droppar, talgoxen piper "ti-ti-pyh" och bäckahästen gnäggar och frustar. `./build/msnt_sfx_wav ljud.wav` skriver alla ljuden till en WAV-fil att lyssna på. De är upp till 1,1 sekunder och tar cirka 80 kB på Mac.
 - Oprövat på riktig Mac.
 - **Svårighetsbalans:** fler liv för bossarna i tvåspelarläget, och farten i jakten.
-- **Prestanda på riktig 601 och 603** ([PRESTANDA.md](PRESTANDA.md)): `dcbz`, och kopiering i assembler om det behövs.
+- **Prestanda på riktig 601 och 603** ([PRESTANDA.md](../PRESTANDA.md)): `dcbz`, och kopiering i assembler om det behövs.
 - **Instruktioner i spelet:** *Byggt 2026-12-10.* Titel- och pausmenyn har *Så spelar man*, fem sidor som bläddras med ← →: jakten och natten, dalahästar, blommor och stulna ljud, Pappa Lasse, Majken, och en eller två spelare och nätspel. Sidorna om figurerna nämner de tangenter man har valt. Samma sidor finns på Mac, i SDL (`platform/common/menu.c` och `scene.c`) och på webben.
 - **Manual, hemsida och släpp:** diskavbild och StuffIt-arkiv, och utgivning på arkiv för retro-Mac.
 - **Test på tre olika Mac-modeller.** Det kräver någon med riktiga maskiner.
@@ -379,7 +381,7 @@ Alla är public domain. Göteborgs konstmuseums skarpare foto av Josephsons *Nä
 | Del | Var | Kommentar |
 | --- | --- | --- |
 | Spelflöde, banföljd, liv, bubbla | `core/game.c`, ny `core/flow.c` | Deterministiskt, så att korsspel och repriser fungerar |
-| Nya sektioner i banformatet | `tools/build_level.py`, `core/level.c`, [LEVEL_FORMAT.md](LEVEL_FORMAT.md) | Byggt: formatet är fortfarande version 1, och nya sektioner läggs till efter hand (okända hoppas över) |
+| Nya sektioner i banformatet | `tools/build_level.py`, `core/level.c`, [LEVEL_FORMAT.md](../LEVEL_FORMAT.md) | Byggt: formatet är fortfarande version 1, och nya sektioner läggs till efter hand (okända hoppas över) |
 | Färdbanor | ny `core/ride.c` | Rullande kamera, filer, hinder i fast mönster |
 | Möten | ny `core/encounter.c` | Ett litet tillståndsschema per väsen, styrt av banfilens utlösare |
 | Musik | ny `platform/common/music.c` | Tracker i heltal, samma bytes överallt. Takten kommer från kärnan |
@@ -498,4 +500,4 @@ Senare samma dag kom:
 - provspelning med telefon (docs/PROVSPELNING.md, "Med telefonen som handkontroll");
 - två filmer med speakerröst: om telefonerna, och om att spela vid en dator (README, "Filmerna").
 
-Sist samma dag kom **julnatten**. Från 1 november till 6 januari, eller året om enligt inställningen Jul, är spelet Julnattens tjuv. Där finns snö, norrsken, julgranen, pepparkakshästar, lussekatter, julblommor, Jultomten med säck, Tomtenissan, lussegubbarna och ett julbord, och musiken spelas med celesta och slädbjällror. Kärnan räknar likadant, så korsspelet håller. Se docs/PLAN_JUL.md.
+Sist samma dag kom **julnatten**. Från 1 november till 6 januari, eller året om enligt inställningen Jul, är spelet Julnattens tjuv. Där finns snö, norrsken, julgranen, pepparkakshästar, lussekatter, julblommor, Jultomten med säck, Tomtenissan, lussegubbarna och ett julbord, och musiken spelas med celesta och slädbjällror. Kärnan räknar likadant, så korsspelet håller. Se docs/JUL.md.

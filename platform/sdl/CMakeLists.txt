@@ -21,7 +21,7 @@ add_executable(msnt_trailer ${CMAKE_SOURCE_DIR}/tools/trailer.c ${COMMON}/traile
 target_include_directories(msnt_trailer PRIVATE ${COMMON})
 target_link_libraries(msnt_trailer msnt_core msnt_levels)
 
-# the second trailer, "Välj två" (docs/PLAN_TRAILER2.md, tools/trailer/make_valj_tva.sh)
+# the second trailer, "Välj två" (docs/planer/PLAN_TRAILER2.md, tools/trailer/make_valj_tva.sh)
 add_executable(msnt_trailer2 ${CMAKE_SOURCE_DIR}/tools/trailer2.c ${COMMON}/trailer_shots.c ${COMMON}/trailer2_shots.c ${COMMON}/art_regions.c)
 target_link_libraries(msnt_trailer2 msnt_common msnt_levels)
 

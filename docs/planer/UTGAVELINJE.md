@@ -11,9 +11,9 @@ Spelet har två lager, och de får växa olika fort:
 | Lager | Vad det är | Får webben gå före Macen? |
 | --- | --- | --- |
 | **Kärnan** (`core/`) | Regler, fysik, datorspelare, slump och banor | **Nej.** Allt här måste gå på en 601 och räkna exakt lika på alla plattformar, annars kan webben och Macen inte spela ihop. |
-| **Presentationen** (`platform/web/`, `platform/mac/`, `platform/sdl/`) | Ritning, effekter, ljud och menyer | **Ja.** Webben kan få fler lager, ljus, partiklar eller WebGL, och Macen visar en enklare bild av samma spel. Julen fungerar redan så (se [PLAN_JUL.md](PLAN_JUL.md)). |
+| **Presentationen** (`platform/web/`, `platform/mac/`, `platform/sdl/`) | Ritning, effekter, ljud och menyer | **Ja.** Webben kan få fler lager, ljus, partiklar eller WebGL, och Macen visar en enklare bild av samma spel. Julen fungerar redan så (se [PLAN_JUL.md](../JUL.md)). |
 
-En kärnändring provas mot `msnt_bench` och PowerPC-jobbet i CI, och mot uppskattningen i [PRESTANDA.md](PRESTANDA.md). Webbskalet kan också byta språk eller teknik utan att korsspelet påverkas, så länge det kör samma kärna som WebAssembly. Att skriva om själva kärnan i ett annat språk ger däremot två kärnor att hålla lika för all framtid, eftersom Macen stannar på C (Retro68 är GCC).
+En kärnändring provas mot `msnt_bench` och PowerPC-jobbet i CI, och mot uppskattningen i [PRESTANDA.md](../PRESTANDA.md). Webbskalet kan också byta språk eller teknik utan att korsspelet påverkas, så länge det kör samma kärna som WebAssembly. Att skriva om själva kärnan i ett annat språk ger däremot två kärnor att hålla lika för all framtid, eftersom Macen stannar på C (Retro68 är GCC).
 
 ## När linjen behövs
 
@@ -61,4 +61,4 @@ Reläet är gemensamt och följer `main`. Varje ny funktion där måste fortsät
 - [ ] Räkna Macens byggnummer ur grenen i stället för ur körningens nummer.
 - [ ] Länka `klassisk/` från guiden och titelmenyn, och lägg till meddelandet när den andra är en Mac med annan version.
 - [ ] Låt `relay_test.mjs` köra anslutningarna som de ser ut på `mac-1`.
-- [ ] Uppdatera README och [NATVERK.md](NATVERK.md) med var korsspelet med Macen finns.
+- [ ] Uppdatera README och [NATVERK.md](../NATVERK.md) med var korsspelet med Macen finns.

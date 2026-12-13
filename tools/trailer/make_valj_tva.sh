@@ -1,5 +1,5 @@
 #!/bin/sh
-# Makes the second trailer, "Midsommarnattens tjuv – Välj två" (docs/PLAN_TRAILER2.md), after
+# Makes the second trailer, "Midsommarnattens tjuv – Välj två" (docs/planer/PLAN_TRAILER2.md), after
 # tools/trailer/klipp.txt:
 #   build/trailer2/Midsommarnattens_tjuv_Valj_tva.mp4   1920 x 1080, 50 a second, about 75 s
 # The first trailer (make.sh) is not touched.

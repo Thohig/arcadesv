@@ -1,5 +1,5 @@
 /*
- * Network play in lockstep (docs/PLAN_SPELET.md, decision 5): both machines run the whole game
+ * Network play in lockstep (docs/planer/PLAN_SPELET.md, decision 5): both machines run the whole game
  * and send each other only their key presses, one byte a step. A step is simulated when both
  * players' keys for it are known; each side's keys are scheduled `delay` steps ahead, so a
  * short trip over the network does not stall the game. Every NET_HASH_EVERY steps both sides

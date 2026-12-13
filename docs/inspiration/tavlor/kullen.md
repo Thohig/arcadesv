@@ -132,7 +132,7 @@ Winter Carl Hansson, Bingsjö · Public domain, PDM · [filsidan](<https://commo
 
 ## Färgnyckel
 
-Nyckeln är målningarna i del 2 av [PLAN_BILDER.md](../../PLAN_BILDER.md#del-2-målningar-som-stämningsnyckel). Vi tar palett och ljus, inte motivet.
+Nyckeln är målningarna i del 2 av [PLAN_BILDER.md](../../planer/PLAN_BILDER.md#del-2-målningar-som-stämningsnyckel). Vi tar palett och ljus, inte motivet.
 
 - Zorn: Midsommardans: Anders Zorn · Public domain · [filsidan](<https://commons.wikimedia.org/wiki/File:Midsommardans_av_Anders_Zorn_1897.jpg>) (finns som bild ovan)
 - Prins Eugen: Sommarnatt vid Tyresö: Prins Eugen (1865–1947) · Public domain, PDM · [filsidan](<https://commons.wikimedia.org/wiki/File:Prins_Eugen_-_A_Summer_Night_at_Tyres%C3%B6_-_Google_Art_Project.jpg>) (finns som bild ovan)

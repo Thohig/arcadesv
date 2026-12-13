@@ -223,7 +223,7 @@ static void set_fullscreen(int on)
     if (G.window) SDL_SetWindowFullscreen(G.window, on ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
 }
 
-/* The Christmas night (docs/PLAN_JUL.md): by the date and the setting "Jul", its texts, music and snow */
+/* The Christmas night (docs/JUL.md): by the date and the setting "Jul", its texts, music and snow */
 static void apply_jul(void)
 {
     time_t now = time(0);

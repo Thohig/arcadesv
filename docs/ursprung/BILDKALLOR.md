@@ -1,6 +1,6 @@
 # Fria foton som förlagor till banorna
 
-Insamlat 2026-12-10. Inget är nedladdat. Licensen är läst på varje sida, men bilderna själva är inte granskade, så titta på dem innan de används. Spelets stil är prototypens tecknade SVG ([PLAN_SPELET.md](PLAN_SPELET.md)), så fotona är tänkta som förlagor för stämning, ljus och former, till bakgrunder och sagoboksidor.
+Insamlat 2026-12-10. Inget är nedladdat. Licensen är läst på varje sida, men bilderna själva är inte granskade, så titta på dem innan de används. Spelets stil är prototypens tecknade SVG ([PLAN_SPELET.md](../planer/PLAN_SPELET.md)), så fotona är tänkta som förlagor för stämning, ljus och former, till bakgrunder och sagoboksidor.
 
 **Licenser:**
 - **Fri:** Pexels, Unsplash, Pixabay och CC0. Får användas och ändras, också kommersiellt, utan namnangivelse.

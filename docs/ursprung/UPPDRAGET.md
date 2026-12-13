@@ -2,7 +2,7 @@
 
 Du ska bygga grunden till ett 2D-plattformsspel för **Mac OS 7 på PowerPC** som också ska gå att köra i webbläsaren. Spelet är redan designat. I mappen `docs/` finns designdokumentet (`Arcade Sverige - spelideer for Mac OS 7 PPC.pdf`) och en spelbar webbprototyp (`Midsommarnattens tjuv - prototyp.html`). Prototypen är facit för hur spelet ska kännas: rörelser, hastigheter, attacker, väsen, Mosslurvens jakt, blommor, dalahästar och gränssnitt. Läs båda innan du börjar.
 
-Arbeta i små steg. Börja med att skriva en plan i `docs/PLAN.md` och visa den för mig innan du skriver kod. Fråga mig innan du tar beslut som är svåra att ändra senare, till exempel filformat, mappstruktur eller verktygskedja.
+Arbeta i små steg. Börja med att skriva en plan i `docs/planer/PLAN.md` och visa den för mig innan du skriver kod. Fråga mig innan du tar beslut som är svåra att ändra senare, till exempel filformat, mappstruktur eller verktygskedja.
 
 ## Spelet i korthet
 
@@ -128,7 +128,7 @@ Ingen egen rad för gränssnittet.
 
 ## Leveranser i den här omgången
 
-1. **Plan:** `docs/PLAN.md` med steg, filstruktur och öppna frågor. Vänta på mitt godkännande.
+1. **Plan:** `docs/planer/PLAN.md` med steg, filstruktur och öppna frågor. Vänta på mitt godkännande.
 2. **Kärnan och tester:** `core/` med fixpunkt, fysik, figurer och regler enligt ovan, plus tester i `tests/` som kör kärnan utan grafik. Testa till exempel hopphöjder, att gå blir spring, bumerangens retur, att Mosslurven aldrig kan fångas och att samma indata ger samma tillstånd.
 3. **Utvecklingsskal:** SDL2 eller webb, så att Tjärnen 3-1 är spelbar på en modern dator med två spelare.
 4. **Bildflöde:** `tools/` som bygger figurer, bakgrund och gränssnitt från `assets/`.

@@ -2,7 +2,7 @@
 
 Status: **beslutat; steg 1–8 byggda.** Steg 8 (Macen) är byggt men inte provat på en riktig Mac. Skrivet 2026-12-12. Samma dag valde ägaren alla förslag under [Beslut](#beslut).
 
-Idag kan man bara spela över nätet med någon man kan ge en kod, eller med någon på samma nät ("Spelare i närheten"). Målet är att två som inte känner varandra ska kunna hitta varandra och spela, från webben, var de än sitter. Förslaget följer Killes öppna bord ([~/code/kille/docs/oppna-bord.md](../../kille/docs/oppna-bord.md)) där spelen liknar varandra:
+Idag kan man bara spela över nätet med någon man kan ge en kod, eller med någon på samma nät ("Spelare i närheten"). Målet är att två som inte känner varandra ska kunna hitta varandra och spela, från webben, var de än sitter. Förslaget följer Killes öppna bord (`docs/oppna-bord.md` i repot kille) där spelen liknar varandra:
 
 - privat eller öppen väntan
 - en lista

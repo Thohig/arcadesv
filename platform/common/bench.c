@@ -3,7 +3,7 @@
  * Plays Tjärnen 3-1 with scripted input (both players run right, jump and attack now and then),
  * and the ride Bäcken 3-2 (steering from side to side and jumping), and draws every second step,
  * like the Mac at 25 fps. The ride is measured before more rides build on its perspective
- * (docs/PLAN_BANOR.md, build order 1). Prints, per kind of picture, the bytes
+ * (docs/planer/PLAN_BANOR.md, build order 1). Prints, per kind of picture, the bytes
  * written, the runs (one memcpy or memset each) and the rows walked, the rows a shell has to
  * copy to the screen, and the time per frame on this machine.
  *

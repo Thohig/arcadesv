@@ -1,5 +1,5 @@
 /*
- * Every gameplay value, taken from the prototype (docs/Midsommarnattens tjuv - prototyp.html).
+ * Every gameplay value, taken from the prototype (docs/ursprung/PROTOTYP.html).
  *
  * World units are prototype pixels (the prototype view is 900x460, y grows downward).
  * The core runs at a fixed 50 steps per second, so speeds are stored per step and
@@ -100,7 +100,7 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define MAJKEN_WALK 110
 #define MAJKEN_RUN 215
 #define MAJKEN_JUMP 370
-/* Lillasyster Stina (docs/PLAN_STINA.md): small and light, the lowest jump, about 49 px */
+/* Lillasyster Stina (docs/FIGURER.md): small and light, the lowest jump, about 49 px */
 #define STINA_WALK 105
 #define STINA_RUN 195
 #define STINA_JUMP 320
@@ -165,7 +165,7 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define RESPAWN_OFFSET 30
 #define REST_TICKS TICKS(3000) /* out of horses: catching one's breath this long */
 
-/* ---- Lasse: the steel key, swung close in front (närkamp, docs/PLAN_STINA.md). It sweeps
+/* ---- Lasse: the steel key, swung close in front (närkamp, docs/FIGURER.md). It sweeps
    from over his head down to in front of his feet, and hits once, in the middle of the swing:
    everything in front of him up to KEY_REACH and KEY_REACH_UP is scared off, as the thrown key
    used to. ---- */
@@ -230,7 +230,7 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define SEED_HIT_RADIUS 30
 #define SEED_MIN_LIFE TICKS(900)
 #define SEED_MAX_LIFE TICKS(1400)
-/* ---- Stina's willow whistle (distans, docs/PLAN_STINA.md) ---- */
+/* ---- Stina's willow whistle (distans, docs/FIGURER.md) ---- */
 #define WAVE_SPEED VEL(420) /* the sound wave goes straight ahead ... */
 #define WAVE_TICKS TICKS(800) /* ... about 330 px */
 #define WAVE_HIT_RADIUS 26 /* as it sets out ... */
