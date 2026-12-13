@@ -237,7 +237,7 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define WAVE_HIT_GROW 20 /* ... and this much wider at its end, as it is drawn */
 #define WAVE_MOSS_RADIUS 45
 #define WAVE_HAND_Y 34
-#define WAVE_STUN_TICKS TICKS(900) /* a short stun: half the cones' */
+#define WAVE_STUN_TICKS TICKS(1800) /* a shorter stun than the cones' */
 #define WAVE_ATTACK_TICKS TICKS(240)
 #define WAVE_COOLDOWN TICKS(300)
 #define CALL_REACH 300 /* the long tone (↓ + attack): birds this close fly off, lights glow */
@@ -253,7 +253,7 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define SEED_LIGHT_DAMP 8
 
 /* ---- small creatures ---- */
-#define STUN_FALL_TICKS TICKS(1800)
+#define STUN_FALL_TICKS TICKS(3000) /* long enough to walk up to one shot from afar and past it */
 #define STUN_SLEEP_TICKS TICKS(3500)
 #define SCARE_HOP VEL(260)
 #define SCARE_PUSH VEL(160)

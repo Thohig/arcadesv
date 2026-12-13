@@ -425,6 +425,8 @@ typedef enum {
     STR_BOOK_HELPER_PRE, STR_BOOK_HELPER_ON, STR_BOOK_HELPER_OFF,
     STR_BOOK_ASK_JUL, STR_BOOK_ASK_HELPER, STR_BOOK_ASK_KEYS,
     STR_BOOK_KEYS_FM, STR_BOOK_KEYS_F, STR_BOOK_KEYS_M,
+    /* a strawberry picked with every horse home: kept as a spare horse, or only eaten (actors.c) */
+    STR_BERRY_SPARE, STR_BERRY_FULL,
     STR_COUNT
 } string_id;
 

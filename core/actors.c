@@ -111,6 +111,18 @@ static int flower_kinds(int32_t flowers)
     return n;
 }
 
+/* a player (not resting, not in a bubble) where a creature's touch would reach */
+static int creature_touches_player(const game_state *s, const creature_t *e)
+{
+    int k;
+    for (k = 0; k < NUM_PLAYERS; k++) {
+        const player_t *p = &s->players[k];
+        if (p->resting || p->bubble) continue;
+        if (feet_dx(s, p->b.x, e->x) < FX(TOUCH_DX) && fx_abs((p->b.y - FX(30)) - (e->y - FX(12))) < FX(TOUCH_DY)) return 1;
+    }
+    return 0;
+}
+
 void creature_stun(game_state *s, creature_t *e, int kind)
 {
     if (e->gone) return;
@@ -700,7 +712,9 @@ void creatures_step(game_state *s)
         } else if (e->held && e->stun <= 0) {
             /* a meeting moves it (troll.c, encounter.c) */
         } else if (e->stun > 0) {
-            if (--e->stun == 0) e->stun_kind = STUN_NONE;
+            /* it does not get up under someone's feet: whoever walks past it is not hurt */
+            if (e->stun > 1 || !creature_touches_player(s, e))
+                if (--e->stun == 0) e->stun_kind = STUN_NONE;
         } else if (s->easy && (s->tick & 1)) {
             /* the easy setting: the väsen move at half the speed */
         } else {
@@ -1482,8 +1496,16 @@ void moss_step(game_state *s)
             m->slip = 0;
     }
     if (dist < FX(MOSS_NEAR) && dist > FX(-MOSS_BEHIND) && !m->slip) {
+        int k;
         m->slip = MOSS_SLIP_TICKS;
         m->b.vx = fx_mul(t->run_max, MOSS_SLIP_MUL);
+        /* faster than any player near, also one thrown from the other's shoulders (found by
+           test_moss_cannot_be_caught: she came down on him as fast as he leapt) */
+        for (k = 0; k < NUM_PLAYERS; k++) {
+            const body_t *b = &s->players[k].b;
+            fx v = fx_mul(b->vx, MOSS_SLIP_MUL);
+            if (fx_abs(b->x - m->b.x) < FX(2 * MOSS_NEAR) && v > m->b.vx) m->b.vx = v;
+        }
         if (m->b.ground) {
             m->b.vy = -MOSS_SLIP_HOP;
             m->b.ground = 0;
@@ -1782,11 +1804,17 @@ void pickups_step(game_state *s)
                     break;
                 }
             } else if (f->kind == PICKUP_BERRY) {
-                if (feet_dx(s, p->b.x, f->x) < FX(BERRY_DX) && fx_abs(feet - f->y) < FX(BERRY_DY) &&
-                    p->horses < MAX_HORSES) {
+                if (feet_dx(s, p->b.x, f->x) < FX(BERRY_DX) && fx_abs(feet - f->y) < FX(BERRY_DY)) {
+                    /* always taken: a horse to the one who picked it, or to the other one who
+                       lost one, or else a spare horse for later, or else only eaten */
+                    player_t *o = &s->players[1 - k];
+                    string_id said = STR_BERRY;
                     f->active = 0;
-                    p->horses++;
-                    game_emit(s, EV_TEXT, STR_BERRY, 0, f->x, f->y - FX(40));
+                    if (p->horses < MAX_HORSES) p->horses++;
+                    else if (!o->resting && o->horses > 0 && o->horses < MAX_HORSES) o->horses++;
+                    else if (s->spare < BONUS_SPARE_MAX) { s->spare++; said = STR_BERRY_SPARE; }
+                    else said = STR_BERRY_FULL;
+                    game_emit(s, EV_TEXT, said, 0, f->x, f->y - FX(40));
                     game_emit(s, EV_SOUND, SFX_BERRY, k, f->x, f->y);
                     break;
                 }

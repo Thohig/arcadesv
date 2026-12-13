@@ -368,10 +368,41 @@ static void test_berry(void)
     step_n(&S, 0, 0, 1);
     CHECK(S.players[1].horses == 3);
     CHECK(!b->active);
-    /* A full player leaves the berry for later. */
+    /* A full player still takes it: the horse goes to the other one, who lost one, */
+    S.players[0].horses = 2;
     b = add_pickup(&S, PICKUP_BERRY, 0, 110, 380);
     step_n(&S, 0, 0, 1);
-    CHECK(b->active);
+    CHECK(!b->active && S.players[0].horses == 3 && S.players[1].horses == 3);
+    /* or, both full, it is kept as a spare horse, */
+    S.spare = 0;
+    b = add_pickup(&S, PICKUP_BERRY, 0, 110, 380);
+    step_n(&S, 0, 0, 1);
+    CHECK(!b->active && S.spare == 1 && had_event(EV_TEXT, STR_BERRY_SPARE));
+    /* or, the spares full too, only eaten: never left lying out of reach */
+    S.spare = BONUS_SPARE_MAX;
+    b = add_pickup(&S, PICKUP_BERRY, 0, 110, 380);
+    step_n(&S, 0, 0, 1);
+    CHECK(!b->active && S.spare == BONUS_SPARE_MAX && had_event(EV_TEXT, STR_BERRY_FULL));
+}
+
+/* A creature shot down does not get up under someone's feet: one can walk past it, and it gets
+   up when nobody is there. */
+static void test_stunned_stays_down(void)
+{
+    creature_t *e;
+    int h;
+    fresh();
+    h = S.players[0].horses;
+    S.players[0].b.dir = -1; /* (not standing his ground: that would knock it over) */
+    e = add_creature(&S, CREATURE_VITTRA, (int)px(S.players[0].b.x) + 4, 380, -1);
+    creature_stun(&S, e, STUN_FALL);
+    CHECK(e->stun == STUN_FALL_TICKS);
+    step_n(&S, 0, 0, STUN_FALL_TICKS + STEPS_PER_SECOND);
+    CHECK(e->stun == 1 && S.players[0].horses == h && S.players[0].hurt == 0);
+    e->x = FX(2000);
+    e->vx = 0;
+    step_n(&S, 0, 0, 1);
+    CHECK(e->stun == 0 && e->stun_kind == STUN_NONE);
 }
 
 static void test_seven_flowers(void)
@@ -823,6 +854,7 @@ const test_case RULE_TESTS[] = {
     { "creatures patrol, hop and fly in waves", test_creature_movement },
     { "vittra stays on its log", test_vittra_stays_on_its_log },
     { "wild strawberry gives back a horse", test_berry },
+    { "a creature shot down stays down under one's feet", test_stunned_stays_down },
     { "seven kinds of flowers give back all horses", test_seven_flowers },
     { "Mosslurven waits when the players fall behind", test_moss_waits },
     { "Mosslurven: Nastan!", test_moss_almost },
