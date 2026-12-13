@@ -5513,7 +5513,50 @@ function buildRide(s) {
   rideViews.moss = svgGroup('rideRafts', RAFT_SVG);
   rideViews.rafts = [svgGroup('rideRafts', RAFT_SVG), svgGroup('rideRafts', RAFT_SVG)];
 }
+// The tunnel rendered in Blender (tools/bg_blender/gruvan.py), for the web only: its camera is
+// rideProj's, so the walls, the rails and the water run where the game's tracks do. What runs
+// along the tunnel stands still in the picture (gang, skenor); the posts go by as a picture each,
+// and the sleepers are drawn here. Built once, then only moved.
+const GRUVA_POSTS = 6, GRUVA_POST = 420;
+function cartTunnelBlender(z) {
+  let root = document.getElementById('gruva');
+  if (!root) {
+    const dir = `bg/${JUL ? 'gruvan_jul' : 'gruvan'}/`, x = RIDE.CX - 700;
+    let posts = '';
+    for (let i = 0; i < GRUVA_POSTS; i++) posts += `<g display="none"><image href="${dir}stolpe.webp" x="-260" y="-300" width="520" height="310"/>
+      <circle cx="-206" cy="-178" r="20" fill="#f0b040" opacity="0.2"/><circle cx="-206" cy="-178" r="6" fill="#ffe7a0" opacity="0.5"/></g>`;
+    $('rideStream').innerHTML = `<g id="gruva"><rect x="-400" y="-100" width="1400" height="700" fill="#050507"/>
+      <image href="${dir}gang.webp" x="${x}" y="0" width="1400" height="460" preserveAspectRatio="none"/>
+      <g id="gruvaSyllar"></g><image href="${dir}skenor.webp" x="${x}" y="0" width="1400" height="460" preserveAspectRatio="none"/>
+      <g id="gruvaStolpar">${posts}</g></g>`;
+    root = document.getElementById('gruva');
+  }
+  // the sleepers, under the rails
+  const STEP = 60;
+  let g = '';
+  for (let d = STEP - (z % STEP) - RIDE.BACK; d < RIDE.SEE; d += STEP) {
+    const op = Math.min(0.95, (RIDE.SEE - d) / 700) * Math.min(1, 900 / (d + RIDE.BACK + 300));
+    for (const lane of [-1, 0, 1]) {
+      const a = rideProj(d, lane * RIDE_LANE_W - 34), b = rideProj(d, lane * RIDE_LANE_W + 34);
+      g += `<path d="M${a.x.toFixed(1)} ${a.y.toFixed(1)} L${b.x.toFixed(1)} ${b.y.toFixed(1)}" stroke="${JUL ? '#3e3530' : '#4a3626'}" stroke-width="${(7 * a.k).toFixed(2)}" opacity="${op.toFixed(2)}"/>`;
+    }
+  }
+  document.getElementById('gruvaSyllar').innerHTML = g;
+  // the posts, the farthest first so the near ones are drawn over them
+  const ds = [];
+  for (let d = GRUVA_POST - (z % GRUVA_POST) - RIDE.BACK; d < RIDE.SEE && ds.length < GRUVA_POSTS; d += GRUVA_POST) ds.push(d);
+  ds.reverse();
+  [...document.getElementById('gruvaStolpar').children].forEach((el, i) => {
+    const d = ds[i];
+    if (d === undefined) { el.setAttribute('display', 'none'); return; }
+    const p = rideProj(d, 0);
+    el.setAttribute('display', '');
+    el.setAttribute('opacity', Math.max(0, Math.min(1, (RIDE.SEE - d) / 1300)).toFixed(2)); // into the dark
+    el.setAttribute('transform', `translate(${p.x.toFixed(1)},${p.y.toFixed(1)}) scale(${(p.k * RIDE.SIDE).toFixed(4)})`);
+  });
+}
 function cartTunnel(z) {
+  if (!forMac) { cartTunnelBlender(z); return; }
   // the dark tunnel, three tracks of rails coming at the cart, posts and lanterns now and then
   const far = rideProj(RIDE.SEE, 0), near = rideProj(-RIDE.BACK, 0), w = 230 * RIDE.SIDE;
   let g = `<rect x="-400" y="-100" width="1400" height="700" fill="#0c0b0e"/>
