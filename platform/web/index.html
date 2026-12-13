@@ -3198,8 +3198,10 @@ function nightAirStep(s, dt) {
 // Layers rendered in Blender (tools/bg_blender/berget.py, and regioner.py for the other regions),
 // for the web only: the Mac's pictures are still captured from the vector layers beside them
 // (tools/capture_art.py freezes the page first)
+// All five layers of every region, bonus level, title and end screen; the sky stays a vector
 const BLENDER_BG = Object.fromEntries(['berget', 'tradgarden', 'skogen', 'tjarnen', 'myren', 'kullen']
-  .flatMap(r => [[r, ['l0', 'l1', 'l2']], [r + '_jul', ['l0', 'l1', 'l2']]]));
+  .flatMap(r => [r, r + '_bonus']).concat(['titel', 'slut'])
+  .flatMap(k => [[k, ['l0', 'l1', 'l2', 'l3', 'l4']], [k + '_jul', ['l0', 'l1', 'l2', 'l3', 'l4']]]));
 let forMac = new URLSearchParams(location.search).has('capture'); // and A.freeze() below
 const bgFile = (k, f) => { // the prototype's sets are .png, a region's vector set .svg
   if (BG_NAMES.includes(k)) return f;
@@ -6033,7 +6035,8 @@ function setBg(k) {
 // earth below: the colours of the sky's top and of the nearest layer's ground
 function padColours(k) {
   if (!/\.svg$/.test(bgFile(k, 'sky.png'))) return;
-  const get = f => fetch(`bg/${k}/${bgFile(k, f)}`).then(r => r.ok ? r.text() : '').catch(() => '');
+  // the colours are read from the vector files, also where the layer shown is a Blender picture
+  const get = f => fetch(`bg/${k}/${f.replace(/\.png$/, '.svg')}`).then(r => r.ok ? r.text() : '').catch(() => '');
   Promise.all([get('sky.png'), get('l4.png')]).then(([sky, near]) => {
     const top = /stop-color="(#[0-9a-fA-F]{6})"/.exec(sky), earth = [...near.matchAll(/width="1800" height="[\d.]+" fill="(#[0-9a-fA-F]{6})"/g)].pop();
     if (top) $('padSky').setAttribute('fill', top[1]);

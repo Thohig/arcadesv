@@ -17,7 +17,7 @@ där SVG:n är det. SVG-filerna ligger kvar: Macens bilder fångas ur dem (tools
 
 Körs så här (Blender 5.3, ändrar ingen .blend-fil):
 
-    /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P tools/bg_blender/regioner.py -- [tradgarden,skogen,...] [midsommar|jul|båda] [--lager l0,l1,l2] [--skala 2]
+    /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P tools/bg_blender/regioner.py -- [tradgarden,skogen,...|regioner|bonus|titel|alla] [midsommar|jul|båda] [--lager l0,l1,l2,l3,l4] [--skala 2]
 """
 
 import math
@@ -33,6 +33,14 @@ BG = os.path.join(ROT, "assets", "backgrounds")
 INK = "#2a2420"
 W, H = 1800, 460
 REGIONER = ["tradgarden", "skogen", "tjarnen", "myren", "kullen"]
+# grupper på kommandoraden; Bergets l0–l2 gör berget.py, så berget tas bara med för l3–l4
+GRUPPER = {
+    "regioner": REGIONER,
+    "bonus": [r + "_bonus" for r in REGIONER + ["berget"]],
+    "titel": ["titel", "slut"],
+    "alla": REGIONER + ["berget"] + [r + "_bonus" for r in REGIONER + ["berget"]] + ["titel", "slut"],
+}
+KÄNDA = set(GRUPPER["alla"])
 
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 VALDA = list(REGIONER)
@@ -46,8 +54,8 @@ while i < len(argv):
         SÄSONGER = [a]
     elif a == "båda":
         SÄSONGER = ["midsommar", "jul"]
-    elif all(r in REGIONER for r in a.split(",")):
-        VALDA = a.split(",")
+    elif all(r in KÄNDA or r in GRUPPER for r in a.split(",")):
+        VALDA = [n for r in a.split(",") for n in GRUPPER.get(r, [r])]
     elif a == "--lager":
         i += 1
         LAGER = argv[i].split(",")
@@ -58,8 +66,11 @@ while i < len(argv):
         sys.exit(f"okänt argument: {a}")
     i += 1
 
+LITEN = 80.0  # yta i SVG-enheter² (en prick med radien 5)
+TUNN = 4.0    # linjebredd i SVG-enheter
 # lager: (största rundning i meter, bläckets radie i meter eller 0)
-LAGERFORM = {"l0": (0.05, 0.0), "l1": (0.09, 0.006), "l2": (0.12, 0.011)}
+LAGERFORM = {"l0": (0.05, 0.0), "l1": (0.09, 0.006), "l2": (0.12, 0.011),
+             "l3": (0.15, 0.014), "l4": (0.18, 0.017)}
 STEG = 0.3          # avståndet mellan två former, bakifrån och fram (större än två rundningar)
 MÅNE = (-0.68, 0.45, -0.58)  # månljusets riktning: från höger, framifrån och uppifrån
 
@@ -487,7 +498,9 @@ def bygg(sc, path, lager):
             for j, d in enumerate(delar):
                 a1, o1 = yta(d[0])
                 tj = min(tjock, 2 * a1 / max(o1, 1e-6) / 100.0)
-                kurva(f"{namn}_{j}", [d], djup + (len(delar) - 1 - j) * STEG, fast, toon(f["fill"]), rundning=min(maxrund, tj * 0.45))
+                # små former (prickar, eldflugor) utan bläck: en ring runt dem blir ett o
+                kurva(f"{namn}_{j}", [d], djup + (len(delar) - 1 - j) * STEG, fast if a1 >= LITEN else slöjor,
+                      toon(f["fill"]), rundning=min(maxrund, tj * 0.45))
         # linjer: rör, om formen inte har en fyllning som de bara ramar in (tunna ramar ritar
         # bläcket); en path med bara stroke har i SVG svart fyllning, men utan yta
         if f["stroke"] and f["stroke"] != "none" and (not fylld or f["sw"] >= 2.5):
@@ -496,7 +509,9 @@ def bygg(sc, path, lager):
             if not delar:
                 continue
             mat = toon(f["stroke"]) if f["alfa"] >= 0.99 else genomskinlig(f["stroke"], f["alfa"])
-            kurva(namn + "_rör", delar, djup - STEG * 0.5, fast if f["alfa"] >= 0.99 else slöjor, mat, rör=max(0.004, f["sw"] / 200.0))
+            # tunna streck (strån) utan bläck: med kontur blir de svarta
+            kurva(namn + "_rör", delar, djup - STEG * 0.5, fast if f["alfa"] >= 0.99 and f["sw"] >= TUNN else slöjor,
+                  mat, rör=max(0.004, f["sw"] / 200.0))
     # kurvorna blir nät, så att Line Art ser dem
     bpy.ops.object.select_all(action="DESELECT")
     for ob in list(fast.objects) + list(slöjor.objects):
@@ -537,6 +552,8 @@ for region in VALDA:
     for säsong in SÄSONGER:
         mapp = os.path.join(BG, region + ("_jul" if säsong == "jul" else ""))
         for lager in LAGER:
+            if region == "berget" and lager in ("l0", "l1", "l2"):
+                continue  # berget.py
             sc = ny_scen(SKALA)
             n = bygg(sc, os.path.join(mapp, lager + ".svg"), lager)
             sc.render.filepath = os.path.join(mapp, lager + ".webp")
