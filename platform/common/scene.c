@@ -307,12 +307,16 @@ void scene_take_events(scene_t *sc, const game_state *s)
             }
             {   /* over the heads of whoever stands there, not on their faces */
                 static const int head[CHAR_COUNT] = { 150, 118, 170, 100 };
-                fx y = e->y;
-                int k;
+                fx y = e->y, reach;
+                int k, w = s8_text_width(&FONT_MAIN, str_get((string_id)e->id));
+                /* the whole width of the text, as draw_texts lays it out (two lines past 60 %) */
+                if (w > SCREEN_W * 6 / 10) w = w / 2 + 8;
+                reach = FX(w / 2 + 20) * VIEW_SCALE_DEN / VIEW_SCALE_NUM;
+                if (reach < FX(90)) reach = FX(90);
                 for (k = 0; k <= NUM_PLAYERS; k++) {
                     const body_t *b = k < NUM_PLAYERS ? &s->players[k].b : &s->moss.b;
                     fx top = b->y - FX(head[b->type] + 8);
-                    if (b->x - e->x < FX(90) && e->x - b->x < FX(90) && top < y) y = top;
+                    if (b->x - e->x < reach && e->x - b->x < reach && top < y) y = top;
                 }
                 add_text(sc, str_get((string_id)e->id), e->arg ? str_get(STR_ALREADY_HAVE) : "", e->x, y);
             }
@@ -1751,6 +1755,7 @@ static void draw_texts(scene_t *sc, surface8 *d)
         for (j = i; j > 0 && sc->texts[at[j].i].ms > sc->texts[at[j - 1].i].ms; j--)
             tmp = at[j], at[j] = at[j - 1], at[j - 1] = tmp;
     for (i = 0; i < n; i++) {
+        if (at[i].y < TEXT_TOP) at[i].y = TEXT_TOP; /* risen to the HUD: it stays under it */
         for (k = 0; k < 6; k++) {
             int hit = -1;
             for (j = 0; j < i && hit < 0; j++)
@@ -1758,10 +1763,7 @@ static void draw_texts(scene_t *sc, surface8 *d)
             if (hit < 0) break;
             at[i].y = at[hit].y - at[i].h - 1;
         }
-        if (at[i].y < TEXT_TOP) {
-            if (k > 0) continue; /* pushed up into the HUD by newer ones: it is the older, let it go */
-            at[i].y = TEXT_TOP;
-        }
+        if (at[i].y < TEXT_TOP) continue; /* pushed up into the HUD by newer ones: it is the older, let it go */
         s8_text_centered(d, &FONT_MAIN, at[i].x, at[i].y, at[i].line, C_CREAM, C_INK);
         if (at[i].split > 0) s8_text_centered(d, &FONT_MAIN, at[i].x, at[i].y + FONT_MAIN.line_height, at[i].line + at[i].split + 1, C_CREAM, C_INK);
     }

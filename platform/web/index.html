@@ -2024,7 +2024,6 @@ function msgY(m) { return m.y - (MSG_LIFE - m.life) * MSG_RISE; }
 function msg(x, y, text) {
   const same = msgs.find(m => m.text === text && m.life > 0);
   if (same) { same.x = x; same.y = same.y0; same.life = MSG_LIFE; return; }
-  if (!riding) for (const c of [...chars, moss]) if (c && Math.abs(c.x - x) < 90 && MSG_HEAD[c.type]) y = Math.min(y, c.y - MSG_HEAD[c.type] - 8);
   const alive = msgs.filter(m => m.life > 0.25);
   if (alive.length >= MSG_MAX) alive.sort((a, b) => a.life - b.life).slice(0, alive.length - MSG_MAX + 1).forEach(m => { m.life = 0.25; });
   const t = document.createElementNS(NS, 'text');
@@ -2047,6 +2046,8 @@ function msg(x, y, text) {
       y -= MSG_LINE; // the second line where the one line would have been
     }
   }
+  // over the heads of whoever stands under it, the whole width of the text (not on their faces)
+  if (!riding) for (const c of [...chars, moss]) if (c && Math.abs(c.x - x) < Math.max(90, w / 2 + 20) && MSG_HEAD[c.type]) y = Math.min(y, c.y - MSG_HEAD[c.type] - 8 - MSG_LINE * (lines - 1));
   for (let k = 0; k < 4; k++) {
     const near = msgs.find(m => m.life > 0 && Math.abs(m.x - x) < (m.w + w) / 2 && Math.abs(msgY(m) - y) < MSG_LINE * Math.max(m.lines, lines) - 2);
     if (!near) break;
@@ -2063,7 +2064,7 @@ function msgStep(dt) {
   for (const m of [...msgs].sort((a, b) => b.life - a.life)) {
     const half = m.w / 2 + 8, lo = viewL + camX + half, hi = viewR + camX - half;
     const x = hi < lo ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, m.x)), h = MSG_LINE * m.lines;
-    let y = msgY(m); // the baseline of its first line
+    let y = Math.max(MSG_TOP, msgY(m)); // the baseline of its first line; risen to the HUD, it stays under it
     let pushed = false;
     for (let k = 0; k < 6; k++) {
       const hit = placed.find(p => Math.abs(p.x - x) * 2 < p.w + m.w + 16 && y - MSG_LINE < p.y - MSG_LINE + p.h && p.y - MSG_LINE < y - MSG_LINE + h);
@@ -2071,7 +2072,6 @@ function msgStep(dt) {
       y = hit.y - h - 2; pushed = true;
     }
     if (pushed && y < MSG_TOP) m.life = Math.min(m.life, 0); // pushed up into the HUD by newer ones: the older goes
-    y = Math.max(MSG_TOP, y);
     placed.push({ x, y, w: m.w, h });
     m.t.setAttribute('x', x.toFixed(1));
     for (const sp of m.t.childNodes) if (sp.nodeType === 1) sp.setAttribute('x', x.toFixed(1));
