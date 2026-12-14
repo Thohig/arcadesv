@@ -2019,12 +2019,12 @@ function pose(c, dt) {
 // It starts over the heads of whoever stands there, a text wider than 60 % of what is seen breaks
 // on two lines, at most three float at once (the oldest fades first), and they stay inside what is
 // seen and under the HUD the whole time they show (msgStep, after the camera has moved).
-const MSG_LIFE = 1.6, MSG_RISE = 30, MSG_LINE = 26, MSG_MAX = 3, MSG_TOP = 132, MSG_HEAD = { lasse: 150, majken: 118, stina: 100 };
+const MSG_LIFE = 1.6, MSG_RISE = 30, MSG_LINE = 26, MSG_MAX = 3, MSG_TOP = 132, MSG_HEAD = { lasse: 150, majken: 118, stina: 100, moss: 170 };
 function msgY(m) { return m.y - (MSG_LIFE - m.life) * MSG_RISE; }
 function msg(x, y, text) {
   const same = msgs.find(m => m.text === text && m.life > 0);
   if (same) { same.x = x; same.y = same.y0; same.life = MSG_LIFE; return; }
-  if (!riding) for (const c of chars) if (Math.abs(c.x - x) < 60 && MSG_HEAD[c.type]) y = Math.min(y, c.y - MSG_HEAD[c.type] - 8);
+  if (!riding) for (const c of [...chars, moss]) if (c && Math.abs(c.x - x) < 90 && MSG_HEAD[c.type]) y = Math.min(y, c.y - MSG_HEAD[c.type] - 8);
   const alive = msgs.filter(m => m.life > 0.25);
   if (alive.length >= MSG_MAX) alive.sort((a, b) => a.life - b.life).slice(0, alive.length - MSG_MAX + 1).forEach(m => { m.life = 0.25; });
   const t = document.createElementNS(NS, 'text');
@@ -2054,14 +2054,28 @@ function msg(x, y, text) {
   }
   msgs.push({ t, text, x, y, y0: y, life: MSG_LIFE, w, lines });
 }
-function msgStep(dt) { // over where it happened, but never past the edge of what is seen nor up in the HUD
-  for (const m of msgs) {
-    m.life -= dt;
+function msgStep(dt) {
+  // over where it happened, but never past the edge of what is seen nor up in the HUD; laid out
+  // newest first where they are drawn: an older one that would lie on a newer one goes up above it
+  // (it is rising anyway, so it never jumps back down)
+  for (const m of msgs) m.life -= dt;
+  const placed = [];
+  for (const m of [...msgs].sort((a, b) => b.life - a.life)) {
     const half = m.w / 2 + 8, lo = viewL + camX + half, hi = viewR + camX - half;
-    const x = (hi < lo ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, m.x))).toFixed(1);
-    m.t.setAttribute('x', x);
-    for (const sp of m.t.childNodes) if (sp.nodeType === 1) sp.setAttribute('x', x);
-    m.t.setAttribute('y', Math.max(MSG_TOP, msgY(m)).toFixed(1)); m.t.setAttribute('opacity', Math.max(0, m.life / MSG_LIFE).toFixed(2));
+    const x = hi < lo ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, m.x)), h = MSG_LINE * m.lines;
+    let y = msgY(m); // the baseline of its first line
+    let pushed = false;
+    for (let k = 0; k < 6; k++) {
+      const hit = placed.find(p => Math.abs(p.x - x) * 2 < p.w + m.w + 16 && y - MSG_LINE < p.y - MSG_LINE + p.h && p.y - MSG_LINE < y - MSG_LINE + h);
+      if (!hit) break;
+      y = hit.y - h - 2; pushed = true;
+    }
+    if (pushed && y < MSG_TOP) m.life = Math.min(m.life, 0); // pushed up into the HUD by newer ones: the older goes
+    y = Math.max(MSG_TOP, y);
+    placed.push({ x, y, w: m.w, h });
+    m.t.setAttribute('x', x.toFixed(1));
+    for (const sp of m.t.childNodes) if (sp.nodeType === 1) sp.setAttribute('x', x.toFixed(1));
+    m.t.setAttribute('y', y.toFixed(1)); m.t.setAttribute('opacity', Math.max(0, m.life / MSG_LIFE).toFixed(2));
     if (m.life <= 0) m.t.remove();
   }
   msgs = msgs.filter(m => m.life > 0);
@@ -4418,10 +4432,12 @@ let veil = { was: 0, inAt: -99, outAt: -99 };
 // Tomten's tip: one line, or two split at the space nearest the middle when it is wider
 // than the picture (Skogen's long tips). Measured only when the words change.
 let hudText = null;
-let hudTextAt = 0;
+let hudTextAt = 0, tipsSeen = new Map(), tipsLevel = -1; // each tip's first showing in this level: a long one goes 12 s after it, also when it comes back
 function setHudMessage(text) {
   if (text === hudText) return;
-  hudText = text; hudTextAt = performance.now() / 1000;
+  if (levelShown !== tipsLevel) { tipsSeen = new Map(); tipsLevel = levelShown; }
+  if (!tipsSeen.has(text)) tipsSeen.set(text, performance.now() / 1000);
+  hudText = text; hudTextAt = tipsSeen.get(text);
   const el = $('hudM');
   el.textContent = text;
   if (!text || el.getComputedTextLength() <= 860) return;

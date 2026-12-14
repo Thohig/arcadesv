@@ -60,6 +60,9 @@ HAND_SMALL = {
     "ü": (2, ["#..#", "....", "#..#", "#..#", "#..#", "#..#", ".###"]),
     "é": (2, ["..#.", ".#..", ".##.", "#..#", "####", "#...", ".###"]),
     "B": (3, ["###.", "#..#", "###.", "#..#", "#..#", "###."]),
+    "P": (3, ["###.", "#..#", "#..#", "###.", "#...", "#..."]),
+    "R": (3, ["###.", "#..#", "#..#", "###.", "#.#.", "#..#"]),
+    ",": (8, [".#", "#."]),
     "!": (2, ["#", "#", "#", "#", "#", ".", "#"]),
     ":": (5, ["#", ".", ".", "#"]),
     ";": (5, [".#", "..", "..", ".#", "#."]),
@@ -79,8 +82,14 @@ def render(font, ch, size):
         cx = PAD + (bb[0] + bb[2]) / 2
         top = PAD + bb[1] - 1  # one pixel above the base letter
         if mark == "dots":
-            for dx in (-2.5, 1.5):
-                d.rectangle([round(cx + dx - 0.5), top - 3, round(cx + dx + 0.5), top - 2], fill=255)
+            if size >= 12:
+                # two dots of 2 x 2 with two clear columns between: three columns wide each, one
+                # apart, they ran together into a bar ("Kāringtand")
+                for x in (round(cx - 3), round(cx + 1)):
+                    d.rectangle([x, top - 3, x + 1, top - 2], fill=255)
+            else:
+                for dx in (-2.5, 1.5):
+                    d.rectangle([round(cx + dx - 0.5), top - 3, round(cx + dx + 0.5), top - 2], fill=255)
         elif mark == "ring":
             d.ellipse([round(cx - 2), top - 4, round(cx + 1), top - 1], outline=255)
         elif mark == "acute":

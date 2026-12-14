@@ -306,13 +306,13 @@ void scene_take_events(scene_t *sc, const game_state *s)
                 break;
             }
             {   /* over the heads of whoever stands there, not on their faces */
-                static const int head[CHAR_COUNT] = { 150, 118, 0, 100 };
+                static const int head[CHAR_COUNT] = { 150, 118, 170, 100 };
                 fx y = e->y;
                 int k;
-                for (k = 0; k < NUM_PLAYERS; k++) {
-                    const body_t *b = &s->players[k].b;
+                for (k = 0; k <= NUM_PLAYERS; k++) {
+                    const body_t *b = k < NUM_PLAYERS ? &s->players[k].b : &s->moss.b;
                     fx top = b->y - FX(head[b->type] + 8);
-                    if (head[b->type] && b->x - e->x < FX(60) && e->x - b->x < FX(60) && top < y) y = top;
+                    if (b->x - e->x < FX(90) && e->x - b->x < FX(90) && top < y) y = top;
                 }
                 add_text(sc, str_get((string_id)e->id), e->arg ? str_get(STR_ALREADY_HAVE) : "", e->x, y);
             }
@@ -572,7 +572,7 @@ static void draw_level(surface8 *d, const game_state *s)
         if (x1 < 0 || x0 > SCREEN_W) continue;
         if (x0 < 0) x0 = 0, left = 0;
         if (x1 > SCREEN_W) x1 = SCREEN_W, right = 0;
-        s8_dither_soft(d, x0, y0, x1 - x0, h, C_CREAM, left, right, h / 2);
+        s8_dither_fade(d, x0, y0, x1 - x0, h, C_CREAM, left, right, h * 2 / 3);
     }
 }
 
@@ -1709,26 +1709,28 @@ static void draw_effects(scene_t *sc, surface8 *d)
 #define TEXT_TOP 96 /* under the HUD and Tomten's tip */
 static void draw_texts(scene_t *sc, surface8 *d)
 {
-    int i;
+    /* Each over where it happened, but never past the edge of the screen nor up in the HUD; one
+       wider than 60 % of the screen on two lines, split at the space nearest the middle. Laid out
+       newest first where they are drawn: an older one that would lie on a newer one goes up above
+       it (it is rising anyway, so it never jumps back down). */
+    typedef struct { int i, x, y, w, h, split; char line[sizeof sc->texts[0].text]; } placed;
+    placed at[SCENE_MAX_TEXTS], tmp;
+    int n = 0, i, j, k;
     for (i = 0; i < SCENE_MAX_TEXTS; i++) {
         const scene_text *t = &sc->texts[i];
-        int x, half;
+        int w, split = -1, half, x;
         if (t->ms <= 0) continue;
-        char line[sizeof t->text];
-        int w, y, split = -1;
-        /* over where it happened, but never past the edge of the screen nor up in the HUD; one
-           wider than 60 % of the screen on two lines, split at the space nearest the middle */
-        memcpy(line, t->text, sizeof line);
-        w = s8_text_width(&FONT_MAIN, line);
+        memcpy(at[n].line, t->text, sizeof at[n].line);
+        w = s8_text_width(&FONT_MAIN, at[n].line);
         if (w > SCREEN_W * 6 / 10) {
-            int n = (int)strlen(line), k;
-            for (k = 1; k < n - 1; k++)
-                if (line[k] == ' ' && (split < 0 || abs(k - n / 2) < abs(split - n / 2))) split = k;
+            int len = (int)strlen(at[n].line);
+            for (k = 1; k < len - 1; k++)
+                if (at[n].line[k] == ' ' && (split < 0 || abs(k - len / 2) < abs(split - len / 2))) split = k;
             if (split > 0) {
                 int w2;
-                line[split] = 0;
-                w = s8_text_width(&FONT_MAIN, line);
-                w2 = s8_text_width(&FONT_MAIN, line + split + 1);
+                at[n].line[split] = 0;
+                w = s8_text_width(&FONT_MAIN, at[n].line);
+                w2 = s8_text_width(&FONT_MAIN, at[n].line + split + 1);
                 if (w2 > w) w = w2;
             }
         }
@@ -1736,10 +1738,32 @@ static void draw_texts(scene_t *sc, surface8 *d)
         half = w / 2 + 6;
         if (x < half) x = half;
         if (x > SCREEN_W - half) x = SCREEN_W - half;
-        y = sy(t->y) - (1600 - t->ms) * 21 / 1600 - (split > 0 ? FONT_MAIN.line_height : 0);
-        if (y < TEXT_TOP) y = TEXT_TOP;
-        s8_text_centered(d, &FONT_MAIN, x, y, line, C_CREAM, C_INK);
-        if (split > 0) s8_text_centered(d, &FONT_MAIN, x, y + FONT_MAIN.line_height, line + split + 1, C_CREAM, C_INK);
+        at[n].i = i;
+        at[n].x = x;
+        at[n].w = w + 12;
+        at[n].split = split;
+        at[n].h = (split > 0 ? 2 : 1) * FONT_MAIN.line_height;
+        at[n].y = sy(t->y) - (1600 - t->ms) * 21 / 1600 - (split > 0 ? FONT_MAIN.line_height : 0);
+        n++;
+    }
+    /* newest (most time left) first */
+    for (i = 1; i < n; i++)
+        for (j = i; j > 0 && sc->texts[at[j].i].ms > sc->texts[at[j - 1].i].ms; j--)
+            tmp = at[j], at[j] = at[j - 1], at[j - 1] = tmp;
+    for (i = 0; i < n; i++) {
+        for (k = 0; k < 6; k++) {
+            int hit = -1;
+            for (j = 0; j < i && hit < 0; j++)
+                if (abs(at[i].x - at[j].x) * 2 < at[i].w + at[j].w && at[i].y < at[j].y + at[j].h && at[j].y < at[i].y + at[i].h) hit = j;
+            if (hit < 0) break;
+            at[i].y = at[hit].y - at[i].h - 1;
+        }
+        if (at[i].y < TEXT_TOP) {
+            if (k > 0) continue; /* pushed up into the HUD by newer ones: it is the older, let it go */
+            at[i].y = TEXT_TOP;
+        }
+        s8_text_centered(d, &FONT_MAIN, at[i].x, at[i].y, at[i].line, C_CREAM, C_INK);
+        if (at[i].split > 0) s8_text_centered(d, &FONT_MAIN, at[i].x, at[i].y + FONT_MAIN.line_height, at[i].line + at[i].split + 1, C_CREAM, C_INK);
     }
 }
 
@@ -2591,7 +2615,15 @@ static void draw_hud_message(scene_t *sc, const game_state *s, surface8 *d)
     string_id m = game_hud_message_help(s, !sc->menu || !sc->menu->help_off);
     char text[256];
     int y;
-    if ((int)m != sc->tip_id) sc->tip_id = (int)m, sc->tip_ms = sc->clock_ms;
+    if ((int)m != sc->tip_id) { /* each tip's first showing in this level: a long one goes 12 s after it, also when it comes back */
+        int k, at = -1;
+        if (sc->tips_level != sc->level) sc->tips_level = sc->level, sc->tips_n = 0;
+        for (k = 0; k < sc->tips_n; k++)
+            if (sc->tips_id[k] == (int)m) at = k;
+        if (at < 0 && sc->tips_n < 8) at = sc->tips_n++, sc->tips_id[at] = (int)m, sc->tips_ms[at] = sc->clock_ms;
+        sc->tip_id = (int)m;
+        sc->tip_ms = at >= 0 ? sc->tips_ms[at] : sc->clock_ms;
+    }
     if (m == STR_NONE) return;
     if (sc->menu) menu_expand_keys(sc->menu, str_get(m), text, (int)sizeof text);
     else snprintf(text, sizeof text, "%s", str_get(m));

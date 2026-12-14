@@ -170,6 +170,22 @@ void s8_dither_rect(surface8 *s, int x, int y, int w, int h, uint8_t c)
         for (xx = x + ((yy ^ x) & 1); xx < x + w; xx += 2) plot(s, xx, yy, c);
 }
 
+void s8_dither_fade(surface8 *s, int x, int y, int w, int h, uint8_t c, int left, int right, int edge)
+{
+    int xx, yy;
+    for (yy = y; yy < y + h; yy++)
+        for (xx = x; xx < x + w; xx++) {
+            int e = yy - y, k;
+            if (left && xx - x < e) e = xx - x;
+            if (right && x + w - 1 - xx < e) e = x + w - 1 - xx;
+            k = e * 3 / (edge > 0 ? edge : 1); /* 0, 1, 2: an eighth, a quarter, half */
+            if (k == 0 ? ((xx & 3) == 0 && (yy & 1) == 0 && ((xx ^ yy) & 2) == 0)
+                : k == 1 ? ((xx + yy) & 3) == 0 && (yy & 1) == 0
+                : ((xx + yy) & 1) == 0)
+                plot(s, xx, yy, c);
+        }
+}
+
 void s8_dither_soft(surface8 *s, int x, int y, int w, int h, uint8_t c, int left, int right, int r)
 {
     int xx, yy;

@@ -59,6 +59,9 @@ void s8_dither_rect(surface8 *s, int x, int y, int w, int h, uint8_t c);
 /* The same with soft edges: a sparser pattern near the top and the sides marked (left, right),
    and the top corners there rounded with radius r. For a cave's dark opening. */
 void s8_dither_soft(surface8 *s, int x, int y, int w, int h, uint8_t c, int left, int right, int r);
+/* A haze: half the pixels inside, a quarter and then an eighth within `edge` of the top and the
+   sides marked, so it thins out toward them. */
+void s8_dither_fade(surface8 *s, int x, int y, int w, int h, uint8_t c, int left, int right, int edge);
 
 /*
  * Run-length coded sprite (format: tools/build_assets.py). (x, y) is where the sprite's anchor

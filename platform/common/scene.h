@@ -63,6 +63,7 @@ typedef struct {
     int gui_flowers, pop_flower, pop_ms; /* the flower last picked hops for a moment */
     int name_level, name_ms; /* "Bana 2-3" shows for three seconds as a level starts */
     int tip_id, tip_ms; /* Tomten's tip shown and since when (a long one goes after 12 s) */
+    int tips_level, tips_n, tips_id[8], tips_ms[8]; /* the tips shown in this level, and when first */
     uint8_t changed[SCREEN_H]; /* 1: the row may differ from the previous frame */
     int32_t phase[CHAR_COUNT]; /* walk cycle of each character, 1/65536 strides */
     int fps;
