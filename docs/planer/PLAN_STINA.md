@@ -157,7 +157,7 @@ Kärnan och datorspelaren frågar nu efter vad en figur kan, inte efter Lasse el
   | Majken + Stina | 93,9 % |
 
   Majken + Stina är svårast för barnen, som aldrig anfaller, på banorna 4, 7, 11, 14 och 15. Det är två små barn utan Lasse.
-- **Ännu inte gjort i kärnan:** lyktan lyser bara i bilden (steg 4 och 6), och Tomtens tips om henne och sagosidan i gläntan finns inte än.
+- **Lyktan lyser bara i bilden** (steg 4 och 6), med flit: dimman ingår inte i kontrollsumman, så nätspelet håller ihop. Tomtens tips och sagosidorna följer paret sedan 2026-12-12 (`core/strings_sv_pair.c`). Stina är med från början när man väljer två av tre, så en egen sagosida i gläntan behövs inte.
 
 ## Steg 4: webben (gjort)
 
