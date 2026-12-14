@@ -307,16 +307,20 @@ void scene_take_events(scene_t *sc, const game_state *s)
             }
             {   /* over the heads of whoever stands there, not on their faces */
                 static const int head[CHAR_COUNT] = { 150, 118, 170, 100 };
-                fx y = e->y, reach;
+                fx y = e->y, reach, half, x = e->x, left = game_seen_left(s);
                 int k, w = s8_text_width(&FONT_MAIN, str_get((string_id)e->id));
-                /* the whole width of the text, as draw_texts lays it out (two lines past 60 %) */
+                /* the whole width of the text, as draw_texts lays it out (two lines past 60 %) and
+                   where it draws it: kept inside the screen */
                 if (w > SCREEN_W * 6 / 10) w = w / 2 + 8;
                 reach = FX(w / 2 + 20) * VIEW_SCALE_DEN / VIEW_SCALE_NUM;
+                half = FX(w / 2 + 6) * VIEW_SCALE_DEN / VIEW_SCALE_NUM;
+                if (x < left + half) x = left + half;
+                if (x > left + FX(SCREEN_W) * VIEW_SCALE_DEN / VIEW_SCALE_NUM - half) x = left + FX(SCREEN_W) * VIEW_SCALE_DEN / VIEW_SCALE_NUM - half;
                 if (reach < FX(90)) reach = FX(90);
                 for (k = 0; k <= NUM_PLAYERS; k++) {
                     const body_t *b = k < NUM_PLAYERS ? &s->players[k].b : &s->moss.b;
                     fx top = b->y - FX(head[b->type] + 8);
-                    if (b->x - e->x < reach && e->x - b->x < reach && top < y) y = top;
+                    if (b->x - x < reach && x - b->x < reach && top < y) y = top;
                 }
                 add_text(sc, str_get((string_id)e->id), e->arg ? str_get(STR_ALREADY_HAVE) : "", e->x, y);
             }
