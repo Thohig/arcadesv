@@ -87,7 +87,7 @@
   #start.card:not(.end) { padding: 3% 0 4%; box-sizing: border-box; }
   #start.card:not(.end) .menu { height: 100%; max-height: none; display: flex; flex-direction: column; align-items: center; }
   #start.card:not(.end) p.press { margin-top: auto; }
-  #start.card.end { background: rgba(42,36,32,0.72); }
+  #start.card.end { background: rgba(42,36,32,0.38); } /* the bright morning behind the words is seen; they have an ink edge */
   #start.card .menu { background: none; box-shadow: none; border: 0; min-width: 0; width: min(760px, 92%); max-height: 96%; padding: 0; overflow: visible; }
   #start.card h1 { margin: 0; font-size: clamp(30px, 6vw, 66px); color: #f4eedf; letter-spacing: 0.02em; text-shadow: 0 0 2px #2a2420, 2px 2px 0 #2a2420, -2px -2px 0 #2a2420, 2px -2px 0 #2a2420, -2px 2px 0 #2a2420; border-bottom: 4px solid #d8a840; display: inline-block; padding: 0 0.4em 0.08em; }
   #start.card p { text-align: center; color: #f4eedf; text-shadow: 1px 1px 0 #2a2420, -1px -1px 0 #2a2420, 1px -1px 0 #2a2420, -1px 1px 0 #2a2420; font-size: clamp(14px, 1.7vw, 21px); }
@@ -171,7 +171,7 @@
       <g id="waterfront"></g>
       <g id="dark" display="none"><defs><radialGradient id="hole"><stop offset="0" stop-color="#000"/><stop offset="0.55" stop-color="#000"/><stop offset="1" stop-color="#fff"/></radialGradient>
         <mask id="darkMask" maskUnits="userSpaceOnUse" x="-2000" y="-1000" width="12000" height="2400"><rect x="-2000" y="-1000" width="12000" height="2400" fill="#fff"/><g id="darkHoles"></g></mask></defs>
-        <rect x="-2000" y="-1000" width="12000" height="2400" fill="#050a18" opacity="0.84" mask="url(#darkMask)"/></g>
+        <rect x="-2000" y="-1000" width="12000" height="2400" fill="#050a18" opacity="0.72" mask="url(#darkMask)"/></g><!-- (0.84 hid the figures outside the lantern: the night is still dark, they are seen) -->
       <g id="handLantern"></g>
       <g id="glow" style="pointer-events:none;mix-blend-mode:screen"></g>
       <g id="fx"></g>
@@ -1277,7 +1277,8 @@ function bookPicture() {
     const pale = (k, svg) => book.how === BOOK_HOW.ONE && k !== me ? `<g opacity="0.42">${svg}</g>` : svg;
     o += pale(0, pageFig(f0, {}, W / 2 - 6, G, 0.82)) + pale(1, pageFig(f1, {}, W / 2 + 56, G, 0.82, -1));
   }
-  return `<svg viewBox="0 0 ${W} ${H}" xmlns="${NS}">${o}</svg>`;
+  // in ink and wash, as the story pages
+  return `<svg viewBox="0 0 ${W} ${H}" xmlns="${NS}"><defs>${washFilter('bkwash', W, H)}</defs><g filter="url(#bkwash)">${o}</g></svg>`;
 }
 function drawBook(el, add) {
   add('h2', bstr('TITLE'));
@@ -2015,20 +2016,55 @@ function pose(c, dt) {
 // A floating text: cream with a dark edge, readable by day and by night, over everything of the
 // level, as on the Mac (scene.c add_text). The same text again while it still shows only starts it
 // over; another one where one already floats goes above it, so they never lie on top of each other.
-const MSG_LIFE = 1.6, MSG_RISE = 30, MSG_LINE = 26;
+// It starts over the heads of whoever stands there, a text wider than 60 % of what is seen breaks
+// on two lines, at most three float at once (the oldest fades first), and they stay inside what is
+// seen and under the HUD the whole time they show (msgStep, after the camera has moved).
+const MSG_LIFE = 1.6, MSG_RISE = 30, MSG_LINE = 26, MSG_MAX = 3, MSG_TOP = 132, MSG_HEAD = { lasse: 150, majken: 118, stina: 100 };
 function msgY(m) { return m.y - (MSG_LIFE - m.life) * MSG_RISE; }
 function msg(x, y, text) {
-  const same = msgs.find(m => m.text === text && m.life > MSG_LIFE / 2);
-  if (same) { same.x = x; same.y = y; same.life = MSG_LIFE; return; }
-  for (let k = 0; k < 4; k++) {
-    const near = msgs.find(m => m.life > 0 && Math.abs(m.x - x) < 200 && Math.abs(msgY(m) - y) < MSG_LINE - 2);
-    if (!near) break;
-    y = msgY(near) - MSG_LINE;
-  }
+  const same = msgs.find(m => m.text === text && m.life > 0);
+  if (same) { same.x = x; same.y = same.y0; same.life = MSG_LIFE; return; }
+  if (!riding) for (const c of chars) if (Math.abs(c.x - x) < 60 && MSG_HEAD[c.type]) y = Math.min(y, c.y - MSG_HEAD[c.type] - 8);
+  const alive = msgs.filter(m => m.life > 0.25);
+  if (alive.length >= MSG_MAX) alive.sort((a, b) => a.life - b.life).slice(0, alive.length - MSG_MAX + 1).forEach(m => { m.life = 0.25; });
   const t = document.createElementNS(NS, 'text');
   t.setAttribute('font-family', 'Georgia, serif'); t.setAttribute('font-style', 'italic'); t.setAttribute('font-size', '22'); t.setAttribute('text-anchor', 'middle');
   t.setAttribute('fill', '#f4eedf'); t.setAttribute('stroke', INK); t.setAttribute('stroke-width', 4); t.setAttribute('paint-order', 'stroke'); t.setAttribute('stroke-linejoin', 'round');
-  t.textContent = text; $('msgs').appendChild(t); msgs.push({ t, text, x, y, life: MSG_LIFE, w: 0 });
+  t.textContent = text; $('msgs').appendChild(t);
+  let w = t.getComputedTextLength() || 0, lines = 1;
+  if (w > (viewR - viewL) * 0.6) {
+    let best = -1;
+    for (let k = 1; k < text.length - 1; k++)
+      if (text[k] === ' ' && (best < 0 || Math.abs(k - text.length / 2) < Math.abs(best - text.length / 2))) best = k;
+    if (best > 0) {
+      t.textContent = '';
+      for (const [i, part] of [text.slice(0, best), text.slice(best + 1)].entries()) {
+        const sp = document.createElementNS(NS, 'tspan');
+        if (i) sp.setAttribute('dy', MSG_LINE);
+        sp.textContent = part; t.appendChild(sp);
+      }
+      w = Math.max(...[...t.childNodes].map(sp => sp.getComputedTextLength() || 0)); lines = 2;
+      y -= MSG_LINE; // the second line where the one line would have been
+    }
+  }
+  for (let k = 0; k < 4; k++) {
+    const near = msgs.find(m => m.life > 0 && Math.abs(m.x - x) < (m.w + w) / 2 && Math.abs(msgY(m) - y) < MSG_LINE * Math.max(m.lines, lines) - 2);
+    if (!near) break;
+    y = msgY(near) - MSG_LINE * lines;
+  }
+  msgs.push({ t, text, x, y, y0: y, life: MSG_LIFE, w, lines });
+}
+function msgStep(dt) { // over where it happened, but never past the edge of what is seen nor up in the HUD
+  for (const m of msgs) {
+    m.life -= dt;
+    const half = m.w / 2 + 8, lo = viewL + camX + half, hi = viewR + camX - half;
+    const x = (hi < lo ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, m.x))).toFixed(1);
+    m.t.setAttribute('x', x);
+    for (const sp of m.t.childNodes) if (sp.nodeType === 1) sp.setAttribute('x', x);
+    m.t.setAttribute('y', Math.max(MSG_TOP, msgY(m)).toFixed(1)); m.t.setAttribute('opacity', Math.max(0, m.life / MSG_LIFE).toFixed(2));
+    if (m.life <= 0) m.t.remove();
+  }
+  msgs = msgs.filter(m => m.life > 0);
 }
 
 // ---------- small väsen ----------
@@ -2508,7 +2544,7 @@ function startGame(cont) {
 }
 function begun() {
   atTitle = false; mode = -1; shownPage = -1;
-  levelShown = -1; // the first steps set the level up again, with its own background
+  levelShown = -1; namedLevel = -1; // the first steps set the level up again, with its own background, and name it
   resume();
   afterSteps(snapshot());
 }
@@ -3042,7 +3078,8 @@ function showPage(n) {
   const missed = core.UTF8ToString(core._msnt_records_missed()), old = $('page').querySelector('.missed');
   if (old) old.remove();
   if (missed) $('page').querySelector('.next').insertAdjacentHTML('beforebegin', '<p class="missed"></p>'), $('page').querySelector('.missed').textContent = missed;
-  $('gLevel').textContent = levelTitle(core._msnt_level()); namedLevel = -1; // the level the page leads to (the core knows it; the saved bytes may be older)
+  $('gLevel').textContent = levelTitle(core._msnt_level()); // the level the page leads to (the core knows it; the saved bytes may be older)
+  if (core._msnt_level() !== namedLevel) namedLevel = -1; // a page in the middle of a level (its second page) names nothing again: the dream that comes later in it is no new level
   $('page').style.display = 'flex';
   if (!calmMotion) { const pg = $('page'); pg.classList.remove('turnIn'); void pg.offsetWidth; pg.classList.add('turnIn'); }
 }
@@ -3122,7 +3159,11 @@ function fogStep(s) {
   const n = core._msnt_fog(-1, 0), g = $('fogbanks');
   if (!n) { if (fogViews) { g.innerHTML = ''; fogViews = null; } return; }
   if (!fogViews) {
-    let h = `<defs><radialGradient id="fogHole"><stop offset="0.6" stop-color="#000"/><stop offset="1" stop-color="#fff"/></radialGradient>`;
+    // the bank is thin at its top and fades out at its ends: a haze, no wall
+    let h = `<defs><radialGradient id="fogHole"><stop offset="0.6" stop-color="#000"/><stop offset="1" stop-color="#fff"/></radialGradient>
+      <linearGradient id="fogFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dfe4e6" stop-opacity="0"/><stop offset="0.35" stop-color="#dfe4e6" stop-opacity="0.85"/><stop offset="1" stop-color="#dfe4e6" stop-opacity="0.93"/></linearGradient>
+      <linearGradient id="fogSide" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000"/><stop offset="0.12" stop-color="#fff"/><stop offset="0.88" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>
+      <mask id="fogEdge" maskContentUnits="objectBoundingBox"><rect width="1" height="1" fill="url(#fogSide)"/></mask>`;
     fogViews = [];
     for (let i = 0; i < n; i++) {
       const x0 = core._msnt_fog(i, 0), x1 = core._msnt_fog(i, 1);
@@ -3132,7 +3173,7 @@ function fogStep(s) {
     h += '</defs>';
     for (let i = 0; i < n; i++) {
       const x0 = core._msnt_fog(i, 0), x1 = core._msnt_fog(i, 1);
-      h += `<g mask="url(#fogMask${i})"><rect x="${x0 - 40}" y="150" width="${x1 - x0 + 80}" height="220" rx="60" fill="#dfe4e6" opacity="0.93"/>
+      h += `<g mask="url(#fogMask${i})"><rect x="${x0 - 40}" y="150" width="${x1 - x0 + 80}" height="220" rx="60" fill="url(#fogFill)" mask="url(#fogEdge)"/>
         <ellipse cx="${(x0 + x1) / 2}" cy="230" rx="${(x1 - x0) / 2}" ry="40" fill="#f4eedf" opacity="0.5"/></g>`;
     }
     g.innerHTML = h;
@@ -4218,7 +4259,7 @@ const JULBORD = (x, y) => `<g transform="translate(${x},${y})">
 // On the web the pictures look painted in ink and wash: the edges tremble a little like a brush's,
 // the colour lies unevenly in large soft patches and gathers at the edges, on a fine paper grain.
 // Only here: the Mac and SDL capture pageArt as it is, since 256 colours would make the grain coarse.
-const PAGE_WASH = `<filter id="pgwash" filterUnits="userSpaceOnUse" x="0" y="0" width="${PAGE_W}" height="${PAGE_H}" color-interpolation-filters="sRGB">
+const washFilter = (id, w, h) => `<filter id="${id}" filterUnits="userSpaceOnUse" x="0" y="0" width="${w}" height="${h}" color-interpolation-filters="sRGB">
   <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="4" result="wobN"/>
   <feDisplacementMap in="SourceGraphic" in2="wobN" scale="2.6" xChannelSelector="R" yChannelSelector="G" result="wob"/>
   <feGaussianBlur in="wob" stdDeviation="1.6" result="wobBlur"/>
@@ -4232,6 +4273,7 @@ const PAGE_WASH = `<filter id="pgwash" filterUnits="userSpaceOnUse" x="0" y="0" 
   <feColorMatrix in="grained" type="saturate" values="0.88" result="soft"/>
   <feColorMatrix in="soft" type="matrix" values="0.94 0 0 0 0.05  0 0.94 0 0 0.045  0 0 0.92 0 0.03  0 0 0 1 0"/>
 </filter>`;
+const PAGE_WASH = washFilter('pgwash', PAGE_W, PAGE_H);
 const pageSvg = n => `<svg viewBox="0 0 ${PAGE_W} ${PAGE_H}" xmlns="${NS}"><defs>${PAGE_WASH}</defs><g filter="url(#pgwash)">${pageArt(n)}</g></svg>`;
 function pageArt(n, pair = core._msnt_text_pair_now()) {
   const [F0, F1] = PAIR_FIGS[pair] || PAIR_FIGS[0];
@@ -4376,9 +4418,10 @@ let veil = { was: 0, inAt: -99, outAt: -99 };
 // Tomten's tip: one line, or two split at the space nearest the middle when it is wider
 // than the picture (Skogen's long tips). Measured only when the words change.
 let hudText = null;
+let hudTextAt = 0;
 function setHudMessage(text) {
   if (text === hudText) return;
-  hudText = text;
+  hudText = text; hudTextAt = performance.now() / 1000;
   const el = $('hudM');
   el.textContent = text;
   if (!text || el.getComputedTextLength() <= 860) return;
@@ -5378,6 +5421,11 @@ function updateGui(s) {
   $('gLevel').setAttribute('opacity', always ? 1 : Math.max(0, Math.min(1, (3 - (t - levelNameAt)) / 0.5)).toFixed(2));
   $('hudM').setAttribute('y', named ? 124 : 100); // Tomten's tip under the wreath, and under the name while it shows
   setHudMessage(core._msnt_bonus(0) ? bonusHud() : expandKeys(str(s[SNAP.H.HUD_MESSAGE]))); // Tomten names the keys as they are now
+  // not behind a story page (it would peek out at its sides), and a long tip fades after 12 s: it
+  // has been read, and the play under it is seen again (the bonus count and short words stay)
+  const tipFade = !core._msnt_bonus(0) && hudText && hudText.length > 40 ? Math.max(0, Math.min(1, (13 - (t - hudTextAt)))) : 1;
+  $('hudM').setAttribute('display', onPage || !tipFade ? 'none' : '');
+  $('hudM').setAttribute('opacity', tipFade.toFixed(2));
   $('dbg').textContent = `steg ${s[SNAP.H.TICK]}  frö ${seed}  hash ${(s[SNAP.H.HASH] >>> 0).toString(16).padStart(8, '0')}`;
 }
 
@@ -5742,9 +5790,13 @@ function syncRide(s) {
     if (v.bob) v.bob.setAttribute('transform', `translate(0,${(Math.sin(t * 4 + i) * 4).toFixed(1)})`);
   });
   // Mosslurven ahead on his leaf, then the players on theirs
-  const end = s[SNAP.H.LENGTH], mossD = Math.min(RIDE_MOSS_AHEAD, end - z + 60);
-  const mp = rideProj(mossD, fx(s[SNAP.H.MOSS_LX]));
-  rideViews.moss.setAttribute('transform', `translate(${mp.x.toFixed(1)},${mp.y.toFixed(1)}) scale(${mp.k.toFixed(3)})`);
+  // at the end he stays ahead of them and hops off to the side, out of the picture ("Han hoppade av!")
+  const end = s[SNAP.H.LENGTH], off = s[SNAP.H.RIDE_END], mossD = Math.max(300, Math.min(RIDE_MOSS_AHEAD, end - z + 60));
+  // (his leaf, boat or cart stays on the track)
+  const mlx = fx(s[SNAP.H.MOSS_LX]), side = mlx < 0 ? -1 : 1, vp = rideProj(mossD, mlx);
+  const mp = rideProj(mossD, mlx + side * off * 9);
+  mp.y -= Math.max(0, Math.sin(Math.min(1, off / 24) * Math.PI)) * 70 * mp.k;
+  rideViews.moss.setAttribute('transform', `translate(${vp.x.toFixed(1)},${vp.y.toFixed(1)}) scale(${vp.k.toFixed(3)})`);
   moss.x = mp.x; moss.y = mp.y; moss.k = mp.k * 1.2; moss.vx = 0; moss.vy = 0; moss.ground = true; moss.dir = 1;
   moss.g.style.display = s[SNAP.H.RIDE_END] > 60 ? 'none' : '';
   syncChaser(t);
@@ -5950,15 +6002,6 @@ function drawFrame(s, dt, now) {
   if (JUL && inLevel(mode)) snowStep(now / 1000);
   titStep(dt);
   puffStep(Math.min(dt, 0.05));
-  for (const m of msgs) { // over where it happened, but never past the edge of what is seen
-    m.life -= dt;
-    if (!m.w) m.w = m.t.getComputedTextLength() || 0;
-    const half = m.w / 2 + 8, lo = viewL + camX + half, hi = viewR + camX - half;
-    m.t.setAttribute('x', (hi < lo ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, m.x))).toFixed(1));
-    m.t.setAttribute('y', msgY(m).toFixed(1)); m.t.setAttribute('opacity', Math.max(0, m.life / MSG_LIFE).toFixed(2));
-    if (m.life <= 0) m.t.remove();
-  }
-  msgs = msgs.filter(m => m.life > 0);
   shake = Math.max(0, shake - dt * 30);
   camX += polishCamera(dt);
   const sh = shake > 0 ? shake * 0.5 * (Math.sin(now * 0.071) + Math.sin(now * 0.043 + 1.3)) * 0.5 : 0;
@@ -5968,6 +6011,7 @@ function drawFrame(s, dt, now) {
   $('near').setAttribute('transform', `translate(${(-camX * 0.6).toFixed(1)},0)`);
   $('fg').setAttribute('transform', `translate(${(-camX * 1.25).toFixed(1)},0)`);
   frameView();
+  msgStep(dt);
   // each layer's two tiles start at or left of the view's edge, so a wide window is covered too
   [0.08, 0.16, 0.28, 0.42, 0.6].forEach((f, i) => {
     const p = ((camX * f) % 1800 + 1800) % 1800, at = viewX - (((viewX + p) % 1800) + 1800) % 1800;

@@ -252,7 +252,7 @@ static void add_text(scene_t *sc, const char *a, const char *b, fx x, fx y)
     snprintf(text, sizeof text, "%s%s", a, b);
     for (i = 0; i < SCENE_MAX_TEXTS; i++) {
         scene_text *t = &sc->texts[i];
-        if (t->ms > 800 && !strcmp(t->text, text)) {
+        if (t->ms > 0 && !strcmp(t->text, text)) {
             t->x = x;
             t->y = y;
             t->ms = 1600;
@@ -268,6 +268,16 @@ static void add_text(scene_t *sc, const char *a, const char *b, fx x, fx y)
         }
         if (!near) break;
         y = near->y - text_rise(near) - FX(16);
+    }
+    {   /* at most three float at once: the oldest fade first */
+        int alive = 0;
+        for (i = 0; i < SCENE_MAX_TEXTS; i++) alive += sc->texts[i].ms > 250;
+        while (alive-- >= 3) {
+            int old = -1;
+            for (i = 0; i < SCENE_MAX_TEXTS; i++)
+                if (sc->texts[i].ms > 250 && (old < 0 || sc->texts[i].ms < sc->texts[old].ms)) old = i;
+            if (old >= 0) sc->texts[old].ms = 250;
+        }
     }
     for (i = 0; i < SCENE_MAX_TEXTS; i++) {
         if (sc->texts[i].ms <= 0) {
@@ -295,7 +305,17 @@ void scene_take_events(scene_t *sc, const game_state *s)
                 add_text(sc, str_get((string_id)e->id), "", fx_clamp(x, FX(150), FX(463)), FX(226 - 26 * e->arg));
                 break;
             }
-            add_text(sc, str_get((string_id)e->id), e->arg ? str_get(STR_ALREADY_HAVE) : "", e->x, e->y);
+            {   /* over the heads of whoever stands there, not on their faces */
+                static const int head[CHAR_COUNT] = { 150, 118, 0, 100 };
+                fx y = e->y;
+                int k;
+                for (k = 0; k < NUM_PLAYERS; k++) {
+                    const body_t *b = &s->players[k].b;
+                    fx top = b->y - FX(head[b->type] + 8);
+                    if (head[b->type] && b->x - e->x < FX(60) && e->x - b->x < FX(60) && top < y) y = top;
+                }
+                add_text(sc, str_get((string_id)e->id), e->arg ? str_get(STR_ALREADY_HAVE) : "", e->x, y);
+            }
             break;
         case EV_SHAKE:
             sc->shake_ms = 330;
@@ -544,13 +564,15 @@ static void draw_level(surface8 *d, const game_state *s)
             s8_dither_rect(d, x - w / 2 + 6, gy - 2 + bob, w - 12, 3, COL[K_LEAF_DARK]);
         }
     }
-    /* and the fog bank itself, a pale haze over the water's edge */
+    /* and the fog bank itself, a pale haze over the water's edge: thinner toward its top and its
+       ends, and rounded there, so it is a haze and no pale wall */
     for (i = 0; i < s->fog_count; i++) {
-        int x0 = sx(FX(s->fog_x0[i])), x1 = sx(FX(s->fog_x1[i]));
+        int x0 = sx(FX(s->fog_x0[i])), x1 = sx(FX(s->fog_x1[i])), left = 1, right = 1;
+        int y0 = sy(FX(s->ground_y - 150)), h = sy(FX(s->ground_y - 40)) - y0;
         if (x1 < 0 || x0 > SCREEN_W) continue;
-        if (x0 < 0) x0 = 0;
-        if (x1 > SCREEN_W) x1 = SCREEN_W;
-        s8_dither_rect(d, x0, sy(FX(s->ground_y - 150)), x1 - x0, sy(FX(s->ground_y - 40)) - sy(FX(s->ground_y - 150)), C_CREAM);
+        if (x0 < 0) x0 = 0, left = 0;
+        if (x1 > SCREEN_W) x1 = SCREEN_W, right = 0;
+        s8_dither_soft(d, x0, y0, x1 - x0, h, C_CREAM, left, right, h / 2);
     }
 }
 
@@ -1684,6 +1706,7 @@ static void draw_effects(scene_t *sc, surface8 *d)
     }
 }
 
+#define TEXT_TOP 96 /* under the HUD and Tomten's tip */
 static void draw_texts(scene_t *sc, surface8 *d)
 {
     int i;
@@ -1691,12 +1714,32 @@ static void draw_texts(scene_t *sc, surface8 *d)
         const scene_text *t = &sc->texts[i];
         int x, half;
         if (t->ms <= 0) continue;
-        /* over where it happened, but never past the edge of the screen */
+        char line[sizeof t->text];
+        int w, y, split = -1;
+        /* over where it happened, but never past the edge of the screen nor up in the HUD; one
+           wider than 60 % of the screen on two lines, split at the space nearest the middle */
+        memcpy(line, t->text, sizeof line);
+        w = s8_text_width(&FONT_MAIN, line);
+        if (w > SCREEN_W * 6 / 10) {
+            int n = (int)strlen(line), k;
+            for (k = 1; k < n - 1; k++)
+                if (line[k] == ' ' && (split < 0 || abs(k - n / 2) < abs(split - n / 2))) split = k;
+            if (split > 0) {
+                int w2;
+                line[split] = 0;
+                w = s8_text_width(&FONT_MAIN, line);
+                w2 = s8_text_width(&FONT_MAIN, line + split + 1);
+                if (w2 > w) w = w2;
+            }
+        }
         x = sx(t->x);
-        half = s8_text_width(&FONT_MAIN, t->text) / 2 + 6;
+        half = w / 2 + 6;
         if (x < half) x = half;
         if (x > SCREEN_W - half) x = SCREEN_W - half;
-        s8_text_centered(d, &FONT_MAIN, x, sy(t->y) - (1600 - t->ms) * 21 / 1600, t->text, C_CREAM, C_INK);
+        y = sy(t->y) - (1600 - t->ms) * 21 / 1600 - (split > 0 ? FONT_MAIN.line_height : 0);
+        if (y < TEXT_TOP) y = TEXT_TOP;
+        s8_text_centered(d, &FONT_MAIN, x, y, line, C_CREAM, C_INK);
+        if (split > 0) s8_text_centered(d, &FONT_MAIN, x, y + FONT_MAIN.line_height, line + split + 1, C_CREAM, C_INK);
     }
 }
 
@@ -2244,6 +2287,7 @@ static void draw_ride(scene_t *sc, const game_state *s, surface8 *d)
     int32_t z = FX_INT(s->ride_z), moss_d = s->level_length - z + 60, i, k;
     int ms = sc->clock_ms, moss_drawn = 0, rafts_drawn = 0;
     if (moss_d > RIDE_MOSS_AHEAD) moss_d = RIDE_MOSS_AHEAD;
+    if (moss_d < 300) moss_d = 300; /* he stays ahead of them to the end, and hops off there */
     if (s->ride_barrow) barrow_hill(d, s);
     else if (s->ride_cart && !s->ride_boat) cart_tunnel(d, s);
     else ride_stream(d, s);
@@ -2252,7 +2296,18 @@ static void draw_ride(scene_t *sc, const game_state *s, surface8 *d)
         const obstacle_t *o = i >= 0 && i < s->obstacle_count ? &s->obstacles[i] : 0;
         int32_t dd = o ? o->z - z : -1000;
         if (!moss_drawn && dd <= moss_d && s->ride_end < 60) {
-            ride_moss(d, ride_proj(moss_d, s->ride_moss_lx), s->ride_cart && !s->ride_barrow && !s->ride_boat, s->ride_barrow);
+            int cart = s->ride_cart && !s->ride_barrow && !s->ride_boat, off = s->ride_end;
+            if (!off) ride_moss(d, ride_proj(moss_d, s->ride_moss_lx), cart, s->ride_barrow);
+            else { /* "Han hoppade av!": his leaf, boat or cart stays on the track, he hops off to the side */
+                rproj vp = ride_proj(moss_d, s->ride_moss_lx), mp;
+                fx side = s->ride_moss_lx < 0 ? -FX(9) : FX(9);
+                int hop = off < 24 ? 70 * 4 * off * (24 - off) / (24 * 24) : 0;
+                if (cart) cart_body(d, vp, 0, 0);
+                else if (!s->ride_barrow) ride_leaf(d, vp, 0);
+                mp = ride_proj(moss_d, s->ride_moss_lx + side * off);
+                mp.y -= rk(mp.k, hop);
+                ride_moss(d, mp, 0, 1);
+            }
             moss_drawn = 1;
         }
         if (!rafts_drawn && dd <= (s->ride_barrow ? 70 : 0)) { /* the barrow rolls a little ahead */
@@ -2531,14 +2586,17 @@ static void draw_dawn_edge(surface8 *d, const game_state *s)
     }
 }
 
-static void draw_hud_message(const scene_t *sc, const game_state *s, surface8 *d)
+static void draw_hud_message(scene_t *sc, const game_state *s, surface8 *d)
 {
     string_id m = game_hud_message_help(s, !sc->menu || !sc->menu->help_off);
     char text[256];
     int y;
+    if ((int)m != sc->tip_id) sc->tip_id = (int)m, sc->tip_ms = sc->clock_ms;
     if (m == STR_NONE) return;
     if (sc->menu) menu_expand_keys(sc->menu, str_get(m), text, (int)sizeof text);
     else snprintf(text, sizeof text, "%s", str_get(m));
+    /* a long tip goes after 12 s: it has been read, and the play under it is seen again */
+    if (strlen(text) > 40 && sc->clock_ms - sc->tip_ms > 12000) return;
     /* under the medallion's wreath, and under the level's name while it shows */
     y = sc->name_level == sc->level && sc->clock_ms - sc->name_ms < 3000 ? 78 : 62;
     if (s8_text_width(&FONT_MAIN, text) > SCREEN_W - 24) {
@@ -3200,6 +3258,11 @@ static void draw_end(surface8 *d, const menu_t *m)
     y = big_name(d, 30, str_get(STR_END_TITLE), C_RED, C_CREAM);
     framed_art(d, PAGE_END, (SCREEN_W - PAGE_ART_W) / 2, y + 8);
     y += 8 + PAGE_ART_H + 24;
+    {   /* the words on a dark plate of their own, not on the checkered feast behind */
+        int lines = 2 + (m->end_voices > 0), h = lines * (FONT_MAIN.line_height + 4) + 6 + 12;
+        s8_rect(d, SCREEN_W / 2 - 160, y - 8, 320, h, C_INK);
+        s8_frame(d, SCREEN_W / 2 - 160, y - 8, 320, h, C_GOLD);
+    }
     snprintf(buf, sizeof buf, "%s%d", str_get(STR_END_SOUNDS), m->end_sounds);
     s8_text_centered(d, &FONT_MAIN, SCREEN_W / 2, y, buf, C_CREAM, C_INK);
     y += FONT_MAIN.line_height + 4;

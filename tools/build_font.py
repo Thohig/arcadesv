@@ -23,6 +23,48 @@ COMPOSED = {
     "é": ("e", "acute"), "É": ("E", "acute"),
 }
 
+# The smallest size (9, the Mac's small text) drawn by hand, pixel by pixel: Pillow's font at 9 px
+# loses the dot of i and j, runs the strokes of s, e, r and B together, and the composed dots of
+# ä and ö land askew. Each: the row its top is on (from the pen's top; the baseline is row 9,
+# x-height rows 4-8, ascenders from row 2, descenders down to row 10) and its rows.
+HAND_SMALL = {
+    "a": (4, [".##.", "...#", ".###", "#..#", ".###"]),
+    "b": (2, ["#...", "#...", "###.", "#..#", "#..#", "#..#", "###."]),
+    "c": (4, [".##", "#..", "#..", "#..", ".##"]),
+    "d": (2, ["...#", "...#", ".###", "#..#", "#..#", "#..#", ".###"]),
+    "e": (4, [".##.", "#..#", "####", "#...", ".###"]),
+    "f": (2, [".##", "#..", "###", "#..", "#..", "#..", "#.."]),
+    "g": (4, [".###", "#..#", "#..#", "#..#", ".###", "...#", ".##."]),
+    "h": (2, ["#...", "#...", "###.", "#..#", "#..#", "#..#", "#..#"]),
+    "i": (2, ["#", ".", "#", "#", "#", "#", "#"]),
+    "j": (2, [".#", "..", ".#", ".#", ".#", ".#", ".#", ".#", "#."]),
+    "k": (2, ["#...", "#...", "#..#", "#.#.", "##..", "#.#.", "#..#"]),
+    "l": (2, ["#", "#", "#", "#", "#", "#", "#"]),
+    "m": (4, ["####.", "#.#.#", "#.#.#", "#.#.#", "#.#.#"]),
+    "n": (4, ["###.", "#..#", "#..#", "#..#", "#..#"]),
+    "o": (4, [".##.", "#..#", "#..#", "#..#", ".##."]),
+    "p": (4, ["###.", "#..#", "#..#", "#..#", "###.", "#...", "#..."]),
+    "q": (4, [".###", "#..#", "#..#", "#..#", ".###", "...#", "...#"]),
+    "r": (4, ["#.##", "##..", "#...", "#...", "#..."]),
+    "s": (4, [".###", "#...", ".##.", "...#", "###."]),
+    "t": (3, ["#..", "###", "#..", "#..", "#..", ".##"]),
+    "u": (4, ["#..#", "#..#", "#..#", "#..#", ".###"]),
+    "v": (4, ["#...#", "#...#", ".#.#.", ".#.#.", "..#.."]),
+    "w": (4, ["#...#", "#...#", "#.#.#", "#.#.#", ".#.#."]),
+    "x": (4, ["#..#", "#..#", ".##.", "#..#", "#..#"]),
+    "y": (4, ["#..#", "#..#", "#..#", "#..#", ".###", "...#", ".##."]),
+    "z": (4, ["####", "...#", ".##.", "#...", "####"]),
+    "å": (1, ["..#.", ".#.#", "..#.", ".##.", "...#", ".###", "#..#", ".###"]),
+    "ä": (2, ["#..#", "....", ".##.", "...#", ".###", "#..#", ".###"]),
+    "ö": (2, ["#..#", "....", ".##.", "#..#", "#..#", "#..#", ".##."]),
+    "ü": (2, ["#..#", "....", "#..#", "#..#", "#..#", "#..#", ".###"]),
+    "é": (2, ["..#.", ".#..", ".##.", "#..#", "####", "#...", ".###"]),
+    "B": (3, ["###.", "#..#", "###.", "#..#", "#..#", "###."]),
+    "!": (2, ["#", "#", "#", "#", "#", ".", "#"]),
+    ":": (5, ["#", ".", ".", "#"]),
+    ";": (5, [".#", "..", "..", ".#", "#."]),
+}
+
 
 def render(font, ch, size):
     """Render one character into an L image with the pen at (PAD, PAD). Returns (image, advance)."""
@@ -92,6 +134,15 @@ def main():
     chars = sorted(set([chr(c) for c in range(32, 127)] + list(EXTRA)))
     glyphs, bits = [], []
     for ch in chars:
+        if size <= 9 and ch in HAND_SMALL:
+            top, rows = HAND_SMALL[ch]
+            w, h = max(len(r) for r in rows), len(rows)
+            offset = len(bits)
+            for r in rows:
+                for xb in range((w + 7) // 8):
+                    bits.append(sum(0x80 >> b for b in range(8) if xb * 8 + b < len(r) and r[xb * 8 + b] == "#"))
+            glyphs.append((ord(ch), 0, top, w, h, w + 1, offset))
+            continue
         img, adv = render(font, ch, size)
         mask = img.point(lambda v: 255 if v >= 110 else 0)
         bbox = mask.getbbox()
@@ -126,6 +177,12 @@ def main():
         sheet = Image.new("L", (16 * 18, ((len(chars) + 15) // 16) * 20), 255)
         for i, ch in enumerate(chars):
             img, _ = render(font, ch, size)
+            if size <= 9 and ch in HAND_SMALL:
+                img = Image.new("L", img.size, 0)
+                top, rows = HAND_SMALL[ch]
+                for y, r in enumerate(rows):
+                    for x, c in enumerate(r):
+                        if c == "#": img.putpixel((PAD + x, PAD + top + y), 255)
             sheet.paste(img.point(lambda v: 0 if v >= 110 else 255).crop((0, 0, 18, 20)), ((i % 16) * 18, (i // 16) * 20))
         sheet.resize((sheet.width * 3, sheet.height * 3), Image.NEAREST).save(sys.argv[3])
 
