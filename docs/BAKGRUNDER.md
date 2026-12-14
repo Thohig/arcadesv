@@ -10,6 +10,8 @@ Hur bakgrunderna och färdbanorna är gjorda, och varför webben och Macen visar
 
 Beslutet togs 2026-12-13: Blender används bara för webben, och bara för kulisser. Figurer och väsen är SVG. Inga spriteark och ingen 3D-motor i spelet.
 
+Undantaget är 2,5D på adressen `?3d` (2026-12-15, [PLAN_25D.md](planer/PLAN_25D.md)): där ritar three.js samma Blender-lager som skivor i djup, och figurerna visas som pappersdockor gjorda av sin SVG-ritning. Bara Trädgården finns i 2,5D än så länge. Utan adressen gäller allt i det här dokumentet som förut.
+
 ### Så väljer sidan
 
 - `BLENDER_BG` i `platform/web/index.html` säger vilka lager som har en WebP-fil, och `bgFile` väljer den.

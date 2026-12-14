@@ -38,6 +38,7 @@ Mappen har tre delar:
 | [PLAN_MEDSPELARE.md](planer/PLAN_MEDSPELARE.md) | Byggd 2026-12-12–13: Snabbspel och listan. Nuläget står i [NATVERK.md](NATVERK.md). Macens del är inte provad på en riktig Mac |
 | [PLAN_MENY.md](planer/PLAN_MENY.md) | Byggd 2026-12-13: sagoboken i stället för titelmenyn. Nuläget står i [SPELA.md](SPELA.md) |
 | [PLAN_TRAILER2.md](planer/PLAN_TRAILER2.md) | Byggd 2026-12-13: trailern "Välj två" |
+| [PLAN_25D.md](planer/PLAN_25D.md) | Steg 1 byggt 2026-12-15: provbanan Trädgården 1-1 i 2,5D på adressen `?3d`. Resten är plan: en region i taget, sedan frysningen enligt UTGAVELINJE.md |
 | [UTGAVELINJE.md](planer/UTGAVELINJE.md) | **Inte byggd.** Görs först när en regeländring inte längre ryms på en PowerPC 601 |
 
 ## Ursprung

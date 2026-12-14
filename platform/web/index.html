@@ -105,6 +105,12 @@
   button.on { background: #2a2420; color: #f4eedf; }
   /* Maran's dream: the night turned inside out */
   #svg.dream > *:not(#overlay):not(defs):not(#mara):not(#maraVeil) { filter: hue-rotate(190deg) saturate(0.5) brightness(0.6) contrast(1.15); }
+  /* 2,5D (?3d, docs/planer/PLAN_25D.md): three.js draws the wings on #gl, under the SVG, which then leaves them out */
+  #gl { display: none; }
+  #stage.tredee { isolation: isolate; }
+  #stage.tredee #gl { display: block; position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
+  #stage.tredee #padSky, #stage.tredee #skyimg, #stage.tredee #stars, #stage.tredee #bg0, #stage.tredee #bg1, #stage.tredee #bg2,
+  #stage.tredee #bg3, #stage.tredee #bg4, #stage.tredee #far, #stage.tredee #near, #stage.tredee #svg > #mist { visibility: hidden; } /* (not #nightair's mist, which lies in front) */
 </style>
 </head>
 <body>
@@ -528,6 +534,10 @@ const chars = [];
 // anew every frame as the figures move: if the game keeps running slowly (below about 22 frames a
 // second), figLitWatch takes it away for the rest of the visit.
 let FIG_LIT = !JUL_Q.has('capture'), figSlow = 0;
+// 2,5D (docs/planer/PLAN_25D.md): only with ?3d, never in the Mac's pictures, the trailer or the films.
+// platform/web/tredee/tredee.js draws; it reads what the page shows and changes nothing in the game.
+const TREDEE = JUL_Q.has('3d') && !JUL_Q.has('capture') && !JUL_Q.has('trailer') && !JUL_Q.has('film');
+let tredee = null;
 function figLitWatch(real, playing) {
   if (!FIG_LIT || !playing || document.hidden) return;
   figSlow = figSlow * 0.97 + (real > 45 ? 0.03 : 0);
@@ -6063,6 +6073,7 @@ function drawFrame(s, dt, now) {
   bgSwapStep();
   weatherStep(Math.min(dt, 0.1)); nightAirStep(s, Math.min(dt, 0.1));
   polishStep(s, Math.min(dt, 0.1), now);
+  if (tredee) tredee.frame(now);
 }
 
 // ---------- framing: the same picture as on the Mac, when a Mac may be playing ----------
@@ -6129,9 +6140,11 @@ const BG_INFO = {
 for (const k of VEC_BG.slice(1)) BG_INFO[k + '_bonus'] = BG_INFO[k];
 // the Christmas night's backgrounds: the vector sets in snow under the northern lights
 const JUL_BG = new Set([...VEC_BG.slice(1), ...VEC_BG.slice(1).map(k => k + '_bonus'), 'titel', 'slut']);
+let bgNow = '';
 function setBg(k) {
   const b = BG_INFO[k], winter = JUL && JUL_BG.has(k);
   if (winter) k += '_jul'; // tools/bg_jul.py
+  bgNow = k;
   $('skyimg').setAttribute('href', `bg/${k}/${bgFile(k, 'sky.png')}`);
   for (let i = 0; i < 5; i++) document.querySelectorAll('.bgl' + i).forEach(im => im.setAttribute('href', `bg/${k}/${bgFile(k, `l${i}.png`)}`));
   const t = $('tint'); if (b.tint) { t.setAttribute('fill', b.tint); t.setAttribute('opacity', b.op); } else t.setAttribute('fill', 'none');
@@ -6243,6 +6256,16 @@ createMsnt({ locateFile: f => CORE_STAMP.startsWith('@') ? f : `${f}?v=${CORE_ST
     levelCount: () => core._msnt_art_level_count(), shelfCount: () => core._msnt_berget(-1, -1, 0), logCount: () => core._msnt_hinder(8, -1, 0), wreathSvg, bonusPole, trollSvg, TROLL_POSES, BOULDER_SVG, bellStoneSvg };
   window.MSNT_DEBUG = { endScreen: () => showTitle('end'), chars: () => [lasse, majken], titleAt: ms => { titleMs = ms; }, core: () => core, net: () => netPlay, netInvite: () => netConnect('*', false), netJoin: c => netConnect(c, true), netDrop: () => netPlay && netPlay.ws && netPlay.ws.close(), netLeave: () => showTitle(), netNear: () => netNear, netBar: () => $('netbar').textContent, tv: () => tvPad, tvUrl: () => tvPadUrl(), figure: (type, o, dir) => pageFig(type, o || {}, 0, 0, 1, dir || 1), qrSvg, menu: () => menu, menuKey, startAtLevel, startBonus, finale: (ph, t) => core._msnt_debug_finale(ph, t | 0), place: x => core._msnt_debug_place(x | 0), smooth: on => { smoothMotion = !!on; localStorage.setItem('msnt_smooth', on ? '1' : '0'); } }; // for testing from outside
   if (TRAILER) { trailerMode(); return; }
+  if (TREDEE) import('./tredee/tredee.js?v=@TREDEE_STAMP@').then(m => {
+    tredee = m.start({ stage, svg: $('svg'), bgFile, state: () => ({
+      on: !atTitle && LEVEL_KIND === 0 && !riding && !capturing && !core._msnt_dream(), bg: bgNow, level: levelShown, jul: JUL,
+      camX, calm: calmMotion, ground: GROUND, skyColour: $('padSky').getAttribute('fill'),
+      players: [lasse, majken].filter(c => c && c.live !== false && c.g.style.display !== 'none').map(c => c.y),
+      figures: [...chars.map(c => ({ host: c.g, content: c.g.querySelector(':scope > g') })), tit.el && { host: tit.el }, tomteView && { host: tomteView.g }].filter(Boolean),
+      lamps: [tomteView && tomteView.g.querySelector('[data-l]'), ...(lanternViews || []).map(v => v.flame), handLanternEl].filter(Boolean),
+    }) });
+    window.MSNT_3D = { stats: () => tredee.stats(), sweep: (x, y) => tredee.sweep(x, y), svgOnly: on => tredee.svgOnly(on) };
+  }).catch(e => { console.warn('2,5D: ritar med SVG i stället:', e); });
   setMuted(muted);
   requestAnimationFrame(frame);
   // "Click to play" once the moonlit background is in, so the first picture is complete
