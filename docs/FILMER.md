@@ -45,6 +45,21 @@ Två korta filmer, ungefär en minut var, där en speakerröst förklarar hur ma
 
 Figurerna är spelets egna och poseras av spelets egen kod (`MSNT_DEBUG.figure`). Skärmarna i filmen visar bilder som filmats ur spelet (`capture.mjs`, `capture_dator.mjs`). Spelets musik ligger svagt under rösten (`sound.py`). Filmsidan (`telefoner.html`, `dator.html`) ritas bild för bild i en fönsterlös Chromium (`record.mjs`), och `tools/trailer/encode_web.swift` gör MP4-filen. Filmen hamnar i arbetsmappen, som `telefoner.mp4` eller `dator.mp4`.
 
+## Trailrar ur filmerna
+
+```
+tools/trailer/make_ur_filmen.sh            # alla tre
+tools/trailer/make_ur_filmen.sh natt       # bara en: natt, forr eller kort
+```
+
+Tre korta trailrar som klipps direkt ur de två filmerna av hela spelet (nedan). De behöver alltså filmerna först (`tools/film/make.sh`). De hamnar i `build/trailer3/` som H.264, så att de går att dela.
+
+- **`Hela_natten_pa_en_minut.mp4`** (1920×1080, 62 s): titeln, sedan hela jakten ungefär 30 gånger snabbare, så att fickurets visare går från månen till solen, slutskärmen i vanlig takt och till sist ett kort med titeln och adressen. Under ligger spelets sång som den låter när de hittade ljuden kommer in ett i taget (`msnt_music_wav`).
+- **`Forr_och_nu.mp4`** (1920×1080, 44 s): tolv ögonblick ur jakten. I varje ögonblick sveper en guldkant över bilden. Till vänster om kanten syns Macens 8-bitarsbild och till höger webbens. Inne på banan visar webben Macens del av banan mitt i bilden, med samma höjd (`frameView`, `SEEN_W`). Därför är webbildens mittre 1440×1080 samma bild som Macens, och de passar ihop steg för steg. Ögonblicken ligger mitt i banorna, inte vid deras ändar, inte i bonusbanorna och inte strax före en sagosida, för där skiljer sig bilderna åt.
+- **`Kort_1.mp4` … `Kort_4.mp4`** (1080×1920, stående, 13–15 s): ett ögonblick var, för att dela. Titeln står ovanför, spelet (webbens 4:3-mitt) i mitten och "Spela gratis i webbläsaren" med adressen under. Ljudet är filmens eget. Klippen visar Mosslurven på titelskärmen, mardrömmen i 1-1, gruvvagnens slut och festen. Varje klipp slutar med kortet med titeln och adressen.
+
+Ögonblicken och klippen står i `tools/trailer/ur_filmen.swift` (`moments`, `clips`), i sekunder in i Mac- respektive webbfilmen. Spelet är deterministiskt, så tiderna gäller så länge jakten spelas likadant. Ändras kärnan kan de behöva flyttas. Var stegen ligger i filmerna står i filmernas loggar ("första steget i bild"): webbens bild = steg + 2190, Macens = steg + 1867.
+
 ## Hela spelet på film
 
 ```bash
