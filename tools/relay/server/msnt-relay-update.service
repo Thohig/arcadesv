@@ -1,0 +1,5 @@
+[Unit]
+Description=Hämtar en ny version av reläet
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/msnt-relay-update

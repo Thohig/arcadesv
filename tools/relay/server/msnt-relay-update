@@ -1,0 +1,20 @@
+#!/bin/sh
+# Hämtar reläet från GitHub. Startar om bara när det har ändrats och ingen spelar,
+# eller när den nya versionen har väntat ett dygn: den som håller en anslutning öppen
+# ska inte kunna stoppa en rättelse för alltid.
+set -e
+URL=https://raw.githubusercontent.com/Thohig/arcadesv/main/tools/relay/relay.mjs
+SEDAN=/opt/msnt-relay/ny-sedan
+mkdir -p /opt/msnt-relay
+curl -fsS "$URL" -o /opt/msnt-relay/relay.new.mjs
+node --check /opt/msnt-relay/relay.new.mjs
+if cmp -s /opt/msnt-relay/relay.new.mjs /opt/msnt-relay/relay.mjs; then rm -f /opt/msnt-relay/relay.new.mjs "$SEDAN"; exit 0; fi
+if [ -f /opt/msnt-relay/relay.mjs ] && ! curl -fsS http://127.0.0.1:8660/health | grep -q '"connections":0'; then
+  [ -f "$SEDAN" ] || date +%s > "$SEDAN"
+  if [ $(( $(date +%s) - $(cat "$SEDAN") )) -lt 86400 ]; then
+    rm /opt/msnt-relay/relay.new.mjs; exit 0 # någon spelar: nästa gång
+  fi
+fi
+mv /opt/msnt-relay/relay.new.mjs /opt/msnt-relay/relay.mjs
+rm -f "$SEDAN"
+systemctl restart msnt-relay

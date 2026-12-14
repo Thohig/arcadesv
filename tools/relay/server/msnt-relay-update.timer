@@ -1,0 +1,8 @@
+[Unit]
+Description=Ser efter en ny version av reläet varje timme
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=1h
+RandomizedDelaySec=5min
+[Install]
+WantedBy=timers.target

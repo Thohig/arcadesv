@@ -25,7 +25,7 @@ Det skiljer sig där Midsommarnattens tjuv är annorlunda. En jakt har alltid tv
 
 ## Något att känna till först: Caddy släpper bara igenom `/net`, `/health` och `/mac*`
 
-Servern hämtar en ny `relay.mjs` varje timme, men inte en ny `Caddyfile`. Den skrevs en gång av `tools/relay/hetzner/cloud-init.yaml`, och där skickar Caddy bara `/net`, `/health` och `/mac*` vidare till reläet. Allt annat får svaret "Reläet för Midsommarnattens tjuv".
+Servern hämtar en ny `relay.mjs` varje timme, men inte en ny `Caddyfile`. Den skrevs en gång av `tools/relay/hetzner/cloud-init.yaml`, och där skickar Caddy bara `/net`, `/health` och `/mac*` vidare till reläet. (Sedan 2026-12-14 ligger Caddyfile i serverns eget repo, `thohig-server-hetzner`; se [gemensam-server.md](../gemensam-server.md). Reläets vägar är desamma.) Allt annat får svaret "Reläet för Midsommarnattens tjuv".
 
 En ny HTTP-adress som `/lista`, som i Kille, kräver alltså att någon loggar in på servern och ändrar Caddy. **Förslaget lägger därför allt nytt bakom `/net`**, som "Spelare i närheten" redan gör (`/net?near=1`). Då behöver servern ingen ny inställning, och det nya kommer ut av sig självt inom en timme.
 

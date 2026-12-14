@@ -22,7 +22,7 @@ Mappen har tre delar:
 | [PROVSPELNING.md](PROVSPELNING.md) | Datorspelarna, `msnt_playtest` och vad provspelningen har hittat |
 | [BAKGRUNDER.md](BAKGRUNDER.md) | Bakgrunderna och färdbanorna: SVG som original, Blender på webben, Macens fångade bilder |
 | [FILMER.md](FILMER.md) | Trailrarna och filmerna, också de av hela spelet |
-| [gemensam-server.md](gemensam-server.md) | Servern hos Hetzner som tre spel delar. Filen är likadan i alla tre repona: ändras den här ska den kopieras till de andra |
+| [gemensam-server.md](gemensam-server.md) | Servern hos Hetzner som tre spel delar: en hänvisning till serverns eget repo, `thohig-server-hetzner`, som beskriver den |
 
 ## Planer
 
