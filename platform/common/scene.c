@@ -292,6 +292,30 @@ static void add_text(scene_t *sc, const char *a, const char *b, fx x, fx y)
     sc->texts[best].ms = 1600;
 }
 
+/*
+ * Where a floating text at (x, y) goes so that it lies over the heads of whoever stands under it,
+ * not on their faces: the whole width of the text, as draw_texts lays it out (two lines past
+ * 60 %) and where it draws it, kept inside the screen whose left edge is the world's `left`.
+ */
+static fx over_heads(const game_state *s, const char *text, fx x, fx y, fx left)
+{
+    static const int head[CHAR_COUNT] = { 150, 118, 170, 100 };
+    fx reach, half, right = left + FX(SCREEN_W) * VIEW_SCALE_DEN / VIEW_SCALE_NUM;
+    int k, w = s8_text_width(&FONT_MAIN, text);
+    if (w > SCREEN_W * 6 / 10) w = w / 2 + 8;
+    reach = FX(w / 2 + 20) * VIEW_SCALE_DEN / VIEW_SCALE_NUM;
+    half = FX(w / 2 + 6) * VIEW_SCALE_DEN / VIEW_SCALE_NUM;
+    if (x < left + half) x = left + half;
+    if (x > right - half) x = right - half;
+    if (reach < FX(90)) reach = FX(90);
+    for (k = 0; k <= NUM_PLAYERS; k++) {
+        const body_t *b = k < NUM_PLAYERS ? &s->players[k].b : &s->moss.b;
+        fx top = b->y - FX(head[b->type] + 8);
+        if (b->x - x < reach && x - b->x < reach && top < y) y = top;
+    }
+    return y;
+}
+
 void scene_take_events(scene_t *sc, const game_state *s)
 {
     int i;
@@ -305,24 +329,11 @@ void scene_take_events(scene_t *sc, const game_state *s)
                 add_text(sc, str_get((string_id)e->id), "", fx_clamp(x, FX(150), FX(463)), FX(226 - 26 * e->arg));
                 break;
             }
-            {   /* over the heads of whoever stands there, not on their faces */
-                static const int head[CHAR_COUNT] = { 150, 118, 170, 100 };
-                fx y = e->y, reach, half, x = e->x, left = game_seen_left(s);
-                int k, w = s8_text_width(&FONT_MAIN, str_get((string_id)e->id));
-                /* the whole width of the text, as draw_texts lays it out (two lines past 60 %) and
-                   where it draws it: kept inside the screen */
-                if (w > SCREEN_W * 6 / 10) w = w / 2 + 8;
-                reach = FX(w / 2 + 20) * VIEW_SCALE_DEN / VIEW_SCALE_NUM;
-                half = FX(w / 2 + 6) * VIEW_SCALE_DEN / VIEW_SCALE_NUM;
-                if (x < left + half) x = left + half;
-                if (x > left + FX(SCREEN_W) * VIEW_SCALE_DEN / VIEW_SCALE_NUM - half) x = left + FX(SCREEN_W) * VIEW_SCALE_DEN / VIEW_SCALE_NUM - half;
-                if (reach < FX(90)) reach = FX(90);
-                for (k = 0; k <= NUM_PLAYERS; k++) {
-                    const body_t *b = k < NUM_PLAYERS ? &s->players[k].b : &s->moss.b;
-                    fx top = b->y - FX(head[b->type] + 8);
-                    if (b->x - x < reach && x - b->x < reach && top < y) y = top;
-                }
-                add_text(sc, str_get((string_id)e->id), e->arg ? str_get(STR_ALREADY_HAVE) : "", e->x, y);
+            {
+                char text[sizeof sc->texts[0].text];
+                snprintf(text, sizeof text, "%s%s", str_get((string_id)e->id), e->arg ? str_get(STR_ALREADY_HAVE) : "");
+                add_text(sc, str_get((string_id)e->id), e->arg ? str_get(STR_ALREADY_HAVE) : "", e->x,
+                         over_heads(s, text, e->x, e->y, game_seen_left(s)));
             }
             break;
         case EV_SHAKE:
@@ -1715,7 +1726,7 @@ static void draw_effects(scene_t *sc, surface8 *d)
 }
 
 #define TEXT_TOP 96 /* under the HUD and Tomten's tip */
-static void draw_texts(scene_t *sc, surface8 *d)
+static void draw_texts(scene_t *sc, const game_state *s, surface8 *d)
 {
     /* Each over where it happened, but never past the edge of the screen nor up in the HUD; one
        wider than 60 % of the screen on two lines, split at the space nearest the middle. Laid out
@@ -1725,9 +1736,11 @@ static void draw_texts(scene_t *sc, surface8 *d)
     placed at[SCENE_MAX_TEXTS], tmp;
     int n = 0, i, j, k;
     for (i = 0; i < SCENE_MAX_TEXTS; i++) {
-        const scene_text *t = &sc->texts[i];
+        scene_text *t = &sc->texts[i];
         int w, split = -1, half, x;
         if (t->ms <= 0) continue;
+        /* someone who rises into it after it came (a jump, a lifted stone) pushes it up: never down */
+        if (s) t->y = over_heads(s, t->text, t->x, t->y - text_rise(t), cam_x) + text_rise(t);
         memcpy(at[n].line, t->text, sizeof at[n].line);
         w = s8_text_width(&FONT_MAIN, at[n].line);
         if (w > SCREEN_W * 6 / 10) {
@@ -2371,7 +2384,7 @@ static void draw_ride_frame(scene_t *sc, const game_state *s, surface8 *d, scene
     s8_clip(d, 0, 0, d->w, d->h);
     draw_ride(sc, s, d);
     draw_chaser(sc, s, d);
-    draw_texts(sc, d);
+    draw_texts(sc, NULL, d); /* over the rafts: nobody rises into them */
     if (!sc->clean) {
         draw_plaques(sc, s, d);
         draw_level_name(sc, d, overlay);
@@ -3097,7 +3110,7 @@ void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay ove
     draw_mara(d, s);
     S8_STAT_KIND(5);
     draw_effects(sc, d);
-    draw_texts(sc, d);
+    draw_texts(sc, s, d);
     draw_dream_veil(sc, d, s);
     S8_STAT_KIND(6);
     hud = !sc->clean && (full || sig != sc->hud_sig || f0 < ART_SPRITES[ART_GUI].h || band < ART_SPRITES[ART_GUI].h);

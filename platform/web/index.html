@@ -2074,6 +2074,11 @@ function msgStep(dt) {
   for (const m of [...msgs].sort((a, b) => b.life - a.life)) {
     const half = m.w / 2 + 8, lo = viewL + camX + half, hi = viewR + camX - half;
     const x = hi < lo ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, m.x)), h = MSG_LINE * m.lines;
+    // someone who rises into it after it came (a jump, a lifted stone) pushes it up: never down
+    if (!riding) for (const c of [...chars, moss]) if (c && Math.abs(c.x - x) < Math.max(90, m.w / 2 + 20) && MSG_HEAD[c.type]) {
+      const over = c.y - MSG_HEAD[c.type] - 8 - MSG_LINE * (m.lines - 1); // its first line's baseline over the head
+      if (msgY(m) > over) m.y -= msgY(m) - over;
+    }
     let y = Math.max(top, msgY(m)); // the baseline of its first line; risen to the HUD, it stays under it
     let pushed = false;
     for (let k = 0; k < 6; k++) {
@@ -3184,7 +3189,9 @@ function fogStep(s) {
   if (!n) { if (fogViews) { g.innerHTML = ''; fogViews = null; } return; }
   if (!fogViews) {
     // the bank is thin at its top and fades out at its ends: a haze, no wall
-    let h = `<defs><radialGradient id="fogHole"><stop offset="0.6" stop-color="#000"/><stop offset="1" stop-color="#fff"/></radialGradient>
+    // the holes round the players fade out to nothing, not to white: where two meet, the rim of
+    // one does not paint over the other's clear middle (a hard bright arc)
+    let h = `<defs><radialGradient id="fogHole"><stop offset="0.5" stop-color="#000"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
       <linearGradient id="fogFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dfe4e6" stop-opacity="0"/><stop offset="0.35" stop-color="#dfe4e6" stop-opacity="0.85"/><stop offset="1" stop-color="#dfe4e6" stop-opacity="0.93"/></linearGradient>
       <linearGradient id="fogSide" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000"/><stop offset="0.12" stop-color="#fff"/><stop offset="0.88" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>
       <mask id="fogEdge" maskContentUnits="objectBoundingBox"><rect width="1" height="1" fill="url(#fogSide)"/></mask>`;
@@ -6081,14 +6088,15 @@ function frameView() {
   const loop = wide && !atTitle && LEVEL_KIND === BONUS_KIND && w > LEVEL;
   if (loop) x = -camX + (LEVEL - w) / 2;
   else if (riding) x = SEEN_W / 2 - w / 2;
-  else if (wide && !atTitle) { // not past what the core's camera sees (its VIEW_W, the hill beyond the
-    // level's end included), nor before the level's start
+  else if (wide && (!atTitle || mode === MODE.OVER)) { // not past what the core's camera sees (its VIEW_W,
+    // the hill beyond the level's end included), nor before the level's start (the end screen lies
+    // over the last level, which has nothing drawn before its start: a seam where it begins)
     x = Math.min(x, VIEW_W - w);
     x = Math.max(x, -camX);
   }
   viewX = x;
   viewL = loop ? -camX : wide ? x : left; viewR = loop ? -camX + LEVEL : wide ? x + w : left + SEEN_W;
-  const sig = `${x.toFixed(1)} 0 ${w.toFixed(1)} 460 ${wide} ${loop} ${riding}`;
+  const sig = `${x.toFixed(1)} 0 ${w.toFixed(1)} 460 ${wide} ${loop} ${riding} ${atTitle}`;
   if (sig === viewSig) return;
   viewSig = sig;
   $('svg').setAttribute('viewBox', `${x.toFixed(1)} 0 ${w.toFixed(1)} 460`);
