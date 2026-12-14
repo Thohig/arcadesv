@@ -19,19 +19,6 @@
   #stage:-webkit-full-screen { width: 100%; border: 0; border-radius: 0; background: #000; display: flex; align-items: center; }
   #stage:-webkit-full-screen svg { height: 100%; }
   #start { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(42,36,32,0.55); font-size: 20px; font-style: italic; text-align: center; line-height: 1.5; }
-  /* touch screens: buttons on the screen (one player; the computer or a friend over the net plays the other) */
-  #touch { position: absolute; inset: 0; display: none; pointer-events: none; user-select: none; -webkit-user-select: none; }
-  #touch.on { display: block; }
-  #touch .tb { pointer-events: auto; touch-action: none; width: 17vmin; height: 17vmin; border-radius: 50%; border: 2px solid rgba(42,36,32,0.55);
-    background: rgba(244,238,223,0.38); color: #2a2420; font-size: 7vmin; line-height: 1; padding: 0; -webkit-tap-highlight-color: transparent; }
-  #touch .tb.down { background: rgba(216,168,64,0.7); }
-  #touch .tb.big { width: 21vmin; height: 21vmin; }
-  #touch .tb.small { width: 13vmin; height: 13vmin; font-size: 5vmin; }
-  #touch .pad { position: absolute; left: max(3vmin, env(safe-area-inset-left)); bottom: 4vmin; display: flex; gap: 3vmin; }
-  #touch .acts { position: absolute; right: max(3vmin, env(safe-area-inset-right)); bottom: 4vmin; display: flex; gap: 2.5vmin; align-items: flex-end; }
-  #touch .pause { position: absolute; left: max(2vmin, env(safe-area-inset-left)); top: 2vmin; width: 10vmin; height: 10vmin; font-size: 4vmin; }
-  #touch .turn { position: absolute; left: 0; right: 0; top: 40%; text-align: center; color: #f4eedf; font-style: italic; font-size: 5vmin; display: none; }
-  @media (orientation: portrait) { #touch .turn { display: block; } }
   .print { animation: print 9s linear forwards; }
   @keyframes print { 0% { opacity: 0.75; } 100% { opacity: 0; } }
   .breath { fill: #eef2f8; animation: breath 1.3s ease-out forwards; transform-box: fill-box; transform-origin: center; }
@@ -221,12 +208,6 @@
     </g>
   </svg>
   <div id="page"><div class="paper"><h2></h2><div class="text"></div><div class="art"></div><div class="next"></div></div></div>
-  <div id="touch">
-    <button class="tb pause" data-act="pause" aria-label="Paus">II</button>
-    <div class="pad"><button class="tb" data-act="l" aria-label="Vänster">◀</button><button class="tb" data-act="r" aria-label="Höger">▶</button></div>
-    <div class="acts"><button class="tb small" data-act="d" aria-label="Ner">▼</button><button class="tb" data-act="a" aria-label="Kasta">✦</button><button class="tb big" data-act="j" aria-label="Hoppa">▲</button></div>
-    <div class="turn">Vänd telefonen på längden</div>
-  </div>
   <div id="netbar"></div>
 <div id="start"><div class="menu">Laddar …</div></div>
 </div>
@@ -1107,9 +1088,9 @@ function pause() {
 // ---------- the title and pause menus: the same choices as platform/common/menu.c ----------
 // splash: the title screen, and end: the end screen, have no items; any key goes on from them
 const menu = { screen: null, from: 'title', keysFrom: 'pause', sel: 0, items: [], binding: null, keyMsg: null };
-const TOUCH = matchMedia('(pointer: coarse)').matches; // a phone or a tablet: buttons on the screen
-// 0 two, 1 one as Lasse, 2 one as Majken; on a touch screen one player, unless chosen otherwise
-let players = localStorage.getItem('msnt-players') !== null ? +localStorage.getItem('msnt-players') : TOUCH ? 1 : 0;
+const MOBILE = matchMedia('(pointer: coarse)').matches; // a phone or a tablet: the game is not made for it, the title says so
+// 0 two, 1 one as Lasse, 2 one as Majken
+let players = localStorage.getItem('msnt-players') !== null ? +localStorage.getItem('msnt-players') : 0;
 const PLAYER_LABELS = ['PLAYERS_TWO', 'PLAYERS_LASSE', 'PLAYERS_MAJKEN'];
 // "Välj två" (docs/FIGURER.md): the figures who play, PAIR_* in core/figure.h; kept in the browser
 const PAIR_FIGS = [['lasse', 'majken'], ['lasse', 'stina'], ['majken', 'stina']];
@@ -1333,7 +1314,7 @@ function drawBook(el, add) {
     text.appendChild(p);
   });
   add('p', bookAsk(menu.items[menu.sel]), 'bookask');
-  add('p', TOUCH ? bstr('HELP') : `${bstr('HELP')} · ${bstr('KEYS_FM')}`, 'help');
+  add('p', `${bstr('HELP')} · ${bstr('KEYS_FM')}`, 'help');
 }
 // (a player on a phone (the tv mode) is told the phone's buttons instead)
 const PAD_NAMES = ['←', '→', 'Hoppa-knappen', '↓', 'Anfall-knappen'];
@@ -1476,9 +1457,9 @@ function drawCard(el) {
     if (v > 0) add('p', str(STR.END_VOICES) + v, 'stat');
     add('p', str(STR.END_THANKS), 'thanks');
   }
-  if (TOUCH && !end) add('p', 'Spelet fungerar bäst på en dator med tangentbord. På telefonen spelar du en figur med knapparna på skärmen.', 'warn')
+  if (MOBILE && !end) add('p', 'Spelet fungerar bäst på en dator med tangentbord.', 'warn')
     .style.color = JUL ? '#f2b4a8' : ''; // (a pale red: the Christmas title's sky is dark)
-  add('p', TOUCH ? 'Tryck på skärmen' : str(STR.SPLASH_PRESS), 'press'); // a phone has no keys
+  add('p', str(STR.SPLASH_PRESS), 'press');
 }
 // CoMiGo's Fantasy Icons (CC0, assets/icons): a small ink drawing before a menu choice, and the book's ornament.
 // For the web only; the Mac's menus stay words.
@@ -3359,37 +3340,6 @@ function reset() {
   mode = MODE.PLAY; prevTick = 0;
   buildViews(snapshot());
   showTitle();
-}
-// ---------- touch: the buttons press the keys of the one playing here ----------
-function touchKey(act) {
-  const p = players === 2 ? 1 : 0;
-  return playerKeys[p][{ l: 'l', r: 'r', j: 'j', d: 'd', a: 'a' }[act]];
-}
-if (TOUCH) {
-  $('touch').querySelectorAll('.tb').forEach(b => {
-    const act = b.dataset.act;
-    const down = e => {
-      e.preventDefault();
-      try { b.setPointerCapture(e.pointerId); } catch (_) { /* a pointer the browser no longer knows */ }
-      b.classList.add('down');
-      audioStart();
-      if (act === 'pause') { if (!overlayShown() && !atTitle) pause(); return; }
-      const k = touchKey(act);
-      if (!keys[k]) tapped[k] = true;
-      keys[k] = true;
-    };
-    const up = e => { b.classList.remove('down'); if (act !== 'pause') delete keys[touchKey(act)]; };
-    b.addEventListener('pointerdown', down);
-    b.addEventListener('pointerup', up);
-    b.addEventListener('pointercancel', up);
-    b.addEventListener('lostpointercapture', up);
-    b.addEventListener('contextmenu', e => e.preventDefault());
-  });
-}
-// the buttons show while a level or its story page is up, not under a menu or the title
-function touchShow() {
-  if (!TOUCH) return;
-  $('touch').classList.toggle('on', !atTitle && !overlayShown());
 }
 // ---------- input: held keys, plus taps shorter than one step ----------
 function playerInput(k) {
@@ -6027,7 +5977,6 @@ function drawFrame(s, dt, now) {
   bgSwapStep();
   weatherStep(Math.min(dt, 0.1)); nightAirStep(s, Math.min(dt, 0.1));
   polishStep(s, Math.min(dt, 0.1), now);
-  touchShow();
 }
 
 // ---------- framing: the same picture as on the Mac, when a Mac may be playing ----------
