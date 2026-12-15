@@ -6310,7 +6310,12 @@ createMsnt({ locateFile: f => CORE_STAMP.startsWith('@') ? f : `${f}?v=${CORE_ST
       lamps: [tomteView && tomteView.g.querySelector('[data-l]'), ...(lanternViews || []).map(v => v.flame), handLanternEl,
         // Stina's own lantern, faint by day; the fireflies over Tjärnen and Myren, as bright as they blink
         ...chars.filter(c => c.type === 'stina' && c.live !== false && c.g.style.display !== 'none').map(c => ({ el: c.g.querySelector('[data-lamp]'), kind: 'stina', a: 0.3 + 0.7 * nightDark() })),
-        ...($('flies').style.display !== 'none' && polish.flies ? polish.flies.map(p => ({ el: p.el, kind: 'fly', a: +(p.el.getAttribute('opacity') || 0) })) : [])].filter(Boolean),
+        ...($('flies').style.display !== 'none' && polish.flies ? polish.flies.map(p => ({ el: p.el, kind: 'fly', a: +(p.el.getAttribute('opacity') || 0) })) : []),
+        // the will-o'-wisps, and the ring's lantern men (the right one golden)
+        ...views.creatures.filter(v => v && v.type === 'irrbloss').map(v => ({ el: v.body.querySelector('[data-glow]'), kind: 'wisp', a: 0.8 })),
+        ...(ringViews || []).map(v => { const f = v.faces.find(e => e.style.display !== 'none'); return f && { el: f.querySelector('[data-glow]'), kind: f.dataset.f === '2' ? 'gold' : 'wisp', a: +(v.g.getAttribute('opacity') || 1) }; })].filter(Boolean),
+      // the weather, for its far part in depth: 4 snow, 1 Skogen's leaves (blowing in a gust)
+      weather: { kind: weather.kind, blowing: weather.kind === 1 && weather.gust <= 0, shown: $('weather').style.display !== 'none' },
     }) });
     window.MSNT_3D = { stats: () => tredee.stats(), sweep: (x, y) => tredee.sweep(x, y), svgOnly: on => tredee.svgOnly(on) };
   }).catch(e => { console.warn('2,5D: ritar med SVG i stället:', e); });

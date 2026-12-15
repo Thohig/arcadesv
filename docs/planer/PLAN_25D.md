@@ -180,9 +180,10 @@ Fler mätningar (Firefox, en svagare dator, Safari längre in i spelet) är stru
 - [x] Göra om Trädgårdens lager i skivor på samma sätt (steg 4, och Tjärnen, Myren, Berget och Kullen).
 - [x] Väsendena (`#enemies`) och Skogsrået (`#rade`) som dockor (steg 2).
 - [x] Näcken, hästen och trollet som dockor (steg 4).
-- [ ] Löven och snön i Skogen i djup.
+- [x] Löven i Skogen och julnattens snö i djup (steg 8).
 - [x] Stinas lykta och ljusmaskarna i Tjärnen och Myren som ljus (steg 7).
-- [ ] Bonusbanornas ljus.
+- [x] Irrblossen och ringens lyktgubbar som ljus (steg 8). (Bonusbanorna själva har inga egna ljuskällor utöver lyktorna.)
+- [x] Dimman i Tjärnen, Myren och Kullen i lager, och kulisser framför spelplanet i hörnen (steg 8).
 - [x] Färdbanorna och bonusbanorna (steg 4).
 - [x] Titeln, slutet, Marans dröm och vagnen i gruvan (steg 5).
 - [x] Mäta i Safari, i fönster och helskärm (steg 6).
@@ -198,6 +199,14 @@ Fler mätningar (Firefox, en svagare dator, Safari längre in i spelet) är stru
 - **three.js minifierad:** sajten får bara `three.module.min.js` och `three.core.min.js` (esbuild 0.25.12), 770 kB i stället för 2,1 MB. Originalen ligger kvar i repot för att kunna jämföras med npm.
 - **2,5D som standard:** sidan utan adress ritar i 2,5D, `?3d=0` ritar med SVG. Meddelandet till den som får en Mac som medspelare, Mac-sidan i titelmenyn och guiden `mac/` pekar till `klassisk/`.
 
+## Steg 8: fördjupningen
+
+- **Dimman i lager.** SVG:ns `#mist` (två bleka band som driver) dolds i 2,5D utan ersättning. Nu ligger fyra dimband på olika djup (8–60 % av kameran, `MIST` i `tredee.js`) i Tjärnen, Myren, Kullen, titeln och slutet, var och ett med sin egen drift och dimma efter djup. Med "minska rörelse" står de still. Tjärnens dimbankar, som döljer plattformarna, är spelets egna och ligger kvar i spelplanet.
+- **Snö och löv i djup.** SVG-vädret ligger kvar framför. Bakom spelplanet faller dessutom snö i julnatten och blåser löv i Skogens vindpustar, i två grupper: mellan lagren l2 och l3, och framför l4. De bortre är mindre, långsammare och närmare dimmans färg.
+- **Fler ljus.** Irrblossen och ringens lyktgubbar (Myren 4-3) lyser på kulisserna, kallt gröna; den rätta lyktgubben gyllene (`wisp` och `gold` i `LAMP_KINDS`).
+- **Kulisser i hörnen.** Nertill i bildens hörn står papperskulisser i regionens färger: gräs (Trädgården, Kullen), ormbunkar (Skogen), vass med kaveldun (Tjärnen, Myren) och stenar (Berget), med snö på julen. De har dockornas vita klippkant, står på scenen och inte i banan (de rullar inte med) och rör sig bara lite mot ögat. De når ungefär upp till marken och döljer inget av spelet. Grenar som hängde in upptill provades men låg över HUD:ens hästar i hörnen och togs bort.
+- **Mätt:** ritaren tar 1,6 ms per bild (CPU) i Skogen med allt på. Bildfrekvensen gick inte att mäta, eftersom Claudes inbyggda webbläsare var strypt (SVG ensamt 5 bilder/s).
+
 ## Förslag till nästa steg
 
-2,5D är standard (steg 7). Närmast är en film av hela spelet i 2,5D (`?film`) att gå igenom efter fel, särskilt bonusbanorna, som inte är provspelade i 2,5D. Det som gör bilden djupare kan göras när som helst: dimbankarna i Tjärnen och Myren i lager, löven och snön i djup, bonusbanornas ljus och kulisser framför spelplanet i kanterna.
+2,5D är standard (steg 7) och fördjupad (steg 8). Närmast är en film av hela spelet i 2,5D (`?film`) att gå igenom efter fel, särskilt bonusbanorna, som inte är provspelade i 2,5D, och en mätning av bildfrekvensen med steg 8 i ett fönster som syns.

@@ -45,10 +45,20 @@ const LAMP_KINDS = {
   lamp: { r: 230, col: [1.0, 0.8, 0.46], a: 0.75, pr: LAMP_R, pa: 1 },
   stina: { r: 150, col: [1.0, 0.82, 0.5], a: 0.6, pr: 130, pa: 0.7 },
   fly: { r: 75, col: [1.0, 0.95, 0.6], a: 0.6, pr: 70, pa: 0.45 },
+  // a will-o'-wisp and the ring's false lantern men: a cool green; the right one is golden
+  wisp: { r: 140, col: [0.62, 1.0, 0.8], a: 0.55, pr: 120, pa: 0.3 },
+  gold: { r: 170, col: [1.0, 0.86, 0.45], a: 0.7, pr: 140, pa: 0.8 },
 };
 const MAX_FLIES = 5; // the brightest fireflies only, so that they never crowd out the lanterns
 const upTex = t => { t.wrapT = THREE.ClampToEdgeWrapping; t.repeat.set(1, (460 + UP) / 460); return t; };
 const MAX_LIGHTS = 12;
+// The mist (the SVG's #mist, two pale bands that drift): in the regions by water and on the hill, as
+// bands at four depths, each drifting its own way. [f, y, height, opacity, drift units/s]
+const MIST_BG = /^(tjarnen|myren|kullen|titel|slut)/;
+const MIST = [[0.16, 296, 40, 0.30, 5], [0.28, 312, 48, 0.34, -3.5], [0.42, 330, 54, 0.38, 7], [0.6, 346, 60, 0.4, -4.5]];
+// Snow and leaves in depth: the SVG's weather (index.html, weatherStep) stays in front; these fall
+// behind the play plane, in two groups (between the layers l2 and l3, and in front of l4)
+const WEATHER_BACK = [0.29, 0.4], WEATHER_MID = [0.45, 0.78];
 // The paper puppets come in three kinds (docs/planer/PLAN_25D.md, Steg 6):
 // - svg: the SVG filter below (white edge by feMorphology, pencil, shadow): the finest, and cheap in
 //   Chromium, but Safari draws SVG filters without the graphics card: in full screen 10-12 frames/s
@@ -99,6 +109,21 @@ void main() { vA = alpha; gl_PointSize = size; gl_Position = projectionMatrix * 
 const STAR_FS = `
 varying float vA;
 void main() { vec2 d = gl_PointCoord - 0.5; float r = dot(d, d) * 4.0; if (r > 1.0) discard; gl_FragColor = vec4(1.0, 0.984, 0.91, vA * (1.0 - r * r)); }`;
+// a snowflake (a soft disc) or a leaf (a pointed oval with an ink edge, turned), in its own colour
+const WX_VS = `
+attribute float size; attribute float alpha; attribute float rot; attribute vec3 col; varying float vA; varying float vR; varying vec3 vC;
+void main() { vA = alpha; vR = rot; vC = col; gl_PointSize = size; gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0); }`;
+const WX_FS = `
+uniform int leaf; varying float vA; varying float vR; varying vec3 vC;
+void main() {
+  vec2 d = gl_PointCoord - 0.5;
+  if (leaf == 0) { float r = dot(d, d) * 4.0; if (r > 1.0) discard; gl_FragColor = vec4(vC, vA * (1.0 - r * r)); return; }
+  float c = cos(vR), s = sin(vR);
+  vec2 q = vec2(c * d.x - s * d.y, s * d.x + c * d.y) / vec2(0.5, 0.2);
+  float e = dot(q, q) + abs(q.x) * abs(q.y) * 0.6;
+  if (e > 1.0) discard;
+  gl_FragColor = vec4(mix(vC, vec3(0.16, 0.14, 0.13), smoothstep(0.55, 0.95, e) * 0.8), vA);
+}`;
 
 function loadImage(src) {
   return new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('kunde inte ladda ' + src)); i.src = src; });
@@ -118,6 +143,25 @@ function texOf(src) {
   t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
   t.anisotropy = 4; t.needsUpdate = true;
   return t;
+}
+
+// one mist band, 1800 units wide and tiling: soft pale blots, thick in the middle, thin at the top
+let mistC = null;
+function mistCanvas() {
+  if (mistC) return mistC;
+  const W = 900, H = 40, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 26; i++) {
+    const x = rnd() * W, y = H * (0.45 + rnd() * 0.2), rx = 50 + rnd() * 110, ry = H * (0.22 + rnd() * 0.18), o = 0.25 + rnd() * 0.35;
+    for (const dx of [-W, 0, W]) {
+      g.save(); g.translate(x + dx, y); g.scale(rx / ry, 1);
+      const gr = g.createRadialGradient(0, 0, 0, 0, 0, ry);
+      gr.addColorStop(0, `rgba(244,238,223,${o})`); gr.addColorStop(1, 'rgba(244,238,223,0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(0, 0, ry, 0, Math.PI * 2); g.fill(); g.restore();
+    }
+  }
+  return (mistC = c);
 }
 
 export function start(host) {
@@ -202,7 +246,18 @@ export function start(host) {
         out.windows.push({ u: +r.getAttribute('x') + +r.getAttribute('width') / 2, v: +r.getAttribute('y') + +r.getAttribute('height') / 2, f, t: Math.random() * 9 });
       });
     }
-    out.flats = [out.sky, ...out.layers.map(l => l.flat), ...out.decor.map(d => d.flat)];
+    // the mist bands: one soft band, tiled along each depth
+    out.mist = [];
+    if (MIST_BG.test(k)) {
+      const mc = mistCanvas();
+      MIST.forEach(([f, y, h, a, drift], i) => {
+        const li = FACT.findIndex(x => x >= f - 1e-6), fog = FOG[Math.max(0, li)];
+        const flat = makeFlat(texOf(mc), fog, 2 + Math.max(0, li) + 0.95, 3);
+        flat.mat.uniforms.opacity.value = a;
+        out.mist.push({ f, y, h, drift, off: i * 517, flat });
+      });
+    }
+    out.flats = [out.sky, ...out.layers.map(l => l.flat), ...out.decor.map(d => d.flat), ...out.mist.map(m => m.flat)];
     out.ready = true;
     return out;
   }
@@ -216,6 +271,33 @@ export function start(host) {
   starGeo.setAttribute('alpha', new THREE.BufferAttribute(new Float32Array(STARS), 1));
   const stars = new THREE.Points(starGeo, new THREE.ShaderMaterial({ vertexShader: STAR_VS, fragmentShader: STAR_FS, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending }));
   stars.renderOrder = 1; stars.frustumCulled = false; scene.add(stars);
+
+  // snow and leaves in depth (two groups, see WEATHER_BACK and WEATHER_MID)
+  const WX_N = 110;
+  function wxGroup([f0, f1], order) {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(WX_N * 3), 3));
+    for (const [n, w] of [['size', 1], ['alpha', 1], ['rot', 1], ['col', 3]]) geo.setAttribute(n, new THREE.BufferAttribute(new Float32Array(WX_N * w), w));
+    const mat = new THREE.ShaderMaterial({ uniforms: { leaf: { value: 0 } }, vertexShader: WX_VS, fragmentShader: WX_FS, transparent: true, depthTest: false, depthWrite: false });
+    const pts = new THREE.Points(geo, mat);
+    pts.renderOrder = order; pts.frustumCulled = false; pts.visible = false; scene.add(pts);
+    const parts = Array.from({ length: WX_N }, () => ({ f: f0 + Math.random() * (f1 - f0), x: Math.random() * 1400, y: Math.random() * 470, v: 0.5 + Math.random(), t: Math.random() * 9, r: Math.random() * 6 }));
+    return { geo, mat, pts, parts };
+  }
+  const wx = [wxGroup(WEATHER_BACK, 4.95), wxGroup(WEATHER_MID, 8.5)];
+  const SNOW_COL = [0.984, 0.988, 1.0], LEAF_COLS = [[0.784, 0.604, 0.227], [0.541, 0.416, 0.165]];
+
+  // ---------- the wings in front: the stage's edges ----------
+  // Dark cut-outs at the picture's bottom corners, in front of the play plane (so in the SVG, before
+  // the weather and the HUD): grass, ferns, reeds or stones, each region its own. They stand on the
+  // stage, not in the level: they do not scroll, they only move a little against the eye. They reach
+  // no higher than about the ground, so they hide nothing of the game. (Branches hanging in at the
+  // top were tried: they stood behind the HUD's horses in the corners.)
+  const wingsEl = document.createElementNS(NS, 'g');
+  wingsEl.id = 'tdWings'; wingsEl.style.pointerEvents = 'none'; wingsEl.style.display = 'none';
+  const weatherEl = document.getElementById('weather');
+  weatherEl ? weatherEl.before(wingsEl) : svg.appendChild(wingsEl);
+  let wingsKey = null;
 
   // ---------- the paper puppets ----------
   // The cut-out as a filter on the live figure: what is solid (alpha over a half: a faint glow, like the
@@ -365,7 +447,7 @@ export function start(host) {
     if (on === active) return;
     active = on;
     stage.classList.toggle('tredee', on);
-    if (!on) { for (const fig of host.state().figures) stepPuppet(fig, false); frameSvg(null); zoom = 1; panX = panY = 0; }
+    if (!on) { for (const fig of host.state().figures) stepPuppet(fig, false); frameSvg(null); zoom = 1; panX = panY = 0; wingsEl.style.display = 'none'; }
   }
   // a fault here must never stop the game: the SVG takes over for good
   let broken = false;
@@ -449,6 +531,7 @@ export function start(host) {
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     shared.eye.value.set(ex, ey, D);
     if (bare) { // the mine cart: the puppets and their lamps; the tunnel in front of the canvas hides it
+      wingsEl.style.display = 'none';
       const lampPts = lampsOf(st, t).pts;
       for (const [fig, at] of seen) lightPuppet(fig, at, lampPts);
       return;
@@ -469,6 +552,13 @@ export function start(host) {
       flat.meshes.forEach((m, j) => { m.visible = show; if (show) place(m, f, at + (j - 1) * 1800, -UP - (st.ride ? 120 : 0), 1800, 460 + UP); });
     }
     for (const d of set.decor) place(d.flat.meshes[0], d.f, d.x - st.camX * d.f, 0, d.w, 460);
+    // the mist bands, drifting (not with less motion)
+    for (const m of set.mist) {
+      const p = ((st.camX * m.f + m.off - (st.calm ? 0 : t * m.drift)) % 1800 + 1800) % 1800, at = vx - (((vx + p) % 1800) + 1800) % 1800;
+      m.flat.meshes.forEach((mesh, j) => place(mesh, m.f, at + (j - 1) * 1800, m.y - m.h / 2, 1800, m.h));
+    }
+    weatherFrame(st, dt, t, vx, vw, k, toWorld);
+    wingsFrame(st, cx, hw);
 
     // stars
     const se = document.getElementById('stars');
@@ -513,6 +603,96 @@ export function start(host) {
     renderer.setScissor(0, H - yBot, W, Math.max(0, yBot - yTop)); renderer.setScissorTest(true);
     renderer.render(scene, camera);
     renderer.setScissorTest(false);
+  }
+
+  // snow (the Christmas night) and leaves (Skogen's gusts) in depth, as the SVG's weather shows them
+  function weatherFrame(st, dt, t, vx, vw, k, toWorld) {
+    const w = st.weather || {}, kind = w.shown && !st.still && !st.dream ? w.kind : 0;
+    const on = kind === 4 || kind === 1;
+    for (const g of wx) g.pts.visible = on;
+    if (!on) return;
+    const span = vw + 240, x0 = vx - 120, px = k * zoom * dpr, fogC = set.fog;
+    for (const g of wx) {
+      g.mat.uniforms.leaf.value = kind === 1 ? 1 : 0;
+      if (g.kind !== kind) { // a new kind: the flakes anywhere, the leaves waiting to the left
+        g.kind = kind;
+        for (const p of g.parts) { p.x = kind === 4 ? Math.random() * 1400 : -20 - Math.random() * 320; p.y = kind === 4 ? Math.random() * 470 : 70 + Math.random() * 220; }
+      }
+      const P = g.geo.attributes.position.array, S = g.geo.attributes.size.array, A = g.geo.attributes.alpha.array, R = g.geo.attributes.rot.array, C = g.geo.attributes.col.array;
+      g.parts.forEach((p, i) => {
+        const near = (p.f - 0.29) / 0.5, fogK = 0.45 * (1 - near); // the far ones paler, nearer the fog
+        let xs, ys = p.y, a = 0;
+        if (kind === 4) { // falling slowly, swaying; the far flakes slower
+          if (!st.calm) { p.t += dt; p.y += (26 + 30 * p.v) * (0.45 + 0.55 * near) * dt; p.x += Math.sin(p.t * (0.8 + p.v)) * 10 * dt; }
+          if (p.y > 470) { p.y = -10; p.x = Math.random() * 1400; }
+          xs = x0 + (((p.x - st.camX * p.f) % span) + span) % span; ys = p.y;
+          a = (i < 70 ? 0.85 : 0) * (1 - 0.35 * (1 - near));
+          S[i] = Math.max(1.2, (1.6 + (i % 3) * 0.8) * (0.55 + 0.6 * near) * px);
+          const col = SNOW_COL; for (let c = 0; c < 3; c++) C[i * 3 + c] = col[c] + (fogC[c] - col[c]) * fogK;
+        } else { // leaves: only in a gust, from the left; a few, slower than the SVG's near ones
+          if (i >= 16) { A[i] = 0; return; }
+          if (w.blowing) { p.t += dt; p.x += 260 * p.v * (0.5 + 0.5 * near) * dt; p.y += (Math.sin(p.t * 3) * 30 + 18) * dt; p.r += dt * 2.2 * p.v; }
+          else if (p.x < 0 || p.x > vw + 40) { p.x = -20 - Math.random() * 320; p.y = 70 + Math.random() * 220; }
+          else { p.x += 260 * p.v * (0.5 + 0.5 * near) * dt; p.y += 18 * dt; p.r += dt * 2.2; } // the last ones fly out
+          xs = vx + p.x; ys = p.y;
+          a = p.x > -10 && p.x < vw + 20 ? 1 : 0;
+          S[i] = Math.max(3, 11 * (0.55 + 0.6 * near) * px);
+          const col = LEAF_COLS[i % 2]; for (let c = 0; c < 3; c++) C[i * 3 + c] = col[c] + (fogC[c] - col[c]) * fogK;
+        }
+        const wp = toWorld(p.f, xs, ys);
+        P[i * 3] = wp[0]; P[i * 3 + 1] = wp[1]; P[i * 3 + 2] = wp[2];
+        A[i] = a; R[i] = p.r;
+      });
+      for (const n of ['position', 'size', 'alpha', 'rot', 'col']) g.geo.attributes[n].needsUpdate = true;
+    }
+  }
+
+  // the wings' pictures: what stands at the bottom corners, by region
+  const WING_KIND = { tradgarden: 'grass', skogen: 'fern', tjarnen: 'reed', myren: 'reed', berget: 'stone', kullen: 'grass' };
+  function wingArt(bottom, jul, seed) {
+    let sd = seed; const rnd = (a = 0, b = 1) => a + (b - a) * ((sd = (sd * 16807) % 2147483647) / 2147483647);
+    // paper cut-outs in the region's own dark greens and greys (the wings get the puppets' white edge)
+    const F = { grass: '#36522f', fern: '#2e4a30', reed: '#3d4a2c', stone: '#4b505a' }[bottom] || '#36522f', E = '#2a2420', SNOW = '#eef2f8';
+    let b = '';
+    if (bottom === 'grass' || bottom === 'fern' || bottom === 'reed') {
+      const n = bottom === 'reed' ? 12 : bottom === 'fern' ? 5 : 26;
+      for (let i = 0; i < n; i++) {
+        const x = rnd(-10, bottom === 'reed' ? 60 : 90), u = (x + 10) / 100;
+        if (bottom === 'grass') { const H = rnd(14, 36) * (1 - u * 0.6), bend = rnd(-8, 12); b += `<path d="M${(x - 2.2).toFixed(1)} 4 Q${(x + bend / 2).toFixed(1)} ${(-H / 2).toFixed(1)} ${(x + bend).toFixed(1)} ${(-H).toFixed(1)} Q${(x + bend / 2 + 1).toFixed(1)} ${(-H / 2).toFixed(1)} ${(x + 2.2).toFixed(1)} 4 Z" fill="${F}"/>`; }
+        else if (bottom === 'fern') { // a frond arching out from one of two clumps, its leaflets smaller towards the tip
+          const bx = i % 2 ? 8 : 52, H = rnd(34, 56), out = rnd(-1, 1) * 46, x1 = bx + out * 0.25, y1 = -H, x2 = bx + out, y2 = -H * rnd(0.35, 0.6);
+          b += `<path d="M${bx} 4 Q${x1.toFixed(1)} ${y1.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}" stroke="${F}" stroke-width="1.6" fill="none"/>`;
+          for (let j = 2; j < 10; j++) {
+            const tt = j / 10, mx = (1 - tt) ** 2 * bx + 2 * (1 - tt) * tt * x1 + tt * tt * x2, my = (1 - tt) ** 2 * 4 + 2 * (1 - tt) * tt * y1 + tt * tt * y2;
+            const tx = 2 * (1 - tt) * (x1 - bx) + 2 * tt * (x2 - x1), ty = 2 * (1 - tt) * (y1 - 4) + 2 * tt * (y2 - y1), ang = Math.atan2(ty, tx) * 180 / Math.PI, r = 8 * (1 - tt) + 2.5;
+            for (const side of [-1, 1]) b += `<ellipse cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" rx="${r.toFixed(1)}" ry="1.9" transform="rotate(${(ang + side * 62).toFixed(0)} ${mx.toFixed(1)} ${my.toFixed(1)}) translate(${(r * 0.9).toFixed(1)} 0)" fill="${F}" stroke="${E}" stroke-width="0.5"/>`;
+          } }
+        else { const H = rnd(36, 74) * (1 - u * 0.4), lean = rnd(-4, 8); b += `<path d="M${x.toFixed(1)} 4 Q${(x + lean / 3).toFixed(1)} ${(-H / 2).toFixed(1)} ${(x + lean).toFixed(1)} ${(-H).toFixed(1)}" stroke="${F}" stroke-width="2.2" fill="none"/>`;
+          if (i % 3 === 0) b += `<rect x="${(x + lean - 2.8).toFixed(1)}" y="${(-H + 2).toFixed(1)}" width="5.6" height="14" rx="2.8" fill="#6a4428" stroke="${E}" stroke-width="0.6" transform="rotate(${(lean * 0.8).toFixed(0)} ${(x + lean).toFixed(1)} ${(-H).toFixed(1)})"/>`; }
+      }
+      if (jul) b += `<path d="M-14 6 Q30 -4 ${bottom === 'reed' ? 64 : 96} 6 Z" fill="${SNOW}" opacity="0.9"/>`;
+    } else if (bottom === 'stone') {
+      b += `<path d="M-14 6 L-12 -18 L6 -30 L30 -26 L44 -10 L48 6 Z" fill="${F}" stroke="${E}" stroke-width="1"/><path d="M40 6 L48 -12 L66 -16 L80 -4 L82 6 Z" fill="${F}" stroke="${E}" stroke-width="1"/>`;
+      if (jul) b += `<path d="M-12 -18 L6 -30 L30 -26 L36 -20 Q12 -24 -12 -14 Z" fill="${SNOW}" opacity="0.9"/>`;
+    }
+    return b;
+  }
+  // where the wings stand: at the edges of what the stage shows, moving a little against the eye
+  function wingsFrame(st, cx, hw) {
+    const region = (st.bg || '').split('_')[0], kinds = WING_KIND[region];
+    const show = !!kinds && !st.still;
+    wingsEl.style.display = show ? '' : 'none';
+    if (!show) return;
+    const key = region + (st.jul ? ' jul' : '') + ' ' + paperKind;
+    if (wingsKey !== key) {
+      wingsKey = key;
+      const cut = paperKind === 'svg' ? ' filter="url(#tdPaper)"' : paperKind === 'css' ? ` style="filter:${CSS_CUT}"` : '';
+      wingsEl.innerHTML = `<g><g transform="translate(0 460)"${cut}>${wingArt(kinds, st.jul, 1234)}</g></g><g><g transform="translate(0 460)"${cut}>${wingArt(kinds, st.jul, 4321)}</g></g>`;
+    }
+    const dx = -eyeX * 0.45, dy = -eyeY * 0.25;
+    const [l, r] = wingsEl.children;
+    l.setAttribute('transform', `translate(${(cx - hw + dx).toFixed(1)} ${dy.toFixed(1)})`);
+    r.setAttribute('transform', `translate(${(cx + hw + dx).toFixed(1)} ${dy.toFixed(1)}) scale(-1 1)`);
   }
 
   const api = {
