@@ -405,8 +405,8 @@ const CHARS = {
       const skin = '#efc09a';
       const L = (id, c) => leg({ id, hx: 0, hy: -28, w: 7, t: 12, s: 12, c: '#6a8ab0', c2: c, fc: '#5a3a2a', fh: 5, fl: 9 });
       // the lantern (on the Christmas night a little Lucia candle in a holder) and the whistle
-      const lantern = JUL ? `<g transform="translate(0,10)"><rect x="-4" y="0" width="8" height="3" fill="#c9a24a" stroke="${INK}" stroke-width="0.8"/><rect x="-1.6" y="-10" width="3.2" height="10" fill="#fbf7ec" stroke="${INK}" stroke-width="0.6"/><path d="M0 -16 q2.4 3 0 6 q-2.4 -3 0 -6" fill="#f6c84a"/><circle cy="-12" r="9" fill="#f6d77a" opacity="0.25"/></g>`
-        : `<g transform="translate(0,4)"><path d="M-2 0 q2 -5 4 0" stroke="${INK}" stroke-width="1" fill="none"/><rect x="-5" y="1" width="10" height="13" rx="2" fill="#3a3a3a" stroke="${INK}" stroke-width="1"/><rect x="-3.4" y="3" width="6.8" height="9" rx="1" fill="#f6d77a"/><circle cx="0" cy="7.5" r="2" fill="#fff4c0"/><circle cx="0" cy="8" r="11" fill="#f6d77a" opacity="0.22"/></g>`;
+      const lantern = JUL ? `<g data-lamp transform="translate(0,10)"><rect x="-4" y="0" width="8" height="3" fill="#c9a24a" stroke="${INK}" stroke-width="0.8"/><rect x="-1.6" y="-10" width="3.2" height="10" fill="#fbf7ec" stroke="${INK}" stroke-width="0.6"/><path d="M0 -16 q2.4 3 0 6 q-2.4 -3 0 -6" fill="#f6c84a"/><circle cy="-12" r="9" fill="#f6d77a" opacity="0.25"/></g>`
+        : `<g data-lamp transform="translate(0,4)"><path d="M-2 0 q2 -5 4 0" stroke="${INK}" stroke-width="1" fill="none"/><rect x="-5" y="1" width="10" height="13" rx="2" fill="#3a3a3a" stroke="${INK}" stroke-width="1"/><rect x="-3.4" y="3" width="6.8" height="9" rx="1" fill="#f6d77a"/><circle cx="0" cy="7.5" r="2" fill="#fff4c0"/><circle cx="0" cy="8" r="11" fill="#f6d77a" opacity="0.22"/></g>`;
       const whistle = JUL ? `<g transform="translate(1,8)"><circle r="3.4" fill="#e0b040" stroke="${INK}" stroke-width="0.9"/><path d="M-2 1 h4" stroke="${INK}" stroke-width="0.7"/><path d="M0 -3.4 v-3" stroke="#c4374a" stroke-width="1.4"/></g>`
         : `<g transform="translate(2,6) rotate(-20)"><rect x="-1.8" y="-1" width="3.6" height="12" rx="1.6" fill="#c8a870" stroke="${INK}" stroke-width="0.9"/><path d="M-1.8 3 h3.6" stroke="${INK}" stroke-width="0.6"/></g>`;
       const A = (id, held) => arm({ id, sx: 1, sy: -23, w: 6, u: 10, f: 10, h: 3.6, c: '#c8483a', c2: '#c8483a', skin, held });
@@ -6303,7 +6303,10 @@ createMsnt({ locateFile: f => CORE_STAMP.startsWith('@') ? f : `${f}?v=${CORE_ST
         ...(radeView ? [radeView.f, radeView.k, radeView.tw].map(e => ({ host: radeView.g, content: e })) : []),
         horseView && { host: horseView.g }, nackView && { host: nackView.g }, trollViews && { host: trollViews.g }].filter(Boolean),
         // (the ring's lyktgubbar are lights, not paper: they glow as in the SVG)
-      lamps: [tomteView && tomteView.g.querySelector('[data-l]'), ...(lanternViews || []).map(v => v.flame), handLanternEl].filter(Boolean),
+      lamps: [tomteView && tomteView.g.querySelector('[data-l]'), ...(lanternViews || []).map(v => v.flame), handLanternEl,
+        // Stina's own lantern, faint by day; the fireflies over Tjärnen and Myren, as bright as they blink
+        ...chars.filter(c => c.type === 'stina' && c.live !== false && c.g.style.display !== 'none').map(c => ({ el: c.g.querySelector('[data-lamp]'), kind: 'stina', a: 0.3 + 0.7 * nightDark() })),
+        ...($('flies').style.display !== 'none' && polish.flies ? polish.flies.map(p => ({ el: p.el, kind: 'fly', a: +(p.el.getAttribute('opacity') || 0) })) : [])].filter(Boolean),
     }) });
     window.MSNT_3D = { stats: () => tredee.stats(), sweep: (x, y) => tredee.sweep(x, y), svgOnly: on => tredee.svgOnly(on) };
   }).catch(e => { console.warn('2,5D: ritar med SVG i stället:', e); });

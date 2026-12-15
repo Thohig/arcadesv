@@ -38,6 +38,15 @@ const ZOOM_MIN = 1.04, ZOOM_MAX = 1.16;    // the framing: always a little close
 // FLAT_VS as uvY, as a ShaderMaterial does not apply it by itself; ClampToEdge gives the top row)
 const UP = 160;
 const LAMP_R = 190;                        // how far a lamp lights the puppets (units at the play plane)
+// the kinds of light: how far it lights the wings (r) and the puppets (pr), its colour, and how
+// strong it is on each. A lamp is the hand lantern, Tomten's and the level's lanterns; Stina's
+// lantern is small and glows mostly in the dark; a firefly is a speck that blinks.
+const LAMP_KINDS = {
+  lamp: { r: 230, col: [1.0, 0.8, 0.46], a: 0.75, pr: LAMP_R, pa: 1 },
+  stina: { r: 150, col: [1.0, 0.82, 0.5], a: 0.6, pr: 130, pa: 0.7 },
+  fly: { r: 75, col: [1.0, 0.95, 0.6], a: 0.6, pr: 70, pa: 0.45 },
+};
+const MAX_FLIES = 5; // the brightest fireflies only, so that they never crowd out the lanterns
 const upTex = t => { t.wrapT = THREE.ClampToEdgeWrapping; t.repeat.set(1, (460 + UP) / 460); return t; };
 const MAX_LIGHTS = 12;
 // The paper puppets come in three kinds (docs/planer/PLAN_25D.md, Steg 6):
@@ -295,7 +304,7 @@ export function start(host) {
     const p = puppets.get(el);
     if (!p || p.skip || !el.isConnected) return;
     let L = 0;
-    for (const [lx, ly, a] of pts) { const d = Math.hypot(at[0] - lx, (at[1] - ly) * 1.3) / LAMP_R; if (d < 1) L += a * (1 - d) * (1 - d); }
+    for (const [lx, ly, a, k] of pts) { const K = LAMP_KINDS[k || 'lamp']; const d = Math.hypot(at[0] - lx, (at[1] - ly) * 1.3) / K.pr; if (d < 1) L += a * K.pa * (1 - d) * (1 - d); }
     const q = Math.round(Math.min(1, L) * 20) / 20; // in steps of 5 %
     if (q === (p.glow || 0)) return;
     p.glow = q;
@@ -320,16 +329,22 @@ export function start(host) {
   }
 
   // the lamps that are seen, where the SVG shows them (the framing in it), and their flicker
+  // (a lamp is an element, or { el, kind, a }: a is its strength, 1 if left out)
+  // each point is [x, y, strength with its flicker, kind]
   function lampsOf(st, t) {
-    const pts = [];
+    const pts = [], flies = [];
     if (st.dream) return { pts }; // Marans dröm is dark: no lantern lights the wings or the puppets
-    for (const el of st.lamps) {
-      if (!el.isConnected || el.closest('[display="none"]') || getComputedStyle(el).display === 'none') continue;
+    for (const lamp of st.lamps) {
+      const el = lamp.el || lamp, kind = lamp.kind || 'lamp', a = lamp.a == null ? 1 : lamp.a;
+      if (!el || a <= 0.05 || !el.isConnected || el.closest('[display="none"]') || getComputedStyle(el).display === 'none') continue;
       const b = el.getBBox(), m = el.getCTM();
       if (!m || !b.width) continue;
       const lx = m.a * (b.x + b.width / 2) + m.c * (b.y + b.height / 2) + m.e, ly = m.b * (b.x + b.width / 2) + m.d * (b.y + b.height / 2) + m.f;
-      pts.push([lx, ly, 1 + Math.sin(t * 9.1 + lx) * 0.06 + Math.sin(t * 15.3) * 0.04]);
+      if (kind === 'fly') { flies.push([lx, ly, a, kind]); continue; } // a firefly's blink is its flicker
+      pts.push([lx, ly, st.calm ? a : a * (1 + Math.sin(t * 9.1 + lx) * 0.06 + Math.sin(t * 15.3) * 0.04), kind]);
     }
+    flies.sort((p, q) => q[2] - p[2]);
+    pts.push(...flies.slice(0, MAX_FLIES));
     return { pts };
   }
 
@@ -435,7 +450,7 @@ export function start(host) {
     shared.eye.value.set(ex, ey, D);
     if (bare) { // the mine cart: the puppets and their lamps; the tunnel in front of the canvas hides it
       const lampPts = lampsOf(st, t).pts;
-      for (const [fig, at] of seen) lightPuppet(fig, at, st.calm ? lampPts.map(([x, y]) => [x, y, 1]) : lampPts);
+      for (const [fig, at] of seen) lightPuppet(fig, at, lampPts);
       return;
     }
     shared.fogColor.value.setRGB(...set.fog);
@@ -484,8 +499,8 @@ export function start(host) {
     }
     const lamps = lampsOf(st, t), lampPts = lamps.pts;
     // (the SVG's place has the framing in it: back to the play plane for the wings)
-    for (const [lx, ly, fl] of lampPts) lights.push([wcx + (lx - cx) / zoom, -(wcy + (ly - cy) / zoom), 0, 230, 1.0, 0.8, 0.46, 0.75 * fl]);
-    for (const [fig, at] of seen) lightPuppet(fig, at, st.calm ? lampPts.map(([x, y]) => [x, y, 1]) : lampPts);
+    for (const [lx, ly, fl, k] of lampPts) { const K = LAMP_KINDS[k]; lights.push([wcx + (lx - cx) / zoom, -(wcy + (ly - cy) / zoom), 0, K.r, ...K.col, K.a * fl]); }
+    for (const [fig, at] of seen) lightPuppet(fig, at, lampPts);
     lights.sort((a, b) => Math.abs(a[0] - cx) - Math.abs(b[0] - cx));
     shared.nl.value = Math.min(MAX_LIGHTS, lights.length);
     for (let i = 0; i < shared.nl.value; i++) { const l = lights[i]; lightPos[i].set(l[0], l[1], l[2], l[3]); lightCol[i].set(l[4], l[5], l[6], l[7]); }
