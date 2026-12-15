@@ -83,7 +83,11 @@ if (EN) {
 // the one on the internet that the tv's link names (only an sslip.io name, nothing else).
 const relayHost = location.protocol === 'http:' ? location.host : /^[\w-]+\.sslip\.io$/.test(q.get('r') || '') ? q.get('r') : '';
 let code = (q.get('c') || '').replace(/\D/g, '').slice(0, 4), ws = null, done = false, retry = 0, wake = null;
-const NAMES = { 1: T('Pappa Lasse', 'Dad'), 2: 'Majken' };
+// the figures of the pair the tv has chosen (f=lasse-stina in the tv's link); a code typed in by
+// hand does not say, so then only the place
+const FIG = { lasse: T('Pappa Lasse', 'Dad'), majken: 'Majken', stina: 'Stina' };
+const figs = (q.get('f') || '').split('-').filter(f => FIG[f]);
+const NAMES = figs.length === 2 ? { 1: FIG[figs[0]], 2: FIG[figs[1]] } : { 1: T('Spelare 1', 'Player 1'), 2: T('Spelare 2', 'Player 2') };
 const say = t => { $('state').textContent = t; };
 function send(t) { if (ws && ws.readyState === 1) ws.send(t); }
 function connect() {

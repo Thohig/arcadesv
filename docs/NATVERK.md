@@ -41,7 +41,7 @@ Spelet kan visas på en stor skärm med telefoner som handkontroller. Skärmen �
 
 1. Välj **Spela** och svara i sagoboken att ni är *framför tv:n, med varsin telefon*. Skärmen visar en QR-kod och en fyrsiffrig kod.
 2. Rikta telefonens kamera mot QR-koden och öppna länken. Det går också att öppna `pad.html` och skriva koden.
-3. Den första telefonen blir Pappa Lasse och den andra Majken. Med bara en telefon spelar datorn den andra figuren.
+3. Den första telefonen blir den första figuren i paret som är valt i sagoboken och den andra telefonen den andra, till exempel Pappa Lasse och Stina. Med bara en telefon spelar datorn den andra figuren. Länken i koden säger vilka figurerna är (`f=lasse-stina`), och telefonen visar namnet. En telefon som skriver in koden för hand vet inte vilket par som spelar och visar "Spelare 1" eller "Spelare 2".
 4. Välj Spela, med Anfall-knappen på telefonen eller på skärmen.
 
 Telefonsidan (`platform/web/pad.html`) har ← → ↓, snedpilarna ↙ och ↘, Hoppa, Anfall, Meny och Paus.

@@ -2761,20 +2761,23 @@ function tvPadUrl() {
   u.search = '';
   u.searchParams.set('c', tvPad.code);
   u.searchParams.set('lang', LANG); // the phone speaks the tv's language
+  u.searchParams.set('f', PAIR_FIGS[pair].join('-')); // and names the figures of the pair chosen
   if (!NET_HERE) u.searchParams.set('r', new URL(netRelayUrl()).host);
   return u.href;
 }
 // the pause with phones: the code to come with (a new phone, or one that lost its way) and who is here
+// (a name's genitive: "Majkens", "Stinas", "Dad's")
+const genitive = n => EN ? n + "'s" : /s$/.test(n) ? n : n + 's';
 function drawTvPause(el, add) {
-  const name = T(['Pappa Lasses', 'Majkens'], ["Dad's", "Majken's"])[tvPad.gone], other = T(['Majken', 'Pappa Lasse'], ['Majken', 'Dad'])[tvPad.gone];
-  if (tvPad.gone >= 0 && !tvPad.phones[tvPad.gone])
-    add('p', T(`${name} telefon försvann. Skanna koden med en ny telefon${tvPad.phones[1 - tvPad.gone] ? `, eller välj Fortsätt så spelar datorn ${tvPad.gone ? 'Majken' : 'Lasse'} med ${other}` : ''}.`,
-      `${name} phone is gone. Scan the code with a new phone${tvPad.phones[1 - tvPad.gone] ? `, or choose Continue and the computer plays ${tvPad.gone ? 'Majken' : 'Lasse'} with ${other}` : ''}.`), 'ask');
+  const g = tvPad.gone, who = g >= 0 ? liveName(g) : '', other = g >= 0 ? liveName(1 - g) : '';
+  if (g >= 0 && !tvPad.phones[g])
+    add('p', T(`${genitive(who)} telefon försvann. Skanna koden med en ny telefon${tvPad.phones[1 - g] ? `, eller välj Fortsätt så spelar datorn ${who} med ${other}` : ''}.`,
+      `${genitive(who)} phone is gone. Scan the code with a new phone${tvPad.phones[1 - g] ? `, or choose Continue and the computer plays ${who} with ${other}` : ''}.`), 'ask');
   const box = add('div', '', 'qr small');
   box.innerHTML = qrSvg(tvPadUrl(), 150);
   box.appendChild(Object.assign(document.createElement('p'), { textContent: T(`Byta telefon: skanna koden, eller skriv ${tvPad.code} på telefonen.`, `To change phones: scan the code, or type ${tvPad.code} on the phone.`) }));
   const ph = add('div', '', 'phones');
-  [T('Pappa Lasse', 'Dad'), 'Majken'].forEach((n, i) => ph.appendChild(Object.assign(document.createElement('span'),
+  [liveName(0), liveName(1)].forEach((n, i) => ph.appendChild(Object.assign(document.createElement('span'),
     { textContent: `${n}: ${tvPad.phones[i] ? T('ansluten', 'connected') : T('ingen telefon', 'no phone')}`, className: tvPad.phones[i] ? 'on' : '' })));
 }
 function drawTvScreen(el, add) {
@@ -2783,16 +2786,16 @@ function drawTvScreen(el, add) {
   box.innerHTML = qrSvg(url, 240);
   const ol = document.createElement('ol');
   for (const t of T(['Ta fram kameran i telefonen och rikta den mot koden.', 'Öppna länken. Håll telefonen på bredden.',
-    'Den första telefonen blir Pappa Lasse, den andra Majken. Med en telefon spelar datorn den andra.'],
+    `Den första telefonen blir ${figName(0)}, den andra ${figName(1)}. Med en telefon spelar datorn den andra.`],
     ["Open the phone's camera and point it at the code.", 'Open the link. Hold the phone sideways.',
-    'The first phone is Dad, the second Majken. With one phone the computer plays the other.']))
+    `The first phone is ${figName(0)}, the second ${figName(1)}. With one phone the computer plays the other.`]))
     ol.appendChild(Object.assign(document.createElement('li'), { textContent: t }));
   box.appendChild(ol);
   add('p', tvPad.code, 'code');
   if (NET_HERE && /^(localhost|127\.)/.test(location.hostname))
     add('p', T('Öppna spelet med datorns adress på nätverket (inte localhost), annars hittar telefonerna inte hit.', "Open the game with the computer's address on the network (not localhost), or the phones won't find it."), 'warn');
   const ph = add('div', '', 'phones');
-  [T('Pappa Lasse', 'Dad'), 'Majken'].forEach((n, i) => ph.appendChild(Object.assign(document.createElement('span'),
+  [figName(0), figName(1)].forEach((n, i) => ph.appendChild(Object.assign(document.createElement('span'),
     { textContent: `${n}: ${tvPad.phones[i] ? T('ansluten', 'connected') : T('väntar', 'waiting')}`, className: tvPad.phones[i] ? 'on' : '' })));
 }
 // QR code, byte mode, error correction M, versions 1-10 (after the standard, ISO/IEC 18004).
