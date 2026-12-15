@@ -36,7 +36,7 @@ Status: **steg 1 byggt 2026-12-15** (provbanan, Trädgården 1-1, på adressen `
 
 - **Adressen.** `?3d` slår på 2,5D, på samma sätt som sidans andra adresser (`?jul=0`, `?kod=`, `?capture`, `?trailer`, `?film`). Den kan kombineras, till exempel `?jul=0&3d`. Med `?capture` eller `?trailer` slås den aldrig på, och `?film` utan `?3d` är som förut, så Macens bilder, trailrarna och filmerna är oförändrade. `?film&3d` används av jämförelsefilmen (`tools/film/jamfor_25d.mjs`).
 - **Utan adressen** laddas varken three.js eller ritaren, ingen canvas skapas och CSS-reglerna för 2,5D gäller inte. Ändringen i `index.html` är en flagga, en variabel som minns vilken bakgrund som visas (`bgNow`), ett anrop per bildruta när ritaren finns, och CSS under `#stage.tredee`.
-- **Med adressen** hämtar sidan `tredee/tredee.js` först när kärnan är laddad. Går det inte (ingen WebGL, ett fel) ritar SVG som vanligt. 2,5D är på bara där allt följande gäller: bakgrunden är byggd för 2,5D (nu `tradgarden`, `skogen` och deras `_jul`), en plattformsbana eller ett möte (inte en färdbana, en jakt eller en bonusbana), inte titeln eller sagoboken, inte Marans dröm och bilderna är laddade. Annars ritar SVG, utan att något annat ändras. Byter bakgrunden mitt i en bana (sista banan i en region) går bilden tillbaka till SVG där.
+- **Med adressen** hämtar sidan `tredee/tredee.js` först när kärnan är laddad. Går det inte (ingen WebGL, ett fel) ritar SVG som vanligt. 2,5D är på där bakgrunden är byggd för 2,5D (alla regioner, bonusbanorna, titeln och slutet, midsommar och jul) och bilderna är laddade, och i gruvvagnen (se Steg 5). Inte med `?capture`. Annars ritar SVG, utan att något annat ändras. Byter bakgrunden mitt i en bana (sista banan i en region) går bilden tillbaka till SVG där.
 - **Inbjudningslänkar** bär inte med sig `?3d`. Var och en väljer själv hur den vill se spelet. Spelet och nätet är desamma.
 - **Nätspel i 2,5D bara med webben.** Med `?3d` visas inte Macar och SDL-versionen i listorna "Väntar just nu" och "i närheten" (sorten som reläet redan skickar: 0 webben, 1 Mac, 2 SDL). Ansluter de ändå, med en kod eller via snabbspel, avbryter webben med texten "Medspelaren spelar på en Mac eller i en annan version än webben. 2,5D spelar bara med andra på webben. Öppna spelet utan ?3d för att spela med dem." Macen får då samma besked som när medspelaren går. Reläet och kärnan är oförändrade. Snabbspel kan därför fortfarande para ihop en 2,5D-spelare med en Mac, som sedan avvisas. Det går bort först när reläet får veta vilka som spelar i 2,5D.
 
@@ -137,6 +137,14 @@ Det här är val som gjordes för provbanan. Användaren bör säga om de ska st
 3. **Kulisserna är ettans Blender-lager som de är**, ett lager per skiva. De är inte renderade om i fler skivor. Djupet syns när ögat sveper, men en skiva är fortfarande platt.
 4. **Blyertskonturen** finns runt dockorna och i Blender-lagrens bläck. Det finns ingen kontur som räknas fram i bilden.
 
+## Steg 5: titeln, slutet, Marans dröm och gruvvagnen
+
+- **Titeln och slutet** (`titel`, `slut` och deras `_jul`) är kulisser som banornas: Blender-lagren, himlen och sidans egna `#far` och `#near`. Inramningen står still (ingen zoom eller panorering), så att menyn och Mosslurven vid glaset står där SVG har dem. Bara ögat gungar lite.
+- **Marans dröm** är banans egna kulisser i drömmens färger. Sidans `#svg.dream` färgar inte canvasen, som ligger bakom SVG-bilden, så ritaren ger canvasen samma CSS-filter. Lyktorna lyser inte i drömmen, varken på kulisserna eller på dockorna: i SVG syns ingen lykta där, och ett ljus från en lykta som inte syntes lyste annars upp en ring mitt i bilden. Drömmens bana är spegelvänd och har egen dekor, så kulisserna görs om när drömmen börjar och slutar.
+- **Gruvvagnen.** Tunneln är SVG-bildens egen (Blender, i perspektiv, `cartTunnelBlender`) och täcker allt bakom sig, så inga kulisser ritas där (`bare`). Figurerna är pappersdockor, inramningen följer dem som i de andra färdbanorna, och lyktorna lyser på dockorna.
+- **Ett fel i lagren rättat.** Himlen och lagren skulle fortsätta uppåt med sin översta rad (`upTex`), men en `ShaderMaterial` läser inte texturens `repeat`. Hela bilden sträcktes därför ut till 135 % av sin höjd från marken och uppåt, så att hus och träd hamnade för högt och blev för stora, i alla banor sedan steg 1. Nu läser `FLAT_VS` upprepningen som `uvY`, och lagren ligger där de ligger i SVG.
+- **Kontrollerat:** titeln (jul), slutet (jul), drömmen i Trädgården 1-1 (midsommar), gruvvagnen (bana 16) och Skogen jämförda med SVG i samma ögonblick. 60 bilder/s i gruvvagnen och 58 i Trädgården (MacBook Air M4). `ctest` går igenom, och kärnan är orörd.
+
 ## Vad som återstår
 
 - [ ] Ta ställning till punkterna ovan.
@@ -147,7 +155,7 @@ Det här är val som gjordes för provbanan. Användaren bör säga om de ska st
 - [ ] Löven och snön i Skogen i djup.
 - [ ] Ljus från fler källor: Stinas lykta, ljusmaskarna i Tjärnen och Myren, bonusbanornas ljus.
 - [x] Färdbanorna och bonusbanorna (steg 4).
-- [ ] Titeln, slutet, Marans dröm och vagnen i gruvan.
+- [x] Titeln, slutet, Marans dröm och vagnen i gruvan (steg 5).
 - [ ] Mäta på en svagare laptop, i Safari och Firefox, och i helskärm. Sänka upplösningen på canvasen om det behövs.
 - [ ] three.js som minifierad fil (2,1 MB i dag, ungefär 450 kB komprimerat), om Pages-bygget ska vara mindre.
 - [ ] En knapp i sagoboken i stället för adressen, när det finns nog att visa.

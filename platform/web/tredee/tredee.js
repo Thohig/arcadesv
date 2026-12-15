@@ -14,12 +14,18 @@
 // - The figures stay in the SVG's play plane, in their place among its layers, but are drawn as
 //   paper puppets: an SVG filter on the existing figure gives it a white cut edge, a pencil line and
 //   a little shadow, live, so that every pose is the right one.
-// Where 2,5D is not built yet (other regions, rides, title, pages), the SVG draws as before.
+// - The title and the end are wings like the levels', with the framing held still (the menu and
+//   Mosslurven at the glass stay where the SVG has them). Marans dröm is the level's wings in the
+//   dream's colours. In the mine cart the tunnel is the SVG's own (a Blender picture in perspective):
+//   no wings behind it, only the puppets and the lamps' light on them.
+// Where 2,5D is not built (the story pages, ?capture), the SVG draws as before.
 import * as THREE from '../three/three.module.js';
 
 const NS = 'http://www.w3.org/2000/svg';
-// every region's backgrounds, the bonus levels' too, midsommar and jul (not the title's and the end's)
-const SUPPORTED = { has: k => /^(tradgarden|skogen|tjarnen|myren|berget|kullen)(_bonus)?(_jul)?$/.test(k || '') };
+// every region's backgrounds, the bonus levels' too, the title's and the end's, midsommar and jul
+const SUPPORTED = { has: k => /^((tradgarden|skogen|tjarnen|myren|berget|kullen)(_bonus)?|titel|slut)(_jul)?$/.test(k || '') };
+// the dream's colours (index.html, #svg.dream): the canvas lies behind the SVG, so it gets them itself
+const DREAM = 'hue-rotate(190deg) saturate(0.5) brightness(0.6) contrast(1.15)';
 const FACT = [0.08, 0.16, 0.28, 0.42, 0.6]; // the SVG layers' share of the camera (index.html, drawFrame)
 const FAR_F = 0.3, NEAR_F = 0.6;           // #far and #near
 const D = 1100;                            // the eye's distance to the play plane, in the SVG's units
@@ -28,7 +34,8 @@ const FOG = [0.20, 0.14, 0.09, 0.05, 0.0]; // l0..l4
 const SWEEP_X = 70, SWEEP_Y = 24;          // how far the eye may drift (units at the play plane)
 const ZOOM_MIN = 1.04, ZOOM_MAX = 1.16;    // the framing: always a little closer than the SVG, never farther
 // the sky and the layers go on above their top (y 0) with their top row, so that a lower eye never
-// shows their upper edge: trunks go on up, the open sky stays open
+// shows their upper edge: trunks go on up, the open sky stays open (the texture's repeat is read by
+// FLAT_VS as uvY, as a ShaderMaterial does not apply it by itself; ClampToEdge gives the top row)
 const UP = 160;
 const LAMP_R = 190;                        // how far a lamp lights the puppets (units at the play plane)
 const upTex = t => { t.wrapT = THREE.ClampToEdgeWrapping; t.repeat.set(1, (460 + UP) / 460); return t; };
@@ -36,8 +43,9 @@ const MAX_LIGHTS = 12;
 
 // ---------- the flats ----------
 const FLAT_VS = `
+uniform float uvY;
 varying vec2 vUv; varying vec3 vW;
-void main() { vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
+void main() { vUv = vec2(uv.x, uv.y * uvY); vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
 const FLAT_FS = `
 uniform sampler2D map; uniform vec3 fogColor; uniform float fogAmt; uniform float opacity;
 uniform vec3 eye; uniform float dist;
@@ -112,7 +120,7 @@ export function start(host) {
     fogColor: { value: new THREE.Color(0, 0, 0) } };
   function flatMaterial(tex, fogAmt) {
     return new THREE.ShaderMaterial({
-      uniforms: { ...shared, map: { value: tex }, fogAmt: { value: fogAmt }, opacity: { value: 1 } },
+      uniforms: { ...shared, map: { value: tex }, uvY: { value: tex.repeat.y }, fogAmt: { value: fogAmt }, opacity: { value: 1 } },
       vertexShader: FLAT_VS, fragmentShader: FLAT_FS, transparent: true, depthTest: false, depthWrite: false,
     });
   }
@@ -243,6 +251,20 @@ export function start(host) {
     el.style.filter = q ? `${paper ? paper.replace(/"/g, '') + ' ' : ''}brightness(${(1 + 0.42 * q).toFixed(3)}) sepia(${(0.38 * q).toFixed(3)}) saturate(${(1 + 0.3 * q).toFixed(3)})` : '';
   }
 
+  // the lamps that are seen, where the SVG shows them (the framing in it), and their flicker
+  function lampsOf(st, t) {
+    const pts = [];
+    if (st.dream) return { pts }; // Marans dröm is dark: no lantern lights the wings or the puppets
+    for (const el of st.lamps) {
+      if (!el.isConnected || el.closest('[display="none"]') || getComputedStyle(el).display === 'none') continue;
+      const b = el.getBBox(), m = el.getCTM();
+      if (!m || !b.width) continue;
+      const lx = m.a * (b.x + b.width / 2) + m.c * (b.y + b.height / 2) + m.e, ly = m.b * (b.x + b.width / 2) + m.d * (b.y + b.height / 2) + m.f;
+      pts.push([lx, ly, 1 + Math.sin(t * 9.1 + lx) * 0.06 + Math.sin(t * 15.3) * 0.04]);
+    }
+    return { pts };
+  }
+
   // ---------- each frame ----------
   let active = false, svgOnly = false, forced = null, eyeX = 0, eyeY = 0, lastCam = null, camV = 0, W = 0, H = 0, dpr = 1;
   let zoom = 1, panX = 0, panY = 0;
@@ -277,15 +299,18 @@ export function start(host) {
     if (lastNow) { frameMs.push(now - lastNow); if (frameMs.length > 600) frameMs.shift(); }
     lastNow = now;
     const st = host.state();
-    const want = st.on && SUPPORTED.has(st.bg) && !svgOnly;
-    const sig = st.bg + ' ' + st.level;
-    if (want && (!set || set.levelSig !== sig) && (!loading || loading.sig !== sig)) {
+    const bare = !!st.bare;
+    const want = st.on && (bare || SUPPORTED.has(st.bg)) && !svgOnly;
+    const sig = st.bg + ' ' + st.level + (st.dream ? ' dröm' : '') + (st.still ? ' stilla' : '');
+    if (want && !bare && (!set || set.levelSig !== sig) && (!loading || loading.sig !== sig)) {
       const l = loading = { sig };
       buildSet(st.bg, sig).then(s => { if (loading !== l) { s.flats.forEach(f => f.dispose()); return; } dropSet(); set = s; loading = null; })
         .catch(e => { console.warn('2,5D: ' + e.message); if (loading === l) loading = null; });
     }
-    if (!want || !set || set.levelSig !== sig) { setActive(false); return; }
+    if (!want || (!bare && (!set || set.levelSig !== sig))) { setActive(false); return; }
     setActive(true);
+    const dreamF = st.dream ? DREAM : '';
+    if (canvas.style.filter !== dreamF) canvas.style.filter = dreamF;
 
     // the canvas follows the stage
     const cw = stage.clientWidth, ch = stage.clientHeight, r = Math.min(2, window.devicePixelRatio || 1);
@@ -313,7 +338,9 @@ export function start(host) {
     lastCam = st.camX;
     const t = now / 1000;
     let tx = 0, ty = 0, tz = 1, tpx = 0, tpy = 0;
-    if (!st.calm) {
+    if (st.still) { // the title and the end: only the eye's slow drift
+      tx = Math.sin(t * 0.21) * 14; ty = Math.sin(t * 0.17) * 5;
+    } else if (!st.calm) {
       const ps = st.players.length ? st.players : [{ x: cx, y: st.ground }]; // (x where the SVG shows them)
       const mx = ps.reduce((a, p) => a + p.x, 0) / ps.length, my = ps.reduce((a, p) => a + p.y, 0) / ps.length;
       const run = Math.min(1, Math.abs(camV) / 260);
@@ -337,6 +364,11 @@ export function start(host) {
     camera.projectionMatrix.makePerspective((wcx - whw - ex) * n / D, (wcx + whw - ex) * n / D, (-(wcy - whh) - ey) * n / D, (-(wcy + whh) - ey) * n / D, n, 200 * D);
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     shared.eye.value.set(ex, ey, D);
+    if (bare) { // the mine cart: the puppets and their lamps; the tunnel in front of the canvas hides it
+      const lampPts = lampsOf(st, t).pts;
+      for (const [fig, at] of seen) lightPuppet(fig, at, st.calm ? lampPts.map(([x, y]) => [x, y, 1]) : lampPts);
+      return;
+    }
     shared.fogColor.value.setRGB(...set.fog);
 
     // a rectangle of the SVG (x, y, w, h) on a flat at the depth that moves f of the camera
@@ -381,17 +413,9 @@ export function start(host) {
       const w = toWorld(wdw.f, x, wdw.v);
       lights.push([w[0], w[1], w[2], 22, 1.0, 0.72, 0.38, warmth * fl]);
     }
-    const lampPts = [];
-    for (const el of st.lamps) {
-      if (!el.isConnected || el.closest('[display="none"]') || getComputedStyle(el).display === 'none') continue;
-      const b = el.getBBox(), m = el.getCTM();
-      if (!m || !b.width) continue;
-      const lx = m.a * (b.x + b.width / 2) + m.c * (b.y + b.height / 2) + m.e, ly = m.b * (b.x + b.width / 2) + m.d * (b.y + b.height / 2) + m.f;
-      const fl = 1 + Math.sin(t * 9.1 + lx) * 0.06 + Math.sin(t * 15.3) * 0.04;
-      // (the SVG's place has the framing in it: back to the play plane for the wings)
-      lights.push([wcx + (lx - cx) / zoom, -(wcy + (ly - cy) / zoom), 0, 230, 1.0, 0.8, 0.46, 0.75 * fl]);
-      lampPts.push([lx, ly, fl]);
-    }
+    const lamps = lampsOf(st, t), lampPts = lamps.pts;
+    // (the SVG's place has the framing in it: back to the play plane for the wings)
+    for (const [lx, ly, fl] of lampPts) lights.push([wcx + (lx - cx) / zoom, -(wcy + (ly - cy) / zoom), 0, 230, 1.0, 0.8, 0.46, 0.75 * fl]);
     for (const [fig, at] of seen) lightPuppet(fig, at, st.calm ? lampPts.map(([x, y]) => [x, y, 1]) : lampPts);
     lights.sort((a, b) => Math.abs(a[0] - cx) - Math.abs(b[0] - cx));
     shared.nl.value = Math.min(MAX_LIGHTS, lights.length);

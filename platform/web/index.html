@@ -6263,7 +6263,9 @@ createMsnt({ locateFile: f => CORE_STAMP.startsWith('@') ? f : `${f}?v=${CORE_ST
   if (TRAILER) { trailerMode(); return; }
   if (TREDEE) import('./tredee/tredee.js?v=@TREDEE_STAMP@').then(m => {
     tredee = m.start({ stage, svg: $('svg'), bgFile, state: () => ({
-      on: !atTitle && !(carting && !barrowing) && !capturing && !core._msnt_dream(), ride: riding, bg: bgNow, level: levelShown, jul: JUL, // (the mine cart: no background)
+      on: !capturing, ride: riding, bg: bgNow, level: levelShown, jul: JUL,
+      bare: carting && !barrowing, // the mine cart: the tunnel is the SVG's own (Blender), no wings behind it
+      still: atTitle, dream: !atTitle && !!core._msnt_dream(), // the title and the end hold the framing; the dream has its own colours
       camX, calm: calmMotion, ground: GROUND, skyColour: $('padSky').getAttribute('fill'),
       players: [lasse, majken].filter(c => c && c.live !== false && c.g.style.display !== 'none').map(c => ({ x: c.x - camX, y: c.y })),
       figures: [...chars.map(c => ({ host: c.g, content: c.g.querySelector(':scope > g') })), tit.el && { host: tit.el }, tomteView && { host: tomteView.g },
