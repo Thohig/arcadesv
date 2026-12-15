@@ -186,7 +186,7 @@ Fler mätningar (Firefox, en svagare dator, Safari längre in i spelet) är stru
 - [x] Färdbanorna och bonusbanorna (steg 4).
 - [x] Titeln, slutet, Marans dröm och vagnen i gruvan (steg 5).
 - [x] Mäta i Safari, i fönster och helskärm (steg 6).
-- [ ] three.js som minifierad fil (2,1 MB i dag, ungefär 450 kB komprimerat), om Pages-bygget ska vara mindre.
+- [x] three.js som minifierade filer (steg 7): 770 kB i stället för 2,1 MB, ungefär 200 kB komprimerade. Hur de är gjorda står i `platform/web/three/README.md`.
 - [ ] En film av hela spelet i 2,5D (`?film&3d`) att gå igenom efter fel. Bonusbanorna är inte provspelade i 2,5D.
 - [x] ~~En knapp i sagoboken i stället för adressen~~: behövs inte, 2,5D är standard och SVG finns på `klassisk/` (steg 7).
 - [x] Frysningen och 2,5D som standard (steg 7).
@@ -195,6 +195,7 @@ Fler mätningar (Firefox, en svagare dator, Safari längre in i spelet) är stru
 
 - **Ljusen har sorter** (`LAMP_KINDS` i `tredee.js`): lyktorna som förut; Stinas lykta, mindre och svagare, med 30 % av styrkan på dagen och full styrka i mörka regioner och på julen; och ljusmaskarna i Tjärnen och Myren, små gula ljus som lyser som de blinkar. Bara de fem klaraste ljusmaskarna lyser, så att de aldrig tränger undan lyktorna bland de tolv ljusen. Med "minska rörelse" fladdrar inget ljus, också på kulisserna. Myren med Lasse och Stina: 8 ljus, 58 bilder/s (MacBook Air M4, Claudes inbyggda webbläsare).
 - **Frysningen:** grenen `mac-1` från e32d3ab. Pages-flödet bygger Macen och den klassiska webben (`klassisk/`) från den, och testerna körs för båda grenarna (se [UTGAVELINJE.md](UTGAVELINJE.md)).
+- **three.js minifierad:** sajten får bara `three.module.min.js` och `three.core.min.js` (esbuild 0.25.12), 770 kB i stället för 2,1 MB. Originalen ligger kvar i repot för att kunna jämföras med npm.
 - **2,5D som standard:** sidan utan adress ritar i 2,5D, `?3d=0` ritar med SVG. Meddelandet till den som får en Mac som medspelare, Mac-sidan i titelmenyn och guiden `mac/` pekar till `klassisk/`.
 
 ## Förslag till nästa steg

@@ -19,7 +19,7 @@
 //   dream's colours. In the mine cart the tunnel is the SVG's own (a Blender picture in perspective):
 //   no wings behind it, only the puppets and the lamps' light on them.
 // Where 2,5D is not built (the story pages, ?capture), the SVG draws as before.
-import * as THREE from '../three/three.module.js';
+import * as THREE from '../three/three.module.min.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 // every region's backgrounds, the bonus levels' too, the title's and the end's, midsommar and jul

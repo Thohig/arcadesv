@@ -33,7 +33,9 @@ add_custom_target(msnt_web_site ALL
     COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/index.html ${CMAKE_BINARY_DIR}/site/index.html
     COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/pad.html ${CMAKE_BINARY_DIR}/site/pad.html
     COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_CURRENT_SOURCE_DIR}/tredee ${CMAKE_BINARY_DIR}/site/tredee
-    COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_CURRENT_SOURCE_DIR}/three ${CMAKE_BINARY_DIR}/site/three
+    # three.js: only the minified files and the licence (platform/web/three/README.md)
+    COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_BINARY_DIR}/site/three
+    COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/three/three.module.min.js ${CMAKE_CURRENT_SOURCE_DIR}/three/three.core.min.js ${CMAKE_CURRENT_SOURCE_DIR}/three/LICENSE ${CMAKE_BINARY_DIR}/site/three/
     COMMAND ${CMAKE_COMMAND} -DSITE=${CMAKE_BINARY_DIR}/site -P ${CMAKE_CURRENT_SOURCE_DIR}/stamp.cmake
     COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/assets/backgrounds ${CMAKE_BINARY_DIR}/site/bg
     COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/assets/icons ${CMAKE_BINARY_DIR}/site/icons
