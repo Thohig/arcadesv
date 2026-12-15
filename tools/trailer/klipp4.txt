@@ -30,7 +30,7 @@ bubbla 26.6 31.4 lasse "Två av oss tre. Jag har stålnyckeln och kan bära den 
 bubbla 31.6 36.0 stina "Jag har sälgpipan, och min lykta viker undan dimman. Och jag kryper under gärdesgårdar!"
 bubbla 36.2 39.8 majken "Och jag skjuter kottar med slangbellan och glidtacklar!"
 bubbla 40.0 44.6 lasse "Man spelar två tillsammans: vid samma tangentbord, eller på tv:n med telefonerna som handkontroll."
-bubbla 44.8 49.2 stina "Eller över nätet, med en vän eller med någon som också letar efter en medspelare."
+bubbla 44.8 49.2 stina "Eller över nätet. Och allt är gratis i webbläsaren, på thohig.github.io/arcadesv!"
 bubbla 49.4 52.4 majken "Men skynda! Hinner vi inte före gryningen kallnar spåret."
 bubbla 53.6 57.0 moss "Hmpf. Ljuden är mina nu. Fånga mig om ni kan!"
 bubbla 57.2 59.0 majken "Där är han! Efter honom!"
