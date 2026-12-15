@@ -1,18 +1,20 @@
 # Ljud och musik
 
-Utredning 2026-12-15. **Inget är byggt.** Det finns en ljudprototyp att lyssna på (se [Prototypen](#prototypen)). Frågorna till användaren står sist.
+Utredning 2026-12-15. **Inget är byggt.** Användaren har lyssnat på prototypen (se [Prototypen](#prototypen)) och godkänt rekommendationen. Besluten står sist.
+
+**Rättat 2026-12-15:** bara webben på `main` räknas. Macen och den klassiska webben byggs från grenen `mac-1` ([UTGAVELINJE.md](UTGAVELINJE.md)), så `main` får ändra kärnan och `music.c` fritt. Den första versionen av planen trodde att Macens bytes och korsspelet satte gränser. Det gör de inte, och avsnitten nedan är rättade efter det.
 
 ## Sammanfattning
 
 - **Allt ljud är syntes i kod.** Det finns inga ljudfiler i spelet. Musiken räknas fram av `platform/common/music.c`, effekterna av `platform/common/sfx.c` och regionernas egna ljud av `ambience()` i `music.c`. Samma C-kod används på webben, på Macen och i SDL.
 - **Det finns en enda låt.** Familjens midsommarvisa, 32 takter i D-dur och 3/4, är 57,6 sekunder lång och spelas överallt: i sagoboken, i menyerna, i alla sex regionerna, i bonusbanorna, i jakterna, i mötena och i julnatten. Det som ändras är vilka instrument som spelar (de kommer in efter mötena), Näckens fiol i Tjärnen, visan baklänges i Marans dröm och celesta och bjällror i julnatten.
 - **Musiken på webben låter sämre än effekterna.** Effekterna räknas fram i 16 bitar och 44–48 kHz, men musiken och regionernas ljud är 8 bitar mono i 11 127 Hz (Macens format), uppdubblade till 22 kHz. Det brusar och låter matt, och det är där nyckelharpa och kulning skulle förlora mest.
-- **Tre saker begränsar vad som går att ändra:**
-  1. **Takten hör till kärnan.** En rad är 15 spelsteg (0,3 s) och en takt sex rader (1,8 s). Näckrosbladen, smultronen i Skogens bonusbana, Näckens dans, ringen på Kullen och gruvans takt följer den. Ny musik på de ställena måste gå i 3/4 (eller 6/8) i 100 slag i minuten. **En polska passar precis.**
-  2. **Kärnans händelser hashas.** `game_emit` skriver i `game_state.events`, och `game_hash` hashar hela tillståndet. Ett nytt ljud som kärnan sänder ändrar alltså hashen och förstör korsspelet med Macen och `klassisk/`. Nya ljud på webben ska därför komma från händelser som redan finns, eller från sådant sidan själv ser, inte från nya `game_emit`.
-  3. **Macen är fryst.** `music.c` och `sfx.c` delas, och `tests/test_music.c` kontrollerar att musiken blir samma byte överallt, också på PowerPC. Nyheterna läggs därför bakom en flagga eller i en fil som bara webben bygger, så att Macens väg genom koden förblir byte för byte densamma.
+- **Det som begränsar, och det som inte gör det:**
+  1. **Takten hör till spelet.** En rad är 15 spelsteg (0,3 s) och en takt sex rader (1,8 s). Näckrosbladen, smultronen i Skogens bonusbana, Näckens dans, ringen på Kullen och gruvans takt följer den. Ny musik på de ställena bör gå i 3/4 (eller 6/8) i 100 slag i minuten. Ett annat tempo går att bygga, men då ändras spelet och inte bara musiken. **En polska passar precis.**
+  2. **Kärnan får sända nya ljud.** `game_emit` och `game_hash` får ändras på `main`. Korsspelet med Macen går genom `klassisk/`, som byggs från `mac-1` med sin egen kärna. Ett annat fingeravtryck gör bara att den nya webben och `mac-1` inte hittar varandra, och så är det redan.
+  3. **`music.c` och `sfx.c` får ändras fritt.** Macen och `klassisk/` behåller sin musik genom `mac-1`. `tests/test_music.c` på `main` får nya kontrollsummor när musiken ändras. Det enda att tänka på är att verktyg som ska visa Macens ljud, till exempel `msnt_film_mac`, byggs från `mac-1`.
 - **Det jag rekommenderar mest:**
-  1. Musiken på webben i 16 bitar, 22 050 Hz och stereo, med rumsklang per region. Det är grunden för resten.
+  1. Musiken på webben i flyttal och stereo i webbläsarens egen takt (44,1 eller 48 kHz), med rumsklang per region. Det är grunden för resten.
   2. En nyckelharpa i syntes, med resonanssträngar och bordun.
   3. En egen låt för varje region, i folkmusikens tonarter, plus en polska för Mosslurven.
   4. Lager som kommer och går med spelet: fara, jakt, gryning.
@@ -97,15 +99,16 @@ Kärnan sänder ljud från ungefär 140 ställen. Talgoxens pip (`SFX_PIP`, hjä
 
 ## Förslag
 
-Storlek: **liten** är under en halv dag, **medel** en till två dagar, **stor** tre dagar eller mer. Allt gäller **bara webben** om inget annat sägs. Macen får inga nyheter.
+Storlek: **liten** är under en halv dag, **medel** en till två dagar, **stor** tre dagar eller mer. Allt gäller **bara webben** på `main`. Macen och `klassisk/` stannar på `mac-1`.
 
 ### 1. Bättre ljud för musiken på webben
 
-- **Vad:** musiken och regionernas ljud i 16 bitar, 22 050 Hz och stereo, med rumsklang per region.
-- **Hur:** `music_render16(m, rate, out_l, out_r, n)` bredvid `music_render`. Instrumenten byggs en gång till i den högre takten, i en egen uppsättning buffertar. Varje kanal får en panorering (speldosan i mitten, fiolen lite till vänster, luren till höger). Macen fortsätter att anropa `music_render`, som inte ändras, så `test_music.c` behåller sin kontrollsumma. Ett nytt test kontrollerar 16-bitarsvägen. På sidan: `msnt_music16` i `web_api.c`, och `pumpMusic` köar stereobuffertar i stället för att dubblera.
+- **Vad:** musiken och regionernas ljud i flyttal och stereo, i webbläsarens egen takt (44,1 eller 48 kHz, samma som effekterna), med rumsklang per region.
+- **Hur:** `music.c` skrivs om till flyttal och räknar i den takt sidan ger, med `MUSIC_RATE` som en parameter i stället för en konstant. Instrumenten byggs i den takten när spelet startar. Varje kanal får en panorering (speldosan i mitten, fiolen lite till vänster, luren till höger). Den gamla 8-bitarsvägen behövs inte på `main`, eftersom Macen har sin egen kopia på `mac-1`. `test_music.c` får nya kontrollsummor, eller jämför med en tolerans när det är flyttal. På sidan: `msnt_music` i `web_api.c` ger flyttal i stereo, och `pumpMusic` köar dem direkt i stället för att dubblera. Allra bäst är en `AudioWorklet` som hämtar musiken från WebAssembly i små block. Då slipper musiken köas 0,25 s framåt, och lagren kan svara direkt.
+- **SDL:** utvecklingsskalet och trailerverktygen på `main` får samma musik. De blandar redan i 16 bitar.
 - **Rumsklang:** en `ConvolverNode` mellan musiken (och effekterna) och högtalarna, med ett impulssvar som räknas fram på sidan: kort i Trädgården, mellan i Skogen, ett eko över vattnet i Tjärnen, lång och mörk i gruvan. Byts när regionen byts. Prototypen har tre sådana rum.
 - **Storlek:** medel. Rumsklangen ensam är liten.
-- **Kostnad:** 22 kHz stereo är fyra gånger så mycket att räkna som i dag. Det är ingenting för en webbläsare (i dag cirka 11 000 samplingar per sekund).
+- **Kostnad:** 48 kHz i stereo är ungefär nio gånger så mycket att räkna som i dag (cirka 96 000 mot 11 000 samplingar per sekund). Med åtta kanaler, filter och resonanssträngar är det fortfarande en liten del av en kärna i en webbläsare.
 
 ### 2. Nyckelharpa i syntes
 
@@ -114,13 +117,13 @@ Nyckelharpans klang kommer av fyra saker, och prototypen har alla:
 | Del | Vad den gör | I prototypen | I `music.c` |
 | --- | --- | --- | --- |
 | Stråken | en strängsvängning som är nästan en sågtand, med brus från tagelstrået som är starkast i ansatsen | sågtand ur en tabell, med långsam slumpvandring i tonhöjd och styrka, och brus | som fiolen i dag, men med brus och en ansats på 40 ms |
-| Kroppen | tre resonanser (cirka 290, 1 250 och 2 700 Hz) ger den nasala, sjungande klangen | tre `peaking`-filter och ett lågpass | ett biquad-filter i heltal på nyckelharpans kanal, efter instrumentet |
+| Kroppen | tre resonanser (cirka 290, 1 250 och 2 700 Hz) ger den nasala, sjungande klangen | tre `peaking`-filter och ett lågpass | biquad-filter i flyttal på nyckelharpans kanal, efter instrumentet |
 | Tangenten | ett litet knäpp när tangenten slår mot strängen | 6 ms brus i ansatsen | brus i början av samplingen, som `noise_len` redan gör |
-| Resonanssträngarna | tolv strängar som ingen stryker. De klingar med när en ton nära deras ton spelas, och ringer kvar efteråt | tolv slingor av Karplus–Strong-typ, matade svagt av hela ljudet | en "resonansbuss" i `music_render16`: tolv fördröjningslinjer på 40–200 samplingar, cirka 1 500 samplingar minne |
+| Resonanssträngarna | tolv strängar som ingen stryker. De klingar med när en ton nära deras ton spelas, och ringer kvar efteråt | tolv slingor av Karplus–Strong-typ, matade svagt av hela ljudet | en "resonansbuss" efter kanalerna i `music.c`: tolv fördröjningslinjer på cirka 150–800 samplingar i 48 kHz, några kilobyte minne |
 
 **Bordunen:** en sträng som stryks hela tiden, i grundtonen och gärna kvinten (D och A för spelets D-dur), med en liten dipp vid varje stråkbyte (en gång per takt). Den blir en egen kanal i låten, som speldosans låga tänder i dag.
 
-Resonanssträngarna går inte att räkna fram i förväg per ton, eftersom de svarar på allt som spelas. Därför behöver de bussen i `music_render16`. I 11 kHz och 8 bitar drunknar de i bruset (prova rutan i prototypen), så förslag 2 hänger på förslag 1.
+Resonanssträngarna går inte att räkna fram i förväg per ton, eftersom de svarar på allt som spelas. Därför behöver de en buss som går medan musiken spelar. I 11 kHz och 8 bitar drunknar de i bruset (prova rutan i prototypen), så förslag 2 hänger på förslag 1.
 
 - **Storlek:** medel. Instrumentet är en dag. Resonansbussen och filtren är en dag till.
 - **Hardingfelet** blir samma modell med en annan kropp (ljusare, mindre nasal), fem understrängar och dubbelgrepp. Det ryms i samma kod och passar **Näcken**, som enligt sägnerna spelar fiol.
@@ -141,7 +144,7 @@ Varje region får en egen låt i en folkmusikform och en tonart som passar dess 
 | Sagoboken | | vallåt eller visa, lugn | D-dur | nyckelharpa ensam, eller speldosa | fri |
 | Marans dröm | Maran | regionens låt baklänges, med neutrala terser | | som i dag | |
 
-**Därför går det med kärnan:** alla platser där kärnan följer takten (Tjärnen, Skogens bonusbana, Näckens möte, gruvan, Kullens ring) räknar i rader om 15 steg och takter om sex rader. En polska i 3/4 och en marsch i 6/8 har sex åttondelar per takt och passar utan att kärnan ändras. Polskans sextondelar blir halva rader, och det gäller bara musiken: kärnan ser inte sextondelar. En gånglåt i 2/4 går bra där kärnan inte lyssnar (Trädgården, sagoboken), men inte i Tjärnen.
+**Därför passar det spelet:** alla platser där kärnan följer takten (Tjärnen, Skogens bonusbana, Näckens möte, gruvan, Kullens ring) räknar i rader om 15 steg och takter om sex rader. En polska i 3/4 och en marsch i 6/8 har sex åttondelar per takt och passar utan att spelets takt ändras. Polskans sextondelar blir halva rader, och det gäller bara musiken: kärnan ser inte sextondelar. En gånglåt i 2/4 går bra där kärnan inte lyssnar (Trädgården, sagoboken), men inte i Tjärnen.
 
 **Gestalternas motiv:** en kort fras på några takter som hörs när gestalten kommer in, ovanpå låten.
 
@@ -152,7 +155,7 @@ Varje region får en egen låt i en folkmusikform och en tonart som passar dess 
 - **Skogsrået:** kulning i stället för dagens moll-arpeggio (`SFX_SING`). Det är den effekt som skulle vinna mest på att bli kulning.
 - **Bergtrollet:** säckpipans bordun, som kommer in under vrålet.
 
-**Hur:** `music.c` får flera låtar (`SONGS[]`, var och en med sina kanaler, sin längd och sina instrument) och `music_set_song(m, id)`, som byter vid nästa taktstreck med en kort övertoning. `music_track` väljer låt efter region, bok och dröm. Kärnans klocka, `music_follow` och raderna ändras inte. Allt nytt ligger i webbens väg (flaggan eller filen från förslag 1), så Macen spelar visan som i dag.
+**Hur:** `music.c` får flera låtar (`SONGS[]`, var och en med sina kanaler, sin längd och sina instrument) och `music_set_song(m, id)`, som byter vid nästa taktstreck med en kort övertoning. `music_track` väljer låt efter region, bok och dröm. Kärnans klocka, `music_follow` och raderna ändras inte. Macen spelar visan som i dag, eftersom den byggs från `mac-1`.
 
 - **Storlek:** stor. Koden för flera låtar är medel. Varje låt är en till två dagars arbete med att komponera, lyssna och justera, och det är där tiden går.
 - **Upphovsrätt:** egna tonsättningar i folkmusikens stil. Ett traditionellt julstycke går också bra, se [Upphovsrätt](#upphovsratt).
@@ -160,7 +163,7 @@ Varje region får en egen låt i en folkmusikform och en tonart som passar dess 
 ### 4. Variation i låtarna
 
 - **Längre form:** varje låt får 48–64 takter med variationer i stället för en A-del som upprepas ordagrant. En polska spelas traditionellt två gånger per del, andra gången med andra drillar.
-- **Variationer som slumpas per bana:** två eller tre versioner av vissa takter (drillar, förslag, en annan avslutning). Versionen väljs av banans nummer och genomspelningen, aldrig av spelets slump, och påverkar alltså inte kärnan.
+- **Variationer som slumpas per bana:** två eller tre versioner av vissa takter (drillar, förslag, en annan avslutning). Versionen väljs av banans nummer och genomspelningen, inte av spelets slump, så att två spelare i nätspel hör samma musik och kärnans slump inte påverkas av musiken.
 - **Olika början:** banan börjar inte alltid på taktettan i A-delen. Den kan börja på en annan fras, eller med bordunen ensam i en takt.
 - **Storlek:** liten när förslag 3 finns.
 
@@ -177,7 +180,7 @@ Musiken har redan det som behövs: varje kanal har en förstärkning som tonas m
 | Möte | väsnets motiv tar över och låten tonas ner | `encounter` |
 | Stilla (ingen rör sig) | allt utom bordunen tonas ut | spelarnas fart |
 
-**Tempo:** inget av detta ändrar tempot, eftersom kärnan räknar takten. "Snabbare" i en jakt blir i stället tätare noter (sextondelar och trampet), som i en polska.
+**Tempo:** inget av detta ändrar tempot, eftersom spelet följer takten. "Snabbare" i en jakt blir i stället tätare noter (sextondelar och trampet), som i en polska.
 
 Prototypen har fem sådana lager i polskan, som kan slås av och på medan den spelar.
 
@@ -186,7 +189,7 @@ Prototypen har fem sådana lager i polskan, som kan slås av och på medan den s
 
 ### 6. Fler ljudeffekter
 
-Alla dessa går att göra **utan att röra kärnan**: de hakar på händelser som redan finns, eller på det sidan ser. Ljuden räknas fram av `sfx.c` som i dag, i en tabell som bara webben har (`SFX_WEB_*` efter `SFX_COUNT`), eller direkt i Web Audio.
+De flesta hakar på händelser som redan finns, eller på det sidan ser. Där det är enklare får kärnan sända ett nytt ljud med `game_emit`, till exempel för landningen. Ljuden läggs till i `sfx.c` som vanliga effekter efter de 44 som finns.
 
 | Var | Ljud | Hakar på | Storlek |
 | --- | --- | --- | --- |
@@ -196,7 +199,7 @@ Alla dessa går att göra **utan att röra kärnan**: de hakar på händelser so
 | Skakningen | en dov duns i marken | `EV_SHAKE` (styrkan i `arg`) | liten |
 | Sagoboken | en sida som vänds, ett papperslätt ljud | bokens bläddring på sidan | liten |
 | Menyerna | ett trästicksklick när man flyttar, och en liten ton när man väljer | menyns tangenter | liten |
-| Landning | ett mjukt dunk efter ett högt hopp, som stegen fast tyngre | figurens fall i ögonblicksbilden | liten |
+| Landning | ett mjukt dunk efter ett högt hopp, som stegen fast tyngre | ett nytt `game_emit` där kärnan vet fallhöjden | liten |
 | Julnatten | knarr i snön i stället för gräs och mossa | stegljuden när `JUL` | liten |
 | Stegen | tre varianter av varje steg, som turas om | `playSfx` | liten |
 | Hästen | hovar i gruset när dalahästen springer | hästens fart | medel |
@@ -260,11 +263,11 @@ Den ligger i sessionernas gemensamma anteckningsmapp och inte i projektet, efter
 
 Överst finns rutan **"Som spelets musik låter i dag (8 bitar, 11 kHz)"**, som räknar fram allt i musikens nuvarande format, och ett val av **rum** (inget, stuga, skog, gruva).
 
-Prototypen är skriven i JavaScript med flyttal. I spelet blir samma modeller heltal i C, som resten av `music.c`. Den har inte provlyssnats här, bara kontrollerats: alla stycken räknas fram utan fel i båda formaten. Hur den låter får användaren avgöra.
+Prototypen är skriven i JavaScript med flyttal. I spelet blir samma modeller flyttal i C, i `music.c`, som körs som WebAssembly. Den har inte provlyssnats här, bara kontrollerats: alla stycken räknas fram utan fel i båda formaten. Hur den låter får användaren avgöra.
 
 ## Ordning, om det ska byggas
 
-1. **16 bitar, stereo och rum** för webbens musik (förslag 1). Visan låter då som i dag, bara renare. Testet för Macens bytes ändras inte.
+1. **Flyttal, stereo och rum** för webbens musik (förslag 1). Visan låter då som i dag, bara renare. `test_music.c` får nya kontrollsummor.
 2. **De tysta ställena** (förslag 6): klar, gryning, förlorat, sagoboken, menyerna, snö. Små och fristående, och kan göras samtidigt som steg 1.
 3. **Nyckelharpan och bordunen** (förslag 2) som instrument i visan, i stället för fiolen på webben.
 4. **Flera låtar** (förslag 3), en region i taget, med Tjärnen och Mosslurvens polska först, eftersom de visar mest.
@@ -273,11 +276,12 @@ Prototypen är skriven i JavaScript med flyttal. I spelet blir samma modeller he
 
 Före varje steg: lyssna i prototypen eller i en wav från `tools/ljud/music_wav.c`.
 
-## Frågor
+## Beslut (2026-12-15)
 
-1. **Vilken riktning?** Folkmusik med nyckelharpa överallt, eller en blandning där speldosan och visan är kvar som hemmets ljud och folkinstrumenten hör till väsnen och regionerna (förslaget ovan)?
-2. **En låt per region**, eller färre: till exempel en låt för det trygga (Trädgården, Kullen) och en för det farliga (Tjärnen, Myren, Berget)?
-3. **Familjens visa:** ska den spelas på nyckelharpa på webben, eller förbli speldosa?
-4. **Julnatten:** egen julvisa, en traditionell julsång eller visan med julklang som i dag?
-5. **Låter prototypen rätt?** Särskilt nyckelharpan och den neutrala tersen. Det avgör hur mycket mer arbete instrumentet behöver innan det går in i spelet.
-6. **Inställningen "Musik"**: ska standard fortfarande vara "ibland" när det finns en låt per region, eller "alltid"?
+1. **En blandning.** Speldosan och familjens visa är hemmets ljud. Nyckelharpan och folkinstrumenten hör till väsnen och regionerna.
+2. **En låt per region, en i taget.** Mosslurvens polska kommer först, och de andra byggs när den låter rätt i spelet.
+3. **Familjens visa** spelas på speldosa som i dag och kommer tillbaka på nyckelharpa som belöning, när familjen är samlad eller i slutet.
+4. **Julnatten** behålls som den är och kommer sist.
+5. **Prototypen låter bra,** också nyckelharpan och den neutrala tersen.
+6. **Musikläget** står kvar på "ibland" tills regionerna har egna låtar. Frågan tas upp igen då.
+7. **Bara webben på `main` räknas.** Macen och `klassisk/` är frysta på `mac-1`. SDL är bara utvecklingsskalet och följer `main`. Kärnan och `music.c` får ändras.
