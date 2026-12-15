@@ -64,7 +64,9 @@ const WEATHER_BACK = [0.29, 0.4], WEATHER_MID = [0.45, 0.78];
 //   Chromium, but Safari draws SVG filters without the graphics card: in full screen 10-12 frames/s
 // - css: CSS drop-shadows round the figure, which Safari draws on the graphics card: nearly the same
 // - off: the figures as in the SVG (the lamps' light on them stays)
-// Safari starts with css, the others with svg; under MIN_FPS for a while the kind steps down.
+// Safari starts with css, the others with svg; under MIN_FPS for a while the kind steps down: in
+// Safari css → off, elsewhere svg → off (Chromium draws the css kind 3-10 times slower than the
+// svg filter: Glidflykten 2-2 4,7 frames/s against 54).
 // For measuring (with ?fps): &dockor=svg|css|0 holds a kind; &dpr=1 draws the canvas at that many
 // pixels per CSS pixel at most.
 const Q = new URLSearchParams(location.search);
@@ -399,7 +401,7 @@ export function start(host) {
     applyPuppet(el, p);
   }
   // Too slow (under MIN_FPS for SLOW_S seconds of play, not counting a hidden page or a level being
-  // set up): the puppets step down a kind, svg → css → off, for the rest of the page's life.
+  // set up): the puppets step down to off, for the rest of the page's life (css only where it was the start).
   // (not in the first SETTLE_S seconds after a set of wings is built: pictures are still decoded then)
   const SLOW_S = 4, SETTLE_S = 8;
   let slowFor = 0, settled = 0;
@@ -412,8 +414,8 @@ export function start(host) {
     slowFor = fps < MIN_FPS ? slowFor + dt : 0;
     if (slowFor < SLOW_S) return;
     slowFor = 0; frameMs.length = 0;
-    paperKind = paperKind === 'svg' ? 'css' : 'off';
-    console.info(`2,5D: ${fps.toFixed(0)} bilder/s, dockorna ritas nu som ${paperKind === 'css' ? 'CSS-skuggor' : 'i SVG'}`);
+    paperKind = 'off';
+    console.info(`2,5D: ${fps.toFixed(0)} bilder/s, dockorna ritas nu i SVG`);
   }
 
   // the lamps that are seen, where the SVG shows them (the framing in it), and their flicker
