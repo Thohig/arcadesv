@@ -119,6 +119,15 @@ Sedan 2,5D inte spelar med Macen behöver spelplanet inte stå still på skärme
 - **Mätt** (MacBook Air M4, 1280×720, panelen synlig): Skogen 2-1 och Glidflykten 2-2 60 bilder/s, med enstaka 5-sekundersperioder på 54–59 bilder/s. Lika ofta med fast zoom, och SVG föll själv en gång till 37 bilder/s på samma ställe, så det är något i spelet och inte kameran.
 - Jämförelsefilmen gjordes om: `build/film/Forr_och_nu_25D_Skogen_kamera.mp4`.
 
+## Steg 4: alla banor och ljus på figurerna
+
+- **Alla regioner i skivor.** `regioner.py --skivor 3` har gjort l0–l4 i Trädgården, Tjärnen, Myren och Kullen, och l3–l4 i Berget (Bergets l0–l2 är handgjorda i `berget.py` och står som hela lager), midsommar och jul: 136 nya bilder, 4,2 MB med Skogens. Ritaren tar alla regioners bakgrunder och bonusbanornas (de senare utan skivor).
+- **Alla sorters banor.** Jakterna, Näcken, ringen, trollet och kullen går i 2,5D. Hästen, Näcken och trollet är dockor. Ringens lyktgubbar är ljus och inte papper: de lyser som i SVG (som dockor kostade de också 8–13 bilder/s).
+- **Färdbanorna** (flottarna, båten, skottkärran) går i 2,5D som SVG ritar dem: de bortre lagren lyfts 120 enheter och himlen 60, och de två närmaste döljs. Vagnen i gruvan och på Trädgården 1-2 har ingen bakgrund i SVG och stannar i SVG.
+- **Bara figurer som syns är dockor.** Filtret kostar också där det inte syns: Myren har ett tjugotal väsen längs banan, och med alla som dockor gick den i 46–53 bilder/s. Nu får bara figurer inom bilden (och 160 enheter utanför) filtret.
+- **Ljus på figurerna.** En figur nära en lykta (Tomtens, handlyktan, banans lyktor) blir ljusare och varmare och fladdrar i takt med ljuset på kulisserna: ett CSS-filter efter pappersfiltret (`brightness`, `sepia`, `saturate`), satt bara när ljuset ändras ett steg (5 %), eftersom varje ändring ritar om figuren. Lyktan lyser 190 enheter.
+- **Rättat:** lyktornas läge för ljuset på kulisserna räknas tillbaka från utsnittet (steg 3 hade flyttat ljuset när kameran zoomade).
+
 ## Där provbanan skiljer sig från beslutet
 
 Det här är val som gjordes för provbanan. Användaren bör säga om de ska stå kvar:
@@ -132,16 +141,17 @@ Det här är val som gjordes för provbanan. Användaren bör säga om de ska st
 
 - [ ] Ta ställning till punkterna ovan.
 - [x] Låta `regioner.py` dela upp lagren i skivor (steg 2, `--skivor`).
-- [ ] Göra om Trädgårdens lager i skivor på samma sätt.
+- [x] Göra om Trädgårdens lager i skivor på samma sätt (steg 4, och Tjärnen, Myren, Berget och Kullen).
 - [x] Väsendena (`#enemies`) och Skogsrået (`#rade`) som dockor (steg 2).
-- [ ] Näcken, hästen och trollet som dockor.
+- [x] Näcken, hästen och trollet som dockor (steg 4).
 - [ ] Löven och snön i Skogen i djup.
 - [ ] Ljus från fler källor: Stinas lykta, ljusmaskarna i Tjärnen och Myren, bonusbanornas ljus.
-- [ ] Färdbanorna, bonusbanorna, titeln, slutet och Marans dröm.
+- [x] Färdbanorna och bonusbanorna (steg 4).
+- [ ] Titeln, slutet, Marans dröm och vagnen i gruvan.
 - [ ] Mäta på en svagare laptop, i Safari och Firefox, och i helskärm. Sänka upplösningen på canvasen om det behövs.
 - [ ] three.js som minifierad fil (2,1 MB i dag, ungefär 450 kB komprimerat), om Pages-bygget ska vara mindre.
 - [ ] En knapp i sagoboken i stället för adressen, när det finns nog att visa.
 
-## Förslag till nästa region: Tjärnen
+## Förslag till nästa steg
 
-Skogen är gjord (steg 2). Tjärnen (region 3) är nästa i ordningen. Där finns det som Skogen saknar: dimbankarna i lager, vattnet med spegelbilden, ljusmaskarna som ljus i realtid och Näcken som docka. Lagren görs i skivor med `regioner.py --skivor 3` som i Skogen.
+Alla banor går i 2,5D (steg 4). Det som återstår är det som gör bilden djupare inom varje region: dimbankarna i Tjärnen och Myren i lager, löven och snön i djup, ljusmaskarna och Stinas lykta som ljus, och kulisser framför spelplanet i kanterna.

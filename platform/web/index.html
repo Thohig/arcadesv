@@ -6263,12 +6263,14 @@ createMsnt({ locateFile: f => CORE_STAMP.startsWith('@') ? f : `${f}?v=${CORE_ST
   if (TRAILER) { trailerMode(); return; }
   if (TREDEE) import('./tredee/tredee.js?v=@TREDEE_STAMP@').then(m => {
     tredee = m.start({ stage, svg: $('svg'), bgFile, state: () => ({
-      on: !atTitle && (LEVEL_KIND === 0 || LEVEL_KIND === 2 || LEVEL_KIND === 4) && !riding && !capturing && !core._msnt_dream(), bg: bgNow, level: levelShown, jul: JUL,
+      on: !atTitle && !(carting && !barrowing) && !capturing && !core._msnt_dream(), ride: riding, bg: bgNow, level: levelShown, jul: JUL, // (the mine cart: no background)
       camX, calm: calmMotion, ground: GROUND, skyColour: $('padSky').getAttribute('fill'),
       players: [lasse, majken].filter(c => c && c.live !== false && c.g.style.display !== 'none').map(c => ({ x: c.x - camX, y: c.y })),
       figures: [...chars.map(c => ({ host: c.g, content: c.g.querySelector(':scope > g') })), tit.el && { host: tit.el }, tomteView && { host: tomteView.g },
         ...views.creatures.filter(Boolean).map(v => ({ host: v.body, content: v.a })),
-        ...(radeView ? [radeView.f, radeView.k, radeView.tw].map(e => ({ host: radeView.g, content: e })) : [])].filter(Boolean),
+        ...(radeView ? [radeView.f, radeView.k, radeView.tw].map(e => ({ host: radeView.g, content: e })) : []),
+        horseView && { host: horseView.g }, nackView && { host: nackView.g }, trollViews && { host: trollViews.g }].filter(Boolean),
+        // (the ring's lyktgubbar are lights, not paper: they glow as in the SVG)
       lamps: [tomteView && tomteView.g.querySelector('[data-l]'), ...(lanternViews || []).map(v => v.flame), handLanternEl].filter(Boolean),
     }) });
     window.MSNT_3D = { stats: () => tredee.stats(), sweep: (x, y) => tredee.sweep(x, y), svgOnly: on => tredee.svgOnly(on) };

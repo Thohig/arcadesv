@@ -18,7 +18,8 @@
 import * as THREE from '../three/three.module.js';
 
 const NS = 'http://www.w3.org/2000/svg';
-const SUPPORTED = new Set(['tradgarden', 'tradgarden_jul', 'skogen', 'skogen_jul']); // Trädgården (1-1, the trial) and Skogen
+// every region's backgrounds, the bonus levels' too, midsommar and jul (not the title's and the end's)
+const SUPPORTED = { has: k => /^(tradgarden|skogen|tjarnen|myren|berget|kullen)(_bonus)?(_jul)?$/.test(k || '') };
 const FACT = [0.08, 0.16, 0.28, 0.42, 0.6]; // the SVG layers' share of the camera (index.html, drawFrame)
 const FAR_F = 0.3, NEAR_F = 0.6;           // #far and #near
 const D = 1100;                            // the eye's distance to the play plane, in the SVG's units
@@ -29,6 +30,7 @@ const ZOOM_MIN = 1.04, ZOOM_MAX = 1.16;    // the framing: always a little close
 // the sky and the layers go on above their top (y 0) with their top row, so that a lower eye never
 // shows their upper edge: trunks go on up, the open sky stays open
 const UP = 160;
+const LAMP_R = 190;                        // how far a lamp lights the puppets (units at the play plane)
 const upTex = t => { t.wrapT = THREE.ClampToEdgeWrapping; t.repeat.set(1, (460 + UP) / 460); return t; };
 const MAX_LIGHTS = 12;
 
@@ -137,14 +139,14 @@ export function start(host) {
     out.layers = [];
     await Promise.all([0, 1, 2, 3, 4].map(async i => {
       const n = slices[`l${i}`] | 0;
-      if (n < 2) { out.layers.push({ f: FACT[i], flat: makeFlat(upTex(texOf(await loadImage(`bg/${k}/${host.bgFile(k, `l${i}.png`)}`))), FOG[i], 2 + i, 4) }); return; }
+      if (n < 2) { out.layers.push({ i, f: FACT[i], flat: makeFlat(upTex(texOf(await loadImage(`bg/${k}/${host.bgFile(k, `l${i}.png`)}`))), FOG[i], 2 + i, 4) }); return; }
       const imgs = await Promise.all(Array.from({ length: n }, (_, j) => loadImage(`bg/${k}/l${i}_s${j}.webp`)));
       const prev = i ? FACT[i - 1] : FACT[0] / 2, next = i < 4 ? FACT[i + 1] : 0.8;
       imgs.forEach((img, j) => {
         const u = j / (n - 1) - 0.5; // -0.5 the back slice .. 0.5 the front
         const f = u < 0 ? FACT[i] + u * 0.7 * (FACT[i] - prev) : FACT[i] + u * 0.7 * (next - FACT[i]);
         const fog = FOG[i] + (u < 0 ? -u * 0.7 * ((i ? FOG[i - 1] : FOG[0] + 0.05) - FOG[i]) : -u * 0.7 * (FOG[i] - (i < 4 ? FOG[i + 1] : 0)));
-        out.layers.push({ f, flat: makeFlat(upTex(texOf(img)), Math.max(0, fog), 2 + i + j / n, 4) });
+        out.layers.push({ i, f, flat: makeFlat(upTex(texOf(img)), Math.max(0, fog), 2 + i + j / n, 4) });
       });
     }));
     // #far and #near: the page's own decor for this level, drawn once into pictures
@@ -215,6 +217,30 @@ export function start(host) {
     if (!paper) return;
     const want = on && el.isConnected ? paper : p.orig;
     if (el.getAttribute('filter') !== want) want == null ? el.removeAttribute('filter') : el.setAttribute('filter', want);
+    if (!on && p.glow) { el.style.filter = ''; p.glow = 0; }
+  }
+  // The lamps' light on the puppets: a figure near a lantern (Tomten's, the hand lantern, the ones on
+  // the level) is drawn brighter and warmer, flickering with the light on the wings. A CSS filter after
+  // the paper filter, set only when the light changes by a step, as each change draws the figure anew.
+  // where a figure's middle is in the SVG (with the framing in it), or null
+  function figAt(fig) {
+    const el = fig.content || fig.host;
+    if (!el.isConnected) return null;
+    const b = el.getBBox(), m = el.getCTM();
+    if (!m || !b.width) return null;
+    return [m.a * (b.x + b.width / 2) + m.c * (b.y + b.height / 2) + m.e, m.b * (b.x + b.width / 2) + m.d * (b.y + b.height / 2) + m.f];
+  }
+  function lightPuppet(fig, at, pts) {
+    const el = fig.content || fig.host;
+    const p = puppets.get(el);
+    if (!p || !el.isConnected) return;
+    let L = 0;
+    for (const [lx, ly, a] of pts) { const d = Math.hypot(at[0] - lx, (at[1] - ly) * 1.3) / LAMP_R; if (d < 1) L += a * (1 - d) * (1 - d); }
+    const q = Math.round(Math.min(1, L) * 20) / 20; // in steps of 5 %
+    if (q === (p.glow || 0)) return;
+    p.glow = q;
+    const paper = el.getAttribute('filter');
+    el.style.filter = q ? `${paper ? paper.replace(/"/g, '') + ' ' : ''}brightness(${(1 + 0.42 * q).toFixed(3)}) sepia(${(0.38 * q).toFixed(3)}) saturate(${(1 + 0.3 * q).toFixed(3)})` : '';
   }
 
   // ---------- each frame ----------
@@ -260,7 +286,6 @@ export function start(host) {
     }
     if (!want || !set || set.levelSig !== sig) { setActive(false); return; }
     setActive(true);
-    for (const fig of st.figures) stepPuppet(fig, true);
 
     // the canvas follows the stage
     const cw = stage.clientWidth, ch = stage.clientHeight, r = Math.min(2, window.devicePixelRatio || 1);
@@ -268,6 +293,14 @@ export function start(host) {
     // what the SVG shows: its viewBox, fitted into the stage (xMidYMid meet), and beyond (overflow)
     const vb = svg.viewBox.baseVal, vw = vb.width, vx = vb.x, k = Math.min(W / vw, H / 460);
     const cx = vx + vw / 2, cy = 230, hw = W / (2 * k), hh = H / (2 * k);
+    // the puppets: only the figures in sight (and a little beyond) are cut out, as a filter costs
+    // also where it is not seen; the others are drawn as in the SVG
+    const seen = [];
+    for (const fig of st.figures) {
+      const at = figAt(fig), on = !!at && at[0] > cx - hw - 160 && at[0] < cx + hw + 160;
+      stepPuppet(fig, on);
+      if (on) seen.push([fig, at]);
+    }
 
     // The camera. Never steered by the players, but it follows them as a camera on a stage would:
     // - the framing: a little closer than the SVG (zoom), closest when they stand still and farther
@@ -313,10 +346,11 @@ export function start(host) {
       m.scale.set(w * s, h * s, 1);
     };
     const toWorld = (f, x, y) => { const s = (D + depthOf(f)) / D; return [cx + (x - cx) * s, -(cy + (y - cy) * s), -depthOf(f)]; };
-    place(set.sky.meshes[0], 0, vx - 40, -UP, Math.max(1800, vw) + 80, 460 + UP);
-    for (const { f, flat } of set.layers) {
-      const p = ((st.camX * f) % 1800 + 1800) % 1800, at = vx - (((vx + p) % 1800) + 1800) % 1800;
-      flat.meshes.forEach((m, j) => place(m, f, at + (j - 1) * 1800, -UP, 1800, 460 + UP));
+    // in a ride (the rafts, the boat, the barrow) the SVG lifts the far layers and hides the near ones
+    place(set.sky.meshes[0], 0, vx - 40, -UP - (st.ride ? 60 : 0), Math.max(1800, vw) + 80, 460 + UP);
+    for (const { i, f, flat } of set.layers) {
+      const p = ((st.camX * f) % 1800 + 1800) % 1800, at = vx - (((vx + p) % 1800) + 1800) % 1800, show = !(st.ride && i >= 3);
+      flat.meshes.forEach((m, j) => { m.visible = show; if (show) place(m, f, at + (j - 1) * 1800, -UP - (st.ride ? 120 : 0), 1800, 460 + UP); });
     }
     for (const d of set.decor) place(d.flat.meshes[0], d.f, d.x - st.camX * d.f, 0, d.w, 460);
 
@@ -347,14 +381,18 @@ export function start(host) {
       const w = toWorld(wdw.f, x, wdw.v);
       lights.push([w[0], w[1], w[2], 22, 1.0, 0.72, 0.38, warmth * fl]);
     }
+    const lampPts = [];
     for (const el of st.lamps) {
       if (!el.isConnected || el.closest('[display="none"]') || getComputedStyle(el).display === 'none') continue;
       const b = el.getBBox(), m = el.getCTM();
       if (!m || !b.width) continue;
       const lx = m.a * (b.x + b.width / 2) + m.c * (b.y + b.height / 2) + m.e, ly = m.b * (b.x + b.width / 2) + m.d * (b.y + b.height / 2) + m.f;
       const fl = 1 + Math.sin(t * 9.1 + lx) * 0.06 + Math.sin(t * 15.3) * 0.04;
-      lights.push([lx, -ly, 0, 230, 1.0, 0.8, 0.46, 0.75 * fl]);
+      // (the SVG's place has the framing in it: back to the play plane for the wings)
+      lights.push([wcx + (lx - cx) / zoom, -(wcy + (ly - cy) / zoom), 0, 230, 1.0, 0.8, 0.46, 0.75 * fl]);
+      lampPts.push([lx, ly, fl]);
     }
+    for (const [fig, at] of seen) lightPuppet(fig, at, st.calm ? lampPts.map(([x, y]) => [x, y, 1]) : lampPts);
     lights.sort((a, b) => Math.abs(a[0] - cx) - Math.abs(b[0] - cx));
     shared.nl.value = Math.min(MAX_LIGHTS, lights.length);
     for (let i = 0; i < shared.nl.value; i++) { const l = lights[i]; lightPos[i].set(l[0], l[1], l[2], l[3]); lightCol[i].set(l[4], l[5], l[6], l[7]); }
