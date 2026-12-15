@@ -108,6 +108,7 @@ def sky(name):
     for _ in range(0 if dawn else 170):  # stars, every one drawn again a tile away near the edge
         x, y, r = rnd.uniform(0, W), rnd.uniform(0, 300) ** 1.0, rnd.choice((0.8, 1.0, 1.3, 1.8))
         op = rnd.uniform(0.45, 1)
+        y = max(y, r + 2)  # none on the top row: the 2,5D draws that row on up above the sky (tredee.js UP)
         body += f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{r}" fill="#fbf6e4" opacity="{op:.2f}"/>'
     # the northern lights: curtains, whole sine periods over the tile so they repeat seamlessly
     for k, (grad, base, amp, top) in enumerate((("a", 150, 34, 80), ("a", 120, 26, 60), ("b", 175, 30, 95))):
