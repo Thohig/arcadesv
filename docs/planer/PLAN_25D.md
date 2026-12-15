@@ -13,7 +13,7 @@ Status: **byggd 2026-12-15, och standard.** Hela spelet går i 2,5D och är mät
 - Spelet spelas åt sidan som i dag. Världen ritas med three.js: kulisser i djup, dimma, ljus som är bakat i förväg i Blender och några få ljus i realtid (lyktor, fönster). Kameran får visa djup och svepa lite, men aldrig styras in i bilden.
 - Figurerna och väsendena är platta pappersdockor: ettans SVG-ritning görs till bilder med vit klippkant, lite skuggning och papperskorn. De ritas inte om.
 - En tunn blyertskontur runt det som är nära, som ettans Blender-bakgrunder.
-- Kulisserna kommer från de befintliga SVG-formerna genom Blender (`tools/bg_blender/regioner.py`), så att ettans stil finns kvar.
+- Kulisserna kommer från de befintliga SVG-formerna genom Blender (`tools/bilder/bg_blender/regioner.py`), så att ettans stil finns kvar.
 
 ### Reglerna
 
@@ -85,7 +85,7 @@ Safari mättes i steg 6. Fler mätningar (Firefox, en svagare dator) är strukna
 
 ### Kontrollerat
 
-- `ctest` (core_tests) går igenom, och `core_selftest` ger samma rader som `tools/web_selftest.mjs` mot WebAssembly (samma jämförelse som CI-jobbet `web`).
+- `ctest` (core_tests) går igenom, och `core_selftest` ger samma rader som `tools/prov/web_selftest.mjs` mot WebAssembly (samma jämförelse som CI-jobbet `web`).
 - `core.wasm` och `core.js` är byte för byte desamma som när 02ab838 byggs för sig, och fingeravtrycket är `3b10ac42` i båda.
 - Sidan utan `?3d` hämtar varken `three/` eller `tredee/`, skapar ingen canvas och visar alla SVG-lager som förut.
 - Jämförelsebilderna togs i samma sidladdning med `MSNT_3D.svgOnly(true)`, så att slumpad dekor och figurernas lägen är desamma. Med `MSNT_3D.sweep(x, y)` hålls ögat stilla, och `MSNT_3D.stats()` ger bildfrekvens och ritarens tid. Bilderna checkas inte in.
@@ -94,16 +94,16 @@ Safari mättes i steg 6. Fler mätningar (Firefox, en svagare dator) är strukna
 
 Skogen 2-1, Glidflykten 2-2 och mötet med Skogsrået 2-3, både julnatt och midsommarnatt, ritas i 2,5D på `?3d`.
 
-- **Lagren i skivor.** `tools/bg_blender/regioner.py` har fått `--skivor N`. Formerna i ett lager delas i ritordning i N lika stora delar, och varje del renderas för sig med sitt eget bläck: `l0_s0.webp` … `l4_s2.webp` och `skivor.json` som säger hur många. Lagda på varandra blir skivorna samma bild som lagret (i genomsnitt 0,09 av 255 i skillnad per bildpunkt för Skogens l3; kanterna där två skivor möts skiljer sig mest). `l0.webp`–`l4.webp` rörs inte, och utan `--skivor` blir de byte för byte desamma som förut. Skogen är gjord med tre skivor per lager, 30 bilder och 812 kB för båda årstiderna:
+- **Lagren i skivor.** `tools/bilder/bg_blender/regioner.py` har fått `--skivor N`. Formerna i ett lager delas i ritordning i N lika stora delar, och varje del renderas för sig med sitt eget bläck: `l0_s0.webp` … `l4_s2.webp` och `skivor.json` som säger hur många. Lagda på varandra blir skivorna samma bild som lagret (i genomsnitt 0,09 av 255 i skillnad per bildpunkt för Skogens l3; kanterna där två skivor möts skiljer sig mest). `l0.webp`–`l4.webp` rörs inte, och utan `--skivor` blir de byte för byte desamma som förut. Skogen är gjord med tre skivor per lager, 30 bilder och 812 kB för båda årstiderna:
 
-      /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P tools/bg_blender/regioner.py -- skogen båda --lager l0,l1,l2,l3,l4 --skivor 3
+      /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P tools/bilder/bg_blender/regioner.py -- skogen båda --lager l0,l1,l2,l3,l4 --skivor 3
 
 - **Djupet.** Ritaren läser `skivor.json`. Skivorna i ett lager ställs på djup runt lagrets eget: den mittersta på lagrets avstånd, den bakersta 35 % av vägen mot lagret bakom och den främsta 35 % mot lagret framför (l4 mot 80 %). Dimman följer med. Med ögat stilla rör sig skivorna i ett lager olika fort, så längre in i banan ligger stammarna och granarna inte där de ligger i SVG. Det är själva djupet: kulisserna har ingen bestämd plats i spelet.
 - **Dockorna.** Väsendena (bland annat ugglan, grodan och vittran) och Skogsrået är dockor, och alla dockor ritas nu med filtret, se ovan.
 - **Mätt** som i steg 1 (MacBook Air M4, 1280×720, datorn spelar, 5 sekunder per mätning, 2,5D före och efter SVG). Trädgården 1-1, Skogen 2-1 och Skogsrået 2-3, midsommarnatt: 2,5D 60 bilder/s med 95 % av bildrutorna under 17,8–18,2 ms och ingen bildruta över 20 ms. SVG 60 bilder/s med 95 % under 17,9–18,0 ms. Ritaren tar 0,3 ms per bildruta.
 - **Jämförelsefilm.** `tools/film/jamfor_25d.mjs` gör en film med SVG till vänster och 2,5D till höger: två kopior av sidan med `?film` (datorn spelar från frö 1), med samma klocka och samma slump, så att båda alltid är på samma steg med samma dekor. Den blev `build/film/Forr_och_nu_25D_Skogen.mp4` (1920×1080, 50 bilder/s, ungefär 76 s): Trädgården 1-1, Skogen 2-1 midsommar och jul, Glidflykten 2-2 och Skogsrået 2-3.
 
-      node tools/film/jamfor_25d.mjs <chrome-headless-shell> http://127.0.0.1:8653/ build-web/site build/film/encode_stream build/film/Forr_och_nu_25D_Skogen.mp4
+      node tools/film/jamfor_25d.mjs <chrome-headless-shell> http://127.0.0.1:8653/ build-web/site build/film/encode_stream filmer/jamforelser/Forr_och_nu_25D_Skogen.mp4
 
 - **Ett fel i ritaren stoppar inte spelet.** Kastar ritaren ett fel tar SVG över för resten av sidladdningen.
 - **Kontrollerat** som i steg 1: `ctest`, `core_selftest` mot WebAssembly (samma), `core.wasm` oförändrad (`9ebfd562…`), fingeravtrycket `3b10ac42`, och sidan utan `?3d` hämtar inga skivor och inget av 2,5D.
@@ -119,7 +119,7 @@ Sedan 2,5D inte spelar med Macen behöver spelplanet inte stå still på skärme
 - **Kulisserna och himlen fortsätter uppåt** med sin översta rad, 160 enheter, så att ett sänkt öga aldrig visar deras överkant. 3D-bilden klipps där scenen slutar (y 0 till 460), och ovanför och nedanför är sidans egen färg som i SVG.
 - Har datorn "minska rörelse" påslaget (`prefers-reduced-motion`) står kameran still, och bilden är densamma som SVG-bilden.
 - **Mätt** (MacBook Air M4, 1280×720, panelen synlig): Skogen 2-1 och Glidflykten 2-2 60 bilder/s, med enstaka 5-sekundersperioder på 54–59 bilder/s. Lika ofta med fast zoom, och SVG föll själv en gång till 37 bilder/s på samma ställe, så det är något i spelet och inte kameran.
-- Jämförelsefilmen gjordes om: `build/film/Forr_och_nu_25D_Skogen_kamera.mp4`.
+- Jämförelsefilmen gjordes om: `filmer/jamforelser/Forr_och_nu_25D_Skogen_kamera.mp4`.
 
 ## Steg 4: alla banor och ljus på figurerna
 
@@ -153,7 +153,7 @@ Det här är val som gjordes för provbanan. **Beslut 2026-12-15: alla fyra stå
 
 **Dockorna i tre sorter** (`tredee.js`, `paperKind`):
 - *SVG-filter* (`tdPaper`, som förut): vit kant med `feMorphology`, blyerts och skugga. Fint och billigt i Chromium, men Safari ritar SVG-filter utan grafikkortet.
-- *CSS-skuggor*: fyra hårda `drop-shadow` för den vita kanten, två mjuka för blyertsen och en för skuggan. Nästan samma bild; Safari får dem som standard. En skugga följer allt i figuren, också ett svagt sken, så med CSS-skuggor döljs figurens svaga, breda delar (mindre än halvt täckande och över 12 enheter: Tomtens lyktsken, en lyktas glöd). Annars fick de en vit skiva runt sig. Ljuset på kulisserna finns kvar. Jämförelsebilder i `build/film/Dockor_jamforelse_*.png`.
+- *CSS-skuggor*: fyra hårda `drop-shadow` för den vita kanten, två mjuka för blyertsen och en för skuggan. Nästan samma bild; Safari får dem som standard. En skugga följer allt i figuren, också ett svagt sken, så med CSS-skuggor döljs figurens svaga, breda delar (mindre än halvt täckande och över 12 enheter: Tomtens lyktsken, en lyktas glöd). Annars fick de en vit skiva runt sig. Ljuset på kulisserna finns kvar. Jämförelsebilder i `filmer/jamforelser/Dockor_jamforelse_*.png`.
 - *Av*: figurerna som i SVG. Lyktornas ljus på dem finns kvar.
 
 Ligger 2,5D under 45 bilder/s i 4 sekunder stegar dockorna ner en sort (SVG-filter → CSS-skuggor → av) för resten av sidladdningen. De första 8 sekunderna efter att en banas kulisser byggts räknas inte, för då avkodas bilderna fortfarande. `&dockor=svg|css|0` håller en sort (då gäller ingen spärr), och `&dpr=1` sänker canvasens upplösning, för att mäta.

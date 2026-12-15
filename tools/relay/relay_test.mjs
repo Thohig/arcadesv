@@ -831,7 +831,7 @@ test('the words for names: 750 names, short, in the font, none of the game\'s ow
     const name = `${a} ${n}`;
     assert.ok(name.length <= 20, name);
     assert.ok(Buffer.byteLength(name) <= 24, name);
-    assert.match(name, /^[A-Za-zåäöÅÄÖ]+ [A-Za-zåäöÅÄÖ]+$/); // tools/build_font.py has these
+    assert.match(name, /^[A-Za-zåäöÅÄÖ]+ [A-Za-zåäöÅÄÖ]+$/); // tools/bilder/build_font.py has these
   }
   for (const own of ['Näcken', 'Tomten', 'Maran', 'Mosslurven', 'Lasse', 'Majken', 'Stina', 'Kråkan', 'Vittran', 'Talgoxen', 'Bäckahästen', 'Skogsrået', 'Trollet', 'Bergtrollet'])
     assert.ok(!noun.includes(own), own);

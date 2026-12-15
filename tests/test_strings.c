@@ -24,7 +24,7 @@ static int has_glyph(const font_t *f, unsigned code)
     return 0;
 }
 
-/* Every character of every text is in the Mac's bitmap fonts (tools/build_font.py). */
+/* Every character of every text is in the Mac's bitmap fonts (tools/bilder/build_font.py). */
 static void test_strings_fonts(void)
 {
     int id;

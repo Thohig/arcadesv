@@ -56,7 +56,7 @@ for (n, raw) in (try! String(contentsOfFile: cutPath, encoding: .utf8)).componen
     case "skylt": overlays.append(Overlay(kind: .caption(quoted ?? ""), from: num(1), to: num(2)))
     case "etiketter": overlays.append(Overlay(kind: .labels, from: num(1), to: num(2)))
     case "titel": overlays.append(Overlay(kind: .title, from: num(1), to: num(2)))
-    case "musik": break // the sound's (tools/trailer2.c)
+    case "musik": break // the sound's (tools/trailer/trailer2.c)
     default: fail("\(cutPath):\(n + 1): okänd rad: \(words[0])")
     }
     words.removeAll()

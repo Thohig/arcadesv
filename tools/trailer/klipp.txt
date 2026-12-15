@@ -1,5 +1,5 @@
 # Klipplistan till trailern "Midsommarnattens tjuv – Välj två" (docs/planer/PLAN_TRAILER2.md).
-# Läses av tools/trailer2.c (ljudet) och tools/trailer/compose.swift (bilden). 50 bilder/s.
+# Läses av tools/trailer/trailer2.c (ljudet) och tools/trailer/compose.swift (bilden). 50 bilder/s.
 #
 # Bilden: segmenten följer på varandra i den ordning de står.
 #   blender <scen> <sek>                 PNG-bilderna i build/trailer2/blender/<scen>/ (från början)

@@ -5,7 +5,7 @@ Piloten från utredningen 2026-12-13: Blender som kulissfabrik, inte som 3D-moto
 byggs efter konturerna i assets/backgrounds/berget/l0-l2.svg (samma horisont som förut), får
 volym, månljus från höger och skuggor, och renderas platt tecknat: två tonsteg per material
 (Shader to RGB + konstant färgramp), regionens färger, bläckkontur från Line Art på de två
-närmare lagren och ingen på det bortersta, som i tools/bg_vector.py.
+närmare lagren och ingen på det bortersta, som i tools/bilder/bg_vector.py.
 
 Lagren går runt i 1800 enheter som de andra lagren: allt byggs tre gånger, förskjutet en
 period åt vardera hållet, så skuggor, ljus och linjer möts vid sömmen. En spelenhet är 1 cm.
@@ -14,11 +14,11 @@ Julnatten (berget_jul) får snö på bergens ovansidor och ett kallare månljus.
 
 Ut: assets/backgrounds/berget{,_jul}/l0.webp, l1.webp, l2.webp i 3600x920 (2x) med
 genomskinlig himmel. SVG-filerna ligger kvar: Macens bilder fångas ur dem
-(tools/capture_art.py), och webben använder dem när den fångar.
+(tools/bilder/capture_art.py), och webben använder dem när den fångar.
 
 Körs så här (Blender 5.3, ändrar ingen .blend-fil):
 
-    /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P tools/bg_blender/berget.py -- [midsommar|jul|båda] [--lager l0,l1,l2] [--skala 2]
+    /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P tools/bilder/bg_blender/berget.py -- [midsommar|jul|båda] [--lager l0,l1,l2] [--skala 2]
 """
 
 import math
@@ -30,7 +30,7 @@ import sys
 import bmesh
 import bpy
 
-ROT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ROT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 BG = os.path.join(ROT, "assets", "backgrounds")
 W, H = 1800, 460        # lagrets storlek i spelenheter
 P = W / 100.0           # perioden i meter

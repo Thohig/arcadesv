@@ -135,7 +135,7 @@ API int msnt_mara_glimpse(void)
     return (int)((int64_t)(MARA_GLIMPSE_TICKS - state.mara_glimpse) * 1000 / MARA_GLIMPSE_TICKS);
 }
 API int msnt_level_region(int i) { return i >= 0 && i < LEVEL_COUNT ? LEVELS[i].region : campaign_bonus_region(i - LEVEL_COUNT); }
-/* The levels and then the bonus levels: the pictures tools/capture_art.py draws. */
+/* The levels and then the bonus levels: the pictures tools/bilder/capture_art.py draws. */
 API int msnt_art_level_count(void) { return LEVEL_COUNT + campaign_bonus_count(); }
 /* Region r's bonus level again, from the bytes in the progress buffer (len of them). */
 API int msnt_play_bonus(int region, uint32_t seed, int len)
@@ -602,7 +602,7 @@ API void msnt_trailer_step(void)
     game_step(&state, in);
 }
 
-/* For tools/capture_art.py: level i on screen as it starts, so its pictures can be drawn. */
+/* For tools/bilder/capture_art.py: level i on screen as it starts, so its pictures can be drawn. */
 API int msnt_show_level(int i)
 {
     int r = i >= LEVEL_COUNT ? campaign_bonus_region(i - LEVEL_COUNT) : 0;

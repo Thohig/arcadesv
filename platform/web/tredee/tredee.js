@@ -8,7 +8,7 @@
 //   little closer than the SVG's, always inside what the SVG shows (the play plane's groups get the
 //   same framing), and an eye that drifts, which moves the wings (kulisserna) against each other.
 //   2,5D plays on the network only with the web (no Mac), so the Mac's view is no limit.
-// - The wings are the region's Blender layers (tools/bg_blender/regioner.py) and the page's own far
+// - The wings are the region's Blender layers (tools/bilder/bg_blender/regioner.py) and the page's own far
 //   and near decor, as flats at the depth that gives the parallax the SVG has, drawn in the SVG's
 //   order. Fog by depth, a paper grain, and a few lights in real time: windows and lanterns.
 // - The figures stay in the SVG's play plane, in their place among its layers, but are drawn as

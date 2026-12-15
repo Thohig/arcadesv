@@ -1,7 +1,7 @@
 /*
  * Draws the game state into an 8-bit surface. Shared by every shell (SDL, web, Mac), so the
  * game looks the same everywhere. The pictures are the prototype's, captured by
- * tools/capture_art.py and packed by tools/build_assets.py.
+ * tools/bilder/capture_art.py and packed by tools/bilder/build_assets.py.
  *
  * The scene also keeps presentation-only state (floating texts, screen shake, effects). That
  * state is not part of the deterministic core.
@@ -42,7 +42,7 @@ typedef struct {
     int debug;
     int low_detail; /* three merged background layers instead of six, for slow Macs */
     int jul; /* the Christmas night (docs/JUL.md): snow on the ground and in the air */
-    int clean; /* no plaques, messages or level name: for the trailer (tools/trailer.c) */
+    int clean; /* no plaques, messages or level name: for the trailer (tools/trailer/trailer.c) */
     char net_line[96]; /* over the network: whom with, or a broken connection ("" for nothing) */
     int drawn_ms; /* clock_ms at the last draw */
     /* the title play's sounds that came due at the last draw (SFX_*), for the shell to play */

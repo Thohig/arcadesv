@@ -12,7 +12,7 @@ Julen är bara bilder, ljud och ord. Spelets kärna (`core/`) räknar likadant: 
 | --- | --- | --- |
 | Texterna | Julnattens tjuv, Jultomten på rim, lussekatter, pepparkakshästar, julblommor, Tomtenissan, lussegubbarna, julbordet | samma |
 | Musiken | Speldosan spelar som en celesta, och koskällan blir slädbjällror | samma |
-| Bakgrunderna | Vinterversioner med snö, stjärnor och norrsken (`tools/bg_jul.py`, `assets/backgrounds/*_jul`). Majstängerna i titelbilden och på Kullen blir julgranar, och Kullens lövträd blir granar. | Regionens egna färger i paletten blir vinterfärger (`scene_palette`). Figurerna behåller sina. |
+| Bakgrunderna | Vinterversioner med snö, stjärnor och norrsken (`tools/bilder/bg_jul.py`, `assets/backgrounds/*_jul`). Majstängerna i titelbilden och på Kullen blir julgranar, och Kullens lövträd blir granar. | Regionens egna färger i paletten blir vinterfärger (`scene_palette`). Figurerna behåller sina. |
 | Marken och plattformarna | Snödrivor, snö och istappar. Ängsblommorna ligger under snön. | En snökant |
 | Gårdarna | Snö på taken, varmt sken från fönstren och rök ur skorstenarna | Som förut |
 | Figurerna i snön | Fotspår som bleknar, och andedräkt i kylan. Tomtens lykta lyser upp snön. | Som förut |
@@ -28,9 +28,9 @@ Julen är bara bilder, ljud och ord. Spelets kärna (`core/`) räknar likadant: 
 | Sagosidornas himmel | Natthimmel med stjärnor och norrsken, och vid slutet en rosa vintergryning | samma |
 | Sagosidorna | Bakgrunderna i vinter med snöflingor. Sista sidan har ett julbord. | samma |
 
-Macens bilder är färdiga bilder ur `tools/capture_art.py`. Julbilderna fångas för sig med `capture.html?jul` (78 bilder) och heter `<namn>_jul` i `assets/art/`. Det är kransen, smultronet, de sju blommorna, pepparkakshästen i finalen, julgranen, Tomten, Skogsrået, lyktgubbarna, alla sagosidor och de två övre panelernas hästar och blommor. Där finns också trädgårdens mark utan stång. Macen ritar i stället granen som en egen bild där stången stod (`ART_JULGRAN` och `ART_JULGRAN_BONUS`).
+Macens bilder är färdiga bilder ur `tools/bilder/capture_art.py`. Julbilderna fångas för sig med `capture.html?jul` (78 bilder) och heter `<namn>_jul` i `assets/art/`. Det är kransen, smultronet, de sju blommorna, pepparkakshästen i finalen, julgranen, Tomten, Skogsrået, lyktgubbarna, alla sagosidor och de två övre panelernas hästar och blommor. Där finns också trädgårdens mark utan stång. Macen ritar i stället granen som en egen bild där stången stod (`ART_JULGRAN` och `ART_JULGRAN_BONUS`).
 
-`tools/build_assets.py` lägger julbilderna efter de andra och skriver tabellen `ART_JUL_OF`, som säger vilken julbild varje bild har (−1 om ingen). I julen ritar `scene.c` julbilden (`art_id`).
+`tools/bilder/build_assets.py` lägger julbilderna efter de andra och skriver tabellen `ART_JUL_OF`, som säger vilken julbild varje bild har (−1 om ingen). I julen ritar `scene.c` julbilden (`art_id`).
 
 Julbilderna är med när paletterna väljs, men de påverkar dem inte, så midsommarens bilder ser ut som förut. Sagosidorna visas bara i vinterpaletten, så de kodas mot regionens vinterfärger (`winter_colour`, samma som i `scene.c`). Julbilderna gör Mac-programmet ungefär 1 MB större: `MSNT.bin` växer från 11,5 till 12,6 MB. Den största regionen växer från 2,83 till 2,95 MB, och det ryms gott i 8 MB.
 
@@ -53,6 +53,6 @@ Julbilderna är med när paletterna väljs, men de påverkar dem inte, så midso
   - `noSnowFlower` tar bort ängsblommorna men förbrukar slumptalen som förut, så att resten av dekoren hamnar på samma ställen.
   - `pageBack` har en egen julhimmel för varje region, med stjärnor och norrsken.
   - Det som bara webben har (snö på taken, fönstersken och rök) ritas inte med `?capture`. Lyktans sken och ljuset på snön är så genomskinliga att Macens bildfångst hoppar över dem.
-- **Bakgrunderna:** `tools/bg_jul.py` färgar om lagren och byter tre saker: majstången vid titelns stuga blir en tänd julgran (`julgran`), stången och ringarna på Kullens kulle blir en släckt gran, och Kullens lövträd blir granar (`spruce_for_tree`). Det görs med sökmönster på de SVG-filer som `tools/bg_vector.py` skriver. Ändras de ritningarna måste mönstren i `christmas` följa med.
-- **Trailern:** `msnt_trailer <mapp> jul` byter texterna "En midsommarnatt …" och titeln mot julens (`jul_caption` i `tools/trailer.c`).
+- **Bakgrunderna:** `tools/bilder/bg_jul.py` färgar om lagren och byter tre saker: majstången vid titelns stuga blir en tänd julgran (`julgran`), stången och ringarna på Kullens kulle blir en släckt gran, och Kullens lövträd blir granar (`spruce_for_tree`). Det görs med sökmönster på de SVG-filer som `tools/bilder/bg_vector.py` skriver. Ändras de ritningarna måste mönstren i `christmas` följa med.
+- **Trailern:** `msnt_trailer <mapp> jul` byter texterna "En midsommarnatt …" och titeln mot julens (`jul_caption` i `tools/trailer/trailer.c`).
 - **Mac och SDL:** `apply_jul` läser datorns klocka (`GetDateTime` på Macen, `localtime` i SDL) när inställningarna har lästs och när inställningen ändras. `scene.c` ritar snön (`draw_jul_ground`, `draw_jul_snow`) och byter regionens färger i paletten. `msnt_trailer <mapp> stills jul` ritar stillbilder med julen.

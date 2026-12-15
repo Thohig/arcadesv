@@ -1,6 +1,6 @@
 /*
  * All player-visible text goes through these ids. Tables per language live in strings_<lang>.c
- * (UTF-8). The Mac's bitmap fonts (tools/build_font.py) have ASCII and åäöÅÄÖéÉüÜ×…–←→↑↓·
+ * (UTF-8). The Mac's bitmap fonts (tools/bilder/build_font.py) have ASCII and åäöÅÄÖéÉüÜ×…–←→↑↓·
  * only; tests/test_strings.c checks the texts against that list.
  */
 #ifndef MSNT_STRINGS_H

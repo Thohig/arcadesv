@@ -1481,7 +1481,7 @@ void moss_step(game_state *s)
         return;
     }
     /* also in the middle of a leap: past the catch point he must not get away for good
-       (found by the playtest bot, tools/playtest.c) */
+       (found by the playtest bot, tools/prov/playtest.c) */
     if (m->b.x >= FX(s->catch_x)) {
         m->ending = 1;
         m->slip = 0;

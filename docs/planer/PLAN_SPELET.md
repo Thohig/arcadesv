@@ -50,7 +50,7 @@ Det som saknas för att det ska bli ett helt spel (2026-12-11, efter finalen):
 - **Kullens bonusbana:** när en hylla rasar faller tre smultron med sakerna, utanför omgången, men en vittra vaknar i högen (högst fyra vittror). Datorspelarna plockar 18,4 smultron mot förut 10,7.
 - **Myrens bonusbana:** irrblossen driver till smultronen och hänger över dem, men vartannat leder ut över gölen där gungflyna sjunker och inget smultron ligger. Datorspelarna plockar 9,3 mot förut 8,8.
 - **Medspelaren som Lasse:** provspelningen mäter nu datorn i båda rollerna. Två ställen där paret fastnade är rättade: det djupa vattnet i Tjärnen 3-1 och stenen i Berget 5-1 (se [PROVSPELNING.md](../PROVSPELNING.md)).
-- **Trailern** (`platform/common/trailer_shots.c`, `tools/trailer.c`, `tools/trailer/`): en lång version på 69 s och en kort på 15 s, inspelade ur spelet med datorspelarna, både med webbens vektorgrafik i 1920×1080 (webbsidans trailerläge, filmat av `record.mjs`) och med Macens 8-bitarsbilder. Den långa: Mosslurven vid glaset, stölden, ett klipp per region med dess nya väsen medan musiken växer, bäckahästen, Näcken, gruvvagnen, Maran och drömmen, gryningen, gåvan, festen och titeln. `tools/trailer/make.sh` gör alla fyra.
+- **Trailern** (`platform/common/trailer_shots.c`, `tools/trailer/trailer.c`, `tools/trailer/`): en lång version på 69 s och en kort på 15 s, inspelade ur spelet med datorspelarna, både med webbens vektorgrafik i 1920×1080 (webbsidans trailerläge, filmat av `record.mjs`) och med Macens 8-bitarsbilder. Den långa: Mosslurven vid glaset, stölden, ett klipp per region med dess nya väsen medan musiken växer, bäckahästen, Näcken, gruvvagnen, Maran och drömmen, gryningen, gåvan, festen och titeln. `tools/trailer/make.sh` gör alla fyra.
 
 ## 2. Beslut som behövs innan arbetet börjar
 
@@ -381,7 +381,7 @@ Alla är public domain. Göteborgs konstmuseums skarpare foto av Josephsons *Nä
 | Del | Var | Kommentar |
 | --- | --- | --- |
 | Spelflöde, banföljd, liv, bubbla | `core/game.c`, ny `core/flow.c` | Deterministiskt, så att korsspel och repriser fungerar |
-| Nya sektioner i banformatet | `tools/build_level.py`, `core/level.c`, [LEVEL_FORMAT.md](../LEVEL_FORMAT.md) | Byggt: formatet är fortfarande version 1, och nya sektioner läggs till efter hand (okända hoppas över) |
+| Nya sektioner i banformatet | `tools/banor/build_level.py`, `core/level.c`, [LEVEL_FORMAT.md](../LEVEL_FORMAT.md) | Byggt: formatet är fortfarande version 1, och nya sektioner läggs till efter hand (okända hoppas över) |
 | Färdbanor | ny `core/ride.c` | Rullande kamera, filer, hinder i fast mönster |
 | Möten | ny `core/encounter.c` | Ett litet tillståndsschema per väsen, styrt av banfilens utlösare |
 | Musik | ny `platform/common/music.c` | Tracker i heltal, samma bytes överallt. Takten kommer från kärnan |
@@ -393,7 +393,7 @@ Alla är public domain. Göteborgs konstmuseums skarpare foto av Josephsons *Nä
 | Nätverk | ny `platform/net/` och `tools/relay/` | Låst takt. Kärnan behöver bara en logg över knapptryckningar |
 | Tangentval | `platform/common/menu.c`, skalen | Byggt 2026-12-10 som en sida i menyn, inte som en Mac-dialog |
 
-**Minne på Mac:** *byggt 2026-12-10.* `tools/build_assets.py` delar bilddatan i två delar:
+**Minne på Mac:** *byggt 2026-12-10.* `tools/bilder/build_assets.py` delar bilddatan i två delar:
 - **De delade bilderna** (figurer, väsen, föremål, skyltar och HUD:en, 0,76 MB) byggs in i programmet som förut.
 - **Varje regions egna bilder** (himmel, bakgrundslager, mark, stockar, näckrosblad, förgrund, dekor och sagobilder) blir ett eget block. Sedan 2026-12-12 är blocket delat i åtta delar, `platform/mac/art_r<plats>_<del>.bin`: midsommarens bilder (0), julens (1) och sagobilderna för ett par i ett läge (2 + 2 × par + jul). Mac-bygget lägger dem i resursfilen som `'ARTR'` 128 + plats × 8 + del.
 - **Laddningen:** när banans region byts släpper `platform/mac/art_res.c` alla delar och läser in den nya regionens midsommardel. Det sker bakom sagoboksidan, eftersom regionen byts där. Juldelen och sagobilderna läses första gången en av deras bilder ritas (`art_codes` i `scene.c`), och de förra sagobilderna släpps då. En Mac håller alltså aldrig de andra parens sagobilder, och julens bara i julen.

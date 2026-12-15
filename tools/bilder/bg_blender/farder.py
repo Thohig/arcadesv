@@ -17,7 +17,7 @@ Banorna: backen (bäcken), tjarnen (båten), karran (skottkärran).
 
 Körs så här (Blender 5.3, ändrar ingen .blend-fil):
 
-    /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P tools/bg_blender/farder.py -- [backen,tjarnen,karran] [midsommar|jul|båda] [--bild mark,vass,...] [--skala 2]
+    /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P tools/bilder/bg_blender/farder.py -- [backen,tjarnen,karran] [midsommar|jul|båda] [--bild mark,vass,...] [--skala 2]
 """
 
 import math
@@ -29,7 +29,7 @@ import bmesh
 import bpy
 from mathutils import Vector
 
-ROT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ROT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 BG = os.path.join(ROT, "assets", "backgrounds")
 INK = "#2a2420"
 

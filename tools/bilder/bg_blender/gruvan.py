@@ -23,7 +23,7 @@ Julnatten får rimfrost på timret och kallare sten.
 
 Körs så här (Blender 5.3, ändrar ingen .blend-fil):
 
-    /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P tools/bg_blender/gruvan.py -- [midsommar|jul|båda] [--bild gang,skenor,stolpe] [--skala 2]
+    /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P tools/bilder/bg_blender/gruvan.py -- [midsommar|jul|båda] [--bild gang,skenor,stolpe] [--skala 2]
 """
 
 import math
@@ -34,7 +34,7 @@ import sys
 import bmesh
 import bpy
 
-ROT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ROT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 BG = os.path.join(ROT, "assets", "backgrounds")
 INK = "#2a2420"
 

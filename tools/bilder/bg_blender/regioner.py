@@ -10,14 +10,14 @@ Linjer (stroke utan fyllning) blir rör. Genomskinliga former (opacity) och sken
 tjockare bläck, det bortersta inget, som i berget.py.
 
 Formerna står i SVG-filen redan en period till vänster och höger om sömmen, så bilderna går
-runt i 1800 enheter som förut. Julnatten görs ur regionens _jul-filer (tools/bg_jul.py).
+runt i 1800 enheter som förut. Julnatten görs ur regionens _jul-filer (tools/bilder/bg_jul.py).
 
 Ut: assets/backgrounds/<region>{,_jul}/l0.webp, l1.webp, l2.webp i 3600x920 (2x), genomskinliga
-där SVG:n är det. SVG-filerna ligger kvar: Macens bilder fångas ur dem (tools/capture_art.py).
+där SVG:n är det. SVG-filerna ligger kvar: Macens bilder fångas ur dem (tools/bilder/capture_art.py).
 
 Körs så här (Blender 5.3, ändrar ingen .blend-fil):
 
-    /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P tools/bg_blender/regioner.py -- [tradgarden,skogen,...|regioner|bonus|titel|alla] [midsommar|jul|båda] [--lager l0,l1,l2,l3,l4] [--skala 2] [--skivor 3]
+    /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P tools/bilder/bg_blender/regioner.py -- [tradgarden,skogen,...|regioner|bonus|titel|alla] [midsommar|jul|båda] [--lager l0,l1,l2,l3,l4] [--skala 2] [--skivor 3]
 
 Med --skivor N görs i stället varje lager i N skivor för 2,5D (docs/planer/PLAN_25D.md): formerna
 delas i ritordning, de bakersta i l1_s0.webp och de främsta i l1_s{N-1}.webp, och varje skiva
@@ -33,7 +33,7 @@ import xml.etree.ElementTree as ET
 
 import bpy
 
-ROT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ROT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 BG = os.path.join(ROT, "assets", "backgrounds")
 INK = "#2a2420"
 W, H = 1800, 460

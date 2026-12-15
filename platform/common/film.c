@@ -1,4 +1,4 @@
-/* The film of the whole game (film.h). Follows tools/campaign_run.c. */
+/* The film of the whole game (film.h). Follows tools/prov/campaign_run.c. */
 #include <string.h>
 #include "film.h"
 

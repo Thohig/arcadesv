@@ -2,7 +2,7 @@
 
 `core/bot.c` är en datorspelare som läser spelets läge och trycker på knappar, precis som en människa vid tangentbordet. Den ändrar inga regler. Samma läge, spelartyp och frö ger alltid samma knapptryckningar, så varje körning går att upprepa exakt. Samma styrning är också medspelare åt den som spelar ensam (typen "medspelare", se nedan).
 
-`tools/playtest.c` låter två datorspelare spela varje bana i `assets/levels/levels.c` med många frön och skriver en rapport i Markdown:
+`tools/prov/playtest.c` låter två datorspelare spela varje bana i `assets/levels/levels.c` med många frön och skriver en rapport i Markdown:
 
 ```
 cmake --build build && ./build/msnt_playtest 200 rapport.md
@@ -58,8 +58,8 @@ cmake --build build-san && ./build-san/core_tests && ./build-san/msnt_playtest 2
 ./build-san/msnt_campaign 1 1    # ett barn och en medspelare spelar hela kampanjen
 ```
 
-- `tools/fuzz.c` håller slumpade tangenter nedtryckta en stund i taget på alla banor, i Marans spegelvända dröm av varje plattformsbana och på bonusbanorna. Varje steg kontrollerar den att figurerna är kvar i banan och bilden, att farter och dalahästar håller sig inom gränserna och att natten inte blir negativ. Sedan spelar den samma tangenter igen och kontrollerar att spelet slutar likadant.
-- `tools/campaign_run.c` spelar hela kampanjen som spelet gör, från första sidan till slutsidan: sidor, banor, game over tillbaka till lyktan, gryningen tillbaka till regionen, bonusbanorna, drömmen (paret står stilla en gång per region) och finalen. Vid varje sida kontrollerar den att sparningen läses tillbaka likadant. Med par 3 trycker den slumpade tangenter i stället.
+- `tools/prov/fuzz.c` håller slumpade tangenter nedtryckta en stund i taget på alla banor, i Marans spegelvända dröm av varje plattformsbana och på bonusbanorna. Varje steg kontrollerar den att figurerna är kvar i banan och bilden, att farter och dalahästar håller sig inom gränserna och att natten inte blir negativ. Sedan spelar den samma tangenter igen och kontrollerar att spelet slutar likadant.
+- `tools/prov/campaign_run.c` spelar hela kampanjen som spelet gör, från första sidan till slutsidan: sidor, banor, game over tillbaka till lyktan, gryningen tillbaka till regionen, bonusbanorna, drömmen (paret står stilla en gång per region) och finalen. Vid varje sida kontrollerar den att sparningen läses tillbaka likadant. Med par 3 trycker den slumpade tangenter i stället.
 
 **Buggjakten 2026-12-11:**
 

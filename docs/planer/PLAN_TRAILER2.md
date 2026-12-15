@@ -3,7 +3,7 @@
 Förslag 2026-12-13. Användaren godkände planen samma dag, och den byggdes i grenen `trailer-valj-tva`. Användaren bad också att Blender-scenerna skulle göras här, genom att styra Blender (se nedan).
 
 **Avvikelser från planen:**
-- Spelklippen ligger i en egen lista, `trailer2_shots.c`, som `trailer_count`/`trailer_shot` når som version 2. `tools/trailer2.c` har också lägena `spar` (var figurerna är steg för steg) och `bilder` (stillbilder i Macens bild).
+- Spelklippen ligger i en egen lista, `trailer2_shots.c`, som `trailer_count`/`trailer_shot` når som version 2. `tools/trailer/trailer2.c` har också lägena `spar` (var figurerna är steg för steg) och `bilder` (stillbilder i Macens bild).
 - **Blender-scenerna görs av skript.** `tools/trailer/blender/scener.py` och `rendera.sh` styr Blender från kommandoraden (`-b`). De hämtar figurerna ur `~/blender/Utan titel.blend` utan att ändra filen, bygger kulisserna och renderar i 25 bilder/s.
 - Webbens klipp filmas som en film per klipp (`build/trailer2/webb/k07.mp4`), inte som JPEG-filer.
 - I den delade bilden visas båda bilderna hela: Macens 4:3 (960×720) och webbens 16:9 (960×540). Webben visar alltså en bredare bit av banan än Macen, men samma steg.
@@ -17,12 +17,12 @@ Förslag 2026-12-13. Användaren godkände planen samma dag, och den byggdes i g
 
 Planen som den godkändes:
 
-Det här är en ny trailer på cirka 75 sekunder, som ska finnas bredvid den nuvarande. Den nuvarande (`tools/trailer.c`, `platform/common/trailer_shots.c`, `tools/trailer/make.sh`) ska göra exakt samma filmer som förut. Den nya blandar klipp ur spelet med 3D-scener från Blender, som levereras som PNG-sekvenser. Jag gör spelklippen, textskyltarna och ljudet, och klipper ihop allt till en MP4.
+Det här är en ny trailer på cirka 75 sekunder, som ska finnas bredvid den nuvarande. Den nuvarande (`tools/trailer/trailer.c`, `platform/common/trailer_shots.c`, `tools/trailer/make.sh`) ska göra exakt samma filmer som förut. Den nya blandar klipp ur spelet med 3D-scener från Blender, som levereras som PNG-sekvenser. Jag gör spelklippen, textskyltarna och ljudet, och klipper ihop allt till en MP4.
 
 ## Hur trailern görs i dag
 
 - `trailer_shots.c` har en lista med klipp: bana, startpunkt, steg som spelas innan, längd i bilder (25/s), specialläge (`S_PLAY`, `S_DREAM`, `S_FINALE` …), vilka instrument som hörs och en textrad.
-- `tools/trailer.c` (`msnt_trailer`) spelar klippen med två datorspelare (`BOT_EXPERIENCED`) och ritar Macens 8-bitarsbild (`scene.c`, 640×480). Det mixar också musiken (`music.c`) och spelets ljud (`sfx.c`) till `audio.wav`. Med `webb` blir det ett steg per bild (50/s), och då görs bara ljudet.
+- `tools/trailer/trailer.c` (`msnt_trailer`) spelar klippen med två datorspelare (`BOT_EXPERIENCED`) och ritar Macens 8-bitarsbild (`scene.c`, 640×480). Det mixar också musiken (`music.c`) och spelets ljud (`sfx.c`) till `audio.wav`. Med `webb` blir det ett steg per bild (50/s), och då görs bara ljudet.
 - Webbsidans trailerläge (`index.html?trailer`, `web_api.c`: `msnt_trailer_*`) spelar samma klipp ur samma kärna. `tools/trailer/record.mjs` styr sidan bild för bild i en huvudlös Chromium och tar en JPEG per steg.
 - `encode.swift` gör Macens MP4 och `encode_web.swift` webbens. Båda använder AVFoundation, eftersom ffmpeg inte finns.
 - Filmverktygen från 2026-12-13 (`tools/film/`) tillför `encode_stream.swift` (HEVC från en ström av bilder), `mux.swift` (ljud under en färdig film) och en egen JS-klocka i `game.mjs`, som behövs för att Chromium inte ska hänga.
@@ -64,7 +64,7 @@ Mapparna läggs i `build/trailer2/blender/`, eller i den mapp som `BLENDER=` pek
 **Nya**
 - `docs/planer/PLAN_TRAILER2.md`: den här planen.
 - `platform/common/trailer2_shots.c`: spelklippen i den nya trailern, som en egen lista (`trailer_count`/`trailer_shot` får version 2). Klippen delar `trailer_shot_t` med de gamla.
-- `tools/trailer2.c` → målet `msnt_trailer2`, med tre lägen:
+- `tools/trailer/trailer2.c` → målet `msnt_trailer2`, med tre lägen:
   - `ljud`: hela trailerns ljud, 75 s, också under Blender-scenerna (se Ljudet).
   - `mac <klipp>`: Macens bilder för ett klipp i 50 bilder/s, som BMP-ström till `encode_stream` (som `film_mac.c`). Behövs bara för akt 4.
   - `sok`: hjälp för att hitta klippen. Spelar banorna med varje par och skriver ut steg och x-läge när något särskilt händer: någon sätter sig på axlarna, en sten lyfts, en glidtackling, en kotte träffar, Stina kryper under en gärdesgård, den långa tonen söver ett irrbloss, en fälla, en skata tar en blomma, Mosslurven smiter. Klipplistan fylls sedan i från den utskriften.

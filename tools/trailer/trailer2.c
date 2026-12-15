@@ -315,7 +315,7 @@ static void make_sound(const char *cut, const char *out_path)
         for (i = 0; i < n && at + i < mix_len; i++) mix[at + i] += (int32_t)(((int32_t)chunk[i] - 128) * volume);
         at = next;
     }
-    /* 16-bit mono at 44.1 kHz, as tools/trailer.c writes it, the last two seconds faded out */
+    /* 16-bit mono at 44.1 kHz, as tools/trailer/trailer.c writes it, the last two seconds faded out */
     o = fopen(out_path, "wb");
     if (!o) exit(1);
     out = (int32_t)((int64_t)frames * OUT_RATE / FPS);

@@ -2,14 +2,14 @@
 """Step 1 of the art pipeline: rasterize the prototype's SVG art in a browser.
 
 The web version (platform/web/index.html) draws everything with the prototype's SVG code.
-This tool serves the built web site together with tools/capture/capture.html. Open the
+This tool serves the built web site together with tools/bilder/capture/capture.html. Open the
 printed address in any modern browser: the page loads the game page in a frame, renders
 every figure, pose, creature, item, GUI piece and background layer at the Mac's scale
 (480/460, so the picture fills the screen's height; the GUI at 640/900) and sends the pixels back here. They are written as PNG files plus a manifest to
-assets/art/, which tools/build_assets.py turns into the 8-bit data the Mac version draws.
+assets/art/, which tools/bilder/build_assets.py turns into the 8-bit data the Mac version draws.
 
 Standard library only. Usage:
-    python3 tools/capture_art.py [build-web/site] [port]
+    python3 tools/bilder/capture_art.py [build-web/site] [port]
 then open http://localhost:8643/capture.html (the tool exits when the page is done), or
 capture.html?jul for only the Christmas night's pictures (docs/JUL.md).
 """
@@ -21,11 +21,11 @@ import sys
 import threading
 import zlib
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SITE = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "build-web", "site"))
 PORT = int(sys.argv[2]) if len(sys.argv) > 2 else 8643
 OUT = os.path.join(ROOT, "assets", "art")
-CAPTURE_PAGE = os.path.join(ROOT, "tools", "capture", "capture.html")
+CAPTURE_PAGE = os.path.join(ROOT, "tools", "bilder", "capture", "capture.html")
 
 
 def write_png(path, w, h, rgba):

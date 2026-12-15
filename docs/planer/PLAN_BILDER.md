@@ -24,8 +24,8 @@ Bildreferenser hämtas bara ur de tre filerna:
 - **Spelets stil går före förlagan.** Dalmålning och sagobok: svart tusch, platta färger, få
   detaljer. Ett foto av en grävling blir en grävling i Bauers och Beskows värld, inte ett foto.
 - **Ritas två gånger,** som i PLAN_VARIATION.md:
-  - **Plattformsfigurer:** SVG i `platform/web/index.html`. `tools/capture_art.py` gör
-    bilderna till `assets/art/`, och `tools/build_assets.py` gör Mac- och SDL-datan i
+  - **Plattformsfigurer:** SVG i `platform/web/index.html`. `tools/bilder/capture_art.py` gör
+    bilderna till `assets/art/`, och `tools/bilder/build_assets.py` gör Mac- och SDL-datan i
     `platform/common/art_data.*`.
     - `capture.html` fångar midsommarens bilder och `capture.html?jul` bara julens
       (`<namn>_jul`, se PLAN_JUL.md). Var och en lägger till sina bilder i `manifest.json`

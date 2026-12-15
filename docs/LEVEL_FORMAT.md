@@ -1,6 +1,6 @@
 # Banformat
 
-Banor ritas i [Tiled](https://www.mapeditor.org/) och sparas som `.tmx` i `assets/levels/`. `tools/build_level.py` gör om dem till ett kompakt binärt format (`.lvl`) och till en C-källfil med samma bytes, som byggs in i spelet.
+Banor ritas i [Tiled](https://www.mapeditor.org/) och sparas som `.tmx` i `assets/levels/`. `tools/banor/build_level.py` gör om dem till ett kompakt binärt format (`.lvl`) och till en C-källfil med samma bytes, som byggs in i spelet.
 
 ## Tiled
 

@@ -23,11 +23,14 @@ Mosslurven har stulit farmors speldosa och ljuden ur trädgården, och två ur f
 | `platform/web/` | Webbversionen: kärnan som WebAssembly (`web_api.c`) och en sida som ritar allt som vektorgrafik (SVG), med mjuka mellanbilder mellan kärnans steg. |
 | `platform/mac/` | Mac OS 7.5–9 (Retro68). Regionernas bilder ligger som `'ARTR'`-resurser i delar och läses en region i taget (`art_res.c`). |
 | `platform/net/` | Nätspel i låst takt: AppleTalk mellan Macar, och ett relä (`tools/relay/`) mellan webb och Mac. Se [docs/NATVERK.md](docs/NATVERK.md). |
-| `assets/art/` | Figurerna och bakgrunderna fångade från webbsidans SVG (`tools/capture_art.py`) och kodade till 256 färger (`tools/build_assets.py`). |
-| `assets/backgrounds/` | Bakgrunderna som vektorgrafik, en himmel och fem lager per region, plus bonusbanornas smultronvarianter och titelns och slutets gård vid tjärnen. De ritas av `tools/bg_vector.py`. Webben visar dem renderade i Blender (`l0.webp`–`l4.webp` bredvid SVG-filerna), Macen fångar SVG-filerna ([docs/BAKGRUNDER.md](docs/BAKGRUNDER.md)). |
-| `tools/` | Banverktyg (`build_level.py`), bakgrunderna (`bg_vector.py`, vinterbakgrunderna `bg_jul.py`, Blender-lagren för webben `bg_blender/`), bildfångst för Macen (`capture_art.py`, `build_assets.py`), typsnittsverktyg (`build_font.py`), självtest för WebAssembly (`web_selftest.mjs`), provspelning (`playtest.c`), trailern (`trailer.c`, `trailer/`), filmerna med speakerröst (`film/`), reläet för nätspel (`relay/`) och ljud till WAV (`music_wav.c`, `sfx_wav.c`). |
+| `assets/art/` | Figurerna och bakgrunderna fångade från webbsidans SVG (`tools/bilder/capture_art.py`) och kodade till 256 färger (`tools/bilder/build_assets.py`). |
+| `assets/backgrounds/` | Bakgrunderna som vektorgrafik, en himmel och fem lager per region, plus bonusbanornas smultronvarianter och titelns och slutets gård vid tjärnen. De ritas av `tools/bilder/bg_vector.py`. Webben visar dem renderade i Blender (`l0.webp`–`l4.webp` bredvid SVG-filerna), Macen fångar SVG-filerna ([docs/BAKGRUNDER.md](docs/BAKGRUNDER.md)). |
+| `tools/` | Verktygen, en mapp per sak: `bilder/` (bakgrunderna, Blender-lagren, bildfångsten och typsnitten för Macen), `banor/`, `prov/` (provspelning och självtest), `ljud/`, `mac/` (Macens paket), `film/`, `trailer/` och `relay/` (reläet för nätspel). Se [tools/README.md](tools/README.md). |
 | `assets/levels/` | Banor i Tiled-format. Se [docs/LEVEL_FORMAT.md](docs/LEVEL_FORMAT.md). |
 | `tests/` | Tester av kärnan som körs utan grafik. |
+| `docs/` | Dokumentationen: hur spelet fungerar nu, planerna och det som fanns före koden. Se [docs/README.md](docs/README.md). |
+| `build/`, `build-*/` | Byggen och verktygens arbetsfiler. Checkas inte in. |
+| `filmer/` | De färdiga filmerna, trailrarna och jämförelsebilderna (`hela-spelet/`, `trailrar/`, `forklarar/`, `jamforelser/`). Checkas inte in. Se [docs/FILMER.md](docs/FILMER.md). |
 
 ## Bygga
 
@@ -81,7 +84,7 @@ python3 -m http.server 8642 --directory build-web/site
 cmake -S . -B build-mac -DMSNT_TESTS=OFF -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=$HOME/Retro68-build/toolchain/powerpc-apple-macos/cmake/retroppc.toolchain.cmake && cmake --build build-mac
 ```
 
-Resultatet hamnar i `build-mac/platform/mac/`: `MSNT.dsk` är en diskavbild med programmet och `MSNT.bin` är programmet i MacBinary. `MSNTSelftest` skriver ut samma kontrollsummor som `core_selftest`. CI bygger samma filer och lägger dem på Pages under `mac/`. Diskavbilden får där också filen *Läs mig först* (`platform/mac/las-mig-forst.txt`), och programmet görs också som BinHex (`tools/binhex.py`), som överlever flytten till en riktig gammal Mac. `mac/version.txt` talar om byggets nummer för uppdateringarna via reläet.
+Resultatet hamnar i `build-mac/platform/mac/`: `MSNT.dsk` är en diskavbild med programmet och `MSNT.bin` är programmet i MacBinary. `MSNTSelftest` skriver ut samma kontrollsummor som `core_selftest`. CI bygger samma filer och lägger dem på Pages under `mac/`. Diskavbilden får där också filen *Läs mig först* (`platform/mac/las-mig-forst.txt`), och programmet görs också som BinHex (`tools/mac/binhex.py`), som överlever flytten till en riktig gammal Mac. `mac/version.txt` talar om byggets nummer för uppdateringarna via reläet.
 
 Programmet ber om 8 MB minne och nöjer sig med 7 MB. Regionernas bilder läses från resursfilen i delar, så att Macen bara håller det den visar: regionens bilder, julens i julen och sagobilderna för det par som spelar. Som mest är det 2,8 MB (Skogen). *MSNT timing* visar hur mycket minne som var kvar, men det är inte provat på en riktig Mac om 7 MB räcker.
 
@@ -95,7 +98,7 @@ Varje push till `main` kör testerna och publicerar webbversionen på GitHub Pag
 
 ## Korsspel och determinism
 
-Webben och Mac OS 7 kör samma C-kärna, så samma frö och samma knapptryckningar ger exakt samma spel. `core_selftest` spelar varje bana i två minuter med slumpade knapptryckningar för fem frön, med de tre paren i tur och ordning, och skriver ut en kontrollsumma av tillståndet. CI kör samma test i WebAssembly (`node tools/web_selftest.mjs`) och på 32-bitars big-endian PowerPC under QEMU, med samma byteordning som Mac-versionen. Utskrifterna måste vara identiska, annars publiceras ingenting. Mac-programmet `MSNTSelftest` ska ge samma utskrift.
+Webben och Mac OS 7 kör samma C-kärna, så samma frö och samma knapptryckningar ger exakt samma spel. `core_selftest` spelar varje bana i två minuter med slumpade knapptryckningar för fem frön, med de tre paren i tur och ordning, och skriver ut en kontrollsumma av tillståndet. CI kör samma test i WebAssembly (`node tools/prov/web_selftest.mjs`) och på 32-bitars big-endian PowerPC under QEMU, med samma byteordning som Mac-versionen. Utskrifterna måste vara identiska, annars publiceras ingenting. Mac-programmet `MSNTSelftest` ska ge samma utskrift.
 
 Macen är fryst på grenen `mac-1` sedan 2026-12-15 (se [docs/planer/UTGAVELINJE.md](docs/planer/UTGAVELINJE.md)). Pages-flödet bygger Mac-versionen och den klassiska webbversionen under `klassisk/` från den grenen, med samma kärna. Webben på `main` ritar i 2,5D och spelar bara med andra på webben; korsspelet med Macen går genom `klassisk/`. Rättelser som också gäller Macen förs över till `mac-1` med `git cherry-pick`.
 

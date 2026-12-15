@@ -4,8 +4,8 @@
 A .hqx is plain text: it keeps both forks, the type and the creator through e-mail, USB sticks
 and web servers that would lose the resource fork. StuffIt Expander on the old Mac unpacks it.
 
-    python3 tools/binhex.py in.bin "Midsommarnattens tjuv" out.hqx
-    python3 tools/binhex.py --check out.hqx in.bin      (decodes it again and compares)
+    python3 tools/mac/binhex.py in.bin "Midsommarnattens tjuv" out.hqx
+    python3 tools/mac/binhex.py --check out.hqx in.bin      (decodes it again and compares)
 """
 import binascii
 import struct

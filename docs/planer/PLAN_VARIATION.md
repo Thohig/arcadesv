@@ -16,7 +16,7 @@ Bildreferenser från Wikimedia Commons samlas i `docs/inspiration/`:
   Efteråt körs `msnt_playtest 20` för de berörda banorna. Andelen klarade får inte sjunka
   märkbart för någon spelartyp. Barnet, som aldrig anfaller, är känsligast.
 - **Ritas två gånger:** som SVG i `platform/web/index.html` och som 8-bitarsbild i
-  `platform/common/scene.c` (eller som ny sprite via `tools/build_assets.py`).
+  `platform/common/scene.c` (eller som ny sprite via `tools/bilder/build_assets.py`).
 - **Text** läggs i `core/strings.h` och `core/strings_sv.c`, aldrig mitt i menyernas
   sammanhängande del från `STR_MENU_CONTINUE`.
 - **Banfiler:** nya egenskaper i kartorna läggs till så att äldre filer läses som förut
@@ -101,7 +101,7 @@ Varje område får en egen fiende eller ett eget hinder. Ungefär två dagar var
 | Kullen | **Skatorna** snor en blomma och flyger mot boet | träffa skatan för att få tillbaka blomman |
 
 *Gemensamt:* nya `CREATURE_*` i `core/game.h` med en rad i `CREATURE_DEFS`, en sprite per
-pose i `assets/art/`, SVG på webben, kartobjekt i `tools/build_level.py`, och datorspelaren
+pose i `assets/art/`, SVG på webben, kartobjekt i `tools/banor/build_level.py`, och datorspelaren
 lär sig vad som hjälper mot var och en.
 
 Dessutom kommer **Mosslurvens fällor** i plattformsbanorna: mossbollar som blir gungande
@@ -150,7 +150,7 @@ landskap halvvägs.
 
 *Arbete:*
 1. Rita en himmel och tre till fem lager per landskap som SVG (webben) och låt
-   `tools/capture_art.py` göra Mac-bilderna, som för de befintliga.
+   `tools/bilder/capture_art.py` göra Mac-bilderna, som för de befintliga.
 2. Lägg ett nytt nummer i `BG_NAMES` (webben) och i regionernas bildbanker på Mac.
    Kartornas egenskap `background` väljer landskapet.
 3. **Byte halvvägs:** en ny kartegenskap `background_at` (x där landskapet byts) med en

@@ -1,10 +1,10 @@
 /*
  * The film of the whole game: two computer players play the campaign from the first page to
- * the last, as tools/campaign_run.c does, at a pace a person can watch. The story pages stay up
+ * the last, as tools/prov/campaign_run.c does, at a pace a person can watch. The story pages stay up
  * long enough to be read, they stand still once a region so Maran can come, and every region's
  * bonus level is opened (a cheat: the bouquet is given at the region's last level if the players
  * have not picked one themselves). Shared by the web page's film mode (web_api.c, index.html?film)
- * and the Mac's pictures (tools/film_mac.c), so both films play the same game.
+ * and the Mac's pictures (tools/film/film_mac.c), so both films play the same game.
  */
 #ifndef MSNT_FILM_H
 #define MSNT_FILM_H

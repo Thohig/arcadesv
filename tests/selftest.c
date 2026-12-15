@@ -1,7 +1,7 @@
 /*
  * Prints the state hash after scripted play on every level of the game (campaign.h LEVELS,
  * then the bonus levels) for a few seeds.
- * The same program runs natively, as WebAssembly (tools/web_selftest.mjs) and on PowerPC.
+ * The same program runs natively, as WebAssembly (tools/prov/web_selftest.mjs) and on PowerPC.
  * Matching output means the builds compute exactly the same game: the basis for cross-play.
  */
 #include <stdio.h>

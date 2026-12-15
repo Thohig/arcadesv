@@ -116,7 +116,7 @@ Ingen egen rad för gränssnittet.
 ## Grafik och bildflöde
 
 - Ta fram figurerna, väsen, blommorna, dalahästen och gränssnittets delar ur prototypens SVG-kod och spara dem som SVG-källfiler i `assets/`.
-- Skriv `tools/build_assets.py` som:
+- Skriv `tools/bilder/build_assets.py` som:
   1. rasteriserar SVG till PNG i rätt storlek
   2. kvantiserar till regionens 256-färgspalett, med plats reserverad för tuschfärgen
   3. skapar 1-bitarsmasker
@@ -124,7 +124,7 @@ Ingen egen rad för gränssnittet.
 - Animationer som spriteark: gå 8 rutor, spring 6, hopp 3, attack 3, plus egna rutor för glidtackling, magplask och skrämd.
 - Rendera prototypens skelettfigurer till rutor i stället för att animera med rotation på Mac.
 - Bakgrunden **Månsken vid tjärnen** byggs som 5 lager i prototypen men får bli 2–3 lager på Mac om prestandan kräver det.
-- Banor ritas i Tiled och konverteras till ett kompakt binärt format med `tools/build_level.py`.
+- Banor ritas i Tiled och konverteras till ett kompakt binärt format med `tools/banor/build_level.py`.
 
 ## Leveranser i den här omgången
 

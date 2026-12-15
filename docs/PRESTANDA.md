@@ -50,7 +50,7 @@ I SDL-versionen tar gruvvagnen 70 µs per bildruta, mot 108 för Bäcken och 338
 
 ## Vad som har gjorts
 
-1. **Långa körningar.** Bildformatet (`tools/build_assets.py`) tillåter nu körningar på upp till 65 535 bildpunkter, mot 63 tidigare. Enfärgade partier kortare än 32 bildpunkter ingår i vanliga kopieringar i stället för att bli egna fyllningar. En rad ogenomskinlig bakgrund blir då några få långa kopieringar i stället för tiotals korta.
+1. **Långa körningar.** Bildformatet (`tools/bilder/build_assets.py`) tillåter nu körningar på upp till 65 535 bildpunkter, mot 63 tidigare. Enfärgade partier kortare än 32 bildpunkter ingår i vanliga kopieringar i stället för att bli egna fyllningar. En rad ogenomskinlig bakgrund blir då några få långa kopieringar i stället för tiotals korta.
 2. **Dolda rader hoppas över.** Varje bild har uppgiften `solid`: den första raden från vilken bilden täcker hela bredden. Scenen ritar varje bakgrundslager bara ned till den rad där lagren framför, eller marken, täcker hela skärmen.
 3. **Himlen högst upp ritas inte om i onödan.** Så var det när bilden täckte 330 av 480 rader och en enfärgad himmel med skyltarna låg ovanför. Sedan bilden fyller hela höjden finns ingen sådan himmel, och skyltarna ritas varje bildruta.
    - Där fylls bara de rader på nytt som något ritades över i förra bildrutan.

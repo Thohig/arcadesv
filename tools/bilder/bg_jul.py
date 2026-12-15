@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The Christmas night's backgrounds (docs/JUL.md): the vector sets of tools/bg_vector.py
+"""The Christmas night's backgrounds (docs/JUL.md): the vector sets of tools/bilder/bg_vector.py
 in winter, written to assets/backgrounds/<set>_jul/.
 
 The layers keep their shapes and get winter colours, the same mapping as the web page's
@@ -8,7 +8,7 @@ spruce green, pale straw and sand to snow, the rest a little colder. The sky is 
 deep winter night with stars and the northern lights over the region's horizon, and at the end
 (slut) and on Kullen, where the night ends, the pink light of a winter dawn.
 
-Standard library only, deterministic. Usage: python3 tools/bg_jul.py
+Standard library only, deterministic. Usage: python3 tools/bilder/bg_jul.py
 """
 import colorsys
 import math
@@ -16,7 +16,7 @@ import os
 import random
 import re
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 BG = os.path.join(ROOT, "assets", "backgrounds")
 W, H = 1800, 460
 REGIONS = ["tradgarden", "skogen", "tjarnen", "myren", "berget", "kullen"]

@@ -2,7 +2,7 @@
 #   cmake -S . -B build-mac -DCMAKE_TOOLCHAIN_FILE=<Retro68-build>/toolchain/powerpc-apple-macos/cmake/retroppc.toolchain.cmake
 # Output: Midsommarnattens tjuv.bin (MacBinary) and .dsk (a disk image with the application).
 # Each region's own pictures, in parts, as resources 'ARTR' 128 + slot * ART_PARTS + part
-# (art_res.c), read from the files art_r<slot>_<part>.bin that tools/build_assets.py writes.
+# (art_res.c), read from the files art_r<slot>_<part>.bin that tools/bilder/build_assets.py writes.
 # Rez's $$read wants a full path, so the .r is written here.
 file(STRINGS ${CMAKE_CURRENT_SOURCE_DIR}/../common/art_data.h ART_PARTS_LINE REGEX "^#define ART_PARTS [0-9]+")
 string(REGEX REPLACE ".* ([0-9]+)$" "\\1" ART_PARTS "${ART_PARTS_LINE}")

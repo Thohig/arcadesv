@@ -10,7 +10,7 @@
 /* ---------------------------------------------------------------- palette */
 
 /*
- * The palette comes with the art (tools/build_assets.py, one per region). The few colours the
+ * The palette comes with the art (tools/bilder/build_assets.py, one per region). The few colours the
  * scene draws itself (text, overlays, effects) are looked up once in the part every region's
  * palette shares, so they are the same everywhere.
  */
@@ -406,7 +406,7 @@ static uint32_t hash32(uint32_t x)
 static int wave(int32_t angle, int amp) { return (int)(((int64_t)fx_sin(FX(angle & 255)) * amp) >> FX_SHIFT); }
 
 /* On the Christmas night a picture's own Christmas picture where it has one (the Lucia bun,
-   the Christmas flowers, Jultomten, ...: tools/capture/capture.html?jul), else the picture. */
+   the Christmas flowers, Jultomten, ...: tools/bilder/capture/capture.html?jul), else the picture. */
 static int art_id(int id) { return pal_jul && ART_JUL_OF[id] >= 0 ? ART_JUL_OF[id] : id; }
 
 static void sprite(surface8 *d, int id, int x, int y, int flip)

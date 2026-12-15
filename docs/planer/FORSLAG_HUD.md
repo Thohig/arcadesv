@@ -24,8 +24,8 @@ Koden:
   (`hudM` är Tomtens tips, och i bonusbanor timglaset) och `gLevel`.
 - **Mac/SDL:** `draw_plaques()`, `draw_level_name()`, `draw_hud_message()` och `draw_bonus_hud()`
   i `platform/common/scene.c`.
-  - Raden är en färdig sprite, `ART_GUI`. Den fångas ur webbens SVG med `tools/capture/capture.html`
-    och får sina mått från `tools/build_assets.py`.
+  - Raden är en färdig sprite, `ART_GUI`. Den fångas ur webbens SVG med `tools/bilder/capture/capture.html`
+    och får sina mått från `tools/bilder/build_assets.py`.
   - Ovanpå spriten ritas det som skiljer sig: fulla hästar, plockade blommor, nyckeln ute,
     slangbellan som laddar, visaren, ljudsiffran och ordet för natten.
 
@@ -147,7 +147,7 @@ riktigt.
   pixlarna (samma knep som Marans dröm). C behöver inget av det: allt ligger kvar, och det enda
   som rör sig är studsen och den blinkande ringen.
 - Hästarna ritas idag i 0,36 skala, ungefär 16 px höga på Macen. Mindre än så får de inte bli.
-- `ART_GUI` fångas om ur den nya SVG:n med `tools/capture/capture.html`. Måtten (`hand`, `sounds`
+- `ART_GUI` fångas om ur den nya SVG:n med `tools/bilder/capture/capture.html`. Måtten (`hand`, `sounds`
   och nya platser för blommorna) ändras i manifestet som `build_assets.py` läser.
 - Kilen: sex färdiga sprites, en per region, eller ett par `s8_line`. Den röda ringen finns redan
   (`s8_ring` vid `freeze`), och samma ring blinkar vid "skynda".
@@ -159,5 +159,5 @@ riktigt.
 
 - `buildGui()` och `updateGui()` i `platform/web/index.html`;
 - `draw_plaques()` och `draw_level_name()` i `platform/common/scene.c`;
-- GUI-delen i `tools/capture/capture.html` och manifestet;
+- GUI-delen i `tools/bilder/capture/capture.html` och manifestet;
 - eventuellt Tomtens tips (`hudM` och `draw_hud_message`), som flyttas ner.

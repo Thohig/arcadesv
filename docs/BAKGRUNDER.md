@@ -4,8 +4,8 @@ Hur bakgrunderna och färdbanorna är gjorda, och varför webben och Macen visar
 
 ## Två led: SVG först, Blender på webben
 
-1. **SVG är originalet.** `tools/bg_vector.py` ritar varje bakgrund som en himmel och fem lager, `sky.svg` och `l0.svg`–`l4.svg` (1800×460 enheter), i `assets/backgrounds/<namn>/`. `tools/bg_jul.py` gör julnattens versioner i `<namn>_jul/`. Lagren rör sig med 8, 16, 28, 42 och 60 % av kameran och går runt utan söm var 1800:e enhet.
-2. **Macen** får sina bilder genom att `tools/capture_art.py` fångar SVG-filerna i webbsidan, som förut. Blender ändrar ingenting där: inte färgerna, inte minnet och inte kontrollsummorna.
+1. **SVG är originalet.** `tools/bilder/bg_vector.py` ritar varje bakgrund som en himmel och fem lager, `sky.svg` och `l0.svg`–`l4.svg` (1800×460 enheter), i `assets/backgrounds/<namn>/`. `tools/bilder/bg_jul.py` gör julnattens versioner i `<namn>_jul/`. Lagren rör sig med 8, 16, 28, 42 och 60 % av kameran och går runt utan söm var 1800:e enhet.
+2. **Macen** får sina bilder genom att `tools/bilder/capture_art.py` fångar SVG-filerna i webbsidan, som förut. Blender ändrar ingenting där: inte färgerna, inte minnet och inte kontrollsummorna.
 3. **Webben** visar i stället lager som är renderade i Blender (`l0.webp`–`l4.webp` bredvid SVG-filerna, 3600×920, genomskinliga). Formerna är desamma, men de har fått volym, månljus från höger i tre tonsteg och bläckkontur.
 
 Beslutet togs 2026-12-13: Blender används bara för webben, och bara för kulisser. Figurer och väsen är SVG. Inga spriteark och ingen 3D-motor i spelet.
@@ -23,13 +23,13 @@ Undantaget är 2,5D på adressen `?3d` (2026-12-15, [PLAN_25D.md](planer/PLAN_25
 
 | Bakgrund | Lager | Skript |
 | --- | --- | --- |
-| Berget | l0–l2 | `tools/bg_blender/berget.py` (byggd för hand efter konturerna) |
-| Berget | l3–l4 | `tools/bg_blender/regioner.py` |
+| Berget | l0–l2 | `tools/bilder/bg_blender/berget.py` (byggd för hand efter konturerna) |
+| Berget | l3–l4 | `tools/bilder/bg_blender/regioner.py` |
 | Trädgården, Skogen, Tjärnen, Myren, Kullen | l0–l4 | `regioner.py` |
 | De sex bonusbanorna (`<region>_bonus`) | l0–l4 | `regioner.py` |
 | Titeln och slutet (`titel`, `slut`) | l0–l4 | `regioner.py` |
-| Gruvgången, 5-3 (`gruvan`) | gången, rälsen, stolpen | `tools/bg_blender/gruvan.py` |
-| Bäcken 3-2, Båten 3-3, Skottkärran 1-2 (`fard_backen`, `fard_tjarnen`, `fard_karran`) | marken och sakerna som glider förbi | `tools/bg_blender/farder.py` |
+| Gruvgången, 5-3 (`gruvan`) | gången, rälsen, stolpen | `tools/bilder/bg_blender/gruvan.py` |
+| Bäcken 3-2, Båten 3-3, Skottkärran 1-2 (`fard_backen`, `fard_tjarnen`, `fard_karran`) | marken och sakerna som glider förbi | `tools/bilder/bg_blender/farder.py` |
 
 Allt finns i midsommar och jul. Sammanlagt är det 176 bilder och 7,4 MB, men en bana hämtar bara sina egna, ungefär 300–400 kB.
 
@@ -46,7 +46,7 @@ Skriptet läser lagrets SVG-fil och gör varje form till en platt kropp med rund
 Körs med:
 
 ```bash
-/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P tools/bg_blender/regioner.py -- alla båda --lager l0,l1,l2,l3,l4
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P tools/bilder/bg_blender/regioner.py -- alla båda --lager l0,l1,l2,l3,l4
 ```
 
 Första argumentet är bakgrunder eller grupper (`regioner`, `bonus`, `titel`, `alla`, eller namn som `skogen,kullen_bonus`). Det andra är `midsommar`, `jul` eller `båda`. Allt tar ungefär en halv minut. Bergets l0–l2 hoppas över, för dem gör `berget.py`.
@@ -93,6 +93,6 @@ Filtret ritas om i varje bildruta när figurerna rör sig. Om spelet går långs
 - Bonusbanornas bilder är bara granskade som stillbilder, inte i spelet.
 - Ett lager som inte blev bättre går tillbaka till SVG om det stryks ur `BLENDER_BG`.
 
-Jämförelsefilmerna, före och efter i samma ögonblick, gjordes med `tools/film/` och ligger i `build/film/` (`Berget_…`, `Gruvvagnen_…`, `Fardbanorna_…`, `Regionerna_…`, `Nara_lagren_…`). De checkas inte in.
+Jämförelsefilmerna, före och efter i samma ögonblick, gjordes med `tools/film/` och ligger i `filmer/jamforelser/` (`Berget_…`, `Gruvvagnen_…`, `Fardbanorna_…`, `Regionerna_…`, `Nara_lagren_…`). De checkas inte in.
 
 Trailern "Välj två" har egna Blender-scener, som inte hör hit: se [FILMER.md](FILMER.md).

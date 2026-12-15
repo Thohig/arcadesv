@@ -1,5 +1,5 @@
 // Puts the web trailer's pictures (tools/trailer/record.mjs: 00000.jpg, 00001.jpg … at 50 a
-// second) and the sound tools/trailer.c mixed for them ("webb") in one MP4.
+// second) and the sound tools/trailer/trailer.c mixed for them ("webb") in one MP4.
 //   swift encode_web.swift <bild-mapp> <audio.wav> <ut.mp4>
 import AVFoundation
 import AppKit

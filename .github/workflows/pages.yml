@@ -29,7 +29,7 @@ jobs:
         run: ctest --test-dir build --output-on-failure
       - name: Self-test hashes
         run: ./build/core_selftest | tee native.txt
-      # Two computer players play every level (tools/playtest.c). Fails if the experienced
+      # Two computer players play every level (tools/prov/playtest.c). Fails if the experienced
       # players clear a level less than 80 % of the time. The report is on the run's summary page.
       - name: Playtest
         run: |
@@ -96,6 +96,7 @@ jobs:
 
   mac:
     # Mac OS 7.5+ on PowerPC, built with Retro68's container image, from the frozen line mac-1.
+    # mac-1's tools are where they were before tools/ got its folders: tools/binhex.py, not tools/mac/.
     needs: mac-build
     runs-on: ubuntu-latest
     container: ghcr.io/autc04/retro68:latest
@@ -155,7 +156,7 @@ jobs:
 
   classic:
     # The classic web at klassisk/: mac-1's web version, drawn with the SVG, with the same core and
-    # the same fingerprint as the Mac, so that it plays with the Macs.
+    # the same fingerprint as the Mac, so that it plays with the Macs. mac-1's paths: tools/web_selftest.mjs.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -201,7 +202,7 @@ jobs:
           cmake -S . -B build -DMSNT_SDL=OFF -DCMAKE_BUILD_TYPE=Release
           cmake --build build --target core_selftest
           ./build/core_selftest | tee native.txt
-          node tools/web_selftest.mjs build-web/site/core.js | tee wasm.txt
+          node tools/prov/web_selftest.mjs build-web/site/core.js | tee wasm.txt
           diff native.txt wasm.txt
       - uses: actions/download-artifact@v4
         with:

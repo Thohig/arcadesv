@@ -1,6 +1,8 @@
 # Build output
 build/
 build-*/
+# The finished films and trailers (tools/film, tools/trailer)
+filmer/
 *.o
 *.a
 

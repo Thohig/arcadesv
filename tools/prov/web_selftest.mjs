@@ -1,5 +1,5 @@
 // Runs the same self-test as tests/selftest.c, but in the WebAssembly build of the core.
-// Usage: node tools/web_selftest.mjs build-web/site/core.js
+// Usage: node tools/prov/web_selftest.mjs build-web/site/core.js
 // Output must match the native core_selftest output exactly: then both builds compute the
 // same game, which is what cross-play between the web and Mac OS 7 relies on.
 import { createRequire } from 'module';

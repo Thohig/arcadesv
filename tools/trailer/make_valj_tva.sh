@@ -1,7 +1,7 @@
 #!/bin/sh
 # Makes the second trailer, "Midsommarnattens tjuv – Välj två" (docs/planer/PLAN_TRAILER2.md), after
 # tools/trailer/klipp.txt:
-#   build/trailer2/Midsommarnattens_tjuv_Valj_tva.mp4   1920 x 1080, 50 a second, about 75 s
+#   filmer/trailrar/Midsommarnattens_tjuv_Valj_tva.mp4   1920 x 1080, 50 a second, about 75 s
 # The first trailer (make.sh) is not touched.
 #
 #   make_valj_tva.sh            everything: the Blender scenes too, if there are none yet
@@ -15,7 +15,7 @@ set -e
 cd "$(dirname "$0")/../.."
 OUT=build/trailer2
 BLENDER=${BLENDER:-$OUT/blender}
-mkdir -p "$OUT/webb" "$OUT/mac"
+mkdir -p "$OUT/webb" "$OUT/mac" filmer/trailrar
 cmake --build build --target msnt_trailer2
 swiftc -O -o "$OUT/encode_stream" tools/film/encode_stream.swift 2>/dev/null
 swiftc -O -o "$OUT/compose" tools/trailer/compose.swift 2>/dev/null
@@ -43,7 +43,7 @@ fi
 # the sound, and the cut
 ./build/platform/sdl/msnt_trailer2 ljud tools/trailer/klipp.txt "$OUT/ljud.wav"
 if [ "$1" = snabb ]; then
-    "$OUT/compose" tools/trailer/klipp.txt "$BLENDER" "$OUT/webb" "$OUT/mac" "$OUT/ljud.wav" "$OUT/Valj_tva_snabb.mp4" --snabb
+    "$OUT/compose" tools/trailer/klipp.txt "$BLENDER" "$OUT/webb" "$OUT/mac" "$OUT/ljud.wav" filmer/trailrar/Valj_tva_snabb.mp4 --snabb
 else
-    "$OUT/compose" tools/trailer/klipp.txt "$BLENDER" "$OUT/webb" "$OUT/mac" "$OUT/ljud.wav" "$OUT/Midsommarnattens_tjuv_Valj_tva.mp4"
+    "$OUT/compose" tools/trailer/klipp.txt "$BLENDER" "$OUT/webb" "$OUT/mac" "$OUT/ljud.wav" filmer/trailrar/Midsommarnattens_tjuv_Valj_tva.mp4
 fi

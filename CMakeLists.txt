@@ -59,8 +59,8 @@ foreach(lvl ${MSNT_LEVELS})
     add_custom_command(
         OUTPUT ${out_lvl} ${out_c}
         COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_BINARY_DIR}/levels
-        COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/build_level.py ${src} ${out_lvl} ${out_c} level_${lvl}
-        DEPENDS ${src} ${CMAKE_SOURCE_DIR}/tools/build_level.py
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/banor/build_level.py ${src} ${out_lvl} ${out_c} level_${lvl}
+        DEPENDS ${src} ${CMAKE_SOURCE_DIR}/tools/banor/build_level.py
         COMMENT "Building level ${lvl}")
     list(APPEND level_sources ${out_c})
 endforeach()
@@ -114,17 +114,17 @@ if(MSNT_TESTS AND NOT EMSCRIPTEN)
     target_include_directories(core_tests PRIVATE platform/common)
     target_link_libraries(core_tests msnt_core msnt_levels msnt_net)
     add_test(NAME core_tests COMMAND core_tests)
-    add_executable(msnt_music_wav tools/music_wav.c platform/common/music.c)
+    add_executable(msnt_music_wav tools/ljud/music_wav.c platform/common/music.c)
     target_include_directories(msnt_music_wav PRIVATE platform/common)
     target_link_libraries(msnt_music_wav msnt_core msnt_levels)
-    add_executable(msnt_sfx_wav tools/sfx_wav.c platform/common/sfx.c)
+    add_executable(msnt_sfx_wav tools/ljud/sfx_wav.c platform/common/sfx.c)
     target_include_directories(msnt_sfx_wav PRIVATE platform/common)
     target_link_libraries(msnt_sfx_wav msnt_core m)
-    add_executable(msnt_playtest tools/playtest.c)
+    add_executable(msnt_playtest tools/prov/playtest.c)
     target_link_libraries(msnt_playtest msnt_core msnt_levels)
-    add_executable(msnt_fuzz tools/fuzz.c)
+    add_executable(msnt_fuzz tools/prov/fuzz.c)
     target_link_libraries(msnt_fuzz msnt_core msnt_levels)
-    add_executable(msnt_campaign tools/campaign_run.c)
+    add_executable(msnt_campaign tools/prov/campaign_run.c)
     target_link_libraries(msnt_campaign msnt_core msnt_levels)
     add_executable(core_selftest tests/selftest.c)
     target_link_libraries(core_selftest msnt_core msnt_levels)

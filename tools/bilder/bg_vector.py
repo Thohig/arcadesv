@@ -5,7 +5,7 @@ vektorgrafik efter stämningstavlorna", sketches in docs/inspiration/skisser/).
 Each region gets a sky and five layers, as SVG files of 1800 x 460 units, in
 assets/backgrounds/<region>/{sky,l0,l1,l2,l3,l4}.svg. They take the place of the prototype's
 PNG files of the same names: the web page draws them as sharp as the screen allows, and
-tools/capture_art.py rasterizes them for the Mac like before.
+tools/bilder/capture_art.py rasterizes them for the Mac like before.
 
 The layers scroll at 8, 16, 28, 42 and 60 % of the camera and repeat every 1800 units, so
 every shape is periodic: ridges are sums of whole sine periods over 1800, and a thing near an
@@ -15,13 +15,13 @@ filled down to the bottom, because rides lift the far layers.
 Style: ink outlines (2-3 units) on the two nearest layers, thinner in the middle, none far
 away; flat colour from each region's colour key, the far layers blended toward the sky.
 
-Standard library only, deterministic. Usage: python3 tools/bg_vector.py
+Standard library only, deterministic. Usage: python3 tools/bilder/bg_vector.py
 """
 import math
 import os
 import random
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OUT = os.path.join(ROOT, "assets", "backgrounds")
 W, H = 1800, 460
 INK = "#2a2420"

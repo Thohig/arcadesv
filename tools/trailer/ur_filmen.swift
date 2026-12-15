@@ -129,7 +129,7 @@ func emit(_ c: CGContext) {
 let RATE = 44100
 var sound = [Float]()
 func ensure(_ n: Int) { if sound.count < n { sound += [Float](repeating: 0, count: n - sound.count) } }
-// the music (tools/music_wav.c: 8-bit mono at the Mac's 11127 Hz), from `from` seconds into it
+// the music (tools/ljud/music_wav.c: 8-bit mono at the Mac's 11127 Hz), from `from` seconds into it
 func music(from: Double, seconds: Double, at: Double, gain: Float = 0.9) {
     guard let d = FileManager.default.contents(atPath: musicPath), d.count > 44 else { fail("ingen musik: \(musicPath)") }
     let rate = Double(d.withUnsafeBytes { $0.load(fromByteOffset: 24, as: UInt32.self) })

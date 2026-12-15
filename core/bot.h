@@ -1,6 +1,6 @@
 /*
  * A computer player: reads the game state and presses keys, exactly like a person at the
- * keyboard. It is used by the playtest program (tools/playtest.c) and later as a companion
+ * keyboard. It is used by the playtest program (tools/prov/playtest.c) and later as a companion
  * for one player.
  *
  * It only produces input, so it changes nothing in the rules, and in a network game only its

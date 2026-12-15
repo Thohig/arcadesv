@@ -89,7 +89,7 @@ Kärnan rör aldrig `malloc` under spel. Allt ligger i fasta arrayer i `game_sta
 
 ## 3. Bildflöde
 
-1. **Ur prototypen:** ett engångsskript (`tools/extract_prototype.py`) kör prototypens SVG-funktioner (figurer, väsen, blommor, dalahäst, gränssnitt) och sparar dem som SVG-filer i `assets/svg/`. Bakgrundslagren för Månsken plockas ur base64 till PNG. Därefter är filerna i `assets/` källan, och prototypen behövs inte längre.
+1. **Ur prototypen:** ett engångsskript (`tools/extract_prototype.py`) kör prototypens SVG-funktioner (figurer, väsen, blommor, dalahäst, gränssnitt) och sparar dem som SVG-filer i `assets/svg/`. Bakgrundslagren för Månsken plockas ur base64 till PNG. Därefter är filerna i `assets/` källan, och prototypen behövs inte längre. *(Byggdes aldrig så: figurerna ritas i stället i webbsidan och fångas till `assets/art/` med `tools/bilder/capture_art.py`, se [BAKGRUNDER.md](../BAKGRUNDER.md).)*
 2. **Animationsrutor:** `pose.py` är en port av `pose()`. Den sätter rotationerna på delarna (`legF`, `armFk` och så vidare) och skriver en SVG per ruta: gå 8, spring 6, hopp 3 (upp, topp, ner), attack 3, glid, magplask, skrämd, ont och stå/andas 2.
 3. **Rasterisering:** med resvg (`brew install resvg`) eller cairosvg i målstorlek (se fråga 1 om skala).
 4. **Palett per region:** 256 platser.
@@ -126,7 +126,7 @@ Varje steg avslutas med något som går att köra. Jag visar resultatet innan n�
 | 3 | `actors.c` och `game.c`: attacker, väsen, Mosslurven, liv, blommor, natt och ljud | Test: bumerangen vänder och kommer tillbaka, högst en nyckel och tre kottar, fickuret fryser och natten +8. Mosslurven kan inte fångas med skriptad indata (10 000 slumpade körningar och spelaren som springer rakt fram) |
 | 4 | `level.c` och `build_level.py` med Tjärnen 3-1 i Tiled | Test: banan laddas och ger samma stockar som prototypen. Determinism: två körningar med 5 minuter inspelad indata ger samma hash |
 | 5 | SDL-skal med platshållargrafik (rektanglar), byggt både lokalt och med Emscripten. Actions kör testerna och publicerar webbversionen på Pages vid varje push till `main` | Två spelare kan spela hela banan på Mac-datorn **och på thohig.github.io/arcadesv**. Härifrån testas mekaniken på Pages. |
-| 6 | ~~Bildflöde: extract, pose, rasterisering, palett och maskar~~ (klart 2026-12-09: prototypen ritas i en webbläsare av `tools/capture_art.py`, `tools/build_assets.py` gör palett och RLE) | Figurer, väsen och gränssnitt syns med 256-färgspaletten, lokalt och på Pages |
+| 6 | ~~Bildflöde: extract, pose, rasterisering, palett och maskar~~ (klart 2026-12-09: prototypen ritas i en webbläsare av `tools/bilder/capture_art.py`, `tools/bilder/build_assets.py` gör palett och RLE) | Figurer, väsen och gränssnitt syns med 256-färgspaletten, lokalt och på Pages |
 | 7 | ~~Bakgrund och gränssnitt~~ (klart 2026-12-09, alla fem lagren) | Tjärnen 3-1 ser ut och känns som prototypen på Pages. **Avstämning med dig.** |
 | 8 | ~~Webbens finputs: ljud via Web Audio, skalning av canvas, fokus och tangentbord i webbläsaren, laddtid~~ (klart 2026-12-09) | Webbversionen är lika bra som Mac-versionen |
 | 9 | ~~Retro68-installation och Mac-skal: GWorld, blitter, GetKeys, palett och `snd `~~ (klart 2026-12-09, startar i Infinite Mac med prototypens grafik) | Startar i SheepShaver, Lasse går, springer och hoppar. Bildfrekvensen mäts |

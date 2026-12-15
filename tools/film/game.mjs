@@ -22,7 +22,7 @@ const enc = spawn(encoder, [out, String(FPS), 'hevc', String(Math.round(14 * W *
 const encDone = new Promise(r => enc.on('exit', r));
 const profile = join(tmpdir(), `msnt-film-${process.pid}`);
 const proc = spawn(chrome, ['--headless', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--hide-scrollbars',
-  '--mute-audio', `--window-size=${W},${H}`, `--force-device-scale-factor=${SCALE}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+  '--mute-audio', '--enable-unsafe-swiftshader', `--window-size=${W},${H}`, `--force-device-scale-factor=${SCALE}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
 const wsUrl = await new Promise((ok, no) => {
   let buf = '';
   proc.stderr.on('data', d => { buf += d; const m = buf.match(/DevTools listening on (ws:\/\/\S+)/); if (m) ok(m[1]); });
@@ -54,7 +54,7 @@ await page('Page.enable');
 // takes to make. (Chromium's own virtual time stops its screenshots once a menu opens.)
 // A midsummer night in June, so the book does not ask about Christmas.
 await page('Page.addScriptToEvaluateOnNewDocument', { source: `(() => {
-  // no Web Audio: the film's sound is tools/film_mac.c's
+  // no Web Audio: the film's sound is tools/film/film_mac.c's
   window.AudioContext = undefined; window.webkitAudioContext = undefined;
   const BASE = ${Date.UTC(2026, 5, 19, 20, 0, 0)};
   let now = 0, q = [], timers = [], nextId = 1;
@@ -162,7 +162,7 @@ await hold(1.5);
 await key('Enter', 0);
 
 // ---- the chase, to the end screen ----
-console.log('jakten börjar');
+console.log('jakten börjar', await js('window.MSNT_3D ? "2,5D " + MSNT_3D.stats().active : "SVG"'));
 const steps = () => js('MSNT_DEBUG.core()._msnt_film_steps()');
 let endAt = -1, lastLog = 0;
 while (frame < limit) {
@@ -186,5 +186,5 @@ enc.stdin.end();
 await encDone;
 browser.close();
 proc.kill();
-rmSync(profile, { recursive: true, force: true });
+try { rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch {} // Chromium may still be writing to it
 process.exit(0);

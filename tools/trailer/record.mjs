@@ -1,6 +1,6 @@
 // Films the web page's trailer mode (index.html?trailer) frame by frame in a headless Chromium
 // and writes the pictures as JPEG files; tools/trailer/encode_web.swift puts them in an MP4 with
-// the sound tools/trailer.c mixed for the same shots ("webb": a step a frame).
+// the sound tools/trailer/trailer.c mixed for the same shots ("webb": a step a frame).
 //   node record.mjs <chrome> <url> <out dir> [kort] [width height] [max frames]
 // The page is driven, not played: MSNT_TRAILER.start(version, shot), then frame(f) once a picture,
 // each one game step (1/50 s), and a screenshot after each. So the film is the same every time.

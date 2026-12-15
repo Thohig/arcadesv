@@ -1,6 +1,6 @@
 /* The trailers' shots (platform/common/trailer_shots.h). The old trailer, long and short, must
    play exactly as it did before the second trailer was added (docs/planer/PLAN_TRAILER2.md): every
-   shot is played as tools/trailer.c plays it, and the game's hash after each shot is folded
+   shot is played as tools/trailer/trailer.c plays it, and the game's hash after each shot is folded
    into one number that was taken before the change. */
 #include "test.h"
 #include "trailer_shots.h"
@@ -39,7 +39,7 @@ static void old_trailer_unchanged(void)
 }
 
 /* What the second trailer's shots show (platform/common/trailer2_shots.c): each is played as
-   tools/trailer2.c and the web play it, and what it is in the trailer for must happen in it. */
+   tools/trailer/trailer2.c and the web play it, and what it is in the trailer for must happen in it. */
 enum { SEEN_RIDE = 1, SEEN_STONE = 2, SEEN_FENCE = 4, SEEN_WISP_SLEEPS = 8, SEEN_DREAM = 16, SEEN_SLIDE = 32 };
 
 static int under_fence(const game_state *g, const player_t *p)

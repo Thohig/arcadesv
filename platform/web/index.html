@@ -657,7 +657,7 @@ function groundLine() {
 // ---------- Trädgården (region 1): after Zorn's Midsommardans and Prins Eugen's Sommarnatt ----------
 // The maypole with its two rings of leaves and the ribbons, dressed in birch leaves and flowers.
 // (the Mac's Christmas ground is captured without its pole, which the Mac draws as a picture of its
-// own: tools/capture/capture.html?jul)
+// own: tools/bilder/capture/capture.html?jul)
 let noPole = false;
 function maypole(x) {
   if (noPole) return '';
@@ -2565,7 +2565,7 @@ function showTitle(screen = 'splash', sel) {
 }
 // The film of the whole game (?film, tools/film/game.mjs): the page is played as a person
 // would see it, but from the first page on the computer plays both figures and turns the pages
-// (platform/common/film.h), from seed 1, so tools/film_mac.c plays the same game for the sound.
+// (platform/common/film.h), from seed 1, so tools/film/film_mac.c plays the same game for the sound.
 const FILM = JUL_Q.has('film');
 // ?fps: a meter in the corner for measuring in any browser (docs/planer/PLAN_25D.md, Mätningar):
 // frames per second, the slowest frames and whether 2,5D or the SVG draws; ?film&fps starts the
@@ -3185,7 +3185,7 @@ function afterSteps(s) {
 }
 // a level's background id (docs/LEVEL_FORMAT.md): the prototype's six sets
 const BG_NAMES = [null, 'skymning', 'midnattsljus', 'gryning', 'manskensnatt', 'bauerdimma', 'bjorkhage'];
-// Every region has its own vector background (tools/bg_vector.py), a bonus level the same
+// Every region has its own vector background (tools/bilder/bg_vector.py), a bonus level the same
 // region in a strawberry place's warm light, the title the farm by the tarn in moonlight and
 // the end screen the same farm at sunrise. Only the page chooses: the core never knows.
 const VEC_BG = [null, 'tradgarden', 'skogen', 'tjarnen', 'myren', 'berget', 'kullen'];
@@ -3351,9 +3351,9 @@ function nightAirStep(s, dt) {
     e.setAttribute('opacity', (dew * (0.25 + 0.75 * tw * tw)).toFixed(3));
   });
 }
-// Layers rendered in Blender (tools/bg_blender/berget.py, and regioner.py for the other regions),
+// Layers rendered in Blender (tools/bilder/bg_blender/berget.py, and regioner.py for the other regions),
 // for the web only: the Mac's pictures are still captured from the vector layers beside them
-// (tools/capture_art.py freezes the page first)
+// (tools/bilder/capture_art.py freezes the page first)
 // All five layers of every region, bonus level, title and end screen; the sky stays a vector
 const BLENDER_BG = Object.fromEntries(['berget', 'tradgarden', 'skogen', 'tjarnen', 'myren', 'kullen']
   .flatMap(r => [r, r + '_bonus']).concat(['titel', 'slut'])
@@ -4219,7 +4219,7 @@ function syncKulle() {
 // ---------- the pictures on the story pages ----------
 // Drawn here in the game's own style from its own figures, a 480 × 150 scene for every page
 // (campaign.h story_page): on the web under the page's text, and captured for the Mac and SDL
-// (tools/capture/capture.html), where each region's pictures come with its own block.
+// (tools/bilder/capture/capture.html), where each region's pictures come with its own block.
 const PAGE_W = 480, PAGE_H = 150, PG = 134;
 // the region each page leads into: its picture is that region's own (the dawn page can come
 // anywhere, so its picture is shared)
@@ -5678,7 +5678,7 @@ function buildRide(s) {
   rideViews.moss = svgGroup('rideRafts', RAFT_SVG);
   rideViews.rafts = [svgGroup('rideRafts', RAFT_SVG), svgGroup('rideRafts', RAFT_SVG)];
 }
-// The tunnel rendered in Blender (tools/bg_blender/gruvan.py), for the web only: its camera is
+// The tunnel rendered in Blender (tools/bilder/bg_blender/gruvan.py), for the web only: its camera is
 // rideProj's, so the walls, the rails and the water run where the game's tracks do. What runs
 // along the tunnel stands still in the picture (gang, skenor); the posts go by as a picture each,
 // and the sleepers are drawn here. Built once, then only moved.
@@ -5748,7 +5748,7 @@ function cartTunnel(z) {
   }
   $('rideStream').innerHTML = JUL ? winterSvg(g) : g; // (the Christmas night: in winter colours)
 }
-// The other rides seen from behind, rendered in Blender (tools/bg_blender/farder.py), for the web
+// The other rides seen from behind, rendered in Blender (tools/bilder/bg_blender/farder.py), for the web
 // only: the ground (mark: water, banks, the path and its ruts) runs along the way and stands
 // still, and the things beside the way go by as a picture each, a row every 90 units. Their
 // boxes (x0, x1, y0, y1 at k*SIDE = 1, the foot at 0,0) are farder.py's SAKER.
@@ -6182,7 +6182,7 @@ const JUL_BG = new Set([...VEC_BG.slice(1), ...VEC_BG.slice(1).map(k => k + '_bo
 let bgNow = '';
 function setBg(k) {
   const b = BG_INFO[k], winter = JUL && JUL_BG.has(k);
-  if (winter) k += '_jul'; // tools/bg_jul.py
+  if (winter) k += '_jul'; // tools/bilder/bg_jul.py
   bgNow = k;
   $('skyimg').setAttribute('href', `bg/${k}/${bgFile(k, 'sky.png')}`);
   for (let i = 0; i < 5; i++) document.querySelectorAll('.bgl' + i).forEach(im => im.setAttribute('href', `bg/${k}/${bgFile(k, `l${i}.png`)}`));
@@ -6208,7 +6208,7 @@ function padColours(k) {
 // ---------- start: load the core, take the level from it, then run ----------
 // ---------- the trailer (?trailer): filmed frame by frame by tools/trailer/record.swift ----------
 // The shots are the C side's (platform/common/trailer_shots.c), played by the same computer
-// players from the same core as tools/trailer.c, which mixes the sound for them. Here nothing runs
+// players from the same core as tools/trailer/trailer.c, which mixes the sound for them. Here nothing runs
 // by itself: the recorder calls MSNT_TRAILER.start(version, shot) and then frame(f) once a picture,
 // one game step (1/50 s) each, and takes a snapshot. No menus, no HUD: a caption instead.
 const TRAILER = new URLSearchParams(location.search).has('trailer');
@@ -6285,7 +6285,7 @@ createMsnt({ locateFile: f => CORE_STAMP.startsWith('@') ? f : `${f}?v=${CORE_ST
   loadRecords();
   setBg('titel');
   buildGui(); loadLevelGeometry(snapshot()); reset();
-  // For tools/capture_art.py: the art builders, so the Mac and desktop versions can be drawn
+  // For tools/bilder/capture_art.py: the art builders, so the Mac and desktop versions can be drawn
   // from exactly the same pictures.
   window.MSNT_ART = { setNoPole: v => { noPole = v; }, FIG_FACE, julTree, BONUS_POLE_H, pageArt, PAGE_REGION, PAGE_W, PAGE_H, maypole, CHARS, makeChar, pose, chars, TIT_SVG, titPose, HORSE_SVG, horsePose, TOMTE_SVG, tomtePose, RADE_SVG, RADE_BACK_SVG, radePose, BIG_SEED_SVG, HAND_LANTERN_SVG, lyktgubbeSvg, STONE_SVG, ROCK_SVG, cliffSvg, rootGateSvg, heapSvg, chairsGateSvg, junkShelfSvg, nestPileSvg, JUNK, STAND_SVG, standItemSvg, PLATE_SVG, ENEMY_SVG, creaturePose, PROJ_SVG, NACK_SVG, NACK_MOUTH, BERRY_SVG, soundItemSvg, flowerArt, FLOWERS,
     bouquetSvg, NOTES_SVG, dalaHorse,

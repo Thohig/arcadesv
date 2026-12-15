@@ -29,7 +29,7 @@ Ta reda på detta innan du skriver kod:
 
 Determinismen måste hålla:
 - Bara heltal och fixpunkt, inga flyttal, inget som beror på bildfrekvensen.
-- core_selftest kommer att ge nya kontrollsummor. Det är väntat. Uppdatera de förväntade värdena och kör alla tester. Bekräfta att webben (node tools/web_selftest.mjs) och den vanliga versionen ger samma utskrift. Ändra inte i CI-flödet.
+- core_selftest kommer att ge nya kontrollsummor. Det är väntat. Uppdatera de förväntade värdena och kör alla tester. Bekräfta att webben (node tools/prov/web_selftest.mjs) och den vanliga versionen ger samma utskrift. Ändra inte i CI-flödet.
 - msnt_bench-summorna gäller bara bilden. Om de också ändras, säg till.
 
 Tester: lägg till fall i tests/test_core.c (eller där fysiken redan testas). Hopp 1, 4 och 5 steg efter en kant, buffrat hopp 1, 4 och 5 steg före landning, och att ingen kan dubbelhoppa.
@@ -55,7 +55,7 @@ Skriv INGEN kod än. Läs först core/physics.c, core/tuning.h, core/actors.c oc
 1. Hur får man glidningen? Alternativ: ett maskrosfrö man plockar upp och bär en stund, glidning för Majken alltid, eller bara på vissa ställen på banan. Rekommendera ett.
 2. Hur samspelar den med Majkens maskrosblås (↓ + Enter), som redan finns? Ska de hänga ihop, eller blir det förvirrande?
 3. Fysiken i fixpunkt: högsta fallfart under glidning, och eventuell vind uppåt på vissa ställen. Ge värdena i px/s och i enheter per steg.
-4. Vad behöver banformatet (docs/LEVEL_FORMAT.md, tools/build_level.py) för att placera frön eller vindar?
+4. Vad behöver banformatet (docs/LEVEL_FORMAT.md, tools/banor/build_level.py) för att placera frön eller vindar?
 5. Vad behöver ritas, i prototypens SVG-stil, och vad kostar det på en 601 (docs/PRESTANDA.md)?
 6. Kan samma kod bära den senare färdbanan, eller blir den helt egen som core/ride.c?
 
@@ -97,7 +97,7 @@ Skriv INGEN kod än. Ge mig ett förslag som svarar på:
 2. Vad kan Majken göra med en sten? Hon är liten och kan inte lyfta den, men kanske stå på den eller knuffa den?
 3. Pussel: fem konkreta idéer för Bergets plattformsbana, där minst två kräver att båda spelarna hjälps åt. Koppla minst en till att gångarna rasar.
 4. Fysiken i fixpunkt: en sten som faller, landar, kan stås på och kan träffa väsen. Hur passar den in bland body_t, plattformarna och stockarna?
-5. Banformatet: vad behövs i docs/LEVEL_FORMAT.md och tools/build_level.py?
+5. Banformatet: vad behövs i docs/LEVEL_FORMAT.md och tools/banor/build_level.py?
 6. Datorspelaren i core/bot.c: kan den hantera stenar, eller behöver pusslen gå att klara även om den inte gör det?
 
 Vänta på mitt svar innan du bygger något.
@@ -153,7 +153,7 @@ trifle-psychotic (github.com/jan-orzechowski/trifle-psychotic) är det repo som 
 Det här är bara en jämförelse. Ändra inga filer.
 
 1. Klona repot till en tillfällig mapp utanför vårt projekt och läs deras ARCHITECTURE.md och koden för kollisioner, kameran och hur banorna läses in.
-2. Jämför med vår kärna: core/physics.c, core/level.c, core/game.c, tools/build_level.py och docs/LEVEL_FORMAT.md.
+2. Jämför med vår kärna: core/physics.c, core/level.c, core/game.c, tools/banor/build_level.py och docs/LEVEL_FORMAT.md.
 3. Lista högst fem saker de gör som vi kunde ha nytta av, var och en med: vad det är, var det finns hos dem, var det skulle hamna hos oss, och om det går att göra utan flyttal och utan att determinismen eller kontrollsummorna påverkas.
 4. Lista också det vi redan gör bättre, så att vi inte byter åt fel håll.
 5. Notera sådant i deras kod som är bundet till Windows, flyttal eller SDL och därför inte passar oss.

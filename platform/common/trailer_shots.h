@@ -1,5 +1,5 @@
 /*
- * The trailer's shots, shared by the two ways it is made: tools/trailer.c (the Mac's 8-bit
+ * The trailer's shots, shared by the two ways it is made: tools/trailer/trailer.c (the Mac's 8-bit
  * pictures, and the sound and music for both) and the web page's trailer mode (web_api.c,
  * filmed by tools/trailer/record.swift in 1920 x 1080). Both play the same shots with the same
  * computer players from the same deterministic core, so the web's pictures and the sound mixed

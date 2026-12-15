@@ -64,7 +64,7 @@ void s8_dither_soft(surface8 *s, int x, int y, int w, int h, uint8_t c, int left
 void s8_dither_fade(surface8 *s, int x, int y, int w, int h, uint8_t c, int left, int right, int edge);
 
 /*
- * Run-length coded sprite (format: tools/build_assets.py). (x, y) is where the sprite's anchor
+ * Run-length coded sprite (format: tools/bilder/build_assets.py). (x, y) is where the sprite's anchor
  * lands; flip mirrors it horizontally around the anchor.
  */
 typedef struct {
