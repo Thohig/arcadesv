@@ -89,12 +89,14 @@ Näckrosbladen i Tjärnen rör sig i takt utan att kärnan hör ljudet: varje bl
 
 | Låt | Var | Form och tonart | Melodin på |
 | --- | --- | --- | --- |
-| Familjens visa | Trädgården, sagoboken, titeln, slutet, finalen på Kullen och hela julnatten | visa, D-dur | speldosa (celesta på julnatten) |
+| Familjens visa | Trädgården, sagoboken, titeln, slutet och finalen på Kullen | visa, D-dur | speldosa (celesta på julnatten) |
 | Skogsråets vallåt | Skogen | vallåt som blir polska, E-dorisk | spilåpipa |
 | Näckens polska | Tjärnen | polska, D-dorisk | hardingfele |
 | Lyktgubbarnas ringdans | Myren | långsam ringdans, A-mixolydisk med neutral ters | låg nyckelharpa över en mungiga |
 | Bergtrollets marsch | Berget | marsch i 6/8, G-mixolydisk | svensk säckpipa |
 | Mosslurvens polska | Kullen | polska, D-dorisk | nyckelharpa |
+
+**Julnatten** (ändrat 2026-12-15) spelar regionernas låtar med julklang: bjällrorna ringer hela tiden, och en celesta spelar melodin svagt en oktav upp. Hemma, i sagoboken och på titeln spelar visan på celesta och bjällror, som förut.
 
 Alla låtar har 32 takter i 3/4 (Berget i 6/8, som också är sex åttondelar), så näckrosbladen, ringen och gruvans takt följer dem precis som förut. Polskorna har en lätt polskrytm: andra slaget kommer lite sent och tredje lite tidigt. Taktstrecken ligger kvar, så kärnans rader påverkas inte. När låten byts tonas den gamla ut och den nya in på knappt två sekunder.
 
@@ -110,7 +112,7 @@ Låtarna står överst i `music_hq.c` i samma format som visan, med några till�
 
 | Lager | När |
 | --- | --- |
-| Bordunen | alltid i regionernas låtar, inte i visan och inte på julnatten |
+| Bordunen | alltid i regionernas låtar, inte i visan |
 | Andra stämman och trampet | i jakterna (trampet hörs svagt hela tiden i Bergets marsch) |
 | Faran: en bordun på en halvton med tremolo | sex sekunder efter att ett väsen har kommit nära framför (`SFX_MOOD_FEAR`) |
 | En låg puls på varje slag | när mer än 85 % av regionens natt har gått |

@@ -925,7 +925,7 @@ void hq_track(music_hq *h, const music_t *m, const campaign_t *c, int running, i
     int finale = level && g->kulle.on && g->kulle.phase >= KULLE_MELODY;
     h->jul = m->jul;
     h->voices = m->voices;
-    if (!h->jul && level) {
+    if (level) { /* (on the Christmas night too: the region's tune, with Christmas in it) */
         if (region == 2) want = HQ_SKOGEN;
         else if (region == 3) want = HQ_TJARNEN;
         else if (region == 4) want = HQ_MYREN;
@@ -961,7 +961,7 @@ void hq_track(music_hq *h, const music_t *m, const campaign_t *c, int running, i
     }
     /* the layers */
     for (k = 0; k < 8; k++) h->ch[k].target = (float)m->target[k] / 256.0f;
-    h->ch[C_DRONE].target = SONGS[h->song].drone && !h->jul ? 1.0f : 0.0f;
+    h->ch[C_DRONE].target = SONGS[h->song].drone ? 1.0f : 0.0f;
     h->ch[C_MEL2].target = level && g->chase.on ? 1.0f : 0.0f;
     h->ch[C_STAMP].target = level && (g->chase.on || SONGS[h->song].stamp_on) ? (g->chase.on ? 1.0f : 0.55f) : 0.0f;
     h->ch[C_DANGER].target = level && h->fear > 0 ? 1.0f : 0.0f;
@@ -969,6 +969,12 @@ void hq_track(music_hq *h, const music_t *m, const campaign_t *c, int running, i
     h->ch[C_PULSE].target = level && c->mode == CAMP_PLAY && h->night > 0.85f && !g->kulle.on ? 1.0f : 0.0f;
     h->ch[C_REWARD].target = want == HQ_VISA && (finale || c->mode == CAMP_OVER || (c->mode == CAMP_PAGE && c->page == PAGE_END)) ? 1.0f : 0.0f;
     h->ch[C_GLITTER].target = c->mode == CAMP_BONUS ? 1.0f : 0.0f;
+    /* the Christmas night in a region's tune: the sleigh bells ring all the time, and a celesta
+       plays the tune softly an octave up */
+    if (h->jul && want != HQ_VISA) {
+        if (h->ch[C_COW].target < 0.7f) h->ch[C_COW].target = 0.7f;
+        if (h->ch[C_GLITTER].target < 0.45f) h->ch[C_GLITTER].target = 0.45f;
+    }
     h->still = level && g->mara_t > STEPS_PER_SECOND * 4 ? 1.0f : 0.0f;
     h->meet = level && g->encounter ? 1.0f : 0.0f;
     h->presence_target = (float)m->presence_target / 256.0f;

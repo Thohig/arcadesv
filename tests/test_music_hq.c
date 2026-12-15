@@ -76,7 +76,12 @@ static void test_hq_tune_for_the_place(void)
     music_set_jul(&m, 1);
     music_track(&m, &c, 0, 0);
     hq_track(&h, &m, &c, 1, 0);
-    CHECK(h.want_song == HQ_VISA); /* the Christmas night keeps its music */
+    CHECK(h.want_song == HQ_TJARNEN); /* the Christmas night: the region's tune, with Christmas in it */
+    CHECK(h.ch[4].target >= 0.7f && h.ch[14].target >= 0.45f); /* the sleigh bells and the celesta */
+    c.level_loaded = first_level_of(1);
+    music_track(&m, &c, 0, 0);
+    hq_track(&h, &m, &c, 1, 0);
+    CHECK(h.want_song == HQ_VISA); /* at home the family's tune, on the celesta */
     music_set_jul(&m, 0);
 }
 
