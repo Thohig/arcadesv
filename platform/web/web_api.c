@@ -100,6 +100,8 @@ API void msnt_new(uint32_t seed) { campaign_new(&camp, seed); }
 API void msnt_set_pair(int pair) { campaign_set_pair(&camp, pair); }
 /* the menu's pair, for the how-to pages and the tips before a game starts (no game changes) */
 API void msnt_text_pair(int pair) { str_set_pair(pair); }
+/* the texts' language (core/strings.h's LANG_*: 0 Swedish, 1 English); the game plays the same */
+API void msnt_language(int lang) { str_set_language((language)lang); }
 API int msnt_text_pair_now(void) { return str_pair(); }
 API int msnt_pair(void) { return camp.pair; }
 /* the figure in player slot i of the level being played (CHAR_*: 0 Lasse, 1 Majken, 3 Stina) */
@@ -251,7 +253,7 @@ static const int32_t string_ids[] = { STR_ALREADY_HAVE, STR_CREATURE_SLEEP, STR_
                                       STR_NET_LIST, STR_NET_WAITED, STR_NET_MINUTES, STR_NET_JUST_NOW, STR_NET_TAKEN,
                                       STR_NET_QUICK, STR_NET_INVITE_CODE, STR_NET_INVITE_OPEN, STR_NET_SEEN_AS, STR_NET_SEEKING,
                                       STR_NET_QUICK_NO, STR_NET_HIDDEN_LEFT, STR_NET_QUICK_ASK, STR_NET_QUICK_WAIT, STR_NET_QUICK_BOT,
-                                      STR_BOOK_JUL_PRE };
+                                      STR_BOOK_JUL_PRE, STR_BOOK_LANG_PRE };
 API const int32_t *msnt_string_ids(void) { return string_ids; }
 API int msnt_mode(void) { return camp.mode; }
 API int msnt_page(void) { return camp.page; }

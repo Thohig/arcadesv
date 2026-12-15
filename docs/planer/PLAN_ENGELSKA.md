@@ -1,6 +1,6 @@
 # Spelet på engelska
 
-Utredning 2026-12-15. **Inget är byggt.** Alla frågor besvarades 2026-12-15:
+Utredning 2026-12-15. **Byggd 2026-12-15** (se "Så blev det" sist). Alla frågor besvarades 2026-12-15:
 
 - **Bara webben.** Macen och `klassisk/` stannar på svenska.
 - **Svenska är standard, och engelska ett val.** Första gången, när inget är sparat, avgör webbläsarens språk: svenska (eller norska och danska) ger svenska, annat ger engelska, och svenska om webbläsaren inte säger något. Sedan gäller valet i sagoboken (en rad), och `?lang=en`.
@@ -242,3 +242,14 @@ Vad det innebär:
 ## Frågorna
 
 Alla besvarade 2026-12-15, se början av planen.
+
+## Så blev det
+
+Byggd 2026-12-15, i ett svep i stället för i sju steg.
+
+- **Kärnan.** `LANG_EN` i `core/strings.h`, med tabellerna `strings_en.c`, `strings_en_jul.c` och `strings_en_pair.c` (samma id:n och samma ordning som de svenska). `str_get` tar den engelska texten och faller tillbaka på den svenska där den saknas. `str_room_name` ger rummen engelska namn (Mossy Glade …) ur samma kod, så två spelare med olika språk hittar varandra. Fyra nya id:n sist: bokens språkrad (`STR_BOOK_LANG_*`, `STR_BOOK_ASK_LANG`).
+- **Webben.** `msnt_language` i `web_api.c`. `index.html` väljer språket när sidan laddas: `?lang=en|sv`, annars `msnt-lang`, annars webbläsarens språk (sv/nb/nn/no/da → svenska, annat → engelska, inget → svenska). `?capture`, `?trailer` och `?film` är svenska om inte `?lang` säger annat. Sagobokens rad "Sagan berättas på svenska. / The story is told in English." sitter näst sist; när den ändras sparas valet och sidan laddas om med boken öppen. Sidans egna texter går genom `T('svenska', 'English')`. `mac.html` och `pad.html` väljer språk på samma sätt (`data-en`), och telefonen får tv:ns språk i QR-koden.
+- **Namnen** som i tabellen ovan, och dessutom: tomtenissan *the Gnome Maiden*, lussegubbarna *the Lucia lads*, talgoxen *the great tit*, vätten *the hill sprite*, stålnyckeln *the steel key*. Tomtens rim är skrivna om som engelska rim.
+- **Kvar på svenska med flit:** trailerkortet i trailerläget, `?fps`-mätaren, och Mac-programmets egna namn i guiden (Mac-versionen är svensk; guiden säger det på engelska).
+- **Prov** (`test_strings.c`, "the English texts"): varje svensk text har en engelsk i samma tabell och ingen annan, med samma tangentmärken, `%` och radbrytningar och samma mellanslag i ändarna; tecknen finns i Mac-typsnitten; titlarna; och spelet ger samma hash på båda språken.
+- **Prövat** i webbläsaren: titeln, menyn, sagoboken, sagosidorna (midsommar, jul och paret Lasse + Stina), Tomtens tips i Trädgården och språkbytet i boken.

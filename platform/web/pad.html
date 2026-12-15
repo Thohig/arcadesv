@@ -44,37 +44,53 @@
 </style>
 </head>
 <body>
-<div id="top"><span id="who">Handkontroll</span><span id="state">ansluter …</span><button id="pause">Paus</button><button id="menu">Meny</button></div>
+<div id="top"><span id="who" data-en="Game pad">Handkontroll</span><span id="state" data-en="connecting …">ansluter …</span><button id="pause" data-en="Pause">Paus</button><button id="menu" data-en="Menu">Meny</button></div>
 <div id="pad">
   <div class="side" id="left">
     <div class="b arrow" id="bl" data-k="l">←</div>
     <div class="b arrow" id="br" data-k="r">→</div>
-    <div class="b slant" id="bdl" data-k="d l" aria-label="ner och vänster">↙</div>
+    <div class="b slant" id="bdl" data-k="d l" aria-label="ner och vänster" data-en-label="down and left">↙</div>
     <div class="b" id="bd" data-k="d">↓</div>
-    <div class="b slant" id="bdr" data-k="d r" aria-label="ner och höger">↘</div>
+    <div class="b slant" id="bdr" data-k="d r" aria-label="ner och höger" data-en-label="down and right">↘</div>
   </div>
   <div class="side" id="right">
-    <div class="b" id="bj" data-k="j">Hoppa</div>
-    <div class="b" id="ba" data-k="a">Anfall</div>
+    <div class="b" id="bj" data-k="j" data-en="Jump">Hoppa</div>
+    <div class="b" id="ba" data-k="a" data-en="Attack">Anfall</div>
   </div>
 </div>
-<div id="code"><div>Skriv koden som syns på tv:n</div><input id="codeIn" inputmode="numeric" maxlength="4" autocomplete="off"><button id="codeGo">Anslut</button></div>
-<div id="turn">Vänd telefonen på bredden.</div>
+<div id="code"><div data-en="Type the code shown on the TV">Skriv koden som syns på tv:n</div><input id="codeIn" inputmode="numeric" maxlength="4" autocomplete="off"><button id="codeGo" data-en="Connect">Anslut</button></div>
+<div id="turn" data-en="Turn the phone sideways.">Vänd telefonen på bredden.</div>
 <script>
 const $ = id => document.getElementById(id);
 const q = new URLSearchParams(location.search);
+// The language as in the game (docs/planer/PLAN_ENGELSKA.md): ?lang=en|sv first (the tv's link
+// has it), then the game's choice (msnt-lang), then the browser's (Swedish, Norwegian or Danish
+// give Swedish, another language English, none Swedish).
+const LANG = (() => {
+  let kept = null;
+  try { kept = localStorage.getItem('msnt-lang'); } catch (e) { /* no storage */ }
+  const l = (navigator.languages && navigator.languages[0]) || navigator.language || '';
+  return ['sv', 'en'].includes(q.get('lang')) ? q.get('lang') : ['sv', 'en'].includes(kept) ? kept : !l || /^(sv|nb|nn|no|da)\b/i.test(l) ? 'sv' : 'en';
+})();
+const EN = LANG === 'en', T = (sv, en) => EN ? en : sv;
+document.documentElement.lang = LANG;
+if (EN) {
+  document.title = 'Game pad – The Thief of Midsummer Night';
+  document.querySelectorAll('[data-en]').forEach(e => { e.textContent = e.dataset.en; });
+  document.querySelectorAll('[data-en-label]').forEach(e => { e.setAttribute('aria-label', e.dataset.enLabel); });
+}
 // The relay: this page's own host on the home network (served over http by the relay), or
 // the one on the internet that the tv's link names (only an sslip.io name, nothing else).
 const relayHost = location.protocol === 'http:' ? location.host : /^[\w-]+\.sslip\.io$/.test(q.get('r') || '') ? q.get('r') : '';
 let code = (q.get('c') || '').replace(/\D/g, '').slice(0, 4), ws = null, done = false, retry = 0, wake = null;
-const NAMES = { 1: 'Pappa Lasse', 2: 'Majken' };
+const NAMES = { 1: T('Pappa Lasse', 'Dad'), 2: 'Majken' };
 const say = t => { $('state').textContent = t; };
 function send(t) { if (ws && ws.readyState === 1) ws.send(t); }
 function connect() {
-  if (!relayHost) { say('länken saknar reläet: skanna koden på tv:n igen'); return; }
+  if (!relayHost) { say(T('länken saknar reläet: skanna koden på tv:n igen', 'the link has no relay: scan the code on the TV again')); return; }
   if (code.length !== 4) { $('code').style.display = 'flex'; return; }
   $('code').style.display = 'none';
-  say('ansluter …');
+  say(T('ansluter …', 'connecting …'));
   ws = new WebSocket(`${location.protocol === 'http:' ? 'ws' : 'wss'}://${relayHost}/net?pad=${code}`);
   ws.onmessage = e => {
     const t = String(e.data);
@@ -82,17 +98,17 @@ function connect() {
       retry = 0;
       document.body.className = t[1] === '1' ? 'lasse' : 'majken';
       $('who').textContent = NAMES[t[1]];
-      say('ansluten');
+      say(T('ansluten', 'connected'));
       keepAwake();
-    } else if (t === 'x') { done = true; say('ingen tv med den koden'); code = ''; setTimeout(connect, 1500); }
-    else if (t === 'f') { done = true; say('två telefoner är redan med'); }
-    else if (t === 'e') { done = true; say('tv:n slutade spela'); }
+    } else if (t === 'x') { done = true; say(T('ingen tv med den koden', 'no TV with that code')); code = ''; setTimeout(connect, 1500); }
+    else if (t === 'f') { done = true; say(T('två telefoner är redan med', 'two phones are already in')); }
+    else if (t === 'e') { done = true; say(T('tv:n slutade spela', 'the TV stopped playing')); }
     else if (t === 'P1' || t === 'P0') showPaused(t === 'P1'); // the tv tells whether the game stands still
   };
   ws.onclose = () => {
     releaseAll();
     if (done) return;
-    say('tappade kontakten, försöker igen …');
+    say(T('tappade kontakten, försöker igen …', 'lost the connection, trying again …'));
     setTimeout(connect, Math.min(8000, 1000 * ++retry));
   };
 }
@@ -124,7 +140,7 @@ document.querySelectorAll('.b').forEach(el => {
 });
 $('menu').addEventListener('pointerdown', e => { e.preventDefault(); send('+m'); send('-m'); });
 // Paus stops the game and Fortsätt lets it go on; the tv says which it is now
-function showPaused(on) { $('pause').textContent = on ? 'Fortsätt' : 'Paus'; $('pause').classList.toggle('on', on); }
+function showPaused(on) { $('pause').textContent = on ? T('Fortsätt', 'Continue') : T('Paus', 'Pause'); $('pause').classList.toggle('on', on); }
 $('pause').addEventListener('pointerdown', e => { e.preventDefault(); send('paus'); if (navigator.vibrate) navigator.vibrate(8); });
 document.addEventListener('contextmenu', e => e.preventDefault());
 // No zooming. Safari on the iPhone ignores user-scalable=no, and two thumbs on two buttons look

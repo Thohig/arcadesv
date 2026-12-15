@@ -244,6 +244,27 @@ function julByDate(setting, d = new Date()) {
   return setting === 1 || (setting === 0 && (m >= 11 || (m === 1 && d.getDate() <= 6)));
 }
 const JUL = JUL_Q.has('jul') ? JUL_Q.get('jul') !== '0' : !JUL_Q.has('capture') && !JUL_Q.has('trailer') && !JUL_Q.has('film') && julByDate(julSetting);
+// The language (docs/planer/PLAN_ENGELSKA.md): Swedish is the standard and English a choice. ?lang=en
+// or ?lang=sv first (not kept), then the book's row (msnt-lang), and when nothing is kept the
+// browser's: Swedish, Norwegian or Danish give Swedish, another language English, none Swedish.
+// The tools that draw the Mac's pictures or film are in Swedish unless ?lang says otherwise.
+// Changed in the book, the page loads again (the page's own texts are chosen as it loads).
+function langOfBrowser() {
+  const l = (navigator.languages && navigator.languages[0]) || navigator.language || '';
+  return !l || /^(sv|nb|nn|no|da)\b/i.test(l) ? 'sv' : 'en';
+}
+const LANG = ['sv', 'en'].includes(JUL_Q.get('lang')) ? JUL_Q.get('lang')
+  : JUL_Q.has('capture') || JUL_Q.has('trailer') || JUL_Q.has('film') ? 'sv'
+  : ['sv', 'en'].includes(localStorage.getItem('msnt-lang')) ? localStorage.getItem('msnt-lang') : langOfBrowser();
+const EN = LANG === 'en';
+// the page's own words (the rest is the core's, core/strings_*.c): T('svenska', 'English')
+const T = (sv, en) => EN ? en : sv;
+document.documentElement.lang = LANG;
+// the page's own words in the markup above
+if (EN) {
+  [['hudL', 'Stolen sounds: 0'], ['hudN', 'Night: 0 %'], ['hudB', 'Flowers: 0']].forEach(([id, t]) => { $(id).textContent = t; });
+  $('start').querySelector('.menu').textContent = 'Loading …';
+}
 // Winter colours for the summer pictures: green that is not dark turns to snow, dark green to a
 // cold spruce green, pale straw and sand to snow, the rest a little colder. Ink, the moss of
 // Mosslurven's trail and the Christmas tree's own greens stay as they are.
@@ -799,7 +820,7 @@ function hayRack(x, y, w) {
 function signpost(x, base) {
   return `<g><path d="M${x} ${base} V${base - 70}" stroke="#6a4a2e" stroke-width="5"/><path d="M${x} ${base} V${base - 70}" stroke="${INK}" stroke-width="0.8" opacity="0.6"/>
     <g transform="translate(${x},${base - 62}) rotate(-24)"><path d="M-4 -9 H40 L50 0 L40 9 H-4 Z" fill="#b89868" stroke="${INK}" stroke-width="1.3"/>
-    <text x="21" y="3.5" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="9.5" fill="${INK}">Kullen</text></g>
+    <text x="21" y="3.5" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="9.5" fill="${INK}">${T('Kullen', 'The Hill')}</text></g>
     <path d="M${x - 6} ${base - 40} q3 -4 6 -1 q3 -3 6 1" fill="#6f8a3c" stroke="${INK}" stroke-width="0.6"/></g>`;
 }
 // a tuft of moss on the grass: Mosslurven's trail, as Tomten shows them
@@ -1120,11 +1141,11 @@ function menuItems(screen) {
   // there is no settings screen: the rest is asked in the book, and F is fullscreen
   if (screen === 'title') return ['play', 'sound', 'music', 'mac'];
   if (screen === 'book') { // in the Christmas time the first words, the saved chase (not over the network or with phones), who,
-    // how many, who you are, the friend, the courage, the help, then Tangentkort and Vänd blad side by side
+    // how many, who you are, the friend, the courage, the help, the language, then Tangentkort and Vänd blad side by side
     bookFit();
     return [...(julByDate(0) ? ['bjul'] : []), ...(savedProgress() && book.how < BOOK_HOW.NET ? ['bsaved'] : []), 'pair', 'bhow',
       ...(book.how === BOOK_HOW.ONE || book.how === BOOK_HOW.NET ? ['bme'] : []),
-      ...(book.how === BOOK_HOW.NET ? ['bfriend'] : book.how === BOOK_HOW.TV ? [] : ['easy']), 'helper', 'keys', 'bturn'];
+      ...(book.how === BOOK_HOW.NET ? ['bfriend'] : book.how === BOOK_HOW.TV ? [] : ['easy']), 'helper', 'blang', 'keys', 'bturn'];
   }
   if (screen === 'mac') return ['maclink0', 'macemu', 'macreal', 'maclink8', 'maclink3', 'macfiles', 'back'];
   if (screen === 'macemu') return ['maclink1', 'back'];
@@ -1180,7 +1201,10 @@ const BOOK_STR = ['TITLE', 'INTRO', 'SAVED_PRE', 'WHERE1', 'WHERE2', 'WHERE3', '
 // and the rows that were settings before, in the order of core/strings.h from STR_BOOK_JUL_PRE
 const BOOK2_STR = ['JUL_PRE', 'JUL_ON', 'JUL_OFF', 'JUL_POST', 'HELPER_PRE', 'HELPER_ON', 'HELPER_OFF', 'ASK_JUL', 'ASK_HELPER', 'ASK_KEYS',
   'KEYS_FM', 'KEYS_F', 'KEYS_M'];
-const bstr = name => BOOK_STR.includes(name) ? str(STR.BOOK_TITLE + BOOK_STR.indexOf(name)) : str(STR.BOOK_JUL_PRE + BOOK2_STR.indexOf(name));
+// and the language's row, from STR_BOOK_LANG_PRE
+const BOOK3_STR = ['LANG_PRE', 'LANG_SV', 'LANG_EN', 'ASK_LANG'];
+const bstr = name => BOOK_STR.includes(name) ? str(STR.BOOK_TITLE + BOOK_STR.indexOf(name))
+  : BOOK3_STR.includes(name) ? str(STR.BOOK_LANG_PRE + BOOK3_STR.indexOf(name)) : str(STR.BOOK_JUL_PRE + BOOK2_STR.indexOf(name));
 const BOOK_QUESTIONS = ['bsaved', 'pair', 'bhow', 'bme', 'bfriend', 'easy', 'helper']; // blank the first time, until answered
 const book = Object.assign({ how: players ? BOOK_HOW.ONE : BOOK_HOW.TWO, me: players === 2 ? 1 : 0, friend: 0, start: 0, known: false },
   JSON.parse(localStorage.getItem('msnt-book') || '{}'), { asked: new Set() });
@@ -1206,12 +1230,13 @@ function savedRegion() {
 }
 function bookPre(it) {
   if (it === 'bsaved') return bstr('SAVED_PRE') + bstr('WHERE' + savedRegion());
-  return bstr({ pair: 'PAIR_PRE', bhow: 'HOW_PRE', bme: 'ME_PRE', bfriend: 'FRIEND_PRE', easy: 'EASY_PRE', bjul: 'JUL_PRE', helper: 'HELPER_PRE' }[it]);
+  return bstr({ pair: 'PAIR_PRE', bhow: 'HOW_PRE', bme: 'ME_PRE', bfriend: 'FRIEND_PRE', easy: 'EASY_PRE', bjul: 'JUL_PRE', helper: 'HELPER_PRE', blang: 'LANG_PRE' }[it]);
 }
 function bookWord(it) {
   if (it === 'bturn') return bstr('TURN');
   if (it === 'keys') return bstr('KEYCARD');
   if (it === 'bjul') return bstr(julSetting === 2 ? 'JUL_OFF' : 'JUL_ON');
+  if (it === 'blang') return bstr(EN ? 'LANG_EN' : 'LANG_SV');
   if (!book.known && !book.asked.has(it)) return bstr('BLANK'); // the first time: blank until answered
   if (it === 'bsaved') return bstr(book.start === 0 ? 'SAVED_GO' : book.start === 1 ? 'SAVED_NEW' : 'SAVED_BONUS' + (book.start - 1));
   if (it === 'pair') return bstr('PAIR' + pair);
@@ -1223,7 +1248,7 @@ function bookWord(it) {
   return '';
 }
 const bookAsk = it => bstr({ bsaved: 'ASK_SAVED', pair: 'ASK_PAIR', bhow: 'ASK_HOW', bme: 'ASK_ME', bfriend: 'ASK_FRIEND', easy: 'ASK_EASY',
-  bjul: 'ASK_JUL', helper: 'ASK_HELPER', keys: 'ASK_KEYS' }[it] || 'ASK_TURN');
+  bjul: 'ASK_JUL', helper: 'ASK_HELPER', keys: 'ASK_KEYS', blang: 'ASK_LANG' }[it] || 'ASK_TURN');
 // ← → on a row of the book
 function bookChange(it, d) {
   book.asked.add(it);
@@ -1235,7 +1260,14 @@ function bookChange(it, d) {
   else if (it === 'easy') setEasy(!easyOn);
   else if (it === 'helper') setHelp(!helpOn);
   else if (it === 'keys' || it === 'bturn') menu.sel = menu.items.indexOf(it === 'keys' ? 'bturn' : 'keys'); // side by side
-  else if (it === 'bjul') { // the pictures follow as the page loads: it loads again, with the book open
+  else if (it === 'blang') { // the page's own words follow as it loads: it loads again, with the book open
+    localStorage.setItem('msnt-lang', EN ? 'sv' : 'en');
+    if (JUL_Q.has('lang')) { JUL_Q.delete('lang'); history.replaceState(null, '', location.pathname + (JUL_Q.size ? '?' + JUL_Q : '') + location.hash); }
+    if (atTitle && !netPlay && !(typeof tvPad !== 'undefined' && tvPad.ws)) {
+      sessionStorage.setItem('msnt-reopen-book', JSON.stringify([...book.asked]));
+      location.reload();
+    }
+  } else if (it === 'bjul') { // the pictures follow as the page loads: it loads again, with the book open
     sessionStorage.setItem('msnt-reopen-book', JSON.stringify([...book.asked]));
     if (!setJul(julSetting === 2 ? 0 : 2)) sessionStorage.removeItem('msnt-reopen-book');
   }
@@ -1330,35 +1362,43 @@ function drawBook(el, add) {
   add('p', `${bstr('HELP')} · ${bstr('KEYS_FM')}`, 'help');
 }
 // (a player on a phone (the tv mode) is told the phone's buttons instead)
-const PAD_NAMES = ['←', '→', 'Hoppa-knappen', '↓', 'Anfall-knappen'];
+const PAD_NAMES = ['←', '→', T('Hoppa-knappen', 'the Jump button'), '↓', T('Anfall-knappen', 'the Attack button')];
 const expandKeys = t => t.replace(/\{([LM])([0-4])\}/g, (_, p, a) => typeof tvPad !== 'undefined' && tvPad.phones[p === 'M' ? 1 : 0]
   ? PAD_NAMES[a] : keyName(playerKeys[p === 'M' ? 1 : 0][KEY_ACTIONS[a]]));
 // The Mac OS 7.5–9 version (PowerPC), built by the same workflow: to play in Infinite Mac, or to download.
 const EMU = z => `https://infinitemac.org/1996/System%207.5.3%20-%20PowerPC?infinite_hd=false&saved_hd=false&disk_url=${encodeURIComponent(`https://thohig.github.io/arcadesv/mac/emu/${z}`)}`;
 // A guide by what one has: no old Mac, an emulator, or a real old Mac (also at mac/, a page of its own).
-const MAC_LINKS = [['Spela i webbläsaren (Infinite Mac)', EMU('midsommarnattens-tjuv.zip')], ['Ladda ner diskavbilden', 'mac/midsommarnattens-tjuv.dsk'],
-  ['Ladda ner BinHex-filen (.hqx)', 'mac/midsommarnattens-tjuv.hqx'], ['Hela guiden på en egen sida', 'mac/'],
-  ['Ladda ner programmet (zip)', 'mac/midsommarnattens-tjuv.zip'], ['Ladda ner MacBinary', 'mac/midsommarnattens-tjuv.bin'],
-  ['Självtest i Infinite Mac', EMU('msnt-selftest.zip')], ['Fartmätning i Infinite Mac', EMU('msnt-bench.zip')],
-  ['Spela med en Mac över nätet (den klassiska versionen)', 'klassisk/']];
-const MAC_NEEDS = 'Det behövs en Mac med PowerPC och Mac OS 7.5 till 9, minst 7 MB ledigt minne (helst 8) och 12 MB på hårddisken. ' +
-  'För spel över nätet: MacTCP eller Open Transport. Mac-versionen hämtar själv nya versioner, i titelmenyn.';
+const MAC_LINKS = [[T('Spela i webbläsaren (Infinite Mac)', 'Play in the browser (Infinite Mac)'), EMU('midsommarnattens-tjuv.zip')], [T('Ladda ner diskavbilden', 'Download the disk image'), 'mac/midsommarnattens-tjuv.dsk'],
+  [T('Ladda ner BinHex-filen (.hqx)', 'Download the BinHex file (.hqx)'), 'mac/midsommarnattens-tjuv.hqx'], [T('Hela guiden på en egen sida', 'The whole guide on a page of its own'), 'mac/?lang=' + LANG],
+  [T('Ladda ner programmet (zip)', 'Download the program (zip)'), 'mac/midsommarnattens-tjuv.zip'], [T('Ladda ner MacBinary', 'Download MacBinary'), 'mac/midsommarnattens-tjuv.bin'],
+  [T('Självtest i Infinite Mac', 'Self-test in Infinite Mac'), EMU('msnt-selftest.zip')], [T('Fartmätning i Infinite Mac', 'Speed test in Infinite Mac'), EMU('msnt-bench.zip')],
+  [T('Spela med en Mac över nätet (den klassiska versionen)', 'Play with a Mac over the internet (the classic version)'), 'klassisk/']];
+const MAC_NEEDS = T('Det behövs en Mac med PowerPC och Mac OS 7.5 till 9, minst 7 MB ledigt minne (helst 8) och 12 MB på hårddisken. ' +
+  'För spel över nätet: MacTCP eller Open Transport. Mac-versionen hämtar själv nya versioner, i titelmenyn.',
+  'You need a Mac with a PowerPC and Mac OS 7.5 to 9, at least 7 MB of free memory (8 is better) and 12 MB on the hard disk. ' +
+  'To play over the internet: MacTCP or Open Transport. The Mac version fetches new versions itself, in the title menu. The classic Mac version is in Swedish.');
 const MAC_TEXT = {
-  mac: ['Midsommarnattens tjuv finns också för gamla Macar. Vad har du?',
-    'Över nätet spelar Macen med den klassiska versionen av spelet i webbläsaren, inte med den här.'],
-  macemu: ['1. Ladda ner diskavbilden.', '2. Lägg till den som en skiva i emulatorn, till exempel SheepShaver eller QEMU.',
-    '3. Starta Macen i emulatorn, dra Midsommarnattens tjuv från skivan till hårddisken och dubbelklicka. Läs gärna »Läs mig först« på skivan.'],
+  mac: [T('Midsommarnattens tjuv finns också för gamla Macar. Vad har du?', 'The Thief of Midsummer Night is also made for old Macs (in Swedish). What do you have?'),
+    T('Över nätet spelar Macen med den klassiska versionen av spelet i webbläsaren, inte med den här.',
+      'Over the internet the Mac plays with the classic version of the game in the browser, not with this one.')],
+  macemu: [T('1. Ladda ner diskavbilden.', '1. Download the disk image.'),
+    T('2. Lägg till den som en skiva i emulatorn, till exempel SheepShaver eller QEMU.', '2. Add it as a disk in the emulator, for example SheepShaver or QEMU.'),
+    T('3. Starta Macen i emulatorn, dra Midsommarnattens tjuv från skivan till hårddisken och dubbelklicka. Läs gärna »Läs mig först« på skivan.',
+      '3. Start the Mac in the emulator, drag Midsommarnattens tjuv from the disk to the hard disk and double-click it. The disk also has a "Läs mig först" (read me first).')],
   macreal: () => [
-    ...(relayIp() ? [`Enklast: öppna http://${relayIp()}/mac i webbläsaren på den gamla Macen (Netscape, iCab eller Internet Explorer) och hämta filen där.`] : []),
-    'Eller ladda ner BinHex-filen här och flytta den till den gamla Macen med USB-minne, nätverk eller e-post. En vanlig fil klarar inte flytten, men BinHex-filen gör det.',
-    'Dubbelklicka på den på den gamla Macen. StuffIt Expander packar upp spelet. Dra det till hårddisken och dubbelklicka.'],
+    ...(relayIp() ? [T(`Enklast: öppna http://${relayIp()}/mac i webbläsaren på den gamla Macen (Netscape, iCab eller Internet Explorer) och hämta filen där.`,
+      `Easiest: open http://${relayIp()}/mac in the browser on the old Mac (Netscape, iCab or Internet Explorer) and fetch the file there.`)] : []),
+    T('Eller ladda ner BinHex-filen här och flytta den till den gamla Macen med USB-minne, nätverk eller e-post. En vanlig fil klarar inte flytten, men BinHex-filen gör det.',
+      'Or download the BinHex file here and move it to the old Mac by USB stick, network or e-mail. An ordinary file does not survive the move, but the BinHex file does.'),
+    T('Dubbelklicka på den på den gamla Macen. StuffIt Expander packar upp spelet. Dra det till hårddisken och dubbelklicka.',
+      'Double-click it on the old Mac. StuffIt Expander unpacks the game. Drag it to the hard disk and double-click it.')],
 };
 const relayIp = () => (core ? core.UTF8ToString(core._msnt_relay_ip()) : '');
 function itemLabel(it) {
-  if (it === 'mac') return 'Spela på en gammal Mac';
-  if (it === 'macemu') return 'Jag har en emulator';
-  if (it === 'macreal') return 'Jag har en riktig gammal Mac';
-  if (it === 'macfiles') return 'Andra filer';
+  if (it === 'mac') return T('Spela på en gammal Mac', 'Play on an old Mac');
+  if (it === 'macemu') return T('Jag har en emulator', 'I have an emulator');
+  if (it === 'macreal') return T('Jag har en riktig gammal Mac', 'I have a real old Mac');
+  if (it === 'macfiles') return T('Andra filer', 'Other files');
   if (it.startsWith('maclink')) return MAC_LINKS[+it.slice(7)][0];
   if (it === 'play') return str(STR.MENU_PLAY);
   if (it === 'keys') return bstr('KEYCARD');
@@ -1368,7 +1408,7 @@ function itemLabel(it) {
     return `${str(STR.KEY_LEFT + i % 5)}: ${menu.binding === it ? '_' : keyName(playerKeys[i < 5 ? 0 : 1][a])}`;
   }
   if (it === 'net') return mstr('NET');
-  if (it === 'tv') return 'Spela på tv med telefoner';
+  if (it === 'tv') return T('Spela på tv med telefoner', 'Play on a TV with phones');
   if (it === 'tvplay') return str(STR.MENU_PLAY);
   if (it === 'netinvite') return netRelayNew ? str(STR.NET_INVITE_CODE) : nstr('INVITE');
   if (it === 'netopen') return str(STR.NET_INVITE_OPEN);
@@ -1472,7 +1512,7 @@ function drawCard(el) {
     if (v > 0) add('p', str(STR.END_VOICES) + v, 'stat');
     add('p', str(STR.END_THANKS), 'thanks');
   }
-  if (MOBILE && !end) add('p', 'Spelet fungerar bäst på en dator med tangentbord.', 'warn')
+  if (MOBILE && !end) add('p', T('Spelet fungerar bäst på en dator med tangentbord.', 'The game works best on a computer with a keyboard.'), 'warn')
     .style.color = JUL ? '#f2b4a8' : ''; // (a pale red: the Christmas title's sky is dark)
   add('p', str(STR.SPLASH_PRESS), 'press');
 }
@@ -1500,8 +1540,8 @@ function drawMenu() {
   el.classList.toggle('book', menu.screen === 'book');
   if (menu.screen === 'book') return drawBook(el, add);
   add('h2', menu.screen === 'pause' ? mstr('PAUSE') : menu.screen === 'keys' ? mstr('KEYS') : menu.screen === 'net' || menu.screen === 'netjoin' ? mstr('NET')
-    : menu.screen.startsWith('mac') ? 'Spela på en gammal Mac'
-    : menu.screen === 'tv' ? 'Tv och telefoner' : str(STR.TITLE));
+    : menu.screen.startsWith('mac') ? T('Spela på en gammal Mac', 'Play on an old Mac')
+    : menu.screen === 'tv' ? T('Tv och telefoner', 'TV and phones') : str(STR.TITLE));
   if (menu.screen === 'pause' && core && inLevel(mode)) // the level's flowers still missing and where, the wreath, the boxes
     for (let k = 0, n = core._msnt_records_lines(); k < n; k++) add('p', core.UTF8ToString(core._msnt_records_line(k)), 'rec');
   if (menu.screen in MAC_TEXT) { // the guide's words for this step
@@ -2217,8 +2257,9 @@ function heart(id, x, y, flip) {
 }
 // seven midsummer flowers
 const FLOWERS = [
-  ['prastkrage', 'Prästkrage'], ['rodklover', 'Rödklöver'], ['blaklocka', 'Blåklocka'], ['midsommarblomster', 'Midsommarblomster'],
-  ['humleblomster', 'Humleblomster'], ['krakvicker', 'Kråkvicker'], ['karingtand', 'Käringtand']];
+  ['prastkrage', T('Prästkrage', 'Oxeye daisy')], ['rodklover', T('Rödklöver', 'Red clover')], ['blaklocka', T('Blåklocka', 'Harebell')],
+  ['midsommarblomster', T('Midsommarblomster', 'Wood cranesbill')], ['humleblomster', T('Humleblomster', 'Water avens')],
+  ['krakvicker', T('Kråkvicker', 'Tufted vetch')], ['karingtand', T('Käringtand', "Bird's-foot trefoil")]];
 function flowerArt(t) {
   if (JUL) return julFlowerArt(t);
   const st = `<path d="M0 0 Q1 -8 0 -16" stroke="#3f6a48" stroke-width="1.6" fill="none"/>`;
@@ -2252,8 +2293,9 @@ function flowerArt(t) {
   return '';
 }
 // the seven Christmas flowers, in the places of the midsummer ones (strings_sv_jul.c names them)
-const JUL_FLOWER_NAMES = { prastkrage: 'Julros', rodklover: 'Hyacint', blaklocka: 'Amaryllis', midsommarblomster: 'Julstjärna',
-  humleblomster: 'Mistel', krakvicker: 'Lingonris', karingtand: 'Granris' };
+const JUL_FLOWER_NAMES = { prastkrage: T('Julros', 'Christmas rose'), rodklover: T('Hyacint', 'Hyacinth'), blaklocka: 'Amaryllis',
+  midsommarblomster: T('Julstjärna', 'Poinsettia'), humleblomster: T('Mistel', 'Mistletoe'), krakvicker: T('Lingonris', 'Lingonberry sprig'),
+  karingtand: T('Granris', 'Spruce twigs') };
 if (JUL) FLOWERS.forEach(f => { f[1] = JUL_FLOWER_NAMES[f[0]]; });
 function julFlowerArt(t) {
   const st = `<path d="M0 0 Q1 -8 0 -16" stroke="#3f6a48" stroke-width="1.6" fill="none"/>`;
@@ -2348,7 +2390,7 @@ const STR_NAMES = ['ALREADY_HAVE', 'CREATURE_SLEEP', 'CREATURE_FALL', 'CREATURE_
   'MENU_EASY_ON', 'MENU_EASY_OFF', 'REC_SECRETS', 'DREAM_BEGINS', 'DREAM_WOKE', 'MENU_JUL_AUTO', 'MENU_JUL_ON', 'MENU_JUL_OFF',
   'NAME_STINA', 'BOOK_TITLE', 'NET_LIST', 'NET_WAITED', 'NET_MINUTES', 'NET_JUST_NOW', 'NET_TAKEN',
   'NET_QUICK', 'NET_INVITE_CODE', 'NET_INVITE_OPEN', 'NET_SEEN_AS', 'NET_SEEKING', 'NET_QUICK_NO', 'NET_HIDDEN_LEFT', 'NET_QUICK_ASK', 'NET_QUICK_WAIT', 'NET_QUICK_BOT',
-  'BOOK_JUL_PRE'];
+  'BOOK_JUL_PRE', 'BOOK_LANG_PRE'];
 // the net strings follow STR_NET_INVITE in the order of core/strings.h
 const NET_STR = ['INVITE', 'JOIN', 'CODE', 'INVITED', 'LINK', 'JOIN_ASK', 'JOIN_GO', 'NO_CODE', 'NO_RELAY',
   'WITH', 'KIND_WEB', 'KIND_MAC', 'KIND_SDL', 'SOMEONE', 'NEAR', 'RECONNECTING', 'PEER_LOST', 'BACK', 'IN',
@@ -2714,36 +2756,40 @@ function tvPadUrl() {
   const u = new URL('pad.html', location.href);
   u.search = '';
   u.searchParams.set('c', tvPad.code);
+  u.searchParams.set('lang', LANG); // the phone speaks the tv's language
   if (!NET_HERE) u.searchParams.set('r', new URL(netRelayUrl()).host);
   return u.href;
 }
 // the pause with phones: the code to come with (a new phone, or one that lost its way) and who is here
 function drawTvPause(el, add) {
-  const name = ['Pappa Lasses', 'Majkens'][tvPad.gone], other = ['Majken', 'Pappa Lasse'][tvPad.gone];
+  const name = T(['Pappa Lasses', 'Majkens'], ["Dad's", "Majken's"])[tvPad.gone], other = T(['Majken', 'Pappa Lasse'], ['Majken', 'Dad'])[tvPad.gone];
   if (tvPad.gone >= 0 && !tvPad.phones[tvPad.gone])
-    add('p', `${name} telefon försvann. Skanna koden med en ny telefon${tvPad.phones[1 - tvPad.gone] ? `, eller välj Fortsätt så spelar datorn ${tvPad.gone ? 'Majken' : 'Lasse'} med ${other}` : ''}.`, 'ask');
+    add('p', T(`${name} telefon försvann. Skanna koden med en ny telefon${tvPad.phones[1 - tvPad.gone] ? `, eller välj Fortsätt så spelar datorn ${tvPad.gone ? 'Majken' : 'Lasse'} med ${other}` : ''}.`,
+      `${name} phone is gone. Scan the code with a new phone${tvPad.phones[1 - tvPad.gone] ? `, or choose Continue and the computer plays ${tvPad.gone ? 'Majken' : 'Lasse'} with ${other}` : ''}.`), 'ask');
   const box = add('div', '', 'qr small');
   box.innerHTML = qrSvg(tvPadUrl(), 150);
-  box.appendChild(Object.assign(document.createElement('p'), { textContent: `Byta telefon: skanna koden, eller skriv ${tvPad.code} på telefonen.` }));
+  box.appendChild(Object.assign(document.createElement('p'), { textContent: T(`Byta telefon: skanna koden, eller skriv ${tvPad.code} på telefonen.`, `To change phones: scan the code, or type ${tvPad.code} on the phone.`) }));
   const ph = add('div', '', 'phones');
-  ['Pappa Lasse', 'Majken'].forEach((n, i) => ph.appendChild(Object.assign(document.createElement('span'),
-    { textContent: `${n}: ${tvPad.phones[i] ? 'ansluten' : 'ingen telefon'}`, className: tvPad.phones[i] ? 'on' : '' })));
+  [T('Pappa Lasse', 'Dad'), 'Majken'].forEach((n, i) => ph.appendChild(Object.assign(document.createElement('span'),
+    { textContent: `${n}: ${tvPad.phones[i] ? T('ansluten', 'connected') : T('ingen telefon', 'no phone')}`, className: tvPad.phones[i] ? 'on' : '' })));
 }
 function drawTvScreen(el, add) {
-  if (!tvPad.code) { add('p', tvPad.lost ? 'Kontakten med reläet bröts. Gå tillbaka och välj tv igen.' : 'Hämtar en kod …', 'ask'); return; }
+  if (!tvPad.code) { add('p', tvPad.lost ? T('Kontakten med reläet bröts. Gå tillbaka och välj tv igen.', 'The connection to the relay was lost. Go back and choose TV again.') : T('Hämtar en kod …', 'Fetching a code …'), 'ask'); return; }
   const box = add('div', '', 'qr'), url = tvPadUrl();
   box.innerHTML = qrSvg(url, 240);
   const ol = document.createElement('ol');
-  for (const t of ['Ta fram kameran i telefonen och rikta den mot koden.', 'Öppna länken. Håll telefonen på bredden.',
-    'Den första telefonen blir Pappa Lasse, den andra Majken. Med en telefon spelar datorn den andra.'])
+  for (const t of T(['Ta fram kameran i telefonen och rikta den mot koden.', 'Öppna länken. Håll telefonen på bredden.',
+    'Den första telefonen blir Pappa Lasse, den andra Majken. Med en telefon spelar datorn den andra.'],
+    ["Open the phone's camera and point it at the code.", 'Open the link. Hold the phone sideways.',
+    'The first phone is Dad, the second Majken. With one phone the computer plays the other.']))
     ol.appendChild(Object.assign(document.createElement('li'), { textContent: t }));
   box.appendChild(ol);
   add('p', tvPad.code, 'code');
   if (NET_HERE && /^(localhost|127\.)/.test(location.hostname))
-    add('p', 'Öppna spelet med datorns adress på nätverket (inte localhost), annars hittar telefonerna inte hit.', 'warn');
+    add('p', T('Öppna spelet med datorns adress på nätverket (inte localhost), annars hittar telefonerna inte hit.', "Open the game with the computer's address on the network (not localhost), or the phones won't find it."), 'warn');
   const ph = add('div', '', 'phones');
-  ['Pappa Lasse', 'Majken'].forEach((n, i) => ph.appendChild(Object.assign(document.createElement('span'),
-    { textContent: `${n}: ${tvPad.phones[i] ? 'ansluten' : 'väntar'}`, className: tvPad.phones[i] ? 'on' : '' })));
+  [T('Pappa Lasse', 'Dad'), 'Majken'].forEach((n, i) => ph.appendChild(Object.assign(document.createElement('span'),
+    { textContent: `${n}: ${tvPad.phones[i] ? T('ansluten', 'connected') : T('väntar', 'waiting')}`, className: tvPad.phones[i] ? 'on' : '' })));
 }
 // QR code, byte mode, error correction M, versions 1-10 (after the standard, ISO/IEC 18004).
 // Returns the modules as rows of booleans, without the quiet zone.
@@ -2917,7 +2963,8 @@ const netBuild = () => (core._msnt_net_fingerprint() >>> 0).toString(16);
 // the list as shown: not those already in the nearby list above it
 // 2,5D (?3d) plays only with others on the web: Macs and the SDL build are not shown to it
 const netKindOk = k => !TREDEE || k === 0;
-const NET_3D_ONLY_WEB = 'Medspelaren spelar på en Mac eller i en annan version än webben. Den här versionen spelar bara med andra på webben. Öppna den klassiska versionen, thohig.github.io/arcadesv/klassisk/, för att spela med dem.';
+const NET_3D_ONLY_WEB = T('Medspelaren spelar på en Mac eller i en annan version än webben. Den här versionen spelar bara med andra på webben. Öppna den klassiska versionen, thohig.github.io/arcadesv/klassisk/, för att spela med dem.',
+  'The other player plays on a Mac or in another version than the web. This version plays only with others on the web. Open the classic version, thohig.github.io/arcadesv/klassisk/, to play with them.');
 const netListShown = () => netList.filter(e => netKindOk(e.kind) && !netNear.some(n => n.code === e.code));
 // ", väntat 3 min" or ", väntat nyss"
 const netWaited = s => s < 60 ? str(STR.NET_JUST_NOW) : str(STR.NET_WAITED) + Math.floor(s / 60) + str(STR.NET_MINUTES);
@@ -5517,7 +5564,7 @@ function updateGui(s) {
   $('hudM').setAttribute('display', onPage || !tipFade ? 'none' : '');
   $('hudM').setAttribute('opacity', tipFade.toFixed(2));
   if (!hudSplit && !onPage && tipFade) splitHud();
-  $('dbg').textContent = `steg ${s[SNAP.H.TICK]}  frö ${seed}  hash ${(s[SNAP.H.HASH] >>> 0).toString(16).padStart(8, '0')}`;
+  $('dbg').textContent = `${T('steg', 'tick')} ${s[SNAP.H.TICK]}  ${T('frö', 'seed')} ${seed}  hash ${(s[SNAP.H.HASH] >>> 0).toString(16).padStart(8, '0')}`;
 }
 
 // ---------- the ride (färdbana): the stream seen from behind ----------
@@ -6285,8 +6332,9 @@ createMsnt({ locateFile: f => CORE_STAMP.startsWith('@') ? f : `${f}?v=${CORE_ST
   core._msnt_init(1);
   core._msnt_music_mode(musicMode);
   core._msnt_jul(JUL ? 1 : 0);
+  core._msnt_language(EN ? 1 : 0);
   core._msnt_text_pair(pair);
-  if (JUL) document.title = str(STR.TITLE);
+  if (JUL || EN) document.title = str(STR.TITLE);
   core._msnt_help_on(helpOn ? 1 : 0);
   loadRecords();
   setBg('titel');
@@ -6340,7 +6388,7 @@ createMsnt({ locateFile: f => CORE_STAMP.startsWith('@') ? f : `${f}?v=${CORE_ST
     const code = (new URLSearchParams(location.search).get('kod') || '').replace(/\D/g, '').slice(0, 4);
     if (code && netRelayUrl()) { menu.code = code; openMenu('netjoin', 'netgo'); }
   });
-}).catch(err => { $('start').textContent = 'Kunde inte starta spelet: ' + err.message; console.error(err); });
+}).catch(err => { $('start').textContent = T('Kunde inte starta spelet: ', 'Could not start the game: ') + err.message; console.error(err); });
 })();
 </script>
 </body>

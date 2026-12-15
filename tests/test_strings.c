@@ -5,6 +5,7 @@
 #include "font.h"
 #include "sfx.h"
 #include "figure.h"
+#include "campaign.h"
 
 extern const char *const STRINGS_SV[STR_COUNT];
 extern const char *const STRINGS_SV_JUL[STR_COUNT];
@@ -12,8 +13,17 @@ extern const char *const STRINGS_SV_LASSE_STINA[STR_COUNT];
 extern const char *const STRINGS_SV_MAJKEN_STINA[STR_COUNT];
 extern const char *const STRINGS_SV_JUL_LASSE_STINA[STR_COUNT];
 extern const char *const STRINGS_SV_JUL_MAJKEN_STINA[STR_COUNT];
+extern const char *const STRINGS_EN[STR_COUNT];
+extern const char *const STRINGS_EN_JUL[STR_COUNT];
+extern const char *const STRINGS_EN_LASSE_STINA[STR_COUNT];
+extern const char *const STRINGS_EN_MAJKEN_STINA[STR_COUNT];
+extern const char *const STRINGS_EN_JUL_LASSE_STINA[STR_COUNT];
+extern const char *const STRINGS_EN_JUL_MAJKEN_STINA[STR_COUNT];
+/* the Swedish tables, then the English ones in the same order */
 static const char *const *const ALL_TABLES[] = { STRINGS_SV, STRINGS_SV_JUL, STRINGS_SV_LASSE_STINA, STRINGS_SV_MAJKEN_STINA,
-                                                 STRINGS_SV_JUL_LASSE_STINA, STRINGS_SV_JUL_MAJKEN_STINA };
+                                                 STRINGS_SV_JUL_LASSE_STINA, STRINGS_SV_JUL_MAJKEN_STINA,
+                                                 STRINGS_EN, STRINGS_EN_JUL, STRINGS_EN_LASSE_STINA, STRINGS_EN_MAJKEN_STINA,
+                                                 STRINGS_EN_JUL_LASSE_STINA, STRINGS_EN_JUL_MAJKEN_STINA };
 #define TABLE_COUNT ((int)(sizeof ALL_TABLES / sizeof ALL_TABLES[0]))
 
 static int has_glyph(const font_t *f, unsigned code)
@@ -139,10 +149,60 @@ static void test_sfx(void)
     }
 }
 
+/* how many times the {L.}/{M.} key marks, %, and \n are in a text */
+static int marks(const char *t)
+{
+    int n = 0;
+    for (; t && *t; t++) n += (*t == '{') * 100 + (*t == '%') * 10000 + (*t == '\n');
+    return n;
+}
+
+/* English (docs/planer/PLAN_ENGELSKA.md): every Swedish text has an English one in the same
+   table and no other, with the same key marks and line breaks, the same spaces at the ends (a
+   piece joined to another), and the game plays the same in both languages. */
+static void test_strings_english(void)
+{
+    static level_t lv;
+    int t, id, missing = 0;
+    uint32_t sv, en;
+    for (t = 0; t < TABLE_COUNT / 2; t++)
+        for (id = 1; id < STR_COUNT; id++) {
+            const char *a = ALL_TABLES[t][id], *b = ALL_TABLES[t + TABLE_COUNT / 2][id];
+            size_t la, lb;
+            if (!a != !b) {
+                if (missing++ < 10) printf("  table %d string %d: %s\n", t, id, a ? "no English" : "English without Swedish");
+                continue;
+            }
+            if (!a) continue;
+            la = strlen(a);
+            lb = strlen(b);
+            if (marks(a) != marks(b)) { printf("  table %d string %d: the marks differ\n", t, id); CHECK(0); }
+            if ((la && a[0] == ' ') != (lb && b[0] == ' ') || (la && a[la - 1] == ' ') != (lb && b[lb - 1] == ' ')) {
+                printf("  table %d string %d: the spaces at the ends differ\n", t, id);
+                CHECK(0);
+            }
+        }
+    if (missing) printf("  %d texts differ in which language has them\n", missing);
+    CHECK(missing == 0);
+    str_set_language(LANG_EN);
+    CHECK(str_language() == LANG_EN);
+    CHECK(strcmp(str_get(STR_TITLE), "The Thief of Midsummer Night") == 0);
+    str_set_jul(1);
+    CHECK(strcmp(str_get(STR_TITLE), "The Thief of Christmas Night") == 0);
+    str_set_jul(0);
+    CHECK(level_load(&lv, LEVELS[0].data, *LEVELS[0].size) == 0);
+    en = game_selftest(&lv, 31, 20 * STEPS_PER_SECOND);
+    str_set_language(LANG_SV);
+    sv = game_selftest(&lv, 31, 20 * STEPS_PER_SECOND);
+    CHECK(en == sv);
+    CHECK(strcmp(str_get(STR_TITLE), "Midsommarnattens tjuv") == 0);
+}
+
 const test_case STRING_TESTS[] = {
     { "every text has glyphs in the Mac fonts", test_strings_fonts },
     { "the Christmas night's texts", test_strings_jul },
     { "the pairs' texts", test_strings_pair },
+    { "the English texts", test_strings_english },
     { "the sound effects are sound and deterministic", test_sfx },
     { 0, 0 }
 };

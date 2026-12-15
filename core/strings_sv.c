@@ -1,5 +1,5 @@
 #include <stdio.h>
-/* Swedish texts (UTF-8). Add strings_en.c with the same ids for an English version. */
+/* Swedish texts (UTF-8), the standard. strings_en.c has the English ones, with the same ids. */
 #include "strings.h"
 
 const char *const STRINGS_SV[STR_COUNT] = {
@@ -433,6 +433,10 @@ const char *const STRINGS_SV[STR_COUNT] = {
     [STR_BOOK_KEYS_M] = "M ljud av eller på",
     [STR_BERRY_SPARE] = "Smultron! En dalahäst i reserv",
     [STR_BERRY_FULL] = "Mums! Alla dalahästar är redan med.",
+    [STR_BOOK_LANG_PRE] = "Sagan berättas på",
+    [STR_BOOK_LANG_SV] = "svenska.",
+    [STR_BOOK_LANG_EN] = "English.",
+    [STR_BOOK_ASK_LANG] = "Tomten kliar sig i skägget: – Vilket språk pratar ni? (The Gnome asks which language you speak.)",
     [STR_REC_FLOWERS] = "Blommor som fattas här – ",
     [STR_REC_MISSED] = "Blommor ni gick förbi – ",
     [STR_REC_ALL_FOUND] = "Ni har hittat alla sju sorterna i den här banan.",
@@ -640,11 +644,17 @@ const char *const STRINGS_SV[STR_COUNT] = {
 
 void str_room_name(int code, char *out, int max)
 {
-    static const char *const ADJ[12] = { "Mossiga", "Gröna", "Soliga", "Dimmiga", "Tysta", "Gamla",
-                                         "Ljusa", "Blommiga", "Lugna", "Hemliga", "Sköna", "Vilda" };
-    static const char *const PLACE[12] = { "Gläntan", "Backen", "Tjärnen", "Ängen", "Hagen", "Stigen",
-                                           "Lunden", "Kärret", "Stugan", "Bryggan", "Kullen", "Dungen" };
+    /* the same room has its name in each language (the code is what is shared) */
+    static const char *const ADJ[LANG_COUNT][12] = {
+        { "Mossiga", "Gröna", "Soliga", "Dimmiga", "Tysta", "Gamla", "Ljusa", "Blommiga", "Lugna", "Hemliga", "Sköna", "Vilda" },
+        { "Mossy", "Green", "Sunny", "Misty", "Quiet", "Old", "Bright", "Flowery", "Calm", "Secret", "Lovely", "Wild" },
+    };
+    static const char *const PLACE[LANG_COUNT][12] = {
+        { "Gläntan", "Backen", "Tjärnen", "Ängen", "Hagen", "Stigen", "Lunden", "Kärret", "Stugan", "Bryggan", "Kullen", "Dungen" },
+        { "Glade", "Slope", "Tarn", "Meadow", "Pasture", "Path", "Grove", "Fen", "Cottage", "Jetty", "Hill", "Thicket" },
+    };
     unsigned n = code < 0 ? 0u : (unsigned)code;
+    language l = str_language();
     if (max <= 0) return;
-    snprintf(out, (size_t)max, "%s %s", ADJ[n % 12], PLACE[(n / 12) % 12]);
+    snprintf(out, (size_t)max, "%s %s", ADJ[l][n % 12], PLACE[l][(n / 12) % 12]);
 }

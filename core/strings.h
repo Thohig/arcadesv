@@ -1,5 +1,6 @@
 /*
  * All player-visible text goes through these ids. Tables per language live in strings_<lang>.c
+ * (strings_sv*.c Swedish, strings_en*.c English)
  * (UTF-8). The Mac's bitmap fonts (tools/bilder/build_font.py) have ASCII and åäöÅÄÖéÉüÜ×…–←→↑↓·
  * only; tests/test_strings.c checks the texts against that list.
  */
@@ -427,13 +428,20 @@ typedef enum {
     STR_BOOK_KEYS_FM, STR_BOOK_KEYS_F, STR_BOOK_KEYS_M,
     /* a strawberry picked with every horse home: kept as a spare horse, or only eaten (actors.c) */
     STR_BERRY_SPARE, STR_BERRY_FULL,
+    /* the book's row for the language (the web only, docs/planer/PLAN_ENGELSKA.md): each answer in
+       its own language, so that one who cannot read the other finds the way back */
+    STR_BOOK_LANG_PRE, STR_BOOK_LANG_SV, STR_BOOK_LANG_EN, STR_BOOK_ASK_LANG,
     STR_COUNT
 } string_id;
 
-typedef enum { LANG_SV = 0, LANG_COUNT } language;
+/* Swedish is the standard; English (strings_en*.c) falls back on the Swedish text where it has
+   none. New ids go last, before STR_COUNT: the game state keeps the ids, and moving them would
+   change the game's hash and the network's fingerprint. */
+typedef enum { LANG_SV = 0, LANG_EN, LANG_COUNT } language;
 
 const char *str_get(string_id id);
 void str_set_language(language lang);
+language str_language(void);
 /* The Christmas night (docs/JUL.md): 1 makes str_get give the Christmas texts
    (strings_sv_jul.c) where there is one. Only words change; the game plays the same. */
 void str_set_jul(int on);

@@ -41,7 +41,7 @@ Mappen har tre delar:
 | [PLAN_TRAILER3.md](planer/PLAN_TRAILER3.md) | Byggd 2026-12-15: trailern "Papperteatern", 45 s i julnatten som visar 2,5D, och två textsidor om tekniken (64 s) |
 | [PLAN_25D.md](planer/PLAN_25D.md) | Byggd och standard 2026-12-15: hela spelet i 2,5D, SVG med `?3d=0` och på `klassisk/`. Filmen av hela spelet i 2,5D är genomgången |
 | [UTGAVELINJE.md](planer/UTGAVELINJE.md) | **Byggd 2026-12-15.** Macen och den klassiska webben (`klassisk/`) byggs från grenen `mac-1` |
-| [PLAN_ENGELSKA.md](planer/PLAN_ENGELSKA.md) | Utredning 2026-12-15: spelet på engelska. Beslutad 2026-12-15: bara webben, svenska standard och engelska ett val, The Thief of Midsummer Night. Inte byggd |
+| [PLAN_ENGELSKA.md](planer/PLAN_ENGELSKA.md) | Byggd 2026-12-15: spelet på engelska på webben, svenska standard och engelska ett val (webbläsarens språk första gången, en rad i sagoboken, `?lang=en`) |
 
 ## Ursprung
 
