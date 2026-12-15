@@ -1,6 +1,6 @@
 # Midsommarnattens tjuv i 2,5D: papperteatern
 
-Status: **steg 1–6 byggda 2026-12-15.** Hela spelet går i 2,5D på adressen `?3d` och är mätt i Chromium och Safari. Kvar är en film av hela spelet i 2,5D, frysningen och att göra 2,5D till standard (stegen 3–5 nedan).
+Status: **byggd 2026-12-15, och standard.** Hela spelet går i 2,5D och är mätt i Chromium och Safari. Macen är fryst på `mac-1`, och SVG-ritningen finns som den klassiska versionen under `klassisk/` (Steg 7). Kvar är en film av hela spelet i 2,5D att gå igenom efter fel.
 
 ## Beslutet (alternativ A)
 
@@ -28,17 +28,19 @@ Status: **steg 1–6 byggda 2026-12-15.** Hela spelet går i 2,5D på adressen `
 
 1. **Provbanan** (byggd): Trädgården 1-1 i 2,5D på `?3d`. Allt annat är oförändrat.
 2. **En region i taget** (byggd 2026-12-15, se Steg 2–6 nedan; de numreras efter arbetet, inte efter den här listan). Varje region får sina kulisser i djup, sina ljus och sina väsen som dockor. Tills en region är klar ritar SVG den, också på `?3d`. Föreslagen ordning: Skogen, Tjärnen, Myren, Berget, Kullen, sedan färdbanorna, bonusbanorna, titeln och slutet.
-3. **Frysningen** enligt [UTGAVELINJE.md](UTGAVELINJE.md), när alla regioner finns: `mac-1` skapas, och `mac/` och `klassisk/` byggs från den grenen i Pages-flödet.
-4. **2,5D som standard.** Adressen vänds: `main` ritar i 2,5D, och den som vill se SVG-ritningen öppnar `klassisk/`.
-5. **Först därefter** får kärnan ändras på `main`, för saker som bara 2,5D-versionen kan visa.
+3. **Frysningen** (byggd 2026-12-15, Steg 7) enligt [UTGAVELINJE.md](UTGAVELINJE.md): `mac-1` skapas, och `mac/` och `klassisk/` byggs från den grenen i Pages-flödet.
+4. **2,5D som standard** (byggd 2026-12-15, Steg 7). Adressen vänds: `main` ritar i 2,5D, och den som vill se SVG-ritningen öppnar `klassisk/`.
+5. **Först därefter** får kärnan ändras på `main`, för saker som bara 2,5D-versionen kan visa. Ändras kärnan får `main` ett annat fingeravtryck än `mac-1`, och då spelar webben i 2,5D inte längre med den klassiska webben heller.
 
 ## Så lever 2,5D och SVG sida vid sida
 
-- **Adressen.** `?3d` slår på 2,5D, på samma sätt som sidans andra adresser (`?jul=0`, `?kod=`, `?capture`, `?trailer`, `?film`). Den kan kombineras, till exempel `?jul=0&3d`. Med `?capture` eller `?trailer` slås den aldrig på, och `?film` utan `?3d` är som förut, så Macens bilder, trailrarna och filmerna är oförändrade. `?film&3d` används av jämförelsefilmen (`tools/film/jamfor_25d.mjs`).
-- **Utan adressen** laddas varken three.js eller ritaren, ingen canvas skapas och CSS-reglerna för 2,5D gäller inte. Ändringen i `index.html` är en flagga, en variabel som minns vilken bakgrund som visas (`bgNow`), ett anrop per bildruta när ritaren finns, och CSS under `#stage.tredee`.
-- **Med adressen** hämtar sidan `tredee/tredee.js` först när kärnan är laddad. Går det inte (ingen WebGL, ett fel) ritar SVG som vanligt. 2,5D är på där bakgrunden är byggd för 2,5D (alla regioner, bonusbanorna, titeln och slutet, midsommar och jul) och bilderna är laddade, och i gruvvagnen (se Steg 5). Inte med `?capture`. Annars ritar SVG, utan att något annat ändras. Byter bakgrunden mitt i en bana (sista banan i en region) går bilden tillbaka till SVG där.
-- **Inbjudningslänkar** bär inte med sig `?3d`. Var och en väljer själv hur den vill se spelet. Spelet och nätet är desamma.
-- **Nätspel i 2,5D bara med webben.** Med `?3d` visas inte Macar och SDL-versionen i listorna "Väntar just nu" och "i närheten" (sorten som reläet redan skickar: 0 webben, 1 Mac, 2 SDL). Ansluter de ändå, med en kod eller via snabbspel, avbryter webben med texten "Medspelaren spelar på en Mac eller i en annan version än webben. 2,5D spelar bara med andra på webben. Öppna spelet utan ?3d för att spela med dem." Macen får då samma besked som när medspelaren går. Reläet och kärnan är oförändrade. Snabbspel kan därför fortfarande para ihop en 2,5D-spelare med en Mac, som sedan avvisas. Det går bort först när reläet får veta vilka som spelar i 2,5D.
+*Sedan steg 7 är 2,5D standard: det som här sägs om `?3d` gäller nu sidan utan adress, och det som sägs om sidan utan adress gäller `?3d=0`.*
+
+- **Adressen.** `?3d=0` slår av 2,5D, på samma sätt som sidans andra adresser (`?jul=0`, `?kod=`, `?capture`, `?trailer`, `?film`). Den kan kombineras, till exempel `?jul=0&3d=0`. Med `?capture` eller `?trailer` slås 2,5D aldrig på, så Macens bilder och trailrarna är oförändrade. `?film` är nu i 2,5D. Jämförelsefilmen (`tools/film/jamfor_25d.mjs`) visar `?film&3d=0` bredvid `?film`.
+- **Med `?3d=0`** laddas varken three.js eller ritaren, ingen canvas skapas och CSS-reglerna för 2,5D gäller inte. Ändringen i `index.html` är en flagga, en variabel som minns vilken bakgrund som visas (`bgNow`), ett anrop per bildruta när ritaren finns, och CSS under `#stage.tredee`.
+- **Annars** hämtar sidan `tredee/tredee.js` först när kärnan är laddad. Går det inte (ingen WebGL, ett fel) ritar SVG som vanligt. 2,5D är på där bakgrunden är byggd för 2,5D (alla regioner, bonusbanorna, titeln och slutet, midsommar och jul) och bilderna är laddade, och i gruvvagnen (se Steg 5). Inte med `?capture`. Annars ritar SVG, utan att något annat ändras. Byter bakgrunden mitt i en bana (sista banan i en region) går bilden tillbaka till SVG där.
+- **Inbjudningslänkar** bär inte med sig `?3d=0`. Var och en väljer själv hur den vill se spelet. Spelet och nätet är desamma.
+- **Nätspel i 2,5D bara med webben.** I 2,5D visas inte Macar och SDL-versionen i listorna "Väntar just nu" och "i närheten" (sorten som reläet redan skickar: 0 webben, 1 Mac, 2 SDL). Ansluter de ändå, med en kod eller via snabbspel, avbryter webben med texten "Medspelaren spelar på en Mac eller i en annan version än webben. Den här versionen spelar bara med andra på webben. Öppna den klassiska versionen, thohig.github.io/arcadesv/klassisk/, för att spela med dem." Macen får då samma besked som när medspelaren går. Reläet och kärnan är oförändrade. Snabbspel kan därför fortfarande para ihop en 2,5D-spelare med en Mac, som sedan avvisas. Det går bort först när reläet får veta vilka som spelar i 2,5D.
 
 ## Hur provbanan är byggd
 
@@ -130,7 +132,7 @@ Sedan 2,5D inte spelar med Macen behöver spelplanet inte stå still på skärme
 
 ## Där provbanan skiljer sig från beslutet
 
-Det här är val som gjordes för provbanan. Användaren bör säga om de ska stå kvar:
+Det här är val som gjordes för provbanan. **Beslut 2026-12-15: alla fyra står kvar.**
 
 1. **Dockorna ritas i SVG-bilden, inte i WebGL.** Spelplanet har ett fyrtiotal SVG-lager som ligger både framför och bakom figurerna (marken, plattformarna, buskarna, dimman, skenet). Lades figurerna i WebGL skulle canvasen behöva ligga mellan två SVG-bilder. Som dockor i SVG-bilden får de rätt plats bland lagren och följer samma `frameView`. Det som går förlorat är att ljusen i realtid inte lyser på dem (SVG:ns eget sken gör det som förut) och att de inte kan vridas i djup. Flyttas hela spelplanet till WebGL i en senare region kan dockorna följa med.
 2. **Dockorna görs med ett filter på den levande figuren, inte till bilder när sidan laddar.** Figurernas rörelser är steglösa (`pose`, `tomtePose`, `titPose`), så det finns ingen ändlig lista över poser att göra i förväg. Sparade bilder hann inte med (se Pappersdockorna). Med filtret är figuren alltid den rätta, men den har inget papperskorn.
@@ -173,20 +175,28 @@ Fler mätningar (Firefox, en svagare dator, Safari längre in i spelet) är stru
 
 ## Vad som återstår
 
-- [ ] Ta ställning till punkterna ovan.
+- [x] Ta ställning till punkterna ovan (alla fyra står kvar, 2026-12-15).
 - [x] Låta `regioner.py` dela upp lagren i skivor (steg 2, `--skivor`).
 - [x] Göra om Trädgårdens lager i skivor på samma sätt (steg 4, och Tjärnen, Myren, Berget och Kullen).
 - [x] Väsendena (`#enemies`) och Skogsrået (`#rade`) som dockor (steg 2).
 - [x] Näcken, hästen och trollet som dockor (steg 4).
 - [ ] Löven och snön i Skogen i djup.
-- [ ] Ljus från fler källor: Stinas lykta, ljusmaskarna i Tjärnen och Myren, bonusbanornas ljus.
+- [x] Stinas lykta och ljusmaskarna i Tjärnen och Myren som ljus (steg 7).
+- [ ] Bonusbanornas ljus.
 - [x] Färdbanorna och bonusbanorna (steg 4).
 - [x] Titeln, slutet, Marans dröm och vagnen i gruvan (steg 5).
 - [x] Mäta i Safari, i fönster och helskärm (steg 6).
 - [ ] three.js som minifierad fil (2,1 MB i dag, ungefär 450 kB komprimerat), om Pages-bygget ska vara mindre.
 - [ ] En film av hela spelet i 2,5D (`?film&3d`) att gå igenom efter fel. Bonusbanorna är inte provspelade i 2,5D.
-- [ ] En knapp i sagoboken i stället för adressen, när det finns nog att visa.
+- [x] ~~En knapp i sagoboken i stället för adressen~~: behövs inte, 2,5D är standard och SVG finns på `klassisk/` (steg 7).
+- [x] Frysningen och 2,5D som standard (steg 7).
+
+## Steg 7: fler ljus, frysningen och 2,5D som standard
+
+- **Ljusen har sorter** (`LAMP_KINDS` i `tredee.js`): lyktorna som förut; Stinas lykta, mindre och svagare, med 30 % av styrkan på dagen och full styrka i mörka regioner och på julen; och ljusmaskarna i Tjärnen och Myren, små gula ljus som lyser som de blinkar. Bara de fem klaraste ljusmaskarna lyser, så att de aldrig tränger undan lyktorna bland de tolv ljusen. Med "minska rörelse" fladdrar inget ljus, också på kulisserna. Myren med Lasse och Stina: 8 ljus, 58 bilder/s (MacBook Air M4, Claudes inbyggda webbläsare).
+- **Frysningen:** grenen `mac-1` från e32d3ab. Pages-flödet bygger Macen och den klassiska webben (`klassisk/`) från den, och testerna körs för båda grenarna (se [UTGAVELINJE.md](UTGAVELINJE.md)).
+- **2,5D som standard:** sidan utan adress ritar i 2,5D, `?3d=0` ritar med SVG. Meddelandet till den som får en Mac som medspelare, Mac-sidan i titelmenyn och guiden `mac/` pekar till `klassisk/`.
 
 ## Förslag till nästa steg
 
-Hela spelet går i 2,5D (steg 5), och Safari klarar det i helskärm med CSS-dockorna (steg 6). Närmast är en film av hela spelet i 2,5D att gå igenom efter fel, sedan frysningen och 2,5D som standard när användaren säger till. Det som gör bilden djupare kan göras när som helst: dimbankarna i Tjärnen och Myren i lager, löven och snön i djup, ljusmaskarna och Stinas lykta som ljus, och kulisser framför spelplanet i kanterna.
+2,5D är standard (steg 7). Närmast är en film av hela spelet i 2,5D (`?film`) att gå igenom efter fel, särskilt bonusbanorna, som inte är provspelade i 2,5D. Det som gör bilden djupare kan göras när som helst: dimbankarna i Tjärnen och Myren i lager, löven och snön i djup, bonusbanornas ljus och kulisser framför spelplanet i kanterna.

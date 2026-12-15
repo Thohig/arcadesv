@@ -2,6 +2,8 @@
 
 Två personer spelar på varsin dator: den ena är Lasse och den andra Majken. Båda datorerna räknar hela spelet själva och skickar bara knapptryckningar till varandra (låst takt, beslut 5 i [PLAN_SPELET.md](planer/PLAN_SPELET.md)). Kärnan räknar bit för bit lika på alla datorer, så spelen blir exakt likadana.
 
+**Webben och Macen.** Webben i roten ritar i 2,5D och spelar bara med andra på webben. Macen och SDL-versionen visas inte i dess listor, och ansluter de ändå får de veta att de ska använda den klassiska versionen. Den klassiska versionen, https://thohig.github.io/arcadesv/klassisk/, byggs från grenen `mac-1` med samma kärna som Macen och spelar med alla, också med webben i 2,5D ([UTGAVELINJE.md](planer/UTGAVELINJE.md)).
+
 ## Så spelar man
 
 Välj **Spela** och svara i sagoboken att ni är *två, men vid varsin dator*. Raden om kompisen säger hur: den ena väljer att kompisen *fick en hemlig kod av dig* och får en kod med fyra siffror, och på webben också en länk. Den andra väljer att kompisen *hade redan gett dig en kod* och skriver koden, eller öppnar länken. Det finns också Snabbspel och listan över dem som väntar, på webben och på Macen. Den som bjuder in bestämmer i sagoboken vilka två som spelar och vem den själv är, och jakten börjar från början. Webben och Macen kan spela med varandra.

@@ -536,7 +536,9 @@ const chars = [];
 let FIG_LIT = !JUL_Q.has('capture'), figSlow = 0;
 // 2,5D (docs/planer/PLAN_25D.md): only with ?3d, never in the Mac's pictures, the trailer or the films.
 // platform/web/tredee/tredee.js draws; it reads what the page shows and changes nothing in the game.
-const TREDEE = JUL_Q.has('3d') && !JUL_Q.has('capture') && !JUL_Q.has('trailer'); // (?film&3d: the comparison film, tools/film/jamfor_25d.mjs)
+// 2,5D is the standard (docs/planer/PLAN_25D.md); ?3d=0 draws with the SVG, for comparisons (tools/film/jamfor_25d.mjs).
+// The SVG drawing for everyone, and the game with the Macs, is the classic version at klassisk/ (branch mac-1).
+const TREDEE = JUL_Q.get('3d') !== '0' && !JUL_Q.has('capture') && !JUL_Q.has('trailer');
 let tredee = null;
 function figLitWatch(real, playing) {
   if (!FIG_LIT || !playing || document.hidden) return;
@@ -1124,7 +1126,7 @@ function menuItems(screen) {
       ...(book.how === BOOK_HOW.ONE || book.how === BOOK_HOW.NET ? ['bme'] : []),
       ...(book.how === BOOK_HOW.NET ? ['bfriend'] : book.how === BOOK_HOW.TV ? [] : ['easy']), 'helper', 'keys', 'bturn'];
   }
-  if (screen === 'mac') return ['maclink0', 'macemu', 'macreal', 'maclink3', 'macfiles', 'back'];
+  if (screen === 'mac') return ['maclink0', 'macemu', 'macreal', 'maclink8', 'maclink3', 'macfiles', 'back'];
   if (screen === 'macemu') return ['maclink1', 'back'];
   if (screen === 'macreal') return ['maclink2', 'back'];
   if (screen === 'macfiles') return ['maclink4', 'maclink5', 'maclink6', 'maclink7', 'back'];
@@ -1337,11 +1339,13 @@ const EMU = z => `https://infinitemac.org/1996/System%207.5.3%20-%20PowerPC?infi
 const MAC_LINKS = [['Spela i webbläsaren (Infinite Mac)', EMU('midsommarnattens-tjuv.zip')], ['Ladda ner diskavbilden', 'mac/midsommarnattens-tjuv.dsk'],
   ['Ladda ner BinHex-filen (.hqx)', 'mac/midsommarnattens-tjuv.hqx'], ['Hela guiden på en egen sida', 'mac/'],
   ['Ladda ner programmet (zip)', 'mac/midsommarnattens-tjuv.zip'], ['Ladda ner MacBinary', 'mac/midsommarnattens-tjuv.bin'],
-  ['Självtest i Infinite Mac', EMU('msnt-selftest.zip')], ['Fartmätning i Infinite Mac', EMU('msnt-bench.zip')]];
+  ['Självtest i Infinite Mac', EMU('msnt-selftest.zip')], ['Fartmätning i Infinite Mac', EMU('msnt-bench.zip')],
+  ['Spela med en Mac över nätet (den klassiska versionen)', 'klassisk/']];
 const MAC_NEEDS = 'Det behövs en Mac med PowerPC och Mac OS 7.5 till 9, minst 7 MB ledigt minne (helst 8) och 12 MB på hårddisken. ' +
   'För spel över nätet: MacTCP eller Open Transport. Mac-versionen hämtar själv nya versioner, i titelmenyn.';
 const MAC_TEXT = {
-  mac: ['Midsommarnattens tjuv finns också för gamla Macar. Vad har du?'],
+  mac: ['Midsommarnattens tjuv finns också för gamla Macar. Vad har du?',
+    'Över nätet spelar Macen med den klassiska versionen av spelet i webbläsaren, inte med den här.'],
   macemu: ['1. Ladda ner diskavbilden.', '2. Lägg till den som en skiva i emulatorn, till exempel SheepShaver eller QEMU.',
     '3. Starta Macen i emulatorn, dra Midsommarnattens tjuv från skivan till hårddisken och dubbelklicka. Läs gärna »Läs mig först« på skivan.'],
   macreal: () => [
@@ -2913,7 +2917,7 @@ const netBuild = () => (core._msnt_net_fingerprint() >>> 0).toString(16);
 // the list as shown: not those already in the nearby list above it
 // 2,5D (?3d) plays only with others on the web: Macs and the SDL build are not shown to it
 const netKindOk = k => !TREDEE || k === 0;
-const NET_3D_ONLY_WEB = 'Medspelaren spelar på en Mac eller i en annan version än webben. 2,5D spelar bara med andra på webben. Öppna spelet utan ?3d för att spela med dem.';
+const NET_3D_ONLY_WEB = 'Medspelaren spelar på en Mac eller i en annan version än webben. Den här versionen spelar bara med andra på webben. Öppna den klassiska versionen, thohig.github.io/arcadesv/klassisk/, för att spela med dem.';
 const netListShown = () => netList.filter(e => netKindOk(e.kind) && !netNear.some(n => n.code === e.code));
 // ", väntat 3 min" or ", väntat nyss"
 const netWaited = s => s < 60 ? str(STR.NET_JUST_NOW) : str(STR.NET_WAITED) + Math.floor(s / 60) + str(STR.NET_MINUTES);

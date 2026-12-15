@@ -10,10 +10,17 @@ permissions:
   contents: read
 
 jobs:
+  # Both lines are tested: main (the web in 2,5D) and mac-1, the frozen line that the Mac and the
+  # classic web at klassisk/ are built from (docs/planer/UTGAVELINJE.md).
   test:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        line: [main, mac-1]
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ matrix.line == 'mac-1' && 'mac-1' || '' }}
       - name: Build core and tests
         run: |
           cmake -S . -B build -DMSNT_SDL=OFF -DCMAKE_BUILD_TYPE=Release
@@ -31,13 +38,13 @@ jobs:
           ./build/msnt_playtest 20 playtest-20.md
       - uses: actions/upload-artifact@v4
         with:
-          name: native-selftest
+          name: native-selftest-${{ matrix.line }}
           path: |
             native.txt
             playtest-20.md
       - uses: actions/upload-artifact@v4
         with:
-          name: playtest-report
+          name: playtest-report-${{ matrix.line }}
           path: playtest.md
 
   powerpc:
@@ -45,8 +52,13 @@ jobs:
     # run the tests and the self-test under QEMU: the hashes must match the native ones.
     needs: test
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        line: [main, mac-1]
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ matrix.line == 'mac-1' && 'mac-1' || '' }}
       - name: Install PowerPC cross compiler and QEMU
         run: sudo apt-get update && sudo apt-get install -y gcc-powerpc-linux-gnu qemu-user
       - name: Build for PowerPC
@@ -57,7 +69,7 @@ jobs:
           cmake --build build-ppc
       - uses: actions/download-artifact@v4
         with:
-          name: native-selftest
+          name: native-selftest-${{ matrix.line }}
       - name: Tests and self-test on PowerPC
         run: |
           qemu-ppc ./build-ppc/core_tests > ppc-tests.txt || { cat ppc-tests.txt; exit 1; }; tail -1 ppc-tests.txt
@@ -67,18 +79,36 @@ jobs:
           qemu-ppc ./build-ppc/msnt_playtest 20 ppc-playtest.md
           diff playtest-20.md ppc-playtest.md
 
+  mac-build:
+    # The Mac's build number is counted from the branch mac-1, not from the run: a run that builds
+    # the same mac-1 again gives the same number, so the relay offers the Macs nothing new. 1000 more
+    # than the commits, above the run numbers that the builds before the freeze had (up to 171).
+    runs-on: ubuntu-latest
+    outputs:
+      number: ${{ steps.n.outputs.number }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: mac-1
+          fetch-depth: 0
+      - id: n
+        run: echo "number=$((1000 + $(git rev-list --count HEAD)))" | tee -a "$GITHUB_OUTPUT"
+
   mac:
-    # Mac OS 7.5+ on PowerPC, built with Retro68's container image.
+    # Mac OS 7.5+ on PowerPC, built with Retro68's container image, from the frozen line mac-1.
+    needs: mac-build
     runs-on: ubuntu-latest
     container: ghcr.io/autc04/retro68:latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: mac-1
       - name: Build the Mac version
         # the relay's address is a secret, not in the repository (CMakeLists.txt, MSNT_RELAY_IP)
         env:
           MSNT_RELAY_IP: ${{ secrets.MSNT_RELAY_IP }}
           # the build's number: the Mac version asks the relay for a newer one (CMakeLists.txt)
-          MSNT_BUILD: ${{ github.run_number }}
+          MSNT_BUILD: ${{ needs.mac-build.outputs.number }}
         run: |
           command -v python3 >/dev/null || (apt-get update && apt-get install -y python3)
           TC=$(find / -name retroppc.toolchain.cmake -path '*powerpc-apple-macos*' 2>/dev/null | head -1)
@@ -123,8 +153,37 @@ jobs:
           name: mac
           path: mac
 
+  classic:
+    # The classic web at klassisk/: mac-1's web version, drawn with the SVG, with the same core and
+    # the same fingerprint as the Mac, so that it plays with the Macs.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: mac-1
+      - uses: mymindstorm/setup-emsdk@v16
+        with:
+          version: latest
+      - name: Build the classic web version
+        env:
+          MSNT_RELAY_IP: ${{ secrets.MSNT_RELAY_IP }}
+        run: |
+          emcmake cmake -S . -B build-web -DMSNT_TESTS=OFF -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-web
+      - name: The WebAssembly core computes exactly what the native core computes
+        run: |
+          cmake -S . -B build -DMSNT_SDL=OFF -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --target core_selftest
+          ./build/core_selftest | tee native.txt
+          node tools/web_selftest.mjs build-web/site/core.js | tee wasm.txt
+          diff native.txt wasm.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: classic
+          path: build-web/site
+
   web:
-    needs: mac
+    needs: [mac, classic]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -148,6 +207,15 @@ jobs:
         with:
           name: mac
           path: build-web/site/mac
+      # the classic web at klassisk/, with the Mac's files at klassisk/mac/ too, where its own links go
+      - uses: actions/download-artifact@v4
+        with:
+          name: classic
+          path: build-web/site/klassisk
+      - uses: actions/download-artifact@v4
+        with:
+          name: mac
+          path: build-web/site/klassisk/mac
       - uses: actions/upload-pages-artifact@v5
         with:
           path: build-web/site

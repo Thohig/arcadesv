@@ -100,7 +100,7 @@ Hur sagoboken kom till: [planer/PLAN_MENY.md](planer/PLAN_MENY.md).
 ## Webben, telefonen och den gamla Macen
 
 - På webben fyller spelet hela webbläsarfönstret. Spelar man över nätet och den andra kan vara en Mac visar webben samma del av banan som Macen.
-- Med `?3d` i adressen ritas spelet i 2,5D som en papperteater: kulisser i djup, ljus från lyktorna och figurerna som pappersdockor ([PLAN_25D.md](planer/PLAN_25D.md)). Spelet är detsamma. 2,5D spelar bara nätspel med andra på webben, inte med Macen. `?fps` visar en mätare med bildfrekvensen i hörnet.
+- Spelet ritas i 2,5D som en papperteater: kulisser i djup, ljus från lyktorna och figurerna som pappersdockor ([PLAN_25D.md](planer/PLAN_25D.md)). Med `?3d=0` i adressen ritas det med SVG som förut. 2,5D spelar bara nätspel med andra på webben, inte med Macen. Den klassiska versionen under `klassisk/` ritar som förut och spelar också med Macen. `?fps` visar en mätare med bildfrekvensen i hörnet.
 - På en telefon spelar man en figur med knappar på skärmen i liggande läge, och datorn spelar den andra. Hålls telefonen på höjden fortsätter himlen ovanför bilden och marken under den; titeln säger att spelet fungerar bäst på en dator med tangentbord.
 - Guiden **Spela på en gammal Mac** finns i titelmenyn och som egen sida på `…/arcadesv/mac/` (`platform/web/mac.html`). Den visar vägen efter vad man har: ingen gammal Mac (Infinite Mac i webbläsaren), en emulator (diskavbilden) eller en riktig gammal Mac (BinHex-filen, som den gamla Macens webbläsare kan hämta från reläet över vanlig http).
 - Detaljnivån väljs av sig själv på Mac och i SDL: går de första tre sekunderna under 24 bilder i sekunden blir den låg, med tre sammanslagna bakgrundslager i stället för sex ([PRESTANDA.md](PRESTANDA.md)).

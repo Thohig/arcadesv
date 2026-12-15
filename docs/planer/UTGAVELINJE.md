@@ -1,6 +1,6 @@
 # Macens egen utgåvelinje
 
-Status: **plan, inte byggd.** Skriven 2026-12-12. Inget ska göras förrän en ändring av spelreglerna inte längre ryms på en PowerPC 601. Fram till dess är en enda linje på `main` enklast.
+Status: **byggd 2026-12-15**, tidigare än planen sa: inte för att en regel inte längre ryms på en 601, utan för att webben på `main` blev 2,5D ([PLAN_25D.md](PLAN_25D.md)) och SVG-ritningen skulle finnas kvar för korsspelet med Macen. `mac-1` skapades från e32d3ab, där kärnan är densamma som på `main`. Skriven 2026-12-12.
 
 Planen beskriver hur webben kan fortsätta växa medan Macen stannar på en fast version av kärnan, utan att repot delas och utan att korsspelet mellan webb och Mac försvinner.
 
@@ -56,9 +56,9 @@ Reläet är gemensamt och följer `main`. Varje ny funktion där måste fortsät
 
 ## Att göra när det är dags
 
-- [ ] Skapa `mac-1` från rätt commit och skydda grenen på GitHub.
-- [ ] Bygg `mac-1` i Pages-flödet: `mac/` och `klassisk/`, med testerna för grenen.
-- [ ] Räkna Macens byggnummer ur grenen i stället för ur körningens nummer.
-- [ ] Länka `klassisk/` från guiden och titelmenyn, och lägg till meddelandet när den andra är en Mac med annan version.
-- [ ] Låt `relay_test.mjs` köra anslutningarna som de ser ut på `mac-1`.
-- [ ] Uppdatera README och [NATVERK.md](../NATVERK.md) med var korsspelet med Macen finns.
+- [x] Skapa `mac-1` från rätt commit (e32d3ab). Att skydda grenen på GitHub görs av användaren.
+- [x] Bygg `mac-1` i Pages-flödet: `mac/` och `klassisk/` (med Macens filer också i `klassisk/mac/`, dit den klassiska sidans egna länkar går), med testerna (`test`, `powerpc`) för båda grenarna och WebAssembly-provet för den klassiska webben. En push till `mac-1` startar inget eget bygge: kör flödet på `main` (`workflow_dispatch`) efteråt.
+- [x] Räkna Macens byggnummer ur grenen: 1000 + antalet commits på `mac-1` (jobbet `mac-build`), över körningarnas nummer före frysningen (högst 171). Macarna erbjuds därför en ny version en gång, med samma innehåll.
+- [x] Länka `klassisk/` från guiden och titelmenyn, och meddelandet när den andra är en Mac (`NET_3D_ONLY_WEB` på `main`).
+- [ ] Låt `relay_test.mjs` köra anslutningarna som de ser ut på `mac-1`. Behövs först när reläets protokoll ändras på `main`: i dag är anslutningarna desamma på båda grenarna.
+- [x] Uppdatera README och [NATVERK.md](../NATVERK.md) med var korsspelet med Macen finns.

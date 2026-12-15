@@ -2,7 +2,7 @@
 
 Ett 2D-plattformsspel för två spelare, för Mac OS 7 på PowerPC och för webbläsaren. Man spelar två vid samma tangentbord, ensam med datorn som den andra figuren, eller över nätet med en kod, också mellan webben och en Mac. På webben och på Macen kan man också hitta en medspelare man inte känner, med Snabbspel eller i listan över dem som väntar.
 
-**Spela testversionen:** https://thohig.github.io/arcadesv/
+**Spela testversionen:** https://thohig.github.io/arcadesv/ (i 2,5D). Den klassiska versionen, som ritar som förut och spelar med Macarna över nätet: https://thohig.github.io/arcadesv/klassisk/
 
 ## Spelet
 
@@ -97,7 +97,7 @@ Varje push till `main` kör testerna och publicerar webbversionen på GitHub Pag
 
 Webben och Mac OS 7 kör samma C-kärna, så samma frö och samma knapptryckningar ger exakt samma spel. `core_selftest` spelar varje bana i två minuter med slumpade knapptryckningar för fem frön, med de tre paren i tur och ordning, och skriver ut en kontrollsumma av tillståndet. CI kör samma test i WebAssembly (`node tools/web_selftest.mjs`) och på 32-bitars big-endian PowerPC under QEMU, med samma byteordning som Mac-versionen. Utskrifterna måste vara identiska, annars publiceras ingenting. Mac-programmet `MSNTSelftest` ska ge samma utskrift.
 
-Webbens grafik får gå före Macens, men kärnan måste rymmas på en PowerPC 601. Den dag en regeländring inte gör det kan Macen få en egen utgåvelinje med en klassisk webbversion för korsspel. Planen finns i [docs/planer/UTGAVELINJE.md](docs/planer/UTGAVELINJE.md) och är inte byggd.
+Macen är fryst på grenen `mac-1` sedan 2026-12-15 (se [docs/planer/UTGAVELINJE.md](docs/planer/UTGAVELINJE.md)). Pages-flödet bygger Mac-versionen och den klassiska webbversionen under `klassisk/` från den grenen, med samma kärna. Webben på `main` ritar i 2,5D och spelar bara med andra på webben; korsspelet med Macen går genom `klassisk/`. Rättelser som också gäller Macen förs över till `mac-1` med `git cherry-pick`.
 
 ## Trailrar och filmer
 

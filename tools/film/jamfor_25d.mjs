@@ -1,6 +1,6 @@
 // A film that shows the old drawing (SVG) and the new (2,5D, docs/planer/PLAN_25D.md) side by side:
 // the same scenes, the same steps. Two copies of the page (?film, so the computer plays both
-// figures from seed 1) stand in a page of their own, one of them with &3d; the clock of both is
+// figures from seed 1) stand in a page of their own, one of them with &3d=0 (the SVG); the clock of both is
 // ours, 20 ms a picture as in game.mjs, so both are always at the same step of the same game.
 //   node jamfor_25d.mjs <chrome> <site url> <site dir> <encoder> <out.mp4>
 import { spawn } from 'node:child_process';
@@ -126,7 +126,7 @@ const t0 = Date.now();
 for (const sc of SCENES) {
   console.log(sc.text);
   const q = `./?film&jul=${sc.jul ? 1 : 0}`;
-  await js(`a.src = ${JSON.stringify(q)}; b.src = ${JSON.stringify(q + '&3d')}; t.textContent = ${JSON.stringify(sc.text)}; 1`);
+  await js(`a.src = ${JSON.stringify(q + '&3d=0')}; b.src = ${JSON.stringify(q)}; t.textContent = ${JSON.stringify(sc.text)}; 1`);
   for (let i = 0; i < 600; i++) {
     await real(100);
     if (await both(`typeof w.MSNT_DEBUG !== 'undefined' && !!w.MSNT_DEBUG.core()`).then(r => r[0] && r[1]).catch(() => false)) break;
