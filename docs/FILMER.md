@@ -41,16 +41,15 @@ tools/trailer/make_papperteatern.sh klipp    # bara ljudet och klippningen igen
 tools/trailer/make_papperteatern.sh snabb    # klippningen i 25 bilder/s, för att titta snabbt
 ```
 
-En tredje trailer i julnatten ([planer/PLAN_TRAILER3.md](planer/PLAN_TRAILER3.md)), som visar 2,5D: spelets platta bild blir en papperteater. Själva trailern är 45 sekunder, och efter den kommer två textsidor (19 s) om tekniken bakom 2,5D, över en mjukad bild av festen, alltså 64 sekunder i allt. Den börjar på teatern, utan intoning från svart. Den hamnar i `filmer/trailrar/Midsommarnattens_tjuv_Papperteatern.mp4`. De andra trailrarna påverkas inte. Den nämner inte Macen.
+En tredje trailer i julnatten ([planer/PLAN_TRAILER3.md](planer/PLAN_TRAILER3.md)), 66 sekunder, bara Blender-scener och inget spelklipp. En leksaksteater står i ett mörkt rum, lyktan tänds och ridån går upp. Sedan berättar Lasse, Majken och Stina som pappersdockor om den nya grafiken (2,5D) i pratbubblor. Mosslurven kommer förbi, de springer efter honom, och titeln kommer över den stängda ridån. Den börjar på teatern, inte på svart. Den hamnar i `filmer/trailrar/Midsommarnattens_tjuv_Papperteatern.mp4`. De andra trailrarna påverkas inte, och den nämner inte Macen.
 
-Textsidorna skrivs i klipplistan: `textkort <sek> "<rubrik>"` med `rad "<text>"` och `fotnot "<text>"` under. `compose.swift` ritar dem över den sista bilden före dem, och ljudet räknar dem som svart.
-
-- **Klippningen** står i `tools/trailer/klipp3.txt`, i samma format som `klipp.txt`, med tre sorters segment till: `spel3d` (ett klipp i 2,5D), `djup` (djupet vrids från platt till papperteater medan klippet går) och `svep` (en guldkant sveper från SVG-bilden till 2,5D-bilden av samma steg).
-- **Spelklippen** finns i `platform/common/trailer3_shots.c` (version 3), alla i julnatten. `msnt_trailer2 lista 3` visar dem. `tests/test_trailer.c` kontrollerar att ingen bana tar slut mitt i ett klipp.
-- **Webbens bild** filmas av `tools/trailer/record2.mjs` med `--version 3` i 2,5D (`?trailer&3d=1&jul=1`). Sidans slump har då ett frö, och varje klipp väntar på banans 2,5D-bilder. Det kräver Chrome for Testing, som ritar med grafikkortet (se nedan). Djupet vrids med `MSNT_3D.depth(k)`, och svepets SVG-bild filmas med `3d=0`.
-- **Pappersdockorna** är spelets egna figurer i julkläder med den vita klippkanten, ritade av `tools/trailer/dockor.mjs`. Samma skript fångar fonderna bakom dockorna, spelbilder utan figurer. Ridåns fond är första bilden av djupklippet (`stillbild.swift`), så att övergången från Blender till spelet blir sömlös.
-- **Blender-scenerna** byggs av `tools/trailer/blender/papperteater.py` (leksaksteatern, rummet, lyktan, ridån och dockorna på pinnar) och renderas av `tools/trailer/blender/papperteater.sh` till `build/trailer3/blender/`. Ingen figurfil behövs. Ta bort mappen för att göra om dem.
-- **Ljudet** görs av `msnt_trailer2 ljud tools/trailer/klipp3.txt`, med julens instrument (raden `jul`).
+- **Klippningen och manuset** står i `tools/trailer/klipp3.txt`: två Blender-scener (`p1_teatern` och `p5_samtal`) och en rad `bubbla <från> <till> <docka> "<text>"` per replik. Blender-skriptet läser samma rader, så att den som pratar gungar på sin pinne och kameran vänder sig lite mot den. Byts en replik eller en tid ska `p5_samtal` renderas om.
+- **Pratbubblorna** ritas av `compose.swift` över dockans huvud. Blender skriver huvudenas plats i bilden, bild för bild, till `build/trailer3/blender/p5_samtal/ankare.json`.
+- **Pappersdockorna** är spelets egna figurer i julkläder med den vita klippkanten, ritade av `tools/trailer/dockor.mjs`. Samma skript fångar fonden, en spelbild utan figurer, som står längst bak på scenen.
+- **Blender-scenerna** byggs av `tools/trailer/blender/papperteater.py` (leksaksteatern, rummet, lyktan, ridån, kulisserna och dockorna på pinnar) och renderas av `tools/trailer/blender/papperteater.sh` till `build/trailer3/blender/`. Samtalet är 1550 bilder. Ta bort en scens mapp för att göra om den.
+- **Ljudet** görs av `msnt_trailer2 ljud tools/trailer/klipp3.txt`. Raden `nymusik` gör att webbens nya musik (`platform/common/music_hq.c`) spelas i stereo i stället för Macens 8-bitarsmusik. Det är familjens visa med celesta, eftersom raden `jul` ger julens instrument. Musikraderna väljer fortfarande instrument och volym, och `compose.swift` tar in ljudet i stereo när filen är det.
+- **En del av en scen** renderas om med `papperteater.py … --bilder 1-110`. De andra bilderna i mappen står kvar.
+- **Det som inte längre används:** de första versionerna hade spelklipp i 2,5D, med segmenten `spel3d`, `djup`, `svep` och `textkort`. `compose.swift`, `record2.mjs` och `platform/common/trailer3_shots.c` kan fortfarande göra dem, och scenerna `p2_ridan`, `p3_dockorna` och `p4_mosslurven` finns kvar i Blender-skriptet.
 
 ## Filmerna som förklarar spelet
 

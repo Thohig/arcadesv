@@ -1,75 +1,43 @@
 # Klipplistan till trailern "Midsommarnattens tjuv – Papperteatern" (docs/planer/PLAN_TRAILER3.md).
-# Samma format som klipp.txt (läs där), med tre sorters segment till:
-#   spel3d <klipp> <sek> [från <sek>]     spelklippet i 2,5D (filmen k<nn>.mp4)
-#   djup <klipp> <sek> <från k> <till k> [över <sek> <sek>]
-#                                         spelklippet i 2,5D medan djupet vrids från k till k
-#                                         (filmen d<nn>.mp4); "över a b": vridningen börjar a sekunder in
-#                                         och tar b sekunder (standard 0.6 och 2.8)
-#   svep <klipp> <sek>                    SVG-bilden (s<nn>.mp4) och 2,5D-bilden (k<nn>.mp4) av samma steg,
-#                                         med en guldkant som sveper från vänster till höger
-# och
+# Bara Blender-scener: leksaksteatern, ridån går upp, och dockorna berättar om den nya grafiken
+# i pratbubblor. Inget spelklipp. Samma format som klipp.txt (läs där), och dessutom:
+#   bubbla <från> <till> <docka> "<text>"  en pratbubbla över dockan (lasse, majken, stina, moss);
+#                                         Blender läser samma rader, så att den som pratar gungar
+#                                         och kameran vänder sig lite mot den (tools/trailer/blender/papperteater.py)
 #   titel <från> <till> "<rad under>"     titeln med en egen rad under den
-#   version 3                             spelklippen är platform/common/trailer3_shots.c
 #   jul                                   musiken med julens instrument
-#   textkort <sek> "<rubrik>"             en textsida över den sista bilden före den, mjukad och mörkad;
-#     rad "<text>"                        dess rader, som kommer en i taget
-#     fotnot "<text>"                     en rad i guld längst ner
-# Klippen filmas i julnatten (jul=1). 50 bilder/s.
+#   nymusik                               webbens nya musik (music_hq.c) i stereo i stället för Macens
+# 50 bilder/s ut; Blender-scenerna är 25 bilder/s.
 version 3
 jul
+nymusik
 
-# Akt 1 – Teatern
-# (ingen intoning: första bilden är teatern, inte svart)
+# Teatern i ett mörkt rum, lyktan tänds
 blender p1_teatern 4
-blender p2_ridan 3
+
+# Ridån går upp, dockorna kommer in och pratar; Mosslurven kommer förbi; ridån går ner
+blender p5_samtal 62
+
+bubbla 9.0 12.2 lasse "Ser ni? Nu står vi på riktigt djup."
+bubbla 12.4 14.6 majken "Hur gick det till, pappa?"
+bubbla 14.8 19.6 lasse "Skogen, tjärnen och berget är målade i Blender. Nu står de som kulisser, den ena bakom den andra."
+bubbla 19.8 24.2 stina "Och när kameran rör sig glider de mot varandra, precis lika mycket som de platta lagren gjorde."
+bubbla 24.4 26.4 majken "Och vi då?"
+bubbla 26.6 31.4 lasse "Vi är kvar i SVG, men ett filter klipper ut oss: vit kant, blyerts och skugga. Varje bildruta."
+bubbla 31.6 36.0 stina "Och min lykta lyser på riktigt! Upp till tolv ljus på en gång: lyktor, irrbloss och eldflugor."
+bubbla 36.2 39.8 majken "Dimman tätnar med djupet, och snön faller bakom oss också."
+bubbla 40.0 44.6 lasse "Allt bakom oss ritas med three.js i WebGL, på under en millisekund per bild."
+bubbla 44.8 49.2 stina "Men spelet räknar precis som förut: samma C-kod, som WebAssembly."
+bubbla 49.4 52.4 majken "Och utan WebGL ritar SVG som vanligt."
+bubbla 53.6 57.0 moss "Hmpf. Nu syns jag ju mycket bättre. Det gillar jag inte!"
+bubbla 57.2 59.0 majken "Där är han! Efter honom!"
+
+titel 60.4 66 "Ett plattformsspel för två · i julnatten"
+skylt 62 66 "Spela gratis i webbläsaren"
+
 musik 0 speldosa 1 början
-
-# Akt 2 – Lagren lossnar
-djup 0 4.5 0 1 över 0.6 2.8
-svep 1 3.5
-skylt 8.6 14.6 "Samma natt."
-musik 8.5 alla 0.5
-
-# Akt 3 – Ljuset
-spel3d 2 3 från 0.3
-spel3d 3 3
-spel3d 4 3 från 0.5
-spel3d 5 3
-spel3d 6 2.5
-spel3d 7 2.5
-skylt 16 21.5 "Nu med djup."
-musik 15 G1
-musik 18 G2
-musik 21 G3
-musik 24 G4
-musik 27 G5
-
-# Akt 4 – Dockorna
-blender p3_dockorna 4
-blender p4_mosslurven 3
-musik 32 dröm
-musik 35.5 alla 0.8
-
-# Akt 5 – Avslutning
-spel3d 8 6 från 3
-titel 39.8 45 "Ett plattformsspel för två · i julnatten"
-skylt 41.6 45 "Spela gratis i webbläsaren"
-musik 39 speldosa 1 början
-musik 41 fest
-
-# Akt 6 – Tekniken bakom 2,5D (docs/planer/PLAN_25D.md)
-textkort 9 "Så är 2,5D byggt"
-rad "Spelets kärna är samma C-kod som förut, som WebAssembly i webbläsaren."
-rad "Den vet inte att bilden är ny: varje steg räknas exakt som förr."
-rad "SVG ritar spelplanet som förut, och three.js (WebGL) landskapet bakom."
-rad "Regionernas lager, målade i Blender, blir kulisser på riktigt djup,"
-rad "placerade så att de glider precis lika mycket som de platta lagren."
-textkort 10 "Dockor, ljus och kamera" ut=1
-rad "Figurerna är kvar i SVG men får ett filter: vit klippkant, blyerts, skugga."
-rad "Filtret läggs på varje bildruta, så varje rörelse blir en pappersdocka."
-rad "Upp till tolv ljus i realtid: lyktor, Stinas lykta, irrbloss och eldflugor."
-rad "Dimma efter djup, papperskorn, och snö i två lager bakom spelplanet."
-rad "Kameran följer som på en scen, och kulisserna glider mot varandra."
-rad "Ritaren tar under en millisekund per bild. Utan WebGL ritar SVG som förut."
-fotnot "Teatern i början är byggd i Blender, med spelets egna dockor."
-musik 45 speldosa 0.7 början
+musik 8.5 alla 0.45
+musik 52.5 dröm
+musik 57.2 alla 0.8
+musik 59 speldosa 1 början
+musik 61 fest

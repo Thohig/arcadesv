@@ -13,6 +13,11 @@ Scener:
   p2_ridan       3 s  ridån går upp, och kameran åker in tills fonden fyller bilden (= spelets bild)
   p3_dockorna    4 s  Lasse, Majken och Stina som pappersdockor på pinnar
   p4_mosslurven  3 s  Mosslurven förs över scenen med speldosan, och en kuliss skjuts in
+  p5_samtal      (klipp3.txt)  ridån går upp, Lasse, Majken och Stina kommer in och berättar om
+                 den nya grafiken i pratbubblor, Mosslurven kommer förbi, och ridån går ner. Längden
+                 och vem som pratar när läses ur tools/trailer/klipp3.txt (raderna "bubbla").
+                 Dockornas huvuden skrivs per bild till <utmapp>/ankare.json, så att compose.swift
+                 kan sätta pratbubblorna över dem.
 """
 
 import math
@@ -23,17 +28,49 @@ import sys
 import bpy
 from mathutils import Vector
 
-SCENER = {"p1_teatern": 100, "p2_ridan": 75, "p3_dockorna": 100, "p4_mosslurven": 75}
+SCENER = {"p1_teatern": 100, "p2_ridan": 75, "p3_dockorna": 100, "p4_mosslurven": 75, "p5_samtal": 0}
+KLIPP = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "klipp3.txt")
+
+
+def läs_klipp():
+    """p5_samtal: scenens start och längd i trailern, och pratbubblorna (från, till, docka) i scenens sekunder."""
+    t, start, längd, bubblor = 0.0, None, None, []
+    for rad in open(KLIPP, encoding="utf-8"):
+        o = rad.split()
+        if not o or o[0].startswith("#"):
+            continue
+        if o[0] in ("blender", "spel", "spel3d", "djup", "svep", "delad"):
+            if o[0] == "blender" and o[1] == "p5_samtal":
+                start, längd = t, float(o[2])
+            t += float(o[2])
+        elif o[0] == "svart":
+            t += float(o[1])
+        elif o[0] == "bubbla":
+            bubblor.append((float(o[1]), float(o[2]), o[3]))
+    if start is None:
+        sys.exit("p5_samtal finns inte i " + KLIPP)
+    return längd, [(a - start, b - start, d) for a, b, d in bubblor]
+
 
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 SNABB = "--snabb" in argv
 argv = [a for a in argv if a != "--snabb"]
+# --bilder a-b: bara de bilderna (de andra i mappen står kvar), för att rätta en del av en lång scen
+DEL = None
+if "--bilder" in argv:
+    i = argv.index("--bilder")
+    DEL = tuple(int(x) for x in argv[i + 1].split("-"))
+    del argv[i:i + 2]
 if len(argv) != 4 or argv[0] not in SCENER:
     print("Användning: ... -P papperteater.py -- <scen> <utmapp> <dockor> <fonder> [--snabb]")
     print("Scener:", ", ".join(SCENER))
     sys.exit(2)
 SCEN, UT, DOCKOR, FONDER = argv[0], os.path.abspath(argv[1]), os.path.abspath(argv[2]), os.path.abspath(argv[3])
 BILDER = SCENER[SCEN]
+BUBBLOR = []
+if SCEN == "p5_samtal":
+    längd, BUBBLOR = läs_klipp()
+    BILDER = int(round(längd * 25))
 random.seed(7)
 
 # Teaterns mått (meter): scenöppningen är 16:9, 1,6 × 0,9, med underkanten vid z = 0.
@@ -278,9 +315,12 @@ kulisser = [gran("Kuliss vänster fram", -0.8, 0.34, 0.62), gran("Kuliss höger 
             gran("Kuliss vänster bak", -0.64, 0.5, 0.5), gran("Kuliss höger bak", 0.62, 0.52, 0.45, -1)]
 
 # fonden: spelets bild, platt, med sina egna färger
-fondfil = {"p1_teatern": "ridan.png", "p2_ridan": "ridan.png", "p3_dockorna": "dockorna.png", "p4_mosslurven": "mosslurven.png"}[SCEN]
+fondfil = {"p1_teatern": "dockorna.png", "p2_ridan": "ridan.png", "p3_dockorna": "dockorna.png", "p4_mosslurven": "mosslurven.png",
+           "p5_samtal": "dockorna.png"}[SCEN]
 fondmat, _ = bildmaterial("Fonden", os.path.join(FONDER, fondfil), lyser=True)
-platta("Fonden", (0, FOND_Y, OH / 2), OW, OH, fondmat)
+# i samtalet syns scenen snett och nära: fonden görs större än öppningen, så att ingen kant syns
+FS = 1.35 if SCEN == "p5_samtal" else 1.0
+platta("Fonden", (0, FOND_Y, OH / 2), OW * FS, OH * FS, fondmat)
 
 # ridån: veckad sammet, uppfäst i överkanten, som rullas upp (skalas mot överkanten)
 VECK = 28
@@ -400,6 +440,12 @@ elif SCEN == "p2_ridan":
     ridå_upp = (6, 40)
     ramp.energy = 12
     tak.energy = 18
+elif SCEN == "p5_samtal":
+    ridå_upp = (6, 40)
+    HÖJD = {"lasse": 0.42, "majken": 0.34, "stina": 0.33, "moss": 0.44}
+    PLATS = {"majken": -0.42, "lasse": -0.15, "stina": 0.18, "moss": 0.5}
+    for d in HÖJD:
+        dockor[d] = docka(d, HÖJD[d], (-3, 0.27, 0))
 else:
     ridå.hide_render = True
     ramp.energy = 55
@@ -427,6 +473,25 @@ for f in range(1, BILDER + 1):
             o.keyframe_insert("location", frame=f)
         kam.location = Vector((0.18, -3.3, 0.85)).lerp(Vector((0, FOND_Y - FYLL_AVST, OH / 2)), a)
         mål.location = Vector((0.05, 0.3, 0.55)).lerp(Vector((0, FOND_Y, OH / 2)), a)
+    elif SCEN == "p5_samtal":
+        # från salongen in till scenen medan ridån går upp, sedan nära; mot slutet ut igen när ridån går ner
+        inne = mjuk(spann(f, 30, 95))
+        ute = mjuk(spann(f, BILDER - 170, BILDER - 60))  # medan ridån går ner, och titeln kommer
+        nära_kam = Vector((0.04 + 0.03 * math.sin(t * 0.21), -1.5 + 0.04 * math.sin(t * 0.13), 0.36))
+        kam.location = Vector((0.18, -3.3, 0.85)).lerp(nära_kam, inne).lerp(Vector((0.1, -3.0, 0.8)), ute)
+        # målet vänder sig lite mot den som pratar (ett vägt medel, så att det glider mellan dem)
+        vikt = vx = 0.0
+        for a, b, d in BUBBLOR:
+            k = mjuk(spann(t, a - 0.6, a + 0.3)) * (1 - mjuk(spann(t, b, b + 0.8)))
+            vikt += k
+            vx += k * PLATS[d]
+        mål_x = 0.2 * vx / max(1.0, vikt)
+        mål.location = Vector((0.05, 0.3, 0.55)).lerp(Vector((mål_x, 0.3, 0.3)), inne).lerp(Vector((0.05, 0.3, 0.55)), ute)
+        # ljuset på scenen tänds medan ridån går upp
+        ramp.energy = 12 + 43 * mjuk(spann(f, 20, 60))
+        tak.energy = 18 + 27 * mjuk(spann(f, 20, 60))
+        ramp.keyframe_insert("energy", frame=f)
+        tak.keyframe_insert("energy", frame=f)
     elif SCEN == "p3_dockorna":
         kam.location = Vector((-0.3, -1.05, 0.26)).lerp(Vector((-0.12, -0.9, 0.24)), mjuk(u))
         mål.location = Vector((-0.02, 0.3, 0.2))
@@ -446,6 +511,8 @@ for f in range(1, BILDER + 1):
     # ridån
     if ridå_upp:
         r = mjuk(spann(f, *ridå_upp))
+        if SCEN == "p5_samtal":  # och ner igen mot slutet
+            r *= 1 - mjuk(spann(f, BILDER - 160, BILDER - 115))
         ridå.scale = (1, 1, max(0.03, 1 - r))
         ridå.keyframe_insert("scale", frame=f)
     # dockorna: in från sidorna, med ett litet gung som när man för dem på pinnen
@@ -461,6 +528,48 @@ for f in range(1, BILDER + 1):
         for o in dockor.values():
             o.keyframe_insert("location", frame=f)
             o.keyframe_insert("scale", frame=f)
+    elif SCEN == "p5_samtal":
+        # Majken och pappa in från vänster, Stina från höger; den som pratar gungar lite på sin pinne
+        def talar(d):
+            return max([mjuk(spann(t, a, a + 0.2)) * (1 - mjuk(spann(t, b - 0.2, b))) for a, b, dd in BUBBLOR if dd == d] + [0.0])
+        in_v = mjuk(spann(f, 55, 110))
+        in_h = mjuk(spann(f, 65, 115))
+        gå = lambda k, fas: 0.012 * abs(math.sin(t * 7 + fas)) * (1 if 0 < k < 1 else 0)
+        prat = lambda d, fas: 0.007 * abs(math.sin(t * 11 + fas)) * talar(d)
+        x = {"majken": -1.35 + (PLATS["majken"] + 1.35) * in_v, "lasse": -1.1 + (PLATS["lasse"] + 1.1) * in_v,
+             "stina": 1.2 + (PLATS["stina"] - 1.2) * in_h}
+        # Majken och pappa springer efter Mosslurven ut åt höger på slutet
+        jakt = mjuk(spann(t, BUBBLOR[-1][0] + 0.6, BUBBLOR[-1][0] + 2.6)) if BUBBLOR else 0
+        x["majken"] += 2.0 * jakt
+        x["lasse"] += 2.0 * jakt
+        x["stina"] += 1.6 * mjuk(spann(t, BUBBLOR[-1][0] + 1.0, BUBBLOR[-1][0] + 3.0)) if BUBBLOR else 0
+        # Mosslurven in från höger strax före sin replik, och ut igen åt höger
+        mossa = [b for b in BUBBLOR if b[2] == "moss"]
+        if mossa:
+            ma, mb = mossa[0][0], mossa[0][1]
+            mi = mjuk(spann(t, ma - 2.0, ma - 0.2))
+            mu = mjuk(spann(t, mb + 0.1, mb + 1.4))
+            x["moss"] = 1.3 + (PLATS["moss"] - 1.3) * mi + 1.0 * mu
+            mk = mi * (1 - mu)
+        else:
+            x["moss"], mk = -3, 0
+        for d, o in dockor.items():
+            fas = {"majken": 1.3, "lasse": 0, "stina": 2.1, "moss": 0.7}[d]
+            rör = in_v if d in ("majken", "lasse") else in_h if d == "stina" else mk
+            o.location = (x[d], 0.27, gå(rör, fas) + gå(jakt, fas) + prat(d, fas))
+            # Stina vänder sig mot de andra; Mosslurven ser åt vänster mot dem, och vänder när han går
+            vänd = d == "stina" or (d == "moss" and t < (mossa[0][1] + 0.1 if mossa else 0))
+            if d == "stina" and jakt > 0.3:
+                vänd = False
+            o.scale = (-1 if vänd else 1, 1, 1)
+            o.rotation_euler = (0, math.radians(2.5) * math.sin(t * 5 + fas) * talar(d), 0)
+            o.keyframe_insert("location", frame=f)
+            o.keyframe_insert("scale", frame=f)
+            o.keyframe_insert("rotation_euler", frame=f)
+            # utanför scenen syns den inte (annars står den bredvid teatern när kameran är långt borta)
+            for g in [o] + list(o.children):
+                g.hide_render = abs(x[d]) > 1.0
+                g.keyframe_insert("hide_render", frame=f)
     elif SCEN == "p4_mosslurven":
         a = spann(f, 1, BILDER)
         m = dockor["moss"]
@@ -481,6 +590,20 @@ for o in bpy.data.objects:
             pass
 
 os.makedirs(UT, exist_ok=True)
+if SCEN == "p5_samtal":
+    # dockornas huvuden i bilden (0–1, nerifrån), bild för bild, för pratbubblorna (compose.swift)
+    import json
+    from bpy_extras.object_utils import world_to_camera_view
+    ankare = {d: [] for d in dockor}
+    for f in range(1, BILDER + 1):
+        sc.frame_set(f)
+        for d, o in dockor.items():
+            p = world_to_camera_view(sc, kam, o.matrix_world @ Vector((0, 0, HÖJD[d])))
+            ankare[d].append([round(p.x, 4), round(p.y, 4)])
+    with open(os.path.join(UT, "ankare.json"), "w") as fil:
+        json.dump({"fps": 25, "dockor": ankare}, fil)
 sc.render.filepath = os.path.join(UT, "")
+if DEL:
+    sc.frame_start, sc.frame_end = DEL
 bpy.ops.render.render(animation=True)
 print("klart:", SCEN, BILDER, "bilder i", UT)

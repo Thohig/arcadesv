@@ -5,8 +5,8 @@
 # Användning:
 #   tools/trailer/blender/papperteater.sh [--snabb] [scen …]
 #
-# Dockorna och fonderna ska finnas: build/trailer3/dockor (lasse.png …) och build/trailer3/fond
-# (ridan.png, dockorna.png, mosslurven.png). tools/trailer/make_papperteatern.sh gör dem.
+# Utan scener: de som klipp3.txt använder. Dockorna och fonderna ska finnas: build/trailer3/dockor
+# (lasse.png …) och build/trailer3/fond (dockorna.png …). tools/trailer/make_papperteatern.sh gör dem.
 # --snabb ger en snabb provrendering (halv upplösning, få samples).
 # Miljövariabler: BLENDER_APP (Blender-programmet), BLENDER (utmappen), DOCKOR, FONDER.
 set -e
@@ -23,7 +23,7 @@ for a in "$@"; do
         *) SCENER="$SCENER $a" ;;
     esac
 done
-[ -n "$SCENER" ] || SCENER="p1_teatern p2_ridan p3_dockorna p4_mosslurven"
+[ -n "$SCENER" ] || SCENER=$(awk '$1 == "blender" { print $2 }' tools/trailer/klipp3.txt)
 for scen in $SCENER; do
     mapp="$UT/$scen"
     rm -rf "$mapp"

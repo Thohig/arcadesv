@@ -33,7 +33,7 @@ func fail(_ s: String) -> Never { FileHandle.standardError.write((s + "\n").data
 
 enum Kind { case blender(String), game(Int), split(Int), depth(Int), sweep(Int), black, card(String) }
 struct Segment { var kind: Kind; var start = 0.0, secs = 0.0, from = 0.0, fadeIn = 0.0, fadeOut = 0.0, lines: [String] = [], note = "" }
-enum OverlayKind { case caption(String), labels, title(String?) }
+enum OverlayKind { case caption(String), labels, title(String?), bubble(String, String) }
 struct Overlay { var kind: OverlayKind; var from: Double, to: Double }
 
 var segments: [Segment] = [], overlays: [Overlay] = []
@@ -46,7 +46,7 @@ for (n, raw) in (try! String(contentsOfFile: cutPath, encoding: .utf8)).componen
     func num(_ i: Int) -> Double { guard i < words.count, let v = Double(words[i]) else { fail("\(cutPath):\(n + 1): saknar ett tal") }; return v }
     func opt(_ key: String) -> Double { words.first { $0.hasPrefix(key + "=") }.flatMap { Double($0.dropFirst(key.count + 1)) } ?? 0 }
     switch words[0] {
-    case "version", "jul": break // the sound's (tools/trailer/trailer2.c)
+    case "version", "jul", "nymusik": break // the sound's (tools/trailer/trailer2.c)
     case "blender", "spel", "spel3d", "djup", "svep", "delad", "svart", "textkort":
         var s = Segment(kind: .black)
         switch words[0] {
@@ -68,6 +68,7 @@ for (n, raw) in (try! String(contentsOfFile: cutPath, encoding: .utf8)).componen
     case "skylt": overlays.append(Overlay(kind: .caption(quoted ?? ""), from: num(1), to: num(2)))
     case "etiketter": overlays.append(Overlay(kind: .labels, from: num(1), to: num(2)))
     case "titel": overlays.append(Overlay(kind: .title(quoted), from: num(1), to: num(2)))
+    case "bubbla": overlays.append(Overlay(kind: .bubble(words[3], quoted ?? ""), from: num(1), to: num(2)))
     case "musik": break // the sound's (tools/trailer/trailer2.c)
     default: fail("\(cutPath):\(n + 1): okänd rad: \(words[0])")
     }
@@ -185,9 +186,10 @@ writer.add(vIn)
 let rate = 44100
 let wav = try! Data(contentsOf: URL(fileURLWithPath: wavPath))
 var pcm = wav.subdata(in: 44..<wav.count)
-let keep = total * rate / FPS * 2
+let chans = Int(wav[22]) // mono, or stereo with the web's new music ("nymusik")
+let keep = total * rate / FPS * 2 * chans
 if pcm.count > keep { pcm = pcm.prefix(keep) }
-let aIn = AVAssetWriterInput(mediaType: .audio, outputSettings: [AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: rate, AVNumberOfChannelsKey: 1, AVEncoderBitRateKey: 192_000])
+let aIn = AVAssetWriterInput(mediaType: .audio, outputSettings: [AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: rate, AVNumberOfChannelsKey: chans, AVEncoderBitRateKey: chans == 2 ? 256_000 : 192_000])
 aIn.expectsMediaDataInRealTime = false
 writer.add(aIn)
 writer.startWriting()
@@ -198,6 +200,71 @@ var films: [Int: Film] = [:], macFilms: [Int: Film] = [:], scenes: [Int: Scene] 
 func shotFile(_ dir: String, _ shot: Int, _ name: String = "k") -> String { dir + String(format: "/%@%02d.mp4", name, shot) }
 var svgFilms: [Int: Film] = [:]
 let gold = CGColor(red: 0.93, green: 0.76, blue: 0.36, alpha: 1)
+// The puppets' heads in a Blender scene, picture by picture (papperteater.py writes ankare.json:
+// 0–1 across and from the bottom), for the speech bubbles
+var anchors: [String: (fps: Double, dolls: [String: [[Double]]])] = [:]
+func anchor(_ scene: String, _ doll: String, _ local: Double) -> CGPoint? {
+    if anchors[scene] == nil {
+        guard let d = try? Data(contentsOf: URL(fileURLWithPath: blenderDir + "/" + scene + "/ankare.json")),
+              let j = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
+              let dolls = j["dockor"] as? [String: [[Double]]] else { return nil }
+        anchors[scene] = ((j["fps"] as? Double) ?? 25, dolls)
+    }
+    guard let a = anchors[scene], let list = a.dolls[doll], !list.isEmpty else { return nil }
+    let p = list[max(0, min(list.count - 1, Int(local * a.fps + 1e-6)))]
+    return CGPoint(x: p[0] * Double(W), y: p[1] * Double(H))
+}
+let ink = CGColor(red: 0.165, green: 0.141, blue: 0.125, alpha: 1)
+// a speech bubble over the head at `head`: paper with an ink line, a tail down to the head, the
+// words in ink; it pops up a little as it comes
+func bubble(_ ctx: CGContext, _ s: String, head: CGPoint, alpha: CGFloat) {
+    let f = font("Georgia", 40), maxW: CGFloat = 600, lineH: CGFloat = 50, pad: CGFloat = 30
+    var lines: [String] = [], cur = ""
+    func width(_ t: String) -> CGFloat { CGFloat(CTLineGetTypographicBounds(CTLineCreateWithAttributedString(NSAttributedString(string: t, attributes: [.font: f])), nil, nil, nil)) }
+    for word in s.split(separator: " ") {
+        let tryLine = cur.isEmpty ? String(word) : cur + " " + word
+        if width(tryLine) > maxW && !cur.isEmpty { lines.append(cur); cur = String(word) } else { cur = tryLine }
+    }
+    if !cur.isEmpty { lines.append(cur) }
+    let w = (lines.map(width).max() ?? 0) + 2 * pad, h = CGFloat(lines.count) * lineH + 2 * pad - 8
+    let gap: CGFloat = 70 // from the head to the bubble's lower edge
+    var x = head.x - w / 2 + (head.x < CGFloat(W) / 2 ? 60 : -60)
+    x = max(40, min(CGFloat(W) - 40 - w, x))
+    var y = head.y + gap
+    y = min(CGFloat(H) - 30 - h, y)
+    let pop = 0.92 + 0.08 * alpha
+    ctx.saveGState()
+    ctx.setAlpha(alpha)
+    ctx.translateBy(x: head.x, y: head.y)
+    ctx.scaleBy(x: pop, y: pop)
+    ctx.translateBy(x: -head.x, y: -head.y)
+    let box = CGRect(x: x, y: y, width: w, height: h)
+    let path = CGMutablePath()
+    path.addRoundedRect(in: box, cornerWidth: 28, cornerHeight: 28)
+    // the tail: from the lower edge, over the head, down towards it
+    let tx = max(box.minX + 50, min(box.maxX - 50, head.x))
+    let tail = CGMutablePath()
+    tail.move(to: CGPoint(x: tx - 22, y: box.minY + 2))
+    tail.addLine(to: CGPoint(x: head.x + (head.x < tx ? -4 : 4), y: head.y + 16))
+    tail.addLine(to: CGPoint(x: tx + 22, y: box.minY + 2))
+    ctx.setShadow(offset: CGSize(width: 0, height: -6), blur: 16, color: CGColor(gray: 0, alpha: 0.45))
+    ctx.setFillColor(CGColor(red: 0.984, green: 0.965, blue: 0.918, alpha: 1))
+    ctx.addPath(path); ctx.addPath(tail); ctx.fillPath()
+    ctx.setShadow(offset: .zero, blur: 0, color: nil)
+    ctx.setStrokeColor(ink); ctx.setLineWidth(4); ctx.setLineJoin(.round)
+    ctx.addPath(path); ctx.strokePath()
+    ctx.addPath(tail); ctx.strokePath()
+    // the seam between the tail and the bubble, painted over
+    ctx.setFillColor(CGColor(red: 0.984, green: 0.965, blue: 0.918, alpha: 1))
+    ctx.fill(CGRect(x: tx - 19, y: box.minY - 1, width: 38, height: 6))
+    for (i, l) in lines.enumerated() {
+        let attr = NSAttributedString(string: l, attributes: [.font: f, .foregroundColor: ink])
+        let line = CTLineCreateWithAttributedString(attr)
+        ctx.textPosition = CGPoint(x: box.midX - width(l) / 2, y: box.maxY - pad - 32 - CGFloat(i) * lineH)
+        CTLineDraw(line, ctx)
+    }
+    ctx.restoreGState()
+}
 // the text cards' picture behind: the last picture before them, sharp and blurred and darkened
 var cardBack: (sharp: CGImage, soft: CGImage)?
 func softened(_ im: CGImage) -> CGImage {
@@ -307,6 +374,9 @@ func draw(_ ctx: CGContext, frame: Int) {
         let a = CGFloat(min(1, (time - o.from) / 0.25, (o.to - time) / 0.25))
         switch o.kind {
         case .caption(let s): caption(ctx, s, alpha: a)
+        case .bubble(let doll, let words):
+            if case .blender(let name) = s.kind, let head = anchor(name, doll, local),
+               head.x > -100, head.x < CGFloat(W) + 100 { bubble(ctx, words, head: head, alpha: CGFloat(min(1, (time - o.from) / 0.18, (o.to - time) / 0.18))) }
         case .labels:
             text(ctx, "Mac OS 7 · 1995", font("Georgia-Italic", 40), x: 480, y: 960, alpha: a)
             text(ctx, "Webbläsaren · i dag", font("Georgia-Italic", 40), x: 1440, y: 960, alpha: a)
@@ -347,21 +417,21 @@ vIn.requestMediaDataWhenReady(on: DispatchQueue(label: "video")) {
 
 var asbd = AudioStreamBasicDescription(mSampleRate: Float64(rate), mFormatID: kAudioFormatLinearPCM,
                                        mFormatFlags: kLinearPCMFormatFlagIsSignedInteger | kLinearPCMFormatFlagIsPacked,
-                                       mBytesPerPacket: 2, mFramesPerPacket: 1, mBytesPerFrame: 2, mChannelsPerFrame: 1,
+                                       mBytesPerPacket: UInt32(2 * chans), mFramesPerPacket: 1, mBytesPerFrame: UInt32(2 * chans), mChannelsPerFrame: UInt32(chans),
                                        mBitsPerChannel: 16, mReserved: 0)
 var afmt: CMAudioFormatDescription?
 CMAudioFormatDescriptionCreate(allocator: nil, asbd: &asbd, layoutSize: 0, layout: nil, magicCookieSize: 0, magicCookie: nil, extensions: nil, formatDescriptionOut: &afmt)
-let totalSamples = pcm.count / 2
+let totalSamples = pcm.count / (2 * chans)
 var audioAt = 0
 done.enter()
 aIn.requestMediaDataWhenReady(on: DispatchQueue(label: "audio")) {
     while aIn.isReadyForMoreMediaData && audioAt < totalSamples {
         let n = min(4096, totalSamples - audioAt)
         var block: CMBlockBuffer?
-        CMBlockBufferCreateWithMemoryBlock(allocator: nil, memoryBlock: nil, blockLength: n * 2, blockAllocator: nil,
-                                           customBlockSource: nil, offsetToData: 0, dataLength: n * 2, flags: 0, blockBufferOut: &block)
+        CMBlockBufferCreateWithMemoryBlock(allocator: nil, memoryBlock: nil, blockLength: n * 2 * chans, blockAllocator: nil,
+                                           customBlockSource: nil, offsetToData: 0, dataLength: n * 2 * chans, flags: 0, blockBufferOut: &block)
         pcm.withUnsafeBytes { raw in
-            _ = CMBlockBufferReplaceDataBytes(with: raw.baseAddress! + audioAt * 2, blockBuffer: block!, offsetIntoDestination: 0, dataLength: n * 2)
+            _ = CMBlockBufferReplaceDataBytes(with: raw.baseAddress! + audioAt * 2 * chans, blockBuffer: block!, offsetIntoDestination: 0, dataLength: n * 2 * chans)
         }
         var sb: CMSampleBuffer?
         CMAudioSampleBufferCreateReadyWithPacketDescriptions(allocator: nil, dataBuffer: block!, formatDescription: afmt!, sampleCount: n,

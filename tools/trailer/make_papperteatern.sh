@@ -1,7 +1,8 @@
 #!/bin/sh
 # Makes the third trailer, "Midsommarnattens tjuv – Papperteatern" (docs/planer/PLAN_TRAILER3.md),
 # after tools/trailer/klipp3.txt:
-#   filmer/trailrar/Midsommarnattens_tjuv_Papperteatern.mp4   1920 x 1080, 50 a second, 64 s (45 s and the text cards)
+#   filmer/trailrar/Midsommarnattens_tjuv_Papperteatern.mp4   1920 x 1080, 50 a second, 66 s
+# Only Blender scenes: the toy theatre, and the puppets telling of the new pictures in speech bubbles.
 # The other trailers are not touched.
 #
 #   make_papperteatern.sh            everything: the game shots, the paper dolls and the backdrops,
@@ -38,7 +39,7 @@ if [ "$1" != klipp ] && [ "$1" != snabb ]; then
     REC="node tools/trailer/record2.mjs $CHROME"
     # every shot in 2,5D (spel3d and svep)
     SHOTS=$(awk '$1 == "spel3d" || $1 == "svep" { print $2 }' $CUT | sort -nu)
-    node tools/trailer/record2.mjs "$CHROME" "$URL&3d=1" "$OUT/encode_stream" "$OUT/webb" $SHOTS --version 3
+    [ -z "$SHOTS" ] || node tools/trailer/record2.mjs "$CHROME" "$URL&3d=1" "$OUT/encode_stream" "$OUT/webb" $SHOTS --version 3
     # the sweeps' SVG pictures
     SHOTS=$(awk '$1 == "svep" { print $2 }' $CUT | sort -nu)
     [ -z "$SHOTS" ] || node tools/trailer/record2.mjs "$CHROME" "$URL&3d=0" "$OUT/encode_stream" "$OUT/webb" $SHOTS --version 3 --namn s
@@ -50,11 +51,11 @@ if [ "$1" != klipp ] && [ "$1" != snabb ]; then
     # the paper dolls, the backdrops behind them, and the flat picture the curtain opens on
     node tools/trailer/dockor.mjs "$CHROME" "$URL&3d=0" "$OUT/dockor" "$OUT/fond"
     SHOT=$(awk '$1 == "djup" { print $2; exit }' $CUT)
-    "$OUT/stillbild" "$OUT/webb/$(printf d%02d "$SHOT").mp4" 0 "$OUT/fond/ridan.png"
-    # the Blender scenes, if they are not there
-    if [ ! -d "$BLENDER/p1_teatern" ]; then
-        BLENDER="$BLENDER" DOCKOR="$OUT/dockor" FONDER="$OUT/fond" tools/trailer/blender/papperteater.sh
-    fi
+    [ -z "$SHOT" ] || "$OUT/stillbild" "$OUT/webb/$(printf d%02d "$SHOT").mp4" 0 "$OUT/fond/ridan.png"
+    # the Blender scenes of the cut, those that are not there
+    for scen in $(awk '$1 == "blender" { print $2 }' $CUT); do
+        [ -d "$BLENDER/$scen" ] || BLENDER="$BLENDER" DOCKOR="$OUT/dockor" FONDER="$OUT/fond" tools/trailer/blender/papperteater.sh "$scen"
+    done
 fi
 
 # the sound, and the cut

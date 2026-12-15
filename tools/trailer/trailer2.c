@@ -31,6 +31,7 @@
 #include "scene.h"
 #include "render8.h"
 #include "music.h"
+#include "music_hq.h"
 #include "sfx.h"
 #include "trailer_shots.h"
 
@@ -167,6 +168,8 @@ static seg_t segs[MAX_SEGS];
 /* the shots' version (trailer_shots.h): 2, or what the cut's line "version <n>" says; the
    cut's line "jul" gives the Christmas night's instruments (the third trailer, klipp3.txt) */
 static int version = 2, jul_music;
+/* the cut's line "nymusik": the web's music (music_hq.c, PLAN_LJUD.md) in stereo instead of the Mac's */
+static int hq_music;
 static music_cue_t cues[MAX_MUSIC];
 static int seg_count, cue_count;
 
@@ -189,6 +192,10 @@ static void read_cut(const char *path)
         }
         if (strcmp(word, "jul") == 0) {
             jul_music = 1;
+            continue;
+        }
+        if (strcmp(word, "nymusik") == 0) {
+            hq_music = 1;
             continue;
         }
         /* spel3d, djup and svep (the third trailer) are game shots as far as the sound goes, and a
@@ -282,7 +289,11 @@ static void put32(FILE *f, uint32_t v);
 static void make_sound(const char *cut, const char *out_path)
 {
     static music_t mus;
+    static music_hq hq;
+    static campaign_t camp; /* the music's place: not in a level, so the family's tune (HQ_VISA) */
     static uint8_t chunk[SFX_RATE];
+    float *hq_mix = 0;
+    int32_t hq_at = 0;
     double t0 = 0, volume = 1, target = 1;
     int32_t frames, f, i, out, at = 0;
     int cue = 0;
@@ -300,6 +311,11 @@ static void make_sound(const char *cut, const char *out_path)
     /* the music, a picture at a time, as the cues say */
     music_init(&mus);
     music_set_jul(&mus, jul_music);
+    if (hq_music) {
+        hq_init(&hq, OUT_RATE);
+        camp.mode = CAMP_TITLE;
+        hq_mix = calloc((size_t)frames * OUT_RATE / FPS * 2 + 2 * OUT_RATE, sizeof *hq_mix);
+    }
     for (f = 0; f < frames; f++) {
         int32_t next = (int32_t)((int64_t)(f + 1) * SFX_RATE / FPS), n = next - at;
         double t = (double)f / FPS;
@@ -322,6 +338,7 @@ static void make_sound(const char *cut, const char *out_path)
             music_set_fiddle(&mus, (gives & GIVES_FIDDLE) != 0, 0);
             music_set_voices(&mus, strcmp(c->mode, "fest") == 0 ? 64 : 0, 0);
             if (c->restart) music_seek(&mus, 0);
+            if (c->restart && hq_music) hq_force_song(&hq, HQ_VISA);
             if (dream != mus.reverse) {
                 mus.reverse = dream;
                 music_seek(&mus, mus.pos);
@@ -329,34 +346,51 @@ static void make_sound(const char *cut, const char *out_path)
         }
         if (volume < target) volume = volume + 0.04 < target ? volume + 0.04 : target;
         if (volume > target) volume = volume - 0.04 > target ? volume - 0.04 : target;
-        music_render(&mus, chunk, n);
-        for (i = 0; i < n && at + i < mix_len; i++) mix[at + i] += (int32_t)(((int32_t)chunk[i] - 128) * volume);
+        if (hq_music) { /* the new music, at the output's rate; the old one only decides */
+            int32_t hq_next = (int32_t)((int64_t)(f + 1) * OUT_RATE / FPS), m = hq_next - hq_at;
+            hq_track(&hq, &mus, &camp, 0, 0);
+            hq_render(&hq, hq_mix + 2 * (size_t)hq_at, m);
+            for (i = 0; i < 2 * m; i++) hq_mix[2 * (size_t)hq_at + i] *= (float)volume;
+            hq_at = hq_next;
+            music_render(&mus, chunk, n); /* (its clock and fades go on, unheard) */
+        } else {
+            music_render(&mus, chunk, n);
+            for (i = 0; i < n && at + i < mix_len; i++) mix[at + i] += (int32_t)(((int32_t)chunk[i] - 128) * volume);
+        }
         at = next;
     }
-    /* 16-bit mono at 44.1 kHz, as tools/trailer/trailer.c writes it, the last two seconds faded out */
+    /* 16-bit at 44.1 kHz, as tools/trailer/trailer.c writes it (mono; stereo with the new
+       music), the last two seconds faded out */
     o = fopen(out_path, "wb");
     if (!o) exit(1);
     out = (int32_t)((int64_t)frames * OUT_RATE / FPS);
-    fwrite("RIFF", 1, 4, o);
-    put32(o, 36 + (uint32_t)out * 2);
-    fwrite("WAVEfmt ", 1, 8, o);
-    put32(o, 16);
-    put32(o, 1 | 1 << 16);
-    put32(o, OUT_RATE);
-    put32(o, OUT_RATE * 2);
-    put32(o, 2 | 16 << 16);
-    fwrite("data", 1, 4, o);
-    put32(o, (uint32_t)out * 2);
-    for (i = 0; i < out; i++) {
-        int64_t p = (int64_t)i * SFX_RATE * 256 / OUT_RATE;
-        int32_t k = (int32_t)(p >> 8), fr = (int32_t)(p & 255), a = k < mix_len ? mix[k] : 0, b = k + 1 < mix_len ? mix[k + 1] : a;
-        int32_t v = (a * (256 - fr) + b * fr) / 256 * 180;
-        if (i > out - OUT_RATE * 2) v = (int32_t)((int64_t)v * (out - i) / (OUT_RATE * 2));
-        if (v > 32767) v = 32767;
-        if (v < -32767) v = -32767;
-        fputc(v & 255, o);
-        fputc((v >> 8) & 255, o);
+    {
+        int ch = hq_music ? 2 : 1, k2;
+        fwrite("RIFF", 1, 4, o);
+        put32(o, 36 + (uint32_t)out * 2 * ch);
+        fwrite("WAVEfmt ", 1, 8, o);
+        put32(o, 16);
+        put32(o, 1 | (uint32_t)ch << 16);
+        put32(o, OUT_RATE);
+        put32(o, OUT_RATE * 2 * ch);
+        put32(o, 2 * ch | 16 << 16);
+        fwrite("data", 1, 4, o);
+        put32(o, (uint32_t)out * 2 * ch);
+        for (i = 0; i < out; i++) {
+            int64_t p = (int64_t)i * SFX_RATE * 256 / OUT_RATE;
+            int32_t k = (int32_t)(p >> 8), fr = (int32_t)(p & 255), a = k < mix_len ? mix[k] : 0, b = k + 1 < mix_len ? mix[k + 1] : a;
+            for (k2 = 0; k2 < ch; k2++) {
+                int32_t v = (a * (256 - fr) + b * fr) / 256 * 180;
+                if (hq_music) v += (int32_t)(hq_mix[2 * (size_t)i + k2] * 1.8f * 32767.0f);
+                if (i > out - OUT_RATE * 2) v = (int32_t)((int64_t)v * (out - i) / (OUT_RATE * 2));
+                if (v > 32767) v = 32767;
+                if (v < -32767) v = -32767;
+                fputc(v & 255, o);
+                fputc((v >> 8) & 255, o);
+            }
+        }
     }
+    free(hq_mix);
     fclose(o);
     printf("%.2f s ljud i %s (%d segment, %d musikbyten)\n", (double)frames / FPS, out_path, seg_count, cue_count);
 }

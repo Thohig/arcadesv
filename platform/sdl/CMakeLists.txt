@@ -22,7 +22,7 @@ target_include_directories(msnt_trailer PRIVATE ${COMMON})
 target_link_libraries(msnt_trailer msnt_core msnt_levels)
 
 # the second trailer, "Välj två" (docs/planer/PLAN_TRAILER2.md, tools/trailer/make_valj_tva.sh)
-add_executable(msnt_trailer2 ${CMAKE_SOURCE_DIR}/tools/trailer/trailer2.c ${COMMON}/trailer_shots.c ${COMMON}/trailer2_shots.c ${COMMON}/trailer3_shots.c ${COMMON}/art_regions.c)
+add_executable(msnt_trailer2 ${CMAKE_SOURCE_DIR}/tools/trailer/trailer2.c ${COMMON}/trailer_shots.c ${COMMON}/trailer2_shots.c ${COMMON}/trailer3_shots.c ${COMMON}/art_regions.c ${COMMON}/music_hq.c)
 target_link_libraries(msnt_trailer2 msnt_common msnt_levels)
 
 # the film of the whole game in the Mac's pictures (tools/film/film_mac.c, tools/film/make.sh)

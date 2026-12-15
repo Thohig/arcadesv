@@ -80,6 +80,8 @@ Fyra scener, gjorda av skript som "Välj två" (`tools/trailer/blender/`):
 
 ## Så blev det
 
+- **Omgjord 2026-12-15 (den som gäller):** allt från själva spelet är struket. Trailern är bara Blender-scener, 66 s: teatern och lyktan (4 s), och `p5_samtal` (62 s). I samtalet går ridån upp, Lasse, Majken och Stina berättar om den nya grafiken i pratbubblor (13 repliker i `klipp3.txt`), Mosslurven kommer förbi, och ridån går ner under titeln. Punkterna nedan beskriver de första versionerna.
+
 - **Tillägg 2026-12-15:** efter titeln kommer två textsidor om tekniken bakom 2,5D ("Så är 2,5D byggt" 9 s, "Dockor, ljus och kamera" 10 s) till speldosan, så filmen är 64 s. Första bilden är teatern: Blender-scenen tonas inte längre in från svart.
 
 - **Spelklippen** (`trailer3_shots.c`): Skogen 2-1 från början (djupet vrids), Skogen 2-1 längre in (svepet), skogsråets glänta 2-2 i snö, Tjärnen 3-1 under norrskenet, Myren 4-1 i mörker med Stinas långa ton, lyktgubbarnas ringdans 4-2, Tomten vid kullen 6-1, Trädgården 1-1 i snö och festen runt granen på kullens topp 6-3. Trädgården har ingen gran: granen står där majstången stod på kullens topp, och den syns i avslutningen.
