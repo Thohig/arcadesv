@@ -1396,7 +1396,9 @@ static input_t throw_at(bot_t *b, const game_state *s, const player_t *p, fx x)
  */
 #define TROLL_BOT_RISE TICKS(130)
 #define TROLL_BOT_RUN_AT 90 /* px before that: run at it */
-#define TROLL_BOT_QUICK TICKS(200) /* who reacts quicker than this takes the run */
+/* who reacts quicker than this takes the run: the companion (120 ms) mistimed it at the second
+   and third boulder every time, and with a child as Majken lost half the meetings */
+#define TROLL_BOT_QUICK TICKS(100)
 static input_t boulder_jump(const bot_t *b, const game_state *s, const body_t *me, int32_t on, fx bx, fx speed)
 {
     fx rel, lead;
