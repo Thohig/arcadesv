@@ -100,7 +100,7 @@ if(MSNT_TESTS AND NOT EMSCRIPTEN)
     enable_testing()
     add_executable(core_tests tests/test_main.c tests/test_core.c tests/test_rules.c tests/test_campaign.c
                               tests/test_menu.c platform/common/menu.c platform/common/records.c
-                              tests/test_music.c platform/common/music.c platform/common/takeover.c tests/test_water.c
+                              tests/test_music.c tests/test_music_hq.c platform/common/music.c platform/common/music_hq.c platform/common/takeover.c tests/test_water.c
     tests/test_ride.c tests/test_encounter.c tests/test_together.c tests/test_net.c
     tests/test_garden.c
     tests/test_forest.c
@@ -115,11 +115,14 @@ if(MSNT_TESTS AND NOT EMSCRIPTEN)
     tests/test_trailer.c platform/common/trailer_shots.c platform/common/trailer2_shots.c platform/common/trailer3_shots.c
     tests/test_strings.c platform/common/font_data.c platform/common/font_small.c platform/common/sfx.c)
     target_include_directories(core_tests PRIVATE platform/common)
-    target_link_libraries(core_tests msnt_core msnt_levels msnt_net)
+    target_link_libraries(core_tests msnt_core msnt_levels msnt_net m)
     add_test(NAME core_tests COMMAND core_tests)
     add_executable(msnt_music_wav tools/ljud/music_wav.c platform/common/music.c)
     target_include_directories(msnt_music_wav PRIVATE platform/common)
     target_link_libraries(msnt_music_wav msnt_core msnt_levels)
+    add_executable(msnt_music_hq_wav tools/ljud/music_hq_wav.c platform/common/music_hq.c platform/common/music.c)
+    target_include_directories(msnt_music_hq_wav PRIVATE platform/common)
+    target_link_libraries(msnt_music_hq_wav msnt_core msnt_levels m)
     add_executable(msnt_sfx_wav tools/ljud/sfx_wav.c platform/common/sfx.c)
     target_include_directories(msnt_sfx_wav PRIVATE platform/common)
     target_link_libraries(msnt_sfx_wav msnt_core m)

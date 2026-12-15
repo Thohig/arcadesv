@@ -1284,6 +1284,7 @@ function bookOk(it) {
 }
 // Vänd blad: the answers become the settings, and the chase begins (or the net or tv screen opens)
 function bookTurn() {
+  playWsfx(WSFX.PAGE);
   book.known = true;
   saveBook();
   if (book.how === BOOK_HOW.TWO) setPlayers(0);
@@ -1636,6 +1637,8 @@ function menuKey(k) {
   if (menu.screen === 'splash') return openMenu('title'); // any key
   if (menu.screen === 'end') return openMenu('splash');
   const it = menu.items[menu.sel];
+  if (k === 'up' || k === 'down' || k === 'left' || k === 'right') playWsfx(WSFX.MENU_MOVE, undefined, 0.7);
+  else if (k === 'ok' && it !== 'bturn') playWsfx(WSFX.MENU_PICK, undefined, 0.6);
   if (k === 'up') menu.sel = (menu.sel + menu.items.length - 1) % menu.items.length;
   else if (k === 'down') menu.sel = (menu.sel + 1) % menu.items.length;
   else if (k === 'left' || k === 'right') {
@@ -2498,6 +2501,7 @@ let lasse, majken, moss;
 // The great tit: sits on Mosslurven's head and hops, flutters above him when he runs, sits on the
 // moss when he hides (and pips, giving him away), and flies off when he sinks away at the end.
 const SFX_PIP = 16, SFX_FLOWER = 11, SFX_ALL_FLOWERS = 14, SFX_STEP_GRASS = 37, SFX_STEP_WATER = 41; // core/game.h, sound_effect order
+const SFX_SING = 18, SFX_MOOD_FEAR = 43;
 const HELP_PIP = 0x4850; // core/game.h: the arg of the helper's chirps
 const tit = { x: 0, y: 0, el: null, dir: 1, t: 0, pip: 0, hop: 0, away: 0 };
 function titStep(dt) {
@@ -3206,6 +3210,7 @@ function showPage(n) {
   $('gLevel').textContent = levelTitle(core._msnt_level()); // the level the page leads to (the core knows it; the saved bytes may be older)
   if (core._msnt_level() !== namedLevel) namedLevel = -1; // a page in the middle of a level (its second page) names nothing again: the dream that comes later in it is no new level
   $('page').style.display = 'flex';
+  playWsfx(WSFX.PAGE);
   if (!calmMotion) { const pg = $('page'); pg.classList.remove('turnIn'); void pg.offsetWidth; pg.classList.add('turnIn'); }
 }
 // After core steps: follow the campaign's mode, save at checkpoints, start a level's views.
@@ -3547,6 +3552,13 @@ function audioStart() {
   master = audio.createGain();
   master.gain.value = muted ? 0 : 0.6;
   master.connect(audio.destination);
+  // the room (PLAN_LJUD.md): the music and, a little less, the effects go through a reverb
+  // made for the region, a small room in the story book and a long dark one in the mine
+  roomIn = audio.createGain(); roomOut = audio.createGain(); roomConv = audio.createConvolver();
+  roomIn.connect(roomConv); roomConv.connect(roomOut); roomOut.connect(master);
+  sfxBus = audio.createGain(); sfxBus.connect(master);
+  const sfxSend = audio.createGain(); sfxSend.gain.value = 0.35; sfxBus.connect(sfxSend); sfxSend.connect(roomIn);
+  setRoom(0);
   // 16-bit, rendered at the page's own output rate (at most 48 kHz), so nothing is resampled
   const rate = Math.max(22050, Math.min(48000, Math.round(audio.sampleRate || core._msnt_sfx_hq_rate())));
   for (let id = 0; id < core._msnt_sfx_count(); id++) {
@@ -3555,20 +3567,88 @@ function audioStart() {
     for (let i = 0; i < n; i++) d[i] = src[i] / 32768;
     sfxBuffers[id] = buf;
   }
+  // the page's own sounds (music_hq.c): where the game is silent, and the forest's kulning
+  for (let id = 0; id < core._msnt_wsfx_count(); id++) {
+    const n = core._msnt_wsfx_length(id, rate), p = core._msnt_wsfx(id, rate) >> 2;
+    const src = core.HEAPF32.subarray(p, p + n), buf = audio.createBuffer(1, Math.max(1, n), rate);
+    buf.getChannelData(0).set(src);
+    wsfxBuffers[id] = buf;
+  }
+  // three of each footstep, turn about: as it is, a little softer and darker, a little brighter
+  for (let id = SFX_STEP_GRASS; id <= SFX_STEP_WATER; id++) {
+    const d = sfxBuffers[id].getChannelData(0), vars = [sfxBuffers[id]];
+    for (const k of [0.25, -0.35]) {
+      const b = audio.createBuffer(1, d.length, rate), o = b.getChannelData(0);
+      let lp = 0;
+      for (let i = 0; i < d.length; i++) { lp += (d[i] - lp) * 0.3; o[i] = k > 0 ? lp * (1 + k) : d[i] + (d[i] - lp) * -k; }
+      vars.push(b);
+    }
+    stepVariants[id] = vars;
+  }
+}
+// ---------- the room: a reverb made of decaying noise, per region ----------
+let roomIn = null, roomOut = null, roomConv = null, sfxBus = null, roomNow = -1;
+const wsfxBuffers = [], stepVariants = [];
+let stepTurn = 0;
+// [seconds, darkness Hz, wet]: 0 the story book and the title, then the regions 1..6
+const ROOMS = [[0.5, 5000, 0.16], [0.7, 6000, 0.14], [1.3, 3500, 0.22], [1.8, 4200, 0.24], [1.1, 3000, 0.2], [3.0, 2200, 0.34], [1.0, 5500, 0.16]];
+function setRoom(k) {
+  if (!audio || k === roomNow) return;
+  roomNow = k;
+  const P = ROOMS[k] || ROOMS[0], sr = audio.sampleRate, n = Math.ceil(P[0] * 1.5 * sr), ir = audio.createBuffer(2, n, sr);
+  let s = 11 + k * 7;
+  const rnd = () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296 * 2 - 1; };
+  for (let c = 0; c < 2; c++) {
+    const d = ir.getChannelData(c), a = Math.exp(-2 * Math.PI * P[1] / sr);
+    let lp = 0;
+    for (let i = 0; i < n; i++) { lp = lp * a + rnd() * (1 - a); d[i] = lp * Math.exp(-i / sr / (P[0] / 6.9)) * 3; }
+    if (k === 5) for (const [t, g] of [[0.19, 0.5], [0.41, 0.35], [0.77, 0.25]]) d[Math.round(t * sr) + c * 37] += g; // the mine's walls
+    if (k === 3) d[Math.round(0.33 * sr) + c * 53] += 0.3; // the far shore of the tarn
+  }
+  roomConv.buffer = ir;
+  roomOut.gain.setTargetAtTime(P[2] * 2.2, audio.currentTime, 0.3);
+}
+// one of the page's own sounds (music_hq.c, HQS_*)
+const WSFX = { CLEAR: 0, DAWN: 1, LOST: 2, SHAKE: 3, PAGE: 4, MENU_MOVE: 5, MENU_PICK: 6, LAND: 7, SNOW: 8, KULNING: 11 };
+function playWsfx(id, x, gain = 1) {
+  if (!audio || muted || !wsfxBuffers[id] || audio.state !== 'running') return;
+  const src = audio.createBufferSource(), g = audio.createGain();
+  src.buffer = wsfxBuffers[id];
+  src.playbackRate.value = 0.97 + Math.random() * 0.06;
+  g.gain.value = gain;
+  let out = g;
+  if (audio.createStereoPanner && x !== undefined) {
+    const pan = audio.createStereoPanner();
+    pan.pan.value = Math.max(-0.6, Math.min(0.6, (x - camX - Math.min(camX, SEEN_INSET) - SEEN_W / 2) / 400));
+    pan.connect(g);
+    out = pan;
+  }
+  g.connect(sfxBus || master);
+  src.connect(out);
+  src.start();
 }
 function playSfx(id, x) {
   if (!audio || muted || !sfxBuffers[id] || playingSfx >= 6) return;
   if (id >= SFX_STEP_GRASS && id <= SFX_STEP_WATER && playingSfx >= 3) return; // footsteps give way to everything else
+  if (id === SFX_MOOD_FEAR && core) core._msnt_music_mood(1); // a väsen close in front: the danger drone too
+  if (id === SFX_SING) { // Skogsrået sings: a herding call with an echo instead of the Mac's arpeggio
+    if (core._msnt_sfx_play(id, Math.floor(performance.now()) >>> 0, (Math.random() * 0xFFFFFFFF) >>> 0) > 0) playWsfx(WSFX.KULNING, x, 0.9);
+    return;
+  }
+  if (JUL && id >= SFX_STEP_GRASS && id < SFX_STEP_WATER) { // snow under the feet, not grass
+    if (core._msnt_sfx_play(id, Math.floor(performance.now()) >>> 0, (Math.random() * 0xFFFFFFFF) >>> 0) > 0) playWsfx(WSFX.SNOW + (stepTurn++ % 3), x, 0.8);
+    return;
+  }
   // the core decides when (sfx.c): not again right after itself, quick repeats softer, and a
   // little higher or lower each time. Its random numbers are its own, never the game's.
   const g = core._msnt_sfx_play(id, Math.floor(performance.now()) >>> 0, (Math.random() * 0xFFFFFFFF) >>> 0);
   if (g <= 0) return;
   const src = audio.createBufferSource();
-  src.buffer = sfxBuffers[id];
+  src.buffer = id >= SFX_STEP_GRASS && id <= SFX_STEP_WATER && stepVariants[id] ? stepVariants[id][stepTurn++ % 3] : sfxBuffers[id];
   src.playbackRate.value = core._msnt_sfx_pitch() / 65536;
   const gain = audio.createGain();
   gain.gain.value = g / 256;
-  gain.connect(master);
+  gain.connect(sfxBus || master);
   let out = gain;
   if (audio.createStereoPanner && x !== undefined) {
     // a little to the left or right, after where it happens on screen (in the middle without x)
@@ -3582,9 +3662,9 @@ function playSfx(id, x) {
   src.onended = () => { playingSfx--; };
   src.start();
 }
-// ---------- music: rendered by the C core (platform/common/music.c), queued a little ahead ----------
-const MUSIC_CHUNK = 1024, MUSIC_AHEAD = 0.25;
-let musicGain = null, musicAt = 0, musicLast = 0;
+// ---------- music: the web's own (platform/common/music_hq.c), stereo at the page's rate, queued a little ahead ----------
+const MUSIC_CHUNK = 2048, MUSIC_AHEAD = 0.25;
+let musicGain = null, musicAt = 0;
 // "Musik": 0 always, 1 now and then (the region's own sounds between), 2 never (music.h, MUSIC_*)
 // the setting "Hjälp när vi fastnar": Mosslurven's tit comes with a tip (core/helper.c). Off, it
 // is only not drawn, heard or read here: the core runs it alike everywhere.
@@ -3622,25 +3702,23 @@ function setMusicMode(v) {
 }
 function pumpMusic() {
   if (!audio || !core || audio.state !== 'running') return;
-  if (!musicGain) { musicGain = audio.createGain(); musicGain.gain.value = 0.55; musicGain.connect(master); }
-  const rate = core._msnt_sfx_rate(), now = audio.currentTime;
+  if (!musicGain) {
+    musicGain = audio.createGain(); musicGain.gain.value = 0.8; musicGain.connect(master);
+    const send = audio.createGain(); send.gain.value = 1; musicGain.connect(send); send.connect(roomIn);
+  }
+  const rate = Math.max(22050, Math.min(48000, Math.round(audio.sampleRate))), now = audio.currentTime;
   if (musicAt < now + 0.02) musicAt = now + 0.06; // the first time, or after the tab slept
   const running = !overlayShown() && !atTitle && inLevel(mode);
   const paused = menu.screen === 'pause' && inLevel(mode);
   const latency = audio.outputLatency || audio.baseLatency || 0;
+  setRoom(running ? REGION : 0);
   while (musicAt < now + MUSIC_AHEAD) {
     // the first sample is heard at musicAt; the core's last step was `accumulator` ms ago
     const ahead = Math.round((musicAt - now + latency) * rate + (running ? accumulator : 0) * rate / 1000);
-    const p = core._msnt_music(MUSIC_CHUNK, running ? 1 : 0, ahead, paused ? 1 : 0);
-    const src = core.HEAPU8.subarray(p, p + MUSIC_CHUNK);
-    const buf = audio.createBuffer(1, MUSIC_CHUNK * 2, rate * 2), d = buf.getChannelData(0);
-    // doubled with linear interpolation, like the effects, carrying on from the last chunk
-    let prev = musicLast;
-    for (let i = 0; i < MUSIC_CHUNK; i++) {
-      const a = (src[i] - 128) / 128;
-      d[2 * i] = (prev + a) / 2; d[2 * i + 1] = a; prev = a;
-    }
-    musicLast = prev;
+    const p = core._msnt_music_hq(MUSIC_CHUNK, rate, running ? 1 : 0, ahead, paused ? 1 : 0) >> 2;
+    const src = core.HEAPF32.subarray(p, p + 2 * MUSIC_CHUNK);
+    const buf = audio.createBuffer(2, MUSIC_CHUNK, rate), l = buf.getChannelData(0), r = buf.getChannelData(1);
+    for (let i = 0; i < MUSIC_CHUNK; i++) { l[i] = src[2 * i]; r[i] = src[2 * i + 1]; }
     const node = audio.createBufferSource();
     node.buffer = buf;
     node.connect(musicGain);
@@ -5020,11 +5098,13 @@ function takeEvents(s) {
     const o = SNAP.OFF_EVENTS + i * SNAP.EVENT, type = s[o], id = s[o + 1], arg = s[o + 2], x = fx(s[o + 3]), y = fx(s[o + 4]);
     if (type === EV.TEXT && riding) { const p = rideProj(0, x); msg(Math.max(150, Math.min(463, p.x)), p.y - 150 - 26 * arg, str(id)); }
     else if (type === EV.TEXT) msg(x, y, str(id) + (arg ? str(STR.ALREADY_HAVE) : ''));
-    else if (type === EV.SHAKE) shake = arg;
+    else if (type === EV.SHAKE) { shake = arg; playWsfx(WSFX.SHAKE, x, Math.min(1, 0.4 + arg / 12)); }
+    else if (type === EV.CLEAR) playWsfx(WSFX.CLEAR);
+    else if (type === EV.LOST) playWsfx(WSFX.LOST);
     else if (type === EV.SHOCKWAVE) shockwaveFx(x, y);
     else if (type === EV.WATCH) clockFx(x, y);
     else if (type === EV.SPLASH) splashFx(x, y, id ? 2 : 1);
-    else if (type === EV.DAWN) dawnT = 3;
+    else if (type === EV.DAWN) { dawnT = 3; playWsfx(WSFX.DAWN); }
     else if (type === EV.SOUND) {
       if (arg === HELP_PIP && !helpOn) continue; // the helper's chirps: not with it off
       playSfx(id, x); if (id === SFX_PIP) tit.pip = 0.35;
@@ -5043,7 +5123,7 @@ function syncBody(c, s, o, extra) {
   if (c.prevGround !== undefined) {
     if (!c.prevGround && ground) {
       c.squash = c.prevPound ? 0.25 : (c.prevVy > 250 ? 0.14 : c.squash);
-      if (c.live && c.prevVy > 250) feetFx(c, 'land');
+      if (c.live && c.prevVy > 250) { feetFx(c, 'land'); if (c.prevVy > 520) playWsfx(WSFX.LAND, c.x, Math.min(1, c.prevVy / 900)); }
     } else if (c.prevGround && !ground && vy < 0) { c.squash = -0.12; if (c.live) feetFx(c, 'jump'); }
     else if (!c.prevGround && !ground && c.prevVy > 0 && vy < -300) { // thrown up again in the air: a bounce
       c.squash = -0.22;

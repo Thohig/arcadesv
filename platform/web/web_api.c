@@ -1005,6 +1005,61 @@ API void msnt_jul(int on)
     str_set_jul(on);
     music_set_jul(&music, on);
 }
+/* ---------------------------------------------------------------- the web's own music (music_hq.h) */
+
+#include "music_hq.h"
+static music_hq hq;
+static float hq_buffer[2 * 4096];
+static int hq_ready;
+static float wsfx_buffer[48000 * 6]; /* the longest of the page's own sounds at 48 kHz */
+
+/*
+ * The web's music: `n` stereo frames (interleaved) at `rate`, the page's own. What plays is
+ * decided as for the Mac's music (music_track, the music_t above, never rendered here), and the
+ * tune for the place, the layers and the region's sounds by music_hq.c. `ahead`: frames until
+ * the first of them is heard, counted from the core's last step.
+ */
+API const float *msnt_music_hq(int n, int rate, int running, int ahead, int paused)
+{
+    if (!music_ready) {
+        music_init(&music);
+        music_ready = 1;
+    }
+    if (!hq_ready || hq.rate != (rate < 22050 ? 22050 : rate > 48000 ? 48000 : rate)) {
+        hq_init(&hq, rate);
+        hq_ready = 1;
+    }
+    if (n > 4096) n = 4096;
+    if (paused) {
+        memset(hq_buffer, 0, sizeof(float) * 2 * (size_t)n);
+        return hq_buffer;
+    }
+    music_track(&music, &camp, 0, 0); /* the decisions only: never rendered, never following the clock */
+    hq_track(&hq, &music, &camp, running, ahead);
+    hq_render(&hq, hq_buffer, n);
+    return hq_buffer;
+}
+/* the rate the web's music was built for (the page's, clamped to 22050..48000) */
+API int msnt_music_hq_rate(void) { return hq.rate; }
+/* A mood the core sent (SFX_MOOD_FEAR: 1): the danger drone comes in for a while. */
+API void msnt_music_mood(int kind) { if (hq_ready) hq_mood(&hq, kind); }
+/* The tune that plays (HQ_*), for the page's room. */
+API int msnt_music_song(void) { return hq_ready ? hq_song(&hq) : 0; }
+/* The page's own sounds (HQS_*): their count, length at `rate` and samples. */
+API int msnt_wsfx_count(void) { return HQS_COUNT; }
+API int msnt_wsfx_length(int id, int rate)
+{
+    int n = hq_sfx_length(id, rate);
+    return n > (int)(sizeof wsfx_buffer / sizeof wsfx_buffer[0]) ? (int)(sizeof wsfx_buffer / sizeof wsfx_buffer[0]) : n;
+}
+API const float *msnt_wsfx(int id, int rate)
+{
+    int n = hq_sfx_length(id, rate);
+    if (n <= 0 || n > (int)(sizeof wsfx_buffer / sizeof wsfx_buffer[0])) return wsfx_buffer;
+    hq_sfx_render(id, rate, wsfx_buffer);
+    return wsfx_buffer;
+}
+
 API const uint8_t *msnt_music(int n, int running, int ahead, int paused)
 {
     if (!music_ready) {

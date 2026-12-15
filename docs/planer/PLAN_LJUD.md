@@ -1,6 +1,6 @@
 # Ljud och musik
 
-Utredning 2026-12-15. **Inget är byggt.** Användaren har lyssnat på prototypen (se [Prototypen](#prototypen)) och godkänt rekommendationen. Besluten står sist.
+Utredning 2026-12-15. **Byggt 2026-12-15 på webben** (`platform/common/music_hq.c`, se [MUSIK.md](../MUSIK.md#webbens-musik)). Platsljud där vattnet faktiskt är och motiv för varje gestalt utom skogsråets kulning är inte byggda. Användaren har lyssnat på prototypen (se [Prototypen](#prototypen)) och godkänt rekommendationen. Besluten står sist.
 
 **Rättat 2026-12-15:** bara webben på `main` räknas. Macen och den klassiska webben byggs från grenen `mac-1` ([UTGAVELINJE.md](UTGAVELINJE.md)), så `main` får ändra kärnan och `music.c` fritt. Den första versionen av planen trodde att Macens bytes och korsspelet satte gränser. Det gör de inte, och avsnitten nedan är rättade efter det.
 
