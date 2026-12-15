@@ -1,4 +1,4 @@
-# Desktop development shell. It shows the 8-bit frame that the Mac version will draw.
+# Desktop development shell (not for players). It follows main; the Mac's own picture is on mac-1.
 add_executable(msnt main.c ${CMAKE_SOURCE_DIR}/platform/common/art_regions.c) # every region's pictures built in
 find_package(SDL2 REQUIRED)
 target_link_libraries(msnt msnt_common msnt_levels SDL2::SDL2)

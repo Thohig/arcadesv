@@ -1,6 +1,8 @@
 /*
- * SDL2 shell for development on a modern computer. It draws the same 8-bit frame as the Mac
- * version (platform/common), so the Mac look can be checked without an emulator.
+ * SDL2 shell for development on a modern computer, not a version for players. It follows main:
+ * for trying the core, tests, network play over TCP, trailers, films and msnt_bench. It draws
+ * the 8-bit frame from platform/common, but the Mac's own picture lives on the branch mac-1
+ * (docs/planer/UTGAVELINJE.md), so no time goes into this shell's drawing.
  * It only handles the window, drawing, timing and keys. All game rules are in core/.
  *
  * Keys are read as a snapshot every frame (SDL_GetKeyboardState), the same way the Mac shell

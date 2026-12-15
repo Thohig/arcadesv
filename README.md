@@ -19,7 +19,7 @@ Mosslurven har stulit farmors speldosa och ljuden ur trädgården, och två ur f
 | --- | --- |
 | `core/` | Spelkärnan i C99 med 16.16 fixpunkt och fast tidssteg (50 steg/s). Ingen plattformskod och inga flyttal. |
 | `platform/common/` | Ritning till en 8-bitars bildbuffert med palett, som Mac-versionen ska visa. |
-| `platform/sdl/` | Utvecklingsskal för datorn (SDL2). Visar samma 8-bitarsbild som Mac-versionen. |
+| `platform/sdl/` | Utvecklingsskal för datorn (SDL2), inte en version för spelare. Följer `main` och används för att prova kärnan, köra tester och bygga trailrar, filmer och fartmätningen. Det ritar i 8 bitar som Macen, men Macens egen bild finns på grenen `mac-1` ([UTGAVELINJE.md](docs/planer/UTGAVELINJE.md)). |
 | `platform/web/` | Webbversionen: kärnan som WebAssembly (`web_api.c`) och en sida som ritar allt som vektorgrafik (SVG), med mjuka mellanbilder mellan kärnans steg. |
 | `platform/mac/` | Mac OS 7.5–9 (Retro68). Regionernas bilder ligger som `'ARTR'`-resurser i delar och läses en region i taget (`art_res.c`). |
 | `platform/net/` | Nätspel i låst takt: AppleTalk mellan Macar, och ett relä (`tools/relay/`) mellan webb och Mac. Se [docs/NATVERK.md](docs/NATVERK.md). |

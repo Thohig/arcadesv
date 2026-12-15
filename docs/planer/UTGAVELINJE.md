@@ -43,6 +43,15 @@ Den dag en ändring av spelreglerna inte går att göra billig nog för en 601: 
 6. **Bildfångsten låses.** Macens bilder fångas från `capture.html` på `mac-1`, så att nya och tyngre webbilder aldrig når Macen av misstag.
 7. **Senare linjer.** Ska Macen få nyheter kan en `mac-2` skapas från en nyare punkt på `main`, om den kärnan fortfarande ryms på en 601. Det blir en medveten utgåva, och `klassisk/` och `mac/` byggs då från `mac-2` i stället.
 
+## SDL-skalet (beslut 2026-12-15)
+
+SDL-skalet (`platform/sdl/`) fryses inte. Det är ett verktyg och inte en version som någon spelar, så en frysning skulle inte skydda någon. Det följer `main`:
+
+- **Det används för** att prova kärnan, köra tester, prova nätspel över TCP och bygga trailrar, filmer och `msnt_bench`. Ljud och musik följer med när de ändras på `main`.
+- **Det visar inte längre Macen.** Förut var det till för att se Macens 8-bitarsbild utan att starta en Mac. När kärnan på `main` ändras glider SDL:s bild ifrån Macens. Det som ska se ut som Macen byggs från `mac-1`: Macens film (`msnt_film_mac`) och fångsten av Macens bilder (steg 6).
+- **Ingen tid på dess bild.** Det nya syns på webben i 2,5D. Saknar `render8` något nytt får det se enkelt ut i SDL. Det behövs inga nya bilder för SDL:s skull.
+- **Om det blir en börda** när kärnan och webben ändras mycket kan skalet krympas till ett program utan fönster, för tester, ljud och verktyg.
+
 ## Reläet
 
 Reläet är gemensamt och följer `main`. Varje ny funktion där måste fortsätta fungera för Mac-raden och för den klassiska webben. `relay_test.mjs` ska därför också köra anslutningar som de ser ut på `mac-1`.
