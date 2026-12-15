@@ -9,6 +9,9 @@
 #                                    and the Blender scenes if there are none
 #   make_papperteatern.sh klipp      only the sound and the cut again (after a change in klipp3.txt)
 #   make_papperteatern.sh snabb      the cut at 25 a second, to look at quickly
+#   make_papperteatern.sh spelet     the same pictures with the puppets telling of the game instead
+#                                    (tools/trailer/klipp4.txt): only the sound and the cut, into
+#                                    filmer/trailrar/Midsommarnattens_tjuv_Papperteatern_spelet.mp4
 # BLENDER=<dir>: the Blender scenes' pictures (default build/trailer3/blender, made by
 # tools/trailer/blender/papperteater.sh from the dolls and backdrops made here: the game's figures
 # by tools/trailer/dockor.mjs, and the first picture of the depth shot by stillbild.swift).
@@ -21,6 +24,12 @@ cd "$(dirname "$0")/../.."
 OUT=build/trailer3
 BLENDER=${BLENDER:-$OUT/blender}
 CUT=tools/trailer/klipp3.txt
+FILM=filmer/trailrar/Midsommarnattens_tjuv_Papperteatern.mp4
+if [ "$1" = spelet ]; then
+    CUT=tools/trailer/klipp4.txt
+    FILM=filmer/trailrar/Midsommarnattens_tjuv_Papperteatern_spelet.mp4
+    set -- klipp
+fi
 mkdir -p "$OUT/webb" filmer/trailrar
 cmake --build build --target msnt_trailer2
 swiftc -O -o "$OUT/encode_stream" tools/film/encode_stream.swift 2>/dev/null
@@ -63,5 +72,5 @@ fi
 if [ "$1" = snabb ]; then
     "$OUT/compose" $CUT "$BLENDER" "$OUT/webb" "$OUT/webb" "$OUT/ljud.wav" filmer/trailrar/Papperteatern_snabb.mp4 --snabb
 else
-    "$OUT/compose" $CUT "$BLENDER" "$OUT/webb" "$OUT/webb" "$OUT/ljud.wav" filmer/trailrar/Midsommarnattens_tjuv_Papperteatern.mp4
+    "$OUT/compose" $CUT "$BLENDER" "$OUT/webb" "$OUT/webb" "$OUT/ljud.wav" "$FILM"
 fi
