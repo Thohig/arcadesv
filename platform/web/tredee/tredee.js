@@ -234,6 +234,23 @@ export function start(host) {
   let paperKind = PAPER_Q || (SAFARI ? 'css' : 'svg');
   const puppets = new WeakMap();
   const glowCss = q => q ? ` brightness(${(1 + 0.42 * q).toFixed(3)}) sepia(${(0.38 * q).toFixed(3)}) saturate(${(1 + 0.3 * q).toFixed(3)})` : '';
+  // A CSS shadow follows every bit of the figure, also a faint glow (Tomten's lantern, a hand
+  // lantern): it got a white disc round it. The SVG filter cuts only what is over half solid. So with
+  // the css kind the figure's faint parts that reach out of it (a glow, a shadow on the ground: under
+  // half opaque and over FAINT_MIN units wide) are hidden; the lamps' light on the wings stays.
+  const FAINT_MIN = 12;
+  function faintParts(el) {
+    return [...el.querySelectorAll('circle, ellipse, rect, path')].filter(e => {
+      const op = (e.getAttribute('opacity') ?? 1) * (e.getAttribute('fill-opacity') ?? 1);
+      if (!(op < 0.5 || e.classList.contains('glow'))) return false;
+      try { const b = e.getBBox(); return b.width > FAINT_MIN || b.height > FAINT_MIN; } catch (x) { return false; }
+    });
+  }
+  function hideFaint(el, p, hide) {
+    if (hide && !p.faint) p.faint = faintParts(el);
+    if (p.faint) for (const e of p.faint) e.style.visibility = hide ? 'hidden' : '';
+    if (!hide) p.faint = null; // (found again next time: a figure may have been drawn anew)
+  }
   // the figure's filter attribute and CSS filter for its state (on, the kind, the lamps' light)
   function applyPuppet(el, p) {
     const on = p.on && el.isConnected, q = on ? p.glow || 0 : 0, k = on ? paperKind : 'off';
@@ -244,6 +261,7 @@ export function start(host) {
     const attr = k === 'svg' ? svgPaper : p.orig;
     if (el.getAttribute('filter') !== attr) attr == null ? el.removeAttribute('filter') : el.setAttribute('filter', attr);
     // (a CSS filter takes the place of the attribute, so the moonlight goes in front of the shadows)
+    hideFaint(el, p, k === 'css');
     const own = k === 'svg' ? svgPaper : p.orig, css = k === 'css' ? ' ' + CSS_CUT : '';
     el.style.filter = css || q ? `${own ? own.replace(/"/g, '') : ''}${css}${glowCss(q)}`.trim() : '';
   }
