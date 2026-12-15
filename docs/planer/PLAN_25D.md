@@ -1,6 +1,6 @@
 # Midsommarnattens tjuv i 2,5D: papperteatern
 
-Status: **byggd 2026-12-15, och standard.** Hela spelet går i 2,5D och är mätt i Chromium och Safari. Macen är fryst på `mac-1`, och SVG-ritningen finns som den klassiska versionen under `klassisk/` (Steg 7). Kvar är en film av hela spelet i 2,5D att gå igenom efter fel.
+Status: **byggd 2026-12-15, och standard.** Hela spelet går i 2,5D och är mätt i Chromium och Safari. Macen är fryst på `mac-1`, och SVG-ritningen finns som den klassiska versionen under `klassisk/` (Steg 7). Filmen av hela spelet i 2,5D är gjord och genomgången (steg 9).
 
 ## Beslutet (alternativ A)
 
@@ -188,7 +188,7 @@ Fler mätningar (Firefox, en svagare dator, Safari längre in i spelet) är stru
 - [x] Titeln, slutet, Marans dröm och vagnen i gruvan (steg 5).
 - [x] Mäta i Safari, i fönster och helskärm (steg 6).
 - [x] three.js som minifierade filer (steg 7): 770 kB i stället för 2,1 MB, ungefär 200 kB komprimerade. Hur de är gjorda står i `platform/web/three/README.md`.
-- [ ] En film av hela spelet i 2,5D (`?film&3d`) att gå igenom efter fel. Bonusbanorna är inte provspelade i 2,5D.
+- [x] En film av hela spelet i 2,5D att gå igenom efter fel (steg 9).
 - [x] ~~En knapp i sagoboken i stället för adressen~~: behövs inte, 2,5D är standard och SVG finns på `klassisk/` (steg 7).
 - [x] Frysningen och 2,5D som standard (steg 7).
 
@@ -207,6 +207,16 @@ Fler mätningar (Firefox, en svagare dator, Safari längre in i spelet) är stru
 - **Kulisser i hörnen.** Nertill i bildens hörn står papperskulisser i regionens färger: gräs (Trädgården, Kullen), ormbunkar (Skogen), vass med kaveldun (Tjärnen, Myren) och stenar (Berget), med snö på julen. De har dockornas vita klippkant, står på scenen och inte i banan (de rullar inte med) och rör sig bara lite mot ögat. De når ungefär upp till marken och döljer inget av spelet. Grenar som hängde in upptill provades men låg över HUD:ens hästar i hörnen och togs bort.
 - **Mätt:** ritaren tar 1,6 ms per bild (CPU) i Skogen med allt på. Bildfrekvensen gick inte att mäta, eftersom Claudes inbyggda webbläsare var strypt (SVG ensamt 5 bilder/s).
 
+## Steg 9: filmen av hela spelet i 2,5D
+
+`filmer/hela-spelet/Midsommarnattens_tjuv_webb.mp4` (2026-12-15): hela jakten i 2,5D, 1610 s, samma spel som SVG-filmen (`…_webb_SVG.mp4`) bild för bild. Den gjordes med Chrome for Testing, som ritar 2,5D med Macens grafikkort (16 bilder/s, ungefär 85 minuter). Det fönsterlösa Chromium-skalet ritar med processorn och hade tagit över åtta timmar. En bild var åttonde sekund gicks igenom och jämfördes med SVG-filmen.
+
+**Rättat:**
+- **Lyktornas ljus och dockornas plats** räknades i skärmens bildpunkter i stället för i bildens enheter. `getCTM` tar med skalningen från bildens enheter till bildpunkter. Ljuset på kulisserna och på dockorna hamnade därför för långt åt höger och nedåt, i hela spelet. Värst var det i bonusbanorna, där Pappa tappade pappersklippkanten så fort han gick in i bildens högra halva, eftersom han räknades som utanför bilden. Nu räknas allt i bildens enheter (`toSvgUnits`).
+- **De flytande texterna** zoomades med kameran (upp till 16 %) och gled upp i banans namn och i tipsraden, tydligast i bonusbanorna. De står nu utanför kamerans zoom, där sidan lägger dem.
+
+**Som i SVG-filmen, alltså inga 2,5D-fel:** de mörka banden vid bonusbanorna (de är 4:3), irrblossens mörka skivor, grottaket i Berget och de flytande texter som redan i SVG ligger över varandra.
+
 ## Förslag till nästa steg
 
-2,5D är standard (steg 7) och fördjupad (steg 8). Närmast är en film av hela spelet i 2,5D (`?film`) att gå igenom efter fel, särskilt bonusbanorna, som inte är provspelade i 2,5D, och en mätning av bildfrekvensen med steg 8 i ett fönster som syns.
+2,5D är standard (steg 7), fördjupad (steg 8) och genomgången på film (steg 9). Kvar är en mätning av bildfrekvensen med steg 8 i ett fönster som syns, och trailern Papperteatern ([PLAN_TRAILER3.md](PLAN_TRAILER3.md)).

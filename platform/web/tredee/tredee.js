@@ -374,10 +374,16 @@ export function start(host) {
   // the level) is drawn brighter and warmer, flickering with the light on the wings. A CSS filter after
   // the paper filter, set only when the light changes by a step, as each change draws the figure anew.
   // where a figure's middle is in the SVG (with the framing in it), or null
+  // an element's matrix to the SVG's own units: getCTM stops at the nearest viewport, and the bonus
+  // levels draw in a 4:3 <svg> of their own inside the page's, so it would give that one's units
+  function toSvgUnits(el) {
+    const s = svg.getScreenCTM(), m = el.getScreenCTM();
+    return s && m ? s.inverse().multiply(m) : null;
+  }
   function figAt(fig) {
     const el = fig.content || fig.host;
     if (!el.isConnected) return null;
-    const b = el.getBBox(), m = el.getCTM();
+    const b = el.getBBox(), m = toSvgUnits(el);
     if (!m || !b.width) return null;
     return [m.a * (b.x + b.width / 2) + m.c * (b.y + b.height / 2) + m.e, m.b * (b.x + b.width / 2) + m.d * (b.y + b.height / 2) + m.f];
   }
@@ -419,7 +425,7 @@ export function start(host) {
     for (const lamp of st.lamps) {
       const el = lamp.el || lamp, kind = lamp.kind || 'lamp', a = lamp.a == null ? 1 : lamp.a;
       if (!el || a <= 0.05 || !el.isConnected || el.closest('[display="none"]') || getComputedStyle(el).display === 'none') continue;
-      const b = el.getBBox(), m = el.getCTM();
+      const b = el.getBBox(), m = toSvgUnits(el);
       if (!m || !b.width) continue;
       const lx = m.a * (b.x + b.width / 2) + m.c * (b.y + b.height / 2) + m.e, ly = m.b * (b.x + b.width / 2) + m.d * (b.y + b.height / 2) + m.f;
       if (kind === 'fly') { flies.push([lx, ly, a, kind]); continue; } // a firefly's blink is its flicker
@@ -436,8 +442,10 @@ export function start(host) {
   let depthK = 1; // MSNT_3D.depth: 0 the SVG's flat picture, 1 the paper theatre (the trailer turns it)
   const frameMs = []; let lastNow = 0;
   // the play plane's groups (not the HUD, the screen's tints and fades or the weather): each in a
-  // group of its own that the framing moves, in its place, so the order of the layers is the same
-  const camGroups = ['ride', 'world', 'fg', 'front', 'nightair', 'msgs'].map(id => document.getElementById(id)).filter(Boolean).map(el => {
+  // group of its own that the framing moves, in its place, so the order of the layers is the same.
+  // Not the floating texts (#msgs): the page keeps them below the HUD's lines, and the framing's
+  // zoom would lift them into the level's name and the tips (seen in the bonus levels)
+  const camGroups = ['ride', 'world', 'fg', 'front', 'nightair'].map(id => document.getElementById(id)).filter(Boolean).map(el => {
     const g = document.createElementNS(NS, 'g');
     g.setAttribute('class', 'tdCam');
     el.before(g); g.appendChild(el);
