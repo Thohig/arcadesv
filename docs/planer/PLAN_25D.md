@@ -81,7 +81,11 @@ På en MacBook Air med M4 (16 GB), i Claudes inbyggda webbläsare (Chromium), f�
 
 Båda når skärmens tak, 60 bilder/s. Ritaren själv tog 0,6 ms per bildruta. (Mätt med steg 1:s sparade dockbilder; med filtret från steg 2, se Steg 2.)
 
-Safari mättes i steg 6. Fler mätningar (Firefox, en svagare dator) är strukna, beslut 2026-12-15.
+Safari mättes i steg 6.
+
+**Dockkanten som vektor, provad och förkastad 2026-12-15.** Idén var att rita den vita kanten, blyertsen och skuggan som vanliga ytor i stället för som filter, så att Safari skulle slippa filtren. Att färga om `<use>`-kopior av figuren går inte: kopiorna behåller delarnas egna färger. Det som fungerar är en mask med `mask-type: alpha` över åtta kopior förskjutna runt figuren. Bilden blev som SVG-filtrets, men i Safari (M4, fönstret 1261×622, spelfilmen `?film&fps` 2,5 minuter in, samma ställe) gav CSS-skuggorna 59,0 bilder/s med 12 % av bildrutorna över 20 ms, och vektorkanten 24,5 bilder/s med alla över 20 ms. Safari ritar maskerna långsamt, så CSS-skuggorna står kvar. Koden togs bort.
+
+Fler mätningar (Firefox, en svagare dator) är strukna, beslut 2026-12-15.
 
 ### Kontrollerat
 
