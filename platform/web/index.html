@@ -6265,7 +6265,7 @@ createMsnt({ locateFile: f => CORE_STAMP.startsWith('@') ? f : `${f}?v=${CORE_ST
     tredee = m.start({ stage, svg: $('svg'), bgFile, state: () => ({
       on: !atTitle && (LEVEL_KIND === 0 || LEVEL_KIND === 2 || LEVEL_KIND === 4) && !riding && !capturing && !core._msnt_dream(), bg: bgNow, level: levelShown, jul: JUL,
       camX, calm: calmMotion, ground: GROUND, skyColour: $('padSky').getAttribute('fill'),
-      players: [lasse, majken].filter(c => c && c.live !== false && c.g.style.display !== 'none').map(c => c.y),
+      players: [lasse, majken].filter(c => c && c.live !== false && c.g.style.display !== 'none').map(c => ({ x: c.x - camX, y: c.y })),
       figures: [...chars.map(c => ({ host: c.g, content: c.g.querySelector(':scope > g') })), tit.el && { host: tit.el }, tomteView && { host: tomteView.g },
         ...views.creatures.filter(Boolean).map(v => ({ host: v.body, content: v.a })),
         ...(radeView ? [radeView.f, radeView.k, radeView.tw].map(e => ({ host: radeView.g, content: e })) : [])].filter(Boolean),

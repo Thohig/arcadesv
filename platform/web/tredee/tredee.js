@@ -4,9 +4,10 @@
 // between steps and lays out the SVG; this file only reads what the page already shows and draws
 // the landscape behind it in three.js. Nothing here touches the core, the network or what is saved.
 //
-// - The play plane is pinned: the part of the world the SVG shows (frameView, the same rule as for
-//   a Mac in network play) is exactly the part this camera shows at depth 0. The camera's eye may
-//   drift a little, which only moves the wings (kulisserna) behind the plane against each other.
+// - The camera follows the players as a camera on a stage would, never steered by them: a framing a
+//   little closer than the SVG's, always inside what the SVG shows (the play plane's groups get the
+//   same framing), and an eye that drifts, which moves the wings (kulisserna) against each other.
+//   2,5D plays on the network only with the web (no Mac), so the Mac's view is no limit.
 // - The wings are the region's Blender layers (tools/bg_blender/regioner.py) and the page's own far
 //   and near decor, as flats at the depth that gives the parallax the SVG has, drawn in the SVG's
 //   order. Fog by depth, a paper grain, and a few lights in real time: windows and lanterns.
@@ -23,7 +24,12 @@ const FAR_F = 0.3, NEAR_F = 0.6;           // #far and #near
 const D = 1100;                            // the eye's distance to the play plane, in the SVG's units
 const depthOf = f => f <= 0 ? 60 * D : D * (1 - f) / f; // behind the plane: moves f of the camera
 const FOG = [0.20, 0.14, 0.09, 0.05, 0.0]; // l0..l4
-const SWEEP_X = 26, SWEEP_Y = 14;          // how far the eye may drift (units at the play plane)
+const SWEEP_X = 70, SWEEP_Y = 24;          // how far the eye may drift (units at the play plane)
+const ZOOM_MIN = 1.04, ZOOM_MAX = 1.16;    // the framing: always a little closer than the SVG, never farther
+// the sky and the layers go on above their top (y 0) with their top row, so that a lower eye never
+// shows their upper edge: trunks go on up, the open sky stays open
+const UP = 160;
+const upTex = t => { t.wrapT = THREE.ClampToEdgeWrapping; t.repeat.set(1, (460 + UP) / 460); return t; };
 const MAX_LIGHTS = 12;
 
 // ---------- the flats ----------
@@ -124,21 +130,21 @@ export function start(host) {
     const skyText = await fetch(`bg/${k}/sky.svg`).then(r => r.text());
     const skyC = await svgToCanvas(skyText.replace(/<svg([^>]*)>/, (m, a) => `<svg${a.replace(/\s(width|height)="[^"]*"/g, '')} width="3600" height="920">`), 3600, 920);
     { const p = skyC.getContext('2d').getImageData(1800, 640, 1, 1).data; out.fog = [p[0] / 255, p[1] / 255, p[2] / 255]; }
-    out.sky = makeFlat(texOf(skyC), 0, 0, 1);
+    out.sky = makeFlat(upTex(texOf(skyC)), 0, 0, 1);
     // l0..l4: the Blender layers (or the vector, where none is made)
     // a layer made in slices (regioner.py --skivor) stands in that many wings, spread in depth round its own
     const slices = await fetch(`bg/${k}/skivor.json`).then(r => r.ok ? r.json() : {}).catch(() => ({}));
     out.layers = [];
     await Promise.all([0, 1, 2, 3, 4].map(async i => {
       const n = slices[`l${i}`] | 0;
-      if (n < 2) { out.layers.push({ f: FACT[i], flat: makeFlat(texOf(await loadImage(`bg/${k}/${host.bgFile(k, `l${i}.png`)}`)), FOG[i], 2 + i, 4) }); return; }
+      if (n < 2) { out.layers.push({ f: FACT[i], flat: makeFlat(upTex(texOf(await loadImage(`bg/${k}/${host.bgFile(k, `l${i}.png`)}`))), FOG[i], 2 + i, 4) }); return; }
       const imgs = await Promise.all(Array.from({ length: n }, (_, j) => loadImage(`bg/${k}/l${i}_s${j}.webp`)));
       const prev = i ? FACT[i - 1] : FACT[0] / 2, next = i < 4 ? FACT[i + 1] : 0.8;
       imgs.forEach((img, j) => {
         const u = j / (n - 1) - 0.5; // -0.5 the back slice .. 0.5 the front
         const f = u < 0 ? FACT[i] + u * 0.7 * (FACT[i] - prev) : FACT[i] + u * 0.7 * (next - FACT[i]);
         const fog = FOG[i] + (u < 0 ? -u * 0.7 * ((i ? FOG[i - 1] : FOG[0] + 0.05) - FOG[i]) : -u * 0.7 * (FOG[i] - (i < 4 ? FOG[i + 1] : 0)));
-        out.layers.push({ f, flat: makeFlat(texOf(img), Math.max(0, fog), 2 + i + j / n, 4) });
+        out.layers.push({ f, flat: makeFlat(upTex(texOf(img)), Math.max(0, fog), 2 + i + j / n, 4) });
       });
     }));
     // #far and #near: the page's own decor for this level, drawn once into pictures
@@ -213,12 +219,22 @@ export function start(host) {
 
   // ---------- each frame ----------
   let active = false, svgOnly = false, forced = null, eyeX = 0, eyeY = 0, lastCam = null, camV = 0, W = 0, H = 0, dpr = 1;
+  let zoom = 1, panX = 0, panY = 0;
   const frameMs = []; let lastNow = 0;
+  // the play plane's groups (not the HUD, the screen's tints and fades or the weather): each in a
+  // group of its own that the framing moves, in its place, so the order of the layers is the same
+  const camGroups = ['ride', 'world', 'fg', 'front', 'nightair', 'msgs'].map(id => document.getElementById(id)).filter(Boolean).map(el => {
+    const g = document.createElementNS(NS, 'g');
+    g.setAttribute('class', 'tdCam');
+    el.before(g); g.appendChild(el);
+    return g;
+  });
+  const frameSvg = tf => { for (const g of camGroups) tf ? g.setAttribute('transform', tf) : g.removeAttribute('transform'); };
   function setActive(on) {
     if (on === active) return;
     active = on;
     stage.classList.toggle('tredee', on);
-    if (!on) for (const fig of host.state().figures) stepPuppet(fig, false);
+    if (!on) { for (const fig of host.state().figures) stepPuppet(fig, false); frameSvg(null); zoom = 1; panX = panY = 0; }
   }
   // a fault here must never stop the game: the SVG takes over for good
   let broken = false;
@@ -253,23 +269,39 @@ export function start(host) {
     const vb = svg.viewBox.baseVal, vw = vb.width, vx = vb.x, k = Math.min(W / vw, H / 460);
     const cx = vx + vw / 2, cy = 230, hw = W / (2 * k), hh = H / (2 * k);
 
-    // the eye drifts: a little behind the camera's way, a little up with the players; never the plane
+    // The camera. Never steered by the players, but it follows them as a camera on a stage would:
+    // - the framing: a little closer than the SVG (zoom), closest when they stand still and farther
+    //   when they run, moved towards them and ahead of where they run; always inside what the SVG
+    //   shows, so no edge and nothing more of the level is seen. The play plane follows it.
+    // - the eye: drifts behind the camera's way and up with the players, which moves the wings
+    //   against each other (the depth).
     const dt = Math.min(0.1, frameMs.length ? frameMs[frameMs.length - 1] / 1000 : 1 / 60);
     if (lastCam !== null && Math.abs(st.camX - lastCam) < 200) camV += ((st.camX - lastCam) / Math.max(dt, 0.001) - camV) * Math.min(1, dt * 2);
     lastCam = st.camX;
     const t = now / 1000;
-    let tx = 0, ty = 0;
+    let tx = 0, ty = 0, tz = 1, tpx = 0, tpy = 0;
     if (!st.calm) {
-      tx = Math.max(-SWEEP_X, Math.min(SWEEP_X, -camV * 0.09 + Math.sin(t * 0.21) * 5));
-      const py = st.players.length ? st.players.reduce((a, b) => a + b, 0) / st.players.length : st.ground;
-      ty = Math.max(-SWEEP_Y, Math.min(SWEEP_Y, (py - st.ground) * 0.12 + Math.sin(t * 0.17) * 2.5));
+      const ps = st.players.length ? st.players : [{ x: cx, y: st.ground }]; // (x where the SVG shows them)
+      const mx = ps.reduce((a, p) => a + p.x, 0) / ps.length, my = ps.reduce((a, p) => a + p.y, 0) / ps.length;
+      const run = Math.min(1, Math.abs(camV) / 260);
+      tz = ZOOM_MAX - (ZOOM_MAX - ZOOM_MIN) * run + Math.sin(t * 0.13) * 0.01;
+      tpx = (mx - cx) * 0.5 + Math.sign(camV) * run * 60;
+      tpy = (my - 60 - cy) * 0.5;
+      tx = Math.max(-SWEEP_X, Math.min(SWEEP_X, -camV * 0.22 + Math.sin(t * 0.21) * 10));
+      ty = Math.max(-SWEEP_Y, Math.min(SWEEP_Y, (my - st.ground) * 0.2 + Math.sin(t * 0.17) * 4));
     }
+    const k1 = Math.min(1, dt * 1.2);
+    zoom += (tz - zoom) * k1; panX += (tpx - panX) * k1; panY += (tpy - panY) * k1;
     eyeX += (tx - eyeX) * Math.min(1, dt * 1.4); eyeY += (ty - eyeY) * Math.min(1, dt * 1.4);
-    if (forced) { eyeX = forced[0]; eyeY = forced[1]; } // MSNT_3D.sweep(x, y): the eye held still, for comparing pictures
-    const ex = cx + eyeX, ey = -(cy + eyeY), n = 10;
+    if (forced) { eyeX = forced[0]; eyeY = forced[1]; if (forced[2]) { zoom = forced[2]; panX = forced[3] || 0; panY = forced[4] || 0; } } // MSNT_3D.sweep: held still, for comparing pictures
+    const mxp = (1 - 1 / zoom) * hw, myp = (1 - 1 / zoom) * hh;
+    panX = Math.max(-mxp, Math.min(mxp, panX)); panY = Math.max(-myp, Math.min(myp, panY));
+    const wcx = cx + panX, wcy = cy + panY, whw = hw / zoom, whh = hh / zoom;
+    frameSvg(zoom === 1 && !panX && !panY ? null : `translate(${cx.toFixed(2)} ${cy}) scale(${zoom.toFixed(4)}) translate(${(-wcx).toFixed(2)} ${(-wcy).toFixed(2)})`);
+    const ex = wcx + eyeX, ey = -(wcy + eyeY), n = 10;
     camera.position.set(ex, ey, D);
     camera.updateMatrixWorld();
-    camera.projectionMatrix.makePerspective((cx - hw - ex) * n / D, (cx + hw - ex) * n / D, (-(cy - hh) - ey) * n / D, (-(cy + hh) - ey) * n / D, n, 200 * D);
+    camera.projectionMatrix.makePerspective((wcx - whw - ex) * n / D, (wcx + whw - ex) * n / D, (-(wcy - whh) - ey) * n / D, (-(wcy + whh) - ey) * n / D, n, 200 * D);
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     shared.eye.value.set(ex, ey, D);
     shared.fogColor.value.setRGB(...set.fog);
@@ -281,10 +313,10 @@ export function start(host) {
       m.scale.set(w * s, h * s, 1);
     };
     const toWorld = (f, x, y) => { const s = (D + depthOf(f)) / D; return [cx + (x - cx) * s, -(cy + (y - cy) * s), -depthOf(f)]; };
-    place(set.sky.meshes[0], 0, vx - 40, 0, Math.max(1800, vw) + 80, 460);
+    place(set.sky.meshes[0], 0, vx - 40, -UP, Math.max(1800, vw) + 80, 460 + UP);
     for (const { f, flat } of set.layers) {
       const p = ((st.camX * f) % 1800 + 1800) % 1800, at = vx - (((vx + p) % 1800) + 1800) % 1800;
-      flat.meshes.forEach((m, j) => place(m, f, at + (j - 1) * 1800, 0, 1800, 460));
+      flat.meshes.forEach((m, j) => place(m, f, at + (j - 1) * 1800, -UP, 1800, 460 + UP));
     }
     for (const d of set.decor) place(d.flat.meshes[0], d.f, d.x - st.camX * d.f, 0, d.w, 460);
 
@@ -328,20 +360,26 @@ export function start(host) {
     for (let i = 0; i < shared.nl.value; i++) { const l = lights[i]; lightPos[i].set(l[0], l[1], l[2], l[3]); lightCol[i].set(l[4], l[5], l[6], l[7]); }
 
     renderer.setClearColor(st.skyColour || '#0d1830');
+    // the scene ends where the SVG's does (y 0 to 460 of the play plane): above and below, the
+    // page's own colour, as in the SVG, and no wing's upper edge
+    const yTop = Math.max(0, Math.floor(H / 2 + (0 - wcy) * zoom * k)), yBot = Math.min(H, Math.ceil(H / 2 + (460 - wcy) * zoom * k));
+    renderer.setScissorTest(false); renderer.clear();
+    renderer.setScissor(0, H - yBot, W, Math.max(0, yBot - yTop)); renderer.setScissorTest(true);
     renderer.render(scene, camera);
+    renderer.setScissorTest(false);
   }
 
   const api = {
     frame,
     get active() { return active; },
-    sweep(x, y) { forced = x == null ? null : [+x, +y || 0]; },
+    sweep(x, y, z, px, py) { forced = x == null ? null : [+x, +y || 0, +z || 0, +px || 0, +py || 0]; }, // the eye, and the framing (zoom 1: as the SVG)
     svgOnly(on) { svgOnly = !!on; }, // the SVG drawing in the same page, for comparing the same moment
     // for testing from outside (window.MSNT_3D): frame times, the renderer's time, the eye
     stats() {
       const a = frameMs.slice(-300), avg = a.reduce((x, y) => x + y, 0) / Math.max(1, a.length);
       const sorted = [...a].sort((x, y) => x - y);
       return { active, fps: avg ? 1000 / avg : 0, avgMs: avg, p95Ms: sorted[Math.floor(sorted.length * 0.95)] || 0, frames: a.length,
-        cpuMs: cpuMs.length ? cpuMs.reduce((x, y) => x + y, 0) / cpuMs.length : 0, lights: shared.nl.value, eye: [eyeX, eyeY], gl: renderer.info.render };
+        cpuMs: cpuMs.length ? cpuMs.reduce((x, y) => x + y, 0) / cpuMs.length : 0, lights: shared.nl.value, eye: [eyeX, eyeY], zoom, pan: [panX, panY], gl: renderer.info.render };
     },
   };
   return api;

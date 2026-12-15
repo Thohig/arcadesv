@@ -46,7 +46,7 @@ Filerna: `platform/web/tredee/tredee.js` (ritaren) och `platform/web/three/` (th
 
 ### Spelplanet sitter fast
 
-Spelplanet är den del av världen som SVG-bilden visar (`frameView`). 3D-kameran har en asymmetrisk projektion (ett "fönster"), som gör att just den rektangeln alltid hamnar exakt på samma ställe på skärmen. Ögat får röra sig: lite bakom kamerans rörelse, lite uppåt när spelarna hoppar och en långsam gungning. Då rör sig bara kulisserna bakom planet mot varandra, och spelplanet står still. Därför visar 2,5D i dag aldrig mer av det spelbara än SVG visar. Sedan 2,5D inte längre spelar med Macen är det ett val av stil och inget krav, och kameran kan få större frihet.
+Spelplanet är den del av världen som SVG-bilden visar (`frameView`). 3D-kameran har en asymmetrisk projektion (ett "fönster"), som gör att just den rektangeln alltid hamnar exakt på samma ställe på skärmen. Ögat får röra sig: lite bakom kamerans rörelse, lite uppåt när spelarna hoppar och en långsam gungning. Då rör sig bara kulisserna bakom planet mot varandra, och spelplanet står still. Därför visar 2,5D i dag aldrig mer av det spelbara än SVG visar. Sedan 2,5D inte längre spelar med Macen är det ett val av stil och inget krav. Steg 3 gav kameran större frihet: se där.
 
 Med ögat stilla är bilden nästan densamma som SVG-bilden, vilket gör det lätt att jämföra.
 
@@ -107,6 +107,17 @@ Skogen 2-1, Glidflykten 2-2 och mötet med Skogsrået 2-3, både julnatt och mid
 - **Kontrollerat** som i steg 1: `ctest`, `core_selftest` mot WebAssembly (samma), `core.wasm` oförändrad (`9ebfd562…`), fingeravtrycket `3b10ac42`, och sidan utan `?3d` hämtar inga skivor och inget av 2,5D.
 
 Inte gjort i Skogen: löven som blåser förbi ligger kvar i spelplanet, inte i djup. Ljus i realtid finns bara från lyktorna och Tomten, eftersom Skogen inte har några fönster. Solstrimmorna i midsommarhimlen är fortfarande en del av himlen.
+
+## Steg 3: en friare kamera
+
+Sedan 2,5D inte spelar med Macen behöver spelplanet inte stå still på skärmen. Kameran styrs fortfarande aldrig av spelarna, men den följer dem som en kamera på en scen:
+
+- **Utsnittet.** Bilden är alltid lite närmare än SVG-bilden: 1,16 gånger när spelarna står still och 1,04 när de springer. Den förs mot spelarna, mot den höjd de är på och lite framåt åt det håll de springer. Utsnittet håller sig alltid innanför det SVG-bilden visar. Därför syns inga tomma kanter, och man ser inget mer av banan än i SVG. Spelplanets grupper (`ride`, `world`, `fg`, `front`, `nightair`, `msgs`) ligger var och en i en egen grupp (`.tdCam`) på sin plats, och den gruppen får utsnittets skala och förflyttning. HUD:en, tonerna och vädret står still.
+- **Ögat** sveper upp till 70 enheter åt sidan bakom kamerans rörelse och 24 upp och ner med spelarna (förut 26 och 14).
+- **Kulisserna och himlen fortsätter uppåt** med sin översta rad, 160 enheter, så att ett sänkt öga aldrig visar deras överkant. 3D-bilden klipps där scenen slutar (y 0 till 460), och ovanför och nedanför är sidans egen färg som i SVG.
+- Har datorn "minska rörelse" påslaget (`prefers-reduced-motion`) står kameran still, och bilden är densamma som SVG-bilden.
+- **Mätt** (MacBook Air M4, 1280×720, panelen synlig): Skogen 2-1 och Glidflykten 2-2 60 bilder/s, med enstaka 5-sekundersperioder på 54–59 bilder/s. Lika ofta med fast zoom, och SVG föll själv en gång till 37 bilder/s på samma ställe, så det är något i spelet och inte kameran.
+- Jämförelsefilmen gjordes om: `build/film/Forr_och_nu_25D_Skogen_kamera.mp4`.
 
 ## Där provbanan skiljer sig från beslutet
 
