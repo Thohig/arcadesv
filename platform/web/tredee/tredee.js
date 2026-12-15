@@ -433,6 +433,7 @@ export function start(host) {
   // ---------- each frame ----------
   let active = false, svgOnly = false, forced = null, eyeX = 0, eyeY = 0, lastCam = null, camV = 0, W = 0, H = 0, dpr = 1;
   let zoom = 1, panX = 0, panY = 0;
+  let depthK = 1; // MSNT_3D.depth: 0 the SVG's flat picture, 1 the paper theatre (the trailer turns it)
   const frameMs = []; let lastNow = 0;
   // the play plane's groups (not the HUD, the screen's tints and fades or the weather): each in a
   // group of its own that the framing moves, in its place, so the order of the layers is the same
@@ -488,7 +489,7 @@ export function start(host) {
     // also where it is not seen; the others are drawn as in the SVG
     const seen = [];
     for (const fig of st.figures) {
-      const at = figAt(fig), on = !!at && at[0] > cx - hw - 160 && at[0] < cx + hw + 160;
+      const at = figAt(fig), on = depthK > 0 && !!at && at[0] > cx - hw - 160 && at[0] < cx + hw + 160; // (flat: no paper edge)
       stepPuppet(fig, on);
       if (on) seen.push([fig, at]);
     }
@@ -516,9 +517,11 @@ export function start(host) {
       tx = Math.max(-SWEEP_X, Math.min(SWEEP_X, -camV * 0.22 + Math.sin(t * 0.21) * 10));
       ty = Math.max(-SWEEP_Y, Math.min(SWEEP_Y, (my - st.ground) * 0.2 + Math.sin(t * 0.17) * 4));
     }
+    if (depthK < 1) { tz = 1 + (tz - 1) * depthK; tpx *= depthK; tpy *= depthK; tx *= depthK; ty *= depthK; } // the camera's moves go with the depth
     const k1 = Math.min(1, dt * 1.2);
     zoom += (tz - zoom) * k1; panX += (tpx - panX) * k1; panY += (tpy - panY) * k1;
     eyeX += (tx - eyeX) * Math.min(1, dt * 1.4); eyeY += (ty - eyeY) * Math.min(1, dt * 1.4);
+    if (depthK === 0) { zoom = 1; panX = panY = eyeX = eyeY = 0; } // flat: exactly the SVG's picture
     if (forced) { eyeX = forced[0]; eyeY = forced[1]; if (forced[2]) { zoom = forced[2]; panX = forced[3] || 0; panY = forced[4] || 0; } } // MSNT_3D.sweep: held still, for comparing pictures
     const mxp = (1 - 1 / zoom) * hw, myp = (1 - 1 / zoom) * hh;
     panX = Math.max(-mxp, Math.min(mxp, panX)); panY = Math.max(-myp, Math.min(myp, panY));
@@ -539,12 +542,13 @@ export function start(host) {
     shared.fogColor.value.setRGB(...set.fog);
 
     // a rectangle of the SVG (x, y, w, h) on a flat at the depth that moves f of the camera
+    const dep = f => depthOf(f) * depthK;
     const place = (m, f, x, y, w, h) => {
-      const s = (D + depthOf(f)) / D;
-      m.position.set(cx + (x + w / 2 - cx) * s, -(cy + (y + h / 2 - cy) * s), -depthOf(f));
+      const s = (D + dep(f)) / D;
+      m.position.set(cx + (x + w / 2 - cx) * s, -(cy + (y + h / 2 - cy) * s), -dep(f));
       m.scale.set(w * s, h * s, 1);
     };
-    const toWorld = (f, x, y) => { const s = (D + depthOf(f)) / D; return [cx + (x - cx) * s, -(cy + (y - cy) * s), -depthOf(f)]; };
+    const toWorld = (f, x, y) => { const s = (D + dep(f)) / D; return [cx + (x - cx) * s, -(cy + (y - cy) * s), -dep(f)]; };
     // in a ride (the rafts, the boat, the barrow) the SVG lifts the far layers and hides the near ones
     place(set.sky.meshes[0], 0, vx - 40, -UP - (st.ride ? 60 : 0), Math.max(1800, vw) + 80, 460 + UP);
     for (const { i, f, flat } of set.layers) {
@@ -680,9 +684,10 @@ export function start(host) {
   // where the wings stand: at the edges of what the stage shows, moving a little against the eye
   function wingsFrame(st, cx, hw) {
     const region = (st.bg || '').split('_')[0], kinds = WING_KIND[region];
-    const show = !!kinds && !st.still;
+    const show = !!kinds && !st.still && depthK > 0;
     wingsEl.style.display = show ? '' : 'none';
     if (!show) return;
+    wingsEl.style.opacity = depthK < 1 ? depthK.toFixed(3) : '';
     const key = region + (st.jul ? ' jul' : '') + ' ' + paperKind;
     if (wingsKey !== key) {
       wingsKey = key;
@@ -700,6 +705,7 @@ export function start(host) {
     get active() { return active; },
     sweep(x, y, z, px, py) { forced = x == null ? null : [+x, +y || 0, +z || 0, +px || 0, +py || 0]; }, // the eye, and the framing (zoom 1: as the SVG)
     svgOnly(on) { svgOnly = !!on; }, // the SVG drawing in the same page, for comparing the same moment
+    depth(k) { depthK = Math.max(0, Math.min(1, +k)); }, // 0 flat as the SVG, 1 the paper theatre (the trailer Papperteatern)
     // for testing from outside (window.MSNT_3D): frame times, the renderer's time, the eye
     stats() {
       const a = frameMs.slice(-300), avg = a.reduce((x, y) => x + y, 0) / Math.max(1, a.length);

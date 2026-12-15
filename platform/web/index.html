@@ -538,7 +538,7 @@ let FIG_LIT = !JUL_Q.has('capture'), figSlow = 0;
 // platform/web/tredee/tredee.js draws; it reads what the page shows and changes nothing in the game.
 // 2,5D is the standard (docs/planer/PLAN_25D.md); ?3d=0 draws with the SVG, for comparisons (tools/film/jamfor_25d.mjs).
 // The SVG drawing for everyone, and the game with the Macs, is the classic version at klassisk/ (branch mac-1).
-const TREDEE = JUL_Q.get('3d') !== '0' && !JUL_Q.has('capture') && !JUL_Q.has('trailer');
+const TREDEE = JUL_Q.get('3d') !== '0' && !JUL_Q.has('capture') && (!JUL_Q.has('trailer') || JUL_Q.get('3d') === '1'); // the trailer: only ?trailer&3d=1 (Papperteatern)
 let tredee = null;
 function figLitWatch(real, playing) {
   if (!FIG_LIT || !playing || document.hidden) return;
@@ -6294,10 +6294,9 @@ createMsnt({ locateFile: f => CORE_STAMP.startsWith('@') ? f : `${f}?v=${CORE_ST
     showLevel: i => { core._msnt_show_level(i); loadLevelGeometry(snapshot()); return { region: REGION, kind: LEVEL_KIND, bg: VEC_BG[REGION] }; }, bgFile,
     levelCount: () => core._msnt_art_level_count(), shelfCount: () => core._msnt_berget(-1, -1, 0), logCount: () => core._msnt_hinder(8, -1, 0), wreathSvg, bonusPole, trollSvg, TROLL_POSES, BOULDER_SVG, bellStoneSvg };
   window.MSNT_DEBUG = { endScreen: () => showTitle('end'), chars: () => [lasse, majken], titleAt: ms => { titleMs = ms; }, core: () => core, net: () => netPlay, netInvite: () => netConnect('*', false), netJoin: c => netConnect(c, true), netDrop: () => netPlay && netPlay.ws && netPlay.ws.close(), netLeave: () => showTitle(), netNear: () => netNear, netBar: () => $('netbar').textContent, tv: () => tvPad, tvUrl: () => tvPadUrl(), figure: (type, o, dir) => pageFig(type, o || {}, 0, 0, 1, dir || 1), qrSvg, menu: () => menu, menuKey, startAtLevel, startBonus, finale: (ph, t) => core._msnt_debug_finale(ph, t | 0), place: x => core._msnt_debug_place(x | 0), smooth: on => { smoothMotion = !!on; localStorage.setItem('msnt_smooth', on ? '1' : '0'); } }; // for testing from outside
-  if (TRAILER) { trailerMode(); return; }
   if (TREDEE) import('./tredee/tredee.js?v=@TREDEE_STAMP@').then(m => {
     tredee = m.start({ stage, svg: $('svg'), bgFile, state: () => ({
-      on: !capturing, ride: riding, bg: bgNow, level: levelShown, jul: JUL,
+      on: !capturing || TRAILER, ride: riding, bg: bgNow, level: levelShown, jul: JUL,
       bare: carting && !barrowing, // the mine cart: the tunnel is the SVG's own (Blender), no wings behind it
       still: atTitle, dream: !atTitle && !!core._msnt_dream(), // the title and the end hold the framing; the dream has its own colours
       camX, calm: calmMotion, ground: GROUND, skyColour: $('padSky').getAttribute('fill'),
@@ -6317,8 +6316,9 @@ createMsnt({ locateFile: f => CORE_STAMP.startsWith('@') ? f : `${f}?v=${CORE_ST
       // the weather, for its far part in depth: 4 snow, 1 Skogen's leaves (blowing in a gust)
       weather: { kind: weather.kind, blowing: weather.kind === 1 && weather.gust <= 0, shown: $('weather').style.display !== 'none' },
     }) });
-    window.MSNT_3D = { stats: () => tredee.stats(), sweep: (x, y) => tredee.sweep(x, y), svgOnly: on => tredee.svgOnly(on) };
+    window.MSNT_3D = { stats: () => tredee.stats(), sweep: (x, y) => tredee.sweep(x, y), svgOnly: on => tredee.svgOnly(on), depth: k => tredee.depth(k) };
   }).catch(e => { console.warn('2,5D: ritar med SVG i stället:', e); });
+  if (TRAILER) { trailerMode(); return; }
   setMuted(muted);
   requestAnimationFrame(frame);
   // "Click to play" once the moonlit background is in, so the first picture is complete
