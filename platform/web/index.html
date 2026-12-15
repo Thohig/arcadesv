@@ -536,7 +536,7 @@ const chars = [];
 let FIG_LIT = !JUL_Q.has('capture'), figSlow = 0;
 // 2,5D (docs/planer/PLAN_25D.md): only with ?3d, never in the Mac's pictures, the trailer or the films.
 // platform/web/tredee/tredee.js draws; it reads what the page shows and changes nothing in the game.
-const TREDEE = JUL_Q.has('3d') && !JUL_Q.has('capture') && !JUL_Q.has('trailer') && !JUL_Q.has('film');
+const TREDEE = JUL_Q.has('3d') && !JUL_Q.has('capture') && !JUL_Q.has('trailer'); // (?film&3d: the comparison film, tools/film/jamfor_25d.mjs)
 let tredee = null;
 function figLitWatch(real, playing) {
   if (!FIG_LIT || !playing || document.hidden) return;
@@ -2827,7 +2827,7 @@ function qrSvg(text, px) {
 }
 
 // what the net screen says: a menu string ('NET_WAIT') or a net string ('n:NO_CODE')
-const netText = m => m.startsWith('n:') ? nstr(m.slice(2)) : m.startsWith('s:') ? str(STR[m.slice(2)]) : mstr(m);
+const netText = m => m.startsWith('t:') ? m.slice(2) : m.startsWith('n:') ? nstr(m.slice(2)) : m.startsWith('s:') ? str(STR[m.slice(2)]) : mstr(m);
 function netJoin() {
   const c = (menu.code || '').replace(/\D/g, '');
   if (c.length === 4) netConnect(c, true);
@@ -2863,9 +2863,10 @@ function netNearPoll() {
       out.push({ code: String.fromCharCode(...d.subarray(at, at + 4)), kind: d[at + 4], name: new TextDecoder().decode(d.subarray(at + 6, at + 6 + n)) });
       at += 6 + n;
     }
-    if (JSON.stringify(out) === JSON.stringify(netNear) || menu.screen !== 'net' || netPlay) return;
+    const shown = out.filter(e => netKindOk(e.kind));
+    if (JSON.stringify(shown) === JSON.stringify(netNear) || menu.screen !== 'net' || netPlay) return;
     const was = menu.items[menu.sel];
-    netNear = out;
+    netNear = shown;
     menu.items = menuItems('net');
     menu.sel = Math.max(0, menu.items.indexOf(was));
     if (!document.activeElement || !document.activeElement.matches('input')) drawMenu(); // (not while a name is typed)
@@ -2880,7 +2881,10 @@ setInterval(netNearPoll, 3000);
 let netList = [], netRelayNew = null, netRelayAgain = 0; // netRelayNew: null not known, true, false (older)
 const netBuild = () => (core._msnt_net_fingerprint() >>> 0).toString(16);
 // the list as shown: not those already in the nearby list above it
-const netListShown = () => netList.filter(e => !netNear.some(n => n.code === e.code));
+// 2,5D (?3d) plays only with others on the web: Macs and the SDL build are not shown to it
+const netKindOk = k => !TREDEE || k === 0;
+const NET_3D_ONLY_WEB = 'Medspelaren spelar på en Mac eller i en annan version än webben. 2,5D spelar bara med andra på webben. Öppna spelet utan ?3d för att spela med dem.';
+const netListShown = () => netList.filter(e => netKindOk(e.kind) && !netNear.some(n => n.code === e.code));
 // ", väntat 3 min" or ", väntat nyss"
 const netWaited = s => s < 60 ? str(STR.NET_JUST_NOW) : str(STR.NET_WAITED) + Math.floor(s / 60) + str(STR.NET_MINUTES);
 function netListSet(out, force) { // force: the relay turned out new or older, so the choices change too
@@ -3023,6 +3027,7 @@ function netOpen(href) {
           netPlay.role = role;
           netPlay.kind = kind;
           netPlay.narrow = kind !== 0;
+          if (!netKindOk(kind)) return netFail('t:' + NET_3D_ONLY_WEB);
           core._msnt_net_open(role === 1 ? 1 : 0, NET_DELAY);
         }
         netPlay.hdr = false;
@@ -6258,10 +6263,12 @@ createMsnt({ locateFile: f => CORE_STAMP.startsWith('@') ? f : `${f}?v=${CORE_ST
   if (TRAILER) { trailerMode(); return; }
   if (TREDEE) import('./tredee/tredee.js?v=@TREDEE_STAMP@').then(m => {
     tredee = m.start({ stage, svg: $('svg'), bgFile, state: () => ({
-      on: !atTitle && LEVEL_KIND === 0 && !riding && !capturing && !core._msnt_dream(), bg: bgNow, level: levelShown, jul: JUL,
+      on: !atTitle && (LEVEL_KIND === 0 || LEVEL_KIND === 2 || LEVEL_KIND === 4) && !riding && !capturing && !core._msnt_dream(), bg: bgNow, level: levelShown, jul: JUL,
       camX, calm: calmMotion, ground: GROUND, skyColour: $('padSky').getAttribute('fill'),
       players: [lasse, majken].filter(c => c && c.live !== false && c.g.style.display !== 'none').map(c => c.y),
-      figures: [...chars.map(c => ({ host: c.g, content: c.g.querySelector(':scope > g') })), tit.el && { host: tit.el }, tomteView && { host: tomteView.g }].filter(Boolean),
+      figures: [...chars.map(c => ({ host: c.g, content: c.g.querySelector(':scope > g') })), tit.el && { host: tit.el }, tomteView && { host: tomteView.g },
+        ...views.creatures.filter(Boolean).map(v => ({ host: v.body, content: v.a })),
+        ...(radeView ? [radeView.f, radeView.k, radeView.tw].map(e => ({ host: radeView.g, content: e })) : [])].filter(Boolean),
       lamps: [tomteView && tomteView.g.querySelector('[data-l]'), ...(lanternViews || []).map(v => v.flame), handLanternEl].filter(Boolean),
     }) });
     window.MSNT_3D = { stats: () => tredee.stats(), sweep: (x, y) => tredee.sweep(x, y), svgOnly: on => tredee.svgOnly(on) };

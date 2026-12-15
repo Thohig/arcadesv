@@ -11,13 +11,13 @@
 //   and near decor, as flats at the depth that gives the parallax the SVG has, drawn in the SVG's
 //   order. Fog by depth, a paper grain, and a few lights in real time: windows and lanterns.
 // - The figures stay in the SVG's play plane, in their place among its layers, but are drawn as
-//   paper puppets: each pose of the existing SVG figure is made into a picture the first time it
-//   is needed (white cut edge, pencil line, a little shadow and paper grain) and kept.
+//   paper puppets: an SVG filter on the existing figure gives it a white cut edge, a pencil line and
+//   a little shadow, live, so that every pose is the right one.
 // Where 2,5D is not built yet (other regions, rides, title, pages), the SVG draws as before.
 import * as THREE from '../three/three.module.js';
 
 const NS = 'http://www.w3.org/2000/svg';
-const SUPPORTED = new Set(['tradgarden', 'tradgarden_jul']); // the trial level: Trädgården (1-1)
+const SUPPORTED = new Set(['tradgarden', 'tradgarden_jul', 'skogen', 'skogen_jul']); // Trädgården (1-1, the trial) and Skogen
 const FACT = [0.08, 0.16, 0.28, 0.42, 0.6]; // the SVG layers' share of the camera (index.html, drawFrame)
 const FAR_F = 0.3, NEAR_F = 0.6;           // #far and #near
 const D = 1100;                            // the eye's distance to the play plane, in the SVG's units
@@ -61,37 +61,6 @@ void main() { vA = alpha; gl_PointSize = size; gl_Position = projectionMatrix * 
 const STAR_FS = `
 varying float vA;
 void main() { vec2 d = gl_PointCoord - 0.5; float r = dot(d, d) * 4.0; if (r > 1.0) discard; gl_FragColor = vec4(1.0, 0.984, 0.91, vA * (1.0 - r * r)); }`;
-
-// A paper puppet cut out of a figure's picture: a white edge round what is solid (a faint glow, like
-// the light of Tomten's lantern on the snow, gets none), a pencil line outside it, a little shadow
-// behind and paper grain over it all. Runs in the worker (OffscreenCanvas) or on the page.
-function makeGrain(mk) {
-  const c = mk(96, 96), g = c.getContext('2d'), d = g.createImageData(96, 96);
-  for (let i = 0; i < d.data.length; i += 4) { const v = 215 + Math.random() * 40; d.data[i] = v; d.data[i + 1] = v * 0.985; d.data[i + 2] = v * 0.96; d.data[i + 3] = 255; }
-  g.putImageData(d, 0, 0);
-  return c;
-}
-function cutOut(fig, W, H, R, mk, grain) {
-  const f = mk(); f.getContext('2d').drawImage(fig, 0, 0);
-  const px = f.getContext('2d').getImageData(0, 0, W, H).data;
-  const solid = (r, g, b) => { const c = mk(), x = c.getContext('2d'), d = x.createImageData(W, H), q = d.data;
-    for (let i = 3; i < q.length; i += 4) if (px[i] > 150) { q[i - 3] = r; q[i - 2] = g; q[i - 1] = b; q[i] = 255; }
-    x.putImageData(d, 0, 0); return c; };
-  const white = solid(251, 248, 239), pencil = solid(58, 52, 48);
-  const ring = (dst, src, r) => { const g = dst.getContext('2d'); for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; g.drawImage(src, Math.cos(a) * r, Math.sin(a) * r); } g.drawImage(src, 0, 0); };
-  const edge = 2.2 * R, line = edge + 0.8 * R;
-  const back = mk(); ring(back, pencil, line);
-  const out = mk(), g = out.getContext('2d');
-  g.save(); g.shadowColor = 'rgba(12,10,24,0.38)'; g.shadowBlur = 5 * R; g.shadowOffsetX = 1.6 * R; g.shadowOffsetY = 2.2 * R;
-  g.globalAlpha = 0.85; g.drawImage(back, 0, 0); g.restore();
-  ring(out, white, edge);
-  g.drawImage(f, 0, 0);
-  const gr = mk(), gg = gr.getContext('2d');
-  gg.fillStyle = gg.createPattern(grain, 'repeat'); gg.fillRect(0, 0, W, H);
-  gg.globalCompositeOperation = 'destination-in'; gg.drawImage(out, 0, 0);
-  g.globalCompositeOperation = 'multiply'; g.drawImage(gr, 0, 0);
-  return out;
-}
 
 function loadImage(src) {
   return new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('kunde inte ladda ' + src)); i.src = src; });
@@ -157,8 +126,21 @@ export function start(host) {
     { const p = skyC.getContext('2d').getImageData(1800, 640, 1, 1).data; out.fog = [p[0] / 255, p[1] / 255, p[2] / 255]; }
     out.sky = makeFlat(texOf(skyC), 0, 0, 1);
     // l0..l4: the Blender layers (or the vector, where none is made)
-    const imgs = await Promise.all([0, 1, 2, 3, 4].map(i => loadImage(`bg/${k}/${host.bgFile(k, `l${i}.png`)}`)));
-    out.layers = imgs.map((img, i) => makeFlat(texOf(img), FOG[i], 2 + i, 4));
+    // a layer made in slices (regioner.py --skivor) stands in that many wings, spread in depth round its own
+    const slices = await fetch(`bg/${k}/skivor.json`).then(r => r.ok ? r.json() : {}).catch(() => ({}));
+    out.layers = [];
+    await Promise.all([0, 1, 2, 3, 4].map(async i => {
+      const n = slices[`l${i}`] | 0;
+      if (n < 2) { out.layers.push({ f: FACT[i], flat: makeFlat(texOf(await loadImage(`bg/${k}/${host.bgFile(k, `l${i}.png`)}`)), FOG[i], 2 + i, 4) }); return; }
+      const imgs = await Promise.all(Array.from({ length: n }, (_, j) => loadImage(`bg/${k}/l${i}_s${j}.webp`)));
+      const prev = i ? FACT[i - 1] : FACT[0] / 2, next = i < 4 ? FACT[i + 1] : 0.8;
+      imgs.forEach((img, j) => {
+        const u = j / (n - 1) - 0.5; // -0.5 the back slice .. 0.5 the front
+        const f = u < 0 ? FACT[i] + u * 0.7 * (FACT[i] - prev) : FACT[i] + u * 0.7 * (next - FACT[i]);
+        const fog = FOG[i] + (u < 0 ? -u * 0.7 * ((i ? FOG[i - 1] : FOG[0] + 0.05) - FOG[i]) : -u * 0.7 * (FOG[i] - (i < 4 ? FOG[i + 1] : 0)));
+        out.layers.push({ f, flat: makeFlat(texOf(img), Math.max(0, fog), 2 + i + j / n, 4) });
+      });
+    }));
     // #far and #near: the page's own decor for this level, drawn once into pictures
     out.decor = [];
     for (const [id, f, order, fog] of [['far', FAR_F, 7, 0.06], ['near', NEAR_F, 8, 0.0]]) {
@@ -182,7 +164,7 @@ export function start(host) {
         out.windows.push({ u: +r.getAttribute('x') + +r.getAttribute('width') / 2, v: +r.getAttribute('y') + +r.getAttribute('height') / 2, f, t: Math.random() * 9 });
       });
     }
-    out.flats = [out.sky, ...out.layers, ...out.decor.map(d => d.flat)];
+    out.flats = [out.sky, ...out.layers.map(l => l.flat), ...out.decor.map(d => d.flat)];
     out.ready = true;
     return out;
   }
@@ -198,101 +180,35 @@ export function start(host) {
   stars.renderOrder = 1; stars.frustumCulled = false; scene.add(stars);
 
   // ---------- the paper puppets ----------
+  // The cut-out as a filter on the live figure: what is solid (alpha over a half: a faint glow, like the
+  // light of Tomten's lantern on the snow, gets no edge) gets a white edge and a pencil line outside
+  // it, and a soft shadow behind. (Paper grain on the figures, feTurbulence, cost a third of the
+  // frames on an M4; the wings have their grain.) A figure that has the moonlight (figlit)
+  // gets both in one filter. In the figure's own units, so the edge is as thick on every screen.
+  const CUT = `
+    <feComponentTransfer in="SourceAlpha" result="solid"><feFuncA type="discrete" tableValues="0 0 0 1 1 1"/></feComponentTransfer>
+    <feMorphology in="solid" operator="dilate" radius="2.2" result="cut"/>
+    <feMorphology in="solid" operator="dilate" radius="3" result="pen"/>
+    <feGaussianBlur in="pen" stdDeviation="2.4" result="blur"/><feOffset in="blur" dx="1.6" dy="2.2" result="off"/>
+    <feFlood flood-color="#0c0a18" flood-opacity="0.33"/><feComposite in2="off" operator="in" result="shadow"/>
+    <feFlood flood-color="#3a3430" flood-opacity="0.85"/><feComposite in2="pen" operator="in" result="pencil"/>
+    <feFlood flood-color="#fbf8ef"/><feComposite in2="cut" operator="in" result="white"/>
+    <feMerge><feMergeNode in="shadow"/><feMergeNode in="pencil"/><feMergeNode in="white"/><feMergeNode in="FIG"/></feMerge>`;
+  const lit = document.getElementById('figlit');
+  const defs = document.createElementNS(NS, 'defs');
+  defs.innerHTML = `<filter id="tdPaper" x="-25%" y="-25%" width="150%" height="150%" color-interpolation-filters="sRGB">${CUT.replace('in="FIG"', 'in="SourceGraphic"')}</filter>`
+    + (lit ? `<filter id="tdPaperLit" x="-25%" y="-25%" width="150%" height="150%" color-interpolation-filters="sRGB">${lit.innerHTML.replace(/<feComposite in="lit2" in2="SourceAlpha" operator="in"\/?>(<\/feComposite>)?/, '<feComposite in="lit2" in2="SourceAlpha" operator="in" result="litFig"/>')}${CUT.replace('in="FIG"', 'in="litFig"')}</filter>` : '');
+  svg.prepend(defs);
   const puppets = new WeakMap();
-  const figlitDef = (document.getElementById('figlit') || { outerHTML: '' }).outerHTML;
-  const R = 2.2; // pixels per unit of the figure's own drawing
-  let startedAt = -1, frameNo = 0, inFlight = 0, rasterMs = 0, rasterN = 0;
-  // a pose is its transforms rounded: turns to 3° (6° on the small figures, Tomten and the tit), moves to
-  // a unit, so that a pose seen again is a picture already made
-  const QUANT = { rotate: (v, i, st) => i === 0 ? Math.round(v / st) * st : Math.round(v), scale: v => Math.round(v * 20) / 20, translate: v => Math.round(v) };
-  const quant = (html, st) => html.replace(/transform="([^"]*)"/g, (m, t) => 'transform="' + t.replace(/(rotate|scale|translate)\(([^)]*)\)/g,
-    (m2, f, a) => `${f}(${a.trim().split(/[\s,]+/).map((v, i) => QUANT[f](+v, i, st)).join(' ')})`) + '"');
-  function puppetOf(fig) {
-    let p = puppets.get(fig.host);
-    if (p) return p;
-    let src = fig.content;
-    if (!src) { // a figure drawn straight into its group: its drawing is moved into one inside it
-      src = document.createElementNS(NS, 'g');
-      while (fig.host.firstChild) src.appendChild(fig.host.firstChild);
-      fig.host.appendChild(src);
-    }
-    const bb = src.getBBox();
-    if (!bb.width || !bb.height) return null;
-    const mx = bb.width * 0.55 + 10, my = bb.height * 0.4 + 10; // room for arms, legs and the cut edge
-    const box = { x: Math.floor(bb.x - mx), y: Math.floor(bb.y - my), w: Math.ceil(bb.width + 2 * mx), h: Math.ceil(bb.height + 2 * my) };
-    const img = document.createElementNS(NS, 'image');
-    img.setAttribute('x', box.x); img.setAttribute('y', box.y); img.setAttribute('width', box.w); img.setAttribute('height', box.h);
-    img.setAttribute('preserveAspectRatio', 'none'); img.setAttribute('display', 'none');
-    img.style.pointerEvents = 'none';
-    src.after(img);
-    p = { src, img, box, step: bb.height < 120 ? 6 : 3, cache: new Map(), want: '', shown: '' };
-    puppets.set(fig.host, p);
-    return p;
-  }
-  // the cutting runs in a worker where it can (OffscreenCanvas), so the frames are not held up by it
-  let worker = null, jobs = new Map(), jobId = 0;
-  try {
-    if (typeof OffscreenCanvas === 'function' && typeof createImageBitmap === 'function') {
-      const code = `${makeGrain}\n${cutOut}\nlet grain = null;
-onmessage = async e => { const { id, bmp, W, H, R } = e.data;
-  try { const mk = (w, h) => new OffscreenCanvas(w || W, h || H); if (!grain) grain = makeGrain(mk);
-    const out = cutOut(bmp, W, H, R, mk, grain); bmp.close();
-    postMessage({ id, blob: await out.convertToBlob({ type: 'image/png' }) });
-  } catch (err) { postMessage({ id, error: String(err) }); } };`;
-      const url = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
-      worker = new Worker(url);
-      worker.onmessage = e => { const j = jobs.get(e.data.id); jobs.delete(e.data.id); if (j) e.data.blob ? j.ok(e.data.blob) : j.no(new Error(e.data.error)); };
-    }
-  } catch (e) { worker = null; }
-  const mainGrain = makeGrain((w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; });
-  async function rasterPuppet(p, key, inner) {
-    const { box } = p, W = Math.ceil(box.w * R), H = Math.ceil(box.h * R);
-    const lit = figlitDef ? ' filter="url(#figlit)"' : '';
-    const src = `<svg xmlns="${NS}" width="${W}" height="${H}" viewBox="${box.x} ${box.y} ${box.w} ${box.h}"><defs>${figlitDef}</defs><g${lit}>${inner}</g></svg>`;
-    const url = URL.createObjectURL(new Blob([src], { type: 'image/svg+xml' }));
-    let img;
-    try { img = await loadImage(url); } finally { URL.revokeObjectURL(url); }
-    const t1 = performance.now();
-    let blob;
-    if (worker) {
-      const bmp = await createImageBitmap(img);
-      rasterMs += performance.now() - t1; rasterN++;
-      const id = ++jobId;
-      blob = await new Promise((ok, no) => { jobs.set(id, { ok, no }); worker.postMessage({ id, bmp, W, H, R }, [bmp]); });
-    } else {
-      const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w || W; c.height = h || H; return c; };
-      const out = cutOut(img, W, H, R, mk, mainGrain);
-      rasterMs += performance.now() - t1; rasterN++;
-      blob = await new Promise(ok => out.toBlob(ok, 'image/png'));
-    }
-    return URL.createObjectURL(blob);
-  }
   function stepPuppet(fig, on) {
-    const p = puppetOf(fig);
-    if (!p) return;
-    if (!on) { p.src.style.visibility = ''; p.img.setAttribute('display', 'none'); return; }
-    const inner = p.src.innerHTML;
-    // a figure clipped by the world (Mosslurven sinking into the moss) is drawn as before
-    if (/clip-path|mask=/.test(inner)) { p.src.style.visibility = ''; p.img.setAttribute('display', 'none'); return; }
-    const key = quant(inner, p.step);
-    const hit = p.cache.get(key);
-    if (hit) {
-      p.cache.delete(key); p.cache.set(key, hit); // most recently used last
-      if (p.shown !== hit) { p.img.setAttribute('href', hit); p.shown = hit; }
-    } else if (!p.cache.has('?' + key) && inFlight < 2 && startedAt !== frameNo) {
-      startedAt = frameNo;
-      p.cache.set('?' + key, null); inFlight++;
-      rasterPuppet(p, key, key).then(url => {
-        p.cache.delete('?' + key); p.cache.set(key, url);
-        while (p.cache.size > 360) { const [k0, u0] = p.cache.entries().next().value; p.cache.delete(k0); if (u0 && u0 !== p.shown) URL.revokeObjectURL(u0); }
-        if (p.want === key) { p.img.setAttribute('href', url); p.shown = url; }
-      }).catch(() => p.cache.delete('?' + key)).finally(() => { inFlight--; });
-    }
-    p.want = key;
-    // until its first picture is made, the figure is drawn as before
-    const ready = !!p.shown;
-    p.src.style.visibility = ready ? 'hidden' : '';
-    p.img.setAttribute('display', ready ? '' : 'none');
+    const el = fig.content || fig.host;
+    let p = puppets.get(el);
+    if (!p) { p = { orig: el.getAttribute('filter') }; puppets.set(el, p); }
+    // a figure with a filter of its own other than the moonlight is left as it is
+    const paper = p.orig == null ? 'url(#tdPaper)' : p.orig === 'url(#figlit)' && lit ? 'url(#tdPaperLit)' : null;
+    if (!paper) return;
+    const want = on && el.isConnected ? paper : p.orig;
+    if (el.getAttribute('filter') !== want) want == null ? el.removeAttribute('filter') : el.setAttribute('filter', want);
   }
 
   // ---------- each frame ----------
@@ -304,13 +220,18 @@ onmessage = async e => { const { id, bmp, W, H, R } = e.data;
     stage.classList.toggle('tredee', on);
     if (!on) for (const fig of host.state().figures) stepPuppet(fig, false);
   }
+  // a fault here must never stop the game: the SVG takes over for good
+  let broken = false;
   function frame(now) {
+    if (broken) return;
     const c0 = performance.now();
-    try { frame1(now); } finally { if (active) { cpuMs.push(performance.now() - c0); if (cpuMs.length > 600) cpuMs.shift(); } }
+    try { frame1(now); } catch (e) {
+      broken = true; console.warn('2,5D: ' + (e && e.message));
+      try { setActive(false); } catch (e2) { stage.classList.remove('tredee'); }
+    } finally { if (active) { cpuMs.push(performance.now() - c0); if (cpuMs.length > 600) cpuMs.shift(); } }
   }
   const cpuMs = [];
   function frame1(now) {
-    frameNo++;
     if (lastNow) { frameMs.push(now - lastNow); if (frameMs.length > 600) frameMs.shift(); }
     lastNow = now;
     const st = host.state();
@@ -361,10 +282,10 @@ onmessage = async e => { const { id, bmp, W, H, R } = e.data;
     };
     const toWorld = (f, x, y) => { const s = (D + depthOf(f)) / D; return [cx + (x - cx) * s, -(cy + (y - cy) * s), -depthOf(f)]; };
     place(set.sky.meshes[0], 0, vx - 40, 0, Math.max(1800, vw) + 80, 460);
-    set.layers.forEach((L, i) => {
-      const f = FACT[i], p = ((st.camX * f) % 1800 + 1800) % 1800, at = vx - (((vx + p) % 1800) + 1800) % 1800;
-      L.meshes.forEach((m, j) => place(m, f, at + (j - 1) * 1800, 0, 1800, 460));
-    });
+    for (const { f, flat } of set.layers) {
+      const p = ((st.camX * f) % 1800 + 1800) % 1800, at = vx - (((vx + p) % 1800) + 1800) % 1800;
+      flat.meshes.forEach((m, j) => place(m, f, at + (j - 1) * 1800, 0, 1800, 460));
+    }
     for (const d of set.decor) place(d.flat.meshes[0], d.f, d.x - st.camX * d.f, 0, d.w, 460);
 
     // stars
@@ -415,12 +336,12 @@ onmessage = async e => { const { id, bmp, W, H, R } = e.data;
     get active() { return active; },
     sweep(x, y) { forced = x == null ? null : [+x, +y || 0]; },
     svgOnly(on) { svgOnly = !!on; }, // the SVG drawing in the same page, for comparing the same moment
-    // for testing from outside (window.MSNT_3D): frame times, the puppets' pictures, the eye
+    // for testing from outside (window.MSNT_3D): frame times, the renderer's time, the eye
     stats() {
       const a = frameMs.slice(-300), avg = a.reduce((x, y) => x + y, 0) / Math.max(1, a.length);
       const sorted = [...a].sort((x, y) => x - y);
       return { active, fps: avg ? 1000 / avg : 0, avgMs: avg, p95Ms: sorted[Math.floor(sorted.length * 0.95)] || 0, frames: a.length,
-        cpuMs: cpuMs.length ? cpuMs.reduce((x, y) => x + y, 0) / cpuMs.length : 0, lights: shared.nl.value, puppetPictures: rasterN, puppetMsEach: rasterN ? rasterMs / rasterN : 0, eye: [eyeX, eyeY], gl: renderer.info.render };
+        cpuMs: cpuMs.length ? cpuMs.reduce((x, y) => x + y, 0) / cpuMs.length : 0, lights: shared.nl.value, eye: [eyeX, eyeY], gl: renderer.info.render };
     },
   };
   return api;

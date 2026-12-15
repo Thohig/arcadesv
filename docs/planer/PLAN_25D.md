@@ -4,7 +4,7 @@ Status: **steg 1 byggt 2026-12-15** (provbanan, Trädgården 1-1, på adressen `
 
 ## Beslutet (alternativ A)
 
-- 2,5D är bara ett nytt sätt att rita. Kärnan (`core/`), ögonblicksbilden (`SNAP_VERSION` 12), nätspelet, reläet och Mac-versionen ändras **inte** i det här arbetet. Fingeravtrycket (`net_fingerprint`) är oförändrat, så korsspelet med Macen fungerar som i dag.
+- 2,5D är bara ett nytt sätt att rita. Kärnan (`core/`), ögonblicksbilden (`SNAP_VERSION` 12), nätspelet, reläet och Mac-versionen ändras **inte** i det här arbetet. Fingeravtrycket (`net_fingerprint`) är oförändrat, så korsspelet med Macen fungerar som i dag i SVG-webben.
 - När alla regioner finns i 2,5D fryses Macen på grenen `mac-1`, och den nuvarande SVG-webben blir `klassisk/`, så som [UTGAVELINJE.md](UTGAVELINJE.md) beskriver. Det görs inte nu.
 - Fram till dess byggs 2,5D på `main` bakom en egen adress. SVG-ritningen är standard och är reserven där 2,5D inte är klart.
 
@@ -18,7 +18,7 @@ Status: **steg 1 byggt 2026-12-15** (provbanan, Trädgården 1-1, på adressen `
 ### Reglerna
 
 - Ritaren läser samma ögonblicksbild och samma mjuka mellanbilder (`snapBetween`) som SVG-ritningen. Inga regler räknas i ritaren.
-- I nätspel där en Mac kan vara med visar 2,5D inte mer av det spelbara än Macen ser (`frameView`).
+- **2,5D spelar inte med Macen**, bara med andra på webben (beslut 2026-12-15). Den som vill spela med en Mac gör det från SVG-webben, och efter frysningen från `klassisk/`. Därför behöver 2,5D inte ta hänsyn till vad Macen ser. (Ersätter den första regeln, att 2,5D i nätspel med en Mac inte fick visa mer än Macen ser.)
 - Menyer, sagoboken och skärmtexterna ligger kvar i SVG ovanpå 3D-bilden.
 - three.js är en låst version i repot (`platform/web/three/`, 0.187.0), inte en länk till ett CDN.
 - Allt som sparas under `msnt-` fungerar precis som i dag. 2,5D sparar ingenting.
@@ -34,10 +34,11 @@ Status: **steg 1 byggt 2026-12-15** (provbanan, Trädgården 1-1, på adressen `
 
 ## Så lever 2,5D och SVG sida vid sida
 
-- **Adressen.** `?3d` slår på 2,5D, på samma sätt som sidans andra adresser (`?jul=0`, `?kod=`, `?capture`, `?trailer`, `?film`). Den kan kombineras, till exempel `?jul=0&3d`. Med `?capture`, `?trailer` eller `?film` slås den aldrig på, så Macens bilder, trailrarna och filmerna är som förut.
+- **Adressen.** `?3d` slår på 2,5D, på samma sätt som sidans andra adresser (`?jul=0`, `?kod=`, `?capture`, `?trailer`, `?film`). Den kan kombineras, till exempel `?jul=0&3d`. Med `?capture` eller `?trailer` slås den aldrig på, och `?film` utan `?3d` är som förut, så Macens bilder, trailrarna och filmerna är oförändrade. `?film&3d` används av jämförelsefilmen (`tools/film/jamfor_25d.mjs`).
 - **Utan adressen** laddas varken three.js eller ritaren, ingen canvas skapas och CSS-reglerna för 2,5D gäller inte. Ändringen i `index.html` är en flagga, en variabel som minns vilken bakgrund som visas (`bgNow`), ett anrop per bildruta när ritaren finns, och CSS under `#stage.tredee`.
-- **Med adressen** hämtar sidan `tredee/tredee.js` först när kärnan är laddad. Går det inte (ingen WebGL, ett fel) ritar SVG som vanligt. 2,5D är på bara där allt följande gäller: bakgrunden är byggd för 2,5D (nu `tradgarden` och `tradgarden_jul`), en plattformsbana (inte en färdbana), inte titeln eller sagoboken, inte Marans dröm och bilderna är laddade. Annars ritar SVG, utan att något annat ändras. Byter bakgrunden mitt i en bana (sista banan i en region) går bilden tillbaka till SVG där.
+- **Med adressen** hämtar sidan `tredee/tredee.js` först när kärnan är laddad. Går det inte (ingen WebGL, ett fel) ritar SVG som vanligt. 2,5D är på bara där allt följande gäller: bakgrunden är byggd för 2,5D (nu `tradgarden`, `skogen` och deras `_jul`), en plattformsbana eller ett möte (inte en färdbana, en jakt eller en bonusbana), inte titeln eller sagoboken, inte Marans dröm och bilderna är laddade. Annars ritar SVG, utan att något annat ändras. Byter bakgrunden mitt i en bana (sista banan i en region) går bilden tillbaka till SVG där.
 - **Inbjudningslänkar** bär inte med sig `?3d`. Var och en väljer själv hur den vill se spelet. Spelet och nätet är desamma.
+- **Nätspel i 2,5D bara med webben.** Med `?3d` visas inte Macar och SDL-versionen i listorna "Väntar just nu" och "i närheten" (sorten som reläet redan skickar: 0 webben, 1 Mac, 2 SDL). Ansluter de ändå, med en kod eller via snabbspel, avbryter webben med texten "Medspelaren spelar på en Mac eller i en annan version än webben. 2,5D spelar bara med andra på webben. Öppna spelet utan ?3d för att spela med dem." Macen får då samma besked som när medspelaren går. Reläet och kärnan är oförändrade. Snabbspel kan därför fortfarande para ihop en 2,5D-spelare med en Mac, som sedan avvisas. Det går bort först när reläet får veta vilka som spelar i 2,5D.
 
 ## Hur provbanan är byggd
 
@@ -45,7 +46,7 @@ Filerna: `platform/web/tredee/tredee.js` (ritaren) och `platform/web/three/` (th
 
 ### Spelplanet sitter fast
 
-Spelplanet är den del av världen som SVG-bilden visar (`frameView`). 3D-kameran har en asymmetrisk projektion (ett "fönster"), som gör att just den rektangeln alltid hamnar exakt på samma ställe på skärmen. Ögat får röra sig: lite bakom kamerans rörelse, lite uppåt när spelarna hoppar och en långsam gungning. Då rör sig bara kulisserna bakom planet mot varandra, och spelplanet står still. Därför kan 2,5D aldrig visa mer av det spelbara än SVG visar, och regeln i `frameView` om en Mac i nätspelet gäller oförändrad.
+Spelplanet är den del av världen som SVG-bilden visar (`frameView`). 3D-kameran har en asymmetrisk projektion (ett "fönster"), som gör att just den rektangeln alltid hamnar exakt på samma ställe på skärmen. Ögat får röra sig: lite bakom kamerans rörelse, lite uppåt när spelarna hoppar och en långsam gungning. Då rör sig bara kulisserna bakom planet mot varandra, och spelplanet står still. Därför visar 2,5D i dag aldrig mer av det spelbara än SVG visar. Sedan 2,5D inte längre spelar med Macen är det ett val av stil och inget krav, och kameran kan få större frihet.
 
 Med ögat stilla är bilden nästan densamma som SVG-bilden, vilket gör det lätt att jämföra.
 
@@ -58,12 +59,14 @@ Med ögat stilla är bilden nästan densamma som SVG-bilden, vilket gör det lä
 
 ### Pappersdockorna
 
-Figurerna stannar i SVG-bildens spelplan, på sin plats bland lagren, men visas som bilder:
+Figurerna stannar i SVG-bildens spelplan, på sin plats bland lagren. De ritas som förut, men med ett SVG-filter som gör dem till pappersdockor:
 
-- Första gången en pose behövs ritas figurens SVG (med månljuset `figlit`) till en bild. En arbetstråd (`OffscreenCanvas`) klipper ut den: en vit kant runt det som är fast (ett svagt sken, som Tomtens lykta på snön, får ingen kant), en blyertslinje utanför, en mjuk skugga och papperskorn. Bilden sparas.
-- En pose känns igen på figurens vridningar avrundade till 3° (6° på Tomten och talgoxen) och förflyttningar till en enhet. Högst 360 bilder sparas per figur.
-- Tills en figurs första bild är klar ritas den som förut. En figur som klipps av världen (Mosslurven som sjunker i mossan) ritas också som förut.
-- Gäller Lasse, Majken, Stina, Mosslurven, talgoxen och Tomten.
+- Det som är fast (mer än halvt täckande: ett svagt sken, som Tomtens lykta på snön, får ingen kant) får en vit kant på 2,2 enheter, en blyertslinje utanför och en mjuk skugga snett bakom. En figur som har månljuset (`figlit`) får båda i samma filter (`tdPaperLit`), de andra `tdPaper`.
+- Filtret ligger på den levande figuren, så varje pose är alltid den rätta. Inga bilder görs eller sparas.
+- Gäller Lasse, Majken, Stina, Mosslurven, talgoxen och Tomten, och från steg 2 väsendena (`#enemies`) och Skogsrået med sin tvilling av löv.
+- Figurerna har inget eget papperskorn. Kornet (`feTurbulence`) kostade en tredjedel av bildrutorna på en M4 (38–49 bilder/s i stället för 60), och en liten kornbild (`feImage`/`feTile`) var ännu dyrare. Kulisserna har sitt korn.
+
+*Ändrat i steg 2.* I steg 1 gjordes varje pose till en bild med kant, skugga och korn i en arbetstråd, och bilderna sparades. Med väsendena i Skogen hann bilderna inte med: i vissa 5-sekundersperioder visade upp till 74 % av dockorna en gammal pose medan den nya ritades. Det syntes som figurer som hackade eller stod stilla mitt i ett steg. Filtret har inte det felet och är billigare.
 
 ### Mätningar
 
@@ -74,7 +77,7 @@ På en MacBook Air med M4 (16 GB), i Claudes inbyggda webbläsare (Chromium), f�
 | 2,5D | 60,1 / 60,0 | 18,0 / 17,4 ms | 3 / 1 av 301 |
 | SVG på samma sida | 60,0 / 60,0 | 17,1 / 17,2 ms | 1 / 0 av 301 |
 
-Båda når skärmens tak, 60 bilder/s. Ritaren själv tar 0,6 ms per bildruta. En ny dockbild tar ungefär 5–6 ms på huvudtråden (SVG-figuren görs till en bitmapp), resten i arbetstråden. Nya poser kommer mest de första sekunderna och när någon gör något nytt. Efter en halv minuts spel hade ungefär 500 bilder gjorts.
+Båda når skärmens tak, 60 bilder/s. Ritaren själv tog 0,6 ms per bildruta. (Mätt med steg 1:s sparade dockbilder; med filtret från steg 2, se Steg 2.)
 
 Inte mätt: en svagare laptop, Safari och Firefox, och en hel 2560×1664-skärm. Det bör göras innan steg 2 är klart.
 
@@ -83,29 +86,51 @@ Inte mätt: en svagare laptop, Safari och Firefox, och en hel 2560×1664-skärm.
 - `ctest` (core_tests) går igenom, och `core_selftest` ger samma rader som `tools/web_selftest.mjs` mot WebAssembly (samma jämförelse som CI-jobbet `web`).
 - `core.wasm` och `core.js` är byte för byte desamma som när 02ab838 byggs för sig, och fingeravtrycket är `3b10ac42` i båda.
 - Sidan utan `?3d` hämtar varken `three/` eller `tredee/`, skapar ingen canvas och visar alla SVG-lager som förut.
-- Jämförelsebilderna togs i samma sidladdning med `MSNT_3D.svgOnly(true)`, så att slumpad dekor och figurernas lägen är desamma. Med `MSNT_3D.sweep(x, y)` hålls ögat stilla, och `MSNT_3D.stats()` ger bildfrekvens, ritarens tid och antalet dockbilder. Bilderna checkas inte in.
+- Jämförelsebilderna togs i samma sidladdning med `MSNT_3D.svgOnly(true)`, så att slumpad dekor och figurernas lägen är desamma. Med `MSNT_3D.sweep(x, y)` hålls ögat stilla, och `MSNT_3D.stats()` ger bildfrekvens och ritarens tid. Bilderna checkas inte in.
+
+## Steg 2: Skogen
+
+Skogen 2-1, Glidflykten 2-2 och mötet med Skogsrået 2-3, både julnatt och midsommarnatt, ritas i 2,5D på `?3d`.
+
+- **Lagren i skivor.** `tools/bg_blender/regioner.py` har fått `--skivor N`. Formerna i ett lager delas i ritordning i N lika stora delar, och varje del renderas för sig med sitt eget bläck: `l0_s0.webp` … `l4_s2.webp` och `skivor.json` som säger hur många. Lagda på varandra blir skivorna samma bild som lagret (i genomsnitt 0,09 av 255 i skillnad per bildpunkt för Skogens l3; kanterna där två skivor möts skiljer sig mest). `l0.webp`–`l4.webp` rörs inte, och utan `--skivor` blir de byte för byte desamma som förut. Skogen är gjord med tre skivor per lager, 30 bilder och 812 kB för båda årstiderna:
+
+      /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P tools/bg_blender/regioner.py -- skogen båda --lager l0,l1,l2,l3,l4 --skivor 3
+
+- **Djupet.** Ritaren läser `skivor.json`. Skivorna i ett lager ställs på djup runt lagrets eget: den mittersta på lagrets avstånd, den bakersta 35 % av vägen mot lagret bakom och den främsta 35 % mot lagret framför (l4 mot 80 %). Dimman följer med. Med ögat stilla rör sig skivorna i ett lager olika fort, så längre in i banan ligger stammarna och granarna inte där de ligger i SVG. Det är själva djupet: kulisserna har ingen bestämd plats i spelet.
+- **Dockorna.** Väsendena (bland annat ugglan, grodan och vittran) och Skogsrået är dockor, och alla dockor ritas nu med filtret, se ovan.
+- **Mätt** som i steg 1 (MacBook Air M4, 1280×720, datorn spelar, 5 sekunder per mätning, 2,5D före och efter SVG). Trädgården 1-1, Skogen 2-1 och Skogsrået 2-3, midsommarnatt: 2,5D 60 bilder/s med 95 % av bildrutorna under 17,8–18,2 ms och ingen bildruta över 20 ms. SVG 60 bilder/s med 95 % under 17,9–18,0 ms. Ritaren tar 0,3 ms per bildruta.
+- **Jämförelsefilm.** `tools/film/jamfor_25d.mjs` gör en film med SVG till vänster och 2,5D till höger: två kopior av sidan med `?film` (datorn spelar från frö 1), med samma klocka och samma slump, så att båda alltid är på samma steg med samma dekor. Den blev `build/film/Forr_och_nu_25D_Skogen.mp4` (1920×1080, 50 bilder/s, ungefär 76 s): Trädgården 1-1, Skogen 2-1 midsommar och jul, Glidflykten 2-2 och Skogsrået 2-3.
+
+      node tools/film/jamfor_25d.mjs <chrome-headless-shell> http://127.0.0.1:8653/ build-web/site build/film/encode_stream build/film/Forr_och_nu_25D_Skogen.mp4
+
+- **Ett fel i ritaren stoppar inte spelet.** Kastar ritaren ett fel tar SVG över för resten av sidladdningen.
+- **Kontrollerat** som i steg 1: `ctest`, `core_selftest` mot WebAssembly (samma), `core.wasm` oförändrad (`9ebfd562…`), fingeravtrycket `3b10ac42`, och sidan utan `?3d` hämtar inga skivor och inget av 2,5D.
+
+Inte gjort i Skogen: löven som blåser förbi ligger kvar i spelplanet, inte i djup. Ljus i realtid finns bara från lyktorna och Tomten, eftersom Skogen inte har några fönster. Solstrimmorna i midsommarhimlen är fortfarande en del av himlen.
 
 ## Där provbanan skiljer sig från beslutet
 
 Det här är val som gjordes för provbanan. Användaren bör säga om de ska stå kvar:
 
-1. **Dockorna ritas i SVG-bilden, inte i WebGL.** Spelplanet har ett fyrtiotal SVG-lager som ligger både framför och bakom figurerna (marken, plattformarna, buskarna, dimman, skenet). Lades figurerna i WebGL skulle canvasen behöva ligga mellan två SVG-bilder. Som dockbilder i SVG-bilden får de rätt plats bland lagren och följer samma `frameView`. Det som går förlorat är att ljusen i realtid inte lyser på dem (SVG:ns eget sken gör det som förut) och att de inte kan vridas i djup. Flyttas hela spelplanet till WebGL i en senare region kan dockorna följa med.
-2. **Poserna görs när de först behövs, inte alla när sidan laddar.** Figurernas rörelser är steglösa (`pose`, `tomtePose`, `titPose`), så "alla poser" är inte en ändlig lista utan att poserna avrundas. Avrundningen och sparandet gör att resultatet blir detsamma efter de första sekunderna. Att göra de vanligaste poserna i förväg när sidan laddar går att lägga till.
+1. **Dockorna ritas i SVG-bilden, inte i WebGL.** Spelplanet har ett fyrtiotal SVG-lager som ligger både framför och bakom figurerna (marken, plattformarna, buskarna, dimman, skenet). Lades figurerna i WebGL skulle canvasen behöva ligga mellan två SVG-bilder. Som dockor i SVG-bilden får de rätt plats bland lagren och följer samma `frameView`. Det som går förlorat är att ljusen i realtid inte lyser på dem (SVG:ns eget sken gör det som förut) och att de inte kan vridas i djup. Flyttas hela spelplanet till WebGL i en senare region kan dockorna följa med.
+2. **Dockorna görs med ett filter på den levande figuren, inte till bilder när sidan laddar.** Figurernas rörelser är steglösa (`pose`, `tomtePose`, `titPose`), så det finns ingen ändlig lista över poser att göra i förväg. Sparade bilder hann inte med (se Pappersdockorna). Med filtret är figuren alltid den rätta, men den har inget papperskorn.
 3. **Kulisserna är ettans Blender-lager som de är**, ett lager per skiva. De är inte renderade om i fler skivor. Djupet syns när ögat sveper, men en skiva är fortfarande platt.
 4. **Blyertskonturen** finns runt dockorna och i Blender-lagrens bläck. Det finns ingen kontur som räknas fram i bilden.
 
 ## Vad som återstår
 
 - [ ] Ta ställning till punkterna ovan.
-- [ ] Låta `regioner.py` dela upp de nära lagren (l3, l4) i flera skivor i djup, till exempel en per träd eller hus, och rendera djupet som en egen kanal, så att kulisserna får riktiga mellanrum.
-- [ ] Väsendena som dockor: `#enemies`, Skogsrået (`#rade`), Näcken, hästen, trollet. De finns inte i 1-1.
+- [x] Låta `regioner.py` dela upp lagren i skivor (steg 2, `--skivor`).
+- [ ] Göra om Trädgårdens lager i skivor på samma sätt.
+- [x] Väsendena (`#enemies`) och Skogsrået (`#rade`) som dockor (steg 2).
+- [ ] Näcken, hästen och trollet som dockor.
+- [ ] Löven och snön i Skogen i djup.
 - [ ] Ljus från fler källor: Stinas lykta, ljusmaskarna i Tjärnen och Myren, bonusbanornas ljus.
 - [ ] Färdbanorna, bonusbanorna, titeln, slutet och Marans dröm.
-- [ ] Göra de vanligaste poserna i förväg när en bana laddas.
 - [ ] Mäta på en svagare laptop, i Safari och Firefox, och i helskärm. Sänka upplösningen på canvasen om det behövs.
 - [ ] three.js som minifierad fil (2,1 MB i dag, ungefär 450 kB komprimerat), om Pages-bygget ska vara mindre.
 - [ ] En knapp i sagoboken i stället för adressen, när det finns nog att visa.
 
-## Förslag till nästa region: Skogen
+## Förslag till nästa region: Tjärnen
 
-Skogen (region 2) är den som vinner mest på djup: lager av granar och björkar som ska kunna ses mellan. Den kräver också det som provbanan saknar: väsendena som dockor (Skogsrået och skogens väsen), löven som blåser förbi i djup, och färdbanan Glidflykten 2-2, som ses från sidan och använder regionens lager. Det mesta av maskineriet återanvänds. Det nya är att `regioner.py` delar upp lagren i fler skivor.
+Skogen är gjord (steg 2). Tjärnen (region 3) är nästa i ordningen. Där finns det som Skogen saknar: dimbankarna i lager, vattnet med spegelbilden, ljusmaskarna som ljus i realtid och Näcken som docka. Lagren görs i skivor med `regioner.py --skivor 3` som i Skogen.

@@ -17,7 +17,12 @@ där SVG:n är det. SVG-filerna ligger kvar: Macens bilder fångas ur dem (tools
 
 Körs så här (Blender 5.3, ändrar ingen .blend-fil):
 
-    /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P tools/bg_blender/regioner.py -- [tradgarden,skogen,...|regioner|bonus|titel|alla] [midsommar|jul|båda] [--lager l0,l1,l2,l3,l4] [--skala 2]
+    /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P tools/bg_blender/regioner.py -- [tradgarden,skogen,...|regioner|bonus|titel|alla] [midsommar|jul|båda] [--lager l0,l1,l2,l3,l4] [--skala 2] [--skivor 3]
+
+Med --skivor N görs i stället varje lager i N skivor för 2,5D (docs/planer/PLAN_25D.md): formerna
+delas i ritordning, de bakersta i l1_s0.webp och de främsta i l1_s{N-1}.webp, och varje skiva
+renderas för sig med sitt eget bläck. Lagt på varandra blir de samma bild som l1.webp, men 2,5D
+kan ställa dem på olika djup. Antalet skrivs i skivor.json bredvid. l1.webp rörs inte.
 """
 
 import math
@@ -47,6 +52,7 @@ VALDA = list(REGIONER)
 SÄSONGER = ["midsommar", "jul"]
 LAGER = ["l0", "l1", "l2"]
 SKALA = 2.0
+SKIVOR = 1
 i = 0
 while i < len(argv):
     a = argv[i]
@@ -62,6 +68,9 @@ while i < len(argv):
     elif a == "--skala":
         i += 1
         SKALA = float(argv[i])
+    elif a == "--skivor":
+        i += 1
+        SKIVOR = int(argv[i])
     else:
         sys.exit(f"okänt argument: {a}")
     i += 1
@@ -460,7 +469,12 @@ def bygg(sc, path, lager):
     # det som ritas sist ligger närmast kameran; varje delväg ett eget steg, så att den som
     # ligger framför döljer de andras kanter och bläck
     plats = sum(len(f["delar"]) for f in fs) + 1
+    före = set(bpy.data.objects)
     for k, f in enumerate(fs):
+        # (de nya kropparna från förra formen hör till dess skiva: bakifrån och fram, lika många former var)
+        for ob in set(bpy.data.objects) - före:
+            ob["skiva"] = min(SKIVOR - 1, (k - 1) * SKIVOR // max(n, 1))
+        före = set(bpy.data.objects)
         plats -= len(f["delar"])
         djup = plats * STEG
         namn = f"{f['tag']}{k}"
@@ -512,6 +526,8 @@ def bygg(sc, path, lager):
             # tunna streck (strån) utan bläck: med kontur blir de svarta
             kurva(namn + "_rör", delar, djup - STEG * 0.5, fast if f["alfa"] >= 0.99 and f["sw"] >= TUNN else slöjor,
                   mat, rör=max(0.004, f["sw"] / 200.0))
+    for ob in set(bpy.data.objects) - före:
+        ob["skiva"] = SKIVOR - 1
     # kurvorna blir nät, så att Line Art ser dem
     bpy.ops.object.select_all(action="DESELECT")
     for ob in list(fast.objects) + list(slöjor.objects):
@@ -556,6 +572,25 @@ for region in VALDA:
                 continue  # berget.py
             sc = ny_scen(SKALA)
             n = bygg(sc, os.path.join(mapp, lager + ".svg"), lager)
-            sc.render.filepath = os.path.join(mapp, lager + ".webp")
-            bpy.ops.render.render(write_still=True)
-            print("SKREV", sc.render.filepath, n, "former", os.path.getsize(sc.render.filepath))
+            if SKIVOR <= 1:
+                sc.render.filepath = os.path.join(mapp, lager + ".webp")
+                bpy.ops.render.render(write_still=True)
+                print("SKREV", sc.render.filepath, n, "former", os.path.getsize(sc.render.filepath))
+                continue
+            for s in range(SKIVOR):
+                # bara skivans kroppar syns, och bara de ger bläck och skymmer bläck
+                for ob in bpy.data.objects:
+                    if "skiva" in ob:
+                        med = ob["skiva"] == s
+                        ob.hide_render = not med
+                        ob.lineart.usage = "INHERIT" if med else "EXCLUDE"
+                sc.render.filepath = os.path.join(mapp, f"{lager}_s{s}.webp")
+                bpy.ops.render.render(write_still=True)
+                print("SKREV", sc.render.filepath, os.path.getsize(sc.render.filepath))
+            import json
+            fil = os.path.join(mapp, "skivor.json")
+            alla = json.load(open(fil)) if os.path.exists(fil) else {}
+            alla[lager] = SKIVOR
+            with open(fil, "w") as ut:
+                json.dump(dict(sorted(alla.items())), ut)
+                ut.write("\n")
