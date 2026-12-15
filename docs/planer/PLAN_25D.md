@@ -79,7 +79,7 @@ På en MacBook Air med M4 (16 GB), i Claudes inbyggda webbläsare (Chromium), f�
 
 Båda når skärmens tak, 60 bilder/s. Ritaren själv tog 0,6 ms per bildruta. (Mätt med steg 1:s sparade dockbilder; med filtret från steg 2, se Steg 2.)
 
-Inte mätt: en svagare laptop, Safari och Firefox, och en hel 2560×1664-skärm. Det bör göras innan steg 2 är klart.
+Safari mättes i steg 6. Fler mätningar (Firefox, en svagare dator) är strukna, beslut 2026-12-15.
 
 ### Kontrollerat
 
@@ -169,7 +169,7 @@ Ligger 2,5D under 45 bilder/s i 4 sekunder stegar dockorna ner en sort (SVG-filt
 
 Mätningarna i fönster gjordes med tätare skärmbilder och är något för låga. I Chromium (Claudes inbyggda webbläsare, samma Mac) går 2,5D med SVG-filtret i 58–60 bilder/s på alla banor. Med den första spärren (som räknade från första bilden) slogs dockorna av i Safari medan bana 1-1 laddades; därav väntetiden.
 
-Inte mätt: Firefox, en svagare dator och Safari längre in i spelet (Skogens väsen ger fler dockor).
+Fler mätningar (Firefox, en svagare dator, Safari längre in i spelet) är strukna, beslut 2026-12-15. Spärren och `?fps` finns kvar om det behövs.
 
 ## Vad som återstår
 
@@ -183,7 +183,6 @@ Inte mätt: Firefox, en svagare dator och Safari längre in i spelet (Skogens v�
 - [x] Färdbanorna och bonusbanorna (steg 4).
 - [x] Titeln, slutet, Marans dröm och vagnen i gruvan (steg 5).
 - [x] Mäta i Safari, i fönster och helskärm (steg 6).
-- [ ] Mäta i Firefox, på en svagare dator och i Safari längre in i spelet. Sänka upplösningen på canvasen om det behövs (`&dpr=1` finns för att prova).
 - [ ] three.js som minifierad fil (2,1 MB i dag, ungefär 450 kB komprimerat), om Pages-bygget ska vara mindre.
 - [ ] En knapp i sagoboken i stället för adressen, när det finns nog att visa.
 
