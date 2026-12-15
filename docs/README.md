@@ -41,7 +41,7 @@ Mappen har tre delar:
 | [PLAN_TRAILER3.md](planer/PLAN_TRAILER3.md) | Godkänd 2026-12-15: trailern "Papperteatern", 45 s i julnatten, som visar 2,5D |
 | [PLAN_25D.md](planer/PLAN_25D.md) | Byggd och standard 2026-12-15: hela spelet i 2,5D, SVG med `?3d=0` och på `klassisk/`. Kvar: en film av hela spelet i 2,5D att gå igenom efter fel |
 | [UTGAVELINJE.md](planer/UTGAVELINJE.md) | **Byggd 2026-12-15.** Macen och den klassiska webben (`klassisk/`) byggs från grenen `mac-1` |
-| [PLAN_ENGELSKA.md](planer/PLAN_ENGELSKA.md) | Utredning 2026-12-15, inte beslutad: spelet på engelska, var texterna finns, språkvalet, namnen och titeln. Förslaget är engelska bara på webben |
+| [PLAN_ENGELSKA.md](planer/PLAN_ENGELSKA.md) | Utredning 2026-12-15: spelet på engelska. Beslutat: svenska är standard och engelska ett val. Sju frågor obesvarade, bland annat namnen och titeln |
 
 ## Ursprung
 

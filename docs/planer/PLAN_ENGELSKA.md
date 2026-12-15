@@ -1,6 +1,6 @@
 # Spelet på engelska
 
-Utredning 2026-12-15. **Inget är byggt, och inget är beslutat.** Planen beskriver var texterna finns, hur ett andra språk kan läggas till utan att kärnan slutar räkna lika på alla plattformar, och vad som måste bestämmas innan arbetet börjar. Frågorna till användaren står sist.
+Utredning 2026-12-15. **Inget är byggt.** Beslutat 2026-12-15: **svenska är standard, och engelska är ett val man gör.** Spelet byter aldrig språk av sig själv. Övriga frågor är obesvarade. Planen beskriver var texterna finns, hur ett andra språk kan läggas till utan att kärnan slutar räkna lika på alla plattformar, och vad som måste bestämmas innan arbetet börjar. Frågorna till användaren står sist.
 
 ## Sammanfattning
 
@@ -82,11 +82,12 @@ Skyltarna ritas med Macens typsnitt (`FONT_MAIN`) även i webbtrailrarna. Spelbi
 
 ## 1. Språkval
 
-**Förslag:** tre sätt, i den här ordningen. Det första som säger något gäller.
+**Beslutat:** svenska är standard. Engelska blir det bara när spelaren väljer det. Två sätt, i den här ordningen; det första som säger något gäller.
 
 1. **`?lang=en` eller `?lang=sv`** i adressen. Bra att dela ("spela på engelska") och för trailrarna och filmerna, som redan styrs med `?trailer`, `?jul` och `?3d`. Ett `lang` i adressen sparas inte, precis som `?jul=1`.
 2. **Ett val i sagoboken.** En rad som de andra, med Tomtens fråga, till exempel *"Tomten kliar sig i skägget: – Vilket språk pratar ni?"* / *"The Tomte scratches his beard: Which language do you speak?"*. Svaren skrivs på sitt eget språk (Svenska / English), så att den som inte förstår det valda språket ändå hittar tillbaka. Valet sparas i `localStorage` som `msnt-lang`, som de andra valen (`msnt-jul`, `msnt-easy`).
-3. **Webbläsarens språk** (`navigator.languages`), bara första gången, när inget är sparat: börjar listan med `sv` (eller `nb`, `da`?) blir det svenska, annars engelska.
+
+Webbläsarens språk (`navigator.languages`) används inte: utan ett val är det svenska, också i en engelsk webbläsare.
 
 Sidan sätter `<html lang>` och `<title>` efter valet, och kärnan får `msnt_set_language()` i `web_api.c`, som anropar `str_set_language()`. Ett språkbyte mitt i spelet behöver bara rita om: inget i kärnans tillstånd ändras.
 
@@ -222,7 +223,7 @@ Vad det innebär:
 ### Ordningen
 
 1. **Besluten** i den här planen: titeln, namnen, var engelskan ska finnas, hur språket väljs.
-2. **Grunden.** `LANG_EN` med reservspråk, `?lang=en`, `msnt-lang`, webbläsarens språk, raden i sagoboken. Testerna: samma hashar på båda språken, typsnitten, platshållarna, antal som saknas. Inget syns ännu: allt är svenska på engelska.
+2. **Grunden.** `LANG_EN` med reservspråk, `?lang=en`, `msnt-lang`, raden i sagoboken. Testerna: samma hashar på båda språken, typsnitten, platshållarna, antal som saknas. Inget syns ännu: allt är svenska på engelska.
 3. **Det korta först.** Menyer, sagoboken, HUD, nätspelet, mötena. Då går spelet att spela på engelska, med svenska sagosidor.
 4. **Meningarna av bitar** (risk 1): de som inte går att översätta som de är får nya nummer sist eller platshållare.
 5. **Webbens egna texter**, relänamnen, rummens namn, `mac.html`, `pad.html`.
@@ -238,6 +239,6 @@ Vad det innebär:
 3. **Mosslurven:** *Mosslurk*, *the Moss-Shag*, eller ska han heta Mosslurven även på engelska?
 4. **Pappa:** *Papa Lasse* eller *Dad*?
 5. **Folktron:** är det rätt att väsen med ett engelskt namn får det (*the Nix*, *the Mare*, *will-o'-the-wisps*), medan Tomten och vittrorna behåller sina svenska namn och förklaras?
-6. **Språkvalet:** webbläsarens språk första gången, en rad i sagoboken och `?lang=en`, eller något annat, till exempel en knapp på titelbilden?
+6. ~~**Språkvalet**~~ *Besvarad 2026-12-15:* svenska är standard och engelska ett val, i sagoboken och med `?lang=en`. Webbläsarens språk används inte.
 7. **Genomläsningen:** finns det någon med engelska som modersmål som kan läsa sagosidorna, eller ska översättningen gå ut som den är?
 8. **Trailrar och filmer:** ska de också finnas på engelska, och i så fall vilka först?
