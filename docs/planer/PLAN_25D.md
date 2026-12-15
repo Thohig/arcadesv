@@ -145,6 +145,32 @@ Det här är val som gjordes för provbanan. Användaren bör säga om de ska st
 - **Ett fel i lagren rättat.** Himlen och lagren skulle fortsätta uppåt med sin översta rad (`upTex`), men en `ShaderMaterial` läser inte texturens `repeat`. Hela bilden sträcktes därför ut till 135 % av sin höjd från marken och uppåt, så att hus och träd hamnade för högt och blev för stora, i alla banor sedan steg 1. Nu läser `FLAT_VS` upprepningen som `uvY`, och lagren ligger där de ligger i SVG.
 - **Kontrollerat:** titeln (jul), slutet (jul), drömmen i Trädgården 1-1 (midsommar), gruvvagnen (bana 16) och Skogen jämförda med SVG i samma ögonblick. 60 bilder/s i gruvvagnen och 58 i Trädgården (MacBook Air M4). `ctest` går igenom, och kärnan är orörd.
 
+## Steg 6: mätt i Safari, och dockor som Safari orkar med
+
+**Mätaren.** `?fps` visar en ruta i hörnet: om 2,5D eller SVG ritar, vilken sorts dockor, fönstrets storlek, och för de senaste 5 sekunderna och den senaste minuten bilder/s, hur lång 95 % av bilderna högst är, andelen bilder över 20 ms och det längsta stoppet. `?film&fps` startar filmen av sig själv (datorn spelar båda från frö 1) och pausar inte när fönstret tappar fokus, så att en webbläsare som inget verktyg kan trycka tangenter i mäter hela spelet på samma sätt. Läs av rutan en gång efter en minut: en skärmbild av fönstret kostar själv bilder, och tätt tagna skärmbilder sänkte mätningen till ungefär 41 bilder/s också på en sagosida. En sida som inte syns (helskärm på en annan skrivbordsyta) ritas inte alls.
+
+**Dockorna i tre sorter** (`tredee.js`, `paperKind`):
+- *SVG-filter* (`tdPaper`, som förut): vit kant med `feMorphology`, blyerts och skugga. Fint och billigt i Chromium, men Safari ritar SVG-filter utan grafikkortet.
+- *CSS-skuggor*: fyra hårda `drop-shadow` för den vita kanten, två mjuka för blyertsen och en för skuggan. Nästan samma bild; Safari får dem som standard.
+- *Av*: figurerna som i SVG. Lyktornas ljus på dem finns kvar.
+
+Ligger 2,5D under 45 bilder/s i 4 sekunder stegar dockorna ner en sort (SVG-filter → CSS-skuggor → av) för resten av sidladdningen. De första 8 sekunderna efter att en banas kulisser byggts räknas inte, för då avkodas bilderna fortfarande. `&dockor=svg|css|0` håller en sort (då gäller ingen spärr), och `&dpr=1` sänker canvasens upplösning, för att mäta.
+
+**Mätt** på en MacBook Air M4, Safari, med `?film&fps` från början av jakten (Trädgården 1-1 och skottkärreritten 1-2), midsommarnatt. Fönster 1413×718, helskärm 1470×871, båda med dubbel upplösning:
+
+| | Bilder/s | 95 % under | Över 20 ms |
+| --- | ---: | ---: | ---: |
+| SVG, fönster | 59–61 | 23–25 ms | 7–10 % |
+| 2,5D med SVG-filter, fönster | 48–53 | 23–38 ms | 8–24 % |
+| 2,5D med SVG-filter, helskärm, en minut | 10–12 | 137 ms | 92 % |
+| 2,5D med CSS-skuggor, helskärm, en minut | 49 | 33 ms | 21 % |
+| 2,5D med CSS-skuggor, helskärm, de sista 5 s (ritten 1-2) | 58 | 17 ms | 1 % |
+| 2,5D utan dockor, helskärm, en minut | 52–55 | 22–31 ms | 8–9 % |
+
+Mätningarna i fönster gjordes med tätare skärmbilder och är något för låga. I Chromium (Claudes inbyggda webbläsare, samma Mac) går 2,5D med SVG-filtret i 58–60 bilder/s på alla banor. Med den första spärren (som räknade från första bilden) slogs dockorna av i Safari medan bana 1-1 laddades; därav väntetiden.
+
+Inte mätt: Firefox, en svagare dator och Safari längre in i spelet (Skogens väsen ger fler dockor).
+
 ## Vad som återstår
 
 - [ ] Ta ställning till punkterna ovan.
@@ -156,7 +182,8 @@ Det här är val som gjordes för provbanan. Användaren bör säga om de ska st
 - [ ] Ljus från fler källor: Stinas lykta, ljusmaskarna i Tjärnen och Myren, bonusbanornas ljus.
 - [x] Färdbanorna och bonusbanorna (steg 4).
 - [x] Titeln, slutet, Marans dröm och vagnen i gruvan (steg 5).
-- [ ] Mäta på en svagare laptop, i Safari och Firefox, och i helskärm. Sänka upplösningen på canvasen om det behövs.
+- [x] Mäta i Safari, i fönster och helskärm (steg 6).
+- [ ] Mäta i Firefox, på en svagare dator och i Safari längre in i spelet. Sänka upplösningen på canvasen om det behövs (`&dpr=1` finns för att prova).
 - [ ] three.js som minifierad fil (2,1 MB i dag, ungefär 450 kB komprimerat), om Pages-bygget ska vara mindre.
 - [ ] En knapp i sagoboken i stället för adressen, när det finns nog att visa.
 

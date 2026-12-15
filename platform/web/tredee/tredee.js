@@ -40,6 +40,19 @@ const UP = 160;
 const LAMP_R = 190;                        // how far a lamp lights the puppets (units at the play plane)
 const upTex = t => { t.wrapT = THREE.ClampToEdgeWrapping; t.repeat.set(1, (460 + UP) / 460); return t; };
 const MAX_LIGHTS = 12;
+// The paper puppets come in three kinds (docs/planer/PLAN_25D.md, Steg 6):
+// - svg: the SVG filter below (white edge by feMorphology, pencil, shadow): the finest, and cheap in
+//   Chromium, but Safari draws SVG filters without the graphics card: in full screen 10-12 frames/s
+// - css: CSS drop-shadows round the figure, which Safari draws on the graphics card: nearly the same
+// - off: the figures as in the SVG (the lamps' light on them stays)
+// Safari starts with css, the others with svg; under MIN_FPS for a while the kind steps down.
+// For measuring (with ?fps): &dockor=svg|css|0 holds a kind; &dpr=1 draws the canvas at that many
+// pixels per CSS pixel at most.
+const Q = new URLSearchParams(location.search);
+const SAFARI = /^((?!chrome|chromium|android|crios|fxios).)*safari/i.test(navigator.userAgent);
+const PAPER_Q = { svg: 'svg', css: 'css', 0: 'off' }[Q.get('dockor')] || null;
+const MIN_FPS = 45;
+const DPR_MAX = Math.max(0.5, Math.min(2, +Q.get('dpr') || 2));
 
 // ---------- the flats ----------
 const FLAT_VS = `
@@ -215,17 +228,38 @@ export function start(host) {
   defs.innerHTML = `<filter id="tdPaper" x="-25%" y="-25%" width="150%" height="150%" color-interpolation-filters="sRGB">${CUT.replace('in="FIG"', 'in="SourceGraphic"')}</filter>`
     + (lit ? `<filter id="tdPaperLit" x="-25%" y="-25%" width="150%" height="150%" color-interpolation-filters="sRGB">${lit.innerHTML.replace(/<feComposite in="lit2" in2="SourceAlpha" operator="in"\/?>(<\/feComposite>)?/, '<feComposite in="lit2" in2="SourceAlpha" operator="in" result="litFig"/>')}${CUT.replace('in="FIG"', 'in="litFig"')}</filter>` : '');
   svg.prepend(defs);
+  // the css kind: a white edge from four hard shadows, the pencil round it and the soft shadow behind
+  const CSS_CUT = 'drop-shadow(1.6px 0 0 #fbf8ef) drop-shadow(-1.6px 0 0 #fbf8ef) drop-shadow(0 1.6px 0 #fbf8ef) drop-shadow(0 -1.6px 0 #fbf8ef)'
+    + ' drop-shadow(0 0 0.6px #3a3430) drop-shadow(0 0 0.4px #3a3430) drop-shadow(1.6px 2.2px 2.4px rgba(12,10,24,0.33))';
+  let paperKind = PAPER_Q || (SAFARI ? 'css' : 'svg');
   const puppets = new WeakMap();
+  const glowCss = q => q ? ` brightness(${(1 + 0.42 * q).toFixed(3)}) sepia(${(0.38 * q).toFixed(3)}) saturate(${(1 + 0.3 * q).toFixed(3)})` : '';
+  // the figure's filter attribute and CSS filter for its state (on, the kind, the lamps' light)
+  function applyPuppet(el, p) {
+    const on = p.on && el.isConnected, q = on ? p.glow || 0 : 0, k = on ? paperKind : 'off';
+    const sig = k + ' ' + q;
+    if (p.sig === sig) return;
+    p.sig = sig;
+    const svgPaper = p.orig == null ? 'url(#tdPaper)' : 'url(#tdPaperLit)';
+    const attr = k === 'svg' ? svgPaper : p.orig;
+    if (el.getAttribute('filter') !== attr) attr == null ? el.removeAttribute('filter') : el.setAttribute('filter', attr);
+    // (a CSS filter takes the place of the attribute, so the moonlight goes in front of the shadows)
+    const own = k === 'svg' ? svgPaper : p.orig, css = k === 'css' ? ' ' + CSS_CUT : '';
+    el.style.filter = css || q ? `${own ? own.replace(/"/g, '') : ''}${css}${glowCss(q)}`.trim() : '';
+  }
   function stepPuppet(fig, on) {
     const el = fig.content || fig.host;
     let p = puppets.get(el);
-    if (!p) { p = { orig: el.getAttribute('filter') }; puppets.set(el, p); }
-    // a figure with a filter of its own other than the moonlight is left as it is
-    const paper = p.orig == null ? 'url(#tdPaper)' : p.orig === 'url(#figlit)' && lit ? 'url(#tdPaperLit)' : null;
-    if (!paper) return;
-    const want = on && el.isConnected ? paper : p.orig;
-    if (el.getAttribute('filter') !== want) want == null ? el.removeAttribute('filter') : el.setAttribute('filter', want);
-    if (!on && p.glow) { el.style.filter = ''; p.glow = 0; }
+    if (!p) {
+      p = { orig: el.getAttribute('filter') };
+      // a figure with a filter of its own other than the moonlight is left as it is
+      p.skip = !(p.orig == null || (p.orig === 'url(#figlit)' && lit));
+      puppets.set(el, p);
+    }
+    if (p.skip) return;
+    p.on = on;
+    if (!on) p.glow = 0;
+    applyPuppet(el, p);
   }
   // The lamps' light on the puppets: a figure near a lantern (Tomten's, the hand lantern, the ones on
   // the level) is drawn brighter and warmer, flickering with the light on the wings. A CSS filter after
@@ -241,14 +275,30 @@ export function start(host) {
   function lightPuppet(fig, at, pts) {
     const el = fig.content || fig.host;
     const p = puppets.get(el);
-    if (!p || !el.isConnected) return;
+    if (!p || p.skip || !el.isConnected) return;
     let L = 0;
     for (const [lx, ly, a] of pts) { const d = Math.hypot(at[0] - lx, (at[1] - ly) * 1.3) / LAMP_R; if (d < 1) L += a * (1 - d) * (1 - d); }
     const q = Math.round(Math.min(1, L) * 20) / 20; // in steps of 5 %
     if (q === (p.glow || 0)) return;
     p.glow = q;
-    const paper = el.getAttribute('filter');
-    el.style.filter = q ? `${paper ? paper.replace(/"/g, '') + ' ' : ''}brightness(${(1 + 0.42 * q).toFixed(3)}) sepia(${(0.38 * q).toFixed(3)}) saturate(${(1 + 0.3 * q).toFixed(3)})` : '';
+    applyPuppet(el, p);
+  }
+  // Too slow (under MIN_FPS for SLOW_S seconds of play, not counting a hidden page or a level being
+  // set up): the puppets step down a kind, svg → css → off, for the rest of the page's life.
+  // (not in the first SETTLE_S seconds after a set of wings is built: pictures are still decoded then)
+  const SLOW_S = 4, SETTLE_S = 8;
+  let slowFor = 0, settled = 0;
+  function watchSpeed(dt) {
+    settled += dt;
+    if (PAPER_Q || paperKind === 'off' || dt > 0.25 || settled < SETTLE_S) { slowFor = 0; return; }
+    const a = frameMs.slice(-120);
+    if (a.length < 120) return;
+    const fps = 1000 * a.length / a.reduce((x, y) => x + y, 0);
+    slowFor = fps < MIN_FPS ? slowFor + dt : 0;
+    if (slowFor < SLOW_S) return;
+    slowFor = 0; frameMs.length = 0;
+    paperKind = paperKind === 'svg' ? 'css' : 'off';
+    console.info(`2,5D: ${fps.toFixed(0)} bilder/s, dockorna ritas nu som ${paperKind === 'css' ? 'CSS-skuggor' : 'i SVG'}`);
   }
 
   // the lamps that are seen, where the SVG shows them (the framing in it), and their flicker
@@ -299,12 +349,13 @@ export function start(host) {
     if (lastNow) { frameMs.push(now - lastNow); if (frameMs.length > 600) frameMs.shift(); }
     lastNow = now;
     const st = host.state();
+    if (active) watchSpeed(Math.min(1, (frameMs[frameMs.length - 1] || 16) / 1000));
     const bare = !!st.bare;
     const want = st.on && (bare || SUPPORTED.has(st.bg)) && !svgOnly;
     const sig = st.bg + ' ' + st.level + (st.dream ? ' dröm' : '') + (st.still ? ' stilla' : '');
     if (want && !bare && (!set || set.levelSig !== sig) && (!loading || loading.sig !== sig)) {
       const l = loading = { sig };
-      buildSet(st.bg, sig).then(s => { if (loading !== l) { s.flats.forEach(f => f.dispose()); return; } dropSet(); set = s; loading = null; })
+      buildSet(st.bg, sig).then(s => { if (loading !== l) { s.flats.forEach(f => f.dispose()); return; } dropSet(); set = s; loading = null; settled = 0; })
         .catch(e => { console.warn('2,5D: ' + e.message); if (loading === l) loading = null; });
     }
     if (!want || (!bare && (!set || set.levelSig !== sig))) { setActive(false); return; }
@@ -313,7 +364,7 @@ export function start(host) {
     if (canvas.style.filter !== dreamF) canvas.style.filter = dreamF;
 
     // the canvas follows the stage
-    const cw = stage.clientWidth, ch = stage.clientHeight, r = Math.min(2, window.devicePixelRatio || 1);
+    const cw = stage.clientWidth, ch = stage.clientHeight, r = Math.min(DPR_MAX, window.devicePixelRatio || 1);
     if (cw !== W || ch !== H || r !== dpr) { W = cw; H = ch; dpr = r; renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); }
     // what the SVG shows: its viewBox, fitted into the stage (xMidYMid meet), and beyond (overflow)
     const vb = svg.viewBox.baseVal, vw = vb.width, vx = vb.x, k = Math.min(W / vw, H / 460);
@@ -441,7 +492,7 @@ export function start(host) {
       const a = frameMs.slice(-300), avg = a.reduce((x, y) => x + y, 0) / Math.max(1, a.length);
       const sorted = [...a].sort((x, y) => x - y);
       return { active, fps: avg ? 1000 / avg : 0, avgMs: avg, p95Ms: sorted[Math.floor(sorted.length * 0.95)] || 0, frames: a.length,
-        cpuMs: cpuMs.length ? cpuMs.reduce((x, y) => x + y, 0) / cpuMs.length : 0, lights: shared.nl.value, eye: [eyeX, eyeY], zoom, pan: [panX, panY], gl: renderer.info.render };
+        paper: paperKind, cpuMs: cpuMs.length ? cpuMs.reduce((x, y) => x + y, 0) / cpuMs.length : 0, lights: shared.nl.value, eye: [eyeX, eyeY], zoom, pan: [panX, panY], gl: renderer.info.render };
     },
   };
   return api;

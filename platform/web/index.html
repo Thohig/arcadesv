@@ -1695,8 +1695,8 @@ window.addEventListener('keydown', e => {
 window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 // A key let go while the window is in the background would otherwise stay held.
 // (over the network the chase goes on regardless: no menu in the way when the player comes back)
-window.addEventListener('blur', () => { for (const k in keys) delete keys[k]; if (!netPlay) pause(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+window.addEventListener('blur', () => { for (const k in keys) delete keys[k]; if (!netPlay && !(FPS && FILM)) pause(); }); // (the measured film plays on)
+document.addEventListener('visibilitychange', () => { if (document.hidden && !(FPS && FILM)) pause(); });
 $('start').addEventListener('click', e => {
   if (!core) return;
   if (e.target === $('start') && menu.screen === 'pause') resume(); // a click beside the menu
@@ -2563,6 +2563,36 @@ function showTitle(screen = 'splash', sel) {
 // would see it, but from the first page on the computer plays both figures and turns the pages
 // (platform/common/film.h), from seed 1, so tools/film_mac.c plays the same game for the sound.
 const FILM = JUL_Q.has('film');
+// ?fps: a meter in the corner for measuring in any browser (docs/planer/PLAN_25D.md, Mätningar):
+// frames per second, the slowest frames and whether 2,5D or the SVG draws; ?film&fps starts the
+// film by itself, so a browser no tool can press keys in measures the whole game the same way.
+const FPS = JUL_Q.has('fps');
+if (FPS) {
+  const box = document.createElement('div');
+  box.id = 'fpsMeter';
+  box.style.cssText = 'position:fixed;left:6px;top:6px;z-index:99;padding:4px 8px;font:13px/1.35 ui-monospace,Menlo,monospace;color:#fff;background:rgba(0,0,0,.72);border-radius:4px;pointer-events:none;white-space:pre';
+  document.body.appendChild(box);
+  // the last 5 s, and the last minute (so that one look, a screenshot that may itself cost a frame,
+  // reads a minute nobody disturbed); frames of a hidden page (over 1 s) are not counted
+  const ms = [], all = []; let last = 0, shown = 0;
+  const line = (a, label) => {
+    const sum = a.reduce((x, y) => x + y, 0), sorted = [...a].sort((x, y) => x - y);
+    return `${label} ${(1000 * a.length / sum).toFixed(1)} bilder/s  95 %: ${sorted[Math.floor(a.length * 0.95)].toFixed(1)} ms  över 20 ms: ${(100 * a.filter(x => x > 20).length / a.length).toFixed(0)} %  längsta: ${sorted[a.length - 1].toFixed(0)} ms`;
+  };
+  const tick = now => {
+    const d = now - last;
+    if (last && d < 1000) { ms.push(d); all.push([now, d]); if (ms.length > 300) ms.shift(); while (all.length && all[0][0] < now - 60000) all.shift(); }
+    last = now;
+    if (now - shown > 500 && ms.length > 30) {
+      shown = now;
+      const td = document.getElementById('stage').classList.contains('tredee');
+      const kind = td && window.MSNT_3D ? `, dockor: ${{ svg: 'SVG-filter', css: 'CSS-skuggor', off: 'av' }[MSNT_3D.stats().paper]}` : '';
+      box.textContent = `${td ? '2,5D' : 'SVG'}${kind}  ${innerWidth}×${innerHeight} ×${devicePixelRatio}${screen.height - innerHeight < 4 ? '  helskärm' : ''}\n${line(ms, '5 s:  ')}\n${line(all.map(x => x[1]), 'minut:')}`;
+    }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
 function startGame(cont) {
   seed = FILM ? 1 : (crypto.getRandomValues(new Uint32Array(1))[0] >>> 0) || 1;
   const h = cont && savedProgress();
@@ -6287,6 +6317,7 @@ createMsnt({ locateFile: f => CORE_STAMP.startsWith('@') ? f : `${f}?v=${CORE_ST
     sessionStorage.removeItem('msnt-reopen-book');
     if (reopen) { book.asked = new Set(JSON.parse(reopen)); return showTitle('book', 'bjul'); }
     showTitle();
+    if (FPS && FILM) return startGame(false); // the meter on the film: it plays by itself, no key needed (Safari, Firefox)
     // an invitation link: straight to the join screen, with the code filled in
     const code = (new URLSearchParams(location.search).get('kod') || '').replace(/\D/g, '').slice(0, 4);
     if (code && netRelayUrl()) { menu.code = code; openMenu('netjoin', 'netgo'); }
