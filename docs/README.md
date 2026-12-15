@@ -38,7 +38,7 @@ Mappen har tre delar:
 | [PLAN_MEDSPELARE.md](planer/PLAN_MEDSPELARE.md) | Byggd 2026-12-12–13: Snabbspel och listan. Nuläget står i [NATVERK.md](NATVERK.md). Macens del är inte provad på en riktig Mac |
 | [PLAN_MENY.md](planer/PLAN_MENY.md) | Byggd 2026-12-13: sagoboken i stället för titelmenyn. Nuläget står i [SPELA.md](SPELA.md) |
 | [PLAN_TRAILER2.md](planer/PLAN_TRAILER2.md) | Byggd 2026-12-13: trailern "Välj två" |
-| [PLAN_TRAILER3.md](planer/PLAN_TRAILER3.md) | Byggd 2026-12-15: trailern "Papperteatern", 45 s i julnatten, som visar 2,5D |
+| [PLAN_TRAILER3.md](planer/PLAN_TRAILER3.md) | Byggd 2026-12-15: trailern "Papperteatern", 45 s i julnatten som visar 2,5D, och två textsidor om tekniken (64 s) |
 | [PLAN_25D.md](planer/PLAN_25D.md) | Byggd och standard 2026-12-15: hela spelet i 2,5D, SVG med `?3d=0` och på `klassisk/`. Filmen av hela spelet i 2,5D är genomgången |
 | [UTGAVELINJE.md](planer/UTGAVELINJE.md) | **Byggd 2026-12-15.** Macen och den klassiska webben (`klassisk/`) byggs från grenen `mac-1` |
 | [PLAN_ENGELSKA.md](planer/PLAN_ENGELSKA.md) | Utredning 2026-12-15: spelet på engelska. Beslutad 2026-12-15: bara webben, svenska standard och engelska ett val, The Thief of Midsummer Night. Inte byggd |

@@ -41,7 +41,9 @@ tools/trailer/make_papperteatern.sh klipp    # bara ljudet och klippningen igen
 tools/trailer/make_papperteatern.sh snabb    # klippningen i 25 bilder/s, för att titta snabbt
 ```
 
-En tredje trailer på 45 sekunder i julnatten ([planer/PLAN_TRAILER3.md](planer/PLAN_TRAILER3.md)), som visar 2,5D: spelets platta bild blir en papperteater. Den hamnar i `filmer/trailrar/Midsommarnattens_tjuv_Papperteatern.mp4`. De andra trailrarna påverkas inte. Den nämner inte Macen.
+En tredje trailer i julnatten ([planer/PLAN_TRAILER3.md](planer/PLAN_TRAILER3.md)), som visar 2,5D: spelets platta bild blir en papperteater. Själva trailern är 45 sekunder, och efter den kommer två textsidor (19 s) om tekniken bakom 2,5D, över en mjukad bild av festen, alltså 64 sekunder i allt. Den börjar på teatern, utan intoning från svart. Den hamnar i `filmer/trailrar/Midsommarnattens_tjuv_Papperteatern.mp4`. De andra trailrarna påverkas inte. Den nämner inte Macen.
+
+Textsidorna skrivs i klipplistan: `textkort <sek> "<rubrik>"` med `rad "<text>"` och `fotnot "<text>"` under. `compose.swift` ritar dem över den sista bilden före dem, och ljudet räknar dem som svart.
 
 - **Klippningen** står i `tools/trailer/klipp3.txt`, i samma format som `klipp.txt`, med tre sorters segment till: `spel3d` (ett klipp i 2,5D), `djup` (djupet vrids från platt till papperteater medan klippet går) och `svep` (en guldkant sveper från SVG-bilden till 2,5D-bilden av samma steg).
 - **Spelklippen** finns i `platform/common/trailer3_shots.c` (version 3), alla i julnatten. `msnt_trailer2 lista 3` visar dem. `tests/test_trailer.c` kontrollerar att ingen bana tar slut mitt i ett klipp.

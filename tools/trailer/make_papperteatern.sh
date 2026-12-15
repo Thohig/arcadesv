@@ -1,7 +1,7 @@
 #!/bin/sh
 # Makes the third trailer, "Midsommarnattens tjuv – Papperteatern" (docs/planer/PLAN_TRAILER3.md),
 # after tools/trailer/klipp3.txt:
-#   filmer/trailrar/Midsommarnattens_tjuv_Papperteatern.mp4   1920 x 1080, 50 a second, 45 s
+#   filmer/trailrar/Midsommarnattens_tjuv_Papperteatern.mp4   1920 x 1080, 50 a second, 64 s (45 s and the text cards)
 # The other trailers are not touched.
 #
 #   make_papperteatern.sh            everything: the game shots, the paper dolls and the backdrops,

@@ -80,6 +80,8 @@ Fyra scener, gjorda av skript som "Välj två" (`tools/trailer/blender/`):
 
 ## Så blev det
 
+- **Tillägg 2026-12-15:** efter titeln kommer två textsidor om tekniken bakom 2,5D ("Så är 2,5D byggt" 9 s, "Dockor, ljus och kamera" 10 s) till speldosan, så filmen är 64 s. Första bilden är teatern: Blender-scenen tonas inte längre in från svart.
+
 - **Spelklippen** (`trailer3_shots.c`): Skogen 2-1 från början (djupet vrids), Skogen 2-1 längre in (svepet), skogsråets glänta 2-2 i snö, Tjärnen 3-1 under norrskenet, Myren 4-1 i mörker med Stinas långa ton, lyktgubbarnas ringdans 4-2, Tomten vid kullen 6-1, Trädgården 1-1 i snö och festen runt granen på kullens topp 6-3. Trädgården har ingen gran: granen står där majstången stod på kullens topp, och den syns i avslutningen.
 - **Trailerläget** fick `MSNT_TRAILER.prepare()` och `ready()`: inspelningen ritar klippets första bild utan att spela ett steg, tills 2,5D-bilderna har laddats. Flytande texter från förra klippet töms när ett klipp börjar.
 - **Leksaksteatern** är byggd i Blender av lådor och kartongformer: en röd front med guldlister och spelets namn i guld på gaveln, en veckad sammetsridå som rullas upp, kulisser av granar i kartong med snö och en fond. Rummet har ett bord, en mörk vägg och ett fönster där snön faller. Lyktan är en trälykta på bordet.

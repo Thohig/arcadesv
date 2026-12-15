@@ -191,14 +191,16 @@ static void read_cut(const char *path)
             jul_music = 1;
             continue;
         }
-        /* spel3d, djup and svep (the third trailer) are game shots as far as the sound goes */
+        /* spel3d, djup and svep (the third trailer) are game shots as far as the sound goes, and a
+           text card (textkort, its rad and fotnot lines ignored) is a black one */
         if (strcmp(word, "blender") == 0 || strcmp(word, "spel") == 0 || strcmp(word, "delad") == 0 || strcmp(word, "svart") == 0 ||
-            strcmp(word, "spel3d") == 0 || strcmp(word, "djup") == 0 || strcmp(word, "svep") == 0) {
+            strcmp(word, "spel3d") == 0 || strcmp(word, "djup") == 0 || strcmp(word, "svep") == 0 ||
+            strcmp(word, "textkort") == 0) {
             seg_t *sg = &segs[seg_count];
             char *from;
             if (seg_count >= MAX_SEGS) exit(1);
             memset(sg, 0, sizeof *sg);
-            sg->kind = strcmp(word, "blender") == 0 ? SEG_BLENDER : strcmp(word, "delad") == 0 ? SEG_SPLIT : strcmp(word, "svart") == 0 ? SEG_BLACK : SEG_GAME;
+            sg->kind = strcmp(word, "blender") == 0 ? SEG_BLENDER : strcmp(word, "delad") == 0 ? SEG_SPLIT : strcmp(word, "svart") == 0 || strcmp(word, "textkort") == 0 ? SEG_BLACK : SEG_GAME;
             if (sg->kind == SEG_BLACK ? sscanf(line, "%*s %lf", &sg->secs) != 1 : sscanf(line, "%*s %63s %lf", arg, &sg->secs) != 2) {
                 fprintf(stderr, "%s:%d: kan inte läsa raden\n", path, n);
                 exit(1);

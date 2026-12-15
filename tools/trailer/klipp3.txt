@@ -11,12 +11,16 @@
 #   titel <från> <till> "<rad under>"     titeln med en egen rad under den
 #   version 3                             spelklippen är platform/common/trailer3_shots.c
 #   jul                                   musiken med julens instrument
+#   textkort <sek> "<rubrik>"             en textsida över den sista bilden före den, mjukad och mörkad;
+#     rad "<text>"                        dess rader, som kommer en i taget
+#     fotnot "<text>"                     en rad i guld längst ner
 # Klippen filmas i julnatten (jul=1). 50 bilder/s.
 version 3
 jul
 
 # Akt 1 – Teatern
-blender p1_teatern 4 in=1
+# (ingen intoning: första bilden är teatern, inte svart)
+blender p1_teatern 4
 blender p2_ridan 3
 musik 0 speldosa 1 början
 
@@ -47,8 +51,25 @@ musik 32 dröm
 musik 35.5 alla 0.8
 
 # Akt 5 – Avslutning
-spel3d 8 6 från 3 ut=0.8
+spel3d 8 6 från 3
 titel 39.8 45 "Ett plattformsspel för två · i julnatten"
 skylt 41.6 45 "Spela gratis i webbläsaren"
 musik 39 speldosa 1 början
 musik 41 fest
+
+# Akt 6 – Tekniken bakom 2,5D (docs/planer/PLAN_25D.md)
+textkort 9 "Så är 2,5D byggt"
+rad "Spelets kärna är samma C-kod som förut, som WebAssembly i webbläsaren."
+rad "Den vet inte att bilden är ny: varje steg räknas exakt som förr."
+rad "SVG ritar spelplanet som förut, och three.js (WebGL) landskapet bakom."
+rad "Regionernas lager, målade i Blender, blir kulisser på riktigt djup,"
+rad "placerade så att de glider precis lika mycket som de platta lagren."
+textkort 10 "Dockor, ljus och kamera" ut=1
+rad "Figurerna är kvar i SVG men får ett filter: vit klippkant, blyerts, skugga."
+rad "Filtret läggs på varje bildruta, så varje rörelse blir en pappersdocka."
+rad "Upp till tolv ljus i realtid: lyktor, Stinas lykta, irrbloss och eldflugor."
+rad "Dimma efter djup, papperskorn, och snö i två lager bakom spelplanet."
+rad "Kameran följer som på en scen, och kulisserna glider mot varandra."
+rad "Ritaren tar under en millisekund per bild. Utan WebGL ritar SVG som förut."
+fotnot "Teatern i början är byggd i Blender, med spelets egna dockor."
+musik 45 speldosa 0.7 början

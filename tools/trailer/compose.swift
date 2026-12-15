@@ -14,6 +14,7 @@
 import AVFoundation
 import AppKit
 import CoreText
+import CoreImage
 
 let args = CommandLine.arguments.filter { $0 != "--snabb" }
 let quick = CommandLine.arguments.contains("--snabb")
@@ -30,8 +31,8 @@ func fail(_ s: String) -> Never { FileHandle.standardError.write((s + "\n").data
 
 // ---------- the cut ----------
 
-enum Kind { case blender(String), game(Int), split(Int), depth(Int), sweep(Int), black }
-struct Segment { var kind: Kind; var start = 0.0, secs = 0.0, from = 0.0, fadeIn = 0.0, fadeOut = 0.0 }
+enum Kind { case blender(String), game(Int), split(Int), depth(Int), sweep(Int), black, card(String) }
+struct Segment { var kind: Kind; var start = 0.0, secs = 0.0, from = 0.0, fadeIn = 0.0, fadeOut = 0.0, lines: [String] = [], note = "" }
 enum OverlayKind { case caption(String), labels, title(String?) }
 struct Overlay { var kind: OverlayKind; var from: Double, to: Double }
 
@@ -46,7 +47,7 @@ for (n, raw) in (try! String(contentsOfFile: cutPath, encoding: .utf8)).componen
     func opt(_ key: String) -> Double { words.first { $0.hasPrefix(key + "=") }.flatMap { Double($0.dropFirst(key.count + 1)) } ?? 0 }
     switch words[0] {
     case "version", "jul": break // the sound's (tools/trailer/trailer2.c)
-    case "blender", "spel", "spel3d", "djup", "svep", "delad", "svart":
+    case "blender", "spel", "spel3d", "djup", "svep", "delad", "svart", "textkort":
         var s = Segment(kind: .black)
         switch words[0] {
         case "blender": s.kind = .blender(words[1]); s.secs = num(2)
@@ -54,12 +55,16 @@ for (n, raw) in (try! String(contentsOfFile: cutPath, encoding: .utf8)).componen
         case "djup": s.kind = .depth(Int(words[1])!); s.secs = num(2)
         case "svep": s.kind = .sweep(Int(words[1])!); s.secs = num(2)
         case "delad": s.kind = .split(Int(words[1])!); s.secs = num(2)
+        case "textkort": s.kind = .card(quoted ?? ""); s.secs = num(1)
         default: s.secs = num(1)
         }
         if let i = words.firstIndex(of: "från") { s.from = num(i + 1) }
         s.fadeIn = opt("in"); s.fadeOut = opt("ut")
         s.start = t; t += s.secs
         segments.append(s)
+    case "rad", "fotnot":
+        guard let last = segments.indices.last, case .card = segments[last].kind else { fail("\(cutPath):\(n + 1): \(words[0]) utan textkort före") }
+        if words[0] == "rad" { segments[last].lines.append(quoted ?? "") } else { segments[last].note = quoted ?? "" }
     case "skylt": overlays.append(Overlay(kind: .caption(quoted ?? ""), from: num(1), to: num(2)))
     case "etiketter": overlays.append(Overlay(kind: .labels, from: num(1), to: num(2)))
     case "titel": overlays.append(Overlay(kind: .title(quoted), from: num(1), to: num(2)))
@@ -193,6 +198,38 @@ var films: [Int: Film] = [:], macFilms: [Int: Film] = [:], scenes: [Int: Scene] 
 func shotFile(_ dir: String, _ shot: Int, _ name: String = "k") -> String { dir + String(format: "/%@%02d.mp4", name, shot) }
 var svgFilms: [Int: Film] = [:]
 let gold = CGColor(red: 0.93, green: 0.76, blue: 0.36, alpha: 1)
+// the text cards' picture behind: the last picture before them, sharp and blurred and darkened
+var cardBack: (sharp: CGImage, soft: CGImage)?
+func softened(_ im: CGImage) -> CGImage {
+    let ci = CIImage(cgImage: im).clampedToExtent().applyingGaussianBlur(sigma: 22).cropped(to: CGRect(x: 0, y: 0, width: im.width, height: im.height))
+    return CIContext().createCGImage(ci, from: ci.extent)!
+}
+// a text card: a heading, a gold line, and lines that come one after the other
+func drawCard(_ ctx: CGContext, _ s: Segment, _ heading: String, local: Double, since: Double) {
+    let full = CGRect(x: 0, y: 0, width: W, height: H)
+    let u = CGFloat(min(1, since / 0.8))
+    if let b = cardBack {
+        ctx.interpolationQuality = .high
+        ctx.draw(b.sharp, in: full)
+        ctx.setAlpha(u); ctx.draw(b.soft, in: full); ctx.setAlpha(1)
+    }
+    ctx.setFillColor(CGColor(red: 0.02, green: 0.03, blue: 0.07, alpha: 0.74 * u))
+    ctx.fill(full)
+    let out = CGFloat(min(1, max(0, (s.secs - local) / 0.4)))
+    func shown(_ at: Double) -> CGFloat { CGFloat(min(1, max(0, (local - at) / 0.4))) * out }
+    let n = s.lines.count, gap: CGFloat = 70
+    let top = CGFloat(H) / 2 + CGFloat(n) * gap / 2 + 90
+    text(ctx, heading, font("Georgia-BoldItalic", 76), x: CGFloat(W) / 2, y: top + 40, alpha: shown(0.2))
+    let a = shown(0.4)
+    ctx.setFillColor(gold.copy(alpha: a)!)
+    ctx.fill(CGRect(x: CGFloat(W) / 2 - 260 * a, y: top - 4, width: 520 * a, height: 4))
+    for (i, l) in s.lines.enumerated() {
+        text(ctx, l, font("Georgia", 42), x: CGFloat(W) / 2, y: top - 90 - CGFloat(i) * gap, alpha: shown(0.8 + 0.45 * Double(i)))
+    }
+    if !s.note.isEmpty {
+        text(ctx, s.note, font("Georgia-Italic", 34), x: CGFloat(W) / 2, y: 110, alpha: shown(0.8 + 0.45 * Double(n)) * 0.85, color: gold)
+    }
+}
 
 func draw(_ ctx: CGContext, frame: Int) {
     let time = Double(frame) / Double(FPS)
@@ -250,6 +287,16 @@ func draw(_ ctx: CGContext, frame: Int) {
         ctx.setFillColor(cream.copy(alpha: 0.85)!)
         ctx.fill(CGRect(x: 958, y: 0, width: 4, height: H))
     case .black: break
+    case .card(let heading):
+        // the cards in a row share their picture: it softens once, from the first card on
+        var first = si
+        while first > 0, case .card = segments[first - 1].kind { first -= 1 }
+        drawCard(ctx, s, heading, local: local, since: time - segments[first].start)
+    }
+    // the last picture before a text card (without the overlays) is the card's picture behind
+    if cardBack == nil, si + 1 < segments.count, case .card = segments[si + 1].kind, s.secs - local <= Double(step) / Double(FPS) + 1e-6,
+       let im = ctx.makeImage() {
+        cardBack = (im, softened(im))
     }
     // fades to and from black
     var dark = 0.0
