@@ -1,6 +1,14 @@
 # Spelet på engelska
 
-Utredning 2026-12-15. **Inget är byggt.** Beslutat 2026-12-15: **svenska är standard, och engelska är ett val man gör.** Spelet byter aldrig språk av sig själv. Övriga frågor är obesvarade. Planen beskriver var texterna finns, hur ett andra språk kan läggas till utan att kärnan slutar räkna lika på alla plattformar, och vad som måste bestämmas innan arbetet börjar. Frågorna till användaren står sist.
+Utredning 2026-12-15. **Inget är byggt.** Alla frågor besvarades 2026-12-15:
+
+- **Bara webben.** Macen och `klassisk/` stannar på svenska.
+- **Svenska är standard, och engelska ett val.** Första gången, när inget är sparat, avgör webbläsarens språk: svenska (eller norska och danska) ger svenska, annat ger engelska, och svenska om webbläsaren inte säger något. Sedan gäller valet i sagoboken (en rad), och `?lang=en`.
+- **Titlarna:** *The Thief of Midsummer Night* och *The Thief of Christmas Night*.
+- **Mosslurven** heter *Mosslurk*. **Pappa** heter *Dad*.
+- **Väsnen får engelska namn, också Tomten och vittrorna:** *the Gnome* (julnatten: *the Christmas Gnome*) och *the hill folk* (en vittra: *a hill sprite*). De två namnen valdes här och kan bytas.
+- **Ingen läser igenom** översättningen: den skrivs så väl det går och går ut som den är.
+- **Trailrar och filmer** görs på engelska bara när användaren ber om det.
 
 ## Sammanfattning
 
@@ -82,12 +90,11 @@ Skyltarna ritas med Macens typsnitt (`FONT_MAIN`) även i webbtrailrarna. Spelbi
 
 ## 1. Språkval
 
-**Beslutat:** svenska är standard. Engelska blir det bara när spelaren väljer det. Två sätt, i den här ordningen; det första som säger något gäller.
+**Beslutat:** tre sätt, i den här ordningen. Det första som säger något gäller.
 
 1. **`?lang=en` eller `?lang=sv`** i adressen. Bra att dela ("spela på engelska") och för trailrarna och filmerna, som redan styrs med `?trailer`, `?jul` och `?3d`. Ett `lang` i adressen sparas inte, precis som `?jul=1`.
-2. **Ett val i sagoboken.** En rad som de andra, med Tomtens fråga, till exempel *"Tomten kliar sig i skägget: – Vilket språk pratar ni?"* / *"The Tomte scratches his beard: Which language do you speak?"*. Svaren skrivs på sitt eget språk (Svenska / English), så att den som inte förstår det valda språket ändå hittar tillbaka. Valet sparas i `localStorage` som `msnt-lang`, som de andra valen (`msnt-jul`, `msnt-easy`).
-
-Webbläsarens språk (`navigator.languages`) används inte: utan ett val är det svenska, också i en engelsk webbläsare.
+2. **Ett val i sagoboken.** En rad som de andra, med Tomtens fråga, till exempel *"Tomten kliar sig i skägget: – Vilket språk pratar ni?"* / *"The Gnome scratches his beard: Which language do you speak?"*. Svaren skrivs på sitt eget språk (Svenska / English), så att den som inte förstår det valda språket ändå hittar tillbaka. Valet sparas i `localStorage` som `msnt-lang`, som de andra valen (`msnt-jul`, `msnt-easy`).
+3. **Webbläsarens språk** (`navigator.languages`), bara första gången, när inget är sparat: börjar listan med `sv`, `nb`, `nn`, `no` eller `da` blir det svenska, annars engelska. Säger webbläsaren inget blir det svenska, som är standard.
 
 Sidan sätter `<html lang>` och `<title>` efter valet, och kärnan får `msnt_set_language()` i `web_api.c`, som anropar `str_set_language()`. Ett språkbyte mitt i spelet behöver bara rita om: inget i kärnans tillstånd ändras.
 
@@ -140,10 +147,10 @@ Spelet är en svensk saga, och det svenska är en del av det. **Förslag:** namn
 | Svenska | Förslag | Varför |
 | --- | --- | --- |
 | Lasse, Majken, Stina | **Lämnas** | Namn översätts inte. Alla tre går att uttala. |
-| Pappa (Lasse) | **Papa Lasse**, och "Papa" i texten | "Dad" är naturligare men låter amerikanskt. "Papa" behåller tonen. |
-| Mosslurven | **Mosslurk** (alternativ: *the Moss-Shag*, eller lämnas som *Mosslurven*) | Låter nästan som originalet, och *lurk* betyder att smyga och lura, som en tjuv gör. "Lurv" (raggig päls) går förlorad, men bilden visar den. Mosslurven är svårt att uttala för den som inte kan svenska. |
-| Tomten | **the Tomte** | Ordet finns på engelska, om svenska tomtar. Förklaras första gången: *the Tomte, the little old man who guards the farm*. "Gnome" blir fel ton. |
-| Jultomten (julnatten) | **the Yule Tomte** (alternativ: *Father Christmas*) | Samma figur som Tomten, bara i jul. "Santa" blir en annan figur. |
+| Pappa (Lasse) | **Dad** (beslutat) | |
+| Mosslurven | **Mosslurk** (beslutat) | Låter nästan som originalet, och *lurk* betyder att smyga och lura, som en tjuv gör. "Lurv" (raggig päls) går förlorad, men bilden visar den. Mosslurven är svårt att uttala för den som inte kan svenska. |
+| Tomten | **the Gnome** (beslutat: engelska namn; först föreslogs *the Tomte*) | Det vanliga engelska ordet för en skandinavisk tomte, också julens. |
+| Jultomten (julnatten) | **the Christmas Gnome** (beslutat) | Samma figur som Tomten, bara i jul. "Santa" blir en annan figur. |
 | Näcken | **the Nix** | Det engelska namnet på samma väsen (germanska *nix*, *nixie*). Fiolen förklarar resten. |
 | irrbloss | **will-o'-the-wisps** | Exakt motsvarighet. |
 | lyktgubbar | **lantern men** | Finns i engelsk folktro (East Anglia) och betyder detsamma. |
@@ -153,7 +160,7 @@ Spelet är en svensk saga, och det svenska är en del av det. **Förslag:** namn
 | Maran | **the Mare** | Ordet *nightmare* kommer från samma väsen. |
 | bäckahäst | **the brook horse** | Översätts ordagrant, bilden visar resten. |
 | skogsrå | **the wood-wife** (alternativ: *the huldra*) | *Wood-wife* finns i engelsk folktro om samma sorts väsen. |
-| vittror, vättar | **the vittra**, **the wights** | Vittra lämnas (inget engelskt ord). *Wight* är det gamla engelska ordet för vätte. |
+| vittror, vättar | **the hill folk**, en vittra *a hill sprite* (beslutat: engelska namn) | Vittra lämnas (inget engelskt ord). *Wight* är det gamla engelska ordet för vätte. |
 | bergtrollet | **the mountain troll** | |
 | lussekatter, lussegubbar | **saffron buns** (*Lucia buns*) | Förklaras i julens sagosida. |
 | sälgpipa, näverlur, koskälla | **willow whistle, birch-bark horn, cowbell** | Översätts. |
@@ -223,7 +230,7 @@ Vad det innebär:
 ### Ordningen
 
 1. **Besluten** i den här planen: titeln, namnen, var engelskan ska finnas, hur språket väljs.
-2. **Grunden.** `LANG_EN` med reservspråk, `?lang=en`, `msnt-lang`, raden i sagoboken. Testerna: samma hashar på båda språken, typsnitten, platshållarna, antal som saknas. Inget syns ännu: allt är svenska på engelska.
+2. **Grunden.** `LANG_EN` med reservspråk, `?lang=en`, `msnt-lang`, webbläsarens språk första gången, raden i sagoboken. Testerna: samma hashar på båda språken, typsnitten, platshållarna, antal som saknas. Inget syns ännu: allt är svenska på engelska.
 3. **Det korta först.** Menyer, sagoboken, HUD, nätspelet, mötena. Då går spelet att spela på engelska, med svenska sagosidor.
 4. **Meningarna av bitar** (risk 1): de som inte går att översätta som de är får nya nummer sist eller platshållare.
 5. **Webbens egna texter**, relänamnen, rummens namn, `mac.html`, `pad.html`.
@@ -232,13 +239,6 @@ Vad det innebär:
 8. **Titeln** på titelbilden, `<title>`, README och Pages.
 9. **Senare, om det önskas:** trailrarna och filmerna på engelska, och Macen.
 
-## Frågor till användaren
+## Frågorna
 
-1. **Var:** räcker det med engelska på webben, och Macen och `klassisk/` stannar på svenska?
-2. **Titeln:** *The Thief of Midsummer Night* / *The Thief of Christmas Night*, ett av de andra förslagen, eller den svenska titeln med engelsk undertitel?
-3. **Mosslurven:** *Mosslurk*, *the Moss-Shag*, eller ska han heta Mosslurven även på engelska?
-4. **Pappa:** *Papa Lasse* eller *Dad*?
-5. **Folktron:** är det rätt att väsen med ett engelskt namn får det (*the Nix*, *the Mare*, *will-o'-the-wisps*), medan Tomten och vittrorna behåller sina svenska namn och förklaras?
-6. ~~**Språkvalet**~~ *Besvarad 2026-12-15:* svenska är standard och engelska ett val, i sagoboken och med `?lang=en`. Webbläsarens språk används inte.
-7. **Genomläsningen:** finns det någon med engelska som modersmål som kan läsa sagosidorna, eller ska översättningen gå ut som den är?
-8. **Trailrar och filmer:** ska de också finnas på engelska, och i så fall vilka först?
+Alla besvarade 2026-12-15, se början av planen.
