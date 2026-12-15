@@ -1946,6 +1946,14 @@ function pose(c, dt) {
     const w = Math.sin(c.t * 5) * 8;
     thF = -18 + w; knF = 30; thB = 12 - w; knB = 42; lean = 0; head = -6; sx = 1; sy = 1;
   }
+  const rd = dt > 0 && c.ride; // on a ride (pose(c, 0), the art capture: as it is)
+  if (rd && rd.kind === 'leaf' && c.ground) { // keeping one's balance on a floating leaf: arms out, swaying
+    const w = calmMotion ? 0 : Math.sin(c.t * 2.1 + (c === majken ? 1.4 : 0));
+    thF = -8; knF = 14; thB = 10; knB = 18; arF = -62 + 10 * w; faF = -18; arB = -56 - 10 * w; faB = -22; lean = 2 + 4 * w; head = -2 * w;
+  }
+  if (rd && rd.kind === 'push' && c.ground) { // running behind the barrow, both hands on its handles
+    arF = -58; faF = -22; arB = -52; faB = -26; lean += 6;
+  }
   if (c.attackT > 0) { const q = c.attackT / 0.28; arF = -160 * q + 50 * (1 - q); faF = -10; c.attackT -= dt; }
   if (c.blowT > 0) { arF = -80; faF = -40; arB = -70; faB = -30; head = -8; c.blowT -= dt; }
   if (c.slideT > 0) { thF = -85; knF = 10; thB = -60; knB = 30; lean = -40; bob = 6; arF = -120; arB = -150; c.slideT -= dt; }
@@ -1988,6 +1996,7 @@ function pose(c, dt) {
     }
     if (c.sitDuck) { lean = 40; head = 20; arF = -160; faF = -50; arB = -150; faB = -55; }
   }
+  if (rd && rd.kind !== 'crash') lean += rd.tilt * (c.sitK > 0 ? 8 : 12) * c.dir; // into the turn, on the screen's side
   if (c.sadT > 0) { // the finale: sitting, sad, his head low over the music box, a sob now and then
     head = 26 + 4 * Math.max(0, Math.sin(c.t * 3)); lean = -8; arF = -10; faF = -80; arB = -5; faB = -75;
   }
@@ -5390,6 +5399,7 @@ function syncFromCore(s) {
   moss.gone = !!s[SNAP.OFF_MOSS + 8];
   freeze = s[SNAP.H.FREEZE] / SPS;
   camX = netView !== null ? netView / 65536 : fx(s[SNAP.H.CAMERA]);
+  for (const c of [lasse, majken]) if (c) c.ride = null;
   if (riding) syncRide(s);
   syncNack(s);
   syncHorse(s);
@@ -6027,9 +6037,10 @@ function syncRide(s) {
   [lasse, majken].forEach((c, i) => {
     const o = SNAP.OFF_RAFTS + i * SNAP.RAFT, lx = fx(s[o + 1]), h = fx(s[o + 2]), duck = s[o + 3], crash = s[o + 4];
     const p = rideProj(0, lx), lift = h * p.k * RIDE.SIDE;
-    const spin = crash ? Math.sin(crash * 0.5) * 25 : 0;
+    const tilt = rideTilt(c, lx), spin = crash ? Math.sin(crash * 0.5) * 25 : tilt * 7; // (the leaf tips under them in a lane change)
     rideViews.rafts[i].setAttribute('transform', `translate(${p.x.toFixed(1)},${(p.y - lift).toFixed(1)}) rotate(${spin.toFixed(1)}) scale(${p.k.toFixed(3)})`);
-    c.x = p.x; c.y = p.y - lift + 2; c.k = p.k * 1.35; c.vx = crash ? 300 : 0; c.vy = h > 0 ? -1 : 0; c.ground = h === 0;
+    c.x = p.x; c.y = p.y - lift + 2; c.k = p.k * 1.35; c.vx = crash ? 300 : 0; c.vy = rideRise(c, h); c.ground = h === 0;
+    c.ride = { kind: crash ? 'crash' : 'leaf', tilt };
     c.dir = crash ? (Math.floor(crash / 6) % 2 ? -1 : 1) : (i ? -1 : 1);
     c.slideT = duck ? 0.3 : 0; c.pound = false; c.attackT = 0; c.blowT = 0;
   });
@@ -6057,6 +6068,18 @@ function seated(c, on, duck) {
   c.seat = on ? 1 : 0; // (no shadow of its own: it sits in the vehicle)
   if (on) { c.slideT = 0; c.y -= seatUp(c); }
 }
+// On the rides the core gives no speed of their own (the world comes at them): the figures are
+// told how they ride (c.ride), and pose() moves them from it. rideTilt: how fast it goes sideways,
+// eased, -1..1 (to the right +): they lean into a lane change, and a leaf tips with them.
+function rideTilt(c, lx) {
+  const now = performance.now(), dt = (now - (c.rideAt || 0)) / 1000;
+  if (dt > 0 && dt < 0.2) c.rideV += ((lx - c.rideLx) / dt - c.rideV) * Math.min(1, dt * 6);
+  else if (!(dt >= 0 && dt < 0.2)) c.rideV = 0;
+  c.rideAt = now; c.rideLx = lx;
+  return calmMotion ? 0 : Math.max(-1, Math.min(1, c.rideV / 300)); // (RIDE_STEER is 560 units/s)
+}
+// up or down in a hop: from the height before, so the fall has its own pose as in a jump
+function rideRise(c, h) { const up = h >= (c.rideH || 0); c.rideH = h; return h > 0 ? (up ? -1 : 1) : 0; }
 function syncBarrow(s) {
   // the barrow lifts when Lasse hops; Majken sits in it, he holds the handles behind
   const o0 = SNAP.OFF_RAFTS, o1 = o0 + SNAP.RAFT, lx = fx(s[o0 + 1]), crash = s[o0 + 4], h = fx(s[o0 + 2]);
@@ -6068,8 +6091,10 @@ function syncBarrow(s) {
   majken.x = p.x + shake; majken.y = p.y - lift - 30 * p.k; majken.k = p.k * 1.25;
   lasse.x = q.x; lasse.y = q.y - h * q.k * RIDE.SIDE; lasse.k = q.k * 1.35;
   [lasse, majken].forEach((c, i) => {
-    const hh = fx(s[(i ? o1 : o0) + 2]), duck = s[(i ? o1 : o0) + 3];
-    c.vx = 0; c.vy = hh > 0 ? -1 : 0; c.ground = hh === 0; c.dir = 1;
+    const hh = fx(s[(i ? o1 : o0) + 2]), duck = s[(i ? o1 : o0) + 3], tilt = rideTilt(c, lx);
+    // he runs behind it down the hill, the handles in his hands; she sits in it
+    c.vx = i || crash ? 0 : c.def.runMax * 0.8; c.vy = rideRise(c, hh); c.ground = hh === 0; c.dir = 1;
+    c.ride = { kind: i ? 'seat' : crash ? 'crash' : 'push', tilt };
     c.slideT = duck ? 0.3 : 0; c.pound = false; c.attackT = 0; c.blowT = 0;
     seated(c, i === 1 && hh === 0 && !crash, duck); // she sits in it; he walks behind
   });
@@ -6090,6 +6115,7 @@ function syncBoat(s, t) {
   [lasse, majken].forEach((c, i) => {
     const q = rideProj(0, lx + (i ? 30 : -30)), duck = s[(i ? o1 : o0) + 3];
     c.x = q.x + shake; c.y = q.y + bob - 34 * q.k; c.k = q.k * 1.35; c.vx = 0; c.vy = 0; c.ground = true;
+    c.ride = { kind: 'seat', tilt: rideTilt(c, lx) };
     c.dir = i ? -1 : 1; c.slideT = duck ? 0.3 : 0; c.pound = false; c.attackT = 0; c.blowT = 0;
     seated(c, !crash, duck);
     if (!crash) { c.y += seatUp(c) * 2.6; c.seat = 2; } // down in the boat: only the body above the gunwale
@@ -6109,7 +6135,8 @@ function syncCart(s) {
   rideViews.front.setAttribute('transform', tf);
   [lasse, majken].forEach((c, i) => {
     const q = rideProj(0, lx + (i ? 26 : -26)), up = h[i] * q.k * RIDE.SIDE, duck = s[(i ? o1 : o0) + 3];
-    c.x = q.x + shake; c.y = q.y - up - 30 * q.k; c.k = q.k * 1.35; c.vx = 0; c.vy = h[i] > 0 ? -1 : 0; c.ground = h[i] === 0;
+    c.x = q.x + shake; c.y = q.y - up - 30 * q.k; c.k = q.k * 1.35; c.vx = 0; c.vy = rideRise(c, h[i]); c.ground = h[i] === 0;
+    c.ride = { kind: 'seat', tilt: rideTilt(c, lx) };
     c.dir = i ? -1 : 1; c.slideT = duck ? 0.3 : 0; c.pound = false; c.attackT = 0; c.blowT = 0;
     seated(c, h[i] === 0 && !crash, duck); // ducking, sunk down low in it
     if (c.seat) c.seat = 2; // the legs inside the cart
