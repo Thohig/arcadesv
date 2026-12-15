@@ -6247,6 +6247,8 @@ body{cursor:none}`;
       // TF_NO_VEIL (the second trailer's glimpse of the dream): as if the veil had come and gone
       if (shot.flags & 1) { veil.was = 1; veil.inAt = -1e9; }
       cap.textContent = shot.caption;
+      for (const m of msgs) m.life = 0; // no floating text from the shot before
+      $('msgs').style.display = shot.flags & 2 ? 'none' : ''; // TF_QUIET: none in this shot
       return shot;
     },
     frame(f) {
@@ -6266,6 +6268,10 @@ body{cursor:none}`;
       cap.style.opacity = shot.caption && f >= 24 && f < shot.frames - 16 ? 1 : 0;
       card.style.opacity = shot.special === TS_TITLE ? Math.max(0, Math.min(1, (f - 80) / 25)) : 0;
     },
+    // the shot's first picture drawn again without a step: in 2,5D (?trailer&3d=1) the level's
+    // set loads after it is first asked for, and the films wait for it (ready) before picture 0
+    prepare() { drawFrame(trailerKnock ? null : snapshot(), 0, simNow); },
+    ready: () => !window.MSNT_3D || MSNT_3D.stats().active,
   };
 }
 

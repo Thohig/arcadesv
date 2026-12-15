@@ -50,11 +50,12 @@ static const trailer_shot_t SHORT_SHOTS[] = {
 
 #define COUNT(a) ((int)(sizeof a / sizeof a[0]))
 
-int trailer_count(int version) { return version == 2 ? trailer2_count() : version ? COUNT(SHORT_SHOTS) : COUNT(LONG_SHOTS); }
+int trailer_count(int version) { return version == 3 ? trailer3_count() : version == 2 ? trailer2_count() : version ? COUNT(SHORT_SHOTS) : COUNT(LONG_SHOTS); }
 
 const trailer_shot_t *trailer_shot(int version, int s)
 {
     if (s < 0 || s >= trailer_count(version)) return 0;
+    if (version == 3) return trailer3_shot(s);
     if (version == 2) return trailer2_shot(s);
     return version ? &SHORT_SHOTS[s] : &LONG_SHOTS[s];
 }

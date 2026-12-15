@@ -7,10 +7,12 @@
  *                                  worth a shot happens (the shots are picked from that)
  *   msnt_trailer2 spar <bana> <par> <från> <till>
  *                                  where the two are every 10 steps (bana in hex, e.g. 41)
- *   msnt_trailer2 lista            the shots: number, frames at 50 a second, level, caption
+ *   msnt_trailer2 lista [version]  the shots (version 2, or 3 for "Papperteatern"): number, frames
+ *                                  at 50 a second, level, caption
  *   msnt_trailer2 ljud <klipp.txt> <out.wav>
  *                                  the whole trailer's sound, 16-bit mono 44.1 kHz: the music
- *                                  as the cut wants it and the game's sounds of every game shot
+ *                                  as the cut wants it and the game's sounds of every game shot.
+ *                                  Also the third trailer's (klipp3.txt, "version 3" and "jul")
  *   msnt_trailer2 bilder <shot> <every> <dir>   every n-th of those pictures as BMP files, to look at
  *   msnt_trailer2 mac <shot>
  *                                  the Mac's pictures of one shot, 50 a second, to stdout for
@@ -162,6 +164,9 @@ typedef struct {
     int restart;
 } music_cue_t;
 static seg_t segs[MAX_SEGS];
+/* the shots' version (trailer_shots.h): 2, or what the cut's line "version <n>" says; the
+   cut's line "jul" gives the Christmas night's instruments (the third trailer, klipp3.txt) */
+static int version = 2, jul_music;
 static music_cue_t cues[MAX_MUSIC];
 static int seg_count, cue_count;
 
@@ -178,12 +183,22 @@ static void read_cut(const char *path)
         char word[32], arg[64];
         n++;
         if (sscanf(line, "%31s", word) != 1 || word[0] == '#') continue;
-        if (strcmp(word, "blender") == 0 || strcmp(word, "spel") == 0 || strcmp(word, "delad") == 0 || strcmp(word, "svart") == 0) {
+        if (strcmp(word, "version") == 0) {
+            version = atoi(line + strlen("version"));
+            continue;
+        }
+        if (strcmp(word, "jul") == 0) {
+            jul_music = 1;
+            continue;
+        }
+        /* spel3d, djup and svep (the third trailer) are game shots as far as the sound goes */
+        if (strcmp(word, "blender") == 0 || strcmp(word, "spel") == 0 || strcmp(word, "delad") == 0 || strcmp(word, "svart") == 0 ||
+            strcmp(word, "spel3d") == 0 || strcmp(word, "djup") == 0 || strcmp(word, "svep") == 0) {
             seg_t *sg = &segs[seg_count];
             char *from;
             if (seg_count >= MAX_SEGS) exit(1);
             memset(sg, 0, sizeof *sg);
-            sg->kind = word[0] == 'b' ? SEG_BLENDER : word[0] == 's' && word[1] == 'p' ? SEG_GAME : word[0] == 'd' ? SEG_SPLIT : SEG_BLACK;
+            sg->kind = strcmp(word, "blender") == 0 ? SEG_BLENDER : strcmp(word, "delad") == 0 ? SEG_SPLIT : strcmp(word, "svart") == 0 ? SEG_BLACK : SEG_GAME;
             if (sg->kind == SEG_BLACK ? sscanf(line, "%*s %lf", &sg->secs) != 1 : sscanf(line, "%*s %63s %lf", arg, &sg->secs) != 2) {
                 fprintf(stderr, "%s:%d: kan inte läsa raden\n", path, n);
                 exit(1);
@@ -192,7 +207,7 @@ static void read_cut(const char *path)
                 const trailer_shot_t *sh;
                 sg->shot = atoi(arg);
                 if ((from = strstr(line, " från ")) != 0) sg->from = atof(from + strlen(" från "));
-                sh = trailer_shot(2, sg->shot);
+                sh = trailer_shot(version, sg->shot);
                 if (!sh || (sg->from + sg->secs) * FPS > sh->frames * FPS / TRAILER_FPS + 0.5) {
                     fprintf(stderr, "%s:%d: klipp %d är för kort (%.2f s behövs)\n", path, n, sg->shot, sg->from + sg->secs);
                     exit(1);
@@ -248,7 +263,7 @@ static void add_sounds(const game_state *s, int32_t at)
 /* a game shot's own sounds, from `from` seconds into it for `secs`, at sample `at` */
 static void shot_sounds(int shot, double from, double secs, int32_t at)
 {
-    const trailer_shot_t *sh = trailer_shot(2, shot);
+    const trailer_shot_t *sh = trailer_shot(version, shot);
     int skip = (int)(from * FPS + 0.5), steps = (int)(secs * FPS + 0.5), f;
     trailer_start(&g, &level, bots, sh);
     for (f = 0; f < skip + steps; f++) {
@@ -282,6 +297,7 @@ static void make_sound(const char *cut, const char *out_path)
     }
     /* the music, a picture at a time, as the cues say */
     music_init(&mus);
+    music_set_jul(&mus, jul_music);
     for (f = 0; f < frames; f++) {
         int32_t next = (int32_t)((int64_t)(f + 1) * SFX_RATE / FPS), n = next - at;
         double t = (double)f / FPS;
@@ -348,8 +364,8 @@ static void make_sound(const char *cut, const char *out_path)
 static void list_shots(void)
 {
     int s;
-    for (s = 0; s < trailer_count(2); s++) {
-        const trailer_shot_t *sh = trailer_shot(2, s);
+    for (s = 0; s < trailer_count(version); s++) {
+        const trailer_shot_t *sh = trailer_shot(version, s);
         printf("%2d %4d bana %02x %-12s %s\n", s, sh->frames * FPS / TRAILER_FPS, (unsigned)sh->id, PAIR_NAME[sh->pair],
                sh->caption ? sh->caption : "");
     }
@@ -465,7 +481,8 @@ int main(int argc, char **argv)
         track((int32_t)strtol(argv[2], 0, 16), atoi(argv[3]), atoi(argv[4]), atoi(argv[5]));
         return 0;
     }
-    if (argc >= 2 && strcmp(argv[1], "lista") == 0) {
+    if (argc >= 2 && strcmp(argv[1], "lista") == 0) { /* lista [version] */
+        if (argc >= 3) version = atoi(argv[2]);
         list_shots();
         return 0;
     }

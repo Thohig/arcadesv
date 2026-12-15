@@ -567,7 +567,8 @@ API int msnt_wind(int i, int k)
     return k == 0 ? w->x0 : k == 1 ? w->y0 : k == 2 ? w->x1 : k == 3 ? w->y1 : w->lift;
 }
 /* The trailer (platform/common/trailer_shots.h), filmed from this page by tools/trailer/record.swift:
-   version 0 the long one, 1 the short one, 2 the second trailer's game shots ("Välj två"). Shot
+   version 0 the long one, 1 the short one, 2 the second trailer's game shots ("Välj två"), 3 the
+   third's ("Papperteatern"). Shot
    s's frames at TRAILER_FPS (k 0), its special (k 1), its level id (k 2), its flags (TF_*, k 3)
    and its caption (msnt_trailer_caption); msnt_trailer_start(v, s) puts its level on
    screen as the shot starts, and msnt_trailer_step() plays one step of it. */

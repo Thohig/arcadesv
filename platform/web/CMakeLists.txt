@@ -1,7 +1,7 @@
 # The web version: the core as WebAssembly (core.js + core.wasm) and the page drawn in the
 # prototype's style. Everything the page needs is gathered in ${CMAKE_BINARY_DIR}/site.
 add_executable(msnt_web web_api.c ${CMAKE_SOURCE_DIR}/platform/common/sfx.c ${CMAKE_SOURCE_DIR}/platform/common/music.c
-    ${CMAKE_SOURCE_DIR}/platform/common/titleshow.c ${CMAKE_SOURCE_DIR}/platform/common/takeover.c ${CMAKE_SOURCE_DIR}/platform/common/trailer_shots.c ${CMAKE_SOURCE_DIR}/platform/common/trailer2_shots.c ${CMAKE_SOURCE_DIR}/platform/common/records.c ${CMAKE_SOURCE_DIR}/platform/common/film.c)
+    ${CMAKE_SOURCE_DIR}/platform/common/titleshow.c ${CMAKE_SOURCE_DIR}/platform/common/takeover.c ${CMAKE_SOURCE_DIR}/platform/common/trailer_shots.c ${CMAKE_SOURCE_DIR}/platform/common/trailer2_shots.c ${CMAKE_SOURCE_DIR}/platform/common/trailer3_shots.c ${CMAKE_SOURCE_DIR}/platform/common/records.c ${CMAKE_SOURCE_DIR}/platform/common/film.c)
 target_include_directories(msnt_web PRIVATE ${CMAKE_SOURCE_DIR}/platform/common)
 target_link_libraries(msnt_web msnt_core msnt_levels msnt_net)
 set_target_properties(msnt_web PROPERTIES OUTPUT_NAME core RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/site)

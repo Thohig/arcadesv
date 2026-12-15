@@ -4,6 +4,10 @@
 // captions, the title and the sound msnt_trailer2 mixed for the same cut. 1920 x 1080 at 50
 // pictures a second, H.264 and AAC, with AVFoundation only (no ffmpeg).
 //   compose <klipp.txt> <blender dir> <web dir> <mac dir> <ljud.wav> <out.mp4> [--snabb]
+// The third trailer ("Papperteatern", docs/planer/PLAN_TRAILER3.md, tools/trailer/klipp3.txt) cuts
+// with the same tool: its game shots are filmed in 2,5D (spel3d, the same as spel here), one
+// while the depth is turned (djup: the film d<nn>.mp4) and one as a sweep from the SVG picture
+// (s<nn>.mp4) to the 2,5D one (k<nn>.mp4) behind a gold edge (svep).
 // A Blender scene that is not there yet is drawn as a dark card with its name, so the trailer
 // can be cut and watched before the scenes are made. --snabb: every other picture (25 a
 // second), to look at the cut quickly.
@@ -26,9 +30,9 @@ func fail(_ s: String) -> Never { FileHandle.standardError.write((s + "\n").data
 
 // ---------- the cut ----------
 
-enum Kind { case blender(String), game(Int), split(Int), black }
+enum Kind { case blender(String), game(Int), split(Int), depth(Int), sweep(Int), black }
 struct Segment { var kind: Kind; var start = 0.0, secs = 0.0, from = 0.0, fadeIn = 0.0, fadeOut = 0.0 }
-enum OverlayKind { case caption(String), labels, title }
+enum OverlayKind { case caption(String), labels, title(String?) }
 struct Overlay { var kind: OverlayKind; var from: Double, to: Double }
 
 var segments: [Segment] = [], overlays: [Overlay] = []
@@ -41,11 +45,14 @@ for (n, raw) in (try! String(contentsOfFile: cutPath, encoding: .utf8)).componen
     func num(_ i: Int) -> Double { guard i < words.count, let v = Double(words[i]) else { fail("\(cutPath):\(n + 1): saknar ett tal") }; return v }
     func opt(_ key: String) -> Double { words.first { $0.hasPrefix(key + "=") }.flatMap { Double($0.dropFirst(key.count + 1)) } ?? 0 }
     switch words[0] {
-    case "blender", "spel", "delad", "svart":
+    case "version", "jul": break // the sound's (tools/trailer/trailer2.c)
+    case "blender", "spel", "spel3d", "djup", "svep", "delad", "svart":
         var s = Segment(kind: .black)
         switch words[0] {
         case "blender": s.kind = .blender(words[1]); s.secs = num(2)
-        case "spel": s.kind = .game(Int(words[1])!); s.secs = num(2)
+        case "spel", "spel3d": s.kind = .game(Int(words[1])!); s.secs = num(2)
+        case "djup": s.kind = .depth(Int(words[1])!); s.secs = num(2)
+        case "svep": s.kind = .sweep(Int(words[1])!); s.secs = num(2)
         case "delad": s.kind = .split(Int(words[1])!); s.secs = num(2)
         default: s.secs = num(1)
         }
@@ -55,7 +62,7 @@ for (n, raw) in (try! String(contentsOfFile: cutPath, encoding: .utf8)).componen
         segments.append(s)
     case "skylt": overlays.append(Overlay(kind: .caption(quoted ?? ""), from: num(1), to: num(2)))
     case "etiketter": overlays.append(Overlay(kind: .labels, from: num(1), to: num(2)))
-    case "titel": overlays.append(Overlay(kind: .title, from: num(1), to: num(2)))
+    case "titel": overlays.append(Overlay(kind: .title(quoted), from: num(1), to: num(2)))
     case "musik": break // the sound's (tools/trailer/trailer2.c)
     default: fail("\(cutPath):\(n + 1): okänd rad: \(words[0])")
     }
@@ -183,7 +190,9 @@ writer.startSession(atSourceTime: .zero)
 
 // what each segment reads from, opened as the cut comes to it
 var films: [Int: Film] = [:], macFilms: [Int: Film] = [:], scenes: [Int: Scene] = [:]
-func shotFile(_ dir: String, _ shot: Int) -> String { dir + String(format: "/k%02d.mp4", shot) }
+func shotFile(_ dir: String, _ shot: Int, _ name: String = "k") -> String { dir + String(format: "/%@%02d.mp4", name, shot) }
+var svgFilms: [Int: Film] = [:]
+let gold = CGColor(red: 0.93, green: 0.76, blue: 0.36, alpha: 1)
 
 func draw(_ ctx: CGContext, frame: Int) {
     let time = Double(frame) / Double(FPS)
@@ -202,6 +211,32 @@ func draw(_ ctx: CGContext, frame: Int) {
         var im: CGImage?
         for _ in 0..<step { im = films[si]!.next() }
         if let im = im { ctx.interpolationQuality = .high; ctx.draw(im, in: full) }
+    case .depth(let shot):
+        if films[si] == nil { films[si] = Film(shotFile(webDir, shot, "d"), from: s.from) ?? { fail("inget djupklipp \(shotFile(webDir, shot, "d"))") }() }
+        var im: CGImage?
+        for _ in 0..<step { im = films[si]!.next() }
+        if let im = im { ctx.interpolationQuality = .high; ctx.draw(im, in: full) }
+    case .sweep(let shot):
+        // the 2,5D picture left of the edge, the SVG one right of it; the edge eased across
+        if films[si] == nil { films[si] = Film(shotFile(webDir, shot), from: s.from) ?? { fail("inget webbklipp \(shotFile(webDir, shot))") }() }
+        if svgFilms[si] == nil { svgFilms[si] = Film(shotFile(webDir, shot, "s"), from: s.from) ?? { fail("inget SVG-klipp \(shotFile(webDir, shot, "s"))") }() }
+        var deep: CGImage?, flat: CGImage?
+        for _ in 0..<step { deep = films[si]!.next(); flat = svgFilms[si]!.next() }
+        var u = min(1, max(0, (local - 0.3) / max(0.1, s.secs - 0.8)))
+        u = u * u * (3 - 2 * u)
+        let ex = CGFloat(W) * CGFloat(-0.02 + 1.04 * u)
+        ctx.interpolationQuality = .high
+        if let flat = flat { ctx.draw(flat, in: full) }
+        if let deep = deep, ex > 0 {
+            ctx.saveGState(); ctx.clip(to: CGRect(x: 0, y: 0, width: ex, height: CGFloat(H))); ctx.draw(deep, in: full); ctx.restoreGState()
+        }
+        if ex > -10 && ex < CGFloat(W) + 10 {
+            ctx.saveGState()
+            ctx.setShadow(offset: .zero, blur: 18, color: gold.copy(alpha: 0.9)!)
+            ctx.setFillColor(gold)
+            ctx.fill(CGRect(x: ex - 3, y: 0, width: 6, height: CGFloat(H)))
+            ctx.restoreGState()
+        }
     case .split(let shot):
         if films[si] == nil { films[si] = Film(shotFile(webDir, shot), from: s.from) ?? { fail("inget webbklipp \(shotFile(webDir, shot))") }() }
         if macFilms[si] == nil { macFilms[si] = Film(shotFile(macDir, shot), from: s.from) ?? { fail("inget Mac-klipp \(shotFile(macDir, shot))") }() }
@@ -228,12 +263,12 @@ func draw(_ ctx: CGContext, frame: Int) {
         case .labels:
             text(ctx, "Mac OS 7 · 1995", font("Georgia-Italic", 40), x: 480, y: 960, alpha: a)
             text(ctx, "Webbläsaren · i dag", font("Georgia-Italic", 40), x: 1440, y: 960, alpha: a)
-        case .title:
+        case .title(let under):
             let g = CGGradient(colorsSpace: rgb, colors: [CGColor(gray: 0, alpha: 0.62 * a), CGColor(gray: 0, alpha: 0.2 * a)] as CFArray, locations: [0, 1])!
             ctx.drawRadialGradient(g, startCenter: CGPoint(x: W / 2, y: H / 2), startRadius: 0, endCenter: CGPoint(x: W / 2, y: H / 2), endRadius: 1100, options: [.drawsAfterEndLocation])
             text(ctx, "Midsommarnattens tjuv", font("Georgia-BoldItalic", 124), x: CGFloat(W) / 2, y: 590, alpha: a)
             let b = CGFloat(min(1, max(0, (time - o.from - 0.5) / 0.4)))
-            text(ctx, "Ett plattformsspel för två · Mac OS 7 och webbläsaren", font("Georgia-Italic", 46), x: CGFloat(W) / 2, y: 480, alpha: a * b)
+            text(ctx, under ?? "Ett plattformsspel för två · Mac OS 7 och webbläsaren", font("Georgia-Italic", 46), x: CGFloat(W) / 2, y: 480, alpha: a * b)
             text(ctx, "thohig.github.io/arcadesv", font("Georgia", 42), x: CGFloat(W) / 2, y: 400, alpha: a * b)
         }
     }

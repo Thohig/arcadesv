@@ -35,7 +35,8 @@ typedef struct {
 
 enum {
     TF_NONE = 0,
-    TF_NO_VEIL = 1 << 0 /* S_DREAM: the mirrored level at once, without the dark veil and its words */
+    TF_NO_VEIL = 1 << 0, /* S_DREAM: the mirrored level at once, without the dark veil and its words */
+    TF_QUIET = 1 << 1 /* the web shows no floating texts in the shot (the third trailer's, under its own words) */
 };
 
 typedef struct {
@@ -54,7 +55,7 @@ typedef struct {
 } trailer_shot_t;
 
 /* version 0 the long trailer (about 70 s), 1 the short one (15 s), 2 the second trailer's
-   game shots ("Välj två", trailer2_shots.c) */
+   game shots ("Välj två", trailer2_shots.c), 3 the third's ("Papperteatern", trailer3_shots.c) */
 int trailer_count(int version);
 const trailer_shot_t *trailer_shot(int version, int s);
 int trailer_level_index(int32_t id); /* the index in LEVELS of a level id */
@@ -67,8 +68,10 @@ int trailer_start(game_state *g, level_t *lv, bot_t bots[NUM_PLAYERS], const tra
 /* The keys of one step of the shot (none while the level only lies there). */
 void trailer_inputs(bot_t bots[NUM_PLAYERS], const game_state *g, const trailer_shot_t *sh, input_t in[NUM_PLAYERS]);
 
-/* the second trailer's shots (trailer2_shots.c) */
+/* the second trailer's shots (trailer2_shots.c), and the third's ("Papperteatern", trailer3_shots.c) */
 int trailer2_count(void);
 const trailer_shot_t *trailer2_shot(int s);
+int trailer3_count(void);
+const trailer_shot_t *trailer3_shot(int s);
 
 #endif

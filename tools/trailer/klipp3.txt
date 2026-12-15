@@ -1,0 +1,54 @@
+# Klipplistan till trailern "Midsommarnattens tjuv – Papperteatern" (docs/planer/PLAN_TRAILER3.md).
+# Samma format som klipp.txt (läs där), med tre sorters segment till:
+#   spel3d <klipp> <sek> [från <sek>]     spelklippet i 2,5D (filmen k<nn>.mp4)
+#   djup <klipp> <sek> <från k> <till k> [över <sek> <sek>]
+#                                         spelklippet i 2,5D medan djupet vrids från k till k
+#                                         (filmen d<nn>.mp4); "över a b": vridningen börjar a sekunder in
+#                                         och tar b sekunder (standard 0.6 och 2.8)
+#   svep <klipp> <sek>                    SVG-bilden (s<nn>.mp4) och 2,5D-bilden (k<nn>.mp4) av samma steg,
+#                                         med en guldkant som sveper från vänster till höger
+# och
+#   titel <från> <till> "<rad under>"     titeln med en egen rad under den
+#   version 3                             spelklippen är platform/common/trailer3_shots.c
+#   jul                                   musiken med julens instrument
+# Klippen filmas i julnatten (jul=1). 50 bilder/s.
+version 3
+jul
+
+# Akt 1 – Teatern
+blender p1_teatern 4 in=1
+blender p2_ridan 3
+musik 0 speldosa 1 början
+
+# Akt 2 – Lagren lossnar
+djup 0 4.5 0 1 över 0.6 2.8
+svep 1 3.5
+skylt 8.6 14.6 "Samma natt."
+musik 8.5 alla 0.5
+
+# Akt 3 – Ljuset
+spel3d 2 3 från 0.3
+spel3d 3 3
+spel3d 4 3 från 0.5
+spel3d 5 3
+spel3d 6 2.5
+spel3d 7 2.5
+skylt 16 21.5 "Nu med djup."
+musik 15 G1
+musik 18 G2
+musik 21 G3
+musik 24 G4
+musik 27 G5
+
+# Akt 4 – Dockorna
+blender p3_dockorna 4
+blender p4_mosslurven 3
+musik 32 dröm
+musik 35.5 alla 0.8
+
+# Akt 5 – Avslutning
+spel3d 8 6 från 3 ut=0.8
+titel 39.8 45 "Ett plattformsspel för två · i julnatten"
+skylt 41.6 45 "Spela gratis i webbläsaren"
+musik 39 speldosa 1 början
+musik 41 fest

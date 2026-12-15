@@ -114,9 +114,39 @@ static void second_trailer_pairs(void)
     }
 }
 
+/* The third trailer's shots ("Papperteatern", platform/common/trailer3_shots.c): every shot is
+   played through without the level ending in it (a page of the story would come up), the ring
+   dance shot is the ring dance, and Stina, whose lantern the light act shows, plays those shots. */
+static void third_trailer_plays(void)
+{
+    static game_state g;
+    static level_t lv;
+    bot_t bots[NUM_PLAYERS];
+    int s, i, k;
+    CHECK(trailer_count(3) == 9);
+    for (s = 0; s < trailer_count(3); s++) {
+        const trailer_shot_t *sh = trailer_shot(3, s);
+        int ended = 0;
+        trailer_start(&g, &lv, bots, sh);
+        if (sh->special == S_PLAY)
+            for (i = 0; i < sh->frames * STEPS_PER_SECOND / TRAILER_FPS; i++) {
+                input_t in[NUM_PLAYERS];
+                trailer_inputs(bots, &g, sh, in);
+                game_step(&g, in);
+                for (k = 0; k < g.event_count; k++)
+                    if (g.events[k].type == EV_CLEAR || g.events[k].type == EV_LOST || g.events[k].type == EV_DAWN) ended = 1;
+            }
+        if (ended) printf("  klipp %d: banan tar slut i klippet\n", s);
+        CHECK(!ended);
+        if (s == 5) CHECK(lv.kind == LEVEL_RING);
+        if (s == 3 || s == 4) CHECK(sh->pair == PAIR_LASSE_STINA);
+    }
+}
+
 const test_case TRAILER_TESTS[] = {
     { "the old trailer plays as before", old_trailer_unchanged },
     { "the second trailer's shots show what they are for", second_trailer_shows_it },
     { "the second trailer's pairs play", second_trailer_pairs },
+    { "the third trailer's shots play through", third_trailer_plays },
     { 0, 0 },
 };

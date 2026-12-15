@@ -109,7 +109,7 @@ if(MSNT_TESTS AND NOT EMSCRIPTEN)
     tests/test_troll.c
     tests/test_hinder.c
     tests/test_cart.c
-    tests/test_trailer.c platform/common/trailer_shots.c platform/common/trailer2_shots.c
+    tests/test_trailer.c platform/common/trailer_shots.c platform/common/trailer2_shots.c platform/common/trailer3_shots.c
     tests/test_strings.c platform/common/font_data.c platform/common/font_small.c platform/common/sfx.c)
     target_include_directories(core_tests PRIVATE platform/common)
     target_link_libraries(core_tests msnt_core msnt_levels msnt_net)

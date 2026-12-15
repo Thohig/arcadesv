@@ -33,6 +33,23 @@ En andra trailer på 75 sekunder ([planer/PLAN_TRAILER2.md](planer/PLAN_TRAILER2
 - **Blender-scenerna** görs av `tools/trailer/blender/rendera.sh` från figurerna i `~/blender/Utan titel.blend` (`FIGURER`), och hamnar i `build/trailer2/blender/`. En scen som saknas visas som en platshållare.
 - **`tools/trailer/compose.swift`** klipper ihop allt med AVFoundation.
 
+## Trailern "Papperteatern"
+
+```bash
+tools/trailer/make_papperteatern.sh          # allt
+tools/trailer/make_papperteatern.sh klipp    # bara ljudet och klippningen igen
+tools/trailer/make_papperteatern.sh snabb    # klippningen i 25 bilder/s, för att titta snabbt
+```
+
+En tredje trailer på 45 sekunder i julnatten ([planer/PLAN_TRAILER3.md](planer/PLAN_TRAILER3.md)), som visar 2,5D: spelets platta bild blir en papperteater. Den hamnar i `filmer/trailrar/Midsommarnattens_tjuv_Papperteatern.mp4`. De andra trailrarna påverkas inte. Den nämner inte Macen.
+
+- **Klippningen** står i `tools/trailer/klipp3.txt`, i samma format som `klipp.txt`, med tre sorters segment till: `spel3d` (ett klipp i 2,5D), `djup` (djupet vrids från platt till papperteater medan klippet går) och `svep` (en guldkant sveper från SVG-bilden till 2,5D-bilden av samma steg).
+- **Spelklippen** finns i `platform/common/trailer3_shots.c` (version 3), alla i julnatten. `msnt_trailer2 lista 3` visar dem. `tests/test_trailer.c` kontrollerar att ingen bana tar slut mitt i ett klipp.
+- **Webbens bild** filmas av `tools/trailer/record2.mjs` med `--version 3` i 2,5D (`?trailer&3d=1&jul=1`). Sidans slump har då ett frö, och varje klipp väntar på banans 2,5D-bilder. Det kräver Chrome for Testing, som ritar med grafikkortet (se nedan). Djupet vrids med `MSNT_3D.depth(k)`, och svepets SVG-bild filmas med `3d=0`.
+- **Pappersdockorna** är spelets egna figurer i julkläder med den vita klippkanten, ritade av `tools/trailer/dockor.mjs`. Samma skript fångar fonderna bakom dockorna, spelbilder utan figurer. Ridåns fond är första bilden av djupklippet (`stillbild.swift`), så att övergången från Blender till spelet blir sömlös.
+- **Blender-scenerna** byggs av `tools/trailer/blender/papperteater.py` (leksaksteatern, rummet, lyktan, ridån och dockorna på pinnar) och renderas av `tools/trailer/blender/papperteater.sh` till `build/trailer3/blender/`. Ingen figurfil behövs. Ta bort mappen för att göra om dem.
+- **Ljudet** görs av `msnt_trailer2 ljud tools/trailer/klipp3.txt`, med julens instrument (raden `jul`).
+
 ## Filmerna som förklarar spelet
 
 ```bash

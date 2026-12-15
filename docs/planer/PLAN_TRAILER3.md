@@ -1,6 +1,6 @@
 # Trailer 3: "Midsommarnattens tjuv – Papperteatern"
 
-Förslag 2026-12-15, **godkänt samma dag** med besluten nedan.
+Förslag 2026-12-15, **godkänt samma dag** med besluten nedan. **Byggd 2026-12-15:** `tools/trailer/make_papperteatern.sh` gör den till `filmer/trailrar/Midsommarnattens_tjuv_Papperteatern.mp4` (se [FILMER.md](../FILMER.md)). Kvar är punkt 4 i ordningen: användaren tittar och säger vad som ska ändras.
 
 **Beslut 2026-12-15:**
 - **45 sekunder**, inte 60.
@@ -77,6 +77,14 @@ Fyra scener, gjorda av skript som "Välj två" (`tools/trailer/blender/`):
 ### 6. Skriptet
 
 `tools/trailer/make_papperteatern.sh` gör allt, som `make_valj_tva.sh`, och lägger trailern i `filmer/trailrar/Midsommarnattens_tjuv_Papperteatern.mp4`. Den behöver Chrome for Testing, som ritar 2,5D med grafikkortet (se [FILMER.md](../FILMER.md)). Läget `snabb` klipper i 25 bilder/s för att titta snabbt.
+
+## Så blev det
+
+- **Spelklippen** (`trailer3_shots.c`): Skogen 2-1 från början (djupet vrids), Skogen 2-1 längre in (svepet), skogsråets glänta 2-2 i snö, Tjärnen 3-1 under norrskenet, Myren 4-1 i mörker med Stinas långa ton, lyktgubbarnas ringdans 4-2, Tomten vid kullen 6-1, Trädgården 1-1 i snö och festen runt granen på kullens topp 6-3. Trädgården har ingen gran: granen står där majstången stod på kullens topp, och den syns i avslutningen.
+- **Trailerläget** fick `MSNT_TRAILER.prepare()` och `ready()`: inspelningen ritar klippets första bild utan att spela ett steg, tills 2,5D-bilderna har laddats. Flytande texter från förra klippet töms när ett klipp börjar.
+- **Leksaksteatern** är byggd i Blender av lådor och kartongformer: en röd front med guldlister och spelets namn i guld på gaveln, en veckad sammetsridå som rullas upp, kulisser av granar i kartong med snö och en fond. Rummet har ett bord, en mörk vägg och ett fönster där snön faller. Lyktan är en trälykta på bordet.
+- **Ridåns sista bild** är fonden som fyller bilden, och fonden är första bilden av djupklippet. Övergången till spelet är sömlös: medelskillnaden mot spelets bild är 1,4 av 255.
+- **Avslutningen** har titeln med raden "Ett plattformsspel för två · i julnatten" och skylten "Spela gratis i webbläsaren", ovanpå festen. Spelets eget titelkort i trailerläget, som nämner Macen, används inte.
 
 ## Ordningen
 

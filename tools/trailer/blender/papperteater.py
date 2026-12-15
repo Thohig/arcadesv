@@ -1,0 +1,486 @@
+# -*- coding: utf-8 -*-
+"""Bygger och renderar Blender-scenerna till trailern "Papperteatern" (docs/planer/PLAN_TRAILER3.md).
+
+    Blender -b -P tools/trailer/blender/papperteater.py -- <scen> <utmapp> <dockor> <fonder> [--snabb]
+
+<dockor>: spelets figurer som PNG (tools/trailer/dockor.mjs): lasse.png, majken.png, stina.png, moss.png.
+<fonder>: bilder ur trailerns spelklipp (make_papperteatern.sh tar ut dem): ridan.png är den platta
+bilden som akt 2 börjar med, dockorna.png och mosslurven.png står som fond bakom dockorna.
+Bilderna skrivs som <utmapp>/0001.png … i 25 bilder/s, 1920×1080. Inget sparas i någon .blend.
+
+Scener:
+  p1_teatern     4 s  leksaksteatern i ett mörkt rum, snö utanför fönstret; lyktan tänds
+  p2_ridan       3 s  ridån går upp, och kameran åker in tills fonden fyller bilden (= spelets bild)
+  p3_dockorna    4 s  Lasse, Majken och Stina som pappersdockor på pinnar
+  p4_mosslurven  3 s  Mosslurven förs över scenen med speldosan, och en kuliss skjuts in
+"""
+
+import math
+import os
+import random
+import sys
+
+import bpy
+from mathutils import Vector
+
+SCENER = {"p1_teatern": 100, "p2_ridan": 75, "p3_dockorna": 100, "p4_mosslurven": 75}
+
+argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+SNABB = "--snabb" in argv
+argv = [a for a in argv if a != "--snabb"]
+if len(argv) != 4 or argv[0] not in SCENER:
+    print("Användning: ... -P papperteater.py -- <scen> <utmapp> <dockor> <fonder> [--snabb]")
+    print("Scener:", ", ".join(SCENER))
+    sys.exit(2)
+SCEN, UT, DOCKOR, FONDER = argv[0], os.path.abspath(argv[1]), os.path.abspath(argv[2]), os.path.abspath(argv[3])
+BILDER = SCENER[SCEN]
+random.seed(7)
+
+# Teaterns mått (meter): scenöppningen är 16:9, 1,6 × 0,9, med underkanten vid z = 0.
+OW, OH = 1.6, 0.9
+FOND_Y = 0.62  # fonden, längst bak på scenen
+LINS = 50.0  # mm, sensorn 36 mm bred
+FYLL_AVST = (OW / 2) / math.tan(math.atan(18 / LINS))  # där fonden precis fyller bilden
+
+
+def klamra(x, a=0.0, b=1.0):
+    return max(a, min(b, x))
+
+
+def mjuk(t):
+    t = klamra(t)
+    return t * t * (3 - 2 * t)
+
+
+def spann(f, a, b):
+    return klamra((f - a) / (b - a)) if b != a else (1.0 if f >= b else 0.0)
+
+
+# ---------------------------------------------------------------------------
+# Scenen och materialen
+# ---------------------------------------------------------------------------
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+sc = bpy.context.scene
+sc.render.engine = "BLENDER_EEVEE"
+sc.render.resolution_x, sc.render.resolution_y = 1920, 1080
+sc.render.resolution_percentage = 50 if SNABB else 100
+sc.render.fps = 25
+sc.frame_start, sc.frame_end = 1, BILDER
+sc.render.image_settings.file_format = "PNG"
+sc.render.image_settings.color_mode = "RGB"
+sc.view_settings.view_transform = "Standard"  # fonden ska ha spelets egna färger
+sc.eevee.taa_render_samples = 8 if SNABB else 48
+try:
+    sc.eevee.use_shadows = True
+    sc.eevee.use_raytracing = not SNABB
+except AttributeError:
+    pass
+world = bpy.data.worlds.new("Rummet")
+sc.world = world
+world.use_nodes = True
+world.node_tree.nodes["Background"].inputs[0].default_value = (0.006, 0.007, 0.012, 1)
+world.node_tree.nodes["Background"].inputs[1].default_value = 1.0
+
+
+def material(namn, färg, rough=0.6, emission=None, styrka=0.0, metall=0.0):
+    m = bpy.data.materials.new(namn)
+    m.use_nodes = True
+    b = m.node_tree.nodes["Principled BSDF"]
+    b.inputs["Base Color"].default_value = (*färg, 1)
+    b.inputs["Roughness"].default_value = rough
+    b.inputs["Metallic"].default_value = metall
+    if emission:
+        b.inputs["Emission Color"].default_value = (*emission, 1)
+        b.inputs["Emission Strength"].default_value = styrka
+    return m
+
+
+def bildmaterial(namn, fil, lyser=False, alfa=False):
+    """En bild som material: lyser=True ger bildens egna färger oavsett ljuset (fonden)."""
+    m = bpy.data.materials.new(namn)
+    m.use_nodes = True
+    nt = m.node_tree
+    for n in list(nt.nodes):
+        nt.nodes.remove(n)
+    ut = nt.nodes.new("ShaderNodeOutputMaterial")
+    tex = nt.nodes.new("ShaderNodeTexImage")
+    tex.image = bpy.data.images.load(fil)
+    tex.interpolation = "Cubic"
+    if lyser:
+        em = nt.nodes.new("ShaderNodeEmission")
+        nt.links.new(tex.outputs["Color"], em.inputs["Color"])
+        nt.links.new(em.outputs[0], ut.inputs["Surface"])
+    else:
+        b = nt.nodes.new("ShaderNodeBsdfPrincipled")
+        b.inputs["Roughness"].default_value = 0.85
+        nt.links.new(tex.outputs["Color"], b.inputs["Base Color"])
+        if alfa:
+            nt.links.new(tex.outputs["Alpha"], b.inputs["Alpha"])
+        nt.links.new(b.outputs[0], ut.inputs["Surface"])
+    return m, tex.image
+
+
+def kub(namn, mitt, mått, mat, parent=None):
+    bpy.ops.mesh.primitive_cube_add(size=1, location=mitt)
+    o = bpy.context.object
+    o.name = namn
+    o.scale = mått
+    bpy.ops.object.transform_apply(scale=True)
+    o.data.materials.append(mat)
+    if parent:
+        o.parent = parent
+    return o
+
+
+def platta(namn, mitt, b, h, mat, rot=(math.pi / 2, 0, 0)):
+    """En platta b × h som står upprätt och vänder sig mot kameran (−y)."""
+    bpy.ops.mesh.primitive_plane_add(size=1, location=mitt, rotation=rot)
+    o = bpy.context.object
+    o.name = namn
+    o.scale = (b, h, 1)
+    bpy.ops.object.transform_apply(scale=True)
+    o.data.materials.append(mat)
+    return o
+
+
+def form(namn, punkter, mitt, mat, tjocklek=0.004):
+    """En platt utklippt form (papper eller kartong) av punkter (x, z), med tjocklek."""
+    me = bpy.data.meshes.new(namn)
+    me.from_pydata([(x, 0, z) for x, z in punkter], [], [list(range(len(punkter)))])
+    o = bpy.data.objects.new(namn, me)
+    bpy.context.collection.objects.link(o)
+    o.location = mitt
+    o.data.materials.append(mat)
+    s = o.modifiers.new("tjocklek", "SOLIDIFY")
+    s.thickness = tjocklek
+    return o
+
+
+TRÄ = material("Trä", (0.23, 0.11, 0.05), 0.45)
+TRÄ_LJUS = material("Ljust trä", (0.42, 0.24, 0.12), 0.5)
+BORD = material("Bordet", (0.12, 0.06, 0.03), 0.35)
+RÖD = material("Rött", (0.42, 0.04, 0.05), 0.55)
+SAMMET = material("Ridån", (0.36, 0.02, 0.04), 0.9)
+GULD = material("Guld", (0.85, 0.6, 0.25), 0.3, metall=0.9)
+VÄGG = material("Väggen", (0.05, 0.055, 0.075), 0.9)
+GRAN = material("Granen", (0.035, 0.12, 0.075), 0.8)
+SNÖ = material("Snö", (0.92, 0.94, 0.97), 0.7)
+SCENGOLV = material("Scengolvet", (0.33, 0.2, 0.11), 0.6)
+SVART = material("Springan", (0.01, 0.01, 0.01), 1.0)
+NATT = material("Natten", (0.0, 0.0, 0.0), 1.0, emission=(0.05, 0.09, 0.2), styrka=1.0)
+FLINGA = material("Flingan", (1, 1, 1), 0.5, emission=(0.85, 0.9, 1.0), styrka=1.2)
+LÅGA = material("Lågan", (1, 0.7, 0.3), 0.5, emission=(1.0, 0.62, 0.22), styrka=0.0)
+GLAS = material("Glaset", (1, 0.85, 0.6), 0.2, emission=(1.0, 0.7, 0.35), styrka=0.0)
+PINNE = material("Pinnen", (0.5, 0.36, 0.2), 0.6)
+
+# ---------------------------------------------------------------------------
+# Rummet: bordet, väggen och fönstret med snö
+# ---------------------------------------------------------------------------
+
+kub("Bordet", (0, 0.6, -0.04), (9, 5, 0.08), BORD)
+kub("Väggen", (0, 3.2, 1.5), (12, 0.1, 6), VÄGG)
+# fönstret: en öppning i väggen (en natthimmel bakom) med spröjs
+FX, FZ, FB, FH = 1.75, 1.55, 1.1, 1.25
+platta("Natthimlen", (FX, 3.6, FZ), FB + 0.4, FH + 0.4, NATT)
+for i, (x, z, b, h) in enumerate([(FX, FZ + FH / 2, FB + 0.12, 0.08), (FX, FZ - FH / 2, FB + 0.12, 0.1),
+                                  (FX - FB / 2, FZ, 0.08, FH), (FX + FB / 2, FZ, 0.08, FH),
+                                  (FX, FZ, 0.035, FH), (FX, FZ + 0.12, FB, 0.035)]):
+    kub(f"Fönsterkarm{i}", (x, 3.12, z), (b, 0.08, h), TRÄ_LJUS)
+# väggen runt fönstret: väggen har inget hål, så natthimlen sitts framför den i fönstret
+platta("Fönsterrutan", (FX, 3.14, FZ), FB, FH, NATT)
+# snön utanför: flingor mellan rutan och kameran syns inte; de faller strax framför rutan
+flingor = []
+bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=0.008, location=(0, 0, -5))
+flinga = bpy.context.object
+flinga.data.materials.append(FLINGA)
+for i in range(140):
+    o = flinga.copy()
+    bpy.context.collection.objects.link(o)
+    x0 = FX + random.uniform(-FB / 2, FB / 2)
+    z0 = random.uniform(FZ - FH / 2, FZ + FH / 2)
+    v = random.uniform(0.18, 0.32)  # m/s
+    s = random.uniform(0.6, 1.4)
+    o.scale = (s, s, s)
+    flingor.append((o, x0, z0, v, random.uniform(0, 6.28)))
+TOPP, BOTTEN = FZ + FH / 2, FZ - FH / 2
+for f in range(1, BILDER + 1):
+    t = f / 25.0
+    for o, x0, z0, v, fas in flingor:
+        z = TOPP - ((TOPP - z0) + v * t) % (TOPP - BOTTEN)
+        o.location = (x0 + 0.03 * math.sin(t * 1.3 + fas), 3.11, z)
+        o.keyframe_insert("location", frame=f)
+# månljuset genom fönstret
+bpy.ops.object.light_add(type="AREA", location=(FX, 3.0, FZ))
+mån = bpy.context.object
+mån.data.energy = 60
+mån.data.color = (0.55, 0.65, 1.0)
+mån.data.size = 1.0
+mån.rotation_euler = (math.radians(-80), 0, math.radians(15))
+
+# ---------------------------------------------------------------------------
+# Teatern
+# ---------------------------------------------------------------------------
+
+teater = bpy.data.objects.new("Teatern", None)
+bpy.context.collection.objects.link(teater)
+BW = OW + 0.5  # hela fronten
+kub("Scengolvet", (0, (FOND_Y - 0.25) / 2, -0.03), (BW, FOND_Y + 0.25, 0.06), SCENGOLV, teater)
+kub("Lådan", (0, (FOND_Y + 0.25) / 2, -0.25), (BW, FOND_Y + 0.4, 0.4), TRÄ, teater)
+# fronten runt öppningen
+Y0 = -0.12
+kub("Pelare vänster", (-(OW / 2 + 0.125), Y0, OH / 2 + 0.05), (0.25, 0.06, OH + 0.1), RÖD, teater)
+kub("Pelare höger", (OW / 2 + 0.125, Y0, OH / 2 + 0.05), (0.25, 0.06, OH + 0.1), RÖD, teater)
+kub("Överstycket", (0, Y0, OH + 0.2), (BW, 0.06, 0.4), RÖD, teater)
+kub("Kanten", (0, Y0 - 0.02, -0.06), (BW + 0.04, 0.1, 0.12), TRÄ_LJUS, teater)
+for x in (-(OW / 2 + 0.02), OW / 2 + 0.02):
+    kub("Guldlist", (x, Y0 - 0.035, OH / 2), (0.03, 0.02, OH), GULD, teater)
+kub("Guldlist över", (0, Y0 - 0.035, OH + 0.01), (OW + 0.07, 0.02, 0.03), GULD, teater)
+# gaveln: en båge av guld överst, och namnet
+gavel = [(-BW / 2, 0)] + [(-BW / 2 * math.cos(a), 0.22 * math.sin(a)) for a in [i * math.pi / 16 for i in range(1, 16)]] + [(BW / 2, 0)]
+form("Gaveln", gavel, (0, Y0 - 0.02, OH + 0.4), RÖD, 0.05)
+bpy.ops.object.text_add(location=(0, Y0 - 0.06, OH + 0.22), rotation=(math.pi / 2, 0, 0))
+namn = bpy.context.object
+namn.data.body = "Midsommarnattens tjuv"
+namn.data.align_x, namn.data.align_y = "CENTER", "CENTER"
+namn.data.size = 0.13
+for typsnitt in ("/System/Library/Fonts/Supplemental/Georgia Bold Italic.ttf", "/System/Library/Fonts/Supplemental/Georgia Italic.ttf"):
+    if os.path.exists(typsnitt):
+        namn.data.font = bpy.data.fonts.load(typsnitt)
+        break
+namn.data.extrude = 0.004
+namn.data.materials.append(GULD)
+
+
+def gran(namn, x, y, h, spegel=1):
+    """En kuliss: en granklippt kartong med snö på grenarna."""
+    p = [(0, h)]
+    for i in range(1, 5):
+        z = h - i * h / 4.6
+        w = 0.06 + i * 0.075
+        p += [(w * spegel, z), (w * 0.45 * spegel, z + 0.03)]
+    p += [(0.03 * spegel, 0.05), (0.03 * spegel, 0), (-0.03 * spegel, 0), (-0.03 * spegel, 0.05)]
+    q = []
+    for i in range(4, 0, -1):
+        z = h - i * h / 4.6
+        w = 0.06 + i * 0.075
+        q += [(-w * 0.45 * spegel, z + 0.03), (-w * spegel, z)]
+    o = form(namn, p + q, (x, y, 0), GRAN, 0.006)
+    for i in range(1, 5):
+        z = h - i * h / 4.6
+        w = 0.06 + i * 0.075
+        form(f"{namn} snö{i}", [(-w * 0.9, z + 0.005), (w * 0.9, z + 0.005), (w * 0.4, z + 0.045), (-w * 0.4, z + 0.045)], (0, -0.005, 0), SNÖ, 0.004).parent = o
+    return o
+
+
+# (dockorna går framför kulisserna, i springan vid y = 0,27)
+kulisser = [gran("Kuliss vänster fram", -0.8, 0.34, 0.62), gran("Kuliss höger fram", 0.8, 0.36, 0.7, -1),
+            gran("Kuliss vänster bak", -0.64, 0.5, 0.5), gran("Kuliss höger bak", 0.62, 0.52, 0.45, -1)]
+
+# fonden: spelets bild, platt, med sina egna färger
+fondfil = {"p1_teatern": "ridan.png", "p2_ridan": "ridan.png", "p3_dockorna": "dockorna.png", "p4_mosslurven": "mosslurven.png"}[SCEN]
+fondmat, _ = bildmaterial("Fonden", os.path.join(FONDER, fondfil), lyser=True)
+platta("Fonden", (0, FOND_Y, OH / 2), OW, OH, fondmat)
+
+# ridån: veckad sammet, uppfäst i överkanten, som rullas upp (skalas mot överkanten)
+VECK = 28
+me = bpy.data.meshes.new("Ridån")
+verts, faces = [], []
+for i in range(VECK * 4 + 1):
+    x = -OW / 2 - 0.02 + (OW + 0.04) * i / (VECK * 4)
+    y = 0.018 * math.sin(i * math.pi / 2)
+    verts += [(x, y, 0), (x, y, -OH - 0.02)]
+for i in range(VECK * 4):
+    faces.append([2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1])
+me.from_pydata(verts, [], faces)
+ridå = bpy.data.objects.new("Ridån", me)
+bpy.context.collection.objects.link(ridå)
+ridå.location = (0, -0.05, OH + 0.01)
+ridå.data.materials.append(SAMMET)
+for p in ridå.data.polygons:
+    p.use_smooth = True
+
+# ---------------------------------------------------------------------------
+# Lyktan (Stinas) på bordet bredvid teatern
+# ---------------------------------------------------------------------------
+
+LX, LY = -1.2, -0.45
+lykta = bpy.data.objects.new("Lyktan", None)
+bpy.context.collection.objects.link(lykta)
+L = 1.8  # lyktans storlek
+kub("Lyktans fot", (LX, LY, 0.015 * L), (0.16 * L, 0.16 * L, 0.03 * L), TRÄ, lykta)
+kub("Lyktans tak", (LX, LY, 0.27 * L), (0.18 * L, 0.18 * L, 0.03 * L), TRÄ, lykta)
+for dx, dy in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
+    kub("Lyktans stolpe", (LX + dx * 0.07 * L, LY + dy * 0.07 * L, 0.14 * L), (0.015 * L, 0.015 * L, 0.24 * L), TRÄ, lykta)
+kub("Lyktans glas", (LX, LY, 0.14 * L), (0.13 * L, 0.13 * L, 0.22 * L), GLAS, lykta)
+bpy.ops.mesh.primitive_cylinder_add(radius=0.02 * L, depth=0.08 * L, location=(LX, LY, 0.07 * L))
+bpy.context.object.data.materials.append(SNÖ)
+bpy.ops.mesh.primitive_uv_sphere_add(radius=0.014 * L, location=(LX, LY, 0.13 * L))
+låga = bpy.context.object
+låga.scale = (1, 1, 1.8)
+låga.data.materials.append(LÅGA)
+bpy.ops.object.light_add(type="POINT", location=(LX, LY, 0.15 * L))
+ljus = bpy.context.object.data
+ljus.color = (1.0, 0.68, 0.36)
+ljus.shadow_soft_size = 0.02
+# ett svagt ljus på scenen (rampen), så dockorna syns
+bpy.ops.object.light_add(type="AREA", location=(0, -0.5, 0.05), rotation=(math.radians(78), 0, 0))
+ramp = bpy.context.object.data
+ramp.color = (1.0, 0.8, 0.55)
+ramp.size = 1.4
+# och ett mjukt ljus uppifrån, som från en taklampa långt bort
+bpy.ops.object.light_add(type="AREA", location=(-0.4, -1.6, 2.4), rotation=(math.radians(35), 0, math.radians(-10)))
+tak = bpy.context.object.data
+tak.color = (1.0, 0.86, 0.7)
+tak.size = 2.5
+
+
+def lyktan(f, tänd):
+    """Lyktans styrka vid bild f: 0 innan den tänds, sedan med ett svagt fladder."""
+    k = mjuk(spann(f, tänd, tänd + 12)) if tänd is not None else 1.0
+    fl = 1 + 0.05 * math.sin(f * 0.9) + 0.03 * math.sin(f * 2.3)
+    return k * fl
+
+
+# ---------------------------------------------------------------------------
+# Dockorna: spelets figurer på tunn kartong med en pinne under
+# ---------------------------------------------------------------------------
+
+
+def docka(namn, höjd, plats):
+    fil = os.path.join(DOCKOR, namn + ".png")
+    mat, bild = bildmaterial("Docka " + namn, fil, alfa=True)
+    w, h = bild.size
+    b = höjd * w / h
+    o = platta("Docka " + namn, (0, 0, 0), b, höjd, mat)
+    # nederkanten vid origo: dockan står på sin pinne (platta har lagt in vridningen i nätet)
+    for v in o.data.vertices:
+        v.co.z += höjd / 2
+    o.location = plats
+    s = o.modifiers.new("kartong", "SOLIDIFY")
+    s.thickness = 0.003
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.006, depth=0.5, location=(0, 0, -0.22))
+    pinne = bpy.context.object
+    pinne.data.materials.append(PINNE)
+    pinne.parent = o
+    return o
+
+
+# springan i scengolvet, där pinnarna går
+kub("Springan", (0, 0.27, 0.001), (OW + 0.3, 0.015, 0.002), SVART)
+
+# ---------------------------------------------------------------------------
+# Kameran och rörelserna
+# ---------------------------------------------------------------------------
+
+bpy.ops.object.camera_add()
+kam = bpy.context.object
+sc.camera = kam
+kam.data.lens = LINS
+kam.data.sensor_width = 36
+kam.data.dof.use_dof = not SNABB
+mål = bpy.data.objects.new("Kamerans mål", None)
+bpy.context.collection.objects.link(mål)
+spår = kam.constraints.new("TRACK_TO")
+spår.target = mål
+spår.track_axis, spår.up_axis = "TRACK_NEGATIVE_Z", "UP_Y"
+kam.data.dof.focus_object = mål
+kam.data.dof.aperture_fstop = 4.0
+
+gran_x = [o.location.x for o in kulisser]
+ridå_upp = None  # bilderna då ridån går upp
+tänd = None  # bilden då lyktan tänds
+dockor = {}
+
+if SCEN == "p1_teatern":
+    tänd = 28
+    ramp.energy = 0
+    tak.energy = 25
+elif SCEN == "p2_ridan":
+    ridå_upp = (6, 40)
+    ramp.energy = 12
+    tak.energy = 18
+else:
+    ridå.hide_render = True
+    ramp.energy = 55
+    tak.energy = 45
+    if SCEN == "p3_dockorna":
+        dockor["lasse"] = docka("lasse", 0.42, (-1.0, 0.27, 0))
+        dockor["majken"] = docka("majken", 0.34, (-1.2, 0.27, 0))
+        dockor["stina"] = docka("stina", 0.33, (1.0, 0.27, 0))
+    else:
+        dockor["moss"] = docka("moss", 0.44, (0.8, 0.27, 0))
+        kulisser[0].location.x = -1.4  # skjuts in mot slutet
+
+for f in range(1, BILDER + 1):
+    t = f / 25.0
+    u = (f - 1) / (BILDER - 1)
+    # kameran
+    if SCEN == "p1_teatern":
+        kam.location = Vector((0.7, -6.6, 1.7)).lerp(Vector((0.35, -5.4, 1.3)), mjuk(u))
+        mål.location = Vector((0.1, 0.6, 0.75))
+    elif SCEN == "p2_ridan":
+        a = mjuk(spann(f, 26, BILDER - 6))  # och står still de sista bilderna: fonden = spelets bild
+        # kulisserna dras ut åt sidorna, så att bara fonden syns när kameran är framme
+        for i, o in enumerate(kulisser):
+            o.location.x = gran_x[i] + (1 if gran_x[i] > 0 else -1) * 1.2 * mjuk(spann(f, 24, 60))
+            o.keyframe_insert("location", frame=f)
+        kam.location = Vector((0.18, -3.3, 0.85)).lerp(Vector((0, FOND_Y - FYLL_AVST, OH / 2)), a)
+        mål.location = Vector((0.05, 0.3, 0.55)).lerp(Vector((0, FOND_Y, OH / 2)), a)
+    elif SCEN == "p3_dockorna":
+        kam.location = Vector((-0.3, -1.05, 0.26)).lerp(Vector((-0.12, -0.9, 0.24)), mjuk(u))
+        mål.location = Vector((-0.02, 0.3, 0.2))
+    else:
+        kam.location = Vector((0.25, -1.1, 0.26)).lerp(Vector((0.05, -0.95, 0.24)), mjuk(u))
+        mål.location = Vector((0.0, 0.3, 0.2))
+    kam.keyframe_insert("location", frame=f)
+    mål.keyframe_insert("location", frame=f)
+    # lyktan
+    k = lyktan(f, tänd)
+    ljus.energy = 45 * k
+    ljus.keyframe_insert("energy", frame=f)
+    LÅGA.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = 12 * k
+    LÅGA.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].keyframe_insert("default_value", frame=f)
+    GLAS.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = 1.2 * k
+    GLAS.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].keyframe_insert("default_value", frame=f)
+    # ridån
+    if ridå_upp:
+        r = mjuk(spann(f, *ridå_upp))
+        ridå.scale = (1, 1, max(0.03, 1 - r))
+        ridå.keyframe_insert("scale", frame=f)
+    # dockorna: in från sidorna, med ett litet gung som när man för dem på pinnen
+    gung = lambda fas: 0.012 * abs(math.sin(t * 7 + fas))
+    if SCEN == "p3_dockorna":
+        a = mjuk(spann(f, 1, 55))
+        dockor["lasse"].location = (-1.0 + 0.88 * a, 0.27, gung(0) * (1 - spann(f, 55, 70)))
+        dockor["majken"].location = (-1.2 + 0.86 * a, 0.27, gung(1.3) * (1 - spann(f, 55, 70)))
+        b = mjuk(spann(f, 10, 65))
+        dockor["stina"].location = (1.0 - 0.8 * b, 0.27, gung(2.1) * (1 - spann(f, 65, 80)))
+        # Stina vänder sig mot de andra (dockan ser åt höger i bilden: speglas)
+        dockor["stina"].scale = (-1, 1, 1)
+        for o in dockor.values():
+            o.keyframe_insert("location", frame=f)
+            o.keyframe_insert("scale", frame=f)
+    elif SCEN == "p4_mosslurven":
+        a = spann(f, 1, BILDER)
+        m = dockor["moss"]
+        m.location = (0.8 - 1.5 * a, 0.27, 0.02 * abs(math.sin(t * 9)))
+        m.scale = (-1, 1, 1)  # han går åt vänster
+        m.keyframe_insert("location", frame=f)
+        m.keyframe_insert("scale", frame=f)
+        kulisser[0].location.x = -1.4 + 0.6 * mjuk(spann(f, 40, 70))
+        kulisser[0].keyframe_insert("location", frame=f)
+
+for o in bpy.data.objects:
+    if o.animation_data and o.animation_data.action:
+        try:
+            for fc in o.animation_data.action.fcurves:
+                for kp in fc.keyframe_points:
+                    kp.interpolation = "LINEAR"
+        except AttributeError:
+            pass
+
+os.makedirs(UT, exist_ok=True)
+sc.render.filepath = os.path.join(UT, "")
+bpy.ops.render.render(animation=True)
+print("klart:", SCEN, BILDER, "bilder i", UT)
