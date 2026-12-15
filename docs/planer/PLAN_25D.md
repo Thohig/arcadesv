@@ -1,6 +1,6 @@
 # Midsommarnattens tjuv i 2,5D: papperteatern
 
-Status: **steg 1 byggt 2026-12-15** (provbanan, Trädgården 1-1, på adressen `?3d`). Resten är plan.
+Status: **steg 1–6 byggda 2026-12-15.** Hela spelet går i 2,5D på adressen `?3d` och är mätt i Chromium och Safari. Kvar är en film av hela spelet i 2,5D, frysningen och att göra 2,5D till standard (stegen 3–5 nedan).
 
 ## Beslutet (alternativ A)
 
@@ -27,7 +27,7 @@ Status: **steg 1 byggt 2026-12-15** (provbanan, Trädgården 1-1, på adressen `
 ## Stegen
 
 1. **Provbanan** (byggd): Trädgården 1-1 i 2,5D på `?3d`. Allt annat är oförändrat.
-2. **En region i taget.** Varje region får sina kulisser i djup, sina ljus och sina väsen som dockor. Tills en region är klar ritar SVG den, också på `?3d`. Föreslagen ordning: Skogen, Tjärnen, Myren, Berget, Kullen, sedan färdbanorna, bonusbanorna, titeln och slutet.
+2. **En region i taget** (byggd 2026-12-15, se Steg 2–6 nedan; de numreras efter arbetet, inte efter den här listan). Varje region får sina kulisser i djup, sina ljus och sina väsen som dockor. Tills en region är klar ritar SVG den, också på `?3d`. Föreslagen ordning: Skogen, Tjärnen, Myren, Berget, Kullen, sedan färdbanorna, bonusbanorna, titeln och slutet.
 3. **Frysningen** enligt [UTGAVELINJE.md](UTGAVELINJE.md), när alla regioner finns: `mac-1` skapas, och `mac/` och `klassisk/` byggs från den grenen i Pages-flödet.
 4. **2,5D som standard.** Adressen vänds: `main` ritar i 2,5D, och den som vill se SVG-ritningen öppnar `klassisk/`.
 5. **Först därefter** får kärnan ändras på `main`, för saker som bara 2,5D-versionen kan visa.
@@ -151,7 +151,7 @@ Det här är val som gjordes för provbanan. Användaren bör säga om de ska st
 
 **Dockorna i tre sorter** (`tredee.js`, `paperKind`):
 - *SVG-filter* (`tdPaper`, som förut): vit kant med `feMorphology`, blyerts och skugga. Fint och billigt i Chromium, men Safari ritar SVG-filter utan grafikkortet.
-- *CSS-skuggor*: fyra hårda `drop-shadow` för den vita kanten, två mjuka för blyertsen och en för skuggan. Nästan samma bild; Safari får dem som standard.
+- *CSS-skuggor*: fyra hårda `drop-shadow` för den vita kanten, två mjuka för blyertsen och en för skuggan. Nästan samma bild; Safari får dem som standard. En skugga följer allt i figuren, också ett svagt sken, så med CSS-skuggor döljs figurens svaga, breda delar (mindre än halvt täckande och över 12 enheter: Tomtens lyktsken, en lyktas glöd). Annars fick de en vit skiva runt sig. Ljuset på kulisserna finns kvar. Jämförelsebilder i `build/film/Dockor_jamforelse_*.png`.
 - *Av*: figurerna som i SVG. Lyktornas ljus på dem finns kvar.
 
 Ligger 2,5D under 45 bilder/s i 4 sekunder stegar dockorna ner en sort (SVG-filter → CSS-skuggor → av) för resten av sidladdningen. De första 8 sekunderna efter att en banas kulisser byggts räknas inte, för då avkodas bilderna fortfarande. `&dockor=svg|css|0` håller en sort (då gäller ingen spärr), och `&dpr=1` sänker canvasens upplösning, för att mäta.
@@ -184,8 +184,9 @@ Fler mätningar (Firefox, en svagare dator, Safari längre in i spelet) är stru
 - [x] Titeln, slutet, Marans dröm och vagnen i gruvan (steg 5).
 - [x] Mäta i Safari, i fönster och helskärm (steg 6).
 - [ ] three.js som minifierad fil (2,1 MB i dag, ungefär 450 kB komprimerat), om Pages-bygget ska vara mindre.
+- [ ] En film av hela spelet i 2,5D (`?film&3d`) att gå igenom efter fel. Bonusbanorna är inte provspelade i 2,5D.
 - [ ] En knapp i sagoboken i stället för adressen, när det finns nog att visa.
 
 ## Förslag till nästa steg
 
-Alla banor går i 2,5D (steg 4). Det som återstår är det som gör bilden djupare inom varje region: dimbankarna i Tjärnen och Myren i lager, löven och snön i djup, ljusmaskarna och Stinas lykta som ljus, och kulisser framför spelplanet i kanterna.
+Hela spelet går i 2,5D (steg 5), och Safari klarar det i helskärm med CSS-dockorna (steg 6). Närmast är en film av hela spelet i 2,5D att gå igenom efter fel, sedan frysningen och 2,5D som standard när användaren säger till. Det som gör bilden djupare kan göras när som helst: dimbankarna i Tjärnen och Myren i lager, löven och snön i djup, ljusmaskarna och Stinas lykta som ljus, och kulisser framför spelplanet i kanterna.
