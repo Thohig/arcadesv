@@ -6,7 +6,7 @@ Ett 2D-plattformsspel för två spelare, för Mac OS 7 på PowerPC och för webb
 
 ## Spelet
 
-Mosslurven har stulit farmors speldosa och ljuden ur trädgården, och två ur familjen följer hans spår genom en midsommarnatt: arton banor i sex regioner, från Trädgården till Mosslurvens kulle. Före jakten väljer man två av tre figurer, Pappa Lasse, Majken och lillasyster Stina. Från 1 november till 6 januari är det i stället en julnatt.
+Mosslurven har stulit farmors speldosa och ljuden ur trädgården, och två ur familjen följer hans spår genom en midsommarnatt: tjugo banor i sex regioner, från Trädgården till Mosslurvens kulle. Före jakten väljer man två av tre figurer, Pappa Lasse, Majken och lillasyster Stina. Från 1 november till 6 januari är det i stället en julnatt.
 
 - [docs/SPELA.md](docs/SPELA.md): figurerna, banorna, tangenterna, sagoboken och menyerna
 - [docs/FIGURER.md](docs/FIGURER.md): vad varje figur kan och hur paren fungerar

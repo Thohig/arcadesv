@@ -17,15 +17,15 @@ Saknar paret någon som bär, tar den större över: med Majken + Stina bär Maj
 
 ## Banorna
 
-Spelet har arton banor i sex regioner:
+Spelet har tjugo banor i sex regioner, och en bonusbana i varje region:
 
 | Region | Banor |
 | --- | --- |
 | 1. Trädgården | 1-1 Trädgården med Tomten, 1-2 skottkärran nerför backen, 1-3 jakten över ängen |
 | 2. Skogen | 2-1 Skogen med skogsrået, 2-2 glidflykten över trädtopparna, 2-3 mötet med skogsrået |
-| 3. Tjärnen | 3-1 Tjärnen, 3-2 färdbanan Bäcken, 3-3 mötet med Näcken |
+| 3. Tjärnen | 3-1 Tjärnen, 3-2 färdbanan Bäcken, 3-3 båten över tjärnen, 3-4 mötet med Näcken |
 | 4. Myren | 4-1 Myren i mörker, 4-2 ritten på bäckahästen, 4-3 lyktgubbarnas ringdans |
-| 5. Berget | 5-1 Berget med stenar och grottor, 5-2 mötet med bergtrollet, 5-3 gruvvagnen |
+| 5. Berget | 5-1 Berget med stenar och grottor, 5-2 gångarna som delar sig, 5-3 mötet med bergtrollet, 5-4 gruvvagnen |
 | 6. Kullen | 6-1 Mosslurvens kulle i gryningen, där de återfunna ljuden väcker de stulna sakerna, 6-2 Gryningsjakten upp mot toppen, 6-3 Mot soluppgången, där Mosslurven till sist sätter sig, och finalen, där man ger honom en av tre gåvor och han dansar på midsommarfesten |
 
 - **Natten:** varje region har en egen bit av natten. Hinner man inte igenom den kallnar spåret, och regionen börjar om.

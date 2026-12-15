@@ -18,7 +18,7 @@ Familjens midsommarvisa från speldosan är en egen melodi i folkviseton, i D-du
 | 3 | Klockan: ackordets grundton varannan takt | efter jakten 1-3 (Mosslurvens små klockor) |
 | 4 | Visselpipan: löpningar i A-delarna, melodin en oktav upp i B | efter lyktgubbarnas ringdans 4-3 |
 | 5 | Koskällan på första och tredje slaget | efter mötet med skogsrået 2-3 |
-| 6 | Näckens fiol: ett stråkdrag på varje slag, ackordets grundton och sedan två av dess toner | i Tjärnens banor (region 3) där Näcken spelar, och i alla banor efter mötet med Näcken 3-3 |
+| 6 | Näckens fiol: ett stråkdrag på varje slag, ackordets grundton och sedan två av dess toner | i Tjärnens banor (region 3) där Näcken spelar, och i alla banor efter mötet med Näcken 3-4 |
 | 7 | Näverluren: ett långt rop i början av varje fras | efter mötet med bergtrollet 5-2 |
 | 8 | Stämmorna: en nynnad stämma under melodin, två toner i takten ur ackordet | en ton till för varje stämma man har vunnit i bonusbanorna och drömmen |
 
