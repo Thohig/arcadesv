@@ -297,6 +297,8 @@ static input_t walk_to(const body_t *me, fx x, fx near);
 
 /* Nobody gets over a hölje awake: on the bank before it, it stands still until Maran comes, and
    in her dream it runs over the mist as over any pads. Returns 1 and the keys in *in. */
+#define HOLJE_OUT 80 /* nor one this far out over it (the wisp's figure eight; a frog on the edge does) */
+#define HOLJE_BEHIND 100 /* a väsen further behind than this does not stop the wait for Maran */
 static int holje_wait(bot_t *b, const game_state *s, const player_t *p, input_t *in)
 {
     const body_t *me = &p->b;
@@ -308,15 +310,21 @@ static int holje_wait(bot_t *b, const game_state *s, const player_t *p, input_t 
         for (i = 0; i < s->lily_count; i++)
             if (s->lilies[i].beat == LILY_HOLE && s->lilies[i].x >= wa->x0 && s->lilies[i].x < wa->x1) break;
         if (i == s->lily_count) continue;
-        /* a väsen close by is dealt with first: it would not let them stand still */
+        /* a väsen close by is dealt with first: it would not let them stand still. One that keeps
+           well behind (a frog hopping to and fro back there) is not: a child, who never strikes,
+           would go to meet it again and again, and Maran would never come */
         for (i = 0; i < MAX_CREATURES; i++) {
             const creature_t *e = &s->creatures[i];
-            if (e->active && !e->gone && fx_abs(e->x - me->x) < FX(250)) return 0;
+            if (e->active && !e->gone && fx_abs(e->x - me->x) < FX(250) && e->x > me->x - FX(HOLJE_BEHIND) &&
+                e->x < FX(wa->x0 + HOLJE_OUT)) /* (well out over the hölje it does not stop them either) */
+                return 0;
         }
         b->aim_x = 0;
         b->hop = 0;
         b->jump_hold = 0;
-        if (!me->ground) *in = 0;
+        if (p->riding) /* off the shoulders, to the side: Maran wants each standing still */
+            *in = (input_t)(((s->tick & 1) ? IN_JUMP : 0) | (me->x < FX(wa->x0 - HOLJE_WAIT) ? IN_RIGHT : IN_LEFT));
+        else if (!me->ground) *in = 0;
         else *in = walk_to(me, FX(wa->x0 - HOLJE_WAIT), FX(6));
         return 1;
     }
