@@ -14,6 +14,9 @@ swiftc -O -o "$OUT/ur_filmen" tools/trailer/ur_filmen.swift
 [ -x "$FILM/mux" ] || swiftc -O -o "$FILM/mux" tools/film/mux.swift
 cmake --build build --target msnt_music_wav >/dev/null
 ./build/msnt_music_wav "$OUT/musik.wav" >/dev/null
+# where the end screen comes in the web film, for "natt" (ur_filmen.swift)
+SLUT=$(sed -n 's/^slutet vid \([0-9]*\)$/\1/p' build/film/webb/logg.txt 2>/dev/null | tail -1)
+[ -z "$SLUT" ] || export SLUT
 WEB=filmer/hela-spelet/Midsommarnattens_tjuv_webb.mp4 MAC=filmer/hela-spelet/Midsommarnattens_tjuv_Mac.mp4
 make() { # <mode …> <name> <Mbit/s>
     name=$1 mbit=$2; shift 2

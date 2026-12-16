@@ -191,8 +191,11 @@ case "natt":
     // The music grows as the found sounds come in (music_wav: one instrument more every 14.4 s).
     let W = 1920, H = 1080
     let titleFrom = 30, titleN = 150 // 0.6-3.6 s: the title screen
-    let chase0 = WEB_STEP0 + 4, chase1 = 79000, fastN = 2600 // 52 s
-    let endFrom = 79320, endN = 200 // the end screen, 4 s
+    // SLUT: the picture the end screen comes at in the web film ("slutet vid" in its log,
+    // build/film/webb/logg.txt), so that a new film with another length is cut right too
+    let slut = Int(ProcessInfo.processInfo.environment["SLUT"] ?? "") ?? 79250
+    let chase0 = WEB_STEP0 + 4, chase1 = slut - 250, fastN = 2600 // 52 s
+    let endFrom = slut + 70, endN = 200 // the end screen, 4 s
     let cardN = 175
     var t = 0
     for i in 0..<titleN { let c = canvas(W, H); draw(c, web.at(titleFrom + i), CGRect(x: 0, y: 0, width: W, height: H)); emit(c); t += 1 }

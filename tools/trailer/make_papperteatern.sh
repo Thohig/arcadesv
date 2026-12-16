@@ -12,6 +12,12 @@
 #   make_papperteatern.sh spelet     the same pictures with the puppets telling of the game instead
 #                                    (tools/trailer/klipp4.txt): only the sound and the cut, into
 #                                    filmer/trailrar/Midsommarnattens_tjuv_Papperteatern_spelet.mp4
+#   make_papperteatern.sh tre        the same pictures, the puppets telling of the game as it is now
+#                                    (all three, the computer's help; tools/trailer/klipp5.txt), into
+#                                    filmer/trailrar/Midsommarnattens_tjuv_Papperteatern_tre.mp4
+#   make_papperteatern.sh tre_en     the same in English (klipp5_en.txt), into
+#                                    filmer/trailrar/The_Thief_of_Christmas_Night_Paper_Theatre.mp4
+#   (a second word snabb with spelet, tre or tre_en: the cut at 25 a second, to look at quickly)
 # BLENDER=<dir>: the Blender scenes' pictures (default build/trailer3/blender, made by
 # tools/trailer/blender/papperteater.sh from the dolls and backdrops made here: the game's figures
 # by tools/trailer/dockor.mjs, and the first picture of the depth shot by stillbild.swift).
@@ -25,11 +31,12 @@ OUT=build/trailer3
 BLENDER=${BLENDER:-$OUT/blender}
 CUT=tools/trailer/klipp3.txt
 FILM=filmer/trailrar/Midsommarnattens_tjuv_Papperteatern.mp4
-if [ "$1" = spelet ]; then
-    CUT=tools/trailer/klipp4.txt
-    FILM=filmer/trailrar/Midsommarnattens_tjuv_Papperteatern_spelet.mp4
-    set -- klipp
-fi
+case $1 in
+spelet) CUT=tools/trailer/klipp4.txt FILM=filmer/trailrar/Midsommarnattens_tjuv_Papperteatern_spelet.mp4 ;;
+tre) CUT=tools/trailer/klipp5.txt FILM=filmer/trailrar/Midsommarnattens_tjuv_Papperteatern_tre.mp4 ;;
+tre_en) CUT=tools/trailer/klipp5_en.txt FILM=filmer/trailrar/The_Thief_of_Christmas_Night_Paper_Theatre.mp4 ;;
+esac
+case $1 in spelet | tre | tre_en) if [ "$2" = snabb ]; then set -- snabb; else set -- klipp; fi ;; esac
 mkdir -p "$OUT/webb" filmer/trailrar
 cmake --build build --target msnt_trailer2
 swiftc -O -o "$OUT/encode_stream" tools/film/encode_stream.swift 2>/dev/null

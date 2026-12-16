@@ -1,0 +1,48 @@
+# The cut of the trailer "Midsummer Night's Thief – The Paper Theatre: three on Christmas night"
+# (docs/FILMER.md), in English. The same pictures as klipp3.txt and klipp4.txt, and the puppets tell
+# of the game as it is now (2026-12-17).
+# Bubblornas tider och talare måste vara desamma som i klipp3.txt: Blender-scenen p5_samtal är
+# renderad efter dem (vem som gungar, vart kameran vänder sig) och delas av båda trailrarna.
+# Bara Blender-scener: leksaksteatern, ridån går upp, och dockorna berättar
+# i pratbubblor. Inget spelklipp. Samma format som klipp.txt (läs där), och dessutom:
+#   bubbla <från> <till> <docka> "<text>"  en pratbubbla över dockan (lasse, majken, stina, moss);
+#                                         Blender läser samma rader, så att den som pratar gungar
+#                                         och kameran vänder sig lite mot den (tools/trailer/blender/papperteater.py)
+#   titel <från> <till> "<rad under>"     titeln med en egen rad under den
+#   jul                                   musiken med julens instrument
+#   nymusik                               webbens nya musik (music_hq.c) i stereo i stället för Macens
+# 50 bilder/s ut; Blender-scenerna är 25 bilder/s.
+version 3
+jul
+nymusik
+namn "The Thief of Christmas Night"
+
+# Teatern i ett mörkt rum, lyktan tänds
+blender p1_teatern 4
+
+# Ridån går upp, dockorna kommer in och pratar; Mosslurven kommer förbi; ridån går ner
+blender p5_samtal 62
+
+bubbla 9.0 12.2 lasse "The Moss Troll has stolen the sounds from the garden!"
+bubbla 12.4 14.6 majken "How do we get them back?"
+bubbla 14.8 19.6 lasse "We follow his tracks: twenty levels in six regions, from the garden to his hill."
+bubbla 19.8 24.2 stina "Every creature we meet gives back a sound, and the music grows with each one."
+bubbla 24.4 26.4 majken "Who gets to come along?"
+bubbla 26.6 31.4 lasse "All three of us! I swing the steel key and carry the smallest on my shoulders."
+bubbla 31.6 36.0 stina "I ring my sleigh bell, and my candle makes the fog step aside. And I crawl under fences!"
+bubbla 36.2 39.8 majken "And I blow dandelion seeds that put creatures to sleep, and I slide tackle!"
+bubbla 40.0 44.6 lasse "Play one, two or three. With fewer of you the computer plays the rest, and the Gnome asks how much it should help."
+bubbla 44.8 49.2 stina "At one keyboard, on the TV with your phones, or online. Free at thohig.github.io/arcadesv!"
+bubbla 49.4 52.4 majken "But hurry! If dawn comes first, the trail goes cold."
+bubbla 53.6 57.0 moss "Hmpf. The sounds are mine now. Catch me if you can!"
+bubbla 57.2 59.0 majken "There he is! After him!"
+
+titel 60.4 66 "A platformer for one to three · on Christmas night"
+skylt 62 66 "Play free in your browser"
+
+musik 0 speldosa 1 början
+musik 8.5 alla 0.45
+musik 52.5 dröm
+musik 57.2 alla 0.8
+musik 59 speldosa 1 början
+musik 61 fest

@@ -37,6 +37,7 @@ enum OverlayKind { case caption(String), labels, title(String?), bubble(String, 
 struct Overlay { var kind: OverlayKind; var from: Double, to: Double }
 
 var segments: [Segment] = [], overlays: [Overlay] = []
+var gameName = "Midsommarnattens tjuv" // a "namn" line changes it
 var t = 0.0
 for (n, raw) in (try! String(contentsOfFile: cutPath, encoding: .utf8)).components(separatedBy: "\n").enumerated() {
     let line = raw.trimmingCharacters(in: .whitespaces)
@@ -69,6 +70,7 @@ for (n, raw) in (try! String(contentsOfFile: cutPath, encoding: .utf8)).componen
     case "etiketter": overlays.append(Overlay(kind: .labels, from: num(1), to: num(2)))
     case "titel": overlays.append(Overlay(kind: .title(quoted), from: num(1), to: num(2)))
     case "bubbla": overlays.append(Overlay(kind: .bubble(words[3], quoted ?? ""), from: num(1), to: num(2)))
+    case "namn": gameName = quoted ?? gameName // the title's name (the English trailer)
     case "musik": break // the sound's (tools/trailer/trailer2.c)
     default: fail("\(cutPath):\(n + 1): okänd rad: \(words[0])")
     }
@@ -383,7 +385,7 @@ func draw(_ ctx: CGContext, frame: Int) {
         case .title(let under):
             let g = CGGradient(colorsSpace: rgb, colors: [CGColor(gray: 0, alpha: 0.62 * a), CGColor(gray: 0, alpha: 0.2 * a)] as CFArray, locations: [0, 1])!
             ctx.drawRadialGradient(g, startCenter: CGPoint(x: W / 2, y: H / 2), startRadius: 0, endCenter: CGPoint(x: W / 2, y: H / 2), endRadius: 1100, options: [.drawsAfterEndLocation])
-            text(ctx, "Midsommarnattens tjuv", font("Georgia-BoldItalic", 124), x: CGFloat(W) / 2, y: 590, alpha: a)
+            text(ctx, gameName, font("Georgia-BoldItalic", gameName.count > 24 ? 104 : 124), x: CGFloat(W) / 2, y: 590, alpha: a)
             let b = CGFloat(min(1, max(0, (time - o.from - 0.5) / 0.4)))
             text(ctx, under ?? "Ett plattformsspel för två · Mac OS 7 och webbläsaren", font("Georgia-Italic", 46), x: CGFloat(W) / 2, y: 480, alpha: a * b)
             text(ctx, "thohig.github.io/arcadesv", font("Georgia", 42), x: CGFloat(W) / 2, y: 400, alpha: a * b)
