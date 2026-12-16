@@ -404,6 +404,9 @@ static uint32_t hash32(uint32_t x)
 
 /* Sine for small animations: angle in 1/256 turns, result -amp..amp. */
 static int wave(int32_t angle, int amp) { return (int)(((int64_t)fx_sin(FX(angle & 255)) * amp) >> FX_SHIFT); }
+/* the wave angle (256 a turn) of something going k radians a second, ms into the scene: in 64 bits,
+   since clock_ms only grows (ms * 14 * 256 would pass INT_MAX after ten minutes) */
+static int32_t ms_angle(int32_t ms, int k) { return (int32_t)((int64_t)ms * k * 256 / 6283 % 256); }
 
 /* On the Christmas night a picture's own Christmas picture where it has one (the Lucia bun,
    the Christmas flowers, Jultomten, ...: tools/bilder/capture/capture.html?jul), else the picture. */
@@ -1117,16 +1120,18 @@ static string_id fig_name(int32_t type) { return scene_fig_name(type); }
 static void draw_bonus_hud(surface8 *d, const game_state *s)
 {
     const bonus_t *b = &s->bonus;
-    char buf[160];
-    int t = (b->t + STEPS_PER_SECOND - 1) / STEPS_PER_SECOND;
+    char buf[160], who[96] = "";
+    int t = (b->t + STEPS_PER_SECOND - 1) / STEPS_PER_SECOND, k, n = s->player_count < NUM_PLAYERS ? s->player_count : NUM_PLAYERS;
     if (!b->on) return;
+    /* every figure who plays and what it has picked (in the trio Stina too) */
+    for (k = 0; k < n; k++) {
+        size_t at = strlen(who);
+        snprintf(who + at, sizeof who - at, "%s%s %d", k ? " \xC2\xB7 " : "", str_get(fig_name(s->players[k].b.type)), (int)b->berries[k]);
+    }
     if (b->over)
-        snprintf(buf, sizeof buf, "%s %d \xC2\xB7 %s %d    %s%d    %s%d", str_get(fig_name(s->players[0].b.type)), (int)b->berries[0],
-                 str_get(fig_name(s->players[1].b.type)), (int)b->berries[1], str_get(STR_BONUS_VOICES), (int)b->rounds,
-                 str_get(STR_BONUS_SPARES), (int)b->horses);
+        snprintf(buf, sizeof buf, "%s    %s%d    %s%d", who, str_get(STR_BONUS_VOICES), (int)b->rounds, str_get(STR_BONUS_SPARES), (int)b->horses);
     else
-        snprintf(buf, sizeof buf, "%d:%02d    %s %d \xC2\xB7 %s %d    %d/%d", t / 60, t % 60, str_get(fig_name(s->players[0].b.type)),
-                 (int)b->berries[0], str_get(fig_name(s->players[1].b.type)), (int)b->berries[1], BONUS_ROUND - (int)b->left, BONUS_ROUND);
+        snprintf(buf, sizeof buf, "%d:%02d    %s    %d/%d", t / 60, t % 60, who, BONUS_ROUND - (int)b->left, BONUS_ROUND);
     s8_text_centered(d, &FONT_MAIN, SCREEN_W / 2, SCREEN_H - 26, buf, C_CREAM, C_INK);
 }
 
@@ -1481,14 +1486,15 @@ static void draw_carried_seed(scene_t *sc, surface8 *d, const player_t *p, int i
 /* Myren: the lantern, in a hand (it swings as one walks) or where it was set down. */
 static void draw_hand_lantern(scene_t *sc, surface8 *d, const game_state *s)
 {
-    static const int HAND_Y[NUM_PLAYERS] = { 52, 40, 32 }; /* as LANTERN_HAND_Y in index.html (by place: Lasse, Majken, the trio's Stina) */
+    /* as LANTERN_HAND_Y in index.html: by figure, so Majken+Stina hold it as in the trio */
+    static const int HAND_Y[CHAR_COUNT] = { [CHAR_LASSE] = 52, [CHAR_MAJKEN] = 40, [CHAR_MOSS] = 40, [CHAR_STINA] = 32 };
     int x = sx(s->lantern_x), y = sy(s->lantern_y);
     if (!s->dark || s->lantern_holder < -1) return;
     if (s->lantern_holder >= 0) {
         const player_t *p = &s->players[s->lantern_holder];
         if (p->resting) return;
         x = sx(p->b.x) + p->b.dir * wscale(16);
-        y = sy(p->b.y - FX(HAND_Y[s->lantern_holder] - 22));
+        y = sy(p->b.y - FX(HAND_Y[p->b.type >= 0 && p->b.type < CHAR_COUNT ? p->b.type : CHAR_MAJKEN] - 22));
         if (p->b.vx != 0) x += (int)((sc->clock_ms / 200) % 2) * 2 - 1; /* a little swing */
     }
     sprite(d, ART_HANDLANTERN, x, y, 0);
@@ -1882,8 +1888,8 @@ static void ride_stream(surface8 *d, const game_state *s)
    path (2) */
 static void drop_draw(surface8 *d, int x, int y, fx k, int kind, int ms, int i)
 {
-    int hy = y - rk(k, 150) + wave(ms * 3 * 256 / 6283 + i * 50, rk(k, 4));
-    int flap = wave(ms * 14 * 256 / 6283 + i * 30, rk(k, 10));
+    int hy = y - rk(k, 150) + wave(ms_angle(ms, 3) + i * 50, rk(k, 4));
+    int flap = wave(ms_angle(ms, 14) + i * 30, rk(k, 10));
     uint8_t body = kind == 0 ? C_TEAL : C_DARK, wing = kind == 0 ? C_FOAM : C_DARK;
     s8_ellipse(d, x, y + rk(k, 2), rk(k, 22), rk(k, 5) + 1, C_INK);
     s8_triangle(d, x, hy, x - rk(k, 40), hy - rk(k, 12) - flap, x - rk(k, 36), hy + rk(k, 6), wing);
@@ -1928,7 +1934,7 @@ static void ride_draw_thing(surface8 *d, const obstacle_t *o, rproj p, int ms, i
         int j;
         inked_ellipse(d, x, y, rk(k, 84), rk(k, 22), COL[K_DEEP]);
         for (j = 0; j < 6; j++) {
-            int a = ms * 140 / 1000 * 256 / 360 + j * 43, r = j % 2 ? 58 : 32;
+            int a = (int)((int64_t)ms * 140 / 1000 * 256 / 360 % 256) + j * 43, r = j % 2 ? 58 : 32;
             int px = x + wave(a + 64, rk(k, r)), py = y + wave(a, rk(k, r * 26 / 100));
             s8_hline(d, px - rk(k, 10), px + rk(k, 10), py, C_FOAM);
         }
@@ -1943,7 +1949,7 @@ static void ride_draw_thing(surface8 *d, const obstacle_t *o, rproj p, int ms, i
         inked_ellipse(d, x + rk(k, 330), y - rk(k, 15), rk(k, 12), rk(k, 19), COL[K_WOOD_END]);
         break;
     case RIDE_BELL: {
-        int by = y - rk(k, 26) + wave(ms * 4 * 256 / 6283 + i * 40, rk(k, 4));
+        int by = y - rk(k, 26) + wave(ms_angle(ms, 4) + i * 40, rk(k, 4));
         s8_ellipse(d, x, y + rk(k, 2), rk(k, 26), rk(k, 6) + 1, C_FOAM);
         s8_triangle(d, x, by - rk(k, 22), x - rk(k, 17), by + rk(k, 18), x + rk(k, 17), by + rk(k, 18), C_INK);
         inked_ellipse(d, x, by - rk(k, 4), rk(k, 13), rk(k, 18), C_GOLD);
@@ -2028,7 +2034,7 @@ static void cart_draw_thing(surface8 *d, const game_state *s, const obstacle_t *
         s8_ellipse(d, x - rk(k, 6), y - rk(k, 60), rk(k, 14), rk(k, 5), COL[K_ROCK_HI]);
         break;
     case RIDE_BELL: {
-        int by = y - rk(k, 72) + wave(ms * 4 * 256 / 6283 + i * 40, rk(k, 4));
+        int by = y - rk(k, 72) + wave(ms_angle(ms, 4) + i * 40, rk(k, 4));
         s8_line(d, x, y - rk(k, 150), x, by - rk(k, 20), COL[K_RAIL]);
         s8_triangle(d, x, by - rk(k, 22), x - rk(k, 17), by + rk(k, 18), x + rk(k, 17), by + rk(k, 18), C_INK);
         inked_ellipse(d, x, by - rk(k, 4), rk(k, 13), rk(k, 18), C_GOLD);
@@ -2133,7 +2139,7 @@ static void barrow_draw_thing(surface8 *d, const obstacle_t *o, int32_t dd, int 
         s8_hline(d, l, r, top + rk(k, 6), C_INK);
         for (j = 0; j < 4; j++) {
             uint8_t c = j == 1 ? C_RED : j == 2 ? C_TEAL : C_CREAM;
-            int cx = x + rk(k, CX[j]) + wave(ms * 2 * 256 / 6283 + j * 60 + i, rk(k, 2));
+            int cx = x + rk(k, CX[j]) + wave(ms_angle(ms, 2) + j * 60 + i, rk(k, 2));
             s8_rect(d, cx, top + rk(k, 6), rk(k, CW[j]) + 1, rk(k, CH[j]) + 1, C_INK);
             s8_rect(d, cx + 1, top + rk(k, 6) + 1, rk(k, CW[j]) - 1, rk(k, CH[j]) - 1, c);
         }
@@ -2239,7 +2245,7 @@ static void boat_riders(scene_t *sc, surface8 *d, const game_state *s)
     const raft_t *r0 = &s->rafts[0];
     rproj p = ride_proj(0, r0->lx);
     fx k = p.k * 17 / 10;
-    int shake = r0->crash > 0 ? wave(r0->crash * 28, 3) : 0, bob = wave(sc->clock_ms * 2 * 256 / 6283, 2), i;
+    int shake = r0->crash > 0 ? wave(r0->crash * 28, 3) : 0, bob = wave(ms_angle(sc->clock_ms, 2), 2), i;
     int lean = FX_INT(s->boat_vx * 9), x = p.x + shake, y = p.y + bob;
     if (lean > 10) lean = 10;
     if (lean < -10) lean = -10;
@@ -2311,7 +2317,7 @@ static void draw_chaser(scene_t *sc, const game_state *s, surface8 *d)
     p = ride_proj(-R_BACK + 30 + c * 190 / 1000, FX(s->ride_barrow ? 175 : s->ride_cart && !s->ride_boat ? 200 : 150));
     k = p.k * 9 / 10;
     x = p.x;
-    y = p.y + wave(sc->clock_ms * (s->ride_barrow ? 14 : 5) * 256 / 6283, 3);
+    y = p.y + wave(ms_angle(sc->clock_ms, s->ride_barrow ? 14 : 5), 3);
     if (s->ride_barrow) { /* the fox, running */
         inked_ellipse(d, x - rk(k, 62), y - rk(k, 12), rk(k, 26), rk(k, 9), COL[K_RED]);
         inked_ellipse(d, x, y - rk(k, 22), rk(k, 42), rk(k, 18), COL[K_RED]);

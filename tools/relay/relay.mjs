@@ -679,8 +679,11 @@ const clientIp = req => {
   const local = a === '127.0.0.1' || a === '::1' || a === '::ffff:127.0.0.1';
   return local && req.headers['x-forwarded-for'] ? String(req.headers['x-forwarded-for']).split(',')[0].trim() : a;
 };
+// a request target that is not a URL (e.g. 'http://[' or '//x:99999/net') must not stop the relay
+const parseUrl = s => { try { return new URL(s, 'http://x'); } catch { return null; } };
 const server = http.createServer((req, res) => {
-  const u = new URL(req.url, 'http://x');
+  const u = parseUrl(req.url);
+  if (!u) { res.writeHead(400).end(); return; }
   if (u.pathname === '/health') {
     let paired = 0;
     for (const p of players) if (p.mate) paired++;
@@ -690,7 +693,9 @@ const server = http.createServer((req, res) => {
   }
   if (macPage(u, res, netKey(clientIp(req)))) return;
   if (NO_SITE) { res.writeHead(404).end('Reläet för Midsommarnattens tjuv'); return; }
-  let f = path.join(SITE, path.normalize(decodeURIComponent(u.pathname)).replace(/^(\.\.[/\\])+/, ''));
+  let name;
+  try { name = decodeURIComponent(u.pathname); } catch { res.writeHead(400).end(); return; }
+  let f = path.join(SITE, path.normalize(name).replace(/^(\.\.[/\\])+/, ''));
   if (!f.startsWith(SITE)) { res.writeHead(403).end(); return; }
   if (f.endsWith(path.sep) || (fs.existsSync(f) && fs.statSync(f).isDirectory())) f = path.join(f, 'index.html');
   fs.readFile(f, (err, data) => {
@@ -701,9 +706,9 @@ const server = http.createServer((req, res) => {
 });
 server.on('upgrade', (req, sock) => {
   sock.on('error', () => {}); // first: a reset on a socket answered at once (near, list, 403) must not stop the relay
-  const u = new URL(req.url, 'http://x');
+  const u = parseUrl(req.url);
   const key = req.headers['sec-websocket-key'], origin = req.headers.origin;
-  if (u.pathname !== '/net' || !key) { sock.destroy(); return; }
+  if (!u || u.pathname !== '/net' || !key) { sock.destroy(); return; }
   const near = u.searchParams.get('near') === '1', list = u.searchParams.get('list') === '1';
   if (ORIGINS.length && origin && !ORIGINS.includes(origin)) {
     sock.end('HTTP/1.1 403 Forbidden\r\n\r\n');

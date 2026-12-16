@@ -208,7 +208,7 @@ static void save_records(void)
 /* players, sound, detail and keys, kept between runs */
 static void load_settings(void)
 {
-    uint8_t b[MENU_SETTINGS_BYTES];
+    uint8_t b[MENU_SETTINGS_BYTES] = { 0 };
     FILE *f = G.settings_path[0] ? fopen(G.settings_path, "rb") : 0;
     int n;
     if (!f) return;
@@ -880,14 +880,28 @@ static int net_connect(const char *spec)
 }
 
 /* What the relay says before the game's bytes: 0 (nobody, or the game was not held), 3 (back in
-   the same game), or 1/2 (host or not), the other's kind and its name. Returns how many bytes of
-   buf it used, or -1 when the relay said no. */
+   the same game), 4 and four digits (the code it made up for room "*", before the rest), or 1/2
+   (host or not), the other's kind and its name. Returns how many bytes of buf it used, or -1 when
+   the relay said no. */
 static int net_head(const uint8_t *buf, int n)
 {
     int used = 0;
+again:
     while (N.head && used < n && N.hn < (int)sizeof N.hbuf) N.hbuf[N.hn++] = buf[used++];
     if (!N.hn) return used;
     if (N.hbuf[0] == 0) return -1;
+    if (N.hbuf[0] == 4) {
+        char code[5], name[40] = "";
+        if (N.hn < 5) return used;
+        memcpy(code, N.hbuf + 1, 4);
+        code[4] = 0;
+        str_room_name(atoi(code), name, (int)sizeof name);
+        printf("Nätspel: koden är %s%s%s, väntar på medspelaren ...\n", code, name[0] ? ", " : "", name);
+        fflush(stdout);
+        memmove(N.hbuf, N.hbuf + 5, (size_t)(N.hn - 5));
+        N.hn -= 5;
+        goto again;
+    }
     if (N.hbuf[0] == 3 && N.role) {
         N.head = 0;
         N.retry_until = 0;

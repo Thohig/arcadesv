@@ -14,11 +14,11 @@
  * button each at a time, so Hoppa goes with no Anfall; a thumb takes a moment to move from one
  * button to the next, and the press reaches the screen a little later, through the relay
  * (PLAYTEST_PHONE_LAG and PLAYTEST_PHONE_TAP change those). PLAYTEST_PHONE=2: without ↙ ↘.
- * The computer as companion plays as before.
+ * The computer (as companion, or the help that holds back or shows the way) plays as before.
  *
  * PLAYTEST_LEVEL=n plays only level n (1 is the first).
- * PLAYTEST_PAIR=1 plays Lasse and Stina, 2 Majken and Stina (docs/FIGURER.md); 0, the
- * default, Lasse and Majken.
+ * PLAYTEST_PAIR=1 plays Lasse and Stina, 2 Majken and Stina (docs/FIGURER.md), 3 all three;
+ * 0, the default, Lasse and Majken.
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -69,7 +69,7 @@ static void trace_hurt(const bot_persona *ps, uint32_t seed, int step, int k, in
         if (e->active && d < bd) { bd = d; best = i; }
     }
     printf("%s seed %u step %d %s x %d y %d vy %d ground %d cool %d in %02x", ps->name, (unsigned)seed, step,
-           k ? "Majken" : "Lasse", FX_INT(p->b.x), FX_INT(p->b.y), FX_INT(p->b.vy * STEPS_PER_SECOND), p->b.ground,
+           fig_name(k), FX_INT(p->b.x), FX_INT(p->b.y), FX_INT(p->b.vy * STEPS_PER_SECOND), p->b.ground,
            p->cool, in);
     if (best >= 0) {
         const creature_t *e = &S.creatures[best];
@@ -145,6 +145,13 @@ static input_t phone_input(phone_t *ph, input_t want)
     return out;
 }
 
+/* the texts core/ride.c's crash() sends: every crash on a ride (raft, cart, wheelbarrow, drop) */
+static int crash_text(int32_t id)
+{
+    return (id >= STR_RIDE_ROCK && id <= STR_RIDE_LOG) || (id >= STR_CART_RAS && id <= STR_CART_VITTRA) ||
+           (id >= STR_BARROW_FENCE && id <= STR_BARROW_LINE) || id == STR_DROP_HIT;
+}
+
 static void run(const level_t *lv, const bot_persona *ps, const bot_persona *partner, uint32_t seed, stats_t *st)
 {
     bot_t bot[NUM_PLAYERS];
@@ -159,6 +166,9 @@ static void run(const level_t *lv, const bot_persona *ps, const bot_persona *par
         game_init_carry(&S, lv, seed, &c);
     }
     int aid_row = ps == &BOT_SMALL_CHILD && (partner == &BOT_SHY || partner == &BOT_EXPERIENCED);
+    /* one person and the computer: as on the web, the computer plays every other figure */
+    int alone = ps != &BOT_COMPANION && (partner == &BOT_COMPANION || aid_row);
+    int computer[NUM_PLAYERS];
     memset(ph, 0, sizeof ph);
     for (k = 0; k < S.player_count; k++) {
         bot_init(&bot[k], k == PLAYER_MAJKEN && partner ? partner : ps, k, seed);
@@ -167,7 +177,9 @@ static void run(const level_t *lv, const bot_persona *ps, const bot_persona *par
         if (k > 0 && aid_row) {
             bot_init(&bot[k], partner, k, seed + (uint32_t)k);
             bot_follow(&bot[k], 0);
-        }
+        } else if (k > 1 && alone) /* the trio: the companion plays the third too (it stays with the person below) */
+            bot_init(&bot[k], partner, k, seed + (uint32_t)k);
+        computer[k] = bot[k].persona == &BOT_COMPANION || (k > 0 && alone);
         prev_horses[k] = S.players[k].horses;
     }
     /* the trio: the third plays as the first. With a companion, the companions (one or two)
@@ -188,7 +200,7 @@ static void run(const level_t *lv, const bot_persona *ps, const bot_persona *par
             if (S.pickups[i].active && S.pickups[i].kind == PICKUP_BERRY) prev_berries++;
         for (k = 0; k < S.player_count; k++) {
             in[k] = bot_input(&bot[k], &S);
-            if (phone && bot[k].persona != &BOT_COMPANION) in[k] = phone_input(&ph[k], in[k]);
+            if (phone && !computer[k]) in[k] = phone_input(&ph[k], in[k]); /* (only people hold phones) */
         }
         game_step(&S, in);
         for (i = 0; i < MAX_PICKUPS; i++)
@@ -198,7 +210,7 @@ static void run(const level_t *lv, const bot_persona *ps, const bot_persona *par
         for (i = 0; i < S.event_count; i++) {
             const game_event *e = &S.events[i];
             if (e->type != EV_TEXT) continue;
-            if ((e->id >= STR_RIDE_ROCK && e->id <= STR_RIDE_LOG) || (e->id >= STR_CART_RAS && e->id <= STR_CART_VITTRA)) {
+            if (crash_text(e->id)) {
                 int b = FX_INT(S.ride_z) / BUCKET;
                 st->crashes++;
                 if (b >= 0 && b < MAX_BUCKETS) st->hurt_at[b]++;
@@ -213,7 +225,8 @@ static void run(const level_t *lv, const bot_persona *ps, const bot_persona *par
                 int b = FX_INT(p->b.x) / BUCKET;
                 if (trace) trace_hurt(ps, seed, step, k, in[k]);
                 st->horses_lost += prev_horses[k] - p->horses;
-                if (b >= 0 && b < MAX_BUCKETS) st->hurt_at[b] += prev_horses[k] - p->horses;
+                if (b >= 0 && b < MAX_BUCKETS && lv->kind != LEVEL_RIDE) /* (a ride counts its crashes by ride_z above) */
+                    st->hurt_at[b] += prev_horses[k] - p->horses;
                 if (p->resting) st->rests++;
             }
             prev_horses[k] = p->horses;
@@ -224,7 +237,7 @@ static void run(const level_t *lv, const bot_persona *ps, const bot_persona *par
             }
         }
         if (!S.ride) { /* standing still where the level wants it is not being stuck */
-            fx lead = fx_max(S.players[0].b.x, S.players[1].b.x);
+            fx lead = S.players[player_front(&S)].b.x; /* (in the trio Stina may be ahead) */
             if (lead > best + FX(20)) {
                 best = lead;
                 since_progress = 0;
@@ -232,9 +245,13 @@ static void run(const level_t *lv, const bot_persona *ps, const bot_persona *par
                 st->stuck++;
                 stuck_counted = 1;
                 if (trace) /* where they stood still, and what was around */
-                    fprintf(stderr, "stuck %s seed %u step %d: x %d/%d y %d/%d rest %d/%d horses %d/%d\n", ps->name, (unsigned)seed, step,
-                            FX_INT(S.players[0].b.x), FX_INT(S.players[1].b.x), FX_INT(S.players[0].b.y), FX_INT(S.players[1].b.y),
-                            S.players[0].resting, S.players[1].resting, S.players[0].horses, S.players[1].horses);
+                {
+                    fprintf(stderr, "stuck %s seed %u step %d:", ps->name, (unsigned)seed, step);
+                    for (k = 0; k < S.player_count; k++)
+                        fprintf(stderr, " %s x %d y %d rest %d horses %d", fig_name(k), FX_INT(S.players[k].b.x), FX_INT(S.players[k].b.y),
+                                S.players[k].resting, S.players[k].horses);
+                    fprintf(stderr, "\n");
+                }
             }
         }
         if (S.cleared) { outcome = OUT_CLEAR; break; }
@@ -336,7 +353,8 @@ int main(int argc, char **argv)
         fprintf(stderr, "usage: msnt_playtest [seeds] [report.md]\n");
         return 2;
     }
-    fprintf(f, "# Provspelning: %s och %s\n\n", fig_name(0), fig_name(1));
+    if (pair == PAIR_ALL) fprintf(f, "# Provspelning: %s, %s och %s\n\n", fig_name(0), fig_name(1), fig_name(2));
+    else fprintf(f, "# Provspelning: %s och %s\n\n", fig_name(0), fig_name(1));
     fprintf(f, "Två datorspelare (core/bot.c) spelar varje bana med %d frön. Spelartyperna är \"van\" (reagerar på 80 ms, "
                "missar sällan ett väsen, anfaller), \"girig\" (plockar allt) och \"nybörjare\" (reagerar på 240 ms, missar "
                "vart femte väsen och stannar ibland) och \"barn\" (som nybörjaren, men missar vart fjärde väsen och anfaller "
@@ -366,7 +384,8 @@ int main(int argc, char **argv)
             report(f, name, &lv, PERSONAS[p][0], PERSONAS[p][1], &st);
             fprintf(stderr, "%s, %s%s%s: %d %% klarade\n", name, PERSONAS[p][0]->name, PERSONAS[p][1] ? " + " : "",
                     PERSONAS[p][1] ? PERSONAS[p][1]->name : "", pct(st.outcome[OUT_CLEAR], st.runs));
-            if (PERSONAS[p][0] == &BOT_SMALL_CHILD && l < 64) child_pct[0][l] = pct(st.outcome[OUT_CLEAR], st.runs);
+            if (PERSONAS[p][0] == &BOT_SMALL_CHILD && PERSONAS[p][1] == &BOT_COMPANION && l < 64) /* (not the other help levels) */
+                child_pct[0][l] = pct(st.outcome[OUT_CLEAR], st.runs);
             if (PERSONAS[p][1] == &BOT_SMALL_CHILD && l < 64) child_pct[1][l] = pct(st.outcome[OUT_CLEAR], st.runs);
             if (PERSONAS[p][0] == &BOT_EXPERIENCED && pct(st.outcome[OUT_CLEAR], st.runs) < MIN_CLEAR_PCT) {
                 fprintf(stderr, "  under %d %%: banan är för svår eller går inte att klara\n", MIN_CLEAR_PCT);

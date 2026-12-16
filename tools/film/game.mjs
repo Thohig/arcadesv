@@ -153,7 +153,9 @@ console.log('sagoboken:', (await menu()).items.join(' '));
 await answer('bhow', /samma tangentbord/);
 await answer('easy', /modiga som bergtroll/);
 await answer('helper', /talgox/);
-await answer('keys', /./);
+// to the key card's row (it has no words to answer: Right would only move to Vänd blad), as film_mac.c
+{ let m = await menu(); const at = m.items.indexOf('keys'); while (m.sel !== at) { await key(m.sel < at ? 'ArrowDown' : 'ArrowUp', 0.35); m = await menu(); } }
+await hold(0.8);
 await key('Enter', 4); // the key card
 await key('Escape', 1.5);
 { let m = await menu(); const at = m.items.indexOf('bturn'); while (m.sel !== at) { await key(m.sel < at ? 'ArrowDown' : 'ArrowUp', 0.35); m = await menu(); } }

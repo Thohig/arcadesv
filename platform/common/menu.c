@@ -662,8 +662,8 @@ int menu_settings_unpack(menu_t *m, const uint8_t *b, int n)
     if (version < 1 || version > SETTINGS_VERSION || (version >= 2 && n < MENU_SETTINGS_V2_BYTES)) return -1;
     if (b[5] < PLAYERS_COUNT) m->players = b[5];
     if (b[6] <= 1 && m->sound >= 0) m->sound = b[6];
-    if (b[8] >= 1 && b[8] <= 3) m->music = b[8] - 1;
-    m->help_off = b[9] == 1;
+    if (n > 8 && b[8] >= 1 && b[8] <= 3) m->music = b[8] - 1; /* (an old version 1 has only 8 bytes) */
+    m->help_off = n > 9 && b[9] == 1;
     m->easy = n >= MENU_SETTINGS_V2_BYTES && version >= 2 && b[10 + 4 * KA_COUNT] <= 2 ? b[10 + 4 * KA_COUNT] : 0;
     m->jul = n >= MENU_SETTINGS_V2_BYTES && version >= 2 && b[11 + 4 * KA_COUNT] == JUL_OFF ? JUL_OFF : JUL_AUTO; /* (JUL_ON: no longer chosen) */
     m->pair = n >= MENU_SETTINGS_PAIR_BYTES && version >= 2 && b[MENU_SETTINGS_V2_BYTES] <= PAIR_ALL ? b[MENU_SETTINGS_V2_BYTES] : PAIR_LASSE_MAJKEN;

@@ -319,7 +319,7 @@ static void answer(int it, int (*done)(void))
     if (!asked(it) || !done()) fprintf(G.log, "boken: rad %d blev inte som den skulle\n", it);
     hold(0.8);
 }
-static int pair_ok(void) { return G.menu.pair == 0; }
+static int pair_ok(void) { return G.menu.pair == PAIR_ALL; } /* (start() plays all three, as the web) */
 static int two_ok(void) { return G.menu.book_how == BOOK_HOW_TWO; }
 static int brave_ok(void) { return G.menu.easy == 0; }
 static int help_ok(void) { return G.menu.help_off == 0; }

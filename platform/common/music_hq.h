@@ -94,7 +94,7 @@ typedef struct {
     int32_t amb_wait, amb_t, amb_len, amb_parts;
     /* a second voice of the region's sounds: a far call, a bell, a bird of the dawn */
     double amb2_phase;
-    float amb2_pan, amb2_echo[24000];
+    float amb2_pan, amb2_freq, amb2_echo[24000];
     int32_t amb2_wait, amb2_t, amb2_len, amb2_kind, amb2_w;
     uint32_t rng;
     int64_t count;

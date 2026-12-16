@@ -912,3 +912,19 @@ test('/health', async () => {
   assert.ok(h.pairs_since_start > 0);
   await done();
 });
+
+test('a request target that is not a URL is turned away, and the relay goes on', async () => {
+  const raw = text => new Promise(res => {
+    let got = '';
+    const s = net.connect(httpPort, '127.0.0.1', () => s.write(text));
+    s.on('data', d => { got += d; });
+    s.on('error', () => {});
+    s.on('close', () => res(got));
+    setTimeout(() => s.destroy(), 1000);
+  });
+  assert.match(await raw('GET http://[ HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n'), /^HTTP\/1.1 400/);
+  await raw('GET //x:99999/net HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n'
+    + 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n');
+  const h = await (await fetch(`http://127.0.0.1:${httpPort}/health`)).json();
+  assert.equal(h.ok, true);
+});

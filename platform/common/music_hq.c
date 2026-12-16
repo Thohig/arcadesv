@@ -1123,7 +1123,7 @@ static void ambience(music_hq *h, float *l, float *r)
             if (h->night > 0.88f && region != 7) h->amb2_kind = 3, h->amb2_len = (int32_t)(sec / 6), h->amb2_wait = abetween(h, 0.4f, 1.6f);
             if (!h->amb2_kind) h->amb2_wait = (int32_t)sec, h->amb2_len = 0;
             h->amb2_pan = arand(h) * 0.7f;
-            h->amb_freq = h->amb2_kind == 3 ? 2400 + 1200 * (arand(h) * 0.5f + 0.5f) : h->amb_freq;
+            h->amb2_freq = h->amb2_kind == 3 ? 2400 + 1200 * (arand(h) * 0.5f + 0.5f) : h->amb2_freq; /* (its own: amb_freq is the region's voice) */
         }
         if (h->amb2_t < h->amb2_len) {
             float t = (float)h->amb2_t / sec;
@@ -1139,7 +1139,7 @@ static void ambience(music_hq *h, float *l, float *r)
                 o = (sine(h->amb2_phase) + 0.5f * sine(h->amb2_phase * 2.01) + 0.3f * sine(h->amb2_phase * 2.4)) * env * 0.04f;
             } else if (h->amb2_kind == 3) {
                 float k3 = t * 6, env = k3 < 0.2f ? k3 * 5 : (1 - k3) * 1.25f;
-                h->amb2_phase += (h->amb_freq + 1500 * k3) / sec;
+                h->amb2_phase += (h->amb2_freq + 1500 * k3) / sec;
                 o = tri(h->amb2_phase) * (env > 0 ? env : 0) * 0.05f;
             }
             h->amb2_t++;
