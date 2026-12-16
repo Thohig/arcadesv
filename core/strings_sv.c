@@ -455,6 +455,7 @@ const char *const STRINGS_SV[STR_COUNT] = {
     [STR_HOLJE_TIP] = "Höljet har ingen botten … men i drömmen finns det alltid en väg. Våga stå stilla!",
     [STR_DREAM_BRIDGE] = "Dimman från drömmen ligger kvar över höljet!",
     [STR_STORY_MYREN_BRAVE] = "Och de som drömmer på myren, sa farmor, kommer dit ingen vaken kan gå.",
+    [STR_BOOK_PAIR_ALL] = "alla tre: Pappa Lasse, Majken och lilla Stina.",
     [STR_REC_FLOWERS] = "Blommor som fattas här – ",
     [STR_REC_MISSED] = "Blommor ni gick förbi – ",
     [STR_REC_ALL_FOUND] = "Ni har hittat alla sju sorterna i den här banan.",

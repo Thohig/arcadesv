@@ -1,6 +1,6 @@
 # Tre spelare
 
-Plan 2026-12-16. **Fas 1–4 byggda** (se *Så blev det* sist). Frågorna är obesvarade, och förslagen i dem gäller tills något annat sägs.
+Plan 2026-12-16. **Fas 1–6 byggda** (se *Så blev det* sist). Frågorna är obesvarade, och förslagen i dem gäller tills något annat sägs.
 
 ## Sammanfattning
 
@@ -293,3 +293,52 @@ SDL ritar de fem högarna och de två visselpiporna. Webben och datorspelarna ko
 - `build/core_tests`: 302 prov, alla går igenom. `tests/test_three.c` har 6 nya: ängen, Näcken, lyktgubbarna, Kullen, skogsrået och bergtrollet. Varje regel provades också baklänges: när regeln togs bort föll dess prov.
 - `FUZZ_PAIR=3 msnt_fuzz 30`: 1 380 körningar med trion, utan fel. Det går också igenom med AddressSanitizer och UBSan.
 - **För två är allt som förut.** `msnt_campaign` (144 körningar), `msnt_playtest` för de tre paren och med telefonerna och `msnt_fuzz` ger samma utdata som main. En jämförelse steg för steg på alla banor och i trailrarna är lika, och SDL-skalets bilder är lika byte för byte. Självtestets hashar och trailerprovens konstanter är nya, eftersom tillståndet har växt. Den inbyggda versionen och webben ger fortfarande samma utdata.
+
+## Så blev det, fas 5
+
+Byggd 2026-12-16. Datorspelarna (`core/bot.c`) spelar i trion. Med två spelar de som förut.
+
+### Datorspelarna
+
+- **Vem de håller sig till:** `bot_t.follow` säger vilken figur en datorspelare följer. Utan det följer den den närmaste (`player_other`). I `msnt_playtest` och `msnt_campaign` följer datorns figurer den första människolika.
+- **Arbetet delas:** på hyllorna och marken är "den andra" den närmaste av dem som går den andra vägen.
+- **Lyktgubbarna i 4-3:** de två som slår kommer ihåg vilka visselpipor de sett i stoppet. Den vänstra tar den vänstra pipan, och en pipa som redan är träffad hoppas över.
+- **Väntan vid höljet:** väsen mer än 100 px bakom, eller mer än 80 px ut över höljet, stoppar inte väntan. Den som sitter på någons axlar hoppar av åt sidan.
+
+### Prov
+
+- **Paret som förut:** `msnt_playtest` med 10 frön och `msnt_campaign` (frö 1–3, alla tre sätt att spela) ger samma utdata som main.
+- **Trion i `msnt_playtest`** med 20 frön klarar de flesta banorna till 100 %. Lägst är 5-2 (gångarna) med en lugn människa och ett litet barn, 70 %. Ringdansen gick från 0–30 % till 100 %, och gångarna från 0 % till mest 95–100 %.
+- **Trion i `msnt_campaign`** når slutet i alla körningar.
+- **Modigt läge** med frö 1–8 och alla tre sätt: högst en gryning per körning, både för par och trio.
+- `core_tests` går igenom, och `FUZZ_PAIR=3 msnt_fuzz 10` gav 460 körningar utan fel.
+
+## Så blev det, fas 6
+
+Byggd 2026-12-16. Webben spelar trion.
+
+### Kärnan på webben (`web_api.c`)
+
+- Ögonblicksbilden har tre platser för figurerna (`WEB_PLAYERS` 3, version 13). Med ett par är den tredje platsen noll.
+- `msnt_humans(mask, frö)` säger vilka platser människor spelar. Datorn spelar resten och håller sig till den första människan. `msnt_players` finns kvar för paren.
+- `msnt_step3(a, b, c)` tar indata för alla tre, och `msnt_step` är den med noll för den tredje. En person ensam styr sin figur med alla tangentuppsättningar. Datorn tar över en figur (`takeover`) bara när människor spelar alla platser.
+
+### Sidan (`index.html`)
+
+- **Sagoboken:** raden *Vilka smyger ut?* har ett fjärde svar, *alla tre: Pappa Lasse, Majken och lilla Stina.* (`STR_BOOK_PAIR_ALL`, på svenska och engelska). *Vem är du?* väljer bland tre, och bilden vid grinden visar alla tre. Nätspel finns inte för trion, eftersom reläet bara känner två maskiner.
+- **Figurerna:** en tredje figur (`kids()` i stället för `[lasse, majken]`). Den syns i SVG och 2,5D, i lyktan, gåvorna och blicken, och den sitter i vagnen, båten och skottkärran och har ett eget blad på bäcken.
+- **HUD:en:** den tredje figurens ansikte och hästar under den förstas, i vänstra hörnet.
+- **Handkontroll:** den första handkontrollen (Gamepad API) spelar den tredje figuren. Utan handkontroll spelar datorn den.
+
+### Avsteg från planen
+
+- **Två vid tangentbordet:** *två, vid samma tangentbord* spelar platserna 1 och 2 i trion också, med datorn eller en handkontroll som den tredje. Planen sa högst en vid tangentbordet. Tre vid samma tangentbord finns fortfarande inte.
+- **Telefonerna** är fortfarande två. Reläet ligger utanför repot och tar bara emot spelare 1 och 2, så den tredje figuren spelas av datorn eller en handkontroll.
+- **Bara en handkontroll** räknas, och bara för den tredje figuren.
+- **Sagobilderna** (`pageArt`) visar fortfarande paren. Det hör till fas 7.
+
+### Prov
+
+- Den inbyggda versionen och webben ger samma självtest.
+- **I webbläsaren:** trion på 1-1 med tre figurer och tre rader i HUD:en. När Lasse går följer datorn med Stina, och Majken står kvar utan tangenter. Som *bara en* med Stina följer datorn med de två andra. Alla tre sitter i båten (3-4) och gruvvagnen (5-3) och har var sitt blad på bäcken (3-2). Paret Lasse och Stina spelar med två figurer som förut.
+- Handkontrollen är inte provad med en riktig kontroll.

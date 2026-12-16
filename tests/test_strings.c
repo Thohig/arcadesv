@@ -76,7 +76,7 @@ static int by_figure(int id)
 {
     static const int IDS[] = { STR_LASSE_RESPAWN, STR_MAJKEN_RESPAWN, STR_NAME_LASSE, STR_NAME_MAJKEN, STR_CATCH_MAJKEN,
                                STR_CATCH_LASSE, STR_MENU_PLAYERS_LASSE, STR_MENU_PLAYERS_MAJKEN, STR_RADE_LURE_LASSE,
-                               STR_RADE_LURE_MAJKEN, STR_BOOK_PAIR0, STR_BOOK_PAIR1, STR_BOOK_PAIR2 };
+                               STR_RADE_LURE_MAJKEN, STR_BOOK_PAIR0, STR_BOOK_PAIR1, STR_BOOK_PAIR2, STR_BOOK_PAIR_ALL };
     int i;
     for (i = 0; i < (int)(sizeof IDS / sizeof IDS[0]); i++)
         if (IDS[i] == id) return 1;

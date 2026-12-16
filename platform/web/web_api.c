@@ -20,9 +20,9 @@
 #include "film.h"
 #include "takeover.h"
 
-/* The page plays the pairs: two figures in the picture and in the snapshot. The trio comes to the
-   web in its own phase (docs/planer/PLAN_TRE.md); until then the third place is never in a level. */
-#define WEB_PLAYERS 2
+/* The page plays the pairs and the trio (docs/planer/PLAN_TRE.md): three places in the snapshot.
+   With a pair the third is never in a level, and its place in the snapshot is nought. */
+#define WEB_PLAYERS 3
 #include "records.h"
 
 #ifdef __EMSCRIPTEN__
@@ -33,7 +33,7 @@
 #endif
 
 enum {
-    SNAP_VERSION = 12,
+    SNAP_VERSION = 13,
     /* header */
     SNAP_H_TICK = 0, SNAP_H_CAMERA, SNAP_H_NIGHT, SNAP_H_FREEZE, SNAP_H_FLOWERS, SNAP_H_SOUNDS, SNAP_H_DAWN,
     SNAP_H_EVENTS, SNAP_H_LENGTH, SNAP_H_GROUND, SNAP_H_PLATFORMS, SNAP_H_NIGHT_LABEL, SNAP_H_HUD_MESSAGE,
@@ -110,6 +110,8 @@ API int msnt_text_pair_now(void) { return str_pair(); }
 API int msnt_pair(void) { return camp.pair; }
 /* the figure in player slot i of the level being played (CHAR_*: 0 Lasse, 1 Majken, 3 Stina) */
 API int msnt_player_figure(int i) { return i >= 0 && i < WEB_PLAYERS ? state.players[i].b.type : 0; }
+/* the players in the level being played: 2, or 3 for the trio */
+API int msnt_player_count(void) { return state.player_count; }
 API int msnt_continue(uint32_t seed, int len) /* len: the bytes in the buffer (an older save is shorter) */
 {
     progress_t p;
@@ -188,20 +190,34 @@ API int msnt_spare(void) { return state.spare; }
 API int msnt_bonus_title(int r) { return r >= 1 && r <= NIGHT_REGIONS && BONUS_LEVELS[r - 1].data ? campaign_page_title(BONUS_LEVELS[r - 1].page) : STR_NONE; }
 API void msnt_reread_page(void) { campaign_reread_page(&camp); }
 
-/* One person: 1 plays Lasse, 2 plays Majken, and the computer (core/bot.c) the other. 0: two. */
-static int solo;
-static bot_t companion;
+/* Who the people play: bit i set for player place i. The computer (core/bot.c) plays the places
+   in the level that are not set, staying with the first person. One person alone is steered by
+   every key set; with more, each key set its own place. 0 and every place set: nobody else. */
+static int humans = 3, solo;
+static bot_t companion[NUM_PLAYERS];
 /* two at one keyboard: the computer plays a figure left alone (takeover.h) */
 static takeover_t takeover;
 static int taken;
 API int msnt_takeover(void) { return taken; }
-API void msnt_players(int players, uint32_t seed)
+API void msnt_humans(int mask, uint32_t seed)
 {
+    int k, first = -1;
     takeover_reset(&takeover);
     taken = 0;
-    solo = players == 1 || players == 2 ? players : 0;
-    if (solo) bot_init(&companion, &BOT_COMPANION, solo == 1 ? PLAYER_MAJKEN : PLAYER_LASSE, seed);
+    humans = mask & ((1 << NUM_PLAYERS) - 1);
+    for (k = 0; k < NUM_PLAYERS; k++)
+        if ((humans >> k) & 1) { first = k; break; }
+    for (k = 0; k < NUM_PLAYERS; k++) {
+        bot_init(&companion[k], &BOT_COMPANION, k, seed); /* (bot_init mixes in the place) */
+        if (first >= 0) bot_follow(&companion[k], first);
+    }
+    solo = humans != 0 && (humans & (humans - 1)) == 0 ? first + 1 : 0; /* one person: their place + 1 */
 }
+/* The pairs' old way: 0 two, 1 one plays Lasse (place 0), 2 one plays Majken (place 1). */
+API void msnt_players(int players, uint32_t seed) { msnt_humans(players == 1 ? 1 : players == 2 ? 2 : 3, seed); }
+/* the places the computer plays now (bits): those of the people who are not there, and a
+   figure the computer took over (msnt_takeover) */
+static int bots_now(void) { return ((1 << state.player_count) - 1) & ~humans; }
 /* The ids of the strings the page shows itself, in the order of STR_NAMES in index.html, so
    the page never has to know the numbers. The menu strings follow STR_MENU_CONTINUE in the
    order of core/strings.h. */
@@ -260,7 +276,7 @@ static const int32_t string_ids[] = { STR_ALREADY_HAVE, STR_CREATURE_SLEEP, STR_
                                       STR_NET_LIST, STR_NET_WAITED, STR_NET_MINUTES, STR_NET_JUST_NOW, STR_NET_TAKEN,
                                       STR_NET_QUICK, STR_NET_INVITE_CODE, STR_NET_INVITE_OPEN, STR_NET_SEEN_AS, STR_NET_SEEKING,
                                       STR_NET_QUICK_NO, STR_NET_HIDDEN_LEFT, STR_NET_QUICK_ASK, STR_NET_QUICK_WAIT, STR_NET_QUICK_BOT,
-                                      STR_BOOK_JUL_PRE, STR_BOOK_LANG_PRE, STR_BOOK_EASY_BRAVE };
+                                      STR_BOOK_JUL_PRE, STR_BOOK_LANG_PRE, STR_BOOK_EASY_BRAVE, STR_BOOK_PAIR_ALL };
 API const int32_t *msnt_string_ids(void) { return string_ids; }
 API int msnt_mode(void) { return camp.mode; }
 API int msnt_page(void) { return camp.page; }
@@ -329,7 +345,7 @@ API int msnt_kulle(int k, int i)
 API void msnt_debug_place(int x)
 {
     int k;
-    for (k = 0; k < WEB_PLAYERS; k++) {
+    for (k = 0; k < state.player_count; k++) {
         state.players[k].b.x = FX(x - 40 * k);
         state.players[k].b.vx = 0;
     }
@@ -355,13 +371,13 @@ API void msnt_debug_finale(int ph, int t)
 
 /* The shared vehicles (ride.c): k 0 one for both, 1 the switch picked, 2 the wheelbarrow, 3 the
    rowing boat, 4 its speed and 5 its turning (16.16 a step), 6 + i player i's oar (steps left of
-   the stroke shown) */
+   the stroke shown; the trio's third has none) */
 API int msnt_cart(int k)
 {
     if (k == 3) return state.ride_boat;
     if (k == 4) return state.boat_v;
     if (k == 5) return state.boat_vx;
-    if (k == 6 || k == 7) return state.rafts[k - 6].oar;
+    if (k >= 6 && k < 6 + NUM_PLAYERS) return state.rafts[k - 6].oar;
     return k == 0 ? state.ride_cart : k == 1 ? state.cart_choice : k == 2 ? state.ride_barrow : 0;
 }
 
@@ -673,30 +689,45 @@ static film_t film;
 static int film_on;
 API void msnt_film(int on) { film_on = on; film_init(&film); }
 API int msnt_film_steps(void) { return film.steps; } /* steps played since msnt_film(1) */
-/* One fixed step. Inputs are IN_* bitmasks for Lasse and Majken. */
-API void msnt_step(int lasse, int majken)
+/* One fixed step. Inputs are IN_* bitmasks for player places 0, 1 and 2 (the keyboard's two key
+   sets are 0 and 1; a game pad or the third place's own keys 2). */
+API void msnt_step3(int a, int b, int c)
 {
     input_t in[NUM_PLAYERS] = { 0 };
-    in[0] = (input_t)lasse;
-    in[1] = (input_t)majken;
+    int k, bots, playing = camp.mode == CAMP_PLAY || camp.mode == CAMP_DAWN || camp.mode == CAMP_LOST || camp.mode == CAMP_OUT || camp.mode == CAMP_BONUS;
+    in[0] = (input_t)a;
+    in[1] = (input_t)b;
+    in[2] = (input_t)c;
+    bots = bots_now();
     if (film_on) {
         film_inputs(&film, &camp, in);
-    } else if (solo) {
-        /* both key sets steer the person's figure */
-        int me = solo == 1 ? PLAYER_LASSE : PLAYER_MAJKEN;
-        in[me] |= in[1 - me];
-        in[1 - me] = camp.mode == CAMP_PLAY || camp.mode == CAMP_DAWN || camp.mode == CAMP_LOST || camp.mode == CAMP_OUT || camp.mode == CAMP_BONUS ? bot_input(&companion, &state) : 0;
+    } else if (solo || bots) {
+        if (solo) { /* every key set steers the person's figure */
+            input_t all = 0;
+            for (k = 0; k < NUM_PLAYERS; k++) all |= in[k];
+            for (k = 0; k < NUM_PLAYERS; k++) in[k] = 0;
+            in[solo - 1] = all;
+        }
+        for (k = 0; k < state.player_count; k++)
+            if ((bots >> k) & 1) in[k] = playing ? bot_input(&companion[k], &state) : 0;
     } else {
-        taken = takeover_step(&takeover, &state, camp.mode == CAMP_PLAY || camp.mode == CAMP_DAWN || camp.mode == CAMP_LOST || camp.mode == CAMP_OUT || camp.mode == CAMP_BONUS,
-                              in, (uint32_t)state.tick * 2654435761u);
+        taken = takeover_step(&takeover, &state, playing, in, (uint32_t)state.tick * 2654435761u);
     }
     campaign_step(&camp, in);
     records_web_step();
 }
+/* The pairs' step: Lasse's and Majken's keys (places 0 and 1). */
+API void msnt_step(int lasse, int majken) { msnt_step3(lasse, majken, 0); }
 
 API uint32_t msnt_hash(void) { return game_hash(&state); }
 /* the companion shows the way: the plate or gate it points at (px; 0 none) */
-API int msnt_bot_point(void) { return solo ? companion.point_x : 0; }
+API int msnt_bot_point(void)
+{
+    int k, bots = bots_now();
+    for (k = 0; k < state.player_count; k++)
+        if (((bots >> k) & 1) && companion[k].point_x) return companion[k].point_x;
+    return 0;
+}
 
 /* The relay on the internet, by number ("" when there is none yet): relay_addr.h */
 API const char *msnt_relay_ip(void) { return MSNT_RELAY_IP; }
@@ -733,6 +764,7 @@ API void msnt_net_host_start(int cont, int host_player, uint32_t seed, int pair)
 API void msnt_net_begin(void)
 {
     solo = 0;
+    humans = 3;
     if (net.start.cont) {
         memcpy(progress_buf, net.start.progress, PROGRESS_BYTES);
         msnt_continue(net.start.seed, PROGRESS_BYTES);

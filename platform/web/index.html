@@ -1061,7 +1061,7 @@ function noSnowFlower(f) { return JUL ? '' : f; }
 // those who walk on the ground, each fading away by itself, and the players' breath in the cold
 function snowStep(t) {
   const prints = $('prints');
-  for (const c of [lasse, majken, moss]) {
+  for (const c of [...kids(), moss]) {
     if (!c || c.k !== 1 && c.k !== undefined) continue;
     const onSnow = c.ground && Math.abs(c.y - GROUND) < 3 && !waters.some(w => c.x > w.x0 - 6 && c.x < w.x1 + 6);
     if (onSnow && Math.abs(c.vx) > 20 && (c.printX === undefined || Math.abs(c.x - c.printX) > (c === moss ? 26 : 17))) {
@@ -1142,20 +1142,24 @@ function pause() {
 // splash: the title screen, and end: the end screen, have no items; any key goes on from them
 const menu = { screen: null, from: 'title', keysFrom: 'pause', sel: 0, items: [], binding: null, keyMsg: null };
 const MOBILE = matchMedia('(pointer: coarse)').matches; // a phone or a tablet: the game is not made for it, the title says so
-// 0 two, 1 one as Lasse, 2 one as Majken
-let players = localStorage.getItem('msnt-players') !== null ? +localStorage.getItem('msnt-players') : 0;
+// 0 two (places 0 and 1), 1 one in place 0, 2 one in place 1, 3 one in place 2 (the trio's third)
+let players = localStorage.getItem('msnt-players') !== null ? +localStorage.getItem('msnt-players') % 4 : 0;
 const PLAYER_LABELS = ['PLAYERS_TWO', 'PLAYERS_LASSE', 'PLAYERS_MAJKEN'];
-// "Välj två" (docs/FIGURER.md): the figures who play, PAIR_* in core/figure.h; kept in the browser
-const PAIR_FIGS = [['lasse', 'majken'], ['lasse', 'stina'], ['majken', 'stina']];
-let pair = (+localStorage.getItem('msnt-pair') || 0) % 3;
+// "Välj två" (docs/FIGURER.md): the figures who play, PAIR_* in core/figure.h; kept in the browser.
+// The fourth, PAIR_ALL, is the trio (docs/planer/PLAN_TRE.md): all three, the computer playing the
+// one nobody has keys for, until a game pad comes for it.
+const PAIR_FIGS = [['lasse', 'majken'], ['lasse', 'stina'], ['majken', 'stina'], ['lasse', 'majken', 'stina']];
+const PAIR_ALL = 3, trio = () => pair === PAIR_ALL;
+let pair = (+localStorage.getItem('msnt-pair') || 0) % 4;
 const FIG_NAME_ID = () => ({ lasse: STR.NAME_LASSE, majken: STR.NAME_MAJKEN, stina: STR.NAME_STINA });
 const figName = slot => str(FIG_NAME_ID()[PAIR_FIGS[pair][slot]]);
 // the name of the one in place `slot` of the game running (a net game has the host's pair)
 const liveName = slot => str(FIG_NAME_ID()[FIG_KEYS[core._msnt_player_figure(slot)]] ?? STR.NAME_LASSE);
 function setPair(p) {
-  pair = (p + 3) % 3;
+  pair = (p + 4) % 4;
   localStorage.setItem('msnt-pair', String(pair));
-  core._msnt_text_pair(pair); // the how-to pages and tips follow it
+  core._msnt_text_pair(pair); // the how-to pages and tips follow it (the trio's as Lasse and Majken's)
+  if (menu.screen === 'book') { bookFit(); menu.items = menuItems('book'); menu.sel = menu.items.indexOf('pair'); }
 }
 function menuItems(screen) {
   // there is no settings screen: the rest is asked in the book, and F is fullscreen
@@ -1234,7 +1238,8 @@ const BOOK_QUESTIONS = ['bsaved', 'pair', 'bhow', 'bme', 'bfriend', 'easy', 'hel
 const book = Object.assign({ how: players ? BOOK_HOW.ONE : BOOK_HOW.TWO, me: players === 2 ? 1 : 0, friend: 0, start: 0, known: false },
   JSON.parse(localStorage.getItem('msnt-book') || '{}'), { asked: new Set() });
 const saveBook = () => localStorage.setItem('msnt-book', JSON.stringify({ how: book.how, me: book.me, friend: book.friend, known: book.known }));
-const bookHows = () => [BOOK_HOW.TWO, BOOK_HOW.ONE, ...(netRelayUrl() ? [BOOK_HOW.NET, BOOK_HOW.TV] : [])];
+// (no net game for the trio: the relay knows two machines)
+const bookHows = () => [BOOK_HOW.TWO, BOOK_HOW.ONE, ...(netRelayUrl() ? [...(trio() ? [] : [BOOK_HOW.NET]), BOOK_HOW.TV] : [])];
 const bookFriends = () => [BOOK_FRIEND.INVITE, BOOK_FRIEND.CODE, ...(netRelayNew ? [BOOK_FRIEND.QUICK] : []), BOOK_FRIEND.LIST];
 // the saved chase: go on (0), start over (1), or first a bonus level that is open (1 + its region)
 function bookStarts() { const open = bonusOpen(), st = [0, 1]; for (let r = 1; r <= 6; r++) if ((open >> (r - 1)) & 1) st.push(1 + r); return st; }
@@ -1242,7 +1247,7 @@ function bookFit() {
   if (!bookHows().includes(book.how)) book.how = BOOK_HOW.TWO;
   if (!bookFriends().includes(book.friend)) book.friend = BOOK_FRIEND.INVITE;
   if (!savedProgress() || !bookStarts().includes(book.start)) book.start = 0;
-  if (book.me !== 1) book.me = 0;
+  if (!(book.me >= 0 && book.me < PAIR_FIGS[pair].length)) book.me = 0;
 }
 const cycle = (list, v, d) => list[(Math.max(0, list.indexOf(v)) + d + list.length) % list.length];
 // the region the saved chase fell asleep in: version 3 saves name the level by its id (region * 16 + n)
@@ -1264,7 +1269,7 @@ function bookWord(it) {
   if (it === 'blang') return bstr(EN ? 'LANG_EN' : 'LANG_SV');
   if (!book.known && !book.asked.has(it)) return bstr('BLANK'); // the first time: blank until answered
   if (it === 'bsaved') return bstr(book.start === 0 ? 'SAVED_GO' : book.start === 1 ? 'SAVED_NEW' : 'SAVED_BONUS' + (book.start - 1));
-  if (it === 'pair') return bstr('PAIR' + pair);
+  if (it === 'pair') return trio() ? str(STR.BOOK_PAIR_ALL) : bstr('PAIR' + pair);
   if (it === 'bhow') return bstr(['HOW_TWO', 'HOW_ONE', 'HOW_NET', 'HOW_TV'][book.how]);
   if (it === 'bme') return figName(book.me) + '.';
   if (it === 'bfriend') return bstr(['FRIEND_INVITE', 'FRIEND_CODE', 'FRIEND_QUICK', 'FRIEND_LIST'][book.friend]);
@@ -1280,7 +1285,7 @@ function bookChange(it, d) {
   if (it === 'bsaved') book.start = cycle(bookStarts(), book.start, d);
   else if (it === 'pair') setPair(pair + d);
   else if (it === 'bhow') { book.how = cycle(bookHows(), book.how, d); menu.items = menuItems('book'); menu.sel = menu.items.indexOf('bhow'); }
-  else if (it === 'bme') book.me = 1 - book.me;
+  else if (it === 'bme') book.me = (book.me + d + PAIR_FIGS[pair].length) % PAIR_FIGS[pair].length;
   else if (it === 'bfriend') book.friend = cycle(bookFriends(), book.friend, d);
   else if (it === 'easy') setCourage(cycle([COURAGE.EASY, COURAGE.USUAL, COURAGE.BRAVE], courage, d));
   else if (it === 'helper') setHelp(!helpOn);
@@ -1331,7 +1336,7 @@ function bookTurn() {
 // game's own figures). Alone, the one the computer plays is paler; over the network the friend is
 // in a round window far away.
 function bookPicture() {
-  const W = 200, H = 236, G = 200, [f0, f1] = PAIR_FIGS[pair], me = book.me;
+  const W = 200, H = 236, G = 200, [f0, f1, f2] = PAIR_FIGS[pair], me = book.me;
   let o = `<rect width="${W}" height="${H}" fill="${JUL ? '#0c1834' : '#14223e'}"/>`;
   for (let k = 0; k < 16; k++) o += `<circle cx="${10 + (k * 37) % (W - 20)}" cy="${12 + (k * 53) % 100}" r="1.2" fill="#f4ead0"/>`;
   o += `<circle cx="${W - 34}" cy="32" r="15" fill="#ffd77a"/>`;
@@ -1345,7 +1350,8 @@ function bookPicture() {
     o += `<circle cx="${W - 44}" cy="88" r="31" fill="#f4ead0" stroke="#7a5032" stroke-width="3"/>` + pageFig(there, {}, W - 44, 114, 0.3, -1);
   } else {
     const pale = (k, svg) => book.how === BOOK_HOW.ONE && k !== me ? `<g opacity="0.42">${svg}</g>` : svg;
-    o += pale(0, pageFig(f0, {}, W / 2 - 6, G, 0.82)) + pale(1, pageFig(f1, {}, W / 2 + 56, G, 0.82, -1));
+    if (f2) o += pale(0, pageFig(f0, {}, W / 2 - 22, G, 0.74)) + pale(2, pageFig(f2, {}, W / 2 + 22, G, 0.74)) + pale(1, pageFig(f1, {}, W / 2 + 66, G, 0.74, -1));
+    else o += pale(0, pageFig(f0, {}, W / 2 - 6, G, 0.82)) + pale(1, pageFig(f1, {}, W / 2 + 56, G, 0.82, -1));
   }
   // in ink and wash, as the story pages
   return `<svg viewBox="0 0 ${W} ${H}" xmlns="${NS}"><defs>${washFilter('bkwash', W, H)}</defs><g filter="url(#bkwash)">${o}</g></svg>`;
@@ -1481,7 +1487,7 @@ function titleStep(real) {
   const on = titlePlaying();
   // hidden while the title plays; otherwise syncFromCore says who is seen (catching breath,
   // down a burrow, Mosslurven hiding), so it is not touched here
-  if (on) for (const c of [lasse, majken, moss]) if (c) c.g.style.display = 'none';
+  if (on) for (const c of [...kids(), moss]) if (c) c.g.style.display = 'none';
   if (!on) {
     if (showMoss) { showMoss.g.remove(); chars.splice(chars.indexOf(showMoss), 1); showMoss = null; }
     if (bigMoss) { bigMoss.g.remove(); chars.splice(chars.indexOf(bigMoss), 1); bigMoss = null; }
@@ -1654,9 +1660,33 @@ function bindKey(kk) {
   drawMenu();
 }
 function setPlayers(p) {
-  players = (p + 3) % 3;
+  players = (p + 4) % 4;
   localStorage.setItem('msnt-players', String(players));
-  core._msnt_players(players, seed ^ 0x5eed);
+  humansSet();
+}
+// The places people play (bits, msnt_humans in web_api.c): the keyboard's, and the trio's third
+// with a game pad. The computer plays the rest, staying with the first person.
+let humansNow = -1;
+function humanMask() {
+  if (players === 3 && !trio()) players = 1; // one as the third, kept from the trio: a pair has no third
+  const keys = [3, 1, 2, 4][players] || 3;
+  return keys | (trio() && padHere() ? 4 : 0);
+}
+function humansSet(force = true) {
+  const m = humanMask();
+  if (!force && m === humansNow) return;
+  humansNow = m;
+  core._msnt_humans(m, seed ^ 0x5eed);
+}
+// The keys of this step for places 0, 1 and 2. One person alone at the keyboard steers their own
+// figure with both key sets; the trio's third has the first game pad.
+function stepKeys() {
+  const k0 = playerInput(lasse.ctrl), k1 = playerInput(majken.ctrl), pad = trio() ? padInput() : 0;
+  if (players === 0) return [k0, k1, pad];
+  const k = [0, 0, 0];
+  k[players - 1] = k0 | k1;
+  k[2] |= pad;
+  return k;
 }
 function menuKey(k) {
   if (menu.screen === 'splash') return openMenu('title'); // any key
@@ -1695,7 +1725,7 @@ function menuKey(k) {
       case 'continue': return startGame(true);
       case 'new': if (savedProgress()) return openMenu('ask'); return startGame(false);
       case 'yes': return startGame(false);
-      case 'tvplay': // the figures the phones play; the computer the one without a phone
+      case 'tvplay': // the figures the phones play; the computer the one without a phone (and the trio's third)
         setPlayers(tvPad.phones[0] && tvPad.phones[1] ? 0 : tvPad.phones[0] ? 1 : 2);
         return startGame(!!savedProgress());
       case 'netinvite': return netConnect('*', false);
@@ -1817,8 +1847,8 @@ function lookEyes(c, dt) {
 // what each of them looks at this frame: the nearest väsen, Mosslurven, or the other one
 let lookSpots = []; // the väsen on show, filled by syncFromCore
 function lookStep(dt) {
-  const kids = [lasse, majken].filter(c => c && c.live);
-  for (const c of kids) {
+  const live = kids().filter(c => c && c.live);
+  for (const c of live) {
     let best = null, bd = 1e9, fear = 0;
     const see = (x, y, range) => { const d = Math.abs(x - c.x); if (d < range && d < bd) { bd = d; best = { x, y }; } };
     for (const p of lookSpots) {
@@ -1827,7 +1857,7 @@ function lookStep(dt) {
       if (!p.stun && Math.abs(p.x - c.x) < 120 && (p.x - c.x) * c.dir > -20 && Math.abs(p.y - c.y) < 70) fear = 1;
     }
     if (moss && moss.live && moss.g.style.display !== 'none') see(moss.x, moss.y - 80, 360);
-    if (!best) { const o = c === lasse ? majken : lasse; if (o && Math.abs(c.vx) < 6) see(o.x, o.y - 50, 420); }
+    if (!best) { const o = c === lasse ? majken : lasse; if (o && Math.abs(c.vx) < 6) see(o.x, o.y - 50, 420); } // (the third looks at Lasse)
     c.look = best;
     if (!c.ground || Math.abs(c.vx) > 130 || c.attackT > 0 || c.riding || c.sitK > 0 || c.seat) fear = 0;
     c.fearK = (c.fearK || 0) + (fear - (c.fearK || 0)) * (1 - Math.exp(-dt * 8));
@@ -1840,7 +1870,7 @@ function lookStep(dt) {
   }
   if (moss && moss.live) {
     let best = null, bd = 1e9;
-    for (const c of kids) { const d = Math.abs(c.x - moss.x); if (d < 500 && d < bd) { bd = d; best = { x: c.x, y: c.y - 60 }; } }
+    for (const c of live) { const d = Math.abs(c.x - moss.x); if (d < 500 && d < bd) { bd = d; best = { x: c.x, y: c.y - 60 }; } }
     moss.look = best;
     // standing and waiting for them: he puts his tongue out at them, then laughs
     const still = moss.ground && Math.abs(moss.vx) < 6 && !(moss.hideT > 0) && !(moss.sitT > 0) && !(moss.sinkT > 0) && !(moss.sadT > 0) &&
@@ -1973,7 +2003,7 @@ function pose(c, dt) {
   }
   const rd = dt > 0 && c.ride; // on a ride (pose(c, 0), the art capture: as it is)
   if (rd && rd.kind === 'leaf' && c.ground) { // keeping one's balance on a floating leaf: arms out, swaying
-    const w = calmMotion ? 0 : Math.sin(c.t * 2.1 + (c === majken ? 1.4 : 0));
+    const w = calmMotion ? 0 : Math.sin(c.t * 2.1 + (c === majken ? 1.4 : c === third ? 2.6 : 0));
     thF = -8; knF = 14; thB = 10; knB = 18; arF = -62 + 10 * w; faF = -18; arB = -56 - 10 * w; faB = -22; lean = 2 + 4 * w; head = -2 * w;
   }
   if (rd && rd.kind === 'push' && c.ground) { // running behind the barrow, both hands on its handles
@@ -2375,7 +2405,7 @@ const stinaFace = (x, y) => `<g transform="translate(${x},${y})"><circle r="11" 
 // the figure kinds by CHAR_* (core/tuning.h): 0 Lasse, 1 Majken, 2 Mosslurven, 3 Stina
 const FIG_KEYS = ['lasse', 'majken', 'moss', 'stina'];
 const FIG_FACE = { lasse: lasseFace, majken: majkenFace, stina: stinaFace };
-let slotFigs = ['lasse', 'majken']; // the figures in player slots 0 and 1, from the core when a level is built
+let slotFigs = ['lasse', 'majken']; // the figures in player slots 0 and 1 (and the trio's 2), from the core when a level is built
 // The GUI lies straight on the picture, without plaques. What is not there is grey, not
 // see-through: the Mac draws pixels either fully or not at all.
 const DIM = 'filter:grayscale(1) brightness(0.6)';
@@ -2393,6 +2423,10 @@ function buildGui() {
   g += heart('h0_0', 74, 43) + heart('h0_1', 104, 43) + heart('h0_2', 134, 43);
   g += `<g id="face1" transform="translate(867,29) scale(0.85)">${FIG_FACE[slotFigs[1]](0, 0)}</g>`;
   g += heart('h1_0', 826, 43, true) + heart('h1_1', 796, 43, true) + heart('h1_2', 766, 43, true);
+  if (slotFigs[2]) { // the trio's third under the first, in the left corner
+    g += `<g id="face2" transform="translate(33,79) scale(0.85)">${FIG_FACE[slotFigs[2]](0, 0)}</g>`;
+    g += heart('h2_0', 74, 93) + heart('h2_1', 104, 93) + heart('h2_2', 134, 93);
+  }
   g += `<path d="M${cx - 112} ${cy + 22} Q${cx} ${cy + 64} ${cx + 112} ${cy + 22}" stroke="${F.green}" stroke-width="2.5" fill="none"/>`;
   FLOWERS.forEach(([id], i) => { const [x, y] = wreathAt(i); g += `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)})"><g id="fl${i}" transform="scale(0.95)">${flowerArt(id)}</g></g>`; });
   g += `<g><circle id="gRing" cx="${cx}" cy="${cy}" r="${r}" fill="${F.gold}"/><circle cx="${cx}" cy="${cy}" r="${r * 0.87}" fill="#c99a30"/><circle cx="${cx}" cy="${cy}" r="${r * 0.76}" fill="#fbf3dc"/>
@@ -2430,7 +2464,7 @@ const STR_NAMES = ['ALREADY_HAVE', 'CREATURE_SLEEP', 'CREATURE_FALL', 'CREATURE_
   'MENU_EASY_ON', 'MENU_EASY_OFF', 'REC_SECRETS', 'DREAM_BEGINS', 'DREAM_WOKE', 'MENU_JUL_AUTO', 'MENU_JUL_ON', 'MENU_JUL_OFF',
   'NAME_STINA', 'BOOK_TITLE', 'NET_LIST', 'NET_WAITED', 'NET_MINUTES', 'NET_JUST_NOW', 'NET_TAKEN',
   'NET_QUICK', 'NET_INVITE_CODE', 'NET_INVITE_OPEN', 'NET_SEEN_AS', 'NET_SEEKING', 'NET_QUICK_NO', 'NET_HIDDEN_LEFT', 'NET_QUICK_ASK', 'NET_QUICK_WAIT', 'NET_QUICK_BOT',
-  'BOOK_JUL_PRE', 'BOOK_LANG_PRE', 'BOOK_EASY_BRAVE'];
+  'BOOK_JUL_PRE', 'BOOK_LANG_PRE', 'BOOK_EASY_BRAVE', 'BOOK_PAIR_ALL'];
 // the net strings follow STR_NET_INVITE in the order of core/strings.h
 const NET_STR = ['INVITE', 'JOIN', 'CODE', 'INVITED', 'LINK', 'JOIN_ASK', 'JOIN_GO', 'NO_CODE', 'NO_RELAY',
   'WITH', 'KIND_WEB', 'KIND_MAC', 'KIND_SDL', 'SOMEONE', 'NEAR', 'RECONNECTING', 'PEER_LOST', 'BACK', 'IN',
@@ -2446,7 +2480,7 @@ const CREATURE_TYPES = ['vittra', 'groda', 'kraka', 'irrbloss', 'katt', 'gravlin
 
 // Must match platform/web/web_api.c; checked against msnt_layout() at start.
 const SNAP = {
-  VERSION: 12,
+  VERSION: 13,
   H: { TICK: 0, CAMERA: 1, NIGHT: 2, FREEZE: 3, FLOWERS: 4, SOUNDS: 5, DAWN: 6, EVENTS: 7, LENGTH: 8, GROUND: 9,
        PLATFORMS: 10, NIGHT_LABEL: 11, HUD_MESSAGE: 12, NIGHT_PERCENT: 13, HASH: 14, WATERS: 15, LILIES: 16,
        RIDE: 17, RIDE_Z: 18, RIDE_END: 19, MOSS_LX: 20, OBSTACLES: 21,
@@ -2458,7 +2492,8 @@ const SNAP = {
   MAX_LILIES: 32
 };
 SNAP.OFF_PLAYERS = SNAP.HEADER;
-SNAP.OFF_MOSS = SNAP.OFF_PLAYERS + 2 * SNAP.PLAYER;
+SNAP.PLAYERS = 3; // places in the snapshot: the trio's third is nought with a pair
+SNAP.OFF_MOSS = SNAP.OFF_PLAYERS + SNAP.PLAYERS * SNAP.PLAYER;
 SNAP.OFF_CREATURES = SNAP.OFF_MOSS + SNAP.MOSS;
 SNAP.OFF_PROJ = SNAP.OFF_CREATURES + SNAP.MAX_CREATURES * SNAP.CREATURE;
 SNAP.OFF_SOUNDS = SNAP.OFF_PROJ + SNAP.MAX_PROJ * SNAP.PROJ;
@@ -2468,7 +2503,7 @@ SNAP.OFF_PLATFORMS = SNAP.OFF_EVENTS + SNAP.MAX_EVENTS * SNAP.EVENT;
 SNAP.OFF_WATERS = SNAP.OFF_PLATFORMS + SNAP.MAX_PLATFORMS * SNAP.PLATFORM;
 SNAP.OFF_LILIES = SNAP.OFF_WATERS + SNAP.MAX_WATERS * SNAP.WATER;
 SNAP.OFF_RAFTS = SNAP.OFF_LILIES + SNAP.MAX_LILIES * SNAP.LILY;
-SNAP.OFF_OBST = SNAP.OFF_RAFTS + 2 * SNAP.RAFT;
+SNAP.OFF_OBST = SNAP.OFF_RAFTS + SNAP.PLAYERS * SNAP.RAFT;
 SNAP.SIZE = SNAP.OFF_OBST + SNAP.MAX_OBST * SNAP.OBST;
 
 let core = null; // the WebAssembly module
@@ -2491,7 +2526,7 @@ function lerpFields() {
   const F = [], fxs = 65536, far = 80 * fxs; // fixed-point positions: at most 80 units a step
   const H = SNAP.H;
   for (const k of ['CAMERA', 'RIDE_Z', 'MOSS_LX', 'HORSE_X', 'HORSE_Y', 'TOMTE_X', 'RADE_X', 'LANTERN_X', 'LANTERN_Y']) F.push([H[k], far]);
-  for (let i = 0; i < 2; i++) { const o = SNAP.OFF_PLAYERS + i * SNAP.PLAYER; F.push([o, far], [o + 1, far]); }
+  for (let i = 0; i < SNAP.PLAYERS; i++) { const o = SNAP.OFF_PLAYERS + i * SNAP.PLAYER; F.push([o, far], [o + 1, far]); }
   F.push([SNAP.OFF_MOSS, far], [SNAP.OFF_MOSS + 1, far]);
   for (let i = 0; i < SNAP.MAX_CREATURES; i++) { const o = SNAP.OFF_CREATURES + i * SNAP.CREATURE; F.push([o + 2, far], [o + 3, far]); }
   for (let i = 0; i < SNAP.MAX_PROJ; i++) { const o = SNAP.OFF_PROJ + i * SNAP.PROJ; F.push([o + 3, far], [o + 4, far]); }
@@ -2533,7 +2568,9 @@ function checkLayout() {
 // ---------- state shown on the page ----------
 let capturing = false; // set by tools/capture: the game stands still
 let msgs = [], camX = 0, shake = 0, freeze = 0, dawnT = 0, debug = false;
-let lasse, majken, moss;
+let lasse, majken, moss, third = null; // the views of player places 0, 1 and 2 (the trio's third), whatever figures play there
+// the players' views: two, or three in the trio
+const kids = () => lasse ? (third ? [lasse, majken, third] : [lasse, majken]) : [];
 
 // The great tit: sits on Mosslurven's head and hops, flutters above him when he runs, sits on the
 // moss when he hides (and pips, giving him away), and flies off when he sinks away at the end.
@@ -2629,7 +2666,7 @@ function startBonus(r) {
   if (!h || core._msnt_play_bonus(r, seed, loadSaved(h)) !== 0) return;
   core._msnt_set_pair(pair);
   savesSeen = core._msnt_saves();
-  core._msnt_players(players, seed ^ 0x5eed);
+  humansSet();
   core._msnt_step(0, 0);
   begun();
 }
@@ -2695,7 +2732,7 @@ function startGame(cont) {
   else if (h && courage !== COURAGE.BRAVE) core._msnt_brave(0);
   savesSeen = core._msnt_saves();
   if (!h) saveProgress();
-  core._msnt_players(players, seed ^ 0x5eed);
+  humansSet();
   if (FILM) core._msnt_film(1);
   // No game key is down when the menu closes: one empty step tells the core so, or a press
   // that comes before the first frame would count as a key still held from the menu.
@@ -3545,12 +3582,14 @@ function buildViews(s) {
   $('chars').innerHTML = ''; chars.length = 0; clearViews();
   msgs.forEach(m => m.t.remove()); msgs = []; dawnT = 0;
   moss = makeChar('moss', fx(s[SNAP.OFF_MOSS]), 'core');
-  // (lasse and majken are the views of player slots 0 and 1, whatever figures play there)
-  const figs = [0, 1].map(i => FIG_KEYS[core._msnt_player_figure(i)] || (i ? 'majken' : 'lasse'));
-  if (figs[0] !== slotFigs[0] || figs[1] !== slotFigs[1]) { slotFigs = figs; buildGui(); }
+  // (lasse and majken are the views of player slots 0 and 1, whatever figures play there; third the trio's third)
+  const n = Math.min(SNAP.PLAYERS, core._msnt_player_count() || 2);
+  const figs = [0, 1, 2].slice(0, n).map(i => FIG_KEYS[core._msnt_player_figure(i)] || ['lasse', 'majken', 'stina'][i]);
+  if (figs.join() !== slotFigs.join()) { slotFigs = figs; buildGui(); }
   lasse = makeChar(figs[0], fx(s[SNAP.OFF_PLAYERS]), playerKeys[0]);
   majken = makeChar(figs[1], fx(s[SNAP.OFF_PLAYERS + SNAP.PLAYER]), playerKeys[1]);
-  lasse.idx = 0; majken.idx = 1;
+  third = n > 2 ? makeChar(figs[2], fx(s[SNAP.OFF_PLAYERS + 2 * SNAP.PLAYER]), null) : null;
+  lasse.idx = 0; majken.idx = 1; if (third) third.idx = 2;
   syncFromCore(s);
 }
 function reset() {
@@ -3562,7 +3601,24 @@ function reset() {
   showTitle();
 }
 // ---------- input: held keys, plus taps shorter than one step ----------
+// The trio's third with a game pad (the Gamepad API's standard mapping): the left stick or the
+// cross to walk and crawl, the lowest button to jump, the left or right one to strike. The first
+// pad that is there; the browser shows it only once a button has been pressed on it.
+function pad() {
+  if (!navigator.getGamepads) return null;
+  for (const g of navigator.getGamepads()) if (g && g.connected) return g;
+  return null;
+}
+const padHere = () => !!pad();
+function padInput() {
+  const g = pad();
+  if (!g) return 0;
+  const b = i => !!(g.buttons[i] && g.buttons[i].pressed), x = g.axes[0] || 0, y = g.axes[1] || 0;
+  return (b(14) || x < -0.5 ? IN.LEFT : 0) | (b(15) || x > 0.5 ? IN.RIGHT : 0) | (b(0) ? IN.JUMP : 0) |
+    (b(13) || y > 0.6 ? IN.DOWN : 0) | (b(1) || b(2) || b(3) ? IN.ATTACK : 0);
+}
 function playerInput(k) {
+  if (!k) return 0;
   const on = key => !!keys[key] || !!tapped[key];
   return (on(k.l) ? IN.LEFT : 0) | (on(k.r) ? IN.RIGHT : 0) | (on(k.j) ? IN.JUMP : 0) |
     (on(k.d) ? IN.DOWN : 0) | (on(k.a) ? IN.ATTACK : 0);
@@ -4075,7 +4131,7 @@ const BIG_SEED_SVG = (() => {
     + `<ellipse cx="0" cy="-4" rx="3.2" ry="6.5" fill="#8a5a32" stroke="${INK}" stroke-width="1"/><path d="M-2 -6 l4 -2 M-2 -2 l4 -2" stroke="${INK}" stroke-width="0.5"/>`
     + `${rays}<circle cx="0" cy="-58" r="2.6" fill="#e8e0c8" stroke="${INK}" stroke-width="0.8"/></g>`;
 })();
-const SEED_HAND_Y = [108, 80]; // where the hands hold the stalk, over Lasse's and Majken's feet
+const SEED_HAND_Y = [108, 80, 66]; // where the hands hold the stalk, over Lasse's and Majken's feet
 // The lanterns along a long level: dark until the players pass them, then lit. A game over
 // starts again at the last one lit (campaign.c).
 const lanternXs = [];
@@ -4165,7 +4221,7 @@ function syncDark(s) {
   const holder = st - 3, t = performance.now() / 1000;
   let x = fx(s[SNAP.H.LANTERN_X]), y = fx(s[SNAP.H.LANTERN_Y]), swing = 0;
   if (holder >= 0) {
-    const c = holder === 0 ? lasse : majken;
+    const c = kids()[holder] || lasse;
     x = c.x + c.dir * 16; y = c.y - (LANTERN_HAND_Y[c.type] || 40) + 22;
     swing = Math.sin(t * 5) * Math.min(14, Math.abs(c.vx) * 0.12);
   }
@@ -4179,7 +4235,7 @@ function syncDark(s) {
   // the dream bridge's mist pads give a faint light of their own, as the will-o'-wisps do
   lilies.forEach(l => { if (l.mist) h += `<circle cx="${(l.x + l.w / 2).toFixed(0)}" cy="${GROUND + WATER_BELOW}" r="60" fill="url(#hole)"/>`; });
   // Stina's own lantern lights a ring round her (docs/FIGURER.md); only in the picture
-  [lasse, majken].forEach(c => { if (c && c.type === 'stina' && c.live !== false) h += `<circle cx="${(c.x + c.dir * 10).toFixed(0)}" cy="${(c.y - 30).toFixed(0)}" r="${(105 * flick).toFixed(0)}" fill="url(#hole)"/>`; });
+  kids().forEach(c => { if (c && c.type === 'stina' && c.live !== false) h += `<circle cx="${(c.x + c.dir * 10).toFixed(0)}" cy="${(c.y - 30).toFixed(0)}" r="${(105 * flick).toFixed(0)}" fill="url(#hole)"/>`; });
   for (let i = 0; i < SNAP.MAX_CREATURES; i++) {
     const o = SNAP.OFF_CREATURES + i * SNAP.CREATURE;
     // a lulled one burns still and wide, like a lantern: it lights the way over the pool
@@ -4376,7 +4432,7 @@ function syncGifts(ph) {
   for (let i = 0; i < 3; i++) {
     const who = core._msnt_kulle(6, i), v = giftViews[i];
     let x = core._msnt_kulle(5, i), y = GROUND;
-    if (who >= 0) { const c = who === 0 ? lasse : majken; x = c.x + c.dir * 14; y = c.y - (c.type === 'lasse' ? 62 : c.type === 'stina' ? 34 : 42); }
+    if (who >= 0) { const c = kids()[who] || lasse; x = c.x + c.dir * 14; y = c.y - (c.type === 'lasse' ? 62 : c.type === 'stina' ? 34 : 42); }
     // given and taken: the right one is gone into his hands; a wrong one lies by him in its scene
     v.style.display = (given === i && ph >= 7) ? 'none' : '';
     v.setAttribute('transform', `translate(${x.toFixed(1)},${y.toFixed(1)})`);
@@ -4870,7 +4926,7 @@ function syncSeeds(s) {
     v.g.style.display = v.grow > 0 ? '' : 'none';
     v.k.setAttribute('transform', `scale(${(1.25 * v.grow).toFixed(3)}) rotate(${(Math.sin(t * 1.3 + i) * 4).toFixed(1)})`);
   });
-  [lasse, majken].forEach((c, i) => {
+  kids().forEach((c, i) => {
     if (!c.seedEl || !c.seedEl.isConnected) c.seedEl = svgGroup('carried', BIG_SEED_SVG);
     const show = c.seed && c.g.style.display !== 'none';
     c.seedEl.style.display = show ? '' : 'none';
@@ -5059,7 +5115,7 @@ function polishCamera(dt) {
   const on = (!netPlay || !netPlay.narrow) && inLevel(mode) && !atTitle && !riding && !capturing && !calmMotion && LEVEL_KIND === 0 && lasse && majken;
   let want = 0;
   if (on) {
-    const vs = [lasse, majken].filter(c => c.live !== false && c.g.style.display !== 'none').map(c => c.vx);
+    const vs = kids().filter(c => c.live !== false && c.g.style.display !== 'none').map(c => c.vx);
     const v = vs.length ? vs.reduce((a, b) => a + b, 0) / vs.length : 0;
     want = Math.max(-34, Math.min(34, v * 0.14));
   }
@@ -5184,7 +5240,7 @@ function takeEvents(s) {
       playSfx(id, x); if (id === SFX_PIP) tit.pip = 0.35;
       polishSound(id, x, y);
       if (id >= SFX_FLOWER && id <= SFX_ALL_FLOWERS) { // picked: the nearest of them cheers
-        const c = Math.abs(lasse.x - x) <= Math.abs(majken.x - x) ? lasse : majken;
+        const c = kids().reduce((a, b) => Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a);
         if (Math.abs(c.x - x) < 160) c.cheerT = 0.8;
       }
     }
@@ -5418,8 +5474,9 @@ function syncFromCore(s) {
   syncLilies(s);
   syncBushes();
   // players and Mosslurven
-  lasse.live = majken.live = moss.live = !atTitle;
-  [lasse, majken].forEach((c, i) => {
+  for (const c of kids()) c.live = !atTitle;
+  moss.live = !atTitle;
+  kids().forEach((c, i) => {
     const o = SNAP.OFF_PLAYERS + i * SNAP.PLAYER;
     syncBody(c, s, o, s[o + 12]);
     if (c.live && c.hp !== undefined && s[o + 6] < c.hp && !s[o + 16]) polish.hurt = 1;
@@ -5434,7 +5491,7 @@ function syncFromCore(s) {
     c.sitK = s[o + 17] & 256 ? (c.sitK || 0) + 1 / 60 : 0; c.row = null; c.sitDuck = false; c.seat = 0; // sat down for a rest
     if (c.onHorse) { c.riding = true; c.y += HORSE_SIT_DY; } // astride, the legs behind the horse
     // on his shoulders she is drawn behind him: his head in front of her lap
-    if (i === 1 && (c.g.nextSibling === lasse.g) !== c.riding) {
+    if (i >= 1 && (c.g.nextSibling === lasse.g) !== c.riding) { // (in the trio on Lasse's, whichever of the two)
       if (c.riding) lasse.g.before(c.g); else lasse.g.after(c.g);
     }
     // the bubble that brings a player back from outside the picture
@@ -5461,7 +5518,7 @@ function syncFromCore(s) {
   moss.gone = !!s[SNAP.OFF_MOSS + 8];
   freeze = s[SNAP.H.FREEZE] / SPS;
   camX = netView !== null ? netView / 65536 : fx(s[SNAP.H.CAMERA]);
-  for (const c of [lasse, majken]) if (c) c.ride = null;
+  for (const c of kids()) if (c) c.ride = null;
   if (riding) syncRide(s);
   syncNack(s);
   syncHorse(s);
@@ -5601,7 +5658,7 @@ function ghost(el, x) {
 }
 function syncBonus(s) {
   if (!core._msnt_bonus(0) || LEVEL_KIND !== BONUS_KIND) return;
-  ghost(lasse.g, lasse.x); ghost(majken.g, majken.x);
+  kids().forEach(c => ghost(c.g, c.x));
   const host = $('wreaths'), n = core._msnt_bonus(9), pole = core._msnt_bonus(8), turn = core._msnt_bonus(11) / FX1;
   if (!host) return;
   if (!wreathViews) {
@@ -5682,7 +5739,7 @@ function updateGui(s) {
   $('gui').style.display = $('hud').style.display = card ? 'none' : '';
   if (!s) return;
   const t = performance.now() / 1000;
-  setHearts(0, lasse.hp); setHearts(1, majken.hp);
+  setHearts(0, lasse.hp); setHearts(1, majken.hp); if (third) setHearts(2, third.hp);
   const got = s[SNAP.H.FLOWERS];
   const fresh = got & ~guiFlowers;
   if (fresh) { guiPop = 31 - Math.clz32(fresh); guiPopAt = t; }
@@ -5887,7 +5944,7 @@ function buildRide(s) {
     return;
   }
   rideViews.moss = svgGroup('rideRafts', RAFT_SVG);
-  rideViews.rafts = [svgGroup('rideRafts', RAFT_SVG), svgGroup('rideRafts', RAFT_SVG)];
+  rideViews.rafts = kids().map(() => svgGroup('rideRafts', RAFT_SVG)); // a leaf each (the trio's third too)
 }
 // The tunnel rendered in Blender (tools/bilder/bg_blender/gruvan.py), for the web only: its camera is
 // rideProj's, so the walls, the rails and the water run where the game's tracks do. What runs
@@ -6105,7 +6162,8 @@ function syncRide(s) {
   if (barrowing) { syncBarrow(s); return; }
   if (boating) { syncBoat(s, t); return; }
   if (carting) { syncCart(s); return; }
-  [lasse, majken].forEach((c, i) => {
+  kids().forEach((c, i) => {
+    if (!rideViews.rafts[i]) return;
     const o = SNAP.OFF_RAFTS + i * SNAP.RAFT, lx = fx(s[o + 1]), h = fx(s[o + 2]), duck = s[o + 3], crash = s[o + 4];
     const p = rideProj(0, lx), lift = h * p.k * RIDE.SIDE;
     const tilt = rideTilt(c, lx), spin = crash ? Math.sin(crash * 0.5) * 25 : tilt * 7; // (the leaf tips under them in a lane change)
@@ -6160,14 +6218,15 @@ function syncBarrow(s) {
   rideViews.front.setAttribute('transform', tf);
   const q = rideProj(-30, lx - 58); // a little to the side, so she is seen over the handle
   majken.x = p.x + shake; majken.y = p.y - lift - 30 * p.k; majken.k = p.k * 1.25;
+  if (third) { third.x = p.x + shake + 26 * p.k; third.y = p.y - lift - 34 * p.k; third.k = p.k * 1.25; } // the trio: beside her in the barrow
   lasse.x = q.x; lasse.y = q.y - h * q.k * RIDE.SIDE; lasse.k = q.k * 1.35;
-  [lasse, majken].forEach((c, i) => {
-    const hh = fx(s[(i ? o1 : o0) + 2]), duck = s[(i ? o1 : o0) + 3], tilt = rideTilt(c, lx);
+  kids().forEach((c, i) => {
+    const oi = o0 + i * SNAP.RAFT, hh = fx(s[oi + 2]), duck = s[oi + 3], tilt = rideTilt(c, lx);
     // he runs behind it down the hill, the handles in his hands; she sits in it
     c.vx = i || crash ? 0 : c.def.runMax * 0.8; c.vy = rideRise(c, hh); c.ground = hh === 0; c.dir = 1;
     c.ride = { kind: i ? 'seat' : crash ? 'crash' : 'push', tilt };
     c.slideT = duck ? 0.3 : 0; c.pound = false; c.attackT = 0; c.blowT = 0;
-    seated(c, i === 1 && hh === 0 && !crash, duck); // she sits in it; he walks behind
+    seated(c, i >= 1 && hh === 0 && !crash, duck); // she sits in it (the trio: both); he walks behind
   });
 }
 function syncBoat(s, t) {
@@ -6183,14 +6242,15 @@ function syncBoat(s, t) {
     const sweep = Math.sin(f * Math.PI) * 22 * (k ? 1 : -1), lift = f > 0.5 ? 0 : -Math.sin(f * 2 * Math.PI) * 10;
     g.setAttribute('transform', `translate(${k ? 70 : -70},-30) rotate(${(sweep + (k ? -lift : lift)).toFixed(1)}) translate(${k ? -70 : 70},30)`);
   });
-  [lasse, majken].forEach((c, i) => {
-    const q = rideProj(0, lx + (i ? 30 : -30)), duck = s[(i ? o1 : o0) + 3];
+  kids().forEach((c, i) => {
+    // (the trio's third sits in the stern, between them and a little behind, with no oar)
+    const q = rideProj(i === 2 ? -26 : 0, lx + (i === 2 ? 0 : i ? 30 : -30)), duck = s[o0 + i * SNAP.RAFT + 3];
     c.x = q.x + shake; c.y = q.y + bob - 34 * q.k; c.k = q.k * 1.35; c.vx = 0; c.vy = 0; c.ground = true;
     c.ride = { kind: 'seat', tilt: rideTilt(c, lx) };
     c.dir = i ? -1 : 1; c.slideT = duck ? 0.3 : 0; c.pound = false; c.attackT = 0; c.blowT = 0;
     seated(c, !crash, duck);
     if (!crash) { c.y += seatUp(c) * 2.6; c.seat = 2; } // down in the boat: only the body above the gunwale
-    if (!crash && !duck) { // rowing: the oars pulled home on a stroke, then reaching forward again
+    if (!crash && !duck && i < 2) { // rowing: the oars pulled home on a stroke, then reaching forward again
       const left = core._msnt_cart(6 + i), f = left > 0 ? left / 20 : 0;
       c.row = f > 0 ? Math.sin(f * Math.PI) : 0;
     }
@@ -6199,13 +6259,14 @@ function syncBoat(s, t) {
 function syncCart(s) {
   // one cart for both: it hops when both hop, and each sits in it at their own height
   const o0 = SNAP.OFF_RAFTS, o1 = o0 + SNAP.RAFT, lx = fx(s[o0 + 1]), crash = s[o0 + 4];
-  const h = [fx(s[o0 + 2]), fx(s[o1 + 2])], p = rideProj(0, lx), cartH = Math.min(h[0], h[1]);
+  const h = kids().map((_, i) => fx(s[o0 + i * SNAP.RAFT + 2])), p = rideProj(0, lx), cartH = Math.min(...h);
   const shake = crash ? Math.sin(crash * 0.7) * 6 : 0, lift = cartH * p.k * RIDE.SIDE;
   const tf = `translate(${(p.x + shake).toFixed(1)},${(p.y - lift).toFixed(1)}) rotate(${(shake * 0.8).toFixed(1)}) scale(${(p.k * 1.25).toFixed(3)})`;
   rideViews.cart.setAttribute('transform', tf);
   rideViews.front.setAttribute('transform', tf);
-  [lasse, majken].forEach((c, i) => {
-    const q = rideProj(0, lx + (i ? 26 : -26)), up = h[i] * q.k * RIDE.SIDE, duck = s[(i ? o1 : o0) + 3];
+  kids().forEach((c, i) => {
+    // (the trio's third stands in the middle, a little behind)
+    const q = rideProj(i === 2 ? -20 : 0, lx + (i === 2 ? 0 : i ? 26 : -26)), up = h[i] * q.k * RIDE.SIDE, duck = s[o0 + i * SNAP.RAFT + 3];
     c.x = q.x + shake; c.y = q.y - up - 30 * q.k; c.k = q.k * 1.35; c.vx = 0; c.vy = rideRise(c, h[i]); c.ground = h[i] === 0;
     c.ride = { kind: 'seat', tilt: rideTilt(c, lx) };
     c.dir = i ? -1 : 1; c.slideT = duck ? 0.3 : 0; c.pound = false; c.attackT = 0; c.blowT = 0;
@@ -6279,7 +6340,8 @@ function frame(now) {
       let steps = 0;
       while (accumulator >= STEP_MS && steps < 5 && !atTitle) {
         if (core._msnt_easy_on() !== (easyOn && !netAloneGame ? 1 : 0)) core._msnt_easy(easyOn && !netAloneGame ? 1 : 0);
-        core._msnt_step(playerInput(lasse.ctrl), playerInput(majken.ctrl));
+        humansSet(false); // a game pad that came or went
+        { const [a, b, c] = stepKeys(); core._msnt_step3(a, b, c); }
         for (const k in tapped) delete tapped[k];
         s = snapshot();
         snapStepped(s);
@@ -6307,7 +6369,8 @@ function frame(now) {
 function drawFrame(s, dt, now) {
   { const sb = $('secretBox'); if (sb) sb.setAttribute('display', core._msnt_secret_found() ? 'none' : ''); } // reached: gone into the page
   { // the companion shows the way: an arrow over its head towards the plate or gate, and the spot
-    const px = inLevel(mode) && !netPlay ? core._msnt_bot_point() : 0, c = players === 1 ? majken : lasse;
+    // (over the first figure the computer plays)
+    const px = inLevel(mode) && !netPlay ? core._msnt_bot_point() : 0, c = kids().find((_, i) => !((humansNow >> i) & 1));
     $('pointer').setAttribute('display', px && c ? '' : 'none');
     if (px && c) {
       const dir = px >= c.x ? 1 : -1, bob = Math.sin(now / 180) * 3;
@@ -6528,14 +6591,14 @@ createMsnt({ locateFile: f => CORE_STAMP.startsWith('@') ? f : `${f}?v=${CORE_ST
     // level i's geometry and decor (drawn again with the page's Math.random), and its region, kind and background
     showLevel: i => { core._msnt_show_level(i); loadLevelGeometry(snapshot()); return { region: REGION, kind: LEVEL_KIND, bg: VEC_BG[REGION] }; }, bgFile,
     levelCount: () => core._msnt_art_level_count(), shelfCount: () => core._msnt_berget(-1, -1, 0), logCount: () => core._msnt_hinder(8, -1, 0), wreathSvg, bonusPole, trollSvg, TROLL_POSES, BOULDER_SVG, bellStoneSvg };
-  window.MSNT_DEBUG = { endScreen: () => showTitle('end'), chars: () => [lasse, majken], titleAt: ms => { titleMs = ms; }, core: () => core, net: () => netPlay, netInvite: () => netConnect('*', false), netJoin: c => netConnect(c, true), netDrop: () => netPlay && netPlay.ws && netPlay.ws.close(), netLeave: () => showTitle(), netNear: () => netNear, netBar: () => $('netbar').textContent, tv: () => tvPad, tvUrl: () => tvPadUrl(), figure: (type, o, dir) => pageFig(type, o || {}, 0, 0, 1, dir || 1), qrSvg, menu: () => menu, menuKey, startAtLevel, startBonus, finale: (ph, t) => core._msnt_debug_finale(ph, t | 0), place: x => core._msnt_debug_place(x | 0), smooth: on => { smoothMotion = !!on; localStorage.setItem('msnt_smooth', on ? '1' : '0'); } }; // for testing from outside
+  window.MSNT_DEBUG = { endScreen: () => showTitle('end'), chars: () => kids(), titleAt: ms => { titleMs = ms; }, core: () => core, net: () => netPlay, netInvite: () => netConnect('*', false), netJoin: c => netConnect(c, true), netDrop: () => netPlay && netPlay.ws && netPlay.ws.close(), netLeave: () => showTitle(), netNear: () => netNear, netBar: () => $('netbar').textContent, tv: () => tvPad, tvUrl: () => tvPadUrl(), figure: (type, o, dir) => pageFig(type, o || {}, 0, 0, 1, dir || 1), qrSvg, menu: () => menu, menuKey, startAtLevel, startBonus, finale: (ph, t) => core._msnt_debug_finale(ph, t | 0), place: x => core._msnt_debug_place(x | 0), smooth: on => { smoothMotion = !!on; localStorage.setItem('msnt_smooth', on ? '1' : '0'); } }; // for testing from outside
   if (TREDEE) import('./tredee/tredee.js?v=@TREDEE_STAMP@').then(m => {
     tredee = m.start({ stage, svg: $('svg'), bgFile, state: () => ({
       on: !capturing || TRAILER, ride: riding, bg: bgNow, level: levelShown, jul: JUL,
       bare: carting && !barrowing, // the mine cart: the tunnel is the SVG's own (Blender), no wings behind it
       still: atTitle, dream: !atTitle && !!core._msnt_dream(), // the title and the end hold the framing; the dream has its own colours
       camX, calm: calmMotion, ground: GROUND, skyColour: $('padSky').getAttribute('fill'),
-      players: [lasse, majken].filter(c => c && c.live !== false && c.g.style.display !== 'none').map(c => ({ x: c.x - camX, y: c.y })),
+      players: kids().filter(c => c && c.live !== false && c.g.style.display !== 'none').map(c => ({ x: c.x - camX, y: c.y })),
       figures: [...chars.map(c => ({ host: c.g, content: c.g.querySelector(':scope > g') })), tit.el && { host: tit.el }, tomteView && { host: tomteView.g },
         ...views.creatures.filter(Boolean).map(v => ({ host: v.body, content: v.a })),
         ...(radeView ? [radeView.f, radeView.k, radeView.tw].map(e => ({ host: radeView.g, content: e })) : []),

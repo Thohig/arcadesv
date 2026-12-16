@@ -440,6 +440,8 @@ typedef enum {
     /* the dream bridge (docs/planer/PLAN_DROMBRON.md): the tit's tip by a hölje with no bridge,
        waking with the bridge, and the brave setting's sentence after the page before Myren 4-1 */
     STR_HOLJE_TIP, STR_DREAM_BRIDGE, STR_STORY_MYREN_BRAVE,
+    /* the trio (docs/planer/PLAN_TRE.md): the book's fourth answer to who plays, after STR_BOOK_PAIR2 */
+    STR_BOOK_PAIR_ALL,
     STR_COUNT
 } string_id;
 
