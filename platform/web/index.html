@@ -3934,7 +3934,7 @@ function setJul(v) {
 }
 // true if the page loads again
 function julMaybeReload() {
-  if (JUL_Q.has('jul') || JUL_Q.has('capture') || JUL_Q.has('trailer')) return false;
+  if (JUL_Q.has('jul') || JUL_Q.has('capture') || JUL_Q.has('trailer') || JUL_Q.has('film')) return false;
   if (julByDate(julSetting) === JUL || !atTitle || netPlay || (typeof tvPad !== 'undefined' && tvPad.ws)) return false;
   location.reload();
   return true;
