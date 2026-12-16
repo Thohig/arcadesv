@@ -1,5 +1,5 @@
 /*
- * The film of the whole game: two computer players play the campaign from the first page to
+ * The film of the whole game: the computer plays every figure through the campaign from the first page to
  * the last, as tools/prov/campaign_run.c does, at a pace a person can watch. The story pages stay up
  * long enough to be read, they stand still once a region so Maran can come, and every region's
  * bonus level is opened (a cheat: the bouquet is given at the region's last level if the players

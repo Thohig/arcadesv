@@ -150,7 +150,6 @@ await key('Enter', 2);
 console.log('meny:', (await menu()).screen);
 await key('Enter', 2.5);
 console.log('sagoboken:', (await menu()).items.join(' '));
-await answer('pair', /Pappa Lasse och Majken\./);
 await answer('bhow', /samma tangentbord/);
 await answer('easy', /modiga som bergtroll/);
 await answer('helper', /talgox/);

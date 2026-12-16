@@ -14,12 +14,13 @@ void film_inputs(film_t *f, campaign_t *c, input_t in[NUM_PLAYERS])
 {
     int playing = c->mode == CAMP_PLAY || c->mode == CAMP_BONUS || c->mode == CAMP_DAWN || c->mode == CAMP_LOST || c->mode == CAMP_OUT;
     uint32_t seed = c->seed + (uint32_t)f->steps;
-    in[0] = in[1] = 0;
+    in[0] = in[1] = in[2] = 0;
     f->steps++;
     if (c->mode != f->last_mode || campaign_scene_level(c) != f->last_level || (playing && c->game.tick < f->last_tick) ||
         c->dreaming != f->was_dreaming) {
         bot_init(&f->bots[0], &BOT_EXPERIENCED, 0, seed);
         bot_init(&f->bots[1], &BOT_EXPERIENCED, 1, seed + 1);
+        bot_init(&f->bots[2], &BOT_EXPERIENCED, 2, seed + 2); /* the trio's third */
         if (c->mode == CAMP_PLAY && c->game.night_region != f->still_region) f->still = 0;
     }
     f->last_mode = c->mode;
@@ -55,4 +56,5 @@ void film_inputs(film_t *f, campaign_t *c, input_t in[NUM_PLAYERS])
     }
     in[0] = bot_input(&f->bots[0], &c->game);
     in[1] = bot_input(&f->bots[1], &c->game);
+    if (c->game.player_count > 2) in[2] = bot_input(&f->bots[2], &c->game);
 }

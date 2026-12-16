@@ -223,7 +223,7 @@ static void open_menu(int screen)
 static void start(void)
 {
     campaign_new(&G.camp, 1); /* the web's film plays seed 1 too */
-    campaign_set_pair(&G.camp, G.menu.pair);
+    campaign_set_pair(&G.camp, PAIR_ALL); /* as the web: all three, always */
     campaign_set_easy(&G.camp, G.menu.easy);
     film_init(&G.film);
     G.filming = 1;
