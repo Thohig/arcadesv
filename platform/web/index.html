@@ -1145,29 +1145,23 @@ const MOBILE = matchMedia('(pointer: coarse)').matches; // a phone or a tablet: 
 // 0 two (places 0 and 1), 1 one in place 0, 2 one in place 1, 3 one in place 2 (the trio's third)
 let players = localStorage.getItem('msnt-players') !== null ? +localStorage.getItem('msnt-players') % 4 : 0;
 const PLAYER_LABELS = ['PLAYERS_TWO', 'PLAYERS_LASSE', 'PLAYERS_MAJKEN'];
-// "Välj två" (docs/FIGURER.md): the figures who play, PAIR_* in core/figure.h; kept in the browser.
-// The fourth, PAIR_ALL, is the trio (docs/planer/PLAN_TRE.md): all three, the computer playing the
-// one nobody has keys for, until a game pad comes for it.
+// The figures who play, PAIR_* in core/figure.h. All three always play (2026-12-16): PAIR_ALL, the
+// trio (docs/planer/PLAN_TRE.md), the computer playing those nobody has keys for (one or two),
+// until a game pad comes for the third. The pairs stay in the core, not in the book.
 const PAIR_FIGS = [['lasse', 'majken'], ['lasse', 'stina'], ['majken', 'stina'], ['lasse', 'majken', 'stina']];
 const PAIR_ALL = 3, trio = () => pair === PAIR_ALL;
-let pair = (+localStorage.getItem('msnt-pair') || 0) % 4;
+const pair = PAIR_ALL;
 const FIG_NAME_ID = () => ({ lasse: STR.NAME_LASSE, majken: STR.NAME_MAJKEN, stina: STR.NAME_STINA });
 const figName = slot => str(FIG_NAME_ID()[PAIR_FIGS[pair][slot]]);
 // the name of the one in place `slot` of the game running (a net game has the host's pair)
 const liveName = slot => str(FIG_NAME_ID()[FIG_KEYS[core._msnt_player_figure(slot)]] ?? STR.NAME_LASSE);
-function setPair(p) {
-  pair = (p + 4) % 4;
-  localStorage.setItem('msnt-pair', String(pair));
-  core._msnt_text_pair(pair); // the how-to pages and tips follow it (the trio's as Lasse and Majken's)
-  if (menu.screen === 'book') { bookFit(); menu.items = menuItems('book'); menu.sel = menu.items.indexOf('pair'); }
-}
 function menuItems(screen) {
   // there is no settings screen: the rest is asked in the book, and F is fullscreen
   if (screen === 'title') return ['play', 'sound', 'music', 'mac'];
-  if (screen === 'book') { // in the Christmas time the first words, the saved chase (not over the network or with phones), who,
+  if (screen === 'book') { // in the Christmas time the first words, the saved chase (not over the network or with phones), (all three, a line of its own),
     // how many, who you are, the friend, the courage, the help, the language, then Tangentkort and Vänd blad side by side
     bookFit();
-    return [...(julByDate(0) ? ['bjul'] : []), ...(savedProgress() && book.how < BOOK_HOW.NET ? ['bsaved'] : []), 'pair', 'bhow',
+    return [...(julByDate(0) ? ['bjul'] : []), ...(savedProgress() && book.how < BOOK_HOW.NET ? ['bsaved'] : []), 'bhow',
       ...(book.how === BOOK_HOW.ONE || book.how === BOOK_HOW.NET ? ['bme'] : []),
       ...(book.how === BOOK_HOW.NET ? ['bfriend'] : book.how === BOOK_HOW.TV ? [] : ['easy']), 'helper', 'blang', 'keys', 'bturn'];
   }
@@ -1234,7 +1228,7 @@ const BRAVE_STR = ['EASY_BRAVE', 'MENU_BRAVE_ON'];
 const brstr = name => str(STR.BOOK_EASY_BRAVE + BRAVE_STR.indexOf(name));
 const bstr = name => BOOK_STR.includes(name) ? str(STR.BOOK_TITLE + BOOK_STR.indexOf(name))
   : BOOK3_STR.includes(name) ? str(STR.BOOK_LANG_PRE + BOOK3_STR.indexOf(name)) : str(STR.BOOK_JUL_PRE + BOOK2_STR.indexOf(name));
-const BOOK_QUESTIONS = ['bsaved', 'pair', 'bhow', 'bme', 'bfriend', 'easy', 'helper']; // blank the first time, until answered
+const BOOK_QUESTIONS = ['bsaved', 'bhow', 'bme', 'bfriend', 'easy', 'helper']; // blank the first time, until answered
 const book = Object.assign({ how: players ? BOOK_HOW.ONE : BOOK_HOW.TWO, me: players === 2 ? 1 : 0, friend: 0, start: 0, known: false },
   JSON.parse(localStorage.getItem('msnt-book') || '{}'), { asked: new Set() });
 const saveBook = () => localStorage.setItem('msnt-book', JSON.stringify({ how: book.how, me: book.me, friend: book.friend, known: book.known }));
@@ -1271,7 +1265,6 @@ function bookWord(it) {
   if (it === 'blang') return bstr(EN ? 'LANG_EN' : 'LANG_SV');
   if (!book.known && !book.asked.has(it)) return bstr('BLANK'); // the first time: blank until answered
   if (it === 'bsaved') return bstr(book.start === 0 ? 'SAVED_GO' : book.start === 1 ? 'SAVED_NEW' : 'SAVED_BONUS' + (book.start - 1));
-  if (it === 'pair') return trio() ? str(STR.BOOK_PAIR_ALL) : bstr('PAIR' + pair);
   if (it === 'bhow') return bstr(['HOW_TWO', 'HOW_ONE', 'HOW_NET', 'HOW_TV'][book.how]);
   if (it === 'bme') return figName(book.me) + '.';
   if (it === 'bfriend') return bstr(['FRIEND_INVITE', 'FRIEND_CODE', 'FRIEND_QUICK', 'FRIEND_LIST'][book.friend]);
@@ -1285,7 +1278,6 @@ const bookAsk = it => bstr({ bsaved: 'ASK_SAVED', pair: 'ASK_PAIR', bhow: 'ASK_H
 function bookChange(it, d) {
   book.asked.add(it);
   if (it === 'bsaved') book.start = cycle(bookStarts(), book.start, d);
-  else if (it === 'pair') setPair(pair + d);
   else if (it === 'bhow') { book.how = cycle(bookHows(), book.how, d); menu.items = menuItems('book'); menu.sel = menu.items.indexOf('bhow'); }
   else if (it === 'bme') book.me = (book.me + d + bookMes()) % bookMes();
   else if (it === 'bfriend') book.friend = cycle(bookFriends(), book.friend, d);
@@ -1380,6 +1372,8 @@ function drawBook(el, add) {
       b.onclick = e => { e.stopPropagation(); menu.sel = i; menuKey('ok'); };
       return buttons.appendChild(b);
     }
+    if (it === 'bhow') // who go: all three, always (no choice, so no row to choose on)
+      text.appendChild(Object.assign(document.createElement('p'), { textContent: bookPre('pair') + ' ' + str(STR.BOOK_PAIR_ALL), className: 'brow' }));
     const p = document.createElement('p'), sel = i === menu.sel;
     p.className = 'brow' + (sel ? ' sel' : '');
     p.append(bookPre(it) + ' ');

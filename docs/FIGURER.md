@@ -1,6 +1,6 @@
 # Figurerna och paren
 
-Före en jakt väljer man två av tre: **Pappa Lasse**, storasyster **Majken** och lillasyster **Stina**. Spelet är alltid för två, så nätspelet och korsspelet med Macen fungerar med alla tre paren. Hur valet kom till, matrisen med förslagen och provspelningen steg för steg står i [planer/PLAN_STINA.md](planer/PLAN_STINA.md).
+Alla tre är alltid med: **Pappa Lasse**, storasyster **Majken** och lillasyster **Stina** (beslut 2026-12-16). Webben spelar alltid trion (`PAIR_ALL`), och datorn styr de figurer som ingen person styr, alltså en eller två. Paren nedan finns kvar i kärnan, i testerna och i provspelningen, men går inte längre att välja i sagoboken. Förut valde man två av tre. Hur valet kom till, matrisen med förslagen och provspelningen steg för steg står i [planer/PLAN_STINA.md](planer/PLAN_STINA.md).
 
 ## De tre
 

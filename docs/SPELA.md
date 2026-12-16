@@ -2,9 +2,9 @@
 
 Allt som spelaren möter: figurerna, banorna, tangenterna, menyerna och de olika sätten att spela. Hur det är byggt står i de andra dokumenten (se [README.md](README.md)).
 
-## Tre figurer, välj två
+## Tre figurer, alltid alla tre
 
-Före jakten väljer man två av tre i sagoboken: Pappa Lasse, storasyster Majken och lillasyster Stina.
+Alla tre är alltid med: Pappa Lasse, storasyster Majken och lillasyster Stina. I sagoboken väljer man bara hur många som spelar själva. Är man två vid tangentbordet styr datorn Stina, tills en handkontroll kopplas in för henne. Är man en väljer man vem man själv är, och datorn styr de andra två.
 
 | | Pappa Lasse | Majken | Stina |
 | --- | --- | --- | --- |
@@ -12,7 +12,7 @@ Före jakten väljer man två av tre i sagoboken: Pappa Lasse, storasyster Majke
 | Vapen | stålnyckeln, som slås nära framför honom | maskrosen, som blåser frön som söver väsen och irrbloss | sälgpipan, en ljudvåg rakt fram som också söver irrbloss och skrämmer fåglar |
 | Kan | bära den andra på axlarna, lyfta stenar, tränga sig genom buskar, stå emot väsen framifrån | krypa, glidtackla, skjuta stenar | krypa, också under gärdesgårdar; gungflyet bär henne; hennes lykta viker undan dimman |
 
-Saknar paret någon som bär, tar den större över: med Majken + Stina bär Majken Stina på ryggen och lyfter stenarna. Tomtens tips, sagosidorna och deras bilder följer paret som spelar. Allt om figurerna och paren: [FIGURER.md](FIGURER.md).
+Kärnan kan fortfarande spela par (till exempel Majken + Stina, där Majken bär och lyfter), men webben väljer dem inte längre. Allt om figurerna och paren: [FIGURER.md](FIGURER.md).
 
 ## Banorna
 
@@ -37,7 +37,7 @@ Spelet har tjugo banor i sex regioner, och en bonusbana i varje region:
 
 ## Tangenterna
 
-Standardtangenterna gäller platserna: den första i paret har den vänstra uppsättningen och den andra den högra. Stina är alltid den andra, och med Majken + Stina har Majken den vänstra. På tangentkortet kan var och en välja egna tangenter.
+Standardtangenterna gäller platserna: Pappa Lasse har den vänstra uppsättningen och Majken den högra. Stina har den första handkontrollen. Den som spelar ensam styr sin figur med båda uppsättningarna. På tangentkortet kan var och en välja egna tangenter.
 
 | | Pappa Lasse | Majken |
 | --- | --- | --- |
