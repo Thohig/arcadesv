@@ -30,9 +30,10 @@ static uint32_t play_version(int version)
    when the ring dance got its row (ring_t.row), a word more in the hash: the ring is in no shot;
    taken again when the state got a third place (docs/planer/PLAN_TRE.md, fas 1 and 4): a player, a
    raft, player_count, Skogsrået's second victim and the troll's second vittra more in the hash,
-   the shots played as before */
-#define OLD_LONG 0x3a40f3fcu
-#define OLD_SHORT 0x8f70670au
+   the shots played as before; and when the nest boxes left the levels (2026-12-16): shots in 1-1
+   and 2-1 had them */
+#define OLD_LONG 0x6215f60fu
+#define OLD_SHORT 0xea2371cfu
 
 static void old_trailer_unchanged(void)
 {

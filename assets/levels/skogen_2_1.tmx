@@ -118,11 +118,6 @@
   <object id="911" x="4140" y="210"><point/></object>
   <object id="912" x="5040" y="220"><point/></object>
  </objectgroup>
- <objectgroup id="14" name="nests">
-  <object id="913" x="2960" y="266"><properties><property name="gives" type="string" value="berry"/></properties><point/></object>
-  <object id="914" x="3560" y="266"><properties><property name="gives" type="string" value="berries"/></properties><point/></object>
-  <object id="915" x="5180" y="266"><properties><property name="gives" type="string" value="berry"/></properties><point/></object>
- </objectgroup>
  <!-- the badger's burrow: the small one (Majken, Stina) crawls in with down and comes up at its end; its store of smultron the first time -->
  <objectgroup id="15" name="burrows">
   <object id="916" x="4620" y="380" width="360" height="20"><properties><property name="berries" type="int" value="3"/></properties></object>

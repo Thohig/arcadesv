@@ -110,8 +110,4 @@
  <objectgroup id="11" name="mushrooms">
   <object id="72" x="5320" y="380"><point/></object>
  </objectgroup>
- <objectgroup id="12" name="nests">
-  <object id="73" x="1460" y="266"><properties><property name="gives" type="string" value="berries"/></properties><point/></object>
-  <object id="74" x="3980" y="266"><properties><property name="gives" type="string" value="berry"/></properties><point/></object>
- </objectgroup>
 </map>
