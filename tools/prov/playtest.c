@@ -16,6 +16,7 @@
  * (PLAYTEST_PHONE_LAG and PLAYTEST_PHONE_TAP change those). PLAYTEST_PHONE=2: without ↙ ↘.
  * The computer as companion plays as before.
  *
+ * PLAYTEST_LEVEL=n plays only level n (1 is the first).
  * PLAYTEST_PAIR=1 plays Lasse and Stina, 2 Majken and Stina (docs/FIGURER.md); 0, the
  * default, Lasse and Majken.
  */
@@ -162,6 +163,17 @@ static void run(const level_t *lv, const bot_persona *ps, const bot_persona *par
         bot_init(&bot[k], k == PLAYER_MAJKEN && partner ? partner : ps, k, seed);
         prev_horses[k] = S.players[k].horses;
     }
+    /* the trio: the third plays as the first. With a companion, the companions (one or two)
+       stay with the one who is not, as the computer does on the web with one person */
+    for (k = 0; k < S.player_count; k++) {
+        int j;
+        if (bot[k].persona != &BOT_COMPANION || S.player_count < 3) continue;
+        for (j = 0; j < S.player_count; j++)
+            if (bot[j].persona != &BOT_COMPANION) {
+                bot_follow(&bot[k], j);
+                break;
+            }
+    }
     for (step = 0; step < S.night_full + STEPS_PER_SECOND; step++) {
         input_t in[NUM_PLAYERS];
         int i, prev_berries = 0, berries = 0;
@@ -305,7 +317,7 @@ int main(int argc, char **argv)
     FILE *f = argc > 2 ? fopen(argv[2], "w") : stdout;
     trace = getenv("PLAYTEST_TRACE") != NULL;
     pair = getenv("PLAYTEST_PAIR") ? atoi(getenv("PLAYTEST_PAIR")) : 0;
-    if (pair < 0 || pair >= PAIR_COUNT) pair = 0;
+    if (pair < 0 || (pair >= PAIR_COUNT && pair != PAIR_ALL)) pair = 0;
     phone = getenv("PLAYTEST_PHONE") ? atoi(getenv("PLAYTEST_PHONE")) : 0;
     if (getenv("PLAYTEST_PHONE_LAG")) phone_lag = atoi(getenv("PLAYTEST_PHONE_LAG"));
     if (getenv("PLAYTEST_PHONE_TAP")) phone_tap = atoi(getenv("PLAYTEST_PHONE_TAP"));
@@ -330,6 +342,7 @@ int main(int argc, char **argv)
     for (l = 0; l < LEVEL_COUNT; l++) {
         level_t lv;
         char name[32];
+        if (getenv("PLAYTEST_LEVEL") && atoi(getenv("PLAYTEST_LEVEL")) != l + 1) continue; /* one level (1 is the first) */
         if (level_load(&lv, LEVELS[l].data, *LEVELS[l].size) != 0) {
             fprintf(stderr, "level %d does not load\n", l);
             return 2;
@@ -361,7 +374,7 @@ int main(int argc, char **argv)
         for (l = 0; l < LEVEL_COUNT && l < 64; l++) {
             int worst = child_pct[0][l] < child_pct[1][l] ? child_pct[0][l] : child_pct[1][l];
             char nm[8];
-            if (worst != want || worst >= CHILD_HARD_PCT) continue;
+            if (worst != want || worst >= CHILD_HARD_PCT || (getenv("PLAYTEST_LEVEL") && atoi(getenv("PLAYTEST_LEVEL")) != l + 1)) continue;
             campaign_level_name(l, nm);
             fprintf(f, "| %s | %d %% | %d %% |\n", nm, child_pct[0][l], child_pct[1][l]);
             fprintf(stderr, "svår för små barn: bana %s (%d %% med datorn, %d %% med en förälder)\n", nm, child_pct[0][l], child_pct[1][l]);

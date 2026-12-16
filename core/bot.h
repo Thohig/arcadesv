@@ -87,9 +87,15 @@ typedef struct {
     int32_t point_x;
     fx other_best; /* the companion: how far the other one has come, */
     int32_t other_stuck; /* and for how many steps it has come no further */
+    /* the trio: the one it stays with (a person the computer plays with), or -1: the nearest
+       other, as with two. Two companions with one person both follow the person, not each other. */
+    int32_t follow;
+    int32_t ring_seen; /* the trio's ring dance: the whistles it has seen in this stop (bits) */
 } bot_t;
 
 void bot_init(bot_t *b, const bot_persona *persona, int idx, uint32_t seed);
 input_t bot_input(bot_t *b, const game_state *s);
+/* the one it stays with (bot_t.follow); -1: the nearest other */
+void bot_follow(bot_t *b, int idx);
 
 #endif

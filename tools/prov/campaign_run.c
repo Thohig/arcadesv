@@ -7,15 +7,15 @@
    with the matches lit and the boxes run empty counted by region, and whether the dream laid
    the bridge over the hölje in Myren 4-1 (docs/planer/PLAN_DROMBRON.md)]. Exit 1 if the campaign
    does not reach the end (pairs 0-2) or a check fails.
-   CAMPAIGN_PAIR=1 plays Lasse and Stina, 2 Majken and Stina (PAIR_*, figure.h); 0, the default,
-   Lasse and Majken. */
+   CAMPAIGN_PAIR=1 plays Lasse and Stina, 2 Majken and Stina, 3 all three (PAIR_*, figure.h); 0,
+   the default, Lasse and Majken. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "game.h"
 #include "campaign.h"
 #include "bot.h"
-static campaign_t C; static bot_t B[2];
+static campaign_t C; static bot_t B[NUM_PLAYERS];
 static int problems;
 #define P(...) do { if (problems++ < 30) { printf("  "); printf(__VA_ARGS__); printf("\n"); } } while (0)
 int main(int argc, char **argv)
@@ -33,11 +33,20 @@ int main(int argc, char **argv)
     if (getenv("CAMPAIGN_PAIR")) campaign_set_pair(&C, atoi(getenv("CAMPAIGN_PAIR")));
     if (brave) campaign_set_brave(&C, 1);
     for (step = 0; step < (who == 3 ? 1500000L : 6000000L); step++) {
-        input_t in[2] = { 0, 0 };
+        input_t in[NUM_PLAYERS] = { 0 };
         int playing = C.mode == CAMP_PLAY || C.mode == CAMP_BONUS;
         if (C.mode != last_mode || campaign_scene_level(&C) != last_level || (playing && C.game.tick < last_tick) || C.dreaming != was_dreaming) {
             bot_init(&B[0], pl, 0, seed + (uint32_t)step);
             bot_init(&B[1], pm, 1, seed + (uint32_t)step + 1);
+            if (C.game.player_count > 2) {
+                /* the trio: the third plays as the first (as the second with a companion first),
+                   and the companion stays with the one who is not */
+                int j, k;
+                bot_init(&B[2], pl == &BOT_COMPANION ? pm : pl, 2, seed + (uint32_t)step + 2);
+                for (k = 0; k < 3; k++)
+                    for (j = 0; j < 3 && B[k].persona == &BOT_COMPANION; j++)
+                        if (B[j].persona != &BOT_COMPANION) { bot_follow(&B[k], j); break; }
+            }
             if (C.mode == CAMP_PAGE) {
                 pages++;
                 progress_pack(&C.progress, buf);
@@ -59,26 +68,28 @@ int main(int argc, char **argv)
         else if (playing) {
             /* once a region, in a platform level where Maran may come, they stand still a while */
             if (C.mode == CAMP_PLAY && C.game.mara_ok && !C.dreaming && still_done_region != C.game.night_region &&
-                C.level.kind == LEVEL_PLATFORM && C.game.tick > 500 && C.game.players[0].b.ground && C.game.players[1].b.ground) {
+                C.level.kind == LEVEL_PLATFORM && C.game.tick > 500 && C.game.players[0].b.ground && C.game.players[1].b.ground &&
+                (C.game.player_count < 3 || C.game.players[2].b.ground)) {
                 if (++still > 25 * STEPS_PER_SECOND) { still_done_region = C.game.night_region; still = 0; }
-                in[0] = in[1] = 0;
+                in[0] = in[1] = in[2] = 0;
             } else if (who == 3) { /* random keys, held a while */
-                static input_t cur[2]; static int held[2]; static uint32_t r = 7; int k;
-                for (k = 0; k < 2; k++) if (held[k]-- <= 0) {
+                static input_t cur[NUM_PLAYERS]; static int held[NUM_PLAYERS]; static uint32_t r = 7; int k;
+                for (k = 0; k < C.game.player_count; k++) if (held[k]-- <= 0) {
                     r ^= r << 13; r ^= r >> 17; r ^= r << 5; r += seed;
                     cur[k] = (input_t)(((r & 7) < 5 ? IN_RIGHT : (r & 7) == 5 ? IN_LEFT : 0) | ((r & 16) ? IN_JUMP : 0) | ((r & 0x60) == 0x60 ? IN_ATTACK : 0) | ((r & 0x380) == 0x380 ? IN_DOWN : 0));
                     held[k] = 1 + (int)((r >> 12) % 25);
                 }
-                in[0] = cur[0]; in[1] = cur[1];
+                for (k = 0; k < C.game.player_count; k++) in[k] = cur[k];
             } else {
                 in[0] = bot_input(&B[0], &C.game);
                 in[1] = bot_input(&B[1], &C.game);
+                if (C.game.player_count > 2) in[2] = bot_input(&B[2], &C.game);
             }
         }
         campaign_step(&C, in);
         if (playing) {
             int k;
-            for (k = 0; k < 2; k++) {
+            for (k = 0; k < C.game.player_count; k++) {
                 const player_t *p = &C.game.players[k];
                 if (p->horses < 0 || p->horses > MAX_HORSES + 9) P("horses %d", p->horses);
                 if (!C.game.ride && !C.game.bonus.on && (p->b.x < FX(-400) || p->b.x > FX(C.game.level_length + 400))) P("outside the level, level %d x %d", last_level, FX_INT(p->b.x));

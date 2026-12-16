@@ -37,6 +37,7 @@ void bot_init(bot_t *b, const bot_persona *persona, int idx, uint32_t seed)
     b->cart_seen = b->cart_skip = -1;
     b->target = -1;
     b->ignore_x = -100000;
+    b->follow = -1;
     {
         /* mixed well, so that two players with seeds next to each other do not think alike */
         uint32_t h = seed * 2654435761u + (uint32_t)idx * 0x9e3779b9u + 1u;
@@ -47,6 +48,15 @@ void bot_init(bot_t *b, const bot_persona *persona, int idx, uint32_t seed)
         h ^= h >> 16;
         rng_seed(&b->rng, h);
     }
+}
+
+void bot_follow(bot_t *b, int idx) { b->follow = idx; }
+
+/* the other one it reckons with: the one it follows, or the nearest other (with two, the other) */
+static int other_of(const bot_t *b, const game_state *s)
+{
+    if (b->follow >= 0 && b->follow < s->player_count && b->follow != b->idx) return b->follow;
+    return player_other(s, b->idx);
 }
 
 static fx absx(fx v) { return v < 0 ? -v : v; }
@@ -465,7 +475,7 @@ static input_t rade_decide(bot_t *b, const game_state *s, const player_t *p)
 {
     const rade_t *r = &s->rade;
     const body_t *me = &p->b;
-    const player_t *o = &s->players[player_other(s, b->idx)];
+    const player_t *o = &s->players[other_of(b, s)];
     int side = me->x < r->x ? -1 : 1, want, to_her = r->x > me->x ? 1 : -1, can;
     fx spot, dx;
     input_t in = 0;
@@ -494,7 +504,7 @@ static int rade_help(bot_t *b, const game_state *s, const player_t *p, input_t *
 {
     const rade_t *r = &s->rade;
     const body_t *me = &p->b;
-    const body_t *o = &s->players[player_other(s, b->idx)].b;
+    const body_t *o = &s->players[other_of(b, s)].b;
     int to_her = r->x > me->x ? 1 : -1;
     if (r->victim < 0) return 0;
     if (r->victim == b->idx) {
@@ -514,6 +524,29 @@ static int rade_help(bot_t *b, const game_state *s, const player_t *p, input_t *
    lantern men one after another; the other waits by them, and when the lantern shows the
    right one, throws at it. Neither knows more than a player sees: while they dance the bot
    does not follow the right one, it only reads faces in the lantern's light. */
+/* stand off a little from the lantern man at (x, y), face him and strike (the trio's ring) */
+static input_t ring_strike(bot_t *b, const game_state *s, const player_t *p, fx x, fx y)
+{
+    const body_t *me = &p->b;
+    input_t in = 0;
+    int side = me->x < x ? -1 : 1;
+    fx target = x + side * (swings(b, s) ? FX(KEY_REACH / 2) : FX(RING_BOT_THROW)), dx;
+    if (absx(target - me->x) < FX(24) || !me->ground) {
+        int to = x > me->x ? 1 : -1;
+        fx hand = me->y - FX(swings(b, s) ? (KEY_HAND_Y + KEY_THROW_Y) / 2 + 10 : CONE_HAND_Y);
+        fx slack = FX(swings(b, s) ? 36 : 16);
+        if (me->dir != to) return to > 0 ? IN_RIGHT : IN_LEFT;
+        if (me->ground && hand - y > slack - FX(2)) return IN_JUMP;
+        if (absx(hand - y) <= slack && p->cool == 0 && !p->attack && cones_out(s, b->idx) < 1) in |= IN_ATTACK;
+        if (!me->ground) in |= IN_JUMP;
+        return in;
+    }
+    dx = target - me->x;
+    if (dx > FX(10)) in |= IN_RIGHT;
+    else if (dx < FX(-10)) in |= IN_LEFT;
+    return in;
+}
+
 static input_t ring_decide(bot_t *b, const game_state *s, const player_t *p)
 {
     const ring_t *r = &s->ring;
@@ -525,7 +558,7 @@ static input_t ring_decide(bot_t *b, const game_state *s, const player_t *p)
     for (i = 0; i < RING_LIGHTS; i++) ring_light(s, i, &lx[i], &ly[i]);
     if (holder < 0) {
         /* the lantern lies: the nearer one takes it */
-        const body_t *o = &s->players[player_other(s, b->idx)].b;
+        const body_t *o = &s->players[other_of(b, s)].b;
         if (holder == -1 && absx(s->lantern_x - me->x) <= absx(s->lantern_x - o->x)) target = s->lantern_x;
         else target = s->lantern_x + FX(b->idx ? -70 : 70);
     } else if (holder == b->idx) {
@@ -537,6 +570,22 @@ static input_t ring_decide(bot_t *b, const game_state *s, const player_t *p)
                 for (k = i; k > 0 && lx[order[k - 1]] > lx[order[k]]; k--) { int t = order[k]; order[k] = order[k - 1]; order[k - 1] = t; }
             target = lx[order[n]];
         }
+    } else if (s->player_count > 2) {
+        /* the trio: two whistles, two places apart, so the lantern never shows both at once. It
+           remembers those it has seen in this stop, and the two who strike share them: the one
+           on the left takes the left one. One already hit is left; the other one both go for. */
+        int w[2], n = 0, left_one = 1;
+        if (r->phase != RING_STOP) b->ring_seen = 0;
+        for (i = 0; i < RING_LIGHTS; i++)
+            if (ring_revealed(s, i) && (i == r->right || i == (r->right + 2) % RING_LIGHTS)) b->ring_seen |= 1 << i;
+        for (i = 0; i < RING_LIGHTS && n < 2; i++)
+            if ((b->ring_seen & (1 << i)) && i != r->picked) w[n++] = i;
+        for (i = 0; i < s->player_count; i++)
+            if (i != b->idx && i != holder && s->players[i].b.x < me->x) left_one = 0;
+        if (n == 2) right = (lx[w[0]] < lx[w[1]]) == left_one ? w[0] : w[1];
+        else if (n == 1) right = w[0];
+        if (r->phase == RING_STOP && right >= 0) return ring_strike(b, s, p, lx[right], ly[right]);
+        target = FX(RING_CX) + FX(left_one ? -60 : 60);
     } else {
         for (i = 0; i < RING_LIGHTS; i++)
             if (ring_revealed(s, i) && i == r->right) right = i;
@@ -618,7 +667,7 @@ static int gate_on_way(const gate_t *gt, const shelf_t *sh, int up)
 
 static int split_work(bot_t *b, const game_state *s, const player_t *p, input_t *in)
 {
-    const body_t *me = &p->b, *other = &s->players[player_other(s, b->idx)].b;
+    const body_t *me = &p->b, *other = &s->players[other_of(b, s)].b;
     const shelf_t *sh;
     const platform_t *step;
     fx end, block;
@@ -626,8 +675,21 @@ static int split_work(bot_t *b, const game_state *s, const player_t *p, input_t 
     if (!s->shelf_count) return 0;
     sh = &s->shelves[0];
     end = FX(sh->x + sh->w);
-    if (me->x >= end || other->x >= end + FX(200)) return 0; /* together again past it */
     up = on_shelf(sh, me) && me->x > FX(sh->x) - FX(2);
+    /* the trio: the other it works the plates for is the nearest on the other way (two may take
+       the same way); with nobody on the other way yet, the nearest */
+    if (s->player_count > 2) {
+        fx best = FX(30000);
+        for (i = 0; i < s->player_count; i++) {
+            const body_t *ob = &s->players[i].b;
+            int ob_up = on_shelf(sh, ob) && ob->x > FX(sh->x) - FX(2);
+            if (i == b->idx || s->players[i].resting || s->players[i].bubble || ob_up == up) continue;
+            if (ob->x < FX(sh->x) - FX(2) || fx_abs(ob->x - me->x) >= best) continue;
+            best = fx_abs(ob->x - me->x);
+            other = ob;
+        }
+    }
+    if (me->x >= end || other->x >= end + FX(200)) return 0; /* together again past it */
     step = 0;
     if (!up && !me->ground && b->split_step) {
         *in = me->x < FX(b->split_step) ? IN_RIGHT : 0; /* over the step it jumped for, then down onto it */
@@ -983,7 +1045,7 @@ static int crack_work(bot_t *b, const game_state *s, const player_t *p, input_t 
         if (me->x < gx - half - FX(CRACK_NEAR) || me->x > mid + FX(60)) continue;
         if (me->x < gx - half - FX(40)) {
             *in = IN_RIGHT; /* up to it */
-            if (s->players[player_other(s, b->idx)].b.x < me->x - FX(300)) return 0; /* (he first comes along) */
+            if (s->players[other_of(b, s)].b.x < me->x - FX(300)) return 0; /* (he first comes along) */
         } else if (me->x < gx + half) {
             *in = IN_RIGHT | IN_DOWN; /* down, and in */
         } else {
@@ -1045,7 +1107,7 @@ static int fence_work(bot_t *b, const game_state *s, const player_t *p, input_t 
             *in = IN_RIGHT | IN_DOWN;
         } else {
             *in = IN_RIGHT;
-            if (me->x < left - FX(FENCE_RUN) && s->players[player_other(s, b->idx)].b.x < me->x - FX(300)) return 0; /* (he first comes along) */
+            if (me->x < left - FX(FENCE_RUN) && s->players[other_of(b, s)].b.x < me->x - FX(300)) return 0; /* (he first comes along) */
         }
         return 1;
     }
@@ -1387,7 +1449,7 @@ static int horse_work(bot_t *b, const game_state *s, const player_t *p, input_t 
 static input_t kulle_decide(bot_t *b, const game_state *s, const player_t *p)
 {
     const kulle_t *k = &s->kulle;
-    const body_t *me = &p->b, *ob = &s->players[player_other(s, b->idx)].b;
+    const body_t *me = &p->b, *ob = &s->players[other_of(b, s)].b;
     fx pile = FX(kulle_pile_x(k->pile)), dm = fx_abs(me->x - pile), dob = fx_abs(ob->x - pile);
     int flusher, g, held, want = GIFT_NOTES;
     (void)b;
@@ -1402,7 +1464,7 @@ static input_t kulle_decide(bot_t *b, const game_state *s, const player_t *p)
         return walk_to(me, k->gift_x[want], FX(6));
     }
     if (k->phase != KULLE_HIDE && k->phase != KULLE_PEEK) return 0;
-    flusher = s->players[player_other(s, b->idx)].resting ? 1 : dm < dob || (dm == dob && b->idx == big_one(s));
+    flusher = s->players[other_of(b, s)].resting ? 1 : dm < dob || (dm == dob && b->idx == big_one(s));
     if (flusher) return walk_to(me, pile, FX(20));
     return walk_to(me, FX(kulle_pile_x(kulle_flee_to(k->pile, ob->x))), FX(8));
 }
@@ -1504,7 +1566,7 @@ static input_t troll_decide(bot_t *b, const game_state *s, const player_t *p)
     if (!bell) return 0;
     /* the key is swung close: Lasse rings only when the other cannot from afar (alone with the
        computer, or the other resting); otherwise he keeps back as he did */
-    far = player_can(s, player_other(s, b->idx), RANGED) && !s->players[player_other(s, b->idx)].resting;
+    far = player_can(s, other_of(b, s), RANGED) && !s->players[other_of(b, s)].resting;
     spot = bell->x - FX(swings(b, s) ? (far ? 120 : KEY_REACH / 2 + 6) : player_can(s, b->idx, CAN_LIFT) ? 70 : 130); /* (out of the boulder's start) */
     if (spot < FX(30)) spot = FX(30);
     if (me->x < spot - FX(12)) in |= IN_RIGHT;
@@ -1606,7 +1668,7 @@ static input_t hinder_guard(bot_t *b, const game_state *s, input_t in)
 static input_t decide(bot_t *b, const game_state *s)
 {
     const bot_persona *ps = b->persona;
-    const player_t *o = &s->players[player_other(s, b->idx)];
+    const player_t *o = &s->players[other_of(b, s)];
     const body_t *me = &s->players[b->idx].b;
     input_t in;
     int shows;
@@ -1636,7 +1698,7 @@ static input_t decide_work(bot_t *b, const game_state *s)
 {
     const bot_persona *ps = b->persona;
     const player_t *p = &s->players[b->idx];
-    const player_t *o = &s->players[player_other(s, b->idx)];
+    const player_t *o = &s->players[other_of(b, s)];
     const body_t *me = &p->b;
     input_t in = 0;
     int i, danger = -1, move = 1, no_jump = 0, guard = -1;

@@ -324,7 +324,9 @@ void campaign_new(campaign_t *c, uint32_t seed)
 
 void campaign_set_pair(campaign_t *c, int32_t pair)
 {
-    c->pair = pair >= 0 && pair < PAIR_COUNT ? pair : PAIR_LASSE_MAJKEN;
+    /* the trio plays too; its own texts are still to come (PLAN_TRE.md, phase 7): until then
+       it reads Lasse's and Majken's */
+    c->pair = (pair >= 0 && pair < PAIR_COUNT) || pair == PAIR_ALL ? pair : PAIR_LASSE_MAJKEN;
     str_set_pair(c->pair); /* the tips and the story pages follow it */
     (void)sizeof(char[STR_PAIRS == PAIR_COUNT ? 1 : -1]);
 }
