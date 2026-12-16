@@ -73,6 +73,7 @@ typedef struct {
     int32_t mara; /* bit r - 1: Maran has come in region r (she comes once a region) */
     int32_t brave; /* the brave setting (docs/planer/PLAN_MODIGT.md): a game over costs a match */
     int32_t matches; /* in the brave setting: the matches left in the box, 0..BRAVE_MATCHES_MAX */
+    int32_t bridge; /* the brave setting: the dream bridge lies over the hölje in Myren 4-1 (PLAN_DROMBRON.md) */
 } progress_t;
 
 typedef struct {
@@ -155,6 +156,9 @@ int progress_unpack(progress_t *p, const uint8_t *in, int32_t len); /* 0, or -1 
 
 string_id campaign_page_title(int page);
 string_id campaign_page_text(int page);
+/* A sentence the shells put after the page's text, or STR_NONE: in the brave setting the page
+   before Myren 4-1 tells of the dream (docs/planer/PLAN_DROMBRON.md). */
+string_id campaign_page_more(const campaign_t *c);
 /* A level's name as the player sees it, "3-2": the region and its number in the region. */
 void campaign_level_name(int level, char out[8]);
 

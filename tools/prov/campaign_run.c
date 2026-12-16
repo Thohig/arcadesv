@@ -86,7 +86,7 @@ int main(int argc, char **argv)
         for (r = 1; r <= NIGHT_REGIONS; r++) printf(" %d", lit[r]);
         printf(", boxes empty by region");
         for (r = 1; r <= NIGHT_REGIONS; r++) printf(" %d", outs[r]);
-        printf(", matches left %d\n", (int)C.progress.matches);
+        printf(", matches left %d, dream bridge %d\n", (int)C.progress.matches, (int)C.progress.bridge);
     }
     return problems != 0 || (who != 3 && C.mode != CAMP_OVER);
 }

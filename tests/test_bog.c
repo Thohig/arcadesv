@@ -360,7 +360,140 @@ static void test_ring_turns(void)
     }
 }
 
+/* ------------------------------------------------ the dream bridge (docs/planer/PLAN_DROMBRON.md) */
+
+static campaign_t BC;
+
+/* Myren 4-1 from its page, in the brave setting (brave) or not, with the bridge or not */
+static void bog_campaign(int brave, int bridge, uint32_t seed)
+{
+    progress_t p;
+    input_t none[2] = { 0, 0 }, jump[2] = { IN_JUMP, 0 };
+    int i;
+    memset(&p, 0, sizeof p);
+    p.level = p.region_level = first_level_of(4);
+    p.brave = brave;
+    p.matches = brave ? BRAVE_MATCHES : 0;
+    p.bridge = bridge;
+    CHECK(campaign_continue(&BC, &p, seed) == 0);
+    CHECK(BC.mode == CAMP_PAGE && BC.page == PAGE_MYREN);
+    CHECK(campaign_page_more(&BC) == (brave ? STR_STORY_MYREN_BRAVE : STR_NONE));
+    campaign_step(&BC, none); /* the key from the menu let go */
+    campaign_step(&BC, jump);
+    campaign_step(&BC, none);
+    CHECK(BC.mode == CAMP_PLAY);
+    for (i = 0; i < MAX_CREATURES; i++) BC.game.creatures[i].active = 0;
+    for (i = 0; i < 60; i++) campaign_step(&BC, none); /* down on the ground */
+}
+
+/* the hölje: the last water of 4-1, and how many of its pads are of a kind */
+static int holje_of(const game_state *g)
+{
+    int w;
+    for (w = 0; w < g->water_count; w++)
+        if (water_holje(g, w)) return w;
+    return -1;
+}
+static int pads_in(const game_state *g, int w, int32_t beat)
+{
+    int i, n = 0;
+    for (i = 0; i < g->lily_count; i++)
+        if (g->lilies[i].beat == beat && g->lilies[i].x >= g->waters[w].x0 && g->lilies[i].x < g->waters[w].x1) n++;
+    return n;
+}
+
+/* runs the two right from the bank before the hölje for a while: how far over the far one got */
+static int32_t try_over(int carried, int jumping)
+{
+    game_state *g = &BC.game;
+    int w = holje_of(g), k, t;
+    input_t in[2];
+    fx furthest = 0;
+    for (k = 0; k < NUM_PLAYERS; k++) {
+        g->players[k].b.x = FX(g->waters[w].x0 - 120 - 30 * k);
+        g->players[k].b.y = FX(g->ground_y);
+        g->players[k].b.vx = g->players[k].b.vy = 0;
+        g->players[k].b.ground = 1;
+        g->players[k].hurt = 0;
+    }
+    in[1] = 0;
+    if (carried) { /* Majken on Lasse's shoulders */
+        g->players[1].b.x = g->players[0].b.x;
+        g->players[1].b.y = g->players[0].b.y - FX(120);
+        g->players[1].b.ground = 0;
+        for (t = 0; t < 60 && !g->players[1].riding; t++) campaign_step(&BC, in);
+        CHECK(g->players[1].riding);
+    }
+    for (t = 0; t < 8 * STEPS_PER_SECOND; t++) {
+        in[0] = (input_t)(IN_RIGHT | (jumping && t % 25 < 12 ? IN_JUMP : 0));
+        in[1] = carried ? 0 : in[0];
+        if (carried && holje_of(g) >= 0 && over_water(g, g->players[0].b.x) == w) CHECK(!body_wading(g, &g->players[0].b));
+        campaign_step(&BC, in);
+        for (k = 0; k < NUM_PLAYERS; k++)
+            if (g->players[k].b.x > furthest) furthest = g->players[k].b.x;
+    }
+    return FX_INT(furthest) - g->waters[w].x1;
+}
+
+/* In the brave setting the hölje has no pads, and nobody gets over: not jumping, not Lasse with
+   Majken on his shoulders. Who falls in comes up on the bank with every horse. */
+static void test_holje_brave(void)
+{
+    int w, k;
+    bog_campaign(1, 0, 3);
+    w = holje_of(&BC.game);
+    CHECK(w == BC.game.water_count - 1 && BC.game.waters[w].x0 == 4400 && BC.game.waters[w].x1 == 4820);
+    CHECK(BC.level.holje == 1 << w);
+    CHECK(pads_in(&BC.game, w, LILY_HOLE) == 4 && pads_in(&BC.game, w, LILY_SOFT) == 0 && pads_in(&BC.game, w, LILY_MIST) == 0);
+    CHECK(pads_in(&BC.game, 0, LILY_SOFT) == 3); /* the other pools are as before */
+    CHECK(try_over(1, 0) < 0);
+    CHECK(try_over(0, 1) < 0);
+    for (k = 0; k < NUM_PLAYERS; k++) CHECK(BC.game.players[k].horses == MAX_HORSES);
+    CHECK(BC.game.mara_ok);
+}
+
+/* In the usual setting 4-1 is as its map has it: moss mats in the hölje, and over */
+static void test_holje_usual(void)
+{
+    static level_t raw;
+    int k = first_level_of(4), i;
+    bog_campaign(0, 0, 5);
+    CHECK(level_load(&raw, LEVELS[k].data, *LEVELS[k].size) == 0);
+    CHECK(raw.holje == 1 << 3 && BC.level.lily_count == raw.lily_count);
+    for (i = 0; i < raw.lily_count; i++) CHECK(BC.level.lilies[i].beat == raw.lilies[i].beat && raw.lilies[i].beat == LILY_SOFT);
+    CHECK(holje_of(&BC.game) < 0);
+    CHECK(try_over(1, 0) > 0); /* Lasse wades over with her */
+}
+
+/* In Maran's dream the mist lies over the hölje: pads that carry, never sink nor tremble */
+static void test_holje_dream(void)
+{
+    input_t none[2] = { 0, 0 };
+    game_state *g = &BC.game;
+    int w, m = -1, i;
+    bog_campaign(1, 0, 7);
+    g->mara_rides = 1;
+    campaign_step(&BC, none);
+    CHECK(BC.dreaming && g->dream);
+    w = holje_of(g);
+    CHECK(w == 0 && g->waters[0].x0 == g->level_length - 4820 && BC.level.holje == 1);
+    CHECK(pads_in(g, w, LILY_MIST) == 4 && pads_in(g, w, LILY_HOLE) == 0);
+    for (i = 0; i < g->lily_count && m < 0; i++)
+        if (g->lilies[i].beat == LILY_MIST) m = i;
+    g->players[0].b.x = FX(g->lilies[m].x + 35);
+    g->players[0].b.y = FX(g->ground_y + WATER_BELOW);
+    g->players[0].b.ground = 1;
+    for (i = 0; i < 4 * STEPS_PER_SECOND && BC.dreaming; i++) {
+        campaign_step(&BC, none);
+        CHECK(g->lilies[m].depth == 0 && !lily_trembles(g, &g->lilies[m]));
+    }
+    CHECK(g->players[0].b.ground && g->players[0].b.y == FX(g->ground_y + WATER_BELOW));
+}
+
 const test_case BOG_TESTS[] = {
+    { "the dream bridge: no way over the hölje awake in the brave setting", test_holje_brave },
+    { "the dream bridge: 4-1 as before in the usual setting", test_holje_usual },
+    { "the dream bridge: mist pads over the hölje in the dream", test_holje_dream },
     { "the ring dance turns back from the first hit", test_ring_turns },
     { "Myren 4-2: the ring dance stays in the picture", test_ring_level },
     { "the ring dance: picks count only when they stop", test_ring_picks },

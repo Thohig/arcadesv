@@ -452,6 +452,9 @@ const char *const STRINGS_SV[STR_COUNT] = {
         "log i mörkret.\n\n"
         "Men sagor kan läsas om. I en lada fann de en ny ask med tre stickor, och de började om där "
         "den här delen av natten började.",
+    [STR_HOLJE_TIP] = "Höljet har ingen botten … men i drömmen finns det alltid en väg. Våga stå stilla!",
+    [STR_DREAM_BRIDGE] = "Dimman från drömmen ligger kvar över höljet!",
+    [STR_STORY_MYREN_BRAVE] = "Och de som drömmer på myren, sa farmor, kommer dit ingen vaken kan gå.",
     [STR_REC_FLOWERS] = "Blommor som fattas här – ",
     [STR_REC_MISSED] = "Blommor ni gick förbi – ",
     [STR_REC_ALL_FOUND] = "Ni har hittat alla sju sorterna i den här banan.",

@@ -278,6 +278,41 @@ static int slinger(const game_state *s) { return fig_or(s, RANGED, 1); }
 #define SWING_AT FX(KEY_REACH - 8)
 static int swings(const bot_t *b, const game_state *s) { return player_can(s, b->idx, KIT_KEY); }
 
+/* ---- a hölje with no bridge (the brave setting, docs/planer/PLAN_DROMBRON.md) ---- */
+
+#define HOLJE_SEE 200 /* it goes to wait when this near a hölje */
+#define HOLJE_WAIT 50 /* it waits this far before the edge */
+
+static input_t walk_to(const body_t *me, fx x, fx near);
+
+/* Nobody gets over a hölje awake: on the bank before it, it stands still until Maran comes, and
+   in her dream it runs over the mist as over any pads. Returns 1 and the keys in *in. */
+static int holje_wait(bot_t *b, const game_state *s, const player_t *p, input_t *in)
+{
+    const body_t *me = &p->b;
+    int w, i;
+    if (!s->mara_ok || s->dream) return 0;
+    for (w = 0; w < s->water_count; w++) {
+        const water_t *wa = &s->waters[w];
+        if (me->x < FX(wa->x0 - HOLJE_SEE) || me->x >= FX(wa->x1)) continue;
+        for (i = 0; i < s->lily_count; i++)
+            if (s->lilies[i].beat == LILY_HOLE && s->lilies[i].x >= wa->x0 && s->lilies[i].x < wa->x1) break;
+        if (i == s->lily_count) continue;
+        /* a väsen close by is dealt with first: it would not let them stand still */
+        for (i = 0; i < MAX_CREATURES; i++) {
+            const creature_t *e = &s->creatures[i];
+            if (e->active && !e->gone && fx_abs(e->x - me->x) < FX(250)) return 0;
+        }
+        b->aim_x = 0;
+        b->hop = 0;
+        b->jump_hold = 0;
+        if (!me->ground) *in = 0;
+        else *in = walk_to(me, FX(wa->x0 - HOLJE_WAIT), FX(6));
+        return 1;
+    }
+    return 0;
+}
+
 /* Near deep water it decides alone: returns 1 and the keys in *in. */
 static int carry_over(bot_t *b, const game_state *s, const player_t *p, input_t *in)
 {
@@ -1697,6 +1732,7 @@ static input_t decide_work(bot_t *b, const game_state *s)
         b->dawdle = rng_range(&b->rng, STEPS_PER_SECOND / 2, 2 * STEPS_PER_SECOND);
     }
 
+    if (s->water_count && holje_wait(b, s, p, &in)) return in;
     if (s->water_count && carry_over(b, s, p, &in)) return in;
     if (s->water_count && cross_water(b, s, p, move, &in)) {
         if (b->jump_hold > 0) {

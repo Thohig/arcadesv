@@ -95,6 +95,12 @@ int level_load(level_t *out, const uint8_t *data, size_t size)
                 out->waters[k].x0 = rd_i16(&sec);
                 out->waters[k].x1 = rd_i16(&sec);
             }
+        } else if (tag == TAG('H', 'O', 'L', 'J')) {
+            n = rd_u16(&sec);
+            for (k = 0; k < n; k++) {
+                int32_t w = rd_i16(&sec);
+                if (w >= 0 && w < MAX_WATERS) out->holje |= 1 << w;
+            }
         } else if (tag == TAG('L', 'I', 'L', 'Y')) {
             n = rd_u16(&sec);
             if (n > MAX_LILIES) return -4;
@@ -367,6 +373,10 @@ void level_mirror(level_t *lv)
         lv->waters[i].x0 = L - lv->waters[i].x1;
         lv->waters[i].x1 = L - t;
     }
+    /* the hölje marks follow their water round */
+    for (i = t = 0; i < lv->water_count; i++)
+        if (lv->holje & (1 << i)) t |= 1 << (lv->water_count - 1 - i);
+    lv->holje = t;
     /* the water and the pads from the left again, as the rest of the core expects them */
     for (i = 0; i < lv->water_count / 2; i++) {
         water_t w = lv->waters[i];
@@ -375,13 +385,19 @@ void level_mirror(level_t *lv)
     }
     for (i = 0; i < lv->lily_count; i++) lv->lilies[i].x = L - lv->lilies[i].x - lv->lilies[i].w;
     /* water with no pads, that Lasse wades through with her on his shoulders: dry in the dream */
-    for (i = t = 0; i < lv->water_count; i++) {
-        int j, pads = 0;
-        for (j = 0; j < lv->lily_count; j++)
-            if (lv->lilies[j].x >= lv->waters[i].x0 && lv->lilies[j].x < lv->waters[i].x1) pads = 1;
-        if (pads) lv->waters[t++] = lv->waters[i];
+    {
+        int32_t holje = 0;
+        for (i = t = 0; i < lv->water_count; i++) {
+            int j, pads = 0;
+            for (j = 0; j < lv->lily_count; j++)
+                if (lv->lilies[j].x >= lv->waters[i].x0 && lv->lilies[j].x < lv->waters[i].x1) pads = 1;
+            if (!pads) continue;
+            if (lv->holje & (1 << i)) holje |= 1 << t;
+            lv->waters[t++] = lv->waters[i];
+        }
+        lv->water_count = t;
+        lv->holje = holje;
     }
-    lv->water_count = t;
     for (i = 0; i < lv->lily_count / 2; i++) {
         lily_t l = lv->lilies[i];
         int32_t beat = l.beat; /* the beats stay in the order one steps on the pads */

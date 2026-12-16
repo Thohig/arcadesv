@@ -773,7 +773,8 @@ void creatures_step(game_state *s)
 
 /* ------------------------------------------------------------------ players */
 
-void player_hurt(game_state *s, int idx, fx from_x)
+/* A knock: pushed away and blinking; it costs a horse when `costs` (not a fall into a hölje). */
+static void knock(game_state *s, int idx, fx from_x, int costs)
 {
     player_t *p = &s->players[idx];
     if (p->hurt > 0 || p->resting || p->bubble || s->lost || p->horse || p->burrow) return;
@@ -785,6 +786,7 @@ void player_hurt(game_state *s, int idx, fx from_x)
     p->slide = 0;
     if (s->bonus.on) return; /* a bonus level takes no horses (bonus_hurt took the strawberries) */
     if (s->dream) return; /* a dream takes nothing: back on the bank, and Mosslurven comes closer */
+    if (!costs) return; /* a hölje only sends one back to the bank (docs/planer/PLAN_DROMBRON.md) */
     if (s->kulle.on) return; /* on the top no one is to lose: a knock only pushes */
     if (s->scroll) { /* the dawn chase cannot be lost: a knock costs a little of the night */
         s->night += NIGHT_OF(s, DAWN_HURT_NIGHT);
@@ -835,6 +837,8 @@ void player_hurt(game_state *s, int idx, fx from_x)
                   p->b.x, p->b.y - FX(150));
     }
 }
+
+void player_hurt(game_state *s, int idx, fx from_x) { knock(s, idx, from_x, 1); }
 
 static void shockwave(game_state *s, player_t *p)
 {
@@ -1048,14 +1052,15 @@ static int bubble_step(game_state *s, int i)
 
 /*
  * In the water: out on the bank before the water, a horse poorer (unless the figure is still
- * blinking from the last knock, as after catching its breath).
+ * blinking from the last knock, as after catching its breath). A hölje has no bottom to wade
+ * on, and takes no horse: it only puts one back on the bank.
  */
 static void fell_in(game_state *s, int idx)
 {
     player_t *p = &s->players[idx];
-    int w = over_water(s, p->b.x);
+    int w = over_water(s, p->b.x), holje = water_holje(s, w);
     fx surface = FX(s->ground_y + WATER_BELOW);
-    if (w < 0 || p->b.wade || p->b.y < surface + FX(WATER_SINK)) return;
+    if (w < 0 || (p->b.wade && !holje) || p->b.y < surface + FX(WATER_SINK)) return;
     game_emit(s, EV_SPLASH, 0, idx, p->b.x, surface);
     game_emit(s, EV_SOUND, SFX_SPLASH, idx, p->b.x, surface);
     p->b.x = FX(s->waters[w].x0 - WATER_BANK);
@@ -1064,7 +1069,7 @@ static void fell_in(game_state *s, int idx)
     p->b.ground = 1;
     p->slide = p->pound = 0;
     /* pushed back from the water, away from it */
-    player_hurt(s, idx, p->b.x + FX(1));
+    knock(s, idx, p->b.x + FX(1), !holje);
 }
 
 /*
