@@ -105,3 +105,16 @@ Macen är fryst på grenen `mac-1` sedan 2026-12-15 (se [docs/planer/UTGAVELINJE
 ## Trailrar och filmer
 
 `tools/trailer/make.sh` gör trailern, `tools/trailer/make_valj_tva.sh` trailern "Välj två" och `tools/film/make.sh` filmerna, också två filmer av hela spelet för felgenomgång. Se [docs/FILMER.md](docs/FILMER.md).
+
+## Licens
+
+Midsommarnattens tjuv © 2026 Thohig. Spelet, både koden och bilder, musik och texter, får användas, ändras och spridas enligt GNU General Public License version 3 eller senare ([LICENSE](LICENSE)). Den som sprider spelet, ändrat eller inte, ska ge med källkoden under samma licens. Det kommer utan någon garanti.
+
+Två delar kommer från andra och har egna licenser:
+
+| Del | Licens |
+| --- | --- |
+| Menyikonerna, "Fantasy Icons" av CoMiGo ([assets/icons/LICENS.txt](assets/icons/LICENS.txt)) | CC0 |
+| three.js ([platform/web/three/LICENSE](platform/web/three/LICENSE)) | MIT |
+
+Macens typsnitt görs av Aileron Regular (CC0) med `tools/bilder/build_font.py`.
