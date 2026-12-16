@@ -65,6 +65,7 @@ def parse(path):
         "creatures": [],
         "pickups": [],
         "waters": [],
+        "holjen": [],
         "lilies": [],
         "ride": [],
         "tomte": [],
@@ -116,6 +117,9 @@ def parse(path):
             for o in objs:
                 x = num(o.get("x"))
                 level["waters"].append((x, x + num(o.get("width"))))
+                # a hölje (holje: true): a bottomless pool that nobody wades through
+                if props(o).get("holje") in ("1", "true"):
+                    level["holjen"].append(len(level["waters"]) - 1)
         elif name == "lilies":
             for o in objs:
                 beat = 3 if props(o).get("soft") in ("1", "true") else num(props(o).get("beat", 0))  # 3: a moss mat
@@ -381,6 +385,9 @@ def encode(level):
     if level["waters"]:
         sections.append(section("WATR", struct.pack(">H", len(level["waters"]))
                                 + b"".join(struct.pack(">2h", *w) for w in level["waters"])))
+    if level["holjen"]:
+        sections.append(section("HOLJ", struct.pack(">H", len(level["holjen"]))
+                                + b"".join(struct.pack(">h", k) for k in level["holjen"])))
     if level["lilies"]:
         sections.append(section("LILY", struct.pack(">H", len(level["lilies"]))
                                 + b"".join(struct.pack(">3h", *l) for l in level["lilies"])))

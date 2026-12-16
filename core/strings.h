@@ -437,6 +437,9 @@ typedef enum {
     STR_BOOK_EASY_BRAVE, STR_MENU_BRAVE_ON,
     STR_MATCH_LEFT3, STR_MATCH_LEFT2, STR_MATCH_LEFT1, STR_MATCH_LAST, STR_MATCH_FOUND,
     STR_STORY_MATCHES_TITLE, STR_STORY_MATCHES,
+    /* the dream bridge (docs/planer/PLAN_DROMBRON.md): the tit's tip by a hölje with no bridge,
+       waking with the bridge, and the brave setting's sentence after the page before Myren 4-1 */
+    STR_HOLJE_TIP, STR_DREAM_BRIDGE, STR_STORY_MYREN_BRAVE,
     STR_COUNT
 } string_id;
 

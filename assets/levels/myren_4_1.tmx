@@ -36,7 +36,7 @@
   <object id="14" x="880" y="380" width="360" height="40"/>
   <object id="15" x="1900" y="380" width="500" height="40"/>
   <object id="16" x="3300" y="380" width="420" height="40"/>
-  <object id="17" x="4400" y="380" width="420" height="40"/>
+  <object id="17" x="4400" y="380" width="420" height="40"><properties><property name="holje" type="bool" value="true"/></properties></object>
  </objectgroup>
  <objectgroup id="5" name="lilies">
   <object id="18" x="918" y="384" width="70" height="8"><properties><property name="soft" type="bool" value="true"/></properties></object>
