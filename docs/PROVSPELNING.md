@@ -492,3 +492,26 @@ I modigt läge kommer man bara över höljet i Myren 4-1 genom Maran ([planer/PL
 | Medspelare + barn | 5 av 5 | 5 av 5 | 5 | 0 |
 
 En gång (frö 2, barn + medspelare) blev de tagna i drömmen, och Maran kom igen. Provspelningen står själv stilla en gång per region, och i 4-1 räcker det ofta till drömmen. Med det stillastående bortplockat i Myren (en tillfällig ändring, inte incheckad) klarade alla 15 jakten ändå, eftersom datorspelarna väntade vid höljet. I det vanliga läget är provspelningen, buggjakten (`msnt_fuzz`) och `msnt_campaign` utan modigt läge oförändrade, tecken för tecken.
+
+## Tre spelare (2026-12-16)
+
+Lasse, Majken och Stina spelar hela jakten tillsammans ([planer/PLAN_TRE.md](planer/PLAN_TRE.md), fas 9). `CAMPAIGN_PAIR=3 CAMPAIGN_TRIO=abc msnt_campaign <frö> 0` ger varje plats en spelartyp: v van, n nybörjare, b barn. Lasse har den första platsen, Majken den andra och Stina den tredje. Alla tio blandningar spelade med fem frön var:
+
+| Lasse, Majken, Stina | Klarade jakten | Minuter (medel, lägst–högst) | Gryningar | Game over | Bonusbanor (medel) | Stämmor (medel) |
+| --- | --- | --- | --- | --- | --- | --- |
+| van, van, van | 5 av 5 | 19 (19–20) | 0 | 0 | 2,8 | 13,2 |
+| van, van, nybörjare | 5 av 5 | 20 (19–21) | 0 | 0 | 3,8 | 10,0 |
+| van, van, barn | 5 av 5 | 20 (19–21) | 0 | 0 | 3,8 | 12,4 |
+| van, nybörjare, nybörjare | 5 av 5 | 23 (20–30) | 2 | 0 | 4,2 | 13,0 |
+| van, nybörjare, barn | 5 av 5 | 24 (20–30) | 2 | 0 | 4,8 | 13,4 |
+| van, barn, barn | 5 av 5 | 23 (22–23) | 0 | 0 | 5,2 | 13,6 |
+| nybörjare, nybörjare, nybörjare | 5 av 5 | 23 (20–29) | 1 | 0 | 4,2 | 8,4 |
+| nybörjare, nybörjare, barn | 5 av 5 | 22 (20–26) | 1 | 0 | 4,4 | 10,0 |
+| nybörjare, barn, barn | 5 av 5 | 23 (23–24) | 0 | 0 | 5,0 | 11,4 |
+| barn, barn, barn | 5 av 5 | 23 (22–26) | 0 | 0 | 4,8 | 10,8 |
+
+Alla 50 körningar nådde slutet utan problem, och sparningen läste tillbaka likadant vid varje sida. Två vana (paret Lasse och Majken) tar 20–21 minuter med samma frön, utan gryningar och game over. Trion är alltså lika snabb som paret när alla är vana, och tar några minuter längre med nybörjare och barn. Det är ett familjeläge, som planen sa: tre har det inte svårare.
+
+I modigt läge (frö 1–3, med van, van, van; van, nybörjare, barn; tre nybörjare och tre barn) klarade alla tolv jakten. De hade högst två gryningar, aldrig game over, och drömbron lades varje gång.
+
+Provspelningen per bana med trion (`PLAYTEST_PAIR=3 msnt_playtest`) finns i [planer/PLAN_TRE.md](planer/PLAN_TRE.md), fas 5.

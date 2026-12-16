@@ -4,6 +4,8 @@
 #include "lockstep.h"
 #include "campaign.h"
 #include "tuning.h"
+#include "bot.h"
+#include "figure.h"
 
 static level_t L;
 static game_state A, B;
@@ -128,6 +130,81 @@ static void test_lockstep_agrees(void)
     /* both machines have played exactly the same game */
     if (NA.sim == NB.sim) CHECK(game_hash(&A) == game_hash(&B));
     CHECK(A.players[0].b.x > FX(400) || A.players[0].horses < MAX_HORSES); /* the keys did something */
+}
+
+/* The trio over the network (PLAN_TRE.md, phase 10): two machines play Lasse and Majken, and
+   each lets the computer play Stina from the start's seed, asked once a step before the step, as
+   web_api.c and the SDL shell do. The pair comes over in the start, and over two minutes of an
+   uneven wire, through the story page and into the level, the two games stay the same. */
+static campaign_t CA, CB;
+static void test_lockstep_trio(void)
+{
+    net_start st;
+    bot_t ba, bb;
+    uint8_t buf[NET_OUT_MAX];
+    int t, moved = 0;
+    int32_t x0 = 0;
+    memset(&AB, 0, sizeof AB);
+    memset(&BA, 0, sizeof BA);
+    net_init(&NA, 1, 3, 42);
+    net_init(&NB, 0, 3, 42);
+    memset(&st, 0, sizeof st);
+    st.seed = 4711;
+    st.host_player = PLAYER_LASSE;
+    st.pair = PAIR_ALL;
+    net_start_game(&NA, &st);
+    campaign_new(&CA, st.seed);
+    campaign_set_pair(&CA, st.pair);
+    bot_init(&ba, &BOT_COMPANION, 2, st.seed ^ 0x7e1a7u);
+    bot_follow(&ba, PLAYER_LASSE);
+    for (t = 0; t < 10 && !NB.started; t++) {
+        wire_put(&AB, buf, net_take(&NA, buf, sizeof buf), 0);
+        wire_put(&BA, buf, net_take(&NB, buf, sizeof buf), 0);
+        wire_deliver(&AB, &NB, 0);
+        wire_deliver(&BA, &NA, 0);
+    }
+    CHECK(NB.started && NB.start.pair == PAIR_ALL);
+    if (!NB.started) return;
+    campaign_new(&CB, NB.start.seed);
+    campaign_set_pair(&CB, NB.start.pair);
+    bot_init(&bb, &BOT_COMPANION, 2, NB.start.seed ^ 0x7e1a7u);
+    bot_follow(&bb, PLAYER_LASSE);
+    for (t = 0; t < 120 * STEPS_PER_SECOND; t++) {
+        input_t in[NUM_PLAYERS];
+        int k;
+        net_local(&NA, (input_t)(next_rnd(4) ? IN_RIGHT | (next_rnd(9) ? 0 : IN_JUMP) : 0));
+        net_local(&NB, (input_t)(next_rnd(3) ? IN_RIGHT | (next_rnd(7) ? 0 : IN_ATTACK) : IN_LEFT));
+        while (net_ready(&NA)) {
+            memset(in, 0, sizeof in);
+            net_next(&NA, in);
+            if (CA.game.player_count > 2) in[2] = CA.mode == CAMP_PLAY ? bot_input(&ba, &CA.game) : 0;
+            campaign_step(&CA, in);
+            if (CA.mode == CAMP_PLAY && CA.game.player_count > 2) {
+                if (!x0) x0 = CA.game.players[2].b.x;
+                else if (CA.game.players[2].b.x - x0 > FX(200)) moved = 1;
+            }
+            net_after_step(&NA, game_hash(&CA.game));
+        }
+        while (net_ready(&NB)) {
+            memset(in, 0, sizeof in);
+            net_next(&NB, in);
+            if (CB.game.player_count > 2) in[2] = CB.mode == CAMP_PLAY ? bot_input(&bb, &CB.game) : 0;
+            campaign_step(&CB, in);
+            net_after_step(&NB, game_hash(&CB.game));
+        }
+        k = net_take(&NA, buf, sizeof buf);
+        wire_put(&AB, buf, k, t + 1 + next_rnd(3));
+        k = net_take(&NB, buf, sizeof buf);
+        wire_put(&BA, buf, k, t + 1 + next_rnd(3));
+        wire_deliver(&AB, &NB, t);
+        wire_deliver(&BA, &NA, t);
+    }
+    printf("       %d steps; the trio: %d players, Stina went %d px\n", (int)NA.sim, (int)CA.game.player_count, (int)FX_INT(CA.game.players[2].b.x - x0));
+    CHECK(NA.status == NET_RUNNING && NB.status == NET_RUNNING);
+    CHECK(CA.game.player_count == 3 && CB.game.player_count == 3);
+    CHECK(moved); /* the computer played her */
+    CHECK(NB.sim > 0 && (NA.sim > NB.sim ? NA.sim - NB.sim : NB.sim - NA.sim) <= 8);
+    if (NA.sim == NB.sim) CHECK(game_hash(&CA.game) == game_hash(&CB.game));
 }
 
 /* A's wifi drops for two seconds: what was on its way is lost both ways, the relay holds the
@@ -263,6 +340,7 @@ const test_case NET_TESTS[] = {
     { "network play: the rubber band and a picture each", test_split_rubber_band },
     { "network play: a picture each from level to level", test_split_campaign },
     { "lockstep: two machines play the same game", test_lockstep_agrees },
+    { "lockstep: the trio, Stina the computer's on both", test_lockstep_trio },
     { "lockstep: a dropped connection is picked up again", test_lockstep_reconnect },
     { "lockstep: a desync, another build, goodbye", test_lockstep_desync_and_versions },
     { "lockstep: the build's fingerprint", test_fingerprint },

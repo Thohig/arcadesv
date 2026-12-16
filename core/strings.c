@@ -6,23 +6,27 @@ extern const char *const STRINGS_SV_LASSE_STINA[STR_COUNT];
 extern const char *const STRINGS_SV_MAJKEN_STINA[STR_COUNT];
 extern const char *const STRINGS_SV_JUL_LASSE_STINA[STR_COUNT];
 extern const char *const STRINGS_SV_JUL_MAJKEN_STINA[STR_COUNT];
+extern const char *const STRINGS_SV_TRIO[STR_COUNT];
+extern const char *const STRINGS_SV_JUL_TRIO[STR_COUNT];
 extern const char *const STRINGS_EN[STR_COUNT];
 extern const char *const STRINGS_EN_JUL[STR_COUNT];
 extern const char *const STRINGS_EN_LASSE_STINA[STR_COUNT];
 extern const char *const STRINGS_EN_MAJKEN_STINA[STR_COUNT];
 extern const char *const STRINGS_EN_JUL_LASSE_STINA[STR_COUNT];
 extern const char *const STRINGS_EN_JUL_MAJKEN_STINA[STR_COUNT];
+extern const char *const STRINGS_EN_TRIO[STR_COUNT];
+extern const char *const STRINGS_EN_JUL_TRIO[STR_COUNT];
 
 static const char *const *const TABLES[LANG_COUNT] = { STRINGS_SV, STRINGS_EN };
 static const char *const *const JUL_TABLES[LANG_COUNT] = { STRINGS_SV_JUL, STRINGS_EN_JUL };
-/* by pair (core/figure.h): 0 Lasse + Majken has none of its own */
+/* by pair (core/figure.h), and last the trio (PAIR_ALL): 0 Lasse + Majken has none of its own */
 static const char *const *const PAIR_TABLES[LANG_COUNT][STR_PAIRS] = {
-    { 0, STRINGS_SV_LASSE_STINA, STRINGS_SV_MAJKEN_STINA },
-    { 0, STRINGS_EN_LASSE_STINA, STRINGS_EN_MAJKEN_STINA },
+    { 0, STRINGS_SV_LASSE_STINA, STRINGS_SV_MAJKEN_STINA, STRINGS_SV_TRIO },
+    { 0, STRINGS_EN_LASSE_STINA, STRINGS_EN_MAJKEN_STINA, STRINGS_EN_TRIO },
 };
 static const char *const *const JUL_PAIR_TABLES[LANG_COUNT][STR_PAIRS] = {
-    { 0, STRINGS_SV_JUL_LASSE_STINA, STRINGS_SV_JUL_MAJKEN_STINA },
-    { 0, STRINGS_EN_JUL_LASSE_STINA, STRINGS_EN_JUL_MAJKEN_STINA },
+    { 0, STRINGS_SV_JUL_LASSE_STINA, STRINGS_SV_JUL_MAJKEN_STINA, STRINGS_SV_JUL_TRIO },
+    { 0, STRINGS_EN_JUL_LASSE_STINA, STRINGS_EN_JUL_MAJKEN_STINA, STRINGS_EN_JUL_TRIO },
 };
 static language current = LANG_SV;
 static int jul, pair;

@@ -8,7 +8,8 @@
    the bridge over the hölje in Myren 4-1 (docs/planer/PLAN_DROMBRON.md)]. Exit 1 if the campaign
    does not reach the end (pairs 0-2) or a check fails.
    CAMPAIGN_PAIR=1 plays Lasse and Stina, 2 Majken and Stina, 3 all three (PAIR_*, figure.h); 0,
-   the default, Lasse and Majken. */
+   the default, Lasse and Majken. With all three, CAMPAIGN_TRIO=abc gives each place its player
+   (PLAN_TRE.md, phase 9): v van, n nybörjare, b barn, m medspelare (it follows the first who is not). */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -17,6 +18,10 @@
 #include "bot.h"
 static campaign_t C; static bot_t B[NUM_PLAYERS];
 static int problems;
+static const bot_persona *persona_of(char c)
+{
+    return c == 'n' ? &BOT_BEGINNER : c == 'b' ? &BOT_CHILD : c == 'm' ? &BOT_COMPANION : &BOT_EXPERIENCED;
+}
 #define P(...) do { if (problems++ < 30) { printf("  "); printf(__VA_ARGS__); printf("\n"); } } while (0)
 int main(int argc, char **argv)
 {
@@ -42,7 +47,10 @@ int main(int argc, char **argv)
                 /* the trio: the third plays as the first (as the second with a companion first),
                    and the companion stays with the one who is not */
                 int j, k;
+                const char *trio = getenv("CAMPAIGN_TRIO");
                 bot_init(&B[2], pl == &BOT_COMPANION ? pm : pl, 2, seed + (uint32_t)step + 2);
+                if (trio && strlen(trio) >= 3)
+                    for (k = 0; k < 3; k++) bot_init(&B[k], persona_of(trio[k]), k, seed + (uint32_t)step + (uint32_t)k);
                 for (k = 0; k < 3; k++)
                     for (j = 0; j < 3 && B[k].persona == &BOT_COMPANION; j++)
                         if (B[j].persona != &BOT_COMPANION) { bot_follow(&B[k], j); break; }

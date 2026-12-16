@@ -1,6 +1,6 @@
 # Tre spelare
 
-Plan 2026-12-16. **Fas 1–6 byggda** (se *Så blev det* sist). Frågorna är obesvarade, och förslagen i dem gäller tills något annat sägs.
+Plan 2026-12-16. **Fas 1–10 byggda** (se *Så blev det* sist). Frågorna är obesvarade, och förslagen i dem gäller tills något annat sägs.
 
 ## Sammanfattning
 
@@ -335,10 +335,43 @@ Byggd 2026-12-16. Webben spelar trion.
 - **Två vid tangentbordet:** *två, vid samma tangentbord* spelar platserna 1 och 2 i trion också, med datorn eller en handkontroll som den tredje. Planen sa högst en vid tangentbordet. Tre vid samma tangentbord finns fortfarande inte.
 - **Telefonerna** är fortfarande två. Reläet ligger utanför repot och tar bara emot spelare 1 och 2, så den tredje figuren spelas av datorn eller en handkontroll.
 - **Bara en handkontroll** räknas, och bara för den tredje figuren.
-- **Sagobilderna** (`pageArt`) visar fortfarande paren. Det hör till fas 7.
+- **Sagobilderna** (`pageArt`) visade paren. De fick Stina i fas 7.
 
 ### Prov
 
 - Den inbyggda versionen och webben ger samma självtest.
 - **I webbläsaren:** trion på 1-1 med tre figurer och tre rader i HUD:en. När Lasse går följer datorn med Stina, och Majken står kvar utan tangenter. Som *bara en* med Stina följer datorn med de två andra. Alla tre sitter i båten (3-4) och gruvvagnen (5-3) och har var sitt blad på bäcken (3-2). Paret Lasse och Stina spelar med två figurer som förut.
 - Handkontrollen är inte provad med en riktig kontroll.
+
+## Så blev det, fas 7
+
+Byggd 2026-12-16. Trion har egna texter (`core/strings_sv_trio.c`, `core/strings_en_trio.c`), och `STR_PAIRS` är 4. Tabellen tar bara de texter som skulle bli fel med tre, eller som lämnar Stina utanför där hon gör något. Resten är Lasses och Majkens, för de är båda med.
+
+- **Sagosidorna:** början (ingen stannar hemma), slutet, natten som tog slut, Näcken, bäcken, båten (Stina i aktern), gångarna, skottkärran (två i kärran), hästen (alla tre), fröet (tre frön), gruvan, soluppgången (fem högar), gryningsjakten, nätspelets dimma och den gömda speldosan (tre som springer).
+- **Tipsen:** springan, gärdesgården, busken, vätten, snubbeltråden, skogsrået och jakterna nämner Stinas sälgpipa och krypande.
+- **Julnatten:** egna texter för början, slutet, gryningsjakten och tomtenissan, med Stinas Luciakrona och bjällra.
+- **Tomtens tangenttips** är Lasses och Majkens, eftersom Stina spelas med handkontroll eller av datorn.
+- **Sagobilderna på webben** ritar Stina bakom Majken, i vagnen, kärran, båten och på hästen, och under ett eget frö. SDL visar Lasses och Majkens bilder för trion, eftersom ingen tid läggs på SDL:s bild.
+- **`test_strings`:** varje trotext finns på båda språken, har en jultext där grunden har en, och ingen trotext låter någon stanna hemma.
+
+## Så blev det, fas 8
+
+Byggd 2026-12-16. SDL spelar trion.
+
+- **Sagoboken** i `platform/common/menu.c` har svaret *alla tre*, och inställningarna sparar det.
+- **Datorn spelar Stina,** och håller sig till den som spelar (`bot3` i `platform/sdl/main.c`). *Vem är du?* väljer Lasse eller Majken.
+- **HUD:en:** Stinas ansikte och hästar under Lasses, i vänstra hörnet. Fröet och lyktan har en handhöjd för den tredje platsen.
+
+## Så blev det, fas 9
+
+Gjord 2026-12-16. Tre datorspelare i alla tio blandningar av van, nybörjare och barn spelade hela jakten med fem frön (`CAMPAIGN_TRIO` i `msnt_campaign`). Alla 50 nådde slutet utan problem, på 19–30 minuter. Två vana tar 20–21. Resultatet står i [../PROVSPELNING.md](../PROVSPELNING.md), *Tre spelare*.
+
+## Så blev det, fas 10
+
+Byggd 2026-12-16, som fråga 2 föreslog: två datorer, med datorn som den tredje. Tre datorer finns inte.
+
+- **Starten** bär trion (`net_start.pair` 3), och `NET_RULES` är 3, så en äldre version möter aldrig en trio.
+- **Stina spelas av datorn på båda maskinerna.** Båda gör en datorspelare från startens frö och frågar den en gång per steg, före steget (`msnt_net_step` i `web_api.c` och nätstegningen i SDL). Datorspelaren har inget tillstånd utanför `bot_t` och ingen slump utanför fröet, så båda räknar fram samma tangenter och spelet blir detsamma. Inget nytt går över nätet, och reläet är oförändrat.
+- **Sagoböckerna** har nätspel för trion. *Vem är du?* väljer då Lasse eller Majken.
+- **Om den andra inte kommer tillbaka** spelar datorn både den andra och Stina.
+- **`tests/test_net.c`:** två maskiner spelar trion i två minuter över en ojämn förbindelse, från sagosidan in i banan, och spelen är lika.

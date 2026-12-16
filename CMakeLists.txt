@@ -47,9 +47,11 @@ add_library(msnt_core STATIC
     core/strings_sv.c
     core/strings_sv_jul.c
     core/strings_sv_pair.c
+    core/strings_sv_trio.c
     core/strings_en.c
     core/strings_en_jul.c
-    core/strings_en_pair.c)
+    core/strings_en_pair.c
+    core/strings_en_trio.c)
 target_include_directories(msnt_core PUBLIC core)
 
 # ---- levels: Tiled maps converted at build time and linked in as C arrays ----

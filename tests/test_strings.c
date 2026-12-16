@@ -13,17 +13,21 @@ extern const char *const STRINGS_SV_LASSE_STINA[STR_COUNT];
 extern const char *const STRINGS_SV_MAJKEN_STINA[STR_COUNT];
 extern const char *const STRINGS_SV_JUL_LASSE_STINA[STR_COUNT];
 extern const char *const STRINGS_SV_JUL_MAJKEN_STINA[STR_COUNT];
+extern const char *const STRINGS_SV_TRIO[STR_COUNT];
+extern const char *const STRINGS_SV_JUL_TRIO[STR_COUNT];
 extern const char *const STRINGS_EN[STR_COUNT];
 extern const char *const STRINGS_EN_JUL[STR_COUNT];
 extern const char *const STRINGS_EN_LASSE_STINA[STR_COUNT];
 extern const char *const STRINGS_EN_MAJKEN_STINA[STR_COUNT];
 extern const char *const STRINGS_EN_JUL_LASSE_STINA[STR_COUNT];
 extern const char *const STRINGS_EN_JUL_MAJKEN_STINA[STR_COUNT];
+extern const char *const STRINGS_EN_TRIO[STR_COUNT];
+extern const char *const STRINGS_EN_JUL_TRIO[STR_COUNT];
 /* the Swedish tables, then the English ones in the same order */
 static const char *const *const ALL_TABLES[] = { STRINGS_SV, STRINGS_SV_JUL, STRINGS_SV_LASSE_STINA, STRINGS_SV_MAJKEN_STINA,
-                                                 STRINGS_SV_JUL_LASSE_STINA, STRINGS_SV_JUL_MAJKEN_STINA,
+                                                 STRINGS_SV_JUL_LASSE_STINA, STRINGS_SV_JUL_MAJKEN_STINA, STRINGS_SV_TRIO, STRINGS_SV_JUL_TRIO,
                                                  STRINGS_EN, STRINGS_EN_JUL, STRINGS_EN_LASSE_STINA, STRINGS_EN_MAJKEN_STINA,
-                                                 STRINGS_EN_JUL_LASSE_STINA, STRINGS_EN_JUL_MAJKEN_STINA };
+                                                 STRINGS_EN_JUL_LASSE_STINA, STRINGS_EN_JUL_MAJKEN_STINA, STRINGS_EN_TRIO, STRINGS_EN_JUL_TRIO };
 #define TABLE_COUNT ((int)(sizeof ALL_TABLES / sizeof ALL_TABLES[0]))
 
 static int has_glyph(const font_t *f, unsigned code)
@@ -114,6 +118,24 @@ static void test_strings_pair(void)
                 }
         }
     }
+    /* The trio's: each has a usual text and, where that has one, a Christmas text of its own; the
+       story pages it has name all three, and none of them leaves anyone at home */
+    for (id = 1; id < STR_COUNT; id++) {
+        if (STRINGS_SV_TRIO[id]) CHECK(STRINGS_SV[id] != 0 && STRINGS_EN_TRIO[id] != 0);
+        if (STRINGS_EN_TRIO[id]) CHECK(STRINGS_SV_TRIO[id] != 0);
+        if (STRINGS_SV_JUL[id] && STRINGS_SV_TRIO[id]) CHECK(STRINGS_SV_JUL_TRIO[id] != 0 && STRINGS_EN_JUL_TRIO[id] != 0);
+        if (STRINGS_SV_JUL_TRIO[id]) CHECK(STRINGS_SV_TRIO[id] != 0 && STRINGS_SV_JUL[id] != 0);
+        for (j = 0; j < 2; j++) {
+            const char *t = str_get_for((string_id)id, PAIR_ALL, j);
+            if (strstr(t, "hängmattan") || strstr(t, "somnat i soffan")) {
+                printf("  the trio, string %d%s: someone stays at home\n", id, j ? " (jul)" : "");
+                CHECK(0);
+            }
+        }
+    }
+    CHECK(strstr(str_get_for(STR_STORY_INTRO, PAIR_ALL, 0), "Stina") && strstr(str_get_for(STR_STORY_INTRO, PAIR_ALL, 0), "Majken"));
+    CHECK(strstr(str_get_for(STR_STORY_END, PAIR_ALL, 1), "Lasse, Majken och Stina") != 0);
+    CHECK(strcmp(str_get_for(STR_TOMTE_0, PAIR_ALL, 0), STRINGS_SV[STR_TOMTE_0]) == 0); /* Lasse's and Majken's keys */
     /* what is set: the pair, then back */
     str_set_pair(PAIR_MAJKEN_STINA);
     CHECK(strstr(str_get(STR_TOMTE_0), "Majken går") != 0);

@@ -121,6 +121,8 @@ static struct {
     scene_overlay overlay;
     menu_t menu;
     bot_t bot; /* the other player when one person plays */
+    bot_t bot3; /* the trio's Stina (place 2): always the computer here, with the first person; over
+                   the network the same on both machines (lockstep.h) */
     takeover_t takeover; /* two at one keyboard: the computer plays a figure left alone */
     int alone; /* over the network the other is gone for good: this one plays on with the computer */
     int alone_me; /* (the figure this one plays then) */
@@ -440,6 +442,8 @@ static void start_bot(void)
 {
     if (G.menu.players != PLAYERS_TWO)
         bot_init(&G.bot, &BOT_COMPANION, G.menu.players == PLAYERS_LASSE ? PLAYER_MAJKEN : PLAYER_LASSE, G.seed ^ 0x5eedu);
+    bot_init(&G.bot3, &BOT_COMPANION, 2, G.seed ^ 0x5eedu);
+    bot_follow(&G.bot3, G.menu.players == PLAYERS_MAJKEN ? PLAYER_MAJKEN : PLAYER_LASSE);
 }
 
 static void start(int cont)
@@ -552,7 +556,7 @@ static void read_input(input_t in[NUM_PLAYERS])
     int k;
     in[0] = read_player(ks, 0);
     in[1] = read_player(ks, 1);
-    for (k = 2; k < NUM_PLAYERS; k++) in[k] = 0; /* the SDL shell plays the pairs */
+    for (k = 2; k < NUM_PLAYERS; k++) in[k] = 0; /* the trio's third is the computer's (below) */
     for (k = 0; k < NUM_PLAYERS; k++) {
         G.held[k] &= in[k];
         in[k] &= (input_t)~G.held[k];
@@ -567,6 +571,10 @@ static void read_input(input_t in[NUM_PLAYERS])
     } else {
         takeover_step(&G.takeover, &G.camp.game, in_level(), in, G.seed ^ (uint32_t)G.camp.game.tick);
         G.scene.point_x = 0;
+    }
+    if (G.camp.game.player_count > 2 && !NET_ON) { /* the trio: the computer plays Stina */
+        in[2] = in_level() ? bot_input(&G.bot3, &G.camp.game) : 0;
+        if (!G.scene.point_x) { G.scene.point_who = 2; G.scene.point_x = G.bot3.point_x; }
     }
     local_line();
 }
@@ -994,6 +1002,8 @@ read:
     if (N.s.started && !N.begun) {
         progress_t p;
         N.begun = 1;
+        bot_init(&G.bot3, &BOT_COMPANION, 2, N.s.start.seed ^ 0x7e1a7u); /* as msnt_net_begin in web_api.c */
+        bot_follow(&G.bot3, PLAYER_LASSE);
         if (N.s.start.cont && progress_unpack(&p, N.s.start.progress, NET_START_BYTES) == 0) campaign_continue(&G.camp, &p, N.s.start.seed);
         else campaign_new(&G.camp, N.s.start.seed);
         campaign_set_pair(&G.camp, N.s.start.pair); /* the host's choice */
@@ -1026,6 +1036,7 @@ static void net_frame(Uint64 elapsed)
     for (n = 0; n < 8 && net_ready(&N.s); n++) {
         int was_playing = in_level();
         net_next(&N.s, in);
+        if (G.camp.game.player_count > 2) in[2] = in_level() ? bot_input(&G.bot3, &G.camp.game) : 0; /* the trio's third */
         campaign_step(&G.camp, in);
         net_after_step(&N.s, game_hash(&G.camp.game));
         after_step(was_playing);
@@ -1064,7 +1075,7 @@ static void frame(void)
         /* Fixed steps: 50 per second, at most 5 per frame so a slow frame does not snowball. */
         while (G.accumulator >= G.step_ticks && steps < 5 && G.camp.mode != CAMP_OVER && G.camp.mode != CAMP_TITLE) {
             int was_playing = in_level();
-            if (steps > 0 && G.menu.players != PLAYERS_TWO) read_input(in); /* the bot decides every step */
+            if (steps > 0 && (G.menu.players != PLAYERS_TWO || G.camp.game.player_count > 2)) read_input(in); /* the bot decides every step */
             if (G.camp.easy != (G.menu.easy == 1)) campaign_set_easy(&G.camp, G.menu.easy == 1); /* (never over the network) */
             campaign_step(&G.camp, in);
             after_step(was_playing);

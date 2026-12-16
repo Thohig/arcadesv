@@ -120,7 +120,7 @@ static void message(net_session *n, const uint8_t *m, int len)
         st.host_player = m[5] ? 1 : 0;
         memcpy(st.progress, m + 6, NET_START_BYTES);
         /* the pair came later, at the end: a start without it is Lasse and Majken */
-        st.pair = len > 6 + NET_START_BYTES && m[6 + NET_START_BYTES] < 3 ? m[6 + NET_START_BYTES] : 0;
+        st.pair = len > 6 + NET_START_BYTES && m[6 + NET_START_BYTES] <= 3 ? m[6 + NET_START_BYTES] : 0; /* (3: the trio) */
         begin(n, &st);
         return;
     }

@@ -458,8 +458,9 @@ language str_language(void);
 void str_set_jul(int on);
 int str_jul(void);
 /* The pair (core/figure.h's PAIR_*): the texts that name a figure or what it carries follow it
-   (strings_sv_pair.c). campaign_set_pair sets it; a menu that shows the pair's pages does too. */
-#define STR_PAIRS 3
+   (strings_sv_pair.c, and the trio's, PAIR_ALL, strings_sv_trio.c). campaign_set_pair sets it; a
+   menu that shows the pair's pages does too. */
+#define STR_PAIRS 4
 void str_set_pair(int pair);
 int str_pair(void);
 /* the text of id for one pair and Christmas setting, whatever is set (for the tests) */

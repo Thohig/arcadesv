@@ -1238,8 +1238,10 @@ const BOOK_QUESTIONS = ['bsaved', 'pair', 'bhow', 'bme', 'bfriend', 'easy', 'hel
 const book = Object.assign({ how: players ? BOOK_HOW.ONE : BOOK_HOW.TWO, me: players === 2 ? 1 : 0, friend: 0, start: 0, known: false },
   JSON.parse(localStorage.getItem('msnt-book') || '{}'), { asked: new Set() });
 const saveBook = () => localStorage.setItem('msnt-book', JSON.stringify({ how: book.how, me: book.me, friend: book.friend, known: book.known }));
-// (no net game for the trio: the relay knows two machines)
-const bookHows = () => [BOOK_HOW.TWO, BOOK_HOW.ONE, ...(netRelayUrl() ? [...(trio() ? [] : [BOOK_HOW.NET]), BOOK_HOW.TV] : [])];
+const bookHows = () => [BOOK_HOW.TWO, BOOK_HOW.ONE, ...(netRelayUrl() ? [BOOK_HOW.NET, BOOK_HOW.TV] : [])];
+// who you are: over the network one of the two places the machines play (the trio's third is the
+// computer's on both, PLAN_TRE.md phase 10); else any of the figures
+const bookMes = () => book.how === BOOK_HOW.NET ? 2 : PAIR_FIGS[pair].length;
 const bookFriends = () => [BOOK_FRIEND.INVITE, BOOK_FRIEND.CODE, ...(netRelayNew ? [BOOK_FRIEND.QUICK] : []), BOOK_FRIEND.LIST];
 // the saved chase: go on (0), start over (1), or first a bonus level that is open (1 + its region)
 function bookStarts() { const open = bonusOpen(), st = [0, 1]; for (let r = 1; r <= 6; r++) if ((open >> (r - 1)) & 1) st.push(1 + r); return st; }
@@ -1247,7 +1249,7 @@ function bookFit() {
   if (!bookHows().includes(book.how)) book.how = BOOK_HOW.TWO;
   if (!bookFriends().includes(book.friend)) book.friend = BOOK_FRIEND.INVITE;
   if (!savedProgress() || !bookStarts().includes(book.start)) book.start = 0;
-  if (!(book.me >= 0 && book.me < PAIR_FIGS[pair].length)) book.me = 0;
+  if (!(book.me >= 0 && book.me < bookMes())) book.me = 0;
 }
 const cycle = (list, v, d) => list[(Math.max(0, list.indexOf(v)) + d + list.length) % list.length];
 // the region the saved chase fell asleep in: version 3 saves name the level by its id (region * 16 + n)
@@ -1285,7 +1287,7 @@ function bookChange(it, d) {
   if (it === 'bsaved') book.start = cycle(bookStarts(), book.start, d);
   else if (it === 'pair') setPair(pair + d);
   else if (it === 'bhow') { book.how = cycle(bookHows(), book.how, d); menu.items = menuItems('book'); menu.sel = menu.items.indexOf('bhow'); }
-  else if (it === 'bme') book.me = (book.me + d + PAIR_FIGS[pair].length) % PAIR_FIGS[pair].length;
+  else if (it === 'bme') book.me = (book.me + d + bookMes()) % bookMes();
   else if (it === 'bfriend') book.friend = cycle(bookFriends(), book.friend, d);
   else if (it === 'easy') setCourage(cycle([COURAGE.EASY, COURAGE.USUAL, COURAGE.BRAVE], courage, d));
   else if (it === 'helper') setHelp(!helpOn);
@@ -4602,12 +4604,17 @@ const washFilter = (id, w, h) => `<filter id="${id}" filterUnits="userSpaceOnUse
 const PAGE_WASH = washFilter('pgwash', PAGE_W, PAGE_H);
 const pageSvg = n => `<svg viewBox="0 0 ${PAGE_W} ${PAGE_H}" xmlns="${NS}"><defs>${PAGE_WASH}</defs><g filter="url(#pgwash)">${pageArt(n)}</g></svg>`;
 function pageArt(n, pair = core._msnt_text_pair_now()) {
-  const [F0, F1] = PAIR_FIGS[pair] || PAIR_FIGS[0];
+  const [F0, F1, F2] = PAIR_FIGS[pair] || PAIR_FIGS[0];
   const r = PAGE_REGION[n];
+  // the trio's Stina (PLAN_TRE.md, phase 7): beside Majken, a step behind her and a little smaller;
+  // a pose made for Majken's run or walk is made again for her
+  const again = oo => oo && oo.vx && Math.abs(oo.vx) === CHARS[F1].runMax ? { ...oo, vx: CHARS[F2].runMax }
+    : oo && oo.vx && Math.abs(oo.vx) === CHARS[F1].walkMax ? { ...oo, vx: CHARS[F2].walkMax } : oo;
+  const T = (oo, x, y, s = 0.6, d = 1) => F2 ? pageFig(F2, again(oo), x, y, s * 0.95, d) : '';
   let o = JUL ? winterSvg(pageBack(n, r)) : pageBack(n, r);
   if (JUL) for (let i = 0; i < 40; i++) o += `<circle cx="${(i * 97) % PAGE_W}" cy="${(i * 53) % (PAGE_H - 10)}" r="${1 + i % 3 * 0.6}" fill="#fbfcff" opacity="0.8"/>`;
   const L = (oo, x, s = 0.6, d = 1) => pageFig(F0, oo, x, PG, s, d);
-  const M = (oo, x, s = 0.6, d = 1) => pageFig(F1, oo, x, PG, s, d);
+  const M = (oo, x, s = 0.6, d = 1) => T(oo, x - 40 * s * d, PG, s, d) + pageFig(F1, oo, x, PG, s, d);
   const S = (oo, x, s = 0.6, d = 1, y = PG) => pageFig('moss', oo, x, y, s, d);
   switch (n) {
     case 0: // the beginning: he runs off with the music box over the meadow
@@ -4646,7 +4653,7 @@ function pageArt(n, pair = core._msnt_text_pair_now()) {
       o += `<path d="M300 ${PG} V60 Q340 30 380 60 V${PG} Z" fill="#2a2228" stroke="${INK}" stroke-width="1.5"/>` + at(340, PG, 0.52, trollSvg('stand')) + L({}, 110) + M({}, 155); break;
     case 15: // the mine cart in the tunnel
       o += `<rect x="0" y="0" width="${PAGE_W}" height="${PAGE_H}" fill="#2a2228" opacity="0.55"/>` + rails(PG - 6) + cart(200, PG - 44)
-        + pageFig(F0, {}, 222, PG - 30, 0.42) + pageFig(F1, {}, 252, PG - 30, 0.42) + at(110, PG - 60, 0.8, `<circle r="8" fill="#f5c542" opacity="0.6"/>`); break;
+        + pageFig(F0, {}, 222, PG - 30, 0.42) + T({}, 238, PG - 28, 0.4) + pageFig(F1, {}, 252, PG - 30, 0.42) + at(110, PG - 60, 0.8, `<circle r="8" fill="#f5c542" opacity="0.6"/>`); break;
     case 16: // Kullen: the piles of stolen things, and a stand
       o += at(130, PG, 0.5, nestPileSvg(false)) + at(330, PG, 0.5, nestPileSvg(true)) + at(230, PG, 0.7, STAND_SVG) + at(258, PG - 50, 0.9, standItemSvg(2)) + L({}, 80, 0.53) + M({}, 420, 0.53, -1); break;
     case 17: // the dawn chase up the hill
@@ -4654,11 +4661,12 @@ function pageArt(n, pair = core._msnt_text_pair_now()) {
     case 18: // he sits down on the top as the sun comes up
       o += S({ sitT: 1, sadT: 1 }, 240, 0.62) + L({}, 120, 0.56) + M({}, 360, 0.56, -1); break;
     case 19: // the wheelbarrow down the hill
-      o += barrow(230, PG) + pageFig(F1, {}, 260, PG - 20, 0.46) + L(walk(F0, 1.5), 200, 0.56) + flower(360, PG + 8, 4) + flower(400, PG + 10, 6); break;
+      o += barrow(230, PG) + T({}, 280, PG - 20, 0.46) + pageFig(F1, {}, 258, PG - 20, 0.46) + L(walk(F0, 1.5), 200, 0.56) + flower(360, PG + 8, 4) + flower(400, PG + 10, 6); break;
     case 20: // the glide over the treetops under the seed
-      o += pageFig(F1, { ground: false, vy: 40, seed: true, glide: true, t: 0.3 }, 240, PG - 30, 0.56) + at(240, PG - 112, 0.55, BIG_SEED_SVG) + at(360, PG - 80, 0.8, ENEMY_SVG.kraka); break;
+      o += pageFig(F1, { ground: false, vy: 40, seed: true, glide: true, t: 0.3 }, 240, PG - 30, 0.56) + at(240, PG - 112, 0.55, BIG_SEED_SVG)
+        + (F2 ? T({ ground: false, vy: 40, seed: true, glide: true, t: 0.6 }, 130, PG - 10, 0.5) + at(130, PG - 88, 0.5, BIG_SEED_SVG) : '') + at(360, PG - 80, 0.8, ENEMY_SVG.kraka); break;
     case 21: // the ride on Bäckahästen
-      o += `<ellipse cx="380" cy="${PG + 2}" rx="70" ry="8" fill="#2a3a36"/>` + at(230, PG, 0.55, pagePosed(HORSE_SVG, g => horsePose(g, 'run', 0.3, 0.5))) + pageFig(F0, {}, 212, PG - 40, 0.42) + pageFig(F1, {}, 246, PG - 40, 0.42); break;
+      o += `<ellipse cx="380" cy="${PG + 2}" rx="70" ry="8" fill="#2a3a36"/>` + at(230, PG, 0.55, pagePosed(HORSE_SVG, g => horsePose(g, 'run', 0.3, 0.5))) + pageFig(F0, {}, 212, PG - 40, 0.42) + T({}, 229, PG - 38, 0.4) + pageFig(F1, {}, 246, PG - 40, 0.42); break;
     case 22: // the bonus level in Skogen: up in the treetops
       o += berries([[100, 40], [160, 60], [240, 30], [300, 55], [380, 35], [420, 70]]) + at(200, PG - 70, 0.45, BIG_SEED_SVG) + M({}, 120, 0.5) + L({}, 360, 0.5, -1); break;
     case 23: // the bonus level in Tjärnen: the pads and the frog
@@ -4676,11 +4684,11 @@ function pageArt(n, pair = core._msnt_text_pair_now()) {
       o += `<path d="M0 ${PG - 40} C160 ${PG - 50} 320 ${PG - 30} 480 ${PG - 44} V${PG} H0 Z" fill="#1d3a50"/>`
         + `<path d="M150 ${PG - 44} Q150 ${PG - 22} 180 ${PG - 18} H280 Q310 ${PG - 22} 310 ${PG - 44} Z" fill="#7a5032" stroke="${INK}" stroke-width="2"/>`
         + `<path d="M160 ${PG - 40} L110 ${PG - 14} M300 ${PG - 40} L350 ${PG - 14}" stroke="#a07a4a" stroke-width="4" stroke-linecap="round"/>`
-        + pageFig(F0, {}, 205, PG - 40, 0.42) + pageFig(F1, {}, 258, PG - 40, 0.42, -1)
+        + pageFig(F0, {}, 205, PG - 40, 0.42) + T({}, 232, PG - 38, 0.38) + pageFig(F1, {}, 258, PG - 40, 0.42, -1)
         + raft(400, PG - 52) + S({}, 420, 0.3, 1, PG - 52); break;
     case 28: // the split ways: Majken up on the shelf of rock, Lasse under it, a gate on each
       o += at(0, 0, 1, shelfSvg(60, PG - 92, 380, 22)) + at(300, PG - 92, 0.6, rootGateSvg(70)) + at(380, PG, 0.6, rootGateSvg(70))
-        + pageFig(F1, {}, 200, PG - 92, 0.5) + L({}, 170, 0.55) + at(240, PG, 1, PLATE_SVG(40)); break;
+        + pageFig(F1, {}, 200, PG - 92, 0.5) + T({}, 120, PG, 0.55) + L({}, 170, 0.55) + at(240, PG, 1, PLATE_SVG(40)); break;
     case 29: // the network game broke: fog between them in the night forest, the tit watching from a branch
       // (it can come anywhere, so it is no region's own: the forest's night drawn here)
       o = pageBack(n, 2)

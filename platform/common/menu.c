@@ -25,6 +25,7 @@ static int friend_ok(const menu_t *m, int f) { return f >= 0 && f < BOOK_FRIENDS
 static void book_fit(menu_t *m)
 {
     int r;
+    if (m->pair < 0 || m->pair > PAIR_ALL) m->pair = 0;
     if (m->book_how < 0 || m->book_how >= BOOK_HOWS || m->book_how == BOOK_HOW_TV || (m->book_how == BOOK_HOW_NET && !m->can_net))
         m->book_how = BOOK_HOW_TWO;
     if (m->book_me != 1) m->book_me = 0;
@@ -35,7 +36,6 @@ static void book_fit(menu_t *m)
     }
     r = m->book_start - 1;
     if (!m->can_continue || m->book_start < 0 || (r >= 1 && (r > 6 || !(m->bonus_open & (1 << (r - 1)))))) m->book_start = BOOK_START_GO;
-    if (m->pair < 0 || m->pair >= PAIR_COUNT) m->pair = 0;
     if (m->jul != JUL_OFF) m->jul = JUL_AUTO; /* (the book has only these two) */
 }
 
@@ -200,8 +200,9 @@ static int change(menu_t *m, int item, int dir)
     switch (item) {
     case MI_PLAYERS: m->players = (m->players + PLAYERS_COUNT + dir) % PLAYERS_COUNT; return item;
     case MI_PAIR:
-        m->pair = (m->pair + PAIR_COUNT + dir) % PAIR_COUNT;
+        m->pair = (m->pair + PAIR_ALL + 1 + dir) % (PAIR_ALL + 1); /* the pairs, then the trio */
         str_set_pair(m->pair); /* the how-to pages show the pair chosen */
+        if (m->screen == MENU_BOOK) book_again(m, item);
         return item;
     case MI_SOUND: m->sound = !m->sound; return item;
     case MI_MUSIC: m->music = (m->music + 3 + dir) % 3; return item;
@@ -427,14 +428,14 @@ const char *menu_label(const menu_t *m, int item)
     case MI_PLAYERS:
         id = players[m->players >= 0 && m->players < PLAYERS_COUNT ? m->players : 0];
         break;
-    case MI_PAIR: id = (string_id)(STR_BOOK_PAIR0 + (m->pair >= 0 && m->pair < PAIR_COUNT ? m->pair : 0)); break;
+    case MI_PAIR: id = m->pair == PAIR_ALL ? STR_BOOK_PAIR_ALL : (string_id)(STR_BOOK_PAIR0 + (m->pair >= 0 && m->pair < PAIR_COUNT ? m->pair : 0)); break;
     case MI_BOOK_SAVED:
         id = m->book_start == BOOK_START_GO ? STR_BOOK_SAVED_GO : m->book_start == BOOK_START_NEW || m->book_start > 7 ? STR_BOOK_SAVED_NEW
            : (string_id)(STR_BOOK_SAVED_BONUS1 + m->book_start - 2);
         break;
     case MI_BOOK_HOW: id = (string_id)(STR_BOOK_HOW_TWO + (m->book_how >= 0 && m->book_how < BOOK_HOWS ? m->book_how : 0)); break;
     case MI_BOOK_ME: {
-        int32_t f = pair_figure(m->pair >= 0 && m->pair < PAIR_COUNT ? m->pair : 0, m->book_me == 1);
+        int32_t f = pair_figure(m->pair >= 0 && m->pair <= PAIR_ALL ? m->pair : 0, m->book_me == 1); /* (the trio: Lasse or Majken; the computer plays Stina) */
         static char me[48];
         snprintf(me, sizeof me, "%s.", str_get(f == CHAR_LASSE ? STR_NAME_LASSE : f == CHAR_STINA ? STR_NAME_STINA : STR_NAME_MAJKEN));
         if (!m->book_known && !(m->book_asked & book_bit(item))) return str_get(STR_BOOK_BLANK);
@@ -665,7 +666,7 @@ int menu_settings_unpack(menu_t *m, const uint8_t *b, int n)
     m->help_off = b[9] == 1;
     m->easy = n >= MENU_SETTINGS_V2_BYTES && version >= 2 && b[10 + 4 * KA_COUNT] <= 2 ? b[10 + 4 * KA_COUNT] : 0;
     m->jul = n >= MENU_SETTINGS_V2_BYTES && version >= 2 && b[11 + 4 * KA_COUNT] == JUL_OFF ? JUL_OFF : JUL_AUTO; /* (JUL_ON: no longer chosen) */
-    m->pair = n >= MENU_SETTINGS_PAIR_BYTES && version >= 2 && b[MENU_SETTINGS_V2_BYTES] < PAIR_COUNT ? b[MENU_SETTINGS_V2_BYTES] : PAIR_LASSE_MAJKEN;
+    m->pair = n >= MENU_SETTINGS_PAIR_BYTES && version >= 2 && b[MENU_SETTINGS_V2_BYTES] <= PAIR_ALL ? b[MENU_SETTINGS_V2_BYTES] : PAIR_LASSE_MAJKEN;
     str_set_pair(m->pair);
     if (n >= MENU_SETTINGS_BOOK_BYTES && version >= 2) {
         m->book_how = b[MENU_SETTINGS_PAIR_BYTES] < BOOK_HOWS ? b[MENU_SETTINGS_PAIR_BYTES] : BOOK_HOW_TWO;

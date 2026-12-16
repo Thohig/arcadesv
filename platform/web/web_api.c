@@ -754,17 +754,22 @@ API void msnt_net_host_start(int cont, int host_player, uint32_t seed, int pair)
     net_start st;
     memset(&st, 0, sizeof st);
     st.seed = seed;
-    st.pair = (uint8_t)(pair >= 0 && pair < PAIR_COUNT ? pair : 0);
+    st.pair = (uint8_t)((pair >= 0 && pair < PAIR_COUNT) || pair == PAIR_ALL ? pair : 0);
     st.cont = (uint8_t)(cont != 0);
     st.host_player = (uint8_t)(host_player ? PLAYER_MAJKEN : PLAYER_LASSE);
     memcpy(st.progress, progress_buf, NET_START_BYTES);
     net_start_game(&net, &st);
 }
+/* The trio over the network (PLAN_TRE.md, phase 10): both machines play its third, Stina, with
+   the computer alike, from the start's seed, asked once a step before the step (lockstep.h). */
+static bot_t net_trio;
 /* Both sides, once started: the same campaign from the same start. */
 API void msnt_net_begin(void)
 {
     solo = 0;
     humans = 3;
+    bot_init(&net_trio, &BOT_COMPANION, 2, net.start.seed ^ 0x7e1a7u);
+    bot_follow(&net_trio, PLAYER_LASSE);
     if (net.start.cont) {
         memcpy(progress_buf, net.start.progress, PROGRESS_BYTES);
         msnt_continue(net.start.seed, PROGRESS_BYTES);
@@ -795,6 +800,8 @@ API int msnt_net_step(void)
     input_t in[NUM_PLAYERS] = { 0 };
     if (!net_ready(&net)) return 0;
     net_next(&net, in);
+    if (state.player_count > 2) /* the trio's third: the computer's, the same on both machines */
+        in[2] = camp.mode == CAMP_PLAY || camp.mode == CAMP_DAWN || camp.mode == CAMP_LOST || camp.mode == CAMP_OUT || camp.mode == CAMP_BONUS ? bot_input(&net_trio, &state) : 0;
     campaign_step(&camp, in);
     net_after_step(&net, game_hash(&state));
     records_web_step();

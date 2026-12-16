@@ -324,11 +324,10 @@ void campaign_new(campaign_t *c, uint32_t seed)
 
 void campaign_set_pair(campaign_t *c, int32_t pair)
 {
-    /* the trio plays too; its own texts are still to come (PLAN_TRE.md, phase 7): until then
-       it reads Lasse's and Majken's */
+    /* the trio plays too, with its own texts (strings_sv_trio.c) */
     c->pair = (pair >= 0 && pair < PAIR_COUNT) || pair == PAIR_ALL ? pair : PAIR_LASSE_MAJKEN;
     str_set_pair(c->pair); /* the tips and the story pages follow it */
-    (void)sizeof(char[STR_PAIRS == PAIR_COUNT ? 1 : -1]);
+    (void)sizeof(char[STR_PAIRS == PAIR_ALL + 1 ? 1 : -1]);
 }
 
 int campaign_continue(campaign_t *c, const progress_t *saved, uint32_t seed)

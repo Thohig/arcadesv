@@ -449,7 +449,9 @@ static void test_records(void)
     CHECK(strstr(menu_label(&m, MI_PAIR), "Lasse och lilla Stina") != NULL);
     menu_open(&m, MENU_BOOK);
     while (m.items[m.sel] != MI_PAIR) menu_key(&m, MK_DOWN);
-    CHECK(menu_key(&m, MK_RIGHT) == MI_PAIR && m.pair == PAIR_MAJKEN_STINA && menu_key(&m, MK_RIGHT) == MI_PAIR && m.pair == PAIR_LASSE_MAJKEN);
+    CHECK(menu_key(&m, MK_RIGHT) == MI_PAIR && m.pair == PAIR_MAJKEN_STINA && menu_key(&m, MK_RIGHT) == MI_PAIR && m.pair == PAIR_ALL);
+    CHECK(strstr(menu_label(&m, MI_PAIR), "alla tre") != NULL && m.items[m.sel] == MI_PAIR); /* the trio, then round again */
+    CHECK(menu_key(&m, MK_RIGHT) == MI_PAIR && m.pair == PAIR_LASSE_MAJKEN);
     m.players = PLAYERS_TWO;
 
     memset(&r, 0, sizeof r);

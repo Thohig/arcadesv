@@ -27,8 +27,10 @@
 #define NET_PROTOCOL 3 /* 2: the progress grew with the bonus levels; 3: picking up a dropped connection */
 /* Raised when the core computes differently in a way the fingerprint's short self-test does not
    see, so that old and new builds never meet and part mid-hunt. 1: the texts with arg 0 (2026-12-13).
-   2: a third place in the game's state (three players, docs/planer/PLAN_TRE.md, 2026-12-16). */
-#define NET_RULES 2
+   2: a third place in the game's state (three players, docs/planer/PLAN_TRE.md, 2026-12-16).
+   3: the trio over the network, its third played by the computer on both machines alike (the
+   same day: an older build would take the trio's start for Lasse and Majken). */
+#define NET_RULES 3
 #define NET_WINDOW 64 /* steps of keys kept; the delay must be well below this */
 #define NET_HASH_EVERY 50
 #define NET_START_BYTES 40 /* the host's progress bytes (campaign.h, PROGRESS_BYTES) */
@@ -57,7 +59,9 @@ typedef struct {
     uint8_t cont; /* 0: a new game, 1: continue from `progress` */
     uint8_t host_player; /* the player the host plays (PLAYER_LASSE or PLAYER_MAJKEN) */
     uint8_t progress[NET_START_BYTES];
-    uint8_t pair; /* the figures who play (PAIR_*, core/figure.h); 0 Lasse and Majken */
+    uint8_t pair; /* the figures who play (PAIR_*, core/figure.h); 0 Lasse and Majken. PAIR_ALL: the
+                     trio, whose third (place 2) both machines let the computer play, alike:
+                     bot_t from the start's seed, asked once a step before the step */
 } net_start;
 
 typedef struct {

@@ -1473,7 +1473,7 @@ static void draw_lanterns(scene_t *sc, surface8 *d, const game_state *s)
 /* The seed over the hands of the one carrying it. */
 static void draw_carried_seed(scene_t *sc, surface8 *d, const player_t *p, int idx)
 {
-    static const int HAND_Y[NUM_PLAYERS] = { 108, 80 }; /* as SEED_HAND_Y in index.html */
+    static const int HAND_Y[NUM_PLAYERS] = { 108, 80, 66 }; /* as SEED_HAND_Y in index.html */
     if (p->seed <= 0 || p->resting) return;
     sprite(d, ART_BIGSEED0 + (sc->clock_ms / 450 + idx) % 2, sx(p->b.x) + p->b.dir * 2, sy(p->b.y - FX(HAND_Y[idx])), 0);
 }
@@ -1481,7 +1481,7 @@ static void draw_carried_seed(scene_t *sc, surface8 *d, const player_t *p, int i
 /* Myren: the lantern, in a hand (it swings as one walks) or where it was set down. */
 static void draw_hand_lantern(scene_t *sc, surface8 *d, const game_state *s)
 {
-    static const int HAND_Y[NUM_PLAYERS] = { 52, 40 }; /* as LANTERN_HAND_Y in index.html */
+    static const int HAND_Y[NUM_PLAYERS] = { 52, 40, 32 }; /* as LANTERN_HAND_Y in index.html (by place: Lasse, Majken, the trio's Stina) */
     int x = sx(s->lantern_x), y = sy(s->lantern_y);
     if (!s->dark || s->lantern_holder < -1) return;
     if (s->lantern_holder >= 0) {
@@ -2430,7 +2430,7 @@ static uint32_t hud_signature(scene_t *sc, const game_state *s)
     }
     sc->gui_flowers = s->flowers;
     v[0] = (uint32_t)s->players[0].horses;
-    v[1] = (uint32_t)s->players[1].horses;
+    v[1] = (uint32_t)(s->players[1].horses | (s->player_count > 2 ? (s->players[2].horses + 1) << 8 : 0));
     v[2] = (uint32_t)s->flowers;
     v[3] = (uint32_t)(sc->pop_ms && sc->clock_ms - sc->pop_ms < 400 ? sc->pop_flower + 1 : 0);
     v[4] = (uint32_t)s->night_region;
@@ -2452,19 +2452,25 @@ static void draw_plaques(scene_t *sc, const game_state *s, surface8 *d)
     /* the faces of the figures who play: Lasse or Majken to the left, Majken or Stina to the right */
     sprite(d, s->players[0].b.type == CHAR_MAJKEN ? ART_FACE0_MAJKEN : ART_FACE0_LASSE, 0, 0, 0);
     sprite(d, s->players[1].b.type == CHAR_STINA ? ART_FACE1_STINA : ART_FACE1_MAJKEN, 0, 0, 0);
-    for (p = 0; p < 2; p++) /* the two corners (the third's horses come with the trio's HUD) */
+    if (s->player_count > 2) {
+        /* the trio's third (Stina) under the first, in the left corner, a face's height down: her
+           face from the right corner moved over, and the left corner's horses */
+        const art_sprite *a = &ART_SPRITES[art_id(ART_FACE0_LASSE)], *b = &ART_SPRITES[art_id(ART_FACE1_STINA)];
+        sprite(d, ART_FACE1_STINA, (b->ox - a->ox) + 0, (b->oy - a->oy) + a->h + 4, 0);
+    }
+    for (p = 0; p < s->player_count && p < 3; p++)
         for (i = 0; i < MAX_HORSES; i++) {
-            int id = ART_HORSE0_0 + p * 3 + i;
+            int id = ART_HORSE0_0 + (p == 1) * 3 + i, dy = p == 2 ? ART_SPRITES[art_id(ART_FACE0_LASSE)].h + 4 : 0;
             if (i < s->players[p].horses) {
-                sprite(d, id, 0, 0, 0);
+                sprite(d, id, 0, dy, 0);
             } else {
                 /* an empty place: the web's dashed outline is only loose dots this small, so the
                    horse's own shape, dark with a cream edge, over them */
-                sprite_mono(d, id, -1, 0, 0, C_CREAM);
-                sprite_mono(d, id, 1, 0, 0, C_CREAM);
-                sprite_mono(d, id, 0, -1, 0, C_CREAM);
-                sprite_mono(d, id, 0, 1, 0, C_CREAM);
-                sprite_mono(d, id, 0, 0, 0, C_DARK);
+                sprite_mono(d, id, -1, dy, 0, C_CREAM);
+                sprite_mono(d, id, 1, dy, 0, C_CREAM);
+                sprite_mono(d, id, 0, dy - 1, 0, C_CREAM);
+                sprite_mono(d, id, 0, dy + 1, 0, C_CREAM);
+                sprite_mono(d, id, 0, dy, 0, C_DARK);
             }
         }
     for (i = 0; i < FLOWER_KINDS; i++)
@@ -3203,8 +3209,10 @@ static int wrapped_text(surface8 *d, const font_t *f, int x, int y, int w, const
 
 /* The picture of each story page (campaign.h story_page), drawn in the game's style from its own
    figures (platform/web/index.html pageArt): a region's own, but for the dawn's. */
-/* (as each pair draws it: Lasse + Majken, Lasse + Stina, Majken + Stina; str_pair says which) */
-static const int16_t PAGE_ART_PAIR[STR_PAIRS][PAGE_COUNT] = {
+/* (as each pair draws it: Lasse + Majken, Lasse + Stina, Majken + Stina; str_pair says which. The
+   trio has Lasse's and Majken's here: SDL spends no time on its pictures) */
+#define PAGE_ART_PAIRS 3
+static const int16_t PAGE_ART_PAIR[PAGE_ART_PAIRS][PAGE_COUNT] = {
     {
         ART_PAGE0, ART_PAGE1, ART_PAGE2, ART_PAGE3, ART_PAGE4, ART_PAGE5, ART_PAGE6, ART_PAGE7, ART_PAGE8,
         ART_PAGE9, ART_PAGE10, ART_PAGE11, ART_PAGE12, ART_PAGE13, ART_PAGE14, ART_PAGE15, ART_PAGE16, ART_PAGE17,
@@ -3230,7 +3238,7 @@ static const int16_t PAGE_ART_PAIR[STR_PAIRS][PAGE_COUNT] = {
         ART_PAGE2_P2, /* PAGE_MATCHES_OUT: the dawn's picture (SDL only; the Mac has no brave setting) */
     },
 };
-#define PAGE_ART(page) PAGE_ART_PAIR[str_pair() < STR_PAIRS ? str_pair() : 0][page]
+#define PAGE_ART(page) PAGE_ART_PAIR[str_pair() < PAGE_ART_PAIRS ? str_pair() : 0][page]
 #define PAGE_ART_W 480
 #define PAGE_ART_H 150
 
