@@ -408,7 +408,7 @@ static int carry_over(bot_t *b, const game_state *s, const player_t *p, input_t 
 static int choir_in_reach(const bot_t *b, const game_state *s, const body_t *me)
 {
     int i;
-    fx reach = FX(player_can(s, b->idx, KIT_SLING) ? SEED_REACH : WAVE_REACH);
+    fx reach = FX(player_can(s, b->idx, KIT_SLING) ? SEED_REACH + 40 : WAVE_REACH); /* (the dandelion: from the islet's edge) */
     for (i = 0; i < NACK_FROGS; i++) {
         int c = s->nack.choir[i];
         if (c >= 0 && s->creatures[c].active && !s->creatures[c].gone && s->creatures[c].stun <= 0 && fx_abs(me->x - s->creatures[c].x) < reach + FX(20))

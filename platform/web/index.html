@@ -2860,9 +2860,9 @@ function drawTvScreen(el, add) {
   box.innerHTML = qrSvg(url, 240);
   const ol = document.createElement('ol');
   for (const t of T(['Ta fram kameran i telefonen och rikta den mot koden.', 'Öppna länken. Håll telefonen på bredden.',
-    `Den första telefonen blir ${figName(0)}, den andra ${figName(1)}. Med en telefon spelar datorn den andra.`],
+    `Den första telefonen blir ${figName(0)}, den andra ${figName(1)}. Datorn spelar ${figName(2)}, och med en telefon också den andra.`],
     ["Open the phone's camera and point it at the code.", 'Open the link. Hold the phone sideways.',
-    `The first phone is ${figName(0)}, the second ${figName(1)}. With one phone the computer plays the other.`]))
+    `The first phone is ${figName(0)}, the second ${figName(1)}. The computer plays ${figName(2)}, and with one phone the other one too.`]))
     ol.appendChild(Object.assign(document.createElement('li'), { textContent: t }));
   box.appendChild(ol);
   add('p', tvPad.code, 'code');

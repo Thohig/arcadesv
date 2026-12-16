@@ -360,7 +360,7 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define NACK_PAD_DRIFT 1 /* units a step */
 #define NACK_DANCE_HOP VEL(260) /* the players hop on every beat when he gives up the bell */
 #define NACK_FROGS 3 /* the frog choir, from his first hit, on the bank behind the start */
-#define NACK_FROG_X { 18, 38, 58 }
+#define NACK_FROG_X { 58, 78, 98 } /* by the water's edge: Majken's dandelion reaches the nearest from the islet */
 #define NACK_FROG_AWAY TICKS(9000) /* scared, they stay under this long */
 #define NOTE_AIM_Y 16
 #define NOTE_HIT_DX 18

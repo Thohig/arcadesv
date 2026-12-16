@@ -87,7 +87,7 @@ let code = (q.get('c') || '').replace(/\D/g, '').slice(0, 4), ws = null, done = 
 // hand does not say, so then only the place
 const FIG = { lasse: T('Pappa Lasse', 'Dad'), majken: 'Majken', stina: 'Stina' };
 const figs = (q.get('f') || '').split('-').filter(f => FIG[f]);
-const NAMES = figs.length === 2 ? { 1: FIG[figs[0]], 2: FIG[figs[1]] } : { 1: T('Spelare 1', 'Player 1'), 2: T('Spelare 2', 'Player 2') };
+const NAMES = figs.length >= 2 ? /* the phones are the first two (the trio's third is the computer's) */ { 1: FIG[figs[0]], 2: FIG[figs[1]] } : { 1: T('Spelare 1', 'Player 1'), 2: T('Spelare 2', 'Player 2') };
 const say = t => { $('state').textContent = t; };
 function send(t) { if (ws && ws.readyState === 1) ws.send(t); }
 function connect() {
