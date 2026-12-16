@@ -32,9 +32,10 @@ static uint32_t play_version(int version)
    raft, player_count, Skogsrået's second victim and the troll's second vittra more in the hash,
    the shots played as before; and when the nest boxes left the levels (2026-12-16): shots in 1-1
    and 2-1 had them; and when each figure got one attack (docs/FIGURER.md): the computer plays
-   the shots differently */
-#define OLD_LONG 0x2358fcb8u
-#define OLD_SHORT 0x4d6d28c3u
+   the shots differently; and when a wedged stone counted the time someone has been by it
+   (stone_t.stuck_t, 2026-12-16): a word more in the hash */
+#define OLD_LONG 0x32b2e7d8u
+#define OLD_SHORT 0x16ca2963u
 
 static void old_trailer_unchanged(void)
 {

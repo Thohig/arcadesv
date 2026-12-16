@@ -546,6 +546,10 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 /* a wedged stone ("stuck" in the map): a belly flop landing this close knocks it loose; trying it
    says "it is stuck" at most once in this long */
 #define STONE_LOOSEN_DX 90
+/* Someone has been by a wedged stone this long, and still no belly flop has loosened it: now
+   Majken's slide tackle loosens it too, also with Lasse there (a small child as Lasse, 2026-12-16) */
+#define STONE_HELP_TICKS TICKS(20000)
+#define STONE_HELP_NEAR 260
 #define STONE_LOOSEN_DY 40
 #define STONE_STUCK_SAY TICKS(4000)
 #define STONE_CARRY_Y 104 /* its feet over his, carried over his head */

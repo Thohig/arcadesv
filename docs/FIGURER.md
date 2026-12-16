@@ -53,6 +53,8 @@ Figuren är kroppens typ (`body_t.type`) och sätts när banan börjar ur paret 
 Utan nyckeln (Majken + Stina):
 - Näcken träffas av maskrosfrön och ljudvågor, en träff i taget.
 - Majkens glidtackling slår loss en fastkilad sten, som magplasket annars gör.
+
+Med Lasse med slår glidtacklingen också loss en fastkilad sten, men först när någon har varit vid stenen i 20 sekunder utan att den har lossnat (2026-12-16). Då kan datorn som spelar Majken hjälpa ett litet barn som spelar Lasse och inte får till magplasket.
 - Den som bär kan alltid kasta upp den andra.
 
 Den som står på en sten som den andra håller upp hoppar minst 360 (ungefär 62 px), så att Stina når upp i Berget 5-1.

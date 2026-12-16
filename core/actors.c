@@ -1321,7 +1321,7 @@ void players_step(game_state *s, const input_t *in)
 
         if (p->attack > 0) p->attack--;
         if (p->blow > 0) p->blow--;
-        if (p->slide > 0 && who_can(s, KIT_KEY) < 0) stones_slide_into(s, p->b.x, p->b.y);
+        if (p->slide > 0) stones_slide_into(s, p->b.x, p->b.y, who_can(s, KIT_KEY) < 0);
         if (p->slide > 0) p->slide--;
         if (p->hurt > 0) p->hurt--;
         p->prev_input = k;

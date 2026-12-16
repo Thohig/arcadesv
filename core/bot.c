@@ -841,6 +841,45 @@ static int queued_down(const bot_t *b)
 #define FENCE_SLIDE_AT 50 /* ↓ this far before it */
 #define STUCK_RUN 140 /* the run at a wedged stone */
 
+/* A short run from the side she is on, and a slide tackle into a wedged stone (Majken) */
+static input_t slide_into_stone(bot_t *b, const game_state *s, const player_t *p, const stone_t *st)
+{
+    const body_t *me = &p->b;
+    int side = me->x > st->x ? 1 : -1;
+    fx from = st->x + side * FX(STONE_W / 2 + BODY_HALF_W + 6), d = (me->x - from) * side; /* d: how far out */
+    input_t out = side > 0 ? IN_RIGHT : IN_LEFT, at = side > 0 ? IN_LEFT : IN_RIGHT;
+    (void)s;
+    if (b->retreat) {
+        if (d > FX(STUCK_RUN)) b->retreat = 0;
+        return out;
+    }
+    if (d <= FX(2)) {
+        b->retreat = 1;
+        return out;
+    }
+    if (p->slide > 0 || queued_down(b)) return at; /* into it, or the ↓ is on its way */
+    if (d - fx_abs(me->vx) * (b->persona->human && b->delay ? b->delay : b->persona->reaction) < FX(FENCE_SLIDE_AT) &&
+        fx_abs(me->vx) > fx_mul(body_tuning(me)->walk_max, SLIDE_MIN_SPEED_MUL) && p->cool <= 0)
+        return at | IN_DOWN; /* (where she will be when the ↓ arrives after her reaction time) */
+    return at;
+}
+
+/* With the key there too: a wedged stone someone has been by STONE_HELP_TICKS, and still wedged
+   (a small child as Lasse): Majken slides it loose (core/stone.c) */
+static int unstick_work(bot_t *b, const game_state *s, const player_t *p, input_t *in)
+{
+    int i;
+    if (!player_can(s, b->idx, KIT_SLING) || player_can(s, b->idx, KIT_KEY) || p->riding || (!p->b.ground && p->slide <= 0)) return 0;
+    for (i = 0; i < s->stone_count; i++) {
+        const stone_t *st = &s->stones[i];
+        if (!st->stuck || st->holder >= 0 || st->stuck_t < STONE_HELP_TICKS || fx_abs(st->x - p->b.x) > FX(600)) continue;
+        if (fx_abs(st->y - p->b.y) > FX(STONE_H + STONE_LOOSEN_DY)) continue; /* not on her level */
+        *in = slide_into_stone(b, s, p, st);
+        return 1;
+    }
+    return 0;
+}
+
 /* Lasse fetches the stones the map wants somewhere, carries them there and sets them down. */
 static int stone_work(bot_t *b, const game_state *s, const player_t *p, input_t *in)
 {
@@ -878,25 +917,8 @@ static int stone_work(bot_t *b, const game_state *s, const player_t *p, input_t 
     {
         const stone_t *st = &s->stones[best];
         if (st->stuck && !player_can(s, b->idx, KIT_KEY)) {
-            /* wedged, and no key in the pair: a short run from the side she is on, and a slide
-               tackle into it (Majken) */
-            int side = me->x > st->x ? 1 : -1;
-            fx from = st->x + side * FX(STONE_W / 2 + BODY_HALF_W + 6), d = (me->x - from) * side; /* d: how far out */
-            input_t out = side > 0 ? IN_RIGHT : IN_LEFT, at = side > 0 ? IN_LEFT : IN_RIGHT;
-            if (b->retreat) {
-                *in = out;
-                if (d > FX(STUCK_RUN)) b->retreat = 0;
-            } else if (d <= FX(2)) {
-                b->retreat = 1;
-                *in = out;
-            } else if (p->slide > 0 || queued_down(b)) {
-                *in = at; /* into it, or the ↓ is on its way */
-            } else if (d - fx_abs(me->vx) * (b->persona->human && b->delay ? b->delay : b->persona->reaction) < FX(FENCE_SLIDE_AT) &&
-                       fx_abs(me->vx) > fx_mul(body_tuning(me)->walk_max, SLIDE_MIN_SPEED_MUL) && p->cool <= 0) {
-                *in = at | IN_DOWN; /* (where she will be when the ↓ arrives after her reaction time) */
-            } else {
-                *in = at;
-            }
+            /* wedged, and no key in the pair: a slide tackle into it (Majken) */
+            *in = slide_into_stone(b, s, p, st);
             return 1;
         }
         if (st->stuck) {
@@ -1829,6 +1851,7 @@ static input_t decide_work(bot_t *b, const game_state *s)
         if (fence_work(b, s, p, &m)) return m;
         if (chime_work(b, s, p, &m)) return m;
         if (player_can(s, b->idx, CAN_LIFT) && stone_work(b, s, p, &m)) return m;
+        if (unstick_work(b, s, p, &m)) return m;
         if (gate_work(b, s, p, &m)) return m;
     }
 

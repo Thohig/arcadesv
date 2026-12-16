@@ -550,3 +550,9 @@ Tomtens nya fråga om hur mycket datorn hjälper till ([SPELA.md](SPELA.md)) har
 | visar vägen | 596 av 600 | 1029 s | 599 av 600 | 1033 s |
 
 Barnet får alltså mest att göra själv när datorn går bakom, och ändå klarar det banorna. Först klarade det bara bana 14 i 7 av 30 körningar med trion, eftersom datorn höll sig längre bakom, inte tog smultron när den var skadad och väntade för länge vid den fastkilade stenen. Nu följer den på samma avstånd som medspelaren, tar smultron och hjälper till när mer än hälften av regionens natt har gått (`SHY_NIGHT`).
+
+## Den fastkilade stenen med ett litet barn som Lasse (2026-12-16)
+
+Provspelningen av hela kampanjen med trion visade att ett litet barn som Lasse med två datorspelare ofta inte kom igenom Berget före gryningen. Bara Lasses magplask lossade den fastkilade stenen i bana 14, och barnet behövde ibland hela regionens natt där. Sedan en attack per figur skrämmer magplasket inga väsen, och det blev värre: åtta kampanjer (`CAMPAIGN_TRIO=smm`) fick 48 gryningar mot 30 förut, och den längsta tog 154 minuter.
+
+Nu lossar Majkens glidtackling stenen också med Lasse med, när någon har varit vid den i 20 sekunder (`STONE_HELP_TICKS`, `stone_t.stuck_t`), och datorn som spelar Majken gör det (`unstick_work` i `core/bot.c`). Samma åtta kampanjer får 8 gryningar och tar 24–40 minuter. Tre kampanjer med den försiktiga datorn (`skk`) får 2 gryningar mot 18. I `msnt_playtest` klarar ett litet barn som Lasse med medspelaren bana 14 på 115 s mot 160 med trion, och inget annat blev sämre.

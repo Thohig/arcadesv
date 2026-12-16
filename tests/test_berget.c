@@ -491,6 +491,32 @@ static void test_stuck_stone(void)
     CHECK(st->holder == PLAYER_LASSE);
 }
 
+/* With Lasse there, Majken's slide tackle into a wedged stone does nothing at first; once someone
+   has been by it STONE_HELP_TICKS (a small child as Lasse who cannot belly flop), it knocks it loose */
+static int slide_at_stone(stone_t *st)
+{
+    const body_t *m = &S.players[PLAYER_MAJKEN].b;
+    int i;
+    S.players[PLAYER_LASSE].b.x = st->x - FX(900); /* far behind: only she is by it */
+    put_majken(st->x - FX(300), FX(S.ground_y));
+    for (i = 0; i < 200 && m->x < st->x - FX(130); i++) run2(0, IN_RIGHT, 1);
+    run2(0, IN_RIGHT | IN_DOWN, 1);
+    run2(0, IN_RIGHT, 40);
+    return !st->stuck;
+}
+
+static void test_stuck_stone_helped(void)
+{
+    stone_t *st;
+    berget(1);
+    st = &S.stones[2];
+    CHECK(st->stuck && st->stuck_t == 0);
+    CHECK(!slide_at_stone(st));
+    CHECK(st->stuck_t > 0 && st->stuck_t < STONE_HELP_TICKS); /* she was by it a while */
+    st->stuck_t = STONE_HELP_TICKS;
+    CHECK(slide_at_stone(st));
+}
+
 static void test_crack(void)
 {
     int g = 3;
@@ -725,6 +751,7 @@ const test_case BERGET_TESTS[] = {
     { "the tower: set down with her on it", test_tower_set_down },
     { "the heap: Majken crawls through its crack", test_crack },
     { "a wedged stone: a belly flop knocks it loose", test_stuck_stone },
+    { "a wedged stone: after a while her slide tackle too", test_stuck_stone_helped },
     { "two bots get over Berget", test_berget_bots },
     { "two human-like bots learn Berget and get over it", test_berget_humans },
     { 0, 0 }
