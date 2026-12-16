@@ -128,7 +128,7 @@ async function key(k, after = 0.5) {
   await ev('keyup');
   await hold(after);
 }
-const menu = () => js('(() => { const m = MSNT_DEBUG.menu(); return { screen: m.screen, sel: m.sel, items: m.items, rows: (() => { const r = [...document.querySelectorAll("#start p.brow")].map(p => p.innerText); let k = 0; return m.items.map(it => it === "keys" || it === "bturn" ? "" : r[k++] || ""); })() }; })()');
+const menu = () => js('(() => { const m = MSNT_DEBUG.menu(); return { screen: m.screen, sel: m.sel, items: m.items, rows: (() => { const r = [...document.querySelectorAll("#start p.brow:not(.bfixed)")].map(p => p.innerText); let k = 0; return m.items.map(it => it === "keys" || it === "bturn" ? "" : r[k++] || ""); })() }; })()');
 // the book: row `id` until its words match `want`
 async function answer(id, want) {
   let m = await menu();

@@ -1373,7 +1373,7 @@ function drawBook(el, add) {
       return buttons.appendChild(b);
     }
     if (it === 'bhow') // who go: all three, always (no choice, so no row to choose on)
-      text.appendChild(Object.assign(document.createElement('p'), { textContent: bookPre('pair') + ' ' + str(STR.BOOK_PAIR_ALL), className: 'brow' }));
+      text.appendChild(Object.assign(document.createElement('p'), { textContent: bookPre('pair') + ' ' + str(STR.BOOK_PAIR_ALL), className: 'brow bfixed' })); // (no row to change: bfixed)
     const p = document.createElement('p'), sel = i === menu.sel;
     p.className = 'brow' + (sel ? ' sel' : '');
     p.append(bookPre(it) + ' ');
