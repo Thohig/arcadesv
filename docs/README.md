@@ -42,6 +42,7 @@ Mappen har tre delar:
 | [PLAN_25D.md](planer/PLAN_25D.md) | Byggd och standard 2026-12-15: hela spelet i 2,5D, SVG med `?3d=0` och på `klassisk/`. Filmen av hela spelet i 2,5D är genomgången |
 | [PLAN_MODIGT.md](planer/PLAN_MODIGT.md) | Byggd 2026-12-16: modigt läge med tändstickor och game over. Nuläget står i [SPELA.md](SPELA.md) |
 | [PLAN_TRE.md](planer/PLAN_TRE.md) | Plan 2026-12-16, inte byggd: tre jämlika spelare, Lasse, Majken och Stina tillsammans |
+| [PLAN_DROMBRON.md](planer/PLAN_DROMBRON.md) | Plan 2026-12-16, inte byggd: i modigt läge måste man drömma för att komma över höljet i Myren 4-1 |
 | [UTGAVELINJE.md](planer/UTGAVELINJE.md) | **Byggd 2026-12-15.** Macen och den klassiska webben (`klassisk/`) byggs från grenen `mac-1` |
 | [PLAN_ENGELSKA.md](planer/PLAN_ENGELSKA.md) | Byggd 2026-12-15: spelet på engelska på webben, svenska standard och engelska ett val (webbläsarens språk första gången, en rad i sagoboken, `?lang=en`) |
 
