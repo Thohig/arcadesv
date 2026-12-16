@@ -12,6 +12,8 @@
  * silence does not come, and he plays a round more before the choir tires and dives by itself.
  * One player turns and scares the frogs under (a cone, steel or running into one, and all of
  * them dive) to have the silence a round sooner; the other waits on the islet with the key.
+ * Three players (docs/planer/PLAN_TRE.md): his notes come a step faster and quicker, as after
+ * one more hit, so the third has the notes to shoot down.
  */
 #include "game.h"
 
@@ -117,6 +119,7 @@ static void choir_step(game_state *s, int tired)
 static void send_note(game_state *s)
 {
     nack_t *n = &s->nack;
+    int h = n->hits + (s->player_count > 2) < NACK_HITS ? n->hits + (s->player_count > 2) : NACK_HITS - 1;
     fx x = FX(NACK_X - 30), y = FX(NACK_Y - 60), dx, dy, d;
     int k = rng_range(&s->rng, 0, s->player_count);
     const player_t *p = &s->players[k];
@@ -126,8 +129,7 @@ static void send_note(game_state *s)
     dy = (p->b.y - FX(NOTE_AIM_Y)) - y; /* low, at the legs: a jump takes you over it */
     d = fx_hypot(dx, dy);
     if (d < FX_ONE) return;
-    new_projectile(s, PROJ_NOTE, NUM_PLAYERS, x, y, (fx)((int64_t)dx * NOTE_SPEED[n->hits] / d),
-                   (fx)((int64_t)dy * NOTE_SPEED[n->hits] / d));
+    new_projectile(s, PROJ_NOTE, NUM_PLAYERS, x, y, (fx)((int64_t)dx * NOTE_SPEED[h] / d), (fx)((int64_t)dy * NOTE_SPEED[h] / d));
 }
 
 static void clear_notes(game_state *s)
@@ -205,6 +207,8 @@ void encounter_step(game_state *s)
 {
     nack_t *n = &s->nack;
     int h = n->hits < NACK_HITS ? n->hits : NACK_HITS - 1, k;
+    /* the trio: his notes a step faster, as after one more hit (docs/planer/PLAN_TRE.md) */
+    int fast = h + (s->player_count > 2) < NACK_HITS ? h + (s->player_count > 2) : NACK_HITS - 1;
     if (s->freeze > 0) {
         /* the pocket watch holds him too, but not the silence */
         s->freeze--;
@@ -224,13 +228,13 @@ void encounter_step(game_state *s)
         if (n->phase == NACK_PLAY) {
             if (--n->note_t <= 0) {
                 send_note(s);
-                n->note_t = NOTE_EVERY[h];
+                n->note_t = NOTE_EVERY[fast];
             }
             /* he slows and lowers the bow: the silence is coming */
             if (n->t >= PLAY[h] - NACK_BOW_TICKS) phase(s, NACK_BOW);
         } else if (n->t >= NACK_BOW_TICKS && s->tick % BAR == 0 && nack_choir_sings(s) && !n->choir_tires) {
             phase(s, NACK_PLAY); /* the choir keeps his time: he plays a round more */
-            n->note_t = NOTE_EVERY[h];
+            n->note_t = NOTE_EVERY[fast];
             n->choir_tires = 1;
         } else if (n->t >= NACK_BOW_TICKS && s->tick % BAR == 0) {
             /* the silence comes at the start of a bar, so the music stops on the beat; a choir
@@ -246,13 +250,13 @@ void encounter_step(game_state *s)
             hit(s);
         } else if (n->t >= SILENT[h]) {
             phase(s, NACK_PLAY); /* too late: he plays again */
-            n->note_t = NOTE_EVERY[h];
+            n->note_t = NOTE_EVERY[fast];
         }
         break;
     case NACK_HURT:
         if (n->t >= NACK_HURT_TICKS && s->tick % BAR == 0) {
             phase(s, NACK_PLAY);
-            n->note_t = NOTE_EVERY[n->hits];
+            n->note_t = NOTE_EVERY[fast];
         }
         break;
     case NACK_GIVEN:

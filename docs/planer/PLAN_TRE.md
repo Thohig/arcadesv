@@ -1,6 +1,6 @@
 # Tre spelare
 
-Plan 2026-12-16. **Fas 1, 2 och 3 byggda** (se *Så blev det* sist). Frågorna är obesvarade, och förslagen i dem gäller tills något annat sägs.
+Plan 2026-12-16. **Fas 1–4 byggda** (se *Så blev det* sist). Frågorna är obesvarade, och förslagen i dem gäller tills något annat sägs.
 
 ## Sammanfattning
 
@@ -271,3 +271,25 @@ Datorspelarna kan inte köra fordonen i trion ännu, eftersom det hör till fas 
 - `build/core_tests`: 296 prov, alla går igenom. `tests/test_three.c` har 8 nya: platserna, bäcken, båten, gruvvagnen, skottkärran, hästen, glidflykten och gryningsjakten. Varje regel provades också baklänges: när regeln togs bort föll dess prov.
 - `FUZZ_PAIR=3 msnt_fuzz 30`: 1 380 körningar med trion, utan fel. Det går också igenom med AddressSanitizer och UBSan.
 - **För två är allt som förut.** `msnt_campaign` (144 körningar), `msnt_playtest` för de tre paren och med telefonerna och `msnt_fuzz` ger samma utdata som main. Självtestet och webbens självtest ger samma hashar som efter fas 1. SDL-skalets bilder är lika byte för byte.
+
+## Så blev det, fas 4
+
+Byggd 2026-12-16. Mötena har en tredje uppgift. Varje regel gäller bara trion, och med två är mötena som förut. Två möten behöver var sitt nytt fält i tillståndet, så kontrollsummorna är tagna om en gång till. Mot main har de ändå bara ändrats en gång, eftersom faserna ligger i samma PR.
+
+### Reglerna
+
+- **1-3 Jakten över ängen:** Mosslurven kastar mossa på de två närmaste samtidigt.
+- **2-3 Skogsrået:** från första träffen sjunger hon för två samtidigt (`rade_t.victim2`). Den som är fri tar en dragen i handen, men två som dras kan inte befria varandra. Lövtvillingen slås sönder som förut, och det kan den tredje göra.
+- **3-4 Näcken:** tonerna kommer ett steg fortare och snabbare, som efter en träff till. Det ger den tredje toner att skjuta ner, medan en skrämmer grodorna och en väntar på holmen med nyckeln. Hans takt och tystnaden är som förut, så musiken går som vanligt.
+- **4-3 Lyktgubbarna:** två bär visselpipor, den andra två platser bort i ringen och aldrig granne med den första. Båda måste träffas i samma stopp. Den första träffen räknas inte förrän den andra kommer, och en fel träff däremellan är fel. Tar stoppet slut med bara en träffad börjar nästa stopp från noll. Detta behövde inget nytt fält.
+- **5-3 Bergtrollet:** från första ringningen kommer två vittror (`troll_t.vittra2`). Den andra kommer en stund efter den första. Bara en i taget drar klockan, och den andra följer med.
+- **6-3 Mot soluppgången:** fem högar i stället för tre, med de två nya i kanterna. En stund in i varje rusning vänder Mosslurven en gång och springer mot högen längst bort åt andra hållet. Två kan då vänta, en i var ände, medan en jagar.
+- **Finalen:** vem som helst bär gåvorna, som förut.
+
+SDL ritar de fem högarna och de två visselpiporna. Webben och datorspelarna kommer i fas 5 och 6.
+
+### Prov
+
+- `build/core_tests`: 302 prov, alla går igenom. `tests/test_three.c` har 6 nya: ängen, Näcken, lyktgubbarna, Kullen, skogsrået och bergtrollet. Varje regel provades också baklänges: när regeln togs bort föll dess prov.
+- `FUZZ_PAIR=3 msnt_fuzz 30`: 1 380 körningar med trion, utan fel. Det går också igenom med AddressSanitizer och UBSan.
+- **För två är allt som förut.** `msnt_campaign` (144 körningar), `msnt_playtest` för de tre paren och med telefonerna och `msnt_fuzz` ger samma utdata som main. En jämförelse steg för steg på alla banor och i trailrarna är lika, och SDL-skalets bilder är lika byte för byte. Självtestets hashar och trailerprovens konstanter är nya, eftersom tillståndet har växt. Den inbyggda versionen och webben ger fortfarande samma utdata.

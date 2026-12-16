@@ -1491,7 +1491,7 @@ static void draw_ring(scene_t *sc, surface8 *d, const game_state *s)
         fx x, y;
         int face = 0, bob = (int)((sc->clock_ms / 120 + (uint32_t)i * 5) % 8);
         ring_light(s, i, &x, &y);
-        if (i == r->right && (r->phase == RING_SHOW || r->phase == RING_RIGHT || r->phase == RING_GIVEN || ring_revealed(s, i)))
+        if (ring_whistle(s, i) && (r->phase == RING_SHOW || r->phase == RING_RIGHT || r->phase == RING_GIVEN || ring_revealed(s, i)))
             face = 2;
         else if (ring_revealed(s, i) || (r->phase == RING_WRONG && i == r->picked))
             face = 1;
@@ -1504,7 +1504,7 @@ static void draw_berget_back(surface8 *d, const game_state *s)
 {
     int i, ph = (int)(s->tick / 6 % 4), swing = ph == 1 ? 1 : ph == 3 ? -1 : 0; /* a played sound swings */
     if (s->kulle.on) /* the top of Kullen: the piles round his nest, behind him */
-        for (i = 0; i < KULLE_PILES; i++) sprite(d, ART_NESTPILE0 + (i == 1), sx(FX(kulle_pile_x(i))), sy(FX(s->ground_y)), 0);
+        for (i = 0; i < kulle_piles(s); i++) sprite(d, ART_NESTPILE0 + (i == 1), sx(FX(kulle_pile_x(i))), sy(FX(s->ground_y)), 0);
     for (i = 0; i < s->cave_count; i++) {
         const cave_t *c = &s->caves[i];
         int x0 = sx(FX(c->x0)), x1 = sx(FX(c->x1)), y0 = sy(FX(c->roof)), y1 = sy(FX(s->ground_y));

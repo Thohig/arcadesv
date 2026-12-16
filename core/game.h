@@ -191,6 +191,7 @@ typedef struct {
     fx x;
     int32_t face; /* -1 left, 1 right */
     int32_t victim; /* the player she draws to her, or -1 */
+    int32_t victim2; /* the trio's meeting, from the first hit: a second she draws at the same time, or -1 */
     int32_t free_t[NUM_PLAYERS]; /* steps a player cannot be drawn again (taken by the hand) */
     int32_t hits; /* the meeting: steel in her back */
     int32_t listen_t; /* the meeting: steps until she turns to listen to the forest */
@@ -361,6 +362,7 @@ typedef struct {
     int32_t vittra; /* from the first ring, a vittra after the bell: creature slot, or -1 */
     int32_t vittra_away; /* steps until she comes again after she was scared off */
     int32_t vittra_drag; /* she has the bell and drags it off */
+    int32_t vittra2, vittra2_away, vittra2_drag; /* the trio, from the first ring: a second vittra, the same */
 } troll_t;
 
 /* Mot soluppgången (kulle.c), 6-3: Mosslurven hides in the piles round his nest on the top of
@@ -951,6 +953,7 @@ void ring_init(game_state *s, const level_t *lv);
 void ring_step(game_state *s);
 int ring_hit(game_state *s, fx x, fx y, int owner); /* steel or a cone at x, y: 1 if it met a lantern man */
 void ring_light(const game_state *s, int i, fx *x, fx *y); /* where lantern man i is */
+int ring_whistle(const game_state *s, int i); /* lantern man i carries a whistle (the trio: two do) */
 int ring_revealed(const game_state *s, int i); /* in the lantern's light: his face shows */
 int ring_meeting(const game_state *s);
 
@@ -1002,8 +1005,9 @@ int kulle_gift_held(const game_state *s, int idx); /* the gift player idx carrie
    whether it is in front of the maypole. 0 when there is no feast. Only for drawing: the same
    on every platform, and nothing in the rules depends on it. */
 int kulle_guest(const game_state *s, int i, int32_t *x, int32_t *dir, int32_t *front);
-int kulle_flee_to(int at, fx from_x);
+int kulle_flee_to(int at, fx from_x); /* (a pair's three piles) */
 int kulle_pile_x(int i);
+int kulle_piles(const game_state *s); /* a pair's three, the trio's five */
 void cave_disturb(game_state *s, fx x, fx y);
 int in_cave(const game_state *s, fx x); /* the cave over x, or -1 */
 void seeds_init(game_state *s, const level_t *lv);

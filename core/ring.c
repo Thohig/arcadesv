@@ -15,6 +15,9 @@
  * other strikes. The right one three times, and they scatter and drop the whistle. A wrong one
  * laughs, and they dance again; so does a dance nobody strikes in. The night is the price.
  * From the first hit the ring now and then turns back the other way as two change places.
+ *
+ * Three players (docs/planer/PLAN_TRE.md): two lantern men carry whistles, and both must be hit
+ * in the same stop. The one with the lantern shows them, the two others strike.
  */
 #include "game.h"
 
@@ -94,6 +97,13 @@ void ring_light(const game_state *s, int i, fx *x, fx *y)
     }
 }
 
+int ring_whistle(const game_state *s, int i)
+{
+    const ring_t *r = &s->ring;
+    /* the trio's second whistle: two places on from the first, so never its neighbour */
+    return i == r->right || (s->player_count > 2 && i == (r->right + 2) % RING_LIGHTS);
+}
+
 int ring_revealed(const game_state *s, int i)
 {
     fx x, y, hx;
@@ -161,6 +171,7 @@ void ring_step(game_state *s)
         break;
     case RING_STOP:
         if (r->t >= RING_STOP_TICKS) {
+            r->picked = -1; /* (the trio: one whistle hit is not enough) */
             say(s, STR_RING_ON);
             phase(s, RING_SHOW);
         }
@@ -215,8 +226,15 @@ int ring_hit(game_state *s, fx x, fx y, int owner)
         }
         return 1;
     }
+    if (r->picked >= 0 && hit == r->picked) return 1; /* (the trio: that one is hit already) */
+    if (s->player_count > 2 && ring_whistle(s, hit) && r->picked < 0) {
+        /* the trio: one of the two whistles; the other too, before the stop ends */
+        r->picked = hit;
+        game_emit(s, EV_SOUND, SFX_PIP, 0, x, y);
+        return 1;
+    }
     r->picked = hit;
-    if (hit != r->right) {
+    if (!ring_whistle(s, hit)) {
         say(s, STR_RING_WRONG);
         game_emit(s, EV_SOUND, SFX_STUN, 0, x, y);
         phase(s, RING_WRONG);

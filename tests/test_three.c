@@ -1,6 +1,6 @@
 /* Three places (docs/planer/PLAN_TRE.md): who "the other" is, the trio PAIR_ALL, and an empty
    third place that is not in the level at all (fas 1); the platform levels with three (fas 2);
-   the rides with three (fas 3). */
+   the rides with three (fas 3); the meetings with three (fas 4). */
 #include <string.h>
 #include "test.h"
 #include "bot.h"
@@ -726,6 +726,200 @@ static void test_trio_dawn(void)
     CHECK(S.flowers != 7 && (S.flowers & 4)); /* her shoves cost flowers, the first kinds first */
 }
 
+/* ---- fas 4: the meetings ---- */
+
+static int count_proj(int type)
+{
+    int i, n = 0;
+    for (i = 0; i < MAX_PROJECTILES; i++)
+        if (S.projectiles[i].active && S.projectiles[i].type == type) n++;
+    return n;
+}
+
+static void level_pair(int id, int32_t pair)
+{
+    carry_t c;
+    int l, i;
+    for (l = 0; l < LEVEL_COUNT; l++)
+        if (LEVELS[l].id == id) break;
+    CHECK(l < LEVEL_COUNT);
+    CHECK(level_load(&L, LEVELS[l].data, *LEVELS[l].size) == 0);
+    memset(&c, 0, sizeof c);
+    c.pair = pair;
+    game_init_carry(&S, &L, 1, &c);
+    for (i = 0; i < MAX_CREATURES; i++) S.creatures[i].active = 0;
+}
+
+/* 1-3: he throws moss at two at a time. */
+static void test_trio_meadow(void)
+{
+    int pair;
+    for (pair = 0; pair < 2; pair++) {
+        int k;
+        level_pair(0x12, pair ? PAIR_ALL : PAIR_LASSE_MAJKEN);
+        S.moss.b.x = FX(900);
+        for (k = 0; k < S.player_count; k++) stand(k, 700 - 60 * k);
+        S.chase.running = 1;
+        S.chase.throw_t = 1;
+        step3(0, 0, 0, 1);
+        CHECK(count_proj(PROJ_MOSS) == (pair ? 2 : 1));
+    }
+}
+
+/* the speed of the note just sent */
+static fx note_speed(void)
+{
+    int i;
+    for (i = 0; i < MAX_PROJECTILES; i++)
+        if (S.projectiles[i].active && S.projectiles[i].type == PROJ_NOTE) return fx_hypot(S.projectiles[i].vx, S.projectiles[i].vy);
+    return 0;
+}
+
+/* 3-4: Näcken's notes come a step faster and quicker with three. */
+static void test_trio_nack(void)
+{
+    static const int32_t EVERY[] = NACK_NOTE_TICKS;
+    static const fx SPEED[] = NACK_NOTE_SPEED;
+    level_pair(0x33, PAIR_LASSE_MAJKEN);
+    S.nack.note_t = 1;
+    step3(0, 0, 0, 1);
+    CHECK(S.nack.note_t == EVERY[0]);
+    CHECK(fx_abs(note_speed() - SPEED[0]) < FX(1) / 8);
+    level_pair(0x33, PAIR_ALL);
+    S.nack.note_t = 1;
+    step3(0, 0, 0, 1);
+    CHECK(S.nack.note_t == EVERY[1]);
+    CHECK(fx_abs(note_speed() - SPEED[1]) < FX(1) / 8);
+}
+
+static int ring_strike(int i)
+{
+    fx x, y;
+    ring_light(&S, i, &x, &y);
+    return ring_hit(&S, x, y, 1);
+}
+
+/* 4-3: two lantern men carry whistles, and both are hit in the same stop. */
+static void test_trio_ring(void)
+{
+    int i, w = 0, a = -1, b = -1, wrong = -1;
+    level_pair(0x42, PAIR_LASSE_MAJKEN);
+    for (i = 0; i < RING_LIGHTS; i++) w += ring_whistle(&S, i);
+    CHECK(w == 1);
+    level_pair(0x42, PAIR_ALL);
+    for (i = 0; i < RING_LIGHTS; i++)
+        if (ring_whistle(&S, i)) {
+            if (a < 0) a = i;
+            else b = i;
+        } else if (wrong < 0) {
+            wrong = i;
+        }
+    CHECK(a >= 0 && b >= 0 && wrong >= 0);
+    S.ring.phase = RING_STOP;
+    S.ring.t = 0;
+    S.ring.row = FX_ONE;
+    CHECK(ring_strike(a) && S.ring.hits == 0 && S.ring.phase == RING_STOP);
+    CHECK(ring_strike(a) && S.ring.hits == 0); /* the same one again: nothing */
+    CHECK(ring_strike(b) && S.ring.hits == 1 && S.ring.phase == RING_RIGHT);
+    /* one whistle, then the stop ends: no hit, and a new stop starts from nothing */
+    S.ring.phase = RING_STOP;
+    S.ring.t = 0;
+    S.ring.picked = -1;
+    CHECK(ring_strike(b) && S.ring.hits == 1);
+    S.ring.t = RING_STOP_TICKS;
+    step3(0, 0, 0, 1);
+    CHECK(S.ring.phase == RING_SHOW && S.ring.picked < 0 && S.ring.hits == 1);
+    /* one whistle and a wrong one: wrong */
+    S.ring.phase = RING_STOP;
+    S.ring.t = 0;
+    CHECK(ring_strike(a) && ring_strike(wrong) && S.ring.phase == RING_WRONG && S.ring.hits == 1);
+}
+
+/* 6-3: five piles, and he turns round once a dash. */
+static void test_trio_kulle(void)
+{
+    int k, i;
+    level_pair(0x63, PAIR_LASSE_MAJKEN);
+    CHECK(kulle_piles(&S) == 3);
+    level_pair(0x63, PAIR_ALL);
+    CHECK(kulle_piles(&S) == 5);
+    for (k = 0; k < 3; k++) stand(k, 300);
+    kulle_flush(&S, 0);
+    CHECK(S.kulle.phase == KULLE_RUN && kulle_pile_x(S.kulle.target) == 600); /* the furthest the other way */
+    for (i = 0; i < KULLE_TURN_TICKS + 2 && S.moss.b.dir > 0; i++) step3(0, 0, 0, 1);
+    CHECK(S.moss.b.dir < 0 && kulle_pile_x(S.kulle.target) == 70 && S.kulle.from == -3);
+    /* a pair's: no turn */
+    level_pair(0x63, PAIR_LASSE_MAJKEN);
+    for (k = 0; k < 2; k++) stand(k, 300);
+    kulle_flush(&S, 0);
+    step3(0, 0, 0, KULLE_TURN_TICKS + 2);
+    CHECK(S.moss.b.dir > 0 && kulle_pile_x(S.kulle.target) == 520);
+}
+
+/* 2-3: from the first hit Skogsrået sings for two at a time; the third takes a hand. */
+static void test_trio_rade(void)
+{
+    rade_t *r = &S.rade;
+    level_pair(0x22, PAIR_ALL);
+    CHECK(r->meet);
+    r->hits = 1;
+    r->phase = RADE_SING;
+    r->t = 0;
+    r->x = FX(330);
+    r->face = 1;
+    r->listen_t = TICKS(60000);
+    stand(0, 390);
+    stand(1, 520);
+    stand(2, 100);
+    step3(0, 0, 0, 1);
+    CHECK(r->victim == 0 && r->victim2 == 1);
+    CHECK(rade_lure(&S, 0) < 0 && rade_lure(&S, 1) < 0 && rade_lure(&S, 2) == 0);
+    /* two who are drawn cannot free each other */
+    stand(1, FX_INT(S.players[0].b.x) + 10);
+    step3(0, 0, 0, 1);
+    CHECK(r->victim == 0 && r->victim2 == 1);
+    stand(1, 520);
+    /* the third takes the second by the hand */
+    stand(2, FX_INT(S.players[1].b.x) + 10);
+    step3(0, 0, 0, 1);
+    CHECK(r->victim2 < 0 && r->free_t[1] > 0 && r->victim == 0);
+    /* before the first hit: one at a time */
+    level_pair(0x22, PAIR_ALL);
+    r->phase = RADE_SING;
+    r->x = FX(330);
+    r->face = 1;
+    r->listen_t = TICKS(60000);
+    stand(0, 390);
+    stand(1, 520);
+    stand(2, 100);
+    step3(0, 0, 0, 1);
+    CHECK(r->victim == 0 && r->victim2 < 0);
+}
+
+/* 5-3: from the first ring two vittror come for the bell. */
+static void test_trio_troll(void)
+{
+    int i;
+    level_pair(0x52, PAIR_ALL);
+    CHECK(S.troll.on && S.troll.vittra2 < 0);
+    for (i = 0; i < 3; i++) stand(i, 250 + 20 * i);
+    S.troll.hits = 1;
+    S.troll.vittra_away = TROLL_VITTRA_FIRST;
+    S.troll.vittra2_away = TROLL_VITTRA2_FIRST;
+    for (i = 0; i < TROLL_VITTRA2_FIRST + 2; i++) {
+        S.troll.phase = TROLL_WALK; /* (kept still: only the vittror) */
+        S.troll.t = 0;
+        S.players[0].hurt = S.players[1].hurt = S.players[2].hurt = 10;
+        step3(0, 0, 0, 1);
+    }
+    CHECK(creature_there(&S, S.troll.vittra) && creature_there(&S, S.troll.vittra2) && S.troll.vittra != S.troll.vittra2);
+    level_pair(0x52, PAIR_LASSE_MAJKEN);
+    S.troll.hits = 1;
+    S.troll.vittra2_away = 1;
+    step3(0, 0, 0, 5);
+    CHECK(S.troll.vittra2 < 0);
+}
+
 const test_case THREE_TESTS[] = {
     { "a pair is two in the level", test_pair_has_two },
     { "the other, the nearest, the front and the resting with two", test_helpers_with_two },
@@ -752,5 +946,11 @@ const test_case THREE_TESTS[] = {
     { "the trio: three on the horse's back", test_trio_horse },
     { "the trio: a seed each for the glide", test_trio_glide },
     { "the trio: the light shoves the last", test_trio_dawn },
+    { "the trio: moss at two at a time over the meadow", test_trio_meadow },
+    { "the trio: Näcken's notes a step faster", test_trio_nack },
+    { "the trio: two whistles in the ring, both in one stop", test_trio_ring },
+    { "the trio: five piles on Kullen, and a turn", test_trio_kulle },
+    { "the trio: Skogsrået sings for two", test_trio_rade },
+    { "the trio: two vittror after the bell", test_trio_troll },
     { 0, 0 }
 };

@@ -3,7 +3,7 @@
  * of the level with the music box under his arm. Close behind him he is faster than both
  * players, far ahead he slows to a walk, so they keep him in sight but cannot run him down.
  * He throws moss back at the nearest player (a hit costs a dalahäst; Majken's cones shoot it
- * down). A key, a cone or a belly flop that reaches him makes him stumble and drop a stolen
+ * down); at three players, at the two nearest at a time. A key, a cone or a belly flop that reaches him makes him stumble and drop a stolen
  * sound, three times at most. At the forest edge he is gone, as always just out of reach,
  * and the level is done. It cannot be lost but by running out of horses.
  */
@@ -17,15 +17,15 @@ void chase_init(game_state *s)
     s->chase.throw_t = CHASE_FIRST_THROW;
 }
 
-/* the nearest player still in the game behind him, or -1 */
-static int target_player(const game_state *s)
+/* the nearest player still in the game behind him, but `skip`, or -1 */
+static int target_player(const game_state *s, int skip)
 {
     int k, best = -1;
     fx bd = 0;
     for (k = 0; k < s->player_count; k++) {
         const player_t *p = &s->players[k];
         fx d = s->moss.b.x - p->b.x;
-        if (p->resting || p->bubble || d < FX(60)) continue;
+        if (k == skip || p->resting || p->bubble || d < FX(60)) continue;
         if (best < 0 || d < bd) {
             best = k;
             bd = d;
@@ -118,8 +118,10 @@ void chase_step(game_state *s)
 
     if (c->pose) c->pose--;
     if (c->throw_t > 0) c->throw_t--;
-    if (c->throw_t == 0 && c->hits < CHASE_HITS && dist < FX(CHASE_FAR) && (k = target_player(s)) >= 0) {
+    if (c->throw_t == 0 && c->hits < CHASE_HITS && dist < FX(CHASE_FAR) && (k = target_player(s, -1)) >= 0) {
         throw_moss(s, k);
+        /* the trio: at two at a time, the nearest and the next (docs/planer/PLAN_TRE.md) */
+        if (s->player_count > 2 && (k = target_player(s, k)) >= 0) throw_moss(s, k);
         c->throw_t = THROW_EVERY[c->hits];
     }
 }

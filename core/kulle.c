@@ -6,7 +6,9 @@
  * Nothing here takes him: whoever stands by his pile a moment, or hits it with steel or a cone,
  * frightens him out, and he dashes away from them, to the pile furthest on the other side. The
  * other player waits there, and he runs straight into their arms: almost! He wriggles free and
- * hides again. The third time he has no strength left: he sits down, tired, the music box in his
+ * hides again. With three (docs/planer/PLAN_TRE.md) he has five piles, and a moment into a dash
+ * he turns round once and runs for the pile furthest the other way: two wait, one chases.
+ * The third time he has no strength left: he sits down, tired, the music box in his
  * lap, and the sun comes up. What he throws from his piles pushes but takes no horses: here no
  * one is to lose.
  *
@@ -18,7 +20,9 @@
  */
 #include "game.h"
 
-static const int32_t PILE[KULLE_PILES] = KULLE_PILE_X;
+static const int32_t PILE[KULLE_PILES_TRIO] = KULLE_PILE_X;
+
+int kulle_piles(const game_state *s) { return s->player_count > 2 ? KULLE_PILES_TRIO : KULLE_PILES; }
 
 void kulle_init(game_state *s)
 {
@@ -148,12 +152,12 @@ static void gifts_step(game_state *s)
 }
 
 /* where he dashes when frightened out of pile `at` by someone at `from_x`: the pile furthest
-   away on the other side of him, or, with none there, the furthest of all */
-int kulle_flee_to(int at, fx from_x)
+   away on the other side of him, or, with none there, the furthest of all (of the first n) */
+static int flee_to(int n, int at, fx from_x)
 {
     int i, best = -1, dir = from_x <= FX(PILE[at]) ? 1 : -1;
     int32_t bd = 0;
-    for (i = 0; i < KULLE_PILES; i++) {
+    for (i = 0; i < n; i++) {
         int32_t d = (PILE[i] - PILE[at]) * dir;
         if (i != at && d > bd) {
             bd = d;
@@ -161,7 +165,7 @@ int kulle_flee_to(int at, fx from_x)
         }
     }
     if (best >= 0) return best;
-    for (i = 0; i < KULLE_PILES; i++) {
+    for (i = 0; i < n; i++) {
         int32_t d = PILE[i] - PILE[at];
         if (d < 0) d = -d;
         if (i != at && d > bd) {
@@ -172,12 +176,14 @@ int kulle_flee_to(int at, fx from_x)
     return best;
 }
 
+int kulle_flee_to(int at, fx from_x) { return flee_to(KULLE_PILES, at, from_x); }
+
 /* the pile furthest from whichever player is nearer to it */
 static int far_pile(const game_state *s)
 {
     int i, j, best = 0;
     fx bd = -1;
-    for (i = 0; i < KULLE_PILES; i++) {
+    for (i = 0; i < kulle_piles(s); i++) {
         fx d = FX(30000);
         for (j = 0; j < s->player_count; j++) d = fx_min(d, fx_abs(s->players[j].b.x - FX(PILE[i])));
         if (d > bd) {
@@ -205,7 +211,7 @@ void kulle_flush(game_state *s, int who)
 {
     kulle_t *k = &s->kulle;
     if (!k->on || (k->phase != KULLE_HIDE && k->phase != KULLE_PEEK)) return;
-    run_to(s, kulle_flee_to(k->pile, s->players[who].b.x), who);
+    run_to(s, flee_to(kulle_piles(s), k->pile, s->players[who].b.x), who);
     game_emit(s, EV_TEXT, STR_KULLE_OUT, 0, s->moss.b.x, s->moss.b.y - FX(150));
     game_emit(s, EV_SOUND, SFX_SCARE, 99, s->moss.b.x, s->moss.b.y);
 }
@@ -246,7 +252,8 @@ void kulle_step(game_state *s)
                        && fx_abs(p->b.vx) < VEL(40); /* standing there, not passing by */
             k->stand[i] = near ? k->stand[i] + 1 : 0;
             if (k->stand[i] >= KULLE_FLUSH_TICKS) {
-                k->stand[0] = k->stand[1] = 0;
+                int j;
+                for (j = 0; j < s->player_count; j++) k->stand[j] = 0;
                 kulle_flush(s, i);
                 return;
             }
@@ -273,6 +280,23 @@ void kulle_step(game_state *s)
         m->b.hold = (RUN_HOLD_MS / STEP_MS) + 1;
         body_step(s, &m->b, m->b.dir, 0);
         m->b.vx = m->b.dir * fx_min(fx_abs(m->b.vx), KULLE_RUN_SPEED);
+        if (s->player_count > 2 && k->from >= 0 && k->t == KULLE_TURN_TICKS) {
+            /* the trio: he turns round, once a dash, for the pile furthest the other way */
+            int to = -1;
+            int32_t bd = 0;
+            for (i = 0; i < KULLE_PILES_TRIO; i++) {
+                int32_t d = (PILE[i] - FX_INT(m->b.x)) * -m->b.dir;
+                if (d > bd) {
+                    bd = d;
+                    to = i;
+                }
+            }
+            if (to >= 0) {
+                run_to(s, to, -3); /* (-3: turned; nobody has the first moment's grace) */
+                game_emit(s, EV_SOUND, SFX_ALMOST, 0, m->b.x, m->b.y);
+                break;
+            }
+        }
         /* straight into the arms of whoever waits on his way (not the one behind him) */
         for (i = 0; i < s->player_count; i++) {
             const player_t *p = &s->players[i];

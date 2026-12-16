@@ -19,7 +19,8 @@
  * From the first ring it gets angrier: it rolls a second boulder after the first, and a vittra
  * comes for the bell and drags it off towards the left edge. One player scares her (a cone
  * knocks her down a while; steel, running into her, a slide or a belly flop drives her off),
- * the other rings.
+ * the other rings. With three (docs/planer/PLAN_TRE.md) two vittror come from the first ring,
+ * and the third player keeps them away.
  *
  * Losing all horses starts the meeting over, as in a level.
  */
@@ -59,7 +60,7 @@ void troll_init(game_state *s)
     t->on = 1;
     t->x = FX(TROLL_HOME_X);
     t->face = -1;
-    t->vittra = -1;
+    t->vittra = t->vittra2 = -1;
     phase(s, TROLL_WALK);
     /* the church bell, where Mosslurven dropped it */
     if (s->stone_count < MAX_STONES) {
@@ -117,6 +118,7 @@ void troll_ring(game_state *s, fx x)
             phase(s, TROLL_EARS);
             say(s, STR_TROLL_EARS);
             if (t->hits == 1) t->vittra_away = TROLL_VITTRA_FIRST; /* angrier: she comes soon */
+            if (t->hits == 1) t->vittra2_away = TROLL_VITTRA2_FIRST;
         }
         return;
     }
@@ -206,8 +208,9 @@ static void boulder_step(game_state *s)
 }
 
 /* From the first ring: the vittra after the bell. She walks to it lying on the ground, takes it
-   and drags it to the left edge; knocked down she lets go, scared off she comes again later. */
-static void vittra_step(game_state *s)
+   and drags it to the left edge; knocked down she lets go, scared off she comes again later.
+   `other_drags`: the trio's other vittra has the bell already, and this one only follows. */
+static void one_vittra(game_state *s, int32_t *slot, int32_t *away, int32_t *drag, int other_drags)
 {
     troll_t *t = &s->troll;
     int bi = troll_bell(s);
@@ -215,27 +218,27 @@ static void vittra_step(game_state *s)
     stone_t *b;
     if (t->hits < 1 || t->phase == TROLL_FLEE || bi < 0) return;
     b = &s->stones[bi];
-    if (!creature_there(s, t->vittra)) {
-        if (t->vittra >= 0) { /* scared off: she lets go, and comes again */
-            t->vittra = -1;
-            t->vittra_drag = 0;
-            t->vittra_away = TROLL_VITTRA_AWAY;
+    if (!creature_there(s, *slot)) {
+        if (*slot >= 0) { /* scared off: she lets go, and comes again */
+            *slot = -1;
+            *drag = 0;
+            *away = TROLL_VITTRA_AWAY;
         }
-        if (t->vittra_away > 0 && --t->vittra_away > 0) return;
-        t->vittra = creature_add(s, CREATURE_VITTRA, FX(6));
-        if (t->vittra >= 0) say(s, STR_TROLL_VITTRA);
+        if (*away > 0 && --*away > 0) return;
+        *slot = creature_add(s, CREATURE_VITTRA, FX(6));
+        if (*slot >= 0) say(s, STR_TROLL_VITTRA);
         return;
     }
-    e = &s->creatures[t->vittra];
+    e = &s->creatures[*slot];
     if (e->stun > 0 || s->freeze > 0 || b->holder >= 0 || !b->ground) {
-        t->vittra_drag = 0; /* knocked down, or Lasse has it: she lets go */
+        *drag = 0; /* knocked down, or Lasse has it: she lets go */
         return;
     }
-    if (!t->vittra_drag) {
+    if (!*drag) {
         e->dir = b->x > e->x ? 1 : -1;
-        e->x += e->dir * TROLL_VITTRA_SPEED;
-        if (fx_abs(b->x - e->x) < FX(TROLL_VITTRA_GRAB)) {
-            t->vittra_drag = 1;
+        if (fx_abs(b->x - e->x) >= FX(TROLL_VITTRA_GRAB) || !other_drags) e->x += e->dir * TROLL_VITTRA_SPEED;
+        if (fx_abs(b->x - e->x) < FX(TROLL_VITTRA_GRAB) && !other_drags) {
+            *drag = 1;
             say(s, STR_TROLL_VITTRA_BELL);
         }
     } else if (e->x > FX(14)) {
@@ -344,6 +347,7 @@ void troll_step(game_state *s)
     }
     rocks_step(s);
     boulder_step(s);
-    vittra_step(s);
+    one_vittra(s, &t->vittra, &t->vittra_away, &t->vittra_drag, t->vittra2_drag);
+    if (s->player_count > 2) one_vittra(s, &t->vittra2, &t->vittra2_away, &t->vittra2_drag, t->vittra_drag);
     touch(s);
 }

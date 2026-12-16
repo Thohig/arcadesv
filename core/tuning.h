@@ -460,7 +460,9 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define DAWN_TROT VEL(125) /* on the hill he carries his heavy piles: slower than they run */
 /* Mot soluppgången (6-3, kulle.c): the piles round his nest on the top, in the one picture */
 #define KULLE_PILES 3
-#define KULLE_PILE_X { 170, 340, 520 }
+#define KULLE_PILE_X { 170, 340, 520, 70, 600 } /* a pair's three, and the trio's two more at the ends */
+#define KULLE_PILES_TRIO 5
+#define KULLE_TURN_TICKS TICKS(700) /* the trio: this far into a dash he turns round, once */
 #define KULLE_FIRST_PILE 1 /* the nest in the middle */
 #define KULLE_FLUSH_R 56 /* standing this close to his pile ... */
 #define KULLE_FLUSH_TICKS TICKS(600) /* ... this long frightens him out (passing by does not) */
@@ -627,6 +629,7 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define TROLL_BOULDER2_PCT 65 /* and slower, this much of the first one's speed */
 #define TROLL_VITTRA_FIRST TICKS(5000) /* from the first ring, the vittra comes this long after */
 #define TROLL_VITTRA_AWAY TICKS(8000) /* scared off, she comes again this long after */
+#define TROLL_VITTRA2_FIRST TICKS(9000) /* the trio: the second vittra comes this long after the first ring */
 #define TROLL_VITTRA_SPEED VEL(30) /* to the bell */
 #define TROLL_VITTRA_DRAG VEL(28) /* and off with it, to the left edge */
 #define TROLL_VITTRA_GRAB 14 /* this close to the bell she takes it */
