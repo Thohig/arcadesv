@@ -87,8 +87,4 @@
   <object id="900" x="2900" y="380"><point/></object>
  </objectgroup>
  <!-- nest boxes on the fence posts: a head bumped up under one gives what it holds -->
- <objectgroup id="9" name="nests">
-  <object id="901" x="1060" y="266"><properties><property name="gives" type="string" value="berry"/></properties><point/></object>
-  <object id="902" x="1720" y="266"><properties><property name="gives" type="string" value="berries"/></properties><point/></object>
- </objectgroup>
 </map>

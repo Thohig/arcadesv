@@ -27,9 +27,10 @@ static uint32_t play_version(int version)
 }
 
 /* taken from main at c5bdaff, before the trailer's shots had a pair, keys or flags; taken again
-   when the ring dance got its row (ring_t.row), a word more in the hash: the ring is in no shot */
-#define OLD_LONG 0x41502cb1u
-#define OLD_SHORT 0x97e83f64u
+   when the ring dance got its row (ring_t.row), a word more in the hash: the ring is in no shot;
+   and when the nest boxes left the levels (2026-12-16): shots in 1-1 and 2-1 had them */
+#define OLD_LONG 0x6b6e9e5eu
+#define OLD_SHORT 0x6f63be51u
 
 static void old_trailer_unchanged(void)
 {
