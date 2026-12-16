@@ -100,7 +100,7 @@ static void play_sfx(int id)
     A.playing[slot].gain = gain;
 }
 
-static int in_level(void) { return G.camp.mode == CAMP_PLAY || G.camp.mode == CAMP_DAWN || G.camp.mode == CAMP_LOST || G.camp.mode == CAMP_BONUS; }
+static int in_level(void) { return G.camp.mode == CAMP_PLAY || G.camp.mode == CAMP_DAWN || G.camp.mode == CAMP_LOST || G.camp.mode == CAMP_OUT || G.camp.mode == CAMP_BONUS; }
 
 /* one picture's sound, as platform/sdl/main.c's audio_pump makes it */
 static void audio_frame(int running)

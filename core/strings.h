@@ -431,6 +431,12 @@ typedef enum {
     /* the book's row for the language (the web only, docs/planer/PLAN_ENGELSKA.md): each answer in
        its own language, so that one who cannot read the other finds the way back */
     STR_BOOK_LANG_PRE, STR_BOOK_LANG_SV, STR_BOOK_LANG_EN, STR_BOOK_ASK_LANG,
+    /* the brave setting (docs/planer/PLAN_MODIGT.md): the book's third answer to "how brave", the
+       pause menu's row, a match lit (by how many are left after it: three or more, two, one, none),
+       a match found in a hidden music box, and the page when the box is empty */
+    STR_BOOK_EASY_BRAVE, STR_MENU_BRAVE_ON,
+    STR_MATCH_LEFT3, STR_MATCH_LEFT2, STR_MATCH_LEFT1, STR_MATCH_LAST, STR_MATCH_FOUND,
+    STR_STORY_MATCHES_TITLE, STR_STORY_MATCHES,
     STR_COUNT
 } string_id;
 

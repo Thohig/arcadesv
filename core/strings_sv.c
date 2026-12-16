@@ -437,6 +437,21 @@ const char *const STRINGS_SV[STR_COUNT] = {
     [STR_BOOK_LANG_SV] = "svenska.",
     [STR_BOOK_LANG_EN] = "English.",
     [STR_BOOK_ASK_LANG] = "Tomten kliar sig i skägget: – Vilket språk pratar ni? (The Gnome asks which language you speak.)",
+    [STR_BOOK_EASY_BRAVE] = "modigast i hela socknen (tändstickor).",
+    [STR_MENU_BRAVE_ON] = "Modigt läge: på",
+    [STR_MATCH_LEFT3] = "En tändsticka flammar upp, och lyktan lyser igen. Det skramlar fortfarande i asken.",
+    [STR_MATCH_LEFT2] = "En tändsticka flammar upp, och lyktan lyser igen. Två stickor kvar i asken.",
+    [STR_MATCH_LEFT1] = "En tändsticka flammar upp, och lyktan lyser igen. Bara en sticka kvar!",
+    [STR_MATCH_LAST] = "Den sista tändstickan! Var rädda om lyktan nu.",
+    [STR_MATCH_FOUND] = "I näverasken låg också en tändsticka. Den får följa med i asken!",
+    [STR_STORY_MATCHES_TITLE] = "Asken är tom",
+    [STR_STORY_MATCHES] =
+        "Det skramlade inte längre i tändsticksasken. Lyktan slocknade, och mörkret föll tätt "
+        "över dem.\n\n"
+        "Långt borta satt Mosslurven på en sten och räknade de stulna ljuden, ett i taget, och han "
+        "log i mörkret.\n\n"
+        "Men sagor kan läsas om. I en lada fann de en ny ask med tre stickor, och de började om där "
+        "den här delen av natten började.",
     [STR_REC_FLOWERS] = "Blommor som fattas här – ",
     [STR_REC_MISSED] = "Blommor ni gick förbi – ",
     [STR_REC_ALL_FOUND] = "Ni har hittat alla sju sorterna i den här banan.",

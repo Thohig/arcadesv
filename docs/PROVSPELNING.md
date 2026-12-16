@@ -59,7 +59,7 @@ cmake --build build-san && ./build-san/core_tests && ./build-san/msnt_playtest 2
 ```
 
 - `tools/prov/fuzz.c` håller slumpade tangenter nedtryckta en stund i taget på alla banor, i Marans spegelvända dröm av varje plattformsbana och på bonusbanorna. Varje steg kontrollerar den att figurerna är kvar i banan och bilden, att farter och dalahästar håller sig inom gränserna och att natten inte blir negativ. Sedan spelar den samma tangenter igen och kontrollerar att spelet slutar likadant.
-- `tools/prov/campaign_run.c` spelar hela kampanjen som spelet gör, från första sidan till slutsidan: sidor, banor, game over tillbaka till lyktan, gryningen tillbaka till regionen, bonusbanorna, drömmen (paret står stilla en gång per region) och finalen. Vid varje sida kontrollerar den att sparningen läses tillbaka likadant. Med par 3 trycker den slumpade tangenter i stället.
+- `tools/prov/campaign_run.c` spelar hela kampanjen som spelet gör, från första sidan till slutsidan: sidor, banor, game over tillbaka till lyktan, gryningen tillbaka till regionen, bonusbanorna, drömmen (paret står stilla en gång per region) och finalen. Vid varje sida kontrollerar den att sparningen läses tillbaka likadant. Med par 3 trycker den slumpade tangenter i stället. Ett tredje argument 1 spelar i modigt läge och räknar stickorna och de tomma askarna per region.
 
 **Buggjakten 2026-12-11:**
 
@@ -468,3 +468,14 @@ Efter att Lillasyster Stina kom till (se [PLAN_STINA.md](planer/PLAN_STINA.md)) 
 - Ett litet barn som Lasse står länge vid stenen i bana 14 och försöker lyfta den, lika med Majken som med Stina. Med Stina hinner paret då oftare inte fram före gryningen (41 %).
 - Rättelserna: datorspelaren räknar Stinas pipa som ett vapen på håll, som slangbellan (`RANGED` i `core/bot.c`). Den som hoppar kort tar sats mot trollets stenblock, eller hoppar stående i tid efter sin reaktionstid. Stina hoppar över Näckens höga toner i stället för att vissla mot dem.
 
+## Modigt läge (2026-12-16)
+
+`msnt_campaign <frö> <par> 1` spelar hela jakten i modigt läge och räknar stickorna och de tomma askarna per region. Fem frön för vart och ett av de tre paren:
+
+| Par | Klarade jakten | Stickor som gick åt | Tomma askar |
+| --- | --- | --- | --- |
+| Två vana | 5 av 5 | 0 | 0 |
+| Barn + medspelare | 5 av 5 | 0 | 0 |
+| Medspelare + barn | 5 av 5 | 0 | 0 |
+
+Datorspelarna förlorar aldrig alla hästar på en gång under en hel jakt, inte ens barnet, så provet säger inget om hur många stickor en människa behöver. Det visar att jakten går igenom i modigt läge och att sparningen läses tillbaka vid varje sida. Två gånger hittade medspelare + barn en hemlig speldosa och fick en fjärde sticka. Antalet stickor (`BRAVE_MATCHES`, tre) bör provas av människor.

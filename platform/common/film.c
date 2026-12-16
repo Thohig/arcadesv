@@ -12,7 +12,7 @@ void film_init(film_t *f)
 
 void film_inputs(film_t *f, campaign_t *c, input_t in[NUM_PLAYERS])
 {
-    int playing = c->mode == CAMP_PLAY || c->mode == CAMP_BONUS || c->mode == CAMP_DAWN || c->mode == CAMP_LOST;
+    int playing = c->mode == CAMP_PLAY || c->mode == CAMP_BONUS || c->mode == CAMP_DAWN || c->mode == CAMP_LOST || c->mode == CAMP_OUT;
     uint32_t seed = c->seed + (uint32_t)f->steps;
     in[0] = in[1] = 0;
     f->steps++;

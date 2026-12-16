@@ -238,6 +238,9 @@ API int msnt_secret_found(void) { return state.secret_found != 0; }
 /* the easy setting; over the network the chase never has it */
 API void msnt_easy(int on) { campaign_set_easy(&camp, on); }
 API int msnt_easy_on(void) { return camp.easy; }
+/* the brave setting (docs/planer/PLAN_MODIGT.md): on only as a new chase begins, off at any time */
+API void msnt_brave(int on) { campaign_set_brave(&camp, on); }
+API int msnt_matches(void) { return campaign_matches(&camp); } /* -1: the setting is off */
 
 static const int32_t string_ids[] = { STR_ALREADY_HAVE, STR_CREATURE_SLEEP, STR_CREATURE_FALL, STR_CREATURE_SCARED,
                                       STR_PAGE_NEXT, STR_TITLE, STR_KEYS_LASSE, STR_KEYS_MAJKEN, STR_MENU_CONTINUE,
@@ -253,7 +256,7 @@ static const int32_t string_ids[] = { STR_ALREADY_HAVE, STR_CREATURE_SLEEP, STR_
                                       STR_NET_LIST, STR_NET_WAITED, STR_NET_MINUTES, STR_NET_JUST_NOW, STR_NET_TAKEN,
                                       STR_NET_QUICK, STR_NET_INVITE_CODE, STR_NET_INVITE_OPEN, STR_NET_SEEN_AS, STR_NET_SEEKING,
                                       STR_NET_QUICK_NO, STR_NET_HIDDEN_LEFT, STR_NET_QUICK_ASK, STR_NET_QUICK_WAIT, STR_NET_QUICK_BOT,
-                                      STR_BOOK_JUL_PRE, STR_BOOK_LANG_PRE };
+                                      STR_BOOK_JUL_PRE, STR_BOOK_LANG_PRE, STR_BOOK_EASY_BRAVE };
 API const int32_t *msnt_string_ids(void) { return string_ids; }
 API int msnt_mode(void) { return camp.mode; }
 API int msnt_page(void) { return camp.page; }
@@ -658,9 +661,9 @@ API void msnt_step(int lasse, int majken)
         /* both key sets steer the person's figure */
         int me = solo == 1 ? PLAYER_LASSE : PLAYER_MAJKEN;
         in[me] |= in[1 - me];
-        in[1 - me] = camp.mode == CAMP_PLAY || camp.mode == CAMP_DAWN || camp.mode == CAMP_LOST || camp.mode == CAMP_BONUS ? bot_input(&companion, &state) : 0;
+        in[1 - me] = camp.mode == CAMP_PLAY || camp.mode == CAMP_DAWN || camp.mode == CAMP_LOST || camp.mode == CAMP_OUT || camp.mode == CAMP_BONUS ? bot_input(&companion, &state) : 0;
     } else {
-        taken = takeover_step(&takeover, &state, camp.mode == CAMP_PLAY || camp.mode == CAMP_DAWN || camp.mode == CAMP_LOST || camp.mode == CAMP_BONUS,
+        taken = takeover_step(&takeover, &state, camp.mode == CAMP_PLAY || camp.mode == CAMP_DAWN || camp.mode == CAMP_LOST || camp.mode == CAMP_OUT || camp.mode == CAMP_BONUS,
                               in, (uint32_t)state.tick * 2654435761u);
     }
     campaign_step(&camp, in);
@@ -728,7 +731,7 @@ API int msnt_net_bot(int on)
     if (!on) { net_bot_on = 0; return 0; }
     if (!net_bot_on) bot_init(&net_bot, &BOT_COMPANION, net.me, (uint32_t)state.tick * 2654435761u ^ 0x5eedu);
     net_bot_on = 1;
-    return camp.mode == CAMP_PLAY || camp.mode == CAMP_DAWN || camp.mode == CAMP_LOST || camp.mode == CAMP_BONUS ? bot_input(&net_bot, &state) : 0;
+    return camp.mode == CAMP_PLAY || camp.mode == CAMP_DAWN || camp.mode == CAMP_LOST || camp.mode == CAMP_OUT || camp.mode == CAMP_BONUS ? bot_input(&net_bot, &state) : 0;
 }
 /* One step, if both players' keys for it are here. */
 API int msnt_net_step(void)

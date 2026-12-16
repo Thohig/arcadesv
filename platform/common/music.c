@@ -679,7 +679,7 @@ void music_follow(music_t *m, int32_t step, int32_t ahead)
 
 void music_track(music_t *m, const campaign_t *c, int running, int32_t ahead)
 {
-    int level = c->mode == CAMP_PLAY || c->mode == CAMP_DAWN || c->mode == CAMP_LOST || c->mode == CAMP_BONUS;
+    int level = c->mode == CAMP_PLAY || c->mode == CAMP_DAWN || c->mode == CAMP_LOST || c->mode == CAMP_OUT || c->mode == CAMP_BONUS;
     int32_t gives = campaign_instruments(c->progress.level);
     int dream = level && c->dreaming;
     if (dream != m->reverse) { /* into the dream or out of it: the tune turns, from where it is */

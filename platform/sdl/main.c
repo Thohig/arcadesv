@@ -387,7 +387,7 @@ static void audio_pump(int running, int32_t since)
     }
 }
 
-static int in_level(void) { return G.camp.mode == CAMP_PLAY || G.camp.mode == CAMP_DAWN || G.camp.mode == CAMP_LOST || G.camp.mode == CAMP_BONUS; }
+static int in_level(void) { return G.camp.mode == CAMP_PLAY || G.camp.mode == CAMP_DAWN || G.camp.mode == CAMP_LOST || G.camp.mode == CAMP_OUT || G.camp.mode == CAMP_BONUS; }
 
 static void open_menu(int screen)
 {
@@ -450,7 +450,10 @@ static void start(int cont)
     G.seed = (uint32_t)SDL_GetTicks() * 2654435761u + 1u;
     if (!cont || load_progress(&p) != 0 || campaign_continue(&G.camp, &p, G.seed) != 0) campaign_new(&G.camp, G.seed);
     campaign_set_pair(&G.camp, G.menu.pair); /* the book's pair */
-    campaign_set_easy(&G.camp, G.menu.easy);
+    campaign_set_easy(&G.camp, G.menu.easy == 1);
+    /* the brave setting: only as a new chase begins; a saved one keeps its own, or goes down from it */
+    if (!cont && G.menu.easy == 2) campaign_set_brave(&G.camp, 1);
+    else if (cont && G.menu.easy != 2) campaign_set_brave(&G.camp, 0);
     G.saves = G.camp.saves;
     if (!cont) save_progress();
     save_settings(); /* the book's answers, for next time */
@@ -467,7 +470,7 @@ static void start_bonus(void)
     G.seed = (uint32_t)SDL_GetTicks() * 2654435761u + 1u;
     if (load_progress(&p) != 0 || campaign_play_bonus(&G.camp, &p, G.menu.bonus_region, G.seed) != 0) return;
     campaign_set_pair(&G.camp, G.menu.pair);
-    campaign_set_easy(&G.camp, G.menu.easy);
+    campaign_set_easy(&G.camp, G.menu.easy == 1);
     G.saves = G.camp.saves;
     save_settings();
     start_bot();
@@ -1052,7 +1055,7 @@ static void frame(void)
         while (G.accumulator >= G.step_ticks && steps < 5 && G.camp.mode != CAMP_OVER && G.camp.mode != CAMP_TITLE) {
             int was_playing = in_level();
             if (steps > 0 && G.menu.players != PLAYERS_TWO) read_input(in); /* the bot decides every step */
-            if (G.camp.easy != G.menu.easy) campaign_set_easy(&G.camp, G.menu.easy); /* (never over the network) */
+            if (G.camp.easy != (G.menu.easy == 1)) campaign_set_easy(&G.camp, G.menu.easy == 1); /* (never over the network) */
             campaign_step(&G.camp, in);
             after_step(was_playing);
             G.accumulator -= G.step_ticks;
@@ -1099,6 +1102,7 @@ static void frame(void)
     else if (G.camp.mode == CAMP_PAGE) scene_draw_page(&G.scene, &G.surface, G.camp.page, G.overlay);
     else {
         scene_set_lanterns(&G.scene, G.camp.level.check_count, G.camp.level.check_x, G.camp.check_next);
+        G.scene.matches1 = campaign_matches(&G.camp) + 1; /* the brave setting's box (0: off) */
         scene_draw(&G.scene, &G.camp.game, &G.surface, G.overlay);
         play_title_sounds();
     }

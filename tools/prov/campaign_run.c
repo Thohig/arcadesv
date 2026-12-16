@@ -3,7 +3,8 @@
    Maran's dream (they stand still once a region), the finale and the end page. It checks that
    the save reads back the same at every page and that nobody leaves the level.
    Usage: msnt_campaign [seed] [pair: 0 two experienced, 1 child + companion,
-   2 companion + child, 3 random keys (not meant to reach the end)]. Exit 1 if the campaign
+   2 companion + child, 3 random keys (not meant to reach the end)] [brave: 1 the brave setting,
+   with the matches lit and the boxes run empty counted by region]. Exit 1 if the campaign
    does not reach the end (pairs 0-2) or a check fails. */
 #include <stdio.h>
 #include <stdlib.h>
@@ -23,7 +24,9 @@ int main(int argc, char **argv)
     long step; int last_mode = -1, last_level = -2, dawns = 0, losts = 0, bonuses = 0, dreams = 0, pages = 0;
     int32_t last_tick = -1, was_dreaming = 0, still = 0, still_done_region = 0, page_t = 0;
     uint8_t buf[PROGRESS_BYTES]; progress_t back;
+    int brave = argc > 3 && atoi(argv[3]) == 1, lit[NIGHT_REGIONS + 1] = { 0 }, outs[NIGHT_REGIONS + 1] = { 0 }, r;
     campaign_new(&C, seed);
+    if (brave) campaign_set_brave(&C, 1);
     for (step = 0; step < (who == 3 ? 1500000L : 6000000L); step++) {
         input_t in[2] = { 0, 0 };
         int playing = C.mode == CAMP_PLAY || C.mode == CAMP_BONUS;
@@ -36,7 +39,8 @@ int main(int argc, char **argv)
                 if (progress_unpack(&back, buf, PROGRESS_BYTES) != 0 || memcmp(&back, &C.progress, sizeof back) != 0) P("save does not read back at page %d", (int)C.page);
             }
             if (C.mode == CAMP_DAWN) dawns++;
-            if (C.mode == CAMP_LOST) losts++;
+            if (C.mode == CAMP_LOST) { losts++; if (brave) lit[LEVELS[C.progress.level].region]++; }
+            if (C.mode == CAMP_OUT) { losts++; outs[LEVELS[C.progress.level].region]++; }
             if (C.mode == CAMP_BONUS && last_mode != CAMP_BONUS) bonuses++;
             if (C.dreaming && !was_dreaming) dreams++;
             if (C.mode == CAMP_PLAY && C.game.night_region != still_done_region) still = 0;
@@ -77,5 +81,12 @@ int main(int argc, char **argv)
     }
     printf("seed %u who %d: %s after %ld steps (%.0f min), level %d, pages %d, dawns %d, game overs %d, bonus %d, dreams %d, voices %d, problems %d\n",
            (unsigned)seed, who, C.mode == CAMP_OVER ? "THE END" : "not finished", step, step / 50.0 / 60, (int)C.progress.level, pages, dawns, losts, bonuses, dreams, (int)C.progress.voices, problems);
+    if (brave) {
+        printf("  brave: matches lit by region");
+        for (r = 1; r <= NIGHT_REGIONS; r++) printf(" %d", lit[r]);
+        printf(", boxes empty by region");
+        for (r = 1; r <= NIGHT_REGIONS; r++) printf(" %d", outs[r]);
+        printf(", matches left %d\n", (int)C.progress.matches);
+    }
     return problems != 0 || (who != 3 && C.mode != CAMP_OVER);
 }

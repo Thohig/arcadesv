@@ -46,7 +46,7 @@ int records_update(records_t *r, const campaign_t *c)
     int i, before, region;
     uint8_t mark;
     if (!g->level_id || c->dreaming) return 0;
-    if (c->mode != CAMP_PLAY && c->mode != CAMP_DAWN && c->mode != CAMP_LOST && c->mode != CAMP_PAGE) return 0;
+    if (c->mode != CAMP_PLAY && c->mode != CAMP_DAWN && c->mode != CAMP_LOST && c->mode != CAMP_OUT && c->mode != CAMP_PAGE) return 0;
     mark = (uint8_t)(g->flowers_seen & 0x7f);
     if (g->cleared && g->flowers_seen == 0x7f && g->sounds_here >= g->sounds_dropped) mark |= RECORDS_WREATH;
     region = region_of(g->level_id);

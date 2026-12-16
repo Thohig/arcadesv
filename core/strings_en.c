@@ -437,6 +437,21 @@ const char *const STRINGS_EN[STR_COUNT] = {
     [STR_BOOK_LANG_SV] = "svenska.",
     [STR_BOOK_LANG_EN] = "English.",
     [STR_BOOK_ASK_LANG] = "The Gnome scratches his beard: \"Which language do you speak?\" (Tomten frågar vilket språk ni pratar.)",
+    [STR_BOOK_EASY_BRAVE] = "the bravest in the whole parish (matches).",
+    [STR_MENU_BRAVE_ON] = "Brave mode: on",
+    [STR_MATCH_LEFT3] = "A match flares up, and the lantern shines again. The box still rattles.",
+    [STR_MATCH_LEFT2] = "A match flares up, and the lantern shines again. Two matches left in the box.",
+    [STR_MATCH_LEFT1] = "A match flares up, and the lantern shines again. Only one match left!",
+    [STR_MATCH_LAST] = "The very last match! Take good care of the lantern now.",
+    [STR_MATCH_FOUND] = "There was a match in the birch-bark box too. Into the matchbox it goes!",
+    [STR_STORY_MATCHES_TITLE] = "The box is empty",
+    [STR_STORY_MATCHES] =
+        "The matchbox didn't rattle any more. The lantern went out, and the dark closed in "
+        "around them.\n\n"
+        "Far away Mosslurk sat on a stone counting the stolen sounds, one at a time, and he "
+        "smiled in the dark.\n\n"
+        "But stories can be read again. In a barn they found a new box with three matches, and they "
+        "started over where this part of the night began.",
     [STR_REC_FLOWERS] = "Flowers missing here – ",
     [STR_REC_MISSED] = "Flowers you walked past – ",
     [STR_REC_ALL_FOUND] = "You have found all seven kinds in this level.",

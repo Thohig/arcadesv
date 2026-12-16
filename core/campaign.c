@@ -45,6 +45,7 @@ static const string_id PAGE_TEXT[PAGE_COUNT][2] = {
     { STR_STORY_SECRET4_TITLE, STR_STORY_SECRET4 },
     { STR_STORY_SECRET5_TITLE, STR_STORY_SECRET5 },
     { STR_STORY_SECRET6_TITLE, STR_STORY_SECRET6 },
+    { STR_STORY_MATCHES_TITLE, STR_STORY_MATCHES },
 };
 
 string_id campaign_page_title(int page) { return page >= 0 && page < PAGE_COUNT ? PAGE_TEXT[page][0] : STR_NONE; }
@@ -94,6 +95,8 @@ static void checkpoint(campaign_t *c)
     c->saves++;
 }
 
+static string_id match_text(const campaign_t *c);
+
 static void start_level(campaign_t *c)
 {
     const progress_t *p = &c->progress;
@@ -127,6 +130,10 @@ static void start_level(campaign_t *c)
     c->has_check = 0;
     c->mode = CAMP_PLAY;
     c->t = 0;
+    if (c->match_told) { /* a match was lit for this try */
+        c->match_told = 0;
+        game_emit(&c->game, EV_TEXT, match_text(c), 0, c->game.players[0].b.x, c->game.players[0].b.y - FX(150));
+    }
 }
 
 /* Maran came: the level as it is now is kept, and its mirror image is the dream. */
@@ -299,6 +306,13 @@ static void light_lanterns(campaign_t *c)
     game_emit(g, EV_SOUND, SFX_PIP, 0, FX(c->level.check_x[c->check_next - 1]), FX(g->ground_y));
 }
 
+/* The brave setting: what is said when a match is lit, by how many are left. */
+static string_id match_text(const campaign_t *c)
+{
+    int left = c->progress.matches;
+    return left <= 0 ? STR_MATCH_LAST : left == 1 ? STR_MATCH_LEFT1 : left == 2 ? STR_MATCH_LEFT2 : STR_MATCH_LEFT3;
+}
+
 /* Back at the last lantern after a game over: both with all their horses, blinking a moment,
    and the night as late as it is now. */
 static void back_to_lantern(campaign_t *c)
@@ -317,7 +331,7 @@ static void back_to_lantern(campaign_t *c)
     }
     g->lost = 0;
     g->event_count = 0;
-    game_emit(g, EV_TEXT, STR_CHECKPOINT_BACK, 0, FX(c->level.check_x[c->check_next - 1]), FX(g->ground_y - 150));
+    game_emit(g, EV_TEXT, c->progress.brave ? match_text(c) : STR_CHECKPOINT_BACK, 0, FX(c->level.check_x[c->check_next - 1]), FX(g->ground_y - 150));
     c->mode = CAMP_PLAY;
     c->t = 0;
 }
@@ -334,10 +348,14 @@ void campaign_step(campaign_t *c, const input_t in[NUM_PLAYERS])
             c->mode = c->page_back;
             c->page_back = 0;
             c->t = 0;
+            if (c->match_gift) { /* the hidden music box had a match in it */
+                c->match_gift = 0;
+                game_emit(&c->game, EV_TEXT, STR_MATCH_FOUND, 0, c->game.players[0].b.x, c->game.players[0].b.y - FX(150));
+            }
             break;
         }
         if (c->bonus) start_bonus(c);
-        else if (c->page == PAGE_INTRO || c->page == PAGE_DAWN) show_page(c, LEVELS[p->level].page);
+        else if (c->page == PAGE_INTRO || c->page == PAGE_DAWN || c->page == PAGE_MATCHES_OUT) show_page(c, LEVELS[p->level].page);
         else if (c->page == PAGE_END) c->mode = CAMP_OVER;
         else start_level(c);
         break;
@@ -357,6 +375,11 @@ void campaign_step(campaign_t *c, const input_t in[NUM_PLAYERS])
             c->game.secret_found = 2;
             if (!(c->secrets_shown & bit)) {
                 c->secrets_shown |= bit;
+                if (p->brave && p->matches < BRAVE_MATCHES_MAX) {
+                    p->matches++;
+                    c->match_gift = 1;
+                    c->saves++;
+                }
                 c->page_back = CAMP_PLAY;
                 show_page(c, PAGE_SECRET1 + LEVELS[p->level].region - 1);
                 break;
@@ -385,7 +408,8 @@ void campaign_step(campaign_t *c, const input_t in[NUM_PLAYERS])
             c->mode = CAMP_DAWN;
             c->t = 0;
         } else if (c->game.lost) {
-            c->mode = CAMP_LOST;
+            /* in the brave setting with the box empty, the lantern cannot be lit again */
+            c->mode = p->brave && p->matches <= 0 ? CAMP_OUT : CAMP_LOST;
             c->t = 0;
         }
         break;
@@ -393,17 +417,31 @@ void campaign_step(campaign_t *c, const input_t in[NUM_PLAYERS])
         game_step(&c->game, in);
         if (c->t >= DAWN_TICKS) {
             c->saves++;
+            if (p->brave) p->matches--; /* one match lights the lantern again */
             if (c->has_check) {
                 back_to_lantern(c); /* a lantern was lit: from there */
             } else {
                 /* back to the page before the level, with the night and sounds as they were then */
                 show_page(c, LEVELS[p->level].page);
+                if (p->brave) c->match_told = 1; /* said when the level starts */
             }
         }
         break;
     case CAMP_BONUS:
         game_step(&c->game, in);
         if (c->game.cleared) end_bonus(c);
+        break;
+    case CAMP_OUT:
+        game_step(&c->game, in);
+        if (c->t >= DAWN_TICKS) {
+            /* back to the region's start, as at dawn, with a full box */
+            p->level = p->region_level;
+            p->night = p->region_night;
+            p->sounds = p->region_sounds;
+            p->matches = BRAVE_MATCHES;
+            c->saves++;
+            show_page(c, PAGE_MATCHES_OUT);
+        }
         break;
     case CAMP_DAWN:
         game_step(&c->game, in);
@@ -445,7 +483,7 @@ int campaign_scene_level(const campaign_t *c)
             if (BONUS_LEVELS[r - 1].data) k++;
         return LEVEL_COUNT + k;
     }
-    if (c->mode == CAMP_PLAY || c->mode == CAMP_DAWN || c->mode == CAMP_LOST) return c->level_loaded;
+    if (c->mode == CAMP_PLAY || c->mode == CAMP_DAWN || c->mode == CAMP_LOST || c->mode == CAMP_OUT) return c->level_loaded;
     return c->progress.level < LEVEL_COUNT ? c->progress.level : LEVEL_COUNT - 1;
 }
 
@@ -473,11 +511,30 @@ void campaign_set_easy(campaign_t *c, int on)
 {
     c->easy = on ? 1 : 0;
     c->game.easy = c->easy;
+    if (on) campaign_set_brave(c, 0);
 }
+
+void campaign_set_brave(campaign_t *c, int on)
+{
+    progress_t *p = &c->progress;
+    if (!on) {
+        if (p->brave) c->saves++;
+        p->brave = p->matches = 0;
+        return;
+    }
+    /* only before the chase has begun: not on again later to fill the box */
+    if (p->brave || c->mode != CAMP_PAGE || c->page != PAGE_INTRO || p->level != 0) return;
+    p->brave = 1;
+    p->matches = BRAVE_MATCHES;
+    c->saves++;
+    if (c->easy) campaign_set_easy(c, 0);
+}
+
+int campaign_matches(const campaign_t *c) { return c->progress.brave ? c->progress.matches : -1; }
 
 void campaign_net_page(campaign_t *c)
 {
-    if (c->mode != CAMP_PLAY && c->mode != CAMP_BONUS && c->mode != CAMP_DAWN && c->mode != CAMP_LOST) return;
+    if (c->mode != CAMP_PLAY && c->mode != CAMP_BONUS && c->mode != CAMP_DAWN && c->mode != CAMP_LOST && c->mode != CAMP_OUT) return;
     c->page_back = c->mode;
     show_page(c, PAGE_NET);
 }
@@ -504,7 +561,8 @@ static int32_t level_of_id(int32_t id)
 }
 
 /* "MSNS", then nine fields as big-endian 32-bit words: the level, night and sounds, where dawn
-   sends you back to, the version, and (from version 3) the open bonus levels | the regions Maran came in << 8, and voices | spare
+   sends you back to, the version, and (from version 3) the open bonus levels | the regions Maran came in << 8 | the brave
+   setting << 16 | its matches << 17, and voices | spare
    horses << 16. From version 3 the levels are their ids (level_info.id), not their places in
    LEVELS. Version 2 and older were the first seven words alone (32 bytes), with places. */
 void progress_pack(const progress_t *p, uint8_t out[PROGRESS_BYTES])
@@ -514,7 +572,7 @@ void progress_pack(const progress_t *p, uint8_t out[PROGRESS_BYTES])
     v[0] = level_id(p->level); v[1] = p->night; v[2] = p->sounds;
     v[3] = level_id(p->region_level); v[4] = p->region_night; v[5] = p->region_sounds;
     v[6] = PROGRESS_VERSION;
-    v[7] = p->bonus_open | (p->mara << 8);
+    v[7] = p->bonus_open | (p->mara << 8) | (p->brave ? 1 << 16 : 0) | ((p->matches & 7) << 17);
     v[8] = (p->voices & 0xffff) | (p->spare << 16);
     memcpy(out, "MSNS", 4);
     for (i = 0; i < 9; i++) {
@@ -545,6 +603,9 @@ int progress_unpack(progress_t *p, const uint8_t *in, int32_t len)
     }
     p->bonus_open = v[7] & ((1 << NIGHT_REGIONS) - 1);
     p->mara = (v[7] >> 8) & ((1 << NIGHT_REGIONS) - 1);
+    p->brave = (v[7] >> 16) & 1;
+    p->matches = p->brave ? (v[7] >> 17) & 7 : 0;
+    if (p->matches > BRAVE_MATCHES_MAX) p->matches = BRAVE_MATCHES_MAX;
     p->voices = v[8] & 0xffff;
     p->spare = (v[8] >> 16) & 0xffff;
     if (p->voices > VOICES_MAX) p->voices = VOICES_MAX;

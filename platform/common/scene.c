@@ -2425,6 +2425,7 @@ static uint32_t hud_signature(scene_t *sc, const game_state *s)
     v[6] = (uint32_t)s->sounds_found;
     v[7] = (uint32_t)(medallion_blinks(s) ? 1 + (sc->clock_ms / 250) % 2 : 0);
     for (i = 0; i < 8; i++) h = (h ^ v[i]) * 16777619u;
+    h = (h ^ (uint32_t)sc->matches1) * 16777619u;
     return h;
 }
 
@@ -2484,6 +2485,17 @@ static void draw_plaques(scene_t *sc, const game_state *s, surface8 *d)
         int x = ART_GUI_SOUNDS_X, y = ART_GUI_SOUNDS_Y - FONT_MAIN.ascent, k;
         for (k = 0; k < 4; k++) s8_text(d, &FONT_MAIN, x + (k == 0) - (k == 1), y + (k == 2) - (k == 3), buf, C_INK);
         s8_text(d, &FONT_MAIN, x, y, buf, C_CREAM);
+    }
+    if (sc->matches1 > 0) {
+        /* the brave setting: a box of matches as far left of the watch as the sack is right of it
+           (only drawn simply: docs/planer/PLAN_MODIGT.md) */
+        int bx = 2 * ART_GUI_HAND_X - ART_GUI_SOUNDS_X - 34, by = ART_GUI_SOUNDS_Y - FONT_MAIN.ascent, k;
+        snprintf(buf, sizeof buf, "× %d", sc->matches1 - 1);
+        s8_rect(d, bx - 14, by + 1, 12, 8, C_INK);
+        s8_rect(d, bx - 13, by + 2, 10, 6, C_GOLD);
+        s8_rect(d, bx - 13, by + 4, 10, 2, C_RED);
+        for (k = 0; k < 4; k++) s8_text(d, &FONT_MAIN, bx + (k == 0) - (k == 1), by + (k == 2) - (k == 3), buf, C_INK);
+        s8_text(d, &FONT_MAIN, bx, by, buf, C_CREAM);
     }
 }
 
@@ -3186,6 +3198,7 @@ static const int16_t PAGE_ART_PAIR[STR_PAIRS][PAGE_COUNT] = {
         ART_PAGE18, ART_PAGE19, ART_PAGE20, ART_PAGE21, ART_PAGE22, ART_PAGE23, ART_PAGE24, ART_PAGE25, ART_PAGE26,
         ART_PAGE27, ART_PAGE28, ART_PAGE29, ART_PAGE30, ART_PAGE31, ART_PAGE32, ART_PAGE33, ART_PAGE34,
         ART_PAGE35,
+        ART_PAGE2, /* PAGE_MATCHES_OUT: the dawn's picture (SDL only; the Mac has no brave setting) */
     },
     {
         ART_PAGE0_P1, ART_PAGE1_P1, ART_PAGE2_P1, ART_PAGE3_P1, ART_PAGE4_P1, ART_PAGE5_P1, ART_PAGE6_P1, ART_PAGE7_P1, ART_PAGE8_P1,
@@ -3193,6 +3206,7 @@ static const int16_t PAGE_ART_PAIR[STR_PAIRS][PAGE_COUNT] = {
         ART_PAGE18_P1, ART_PAGE19_P1, ART_PAGE20_P1, ART_PAGE21_P1, ART_PAGE22_P1, ART_PAGE23_P1, ART_PAGE24_P1, ART_PAGE25_P1, ART_PAGE26_P1,
         ART_PAGE27_P1, ART_PAGE28_P1, ART_PAGE29_P1, ART_PAGE30_P1, ART_PAGE31_P1, ART_PAGE32_P1, ART_PAGE33_P1, ART_PAGE34_P1,
         ART_PAGE35_P1,
+        ART_PAGE2_P1, /* PAGE_MATCHES_OUT: the dawn's picture (SDL only; the Mac has no brave setting) */
     },
     {
         ART_PAGE0_P2, ART_PAGE1_P2, ART_PAGE2_P2, ART_PAGE3_P2, ART_PAGE4_P2, ART_PAGE5_P2, ART_PAGE6_P2, ART_PAGE7_P2, ART_PAGE8_P2,
@@ -3200,6 +3214,7 @@ static const int16_t PAGE_ART_PAIR[STR_PAIRS][PAGE_COUNT] = {
         ART_PAGE18_P2, ART_PAGE19_P2, ART_PAGE20_P2, ART_PAGE21_P2, ART_PAGE22_P2, ART_PAGE23_P2, ART_PAGE24_P2, ART_PAGE25_P2, ART_PAGE26_P2,
         ART_PAGE27_P2, ART_PAGE28_P2, ART_PAGE29_P2, ART_PAGE30_P2, ART_PAGE31_P2, ART_PAGE32_P2, ART_PAGE33_P2, ART_PAGE34_P2,
         ART_PAGE35_P2,
+        ART_PAGE2_P2, /* PAGE_MATCHES_OUT: the dawn's picture (SDL only; the Mac has no brave setting) */
     },
 };
 #define PAGE_ART(page) PAGE_ART_PAIR[str_pair() < STR_PAIRS ? str_pair() : 0][page]

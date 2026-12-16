@@ -917,7 +917,7 @@ void hq_mood(music_hq *h, int kind)
 
 void hq_track(music_hq *h, const music_t *m, const campaign_t *c, int running, int32_t ahead)
 {
-    int level = c->mode == CAMP_PLAY || c->mode == CAMP_DAWN || c->mode == CAMP_LOST || c->mode == CAMP_BONUS;
+    int level = c->mode == CAMP_PLAY || c->mode == CAMP_DAWN || c->mode == CAMP_LOST || c->mode == CAMP_OUT || c->mode == CAMP_BONUS;
     const game_state *g = &c->game;
     int region = !level ? 0 : c->level.region ? c->level.region
                  : c->level_loaded >= 0 && c->level_loaded < LEVEL_COUNT ? LEVELS[c->level_loaded].region : 0;

@@ -15,6 +15,9 @@
  * Inside a long level the lanterns of the map's "checkpoints" layer light up as the players pass
  * them: a game over then starts again at the last one lit, as the level was then, instead of
  * from the page before the level. The night that went meanwhile is not given back.
+ *
+ * In the brave setting each game over lights a match from a box of three. With the box empty
+ * the next one sends the chase back to the region's start, as dawn does, with a full box.
  */
 #ifndef MSNT_CAMPAIGN_H
 #define MSNT_CAMPAIGN_H
@@ -22,7 +25,9 @@
 #include "game.h"
 
 typedef enum { PAGE_INTRO = 0, PAGE_TJARNEN, PAGE_DAWN, PAGE_END, PAGE_BACKEN, PAGE_NACKEN, PAGE_TRADGARDEN, PAGE_JAKT, PAGE_SKOGEN, PAGE_RADET, PAGE_MYREN, PAGE_RING, PAGE_BERGET, PAGE_BONUS_TRADGARDEN, PAGE_TROLLET, PAGE_GRUVAN, PAGE_KULLEN, PAGE_GRYNING, PAGE_SOLUPPGANG, PAGE_KARRAN, PAGE_FROET, PAGE_HASTEN, PAGE_BONUS_SKOGEN, PAGE_BONUS_TJARNEN, PAGE_BONUS_MYREN, PAGE_BONUS_BERGET, PAGE_BONUS_KULLEN, PAGE_BATEN, PAGE_GANGARNA, PAGE_NET,
-    PAGE_SECRET1, PAGE_SECRET2, PAGE_SECRET3, PAGE_SECRET4, PAGE_SECRET5, PAGE_SECRET6, PAGE_COUNT } story_page;
+    PAGE_SECRET1, PAGE_SECRET2, PAGE_SECRET3, PAGE_SECRET4, PAGE_SECRET5, PAGE_SECRET6,
+    PAGE_MATCHES_OUT, /* the brave setting: the box of matches is empty, back to the region's start */
+    PAGE_COUNT } story_page;
 
 /* One entry of the game's level list (assets/levels/levels.c). */
 typedef struct {
@@ -53,7 +58,8 @@ typedef enum {
     CAMP_OVER, /* the last page was turned: back to the title */
     CAMP_LOST, /* both ran out of horses: the level stays on screen a moment, then starts over */
     CAMP_BONUS, /* in a bonus level */
-    CAMP_TITLE /* a bonus level played again from the title is over: back to the title, the save kept */
+    CAMP_TITLE, /* a bonus level played again from the title is over: back to the title, the save kept */
+    CAMP_OUT /* the brave setting: both ran out of horses with no match left; then PAGE_MATCHES_OUT */
 } campaign_mode;
 
 /* What is saved between sessions: enough to continue at the last level's page. */
@@ -65,6 +71,8 @@ typedef struct {
     int32_t voices; /* whole rounds picked in the bonus levels: voices in the music */
     int32_t spare; /* spare horses won there, not yet used */
     int32_t mara; /* bit r - 1: Maran has come in region r (she comes once a region) */
+    int32_t brave; /* the brave setting (docs/planer/PLAN_MODIGT.md): a game over costs a match */
+    int32_t matches; /* in the brave setting: the matches left in the box, 0..BRAVE_MATCHES_MAX */
 } progress_t;
 
 typedef struct {
@@ -89,6 +97,8 @@ typedef struct {
     int32_t bonus_only; /* played again from the title: back there after it */
     int32_t bonus_last; /* opened by the last level: the end page after it */
     game_state check;
+    int32_t match_gift; /* a hidden music box gave a match: told when its page is turned */
+    int32_t match_told; /* a match was lit and the level starts from its page: told then */
     int32_t dreaming; /* in Maran's dream: `level` is mirrored, and `awake` is the level as it was */
     game_state awake;
 } campaign_t;
@@ -114,8 +124,16 @@ void campaign_reread_page(campaign_t *c);
    level goes on where it was (the computer plays the other figure; the shell sees to that). Only
    in a level. */
 void campaign_net_page(campaign_t *c);
-/* The easy setting (for small children), from now on and in the level being played. */
+/* The easy setting (for small children), from now on and in the level being played. It turns
+   the brave setting off. */
 void campaign_set_easy(campaign_t *c, int on);
+/* The brave setting (docs/planer/PLAN_MODIGT.md): a box of BRAVE_MATCHES matches, one lit at
+   each game over, and when it is empty the region starts over. It is turned on only on the
+   first page of a new chase (campaign_new), and turns the easy setting off; it can be turned
+   off at any time, and then not on again in that chase. */
+void campaign_set_brave(campaign_t *c, int on);
+/* The matches left in the brave setting, or -1 when it is off. */
+int campaign_matches(const campaign_t *c);
 /* From the title: region's bonus level again, if the saved progress has it open (its page
    first). Afterwards the mode is CAMP_TITLE, with the voices won added to the progress. Returns
    0, or -1 if it is not open. */

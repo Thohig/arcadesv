@@ -33,6 +33,7 @@ Spelet har tjugo banor i sex regioner, och en bonusbana i varje region:
 - **Regionernas väsen och hinder:** grävlingen som gräver hål i Trädgården, ugglan som dyker mot den som står still i Skogen, dimbanken vid Tjärnen där den som går först visar vägen, gungflyn på Myren, vättarna som rullar ihop sig till sten på Berget och skatorna och Mosslurvens fällor på Kullen. Mötena har två faser och färdbanorna har något som följer efter.
 - **Hinder som går igen** (`core/hinder.c`): den som landar ovanpå ett väsen söver det och studsar upp, och flugsvamparna kastar högt. Fågelholkar ger något när man slår huvudet i dem underifrån, och i grävlingsgryt kryper den lilla ner med ↓ och kommer upp längre fram. Somliga stockar åker fram och tillbaka, och de murkna rasar en stund efter att någon ställt sig på dem. Det finns klyftor att hoppa över, stenar som kommer rullande, grankottar som faller på den som står under och gungbrädor som kastar den andra högt. Smultron i bågar visar vägen för ett hopp. Tomten lär ut hindren i Skogen 2-1, Tjärnen 3-1 och Berget 5-1, och på Kullen kommer allt tillsammans.
 - **Bonusbanorna:** den som klarar en bana med fem sorters blommor öppnar regionens bonusbana, en minut med smultron i en bild som loopar: "Kring midsommarstången" i Trädgården, "I grantopparna" i Skogen, "Näckrosdansen" i Tjärnen, "Irrblossens smultron" i Myren, "Stentrappan" i Berget och "Bland de stulna sakerna" på Kullen. En öppnad bonusbana kan spelas igen från sagoboken.
+- **Modigt läge:** svarar man *modigast i hela socknen (tändstickor)* på Tomtens fråga får man en tändsticksask med tre stickor, som syns till vänster om fickuret. När båda har tappat alla dalahästar går en sticka åt för att tända lyktan igen, och man börjar om som vanligt. Gryningen, toppen av Kullen, drömmen och bonusbanorna tar inga stickor, och den hemliga speldosan i varje region ger en till, högst fem. Är asken tom blir det game over: sagosidan *Asken är tom*, och jakten börjar om från regionens början med en full ask. Läget väljs när en ny jakt börjar och följer med när man fortsätter. I pausmenyn kan man gå ner till det vanliga läget, men inte upp igen förrän nästa jakt. Det finns inte i nätspel eller på Macen. Hur det kom till: [planer/PLAN_MODIGT.md](planer/PLAN_MODIGT.md).
 - **Maran:** står båda stilla för länge i en plattformsbana kommer Maran, en gång per region, och rider in dem i en dröm. Där är banan spegelvänd, och en större och mörkare Mosslurv jagar dem tillbaka till banans början. Den som kommer fram får en drömstämma, och den som blir tagen vaknar utan att förlora något.
 
 ## Tangenterna
@@ -86,14 +87,14 @@ Titelskärmen visar Mosslurven som retas med kameran och knackar på glaset. Tit
 - Om man är två vid samma tangentbord, en med datorn eller två vid varsin dator (och på webben framför tv:n med telefoner).
 - Vem man själv är, med en spelare.
 - Var kompisen finns, i nätspel ([NATVERK.md](NATVERK.md)).
-- Hur modiga man känner sig (lätt läge).
+- Hur modiga man känner sig: lite pirriga (lätt läge), modiga som bergtroll (som vanligt) eller modigast i hela socknen (modigt läge med tändstickor).
 - Om talgoxen ska viska ett råd när man kör fast (hjälpen).
 
 ← → byter ordet, och **Vänd blad** börjar. Bredvid finns **Tangentkort**, där man ser och byter tangenterna. Första gången är raderna tomma tills man svarat; sedan minns spelet svaren, så det räcker att trycka Enter. Bilden bredvid visar de två vid grinden. Längst ner på sidan står vilka av tangenterna F och M som finns.
 
 Hur man spelar lär man sig i spelet: Tomten visar tangenterna i 1-1, med de tangenter man har valt, och i Trädgården förklaras fickuret, dalahästarna och blommorna första gången de dyker upp.
 
-**Pausmenyn** har **Tangentkort**, **Ljud**, **Musik** och **Hjälp**.
+**Pausmenyn** har **Tangentkort**, **Ljud**, **Musik** och **Hjälp**, och i modigt läge en rad som går ner till det vanliga läget.
 
 Hur sagoboken kom till: [planer/PLAN_MENY.md](planer/PLAN_MENY.md).
 

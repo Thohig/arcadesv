@@ -427,6 +427,10 @@ static void test_records(void)
     menu_settings_pack(&m, 1, sb);
     memset(&m, 0, sizeof m);
     CHECK(menu_settings_unpack(&m, sb, MENU_SETTINGS_BYTES) >= 0 && m.easy == 1);
+    m.easy = 2; /* the brave setting (docs/planer/PLAN_MODIGT.md) is kept too */
+    menu_settings_pack(&m, 1, sb);
+    m.easy = 0;
+    CHECK(menu_settings_unpack(&m, sb, MENU_SETTINGS_BYTES) >= 0 && m.easy == 2);
     m.jul = JUL_OFF; /* the Christmas setting is kept too, and older settings follow the date */
     menu_settings_pack(&m, 1, sb);
     m.jul = JUL_AUTO;

@@ -206,7 +206,12 @@ static int change(menu_t *m, int item, int dir)
     case MI_SOUND: m->sound = !m->sound; return item;
     case MI_MUSIC: m->music = (m->music + 3 + dir) % 3; return item;
     case MI_HELPER: m->help_off = !m->help_off; return item;
-    case MI_EASY: m->easy = !m->easy; return item;
+    case MI_EASY: { /* lite pirriga, modiga som bergtroll, modigast i hela socknen */
+        static const int ORDER[3] = { 1, 0, 2 };
+        int k = m->easy == 1 ? 0 : m->easy == 2 ? 2 : 1;
+        m->easy = ORDER[(k + 3 + (dir < 0 ? -1 : 1)) % 3];
+        return item;
+    }
     default:
         if (item >= MI_BIND && item < MI_BIND + 2 * KA_COUNT) {
             /* left and right go to the same action of the other figure */
@@ -444,8 +449,8 @@ const char *menu_label(const menu_t *m, int item)
         else id = m->help_off ? STR_MENU_HELPER_OFF : STR_MENU_HELPER_ON;
         break;
     case MI_EASY:
-        if (m->screen == MENU_BOOK) id = m->easy ? STR_BOOK_EASY_ON : STR_BOOK_EASY_OFF;
-        else id = m->easy ? STR_MENU_EASY_ON : STR_MENU_EASY_OFF;
+        if (m->screen == MENU_BOOK) id = m->easy == 2 ? STR_BOOK_EASY_BRAVE : m->easy ? STR_BOOK_EASY_ON : STR_BOOK_EASY_OFF;
+        else id = m->easy == 2 ? STR_MENU_BRAVE_ON : m->easy ? STR_MENU_EASY_ON : STR_MENU_EASY_OFF;
         break;
     case MI_JUL: id = m->jul == JUL_OFF ? STR_BOOK_JUL_OFF : STR_BOOK_JUL_ON; break;
     case MI_KEYS: id = STR_MENU_KEYCARD; break;
@@ -658,7 +663,7 @@ int menu_settings_unpack(menu_t *m, const uint8_t *b, int n)
     if (b[6] <= 1 && m->sound >= 0) m->sound = b[6];
     if (b[8] >= 1 && b[8] <= 3) m->music = b[8] - 1;
     m->help_off = b[9] == 1;
-    m->easy = n >= MENU_SETTINGS_V2_BYTES && version >= 2 && b[10 + 4 * KA_COUNT] == 1;
+    m->easy = n >= MENU_SETTINGS_V2_BYTES && version >= 2 && b[10 + 4 * KA_COUNT] <= 2 ? b[10 + 4 * KA_COUNT] : 0;
     m->jul = n >= MENU_SETTINGS_V2_BYTES && version >= 2 && b[11 + 4 * KA_COUNT] == JUL_OFF ? JUL_OFF : JUL_AUTO; /* (JUL_ON: no longer chosen) */
     m->pair = n >= MENU_SETTINGS_PAIR_BYTES && version >= 2 && b[MENU_SETTINGS_V2_BYTES] < PAIR_COUNT ? b[MENU_SETTINGS_V2_BYTES] : PAIR_LASSE_MAJKEN;
     str_set_pair(m->pair);

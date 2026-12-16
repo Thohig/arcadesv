@@ -294,6 +294,137 @@ static void test_campaign_continue(void)
     CHECK(C.mode == CAMP_PAGE && C.page == PAGE_INTRO);
 }
 
+static int camp_said(int id)
+{
+    int i;
+    for (i = 0; i < C.game.event_count; i++)
+        if (C.game.events[i].type == EV_TEXT && C.game.events[i].id == id) return 1;
+    return 0;
+}
+
+/* both out of horses in a level, and the moment after it */
+static void lose(void)
+{
+    input_t none[2] = { 0, 0 };
+    int i;
+    C.game.lost = 1;
+    campaign_step(&C, none);
+    CHECK(C.mode == CAMP_LOST || C.mode == CAMP_OUT);
+    for (i = 0; i < 3 * STEPS_PER_SECOND; i++) campaign_step(&C, none);
+}
+
+/* The brave setting (docs/planer/PLAN_MODIGT.md): each game over lights a match; with the box
+   empty the next sends the chase back to the region's start with a full box. */
+static void test_campaign_brave(void)
+{
+    input_t none[2] = { 0, 0 };
+    int k;
+    campaign_new(&C, 17);
+    campaign_set_easy(&C, 1);
+    campaign_set_brave(&C, 1);
+    CHECK(C.progress.brave && C.progress.matches == BRAVE_MATCHES && !C.easy && campaign_matches(&C) == BRAVE_MATCHES);
+    turn_page();
+    turn_page();
+    CHECK(C.mode == CAMP_PLAY && C.progress.level == 0);
+    /* three game overs: a match each, and the level again from its page */
+    for (k = BRAVE_MATCHES - 1; k >= 0; k--) {
+        lose();
+        CHECK(C.mode == CAMP_PAGE && C.page == LEVELS[0].page && C.progress.matches == k);
+        turn_page();
+        CHECK(C.mode == CAMP_PLAY);
+    }
+    /* the fourth: the box is empty */
+    C.game.lost = 1;
+    campaign_step(&C, none);
+    CHECK(C.mode == CAMP_OUT);
+    for (k = 0; k < 3 * STEPS_PER_SECOND; k++) campaign_step(&C, none);
+    CHECK(C.mode == CAMP_PAGE && C.page == PAGE_MATCHES_OUT);
+    CHECK(C.progress.level == C.progress.region_level && C.progress.matches == BRAVE_MATCHES && C.progress.brave);
+    CHECK(campaign_page_title(PAGE_MATCHES_OUT) == STR_STORY_MATCHES_TITLE && campaign_page_text(PAGE_MATCHES_OUT) == STR_STORY_MATCHES);
+    turn_page();
+    CHECK(C.mode == CAMP_PAGE && C.page == LEVELS[C.progress.level].page);
+    turn_page();
+    CHECK(C.mode == CAMP_PLAY);
+    /* not on again in the chase once turned off: the box is not filled that way */
+    campaign_set_brave(&C, 0);
+    CHECK(!C.progress.brave && campaign_matches(&C) == -1);
+    campaign_set_brave(&C, 1);
+    CHECK(!C.progress.brave);
+}
+
+/* the text when a match is lit, as the level starts again */
+static void test_campaign_brave_text(void)
+{
+    input_t none[2] = { 0, 0 }, attack[2] = { IN_ATTACK, 0 };
+    campaign_new(&C, 19);
+    campaign_set_brave(&C, 1);
+    turn_page();
+    turn_page();
+    int i;
+    lose();
+    CHECK(C.mode == CAMP_PAGE && C.match_told);
+    for (i = 0; i < STEPS_PER_SECOND; i++) campaign_step(&C, none);
+    campaign_step(&C, attack);
+    CHECK(C.mode == CAMP_PLAY && camp_said(STR_MATCH_LEFT2));
+    campaign_step(&C, none);
+}
+
+/* in the brave setting dawn takes no match, and the easy setting turns it off */
+static void test_campaign_brave_dawn(void)
+{
+    input_t none[2] = { 0, 0 };
+    int i;
+    campaign_new(&C, 21);
+    campaign_set_brave(&C, 1);
+    turn_page();
+    turn_page();
+    C.game.night = NIGHT_FULL - 1;
+    campaign_step(&C, none);
+    CHECK(C.mode == CAMP_DAWN);
+    for (i = 0; i < 3 * STEPS_PER_SECOND; i++) campaign_step(&C, none);
+    CHECK(C.mode == CAMP_PAGE && C.page == PAGE_DAWN && C.progress.matches == BRAVE_MATCHES);
+    campaign_set_easy(&C, 1);
+    CHECK(!C.progress.brave && C.easy);
+}
+
+/* a hidden music box gives a match, up to BRAVE_MATCHES_MAX, told when its page is turned */
+static void test_campaign_brave_secret(void)
+{
+    input_t none[2] = { 0, 0 };
+    campaign_new(&C, 23);
+    campaign_set_brave(&C, 1);
+    turn_page();
+    turn_page();
+    C.game.secret_found = 1;
+    campaign_step(&C, none);
+    CHECK(C.mode == CAMP_PAGE && C.page == PAGE_SECRET1 && C.progress.matches == BRAVE_MATCHES + 1);
+    turn_page();
+    CHECK(C.mode == CAMP_PLAY && !C.match_gift);
+    C.progress.matches = BRAVE_MATCHES_MAX;
+    C.secrets_shown = 0;
+    C.game.secret_found = 1;
+    campaign_step(&C, none);
+    CHECK(C.mode == CAMP_PAGE && C.progress.matches == BRAVE_MATCHES_MAX && !C.match_gift);
+}
+
+/* the setting and the matches are saved, and a save from before has the usual setting */
+static void test_campaign_brave_saved(void)
+{
+    uint8_t b[PROGRESS_BYTES];
+    progress_t p, q;
+    memset(&p, 0, sizeof p);
+    p.brave = 1;
+    p.matches = 4;
+    p.mara = 5;
+    p.bonus_open = 3;
+    progress_pack(&p, b);
+    CHECK(progress_unpack(&q, b, PROGRESS_BYTES) == 0 && memcmp(&p, &q, sizeof p) == 0);
+    p.brave = p.matches = 0;
+    progress_pack(&p, b);
+    CHECK(progress_unpack(&q, b, PROGRESS_BYTES) == 0 && !q.brave && !q.matches);
+    CHECK(campaign_continue(&C, &q, 5) == 0 && campaign_matches(&C) == -1);
+}
+
 /* Two campaigns with the same seed and input stay identical: what cross-play relies on. */
 static void test_campaign_deterministic(void)
 {
@@ -391,6 +522,11 @@ const test_case CAMPAIGN_TESTS[] = {
     { "both out of horses: the level starts over", test_campaign_lost },
     { "a lantern passed: a game over starts again there", test_campaign_lantern },
     { "continue from a saved checkpoint", test_campaign_continue },
+    { "brave: a match a game over, then the region's start", test_campaign_brave },
+    { "brave: a lit match is told when the level starts", test_campaign_brave_text },
+    { "brave: dawn takes no match, easy turns it off", test_campaign_brave_dawn },
+    { "brave: a hidden music box gives a match", test_campaign_brave_secret },
+    { "brave: the setting and the matches are saved", test_campaign_brave_saved },
     { "two campaigns with the same input stay identical", test_campaign_deterministic },
     { 0, 0 }
 };

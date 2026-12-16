@@ -680,6 +680,9 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define WISP_LEAD_UP 70 /* and hangs this high over it */
 #define BONUS_HORSE_EVERY 10 /* every tenth strawberry of the two together: a spare horse */
 #define BONUS_SPARE_MAX 3 /* spare horses kept at most */
+/* the brave setting (docs/planer/PLAN_MODIGT.md) */
+#define BRAVE_MATCHES 3 /* in the box when the chase begins, and again after it is empty */
+#define BRAVE_MATCHES_MAX 5 /* a hidden music box gives one, up to this */
 #define BONUS_END_TICKS TICKS(4000) /* the result stays on screen before the next page */
 #define BONUS_NEXT_ROUND TICKS(1200) /* a pause before the next round's strawberries come */
 #define BONUS_ROUND_TICKS TICKS(20000) /* a round not all picked in this long gives way to the next */

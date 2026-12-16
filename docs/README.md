@@ -40,6 +40,7 @@ Mappen har tre delar:
 | [PLAN_TRAILER2.md](planer/PLAN_TRAILER2.md) | Byggd 2026-12-13: trailern "Välj två" |
 | [PLAN_TRAILER3.md](planer/PLAN_TRAILER3.md) | Byggd 2026-12-15: trailern "Papperteatern", 66 s i julnatten, bara Blender: dockorna berättar om 2,5D i pratbubblor |
 | [PLAN_25D.md](planer/PLAN_25D.md) | Byggd och standard 2026-12-15: hela spelet i 2,5D, SVG med `?3d=0` och på `klassisk/`. Filmen av hela spelet i 2,5D är genomgången |
+| [PLAN_MODIGT.md](planer/PLAN_MODIGT.md) | Byggd 2026-12-16: modigt läge med tändstickor och game over. Nuläget står i [SPELA.md](SPELA.md) |
 | [UTGAVELINJE.md](planer/UTGAVELINJE.md) | **Byggd 2026-12-15.** Macen och den klassiska webben (`klassisk/`) byggs från grenen `mac-1` |
 | [PLAN_ENGELSKA.md](planer/PLAN_ENGELSKA.md) | Byggd 2026-12-15: spelet på engelska på webben, svenska standard och engelska ett val (webbläsarens språk första gången, en rad i sagoboken, `?lang=en`) |
 

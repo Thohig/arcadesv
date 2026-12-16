@@ -1153,7 +1153,9 @@ function menuItems(screen) {
   if (screen === 'macfiles') return ['maclink4', 'maclink5', 'maclink6', 'maclink7', 'back'];
   // over the network nothing may change the chase on one machine only
   if (screen === 'pause' && netPlay) return ['resume', 'sound', 'music', 'helper', 'keys', 'title'];
-  if (screen === 'pause') return ['resume', ...(mode === MODE.PLAY ? ['restart', 'reread'] : []), 'keys', 'sound', 'music', 'helper', 'title'];
+  // (in the brave setting a row to go down from it to the usual: docs/planer/PLAN_MODIGT.md)
+  if (screen === 'pause') return ['resume', ...(mode === MODE.PLAY ? ['restart', 'reread'] : []), 'keys', 'sound', 'music', 'helper',
+    ...(braveNow() ? ['easy'] : []), 'title'];
   // (quick play and inviting open to all only with a relay that knows them: netRelayNew)
   if (screen === 'net') return netPlay ? (netPlay.asked === true ? ['quickwait', 'quickbot', 'title'] : ['title'])
     : [...netNear.map((_, i) => 'near' + i), ...(netRelayNew ? ['quick'] : []), 'netinvite', ...(netRelayNew ? ['netopen'] : []), 'netjoin',
@@ -1203,6 +1205,9 @@ const BOOK2_STR = ['JUL_PRE', 'JUL_ON', 'JUL_OFF', 'JUL_POST', 'HELPER_PRE', 'HE
   'KEYS_FM', 'KEYS_F', 'KEYS_M'];
 // and the language's row, from STR_BOOK_LANG_PRE
 const BOOK3_STR = ['LANG_PRE', 'LANG_SV', 'LANG_EN', 'ASK_LANG'];
+// and the brave setting's (docs/planer/PLAN_MODIGT.md), from STR_BOOK_EASY_BRAVE
+const BRAVE_STR = ['EASY_BRAVE', 'MENU_BRAVE_ON'];
+const brstr = name => str(STR.BOOK_EASY_BRAVE + BRAVE_STR.indexOf(name));
 const bstr = name => BOOK_STR.includes(name) ? str(STR.BOOK_TITLE + BOOK_STR.indexOf(name))
   : BOOK3_STR.includes(name) ? str(STR.BOOK_LANG_PRE + BOOK3_STR.indexOf(name)) : str(STR.BOOK_JUL_PRE + BOOK2_STR.indexOf(name));
 const BOOK_QUESTIONS = ['bsaved', 'pair', 'bhow', 'bme', 'bfriend', 'easy', 'helper']; // blank the first time, until answered
@@ -1243,7 +1248,7 @@ function bookWord(it) {
   if (it === 'bhow') return bstr(['HOW_TWO', 'HOW_ONE', 'HOW_NET', 'HOW_TV'][book.how]);
   if (it === 'bme') return figName(book.me) + '.';
   if (it === 'bfriend') return bstr(['FRIEND_INVITE', 'FRIEND_CODE', 'FRIEND_QUICK', 'FRIEND_LIST'][book.friend]);
-  if (it === 'easy') return bstr(easyOn ? 'EASY_ON' : 'EASY_OFF');
+  if (it === 'easy') return courage === COURAGE.BRAVE ? brstr('EASY_BRAVE') : bstr(easyOn ? 'EASY_ON' : 'EASY_OFF');
   if (it === 'helper') return bstr(helpOn ? 'HELPER_ON' : 'HELPER_OFF');
   return '';
 }
@@ -1257,7 +1262,7 @@ function bookChange(it, d) {
   else if (it === 'bhow') { book.how = cycle(bookHows(), book.how, d); menu.items = menuItems('book'); menu.sel = menu.items.indexOf('bhow'); }
   else if (it === 'bme') book.me = 1 - book.me;
   else if (it === 'bfriend') book.friend = cycle(bookFriends(), book.friend, d);
-  else if (it === 'easy') setEasy(!easyOn);
+  else if (it === 'easy') setCourage(cycle([COURAGE.EASY, COURAGE.USUAL, COURAGE.BRAVE], courage, d));
   else if (it === 'helper') setHelp(!helpOn);
   else if (it === 'keys' || it === 'bturn') menu.sel = menu.items.indexOf(it === 'keys' ? 'bturn' : 'keys'); // side by side
   else if (it === 'blang') { // the page's own words follow as it loads: it loads again, with the book open
@@ -1424,7 +1429,7 @@ function itemLabel(it) {
   if (it === 'sound') return mstr(muted ? 'SOUND_OFF' : 'SOUND_ON');
   if (it === 'music') return nstr(['MUSIC_ALWAYS', 'MUSIC_SOMETIMES', 'MUSIC_OFF'][musicMode]);
   if (it === 'helper') return str(helpOn ? STR.MENU_HELPER_ON : STR.MENU_HELPER_OFF);
-  if (it === 'easy') return str(easyOn ? STR.MENU_EASY_ON : STR.MENU_EASY_OFF);
+  if (it === 'easy') return braveNow() ? brstr('MENU_BRAVE_ON') : str(easyOn ? STR.MENU_EASY_ON : STR.MENU_EASY_OFF);
   return mstr({ continue: 'CONTINUE', new: 'NEW', resume: 'RESUME', restart: 'RESTART', reread: 'REREAD', fullscreen: 'FULLSCREEN',
     keys: 'KEYS', title: 'TITLE', yes: 'YES', no: 'NO', back: 'BACK' }[it]);
 }
@@ -1596,7 +1601,7 @@ function drawMenu() {
     if (it === 'list0') add('p', str(STR.NET_LIST), 'ask'); // the heading over those from anywhere
     const b = add('button', itemLabel(it), 'item' + (i === menu.sel ? ' sel' : ''));
     if (MENU_ICON[it]) b.prepend(icon(MENU_ICON[it], (it === 'sound' && muted) || (it === 'music' && musicMode === 2)
-      || (it === 'helper' && !helpOn) || (it === 'easy' && !easyOn) ? 'off' : ''));
+      || (it === 'helper' && !helpOn) || (it === 'easy' && !easyOn && !braveNow()) ? 'off' : ''));
     if (cols && it.startsWith('bind')) cols.children[+it.slice(4) < 5 ? 0 : 1].appendChild(b);
     if (cols && it === 'keyreset') {
       for (const id of [STR.KEYS_LASSE, STR.KEYS_MAJKEN]) el.insertBefore(Object.assign(document.createElement('p'), { textContent: str(id) }), b);
@@ -1647,7 +1652,7 @@ function menuKey(k) {
     else if (it === 'sound') setMuted(!muted);
     else if (it === 'music') setMusicMode(musicMode + (k === 'left' ? 2 : 1));
     else if (it === 'helper') setHelp(!helpOn);
-    else if (it === 'easy') setEasy(!easyOn);
+    else if (it === 'easy') pauseCourage();
     else if (it.startsWith('bind')) { const i = +it.slice(4); menu.sel = menu.items.indexOf('bind' + ((i + 5) % 10)); }
     else return;
   } else if (k === 'back') {
@@ -1688,7 +1693,7 @@ function menuKey(k) {
       case 'sound': setMuted(!muted); break;
       case 'music': setMusicMode(musicMode + 1); break;
       case 'helper': setHelp(!helpOn); break;
-      case 'easy': setEasy(!easyOn); break;
+      case 'easy': pauseCourage(); break;
       case 'keys': return openMenu('keys');
       case 'mac': menu.macFrom = menu.screen; return openMenu('mac');
       case 'macemu': case 'macreal': case 'macfiles': return openMenu(it);
@@ -2376,6 +2381,9 @@ function buildGui() {
     <g id="gHand" transform="translate(${cx},${cy})"><path d="M0 0 L0 ${-r * 0.62}" stroke="${F.dark}" stroke-width="2" stroke-linecap="round"/></g><circle cx="${cx}" cy="${cy}" r="2" fill="${F.red}"/><rect x="${cx - 3}" y="${cy - r - 5}" width="6" height="5" rx="1.5" fill="${F.gold}"/></g>`;
   g += `<g id="gSack" transform="translate(${cx + 140},${cy + 6})"><g transform="scale(0.8)"><path d="M-8 -12 h16 l-2 20 h-12 z" fill="${F.gold}" stroke="${F.dark}" stroke-width="1.2"/><path d="M-6 -4 h12" stroke="${F.red}" stroke-width="2"/><circle cy="11" r="2.6" fill="${F.dark}"/></g>
     <text id="gSounds" x="13" y="6" font-family="Georgia, serif" font-size="16" ${HUD_TEXT}>× 0</text></g>
+    <g id="gMatches" display="none" transform="translate(${cx - 170},${cy + 6})"><g transform="scale(0.8)"><rect x="-11" y="-8" width="22" height="15" rx="1.5" fill="#d8b46a" stroke="${F.dark}" stroke-width="1.2"/><rect x="-11" y="-3" width="22" height="5" fill="${F.red}"/><rect x="-11" y="-8" width="4" height="15" fill="#6a4a30" opacity="0.7"/>
+      <g id="gFlame" display="none"><path d="M14 -2 L23 -14" stroke="#e8d8b0" stroke-width="2.2" stroke-linecap="round"/><path d="M23 -27 Q17 -19 22 -13 Q28 -12 27 -19 Q26 -23 23 -27 Z" fill="#f2b040" stroke="${F.red}" stroke-width="1"/></g></g>
+    <text id="gMatchN" x="14" y="6" font-family="Georgia, serif" font-size="16" ${HUD_TEXT}>× 3</text></g>
     <text id="gLevel" x="${cx}" y="100" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="20" ${HUD_TEXT}></text>`;
   $('gui').innerHTML = g;
 }
@@ -2390,8 +2398,8 @@ function buildGui() {
 const FX1 = 65536, SPS = 50, STEP_MS = 1000 / SPS;
 const IN = { LEFT: 1, RIGHT: 2, JUMP: 4, DOWN: 8, ATTACK: 16 };
 const EV = { TEXT: 0, SOUND: 1, SHAKE: 2, SHOCKWAVE: 3, WATCH: 4, DAWN: 5, CLEAR: 6, LOST: 7, SPLASH: 8 };
-const MODE = { PAGE: 0, PLAY: 1, DAWN: 2, OVER: 3, LOST: 4, BONUS: 5, TITLE: 6 };
-const inLevel = m => m === MODE.PLAY || m === MODE.DAWN || m === MODE.LOST || m === MODE.BONUS;
+const MODE = { PAGE: 0, PLAY: 1, DAWN: 2, OVER: 3, LOST: 4, BONUS: 5, TITLE: 6, OUT: 7 };
+const inLevel = m => m === MODE.PLAY || m === MODE.DAWN || m === MODE.LOST || m === MODE.OUT || m === MODE.BONUS;
 const PROJ = { KEY: 0, CONE: 1, SEED: 2, NOTE: 3, MOSS: 4, WAVE: 5 };
 const STUN = { NONE: 0, FALL: 1, SLEEP: 2 };
 // string ids, taken from the core at start (msnt_string_ids in web_api.c, same order)
@@ -2402,7 +2410,7 @@ const STR_NAMES = ['ALREADY_HAVE', 'CREATURE_SLEEP', 'CREATURE_FALL', 'CREATURE_
   'MENU_EASY_ON', 'MENU_EASY_OFF', 'REC_SECRETS', 'DREAM_BEGINS', 'DREAM_WOKE', 'MENU_JUL_AUTO', 'MENU_JUL_ON', 'MENU_JUL_OFF',
   'NAME_STINA', 'BOOK_TITLE', 'NET_LIST', 'NET_WAITED', 'NET_MINUTES', 'NET_JUST_NOW', 'NET_TAKEN',
   'NET_QUICK', 'NET_INVITE_CODE', 'NET_INVITE_OPEN', 'NET_SEEN_AS', 'NET_SEEKING', 'NET_QUICK_NO', 'NET_HIDDEN_LEFT', 'NET_QUICK_ASK', 'NET_QUICK_WAIT', 'NET_QUICK_BOT',
-  'BOOK_JUL_PRE', 'BOOK_LANG_PRE'];
+  'BOOK_JUL_PRE', 'BOOK_LANG_PRE', 'BOOK_EASY_BRAVE'];
 // the net strings follow STR_NET_INVITE in the order of core/strings.h
 const NET_STR = ['INVITE', 'JOIN', 'CODE', 'INVITED', 'LINK', 'JOIN_ASK', 'JOIN_GO', 'NO_CODE', 'NO_RELAY',
   'WITH', 'KIND_WEB', 'KIND_MAC', 'KIND_SDL', 'SOMEONE', 'NEAR', 'RECONNECTING', 'PEER_LOST', 'BACK', 'IN',
@@ -2661,6 +2669,9 @@ function startGame(cont) {
     core._msnt_new(seed);
   }
   core._msnt_set_pair(pair);
+  // the brave setting: only as a new chase begins; a saved one keeps its own, or goes down from it
+  if (!h && courage === COURAGE.BRAVE) core._msnt_brave(1);
+  else if (h && courage !== COURAGE.BRAVE) core._msnt_brave(0);
   savesSeen = core._msnt_saves();
   if (!h) saveProgress();
   core._msnt_players(players, seed ^ 0x5eed);
@@ -3681,10 +3692,25 @@ let musicGain = null, musicAt = 0;
 // the setting "Hjälp när vi fastnar": Mosslurven's tit comes with a tip (core/helper.c). Off, it
 // is only not drawn, heard or read here: the core runs it alike everywhere.
 let helpOn = localStorage.getItem('msnt-help') !== '0';
-let easyOn = localStorage.getItem('msnt-easy') === '1'; // "Lätt läge", for small children
-function setEasy(on) {
-  easyOn = on;
-  localStorage.setItem('msnt-easy', on ? '1' : '0');
+// "How brave do you feel tonight?" (the book's row): "Lätt läge" for small children, the usual,
+// or the brave setting with a box of matches (docs/planer/PLAN_MODIGT.md). The brave setting is
+// the core's for the chase: it is turned on only as a new chase begins, and off at any time.
+const COURAGE = { EASY: 0, USUAL: 1, BRAVE: 2 };
+let courage = +(localStorage.getItem('msnt-courage') ?? (localStorage.getItem('msnt-easy') === '1' ? COURAGE.EASY : COURAGE.USUAL));
+let easyOn = courage === COURAGE.EASY;
+function setCourage(c) {
+  courage = c;
+  easyOn = c === COURAGE.EASY;
+  localStorage.setItem('msnt-courage', String(c));
+  if (c !== COURAGE.BRAVE && !atTitle && core._msnt_matches() >= 0) core._msnt_brave(0);
+}
+// the brave setting in the chase being played
+const braveNow = () => !atTitle && !netPlay && core._msnt_matches() >= 0;
+// the pause menu's row, there only in the brave setting: down from it to the usual; never up
+function pauseCourage() {
+  if (!braveNow()) return;
+  setCourage(COURAGE.USUAL);
+  if (menu.screen === 'pause') { menu.items = menuItems('pause'); menu.sel = Math.min(menu.sel, menu.items.length - 1); }
 }
 // "Jul": by the date or never (the book's first row in the Christmas time). The pictures are chosen as the page loads, so when the
 // Christmas night comes or goes the page loads again, at the title; in a level it waits until
@@ -4361,7 +4387,8 @@ const PAGE_W = 480, PAGE_H = 150, PG = 134;
 // the region each page leads into: its picture is that region's own (the dawn page can come
 // anywhere, so its picture is shared)
 const PAGE_REGION = [1, 3, 0, 6, 3, 3, 1, 1, 2, 2, 4, 4, 5, 1, 5, 5, 6, 6, 6, 1, 2, 4, 2, 3, 4, 5, 6, 3, 5, 0,
-  1, 2, 3, 4, 5, 6]; // (the hidden music boxes' pages, PAGE_SECRET1..6: each in its region)
+  1, 2, 3, 4, 5, 6, // (the hidden music boxes' pages, PAGE_SECRET1..6: each in its region)
+  2]; // PAGE_MATCHES_OUT: the forest's night
 function pagePosed(svg, f) { const g = document.createElementNS(NS, 'g'); g.innerHTML = svg; if (f) f(g); return g.innerHTML; }
 const at = (x, y, s, inner, flip) => `<g transform="translate(${x},${y}) scale(${flip ? -s : s},${s})">${inner}</g>`;
 // Lasse, Majken or Mosslurven in a pose (the fields pose() reads), feet at (x, y)
@@ -4582,6 +4609,14 @@ function pageArt(n, pair = core._msnt_text_pair_now()) {
           .map(([x, y, rx, ry]) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="#e8eef0" opacity="0.45"/>`).join(''); break;
     case 30: case 31: case 32: case 33: case 34: case 35: // a hidden music box: Mosslurven alone with his, long ago
       o += S({ sitT: 1 }, 240, 0.6) + flower(150, PG + 8, n % 6) + flower(330, PG + 10, (n + 3) % 6); break;
+    case 36: // the brave setting, the box of matches empty: the lantern out, the two going home in the dark;
+      // far off Mosslurven on a stone counts the stolen sounds (docs/planer/PLAN_MODIGT.md)
+      o += `<rect x="0" y="0" width="${PAGE_W}" height="${PAGE_H}" fill="#101828" opacity="0.35"/>`
+        + at(390, PG, 1.1, STONE_SVG) + S({ sitT: 1 }, 392, 0.4, -1, PG - 20)
+        + [0, 1, 2].map(i => at(352 + i * 13, PG - 4 - (i % 2) * 5, 0.32, standItemSvg(i))).join('')
+        + L({ sadT: 0 }, 150, 0.56, -1) + M({ sadT: 0 }, 196, 0.56, -1)
+        + `<g style="${DIM}">${at(124, PG - 46, 0.8, HAND_LANTERN_SVG.replace(/<circle[^>]*opacity[^>]*\/>/g, ''))}</g>`
+        + `<g transform="translate(232,${PG - 2}) rotate(-8)"><rect x="-10" y="-7" width="20" height="9" rx="1" fill="#d8b46a" stroke="${INK}" stroke-width="1"/><rect x="-10" y="-4" width="20" height="3" fill="${F.red}"/><rect x="-10" y="-13" width="20" height="5" rx="1" fill="#e8d8b0" stroke="${INK}" stroke-width="0.8" transform="translate(6,0) rotate(-18)"/></g>`; break;
   }
   return o + `<rect x="1" y="1" width="${PAGE_W - 2}" height="${PAGE_H - 2}" rx="8" fill="none" stroke="${INK}" stroke-width="2"/>`;
 }
@@ -5613,7 +5648,7 @@ function setHearts(i, hp) {
   for (let k = 0; k < 3; k++) { const el = $(`h${i}_${k}`); if (el) el.querySelector('.full').setAttribute('opacity', k < hp ? 1 : 0); }
 }
 // HUD timers run on the page's own clock: they never reach the input or the hash
-let guiFlowers = 0, guiPop = -1, guiPopAt = -1e9, levelNameAt = -1e9, namedLevel = -1;
+let guiFlowers = 0, guiPop = -1, guiPopAt = -1e9, levelNameAt = -1e9, namedLevel = -1, guiMatches = -1, guiMatchAt = -1e9;
 function updateGui(s) {
   // behind the title screen and the end screen the level is only a picture
   const card = TRAILER || (overlayShown() && (atTitle || menu.screen === 'splash' || menu.screen === 'end'));
@@ -5631,6 +5666,15 @@ function updateGui(s) {
     el.setAttribute('transform', `scale(${(0.95 * pop).toFixed(3)})`);
   });
   $('gSounds').textContent = '× ' + s[SNAP.H.SOUNDS];
+  // the brave setting's box of matches; a match lit flares a moment
+  const matches = netPlay ? -1 : core._msnt_matches();
+  $('gMatches').setAttribute('display', matches >= 0 ? '' : 'none');
+  if (matches >= 0) {
+    if (matches < guiMatches) guiMatchAt = t;
+    $('gMatchN').textContent = '× ' + matches;
+    $('gFlame').setAttribute('display', t - guiMatchAt < 1.5 ? '' : 'none');
+  }
+  guiMatches = matches;
   // the hand goes over the whole night, from the moon (left) to the sun (right); the light
   // wedge is this region's sixth of it, and from 75 % of the region the ring blinks red
   const night = s[SNAP.H.NIGHT], region = Math.min(5, Math.floor(night * 6 / 1000)), part = (night * 6) % 1000;
