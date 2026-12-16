@@ -1,0 +1,172 @@
+# Tre spelare
+
+Plan 2026-12-16. **Inte byggd.** Frågorna sist är obesvarade. Förslagen i dem gäller tills något annat sägs.
+
+## Sammanfattning
+
+Lasse, Majken och Stina spelar jakten tillsammans, alla tre fullt ut och jämlika. I sagoboken får frågan *Vilka smyger ut?* ett fjärde svar: *alla tre*. Paren finns kvar som i dag.
+
+Det här är den största ändringen hittills. Kärnan är byggd för två: `NUM_PLAYERS` är 2 och används på cirka 250 ställen, och 25 filer i `core/` räknar med "den andra" (`players[1 - k]`). Många mekaniker bygger på att det finns precis en annan spelare:
+
+- axlarna
+- handen som räddar från skogsrået
+- lyktan, där en lyser och en slår
+- klockan hos bergtrollet
+- fångsten på Kullen
+- fordonens två platser
+- bubblan som flyter fram till den andra
+
+Varje sådan mekanik måste få en regel för tre. Planen ger varje mekanik en sådan regel, och den bygger i faser. Efter varje fas ska spelet för två vara lika bra som förut.
+
+**Bara webben och SDL.** Macen är fryst. Nätspel för tre kommer i en senare fas (se frågorna).
+
+## Så fungerar det för spelarna
+
+### Valet
+
+*Vilka smyger ut?* får svaret *alla tre: Pappa Lasse, Majken och Stina.* Ingen sover i hängmattan, och sagan börjar med att alla tre smyger ut.
+
+*Hur många är ni?* gäller fortfarande. Med *alla tre* kan man vara tre vid samma dator (en på tangentbordet, de andra med handkontroller eller telefoner), två med datorn som den tredje, eller en med datorn som de två andra. Datorn spelar de figurer som ingen människa har.
+
+### Handkontroller och telefoner, inte samma tangentbord
+
+Tre spelar inte vid samma tangentbord (beslut 2026-12-16). I trion har högst en spelare tangentbordet, med sina tangenter som i dag. De andra spelar med:
+
+- **handkontroller** (Gamepad API), som är nytt. Webben läser i dag inga handkontroller. Den första handkontrollen tar den första lediga figuren, och så vidare.
+- **telefonerna framför tv:n**, som blir tre i stället för två (`tvPad.phones`).
+
+Har de inte handkontroller eller telefoner nog spelar datorn den figur som saknar spelare. Sagoboken frågar därför hur många som spelar och med vad, inte vid vilket tangentbord.
+
+### HUD:en
+
+Lasse och den andra figuren har hörnen som i dag. Den tredje figuren får ansikte och hästar under den förstas, i vänstra hörnet en rad ner. Fickuret, kransen, säcken och tändsticksasken ligger kvar i mitten.
+
+### Kameran
+
+Bilden följer alla tre. Den som hamnar för långt efter flyter fram i en bubbla som i dag, till den som är närmast före. Bilden följer de två främsta om den tredje är i en bubbla.
+
+## Reglerna för tre
+
+### Gemensamt
+
+- **Game over** när alla tre har tappat alla hästar. I dag räcker det att båda har tappat dem. Den som har tappat alla vilar tills de andra hjälper upp hen, på samma sätt som i dag.
+- **Bubblan** flyter till den närmaste som är före, inte till "den andra".
+- **Smultronen** ger en häst till den som plockar. Med alla sju blommor får alla tre alla hästar tillbaka.
+- **Natten** är lika lång. Tre har lättare att ta sig fram, och det får vara så: tre spelare är ett familjeläge, inte ett svårare läge.
+
+### Förmågorna
+
+| Förmåga | Med tre |
+| --- | --- |
+| Bära på axlarna | Lasse bär en av de två. Majken kan bära Stina på ryggen samtidigt, så att man kan bygga ett torn: Stina på Majken på Lasse? (se frågorna). Förslag: inget torn, en bärare och en ryttare i taget |
+| Lyfta stenar | Lasse, som förut. Majken lyfter när Lasse bär någon |
+| Lyktan i Myren | En bär den. De två andra har händerna fria |
+| Gungbrädan | Den som landar kastar den som står på andra sidan. Står två där kastas båda |
+
+### Färdbanorna
+
+| Bana | I dag | Med tre |
+| --- | --- | --- |
+| 1-2 Skottkärran | En i kärran, en skjuter | Två i kärran, en skjuter. Lasse skjuter om han är med |
+| 2-2 Glidflykten | Var sitt maskrosfrö | Tre frön |
+| 3-2 Bäcken | Två flottar | Tre flottar |
+| 3-3 Båten | Två platser | En tredje i aktern som öser och skjuter |
+| 4-2 Bäckahästen | Ryttare och en till på ryggen | Tre på ryggen. Hästen är stark |
+| 5-4 Gruvvagnen | Stor och liten plats | Lasse vid spaken, de två andra duckar och skjuter |
+| 6-2 Gryningsjakten | Två springer | Tre springer, och ljuset knuffar den sista |
+
+### Mötena
+
+Varje möte får en tredje uppgift, så att ingen står och väntar. Mötet ska inte bli lättare med tre bara för att man är fler.
+
+| Möte | Två i dag | Den tredjes uppgift |
+| --- | --- | --- |
+| 1-3 Jakten över ängen | Träffa honom, skjut ner mossan | Han kastar mossa på två i taget |
+| 2-3 Skogsrået | En håller blicken, en slår i ryggen | Den tredje slår sönder lövtvillingen och tar den som dras i handen. Från första träffen sjunger hon för två i taget |
+| 3-4 Näcken | En skrämmer grodorna, en väntar på holmen | Den tredje skjuter ner tonerna och skrämmer grodorna, den andra väntar på holmen med nyckeln. Han spelar en takt fortare med tre |
+| 4-3 Lyktgubbarna | En lyser, en slår | **Två har visselpipor**, och båda ska träffas i samma stopp. Den som bär lyktan visar dem, de två andra slår |
+| 5-3 Bergtrollet | Lasse bär klockan, Majken ringer, vittran stör | Den tredje håller vittran borta. Från första ringningen kommer två vittror |
+| 6-3 Mot soluppgången | En skrämmer ut honom, den andra väntar vid högen | Han har fem högar i stället för tre och byter riktning, så att två väntar och en jagar |
+| Finalen | En gåva i taget | Som förut, vem som helst bär |
+
+### Bonusbanorna, drömmen och modigt läge
+
+- **Bonusbanorna** får 50 % fler smultron i varje runda.
+- **Maran** kommer när alla tre har stått stilla. Den som når banans början i drömmen ger en drömstämma.
+- **Modigt läge** fungerar likadant: en sticka per game over.
+
+## Så byggs det
+
+### Kärnan
+
+- **`NUM_PLAYERS` blir 3**, och `game_state` får `player_count` (2 eller 3). En plats som inte används finns inte i banan: den rör sig inte, syns inte och räknas inte. Med två spelare ska spelet bete sig exakt som förut, men tillståndet växer. Därför ändras kontrollsummorna en gång, och en ny version nätspelar inte med en äldre (`NET_RULES` höjs).
+- **"Den andra" blir hjälpfunktioner** i `core/game.c`: `player_other(s, k)` när det bara finns en annan, `player_nearest(s, k)`, `players_all_resting(s)` och `player_front(s)`. Varje `players[1 - k]` i de 25 filerna byts mot rätt fråga. Det är det största arbetet.
+- **Trion** blir `PAIR_ALL = 3` i `core/figure.h`, med plats 0 Lasse, 1 Majken och 2 Stina. `pair_figure` och `player_can` tar tre platser. Rollen som ingen har faller på samma sätt som i dag.
+- **Fordonen** (`core/ride.c`, `core/horse.c`) får platser i en lista i stället för `BIG` och `SMALL`.
+- **Mötena** (`rade.c`, `encounter.c`, `ring.c`, `troll.c`, `kulle.c`, `chase.c`) får sina tredje uppgifter. De gäller bara när `player_count == 3`.
+- **Sparformatet** sparar paret redan i inställningarna. Framstegen behöver inget nytt, men en sparad jakt för tre fortsätter bara med tre.
+
+### Datorspelarna (`core/bot.c`)
+
+`bot.c` har 18 ställen med "den andra". Varje datorspelare får veta vilken roll den har i ett möte (`bot_role`), så att två datorspelare inte gör samma sak. I mötena delas rollerna ut efter förmåga: den som kan bära bär, den som skjuter långt skjuter, och den tredje tar den tredje uppgiften.
+
+### Webben (`platform/web/`)
+
+- **Sagoboken:** svaret *alla tre* på raden `pair`. *Hur många är ni?* och *Vem är du?* för tre.
+- **`web_api.c`:** `msnt_step` tar tre indata. Ögonblicksbilden (`snapshot`) tar med den tredje figuren.
+- **Tangentbordet** spelar högst en figur i trion. Ingen tredje uppsättning tangenter.
+- **Handkontroller:** Gamepad API, ny. Den läses varje bild och ger samma `input_t` som tangenterna. Utan handkontroller eller telefoner för alla spelar datorn resten.
+- **Telefonerna:** tre platser i `tvPad`, och reläets tv-läge tar emot tre.
+- **HUD:en:** det tredje ansiktet och hästarna (`buildGui`, `setHearts`).
+- **Figurerna:** en tredje figur i både SVG och 2,5D. 2,5D i Safari är redan nära gränsen (docs/PRESTANDA.md), så den mäts med tre figurer.
+- **Sagobilderna:** varje bild ritas med alla tre (`pageArt`, `PAIR_FIGS`).
+
+### Texterna
+
+Paren har egna tabeller (`strings_sv_pair.c`, `strings_en_pair.c`, cirka 140 texter vardera). Trion får en egen tabell med Tomtens tips, sagosidorna och de tips som nämner figurer. Det blir cirka 140 texter på svenska och 140 på engelska, med julversioner där de skiljer sig. `test_strings_pair` utvidgas till trion.
+
+### SDL
+
+SDL följer `main` och får tre spelare genom kärnan och `platform/common/scene.c`. Den tredje figuren och dess hästar ritas enkelt, och ingen tid läggs på bilden. Sagobokens rad i `menu.c` får *alla tre*.
+
+### Nätspel
+
+Två datorer med en tredje som datorspelare är en senare fas (se frågorna). Lockstep (`platform/net/`) skickar i dag en spelares indata åt varje håll. Tre datorer kräver att reläet hanterar rum för tre och att `START` säger vilken plats var och en har.
+
+## Faser
+
+Varje fas slutar med att alla prov går igenom och att provspelningen för två ger samma resultat som före fasen.
+
+1. **Kärnan för tre platser.** `NUM_PLAYERS` 3, `player_count`, hjälpfunktionerna och `PAIR_ALL`. Med två spelare beter sig spelet som förut. Kontrollsummorna tas om en gång.
+2. **Plattformsbanorna och hindren med tre.** Game over, bubblan, kameran, axlarna, gungbrädan, smultronen och lyktan.
+3. **Färdbanorna med tre.** Fordonens platser.
+4. **Mötena med tre.** En i taget, i den ordning de kommer i jakten.
+5. **Datorspelarna för tre.** Rollerna i mötena.
+6. **Webben.** Sagoboken, handkontrollerna, telefonerna, HUD:en och figurerna i SVG och 2,5D.
+7. **Texterna och sagobilderna.** Trions tabell på svenska och engelska, och bilderna med tre.
+8. **SDL.**
+9. **Provspelning:** tre datorspelare i alla kombinationer av vana, nybörjare och barn spelar hela jakten med fem frön. Resultatet skrivs i `docs/PROVSPELNING.md`.
+10. **Nätspel för tre,** om fråga 2 säger ja.
+
+## Prov
+
+- **För två ska inget ändras.** Datorspelarnas provspelning av hela jakten (`msnt_campaign`) och alla banor (`msnt_playtest`) ska ge samma tider, game overs och resultat som före ändringen. Om kontrollsummorna i `core_selftest` ändras är det bara för att tillståndet har växt.
+- **`tests/test_three.c`, ny:**
+  - game over först när alla tre vilar
+  - bubblan flyter till den närmaste
+  - fordonens tre platser
+  - varje mötes tredje uppgift
+  - trions förmågor
+- **`test_strings_pair`:** trions texter nämner alla tre och ingen annan.
+- **`msnt_fuzz`** med tre spelare: slumpade tangenter på alla banor, och ingen hamnar utanför.
+
+## Frågor
+
+Avgjort 2026-12-16: **inte tre vid samma tangentbord.** Handkontroller blir därför en del av fas 6 och inget val.
+
+1. **Ett torn av tre?** Stina på Majken på Lasse når högt, men banorna är inte byggda för det. Förslag: nej, en bärare och en ryttare i taget.
+2. **Nätspel för tre?** Förslag: inte i första omgången. Först tre vid samma dator med ett tangentbord, telefoner och handkontroller. Senare kan nätspelet få två datorer med en datorspelare som den tredje, och sist tre datorer.
+3. **Handkontroller också för paren?** De byggs ändå för trion. Förslag: ja, så att två också kan spela med handkontroller.
+4. **Svårare med tre?** Förslag: plattformsbanorna är som de är, och tre har det lite lättare. Mötena får en tredje uppgift så att de inte blir lättare.
+5. **Den tredjes plats i HUD:en?** Förslag: under den förstas hästar i vänstra hörnet.
+6. **Engelskan för trion?** Den krävs för nya texter. Förslag: skriv den samtidigt som svenskan, som för paren.
