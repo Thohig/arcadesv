@@ -10,7 +10,7 @@
    CAMPAIGN_PAIR=1 plays Lasse and Stina, 2 Majken and Stina, 3 all three (PAIR_*, figure.h); 0,
    the default, Lasse and Majken. With all three, CAMPAIGN_TRIO=abc gives each place its player
    (PLAN_TRE.md, phase 9): v van, n nybörjare, b barn, m medspelare (it follows the first who is not),
-   h lugn människa, s litet barn, i ivrig människa. */
+   h lugn människa, s litet barn, i ivrig människa, k bakom (the computer holding back, BOT_SHY). */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -22,7 +22,7 @@ static int problems;
 static const bot_persona *persona_of(char c)
 {
     return c == 'n' ? &BOT_BEGINNER : c == 'b' ? &BOT_CHILD : c == 'm' ? &BOT_COMPANION : c == 'h' ? &BOT_HUMAN_CALM
-         : c == 's' ? &BOT_SMALL_CHILD : c == 'i' ? &BOT_HUMAN_EAGER : &BOT_EXPERIENCED;
+         : c == 's' ? &BOT_SMALL_CHILD : c == 'i' ? &BOT_HUMAN_EAGER : c == 'k' ? &BOT_SHY : &BOT_EXPERIENCED;
 }
 #define P(...) do { if (problems++ < 30) { printf("  "); printf(__VA_ARGS__); printf("\n"); } } while (0)
 int main(int argc, char **argv)
@@ -54,8 +54,8 @@ int main(int argc, char **argv)
                 if (trio && strlen(trio) >= 3)
                     for (k = 0; k < 3; k++) bot_init(&B[k], persona_of(trio[k]), k, seed + (uint32_t)step + (uint32_t)k);
                 for (k = 0; k < 3; k++)
-                    for (j = 0; j < 3 && B[k].persona == &BOT_COMPANION; j++)
-                        if (B[j].persona != &BOT_COMPANION) { bot_follow(&B[k], j); break; }
+                    for (j = 0; j < 3 && (B[k].persona == &BOT_COMPANION || B[k].persona == &BOT_SHY); j++)
+                        if (B[j].persona != &BOT_COMPANION && B[j].persona != &BOT_SHY) { bot_follow(&B[k], j); break; }
             }
             if (C.mode == CAMP_PAGE) {
                 pages++;
