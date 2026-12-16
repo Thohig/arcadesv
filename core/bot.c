@@ -430,7 +430,7 @@ static input_t rade_decide(bot_t *b, const game_state *s, const player_t *p)
 {
     const rade_t *r = &s->rade;
     const body_t *me = &p->b;
-    const player_t *o = &s->players[1 - b->idx];
+    const player_t *o = &s->players[player_other(s, b->idx)];
     int side = me->x < r->x ? -1 : 1, want, to_her = r->x > me->x ? 1 : -1, can;
     fx spot, dx;
     input_t in = 0;
@@ -459,7 +459,7 @@ static int rade_help(bot_t *b, const game_state *s, const player_t *p, input_t *
 {
     const rade_t *r = &s->rade;
     const body_t *me = &p->b;
-    const body_t *o = &s->players[1 - b->idx].b;
+    const body_t *o = &s->players[player_other(s, b->idx)].b;
     int to_her = r->x > me->x ? 1 : -1;
     if (r->victim < 0) return 0;
     if (r->victim == b->idx) {
@@ -471,7 +471,7 @@ static int rade_help(bot_t *b, const game_state *s, const player_t *p, input_t *
     if (b->persona->attack && p->cool == 0 && !p->attack && me->dir == to_her && absx(r->x - me->x) < (swings(b, s) ? SWING_AT : FX(220)) &&
         cones_out(s, b->idx) < (player_can(s, b->idx, KIT_SLING) ? CONE_MAX : 1))
         *in |= IN_ATTACK;
-    if (player_can(s, b->idx, CAN_CARRY) && s->players[1 - b->idx].riding) *in &= (input_t)~IN_ATTACK;
+    if (player_can(s, b->idx, CAN_CARRY) && s->players[player_other(s, b->idx)].riding) *in &= (input_t)~IN_ATTACK;
     return 1;
 }
 
@@ -490,7 +490,7 @@ static input_t ring_decide(bot_t *b, const game_state *s, const player_t *p)
     for (i = 0; i < RING_LIGHTS; i++) ring_light(s, i, &lx[i], &ly[i]);
     if (holder < 0) {
         /* the lantern lies: the nearer one takes it */
-        const body_t *o = &s->players[1 - b->idx].b;
+        const body_t *o = &s->players[player_other(s, b->idx)].b;
         if (holder == -1 && absx(s->lantern_x - me->x) <= absx(s->lantern_x - o->x)) target = s->lantern_x;
         else target = s->lantern_x + FX(b->idx ? -70 : 70);
     } else if (holder == b->idx) {
@@ -583,7 +583,7 @@ static int gate_on_way(const gate_t *gt, const shelf_t *sh, int up)
 
 static int split_work(bot_t *b, const game_state *s, const player_t *p, input_t *in)
 {
-    const body_t *me = &p->b, *other = &s->players[1 - b->idx].b;
+    const body_t *me = &p->b, *other = &s->players[player_other(s, b->idx)].b;
     const shelf_t *sh;
     const platform_t *step;
     fx end, block;
@@ -714,7 +714,7 @@ static int stone_work(bot_t *b, const game_state *s, const player_t *p, input_t 
         }
         return 1;
     }
-    if (s->players[1 - b->idx].riding) return 0;
+    if (s->players[player_other(s, b->idx)].riding) return 0;
     for (i = 0; i < MAX_CREATURES; i++) {
         const creature_t *e = &s->creatures[i];
         /* deal with it first (in a cave it is met close by, quietly) */
@@ -948,7 +948,7 @@ static int crack_work(bot_t *b, const game_state *s, const player_t *p, input_t 
         if (me->x < gx - half - FX(CRACK_NEAR) || me->x > mid + FX(60)) continue;
         if (me->x < gx - half - FX(40)) {
             *in = IN_RIGHT; /* up to it */
-            if (s->players[1 - b->idx].b.x < me->x - FX(300)) return 0; /* (he first comes along) */
+            if (s->players[player_other(s, b->idx)].b.x < me->x - FX(300)) return 0; /* (he first comes along) */
         } else if (me->x < gx + half) {
             *in = IN_RIGHT | IN_DOWN; /* down, and in */
         } else {
@@ -1010,7 +1010,7 @@ static int fence_work(bot_t *b, const game_state *s, const player_t *p, input_t 
             *in = IN_RIGHT | IN_DOWN;
         } else {
             *in = IN_RIGHT;
-            if (me->x < left - FX(FENCE_RUN) && s->players[1 - b->idx].b.x < me->x - FX(300)) return 0; /* (he first comes along) */
+            if (me->x < left - FX(FENCE_RUN) && s->players[player_other(s, b->idx)].b.x < me->x - FX(300)) return 0; /* (he first comes along) */
         }
         return 1;
     }
@@ -1352,7 +1352,7 @@ static int horse_work(bot_t *b, const game_state *s, const player_t *p, input_t 
 static input_t kulle_decide(bot_t *b, const game_state *s, const player_t *p)
 {
     const kulle_t *k = &s->kulle;
-    const body_t *me = &p->b, *ob = &s->players[1 - b->idx].b;
+    const body_t *me = &p->b, *ob = &s->players[player_other(s, b->idx)].b;
     fx pile = FX(kulle_pile_x(k->pile)), dm = fx_abs(me->x - pile), dob = fx_abs(ob->x - pile);
     int flusher, g, held, want = GIFT_NOTES;
     (void)b;
@@ -1367,7 +1367,7 @@ static input_t kulle_decide(bot_t *b, const game_state *s, const player_t *p)
         return walk_to(me, k->gift_x[want], FX(6));
     }
     if (k->phase != KULLE_HIDE && k->phase != KULLE_PEEK) return 0;
-    flusher = s->players[1 - b->idx].resting ? 1 : dm < dob || (dm == dob && b->idx == big_one(s));
+    flusher = s->players[player_other(s, b->idx)].resting ? 1 : dm < dob || (dm == dob && b->idx == big_one(s));
     if (flusher) return walk_to(me, pile, FX(20));
     return walk_to(me, FX(kulle_pile_x(kulle_flee_to(k->pile, ob->x))), FX(8));
 }
@@ -1469,7 +1469,7 @@ static input_t troll_decide(bot_t *b, const game_state *s, const player_t *p)
     if (!bell) return 0;
     /* the key is swung close: Lasse rings only when the other cannot from afar (alone with the
        computer, or the other resting); otherwise he keeps back as he did */
-    far = player_can(s, 1 - b->idx, RANGED) && !s->players[1 - b->idx].resting;
+    far = player_can(s, player_other(s, b->idx), RANGED) && !s->players[player_other(s, b->idx)].resting;
     spot = bell->x - FX(swings(b, s) ? (far ? 120 : KEY_REACH / 2 + 6) : player_can(s, b->idx, CAN_LIFT) ? 70 : 130); /* (out of the boulder's start) */
     if (spot < FX(30)) spot = FX(30);
     if (me->x < spot - FX(12)) in |= IN_RIGHT;
@@ -1571,7 +1571,7 @@ static input_t hinder_guard(bot_t *b, const game_state *s, input_t in)
 static input_t decide(bot_t *b, const game_state *s)
 {
     const bot_persona *ps = b->persona;
-    const player_t *o = &s->players[1 - b->idx];
+    const player_t *o = &s->players[player_other(s, b->idx)];
     const body_t *me = &s->players[b->idx].b;
     input_t in;
     int shows;
@@ -1601,7 +1601,7 @@ static input_t decide_work(bot_t *b, const game_state *s)
 {
     const bot_persona *ps = b->persona;
     const player_t *p = &s->players[b->idx];
-    const player_t *o = &s->players[1 - b->idx];
+    const player_t *o = &s->players[player_other(s, b->idx)];
     const body_t *me = &p->b;
     input_t in = 0;
     int i, danger = -1, move = 1, no_jump = 0, guard = -1;
@@ -1650,7 +1650,7 @@ static input_t decide_work(bot_t *b, const game_state *s)
         if (horse_work(b, s, p, &m)) return m;
     }
     if (s->helper.phase == HELP_SHOW && s->helper.spot_x && s->helper.tip == STR_HELP_PLATE &&
-        b->idx != (s->players[1].b.x > s->players[0].b.x ? 1 : 0)) {
+        b->idx != player_front(s)) {
         /* the tit sits on the plate the one behind has not seen: there it goes, and stays */
         fx sx = s->helper.spot_x;
         if (fx_abs(me->x - sx) > FX(8) && me->y >= s->helper.spot_y - FX(4)) return walk_to(me, sx, FX(6));
@@ -1810,7 +1810,7 @@ static input_t decide_work(bot_t *b, const game_state *s)
             fx d = (FX(s->hole_x[h]) - me->x) * move;
             if (s->hole_age[h] && d > FX(HOLE_W / 2 + 6) && d < FX(HOLE_W / 2 + 40) && sees(b, s, FX(s->hole_x[h]))) b->jump_hold = 14;
         }
-    } else if (player_can(s, b->idx, KIT_KEY) && !me->ground && me->vy > 0 && hole_at(s, me->x) >= 0 && !s->players[1 - b->idx].riding) {
+    } else if (player_can(s, b->idx, KIT_KEY) && !me->ground && me->vy > 0 && hole_at(s, me->x) >= 0 && !s->players[player_other(s, b->idx)].riding) {
         in |= IN_DOWN;
     }
 

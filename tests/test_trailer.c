@@ -27,9 +27,11 @@ static uint32_t play_version(int version)
 }
 
 /* taken from main at c5bdaff, before the trailer's shots had a pair, keys or flags; taken again
-   when the ring dance got its row (ring_t.row), a word more in the hash: the ring is in no shot */
-#define OLD_LONG 0x41502cb1u
-#define OLD_SHORT 0x97e83f64u
+   when the ring dance got its row (ring_t.row), a word more in the hash: the ring is in no shot;
+   taken again when the state got a third place (docs/planer/PLAN_TRE.md, fas 1): a player, a raft
+   and player_count more in the hash, the shots played as before */
+#define OLD_LONG 0x18645c14u
+#define OLD_SHORT 0x1f0bcd5eu
 
 static void old_trailer_unchanged(void)
 {
@@ -63,7 +65,7 @@ static int play_shot2(int s)
         input_t in[NUM_PLAYERS];
         trailer_inputs(bots, &g, sh, in);
         game_step(&g, in);
-        for (k = 0; k < NUM_PLAYERS; k++) {
+        for (k = 0; k < g.player_count; k++) {
             if (g.players[k].riding) seen |= SEEN_RIDE;
             if (g.players[k].slide) seen |= SEEN_SLIDE;
             if (under_fence(&g, &g.players[k])) seen |= SEEN_FENCE;

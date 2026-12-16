@@ -60,13 +60,13 @@ static void search(int max_steps)
     for (pair = 0; pair < PAIR_COUNT; pair++)
         for (k = 0; k < LEVEL_COUNT; k++) {
             carry_t carry;
-            int32_t riding[NUM_PLAYERS] = { 0, 0 }, slide[NUM_PLAYERS] = { 0, 0 }, crawlf[NUM_PLAYERS] = { 0, 0 };
+            int32_t riding[NUM_PLAYERS] = { 0 }, slide[NUM_PLAYERS] = { 0 }, crawlf[NUM_PLAYERS] = { 0 };
             int32_t holder[MAX_STONES], trap[MAX_TRAPS], wisp[MAX_CREATURES], ending = 0, escaped = 0;
             if (level_load(&level, LEVELS[k].data, *LEVELS[k].size) != 0) continue;
             memset(&carry, 0, sizeof carry);
             carry.pair = pair;
             game_init_carry(&g, &level, 11, &carry);
-            for (i = 0; i < NUM_PLAYERS; i++) bot_init(&bots[i], &BOT_EXPERIENCED, i, 5 + i);
+            for (i = 0; i < g.player_count; i++) bot_init(&bots[i], &BOT_EXPERIENCED, i, 5 + i);
             for (i = 0; i < MAX_STONES; i++) holder[i] = -1;
             for (i = 0; i < MAX_TRAPS; i++) trap[i] = 0;
             for (i = 0; i < MAX_CREATURES; i++) wisp[i] = 0;
@@ -77,7 +77,7 @@ static void search(int max_steps)
             for (step = 0; step < max_steps; step++) {
                 input_t in[NUM_PLAYERS];
                 int done = 0;
-                for (p = 0; p < NUM_PLAYERS; p++) in[p] = bot_input(&bots[p], &g);
+                for (p = 0; p < g.player_count; p++) in[p] = bot_input(&bots[p], &g);
                 game_step(&g, in);
 #define SAY(...) do { printf("  %5d x%5d ", step, FX_INT(g.players[0].b.x)); printf(__VA_ARGS__); printf("\n"); } while (0)
                 for (i = 0; i < g.event_count; i++) {
@@ -90,7 +90,7 @@ static void search(int max_steps)
                                                 e->id == SFX_BLOW || e->id == SFX_WHISTLE || e->id == SFX_STUN || e->id == SFX_WATCH))
                         SAY("ljud %d av %d", e->id, e->arg);
                 }
-                for (p = 0; p < NUM_PLAYERS; p++) {
+                for (p = 0; p < g.player_count; p++) {
                     const player_t *pl = &g.players[p];
                     int cf = (pl->crawl > 0 || pl->slide > 0) && near_fence(&g, pl->b.x);
                     if (pl->riding && !riding[p]) SAY("axlar: spelare %d sätter sig", p);
@@ -137,10 +137,10 @@ static void track(int32_t id, int pair, int from, int to)
     memset(&carry, 0, sizeof carry);
     carry.pair = pair;
     game_init_carry(&g, &level, 11, &carry);
-    for (i = 0; i < NUM_PLAYERS; i++) bot_init(&bots[i], &BOT_EXPERIENCED, i, 5 + i);
+    for (i = 0; i < g.player_count; i++) bot_init(&bots[i], &BOT_EXPERIENCED, i, 5 + i);
     for (step = 0; step < to; step++) {
         input_t in[NUM_PLAYERS];
-        for (i = 0; i < NUM_PLAYERS; i++) in[i] = bot_input(&bots[i], &g);
+        for (i = 0; i < g.player_count; i++) in[i] = bot_input(&bots[i], &g);
         game_step(&g, in);
         if (step >= from && step % 10 == 0)
             printf("%5d tick %5d  0: x%5d y%4d %s%s  1: x%5d y%4d %s%s  moss x%5d\n", step, g.tick,

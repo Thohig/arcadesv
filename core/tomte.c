@@ -23,7 +23,7 @@ void tomte_init(game_state *s, const level_t *lv)
     }
 }
 
-static fx lead_x(const game_state *s) { return fx_max(s->players[0].b.x, s->players[1].b.x); }
+static fx lead_x(const game_state *s) { return s->players[player_front(s)].b.x; }
 
 void tomte_step(game_state *s)
 {

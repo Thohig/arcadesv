@@ -109,7 +109,7 @@ static int carries(const game_state *s, const stone_t *st, const body_t *who)
 {
     int k;
     if (st->holder < 0) return 1;
-    for (k = 0; k < NUM_PLAYERS; k++)
+    for (k = 0; k < s->player_count; k++)
         if (who == &s->players[k].b) return player_can(s, k, CAN_PUSH);
     return 0;
 }
@@ -261,7 +261,7 @@ static void cave_creak(game_state *s, cave_t *c, fx x)
            stand now; who runs while it creaks gets away */
         for (j = 0; j < CAVE_ROCKS; j++) {
             int32_t w = c->x1 - c->x0, rx = c->x0 + w * (2 * j + 1) / (2 * CAVE_ROCKS) + rng_range(&s->rng, -20, 21);
-            if (j < NUM_PLAYERS) {
+            if (j < s->player_count) {
                 fx px = s->players[j].b.x;
                 if (px >= FX(c->x0) && px <= FX(c->x1)) rx = FX_INT(px) + rng_range(&s->rng, -10, 11);
             }
@@ -354,7 +354,7 @@ input_t stone_hands(game_state *s, int idx, input_t k, int32_t prev)
         return (input_t)(k & ~(IN_ATTACK | IN_DOWN));
     }
     if (!down || !p->b.ground || p->resting || p->bubble || p->horse || p->hurt > 0 || p->seed > 0 ||
-        lantern_held(s, idx) || s->players[1 - idx].riding)
+        lantern_held(s, idx) || s->players[player_other(s, idx)].riding)
         return k;
     for (i = 0; i < s->stone_count; i++) {
         stone_t *st = &s->stones[i];
@@ -422,7 +422,7 @@ static int stone_can_slide(const game_state *s, const stone_t *st, fx dx)
         if (fx_abs(o->x - nx) < FX(STONE_W) && o->y > top && o->y - FX(STONE_H) < st->y) return 0; /* beside it */
         if (over_stone(st, o->x) && fx_abs(o->y - top) < FX_ONE) return 0; /* on it */
     }
-    for (i = 0; i < NUM_PLAYERS; i++) {
+    for (i = 0; i < s->player_count; i++) {
         const body_t *b = &s->players[i].b;
         if (b->ground && over_stone(st, b->x) && fx_abs(b->y - top) < FX_ONE) return 0;
     }
@@ -578,7 +578,7 @@ static void plates_gates_step(game_state *s)
             const stone_t *st = &s->stones[i];
             if (st->holder < 0 && st->ground && st->x >= FX(pl->x0) && st->x <= FX(pl->x1) && fx_abs(st->y - FX(pl->y)) <= FX_ONE) pressed = 1;
         }
-        for (k = 0; k < NUM_PLAYERS && !pressed && !pl->chime; k++) {
+        for (k = 0; k < s->player_count && !pressed && !pl->chime; k++) {
             const body_t *b = &s->players[k].b;
             if (b->ground && b->x >= FX(pl->x0) && b->x <= FX(pl->x1) && fx_abs(b->y - FX(pl->y)) <= FX_ONE) pressed = 1;
         }
@@ -627,7 +627,7 @@ static void caves_step(game_state *s)
                 falling = 1;
                 c->rock_vy[j] += GRAVITY;
                 c->rock_y[j] += c->rock_vy[j];
-                for (k = 0; k < NUM_PLAYERS; k++) {
+                for (k = 0; k < s->player_count; k++) {
                     const player_t *p = &s->players[k];
                     if (fx_abs(p->b.x - FX(c->rock_x[j])) < FX(CAVE_ROCK_DX) && c->rock_y[j] > p->b.y - FX(CAVE_ROCK_HEAD) &&
                         c->rock_y[j] < p->b.y) {

@@ -36,7 +36,7 @@
 /* The rides' two seats (docs/FIGURER.md): the bigger figure steers, rows on the left and ducks
    the beams; the smaller one sets the switches and ducks the lines. */
 #define BIG big_one(s)
-#define SMALL (1 - big_one(s))
+#define SMALL (player_other(s, big_one(s)))
 
 static const string_id CRASH_TEXT[RIDE_KINDS] = { STR_RIDE_ROCK, STR_RIDE_BRANCH, STR_RIDE_WHIRL, STR_RIDE_LOG, STR_NONE,
                                                   STR_NONE, STR_CART_BEAM, STR_CART_GAP, STR_CART_VITTRA,
@@ -58,7 +58,7 @@ void ride_init(game_state *s, const level_t *lv)
     s->boat_v = s->boat_vx = 0;
     s->boat_in_time = s->ride_boat ? -1 : 0; /* -1: how to row is still to be told */
     s->ride_barrow = lv->vehicle == VEHICLE_BARROW;
-    for (i = 0; i < NUM_PLAYERS; i++) {
+    for (i = 0; i < s->player_count; i++) {
         raft_t *r = &s->rafts[i];
         r->lane = s->ride_cart ? 1 : i == BIG ? 0 : 2; /* both in the cart, on the middle track */
         r->lx = ride_lane_x(r->lane);
@@ -86,7 +86,7 @@ static void chase_nearer(game_state *s, int k)
     s->ride_chase += RIDE_CHASE_CRASH;
     if (s->ride_chase >= RIDE_CHASE_FULL) {
         int from = -1;
-        for (i = 0; i < NUM_PLAYERS; i++)
+        for (i = 0; i < s->player_count; i++)
             if (s->rafts[i].bells > 0 && (from < 0 || s->rafts[i].bells > s->rafts[from].bells)) from = i;
         if (from >= 0) {
             s->rafts[from].bells--;
@@ -120,7 +120,7 @@ static void cart_crash(game_state *s, int type, int who)
     lose_horse(s, who);
     chase_nearer(s, who);
     s->boat_v = s->boat_vx = 0; /* the boat stops dead */
-    for (k = 0; k < NUM_PLAYERS; k++) {
+    for (k = 0; k < s->player_count; k++) {
         s->rafts[k].crash_type = type;
         if (!s->ride_barrow && !s->ride_boat) s->rafts[k].lane = 1; /* a side track is only half laid: a crash there ends on the main track */
     }
@@ -169,7 +169,7 @@ static int shoot_drop(game_state *s, int k)
    comes from above. */
 static void boat_oar(game_state *s, int k, input_t in)
 {
-    raft_t *r = &s->rafts[k], *o = &s->rafts[1 - k];
+    raft_t *r = &s->rafts[k], *o = &s->rafts[player_other(s, k)];
     player_t *p = &s->players[k];
     r->duck = (in & IN_DOWN) != 0;
     if (r->stroke_cd > 0) r->stroke_cd--;
@@ -205,7 +205,7 @@ static void boat_move(game_state *s)
     s->boat_vx -= s->boat_vx / BOAT_TURN_DRAG;
     if (lx > edge) { lx = edge; s->boat_vx = 0; }
     if (lx < -edge) { lx = -edge; s->boat_vx = 0; }
-    for (k = 0; k < NUM_PLAYERS; k++) {
+    for (k = 0; k < s->player_count; k++) {
         s->rafts[k].lx = lx;
         s->rafts[k].lane = (int32_t)((lx + FX(RIDE_LANE_W * 3 / 2)) / FX(RIDE_LANE_W)); /* the nearest lane */
     }
@@ -240,7 +240,7 @@ static void boat_meet(game_state *s, fx z0, fx z1)
                 fx out = ox + (r->lx < ox ? -1 : r->lx > ox ? 1 : i % 2 ? 1 : -1) * FX(RIDE_LANE_W);
                 int k;
                 if (out > ride_lane_x(RIDE_LANES - 1) || out < ride_lane_x(0)) out = 2 * ox - out;
-                for (k = 0; k < NUM_PLAYERS; k++) {
+                for (k = 0; k < s->player_count; k++) {
                     s->rafts[k].lx = out;
                     s->rafts[k].lane = (int32_t)((out + FX(RIDE_LANE_W * 3 / 2)) / FX(RIDE_LANE_W));
                 }
@@ -270,10 +270,10 @@ static void raft_step(game_state *s, int k, input_t in)
             int i, lane = s->rafts[0].lane;
             if (k == BIG && pressed(in, p->prev_input, IN_LEFT) && lane > 0) lane--;
             if (k == BIG && pressed(in, p->prev_input, IN_RIGHT) && lane < RIDE_LANES - 1) lane++;
-            for (i = 0; i < NUM_PLAYERS; i++) s->rafts[i].lane = lane;
+            for (i = 0; i < s->player_count; i++) s->rafts[i].lane = lane;
             r->duck = (in & IN_DOWN) && r->h == 0;
             if (k == BIG && pressed(in, p->prev_input, IN_JUMP) && r->h == 0 && !r->duck) {
-                for (i = 0; i < NUM_PLAYERS; i++) s->rafts[i].vh = RIDE_HOP;
+                for (i = 0; i < s->player_count; i++) s->rafts[i].vh = RIDE_HOP;
                 game_emit(s, EV_SOUND, SFX_JUMP, k, r->lx, 0);
             }
         } else {
@@ -341,7 +341,7 @@ static void cart_meet(game_state *s, fx z0, fx z1)
                 game_emit(s, EV_TEXT, STR_CART_SWITCH, SMALL, ride_lane_x(to), 0);
                 game_emit(s, EV_SOUND, SFX_SWITCH, SMALL, ride_lane_x(to), 0);
             }
-            for (k = 0; k < NUM_PLAYERS; k++) s->rafts[k].lane = to;
+            for (k = 0; k < s->player_count; k++) s->rafts[k].lane = to;
             lane = to;
             s->cart_choice = 0;
             continue;
@@ -383,7 +383,7 @@ static void meet(game_state *s, fx z0, fx z1)
         fx oz = FX(o->z);
         int whirl = o->type == RIDE_WHIRL && z1 > oz && z0 < oz + FX(RIDE_WHIRL_LEN);
         if (o->gone || (!whirl && !(z0 < oz && z1 >= oz))) continue;
-        for (k = 0; k < NUM_PLAYERS; k++) {
+        for (k = 0; k < s->player_count; k++) {
             raft_t *r = &s->rafts[k];
             if (!in_lane(r, o)) continue;
             if (o->type == RIDE_BELL) {
@@ -408,7 +408,7 @@ static void meet(game_state *s, fx z0, fx z1)
     }
 }
 
-void ride_step(game_state *s, const input_t in[NUM_PLAYERS])
+void ride_step(game_state *s, const input_t *in)
 {
     fx z0 = s->ride_z;
     int k;
@@ -416,7 +416,7 @@ void ride_step(game_state *s, const input_t in[NUM_PLAYERS])
         s->boat_in_time = 0;
         game_emit(s, EV_TEXT, STR_BOAT_START, BIG, 0, 0);
     }
-    for (k = 0; k < NUM_PLAYERS; k++) raft_step(s, k, in[k]);
+    for (k = 0; k < s->player_count; k++) raft_step(s, k, in[k]);
     if (s->ride_z < FX(s->level_length)) {
         /* a crashed cart stands still until it is set going again */
         if (s->ride_boat) boat_move(s);

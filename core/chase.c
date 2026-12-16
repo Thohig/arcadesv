@@ -22,7 +22,7 @@ static int target_player(const game_state *s)
 {
     int k, best = -1;
     fx bd = 0;
-    for (k = 0; k < NUM_PLAYERS; k++) {
+    for (k = 0; k < s->player_count; k++) {
         const player_t *p = &s->players[k];
         fx d = s->moss.b.x - p->b.x;
         if (p->resting || p->bubble || d < FX(60)) continue;
@@ -70,7 +70,7 @@ void chase_step(game_state *s)
     moss_t *m = &s->moss;
     chase_t *c = &s->chase;
     const char_tuning *t = body_tuning(&m->b);
-    fx lead = fx_max(s->players[0].b.x, s->players[1].b.x), dist = m->b.x - lead, target;
+    fx lead = s->players[player_front(s)].b.x, dist = m->b.x - lead, target;
     int k;
 
     if (m->ending) {
@@ -132,7 +132,7 @@ void chase_dawn(game_state *s)
 {
     fx left = game_seen_left(s) + FX(DAWN_EDGE);
     int k;
-    for (k = 0; k < NUM_PLAYERS; k++) {
+    for (k = 0; k < s->player_count; k++) {
         player_t *p = &s->players[k];
         if (p->shoved > 0) p->shoved--;
         if (p->resting || p->bubble || p->riding || p->b.x >= left) continue;

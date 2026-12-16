@@ -111,11 +111,20 @@ static int flower_kinds(int32_t flowers)
     return n;
 }
 
+/* every other player in the level is already catching their breath */
+static int others_resting(const game_state *s, int idx)
+{
+    int k;
+    for (k = 0; k < s->player_count; k++)
+        if (k != idx && !s->players[k].resting) return 0;
+    return 1;
+}
+
 /* a player (not resting, not in a bubble) where a creature's touch would reach */
 static int creature_touches_player(const game_state *s, const creature_t *e)
 {
     int k;
-    for (k = 0; k < NUM_PLAYERS; k++) {
+    for (k = 0; k < s->player_count; k++) {
         const player_t *p = &s->players[k];
         if (p->resting || p->bubble) continue;
         if (feet_dx(s, p->b.x, e->x) < FX(TOUCH_DX) && fx_abs((p->b.y - FX(30)) - (e->y - FX(12))) < FX(TOUCH_DY)) return 1;
@@ -261,7 +270,7 @@ int vatte_curled(const creature_t *e) { return e->type == CREATURE_VATTE && e->h
 static int vatte_curls(const game_state *s, const creature_t *e)
 {
     int k;
-    for (k = 0; k < NUM_PLAYERS; k++) {
+    for (k = 0; k < s->player_count; k++) {
         const player_t *p = &s->players[k];
         if (p->resting || p->bubble) continue;
         if (fx_abs(p->b.x - e->x) < FX(VATTE_CURL_DX) && fx_abs(p->b.y - e->y) < FX(VATTE_CURL_DX)) return 1;
@@ -347,7 +356,7 @@ static void move_chase(game_state *s, creature_t *e)
         return;
     }
     if (phase >= CAT_RUN_TICKS) return; /* sitting */
-    for (k = 0; k < NUM_PLAYERS; k++) {
+    for (k = 0; k < s->player_count; k++) {
         const player_t *p = &s->players[k];
         fx d = fx_abs(game_dx(s, p->b.x, e->x));
         if (p->resting || p->bubble || p->b.y < FX(s->ground_y - 40)) continue;
@@ -407,7 +416,7 @@ static void move_perch(game_state *s, creature_t *e)
         e->x = e->home_x;
         e->y = e->base_y;
         if (e->wait > 0) { e->wait--; return; }
-        for (k = 0; k < NUM_PLAYERS; k++) {
+        for (k = 0; k < s->player_count; k++) {
             const player_t *p = &s->players[k];
             if (p->still < OWL_STILL || fx_abs(p->b.x - e->home_x) > FX(OWL_RANGE)) continue;
             if (best < 0 || p->still > s->players[best].still) best = k;
@@ -513,7 +522,7 @@ void traps_step(game_state *s)
             continue;
         }
         if (s->trap_state[i] != 1) continue;
-        for (k = 0; k < NUM_PLAYERS; k++) {
+        for (k = 0; k < s->player_count; k++) {
             player_t *p = &s->players[k];
             if (p->stuck > 0 || p->resting || p->bubble || p->horse || p->riding || !p->b.ground ||
                 p->b.y != FX(s->ground_y) || s->freeze > 0)
@@ -537,7 +546,7 @@ void quags_step(game_state *s)
 {
     int i;
     if (!s->quag_count && !s->trap_count) return;
-    for (i = 0; i < NUM_PLAYERS; i++) {
+    for (i = 0; i < s->player_count; i++) {
         player_t *p = &s->players[i];
         if (p->stuck > 0 || quag_at(s, p->b.x) < 0 || p->resting || p->bubble || p->horse || p->riding ||
             !p->b.ground || p->b.y != FX(s->ground_y) || s->freeze > 0 || p->b.vx != 0) {
@@ -564,7 +573,7 @@ int fog_hides(const game_state *s, fx x)
     for (i = 0; i < s->fog_count; i++) {
         if (x < FX(s->fog_x0[i]) || x > FX(s->fog_x1[i])) continue;
         /* Stina's lantern shows them twice as far (docs/FIGURER.md) */
-        for (k = 0; k < NUM_PLAYERS; k++)
+        for (k = 0; k < s->player_count; k++)
             if (fx_abs(s->players[k].b.x - x) < FX(s->players[k].b.type == CHAR_STINA ? 2 * FOG_SEE : FOG_SEE)) return 0;
         return 1;
     }
@@ -576,7 +585,7 @@ void fog_step(game_state *s)
     int i, k;
     if (s->fog_tip) return;
     for (i = 0; i < s->fog_count; i++)
-        for (k = 0; k < NUM_PLAYERS; k++)
+        for (k = 0; k < s->player_count; k++)
             if (s->players[k].b.x > FX(s->fog_x0[i] - 60) && s->players[k].b.x < FX(s->fog_x1[i])) {
                 s->fog_tip = 1;
                 game_emit(s, EV_TEXT, STR_FOG_TIP, 0, s->players[k].b.x, FX(140));
@@ -589,7 +598,7 @@ void bushes_step(game_state *s)
     int k, i;
     for (i = 0; i < s->bush_count; i++)
         if (s->bush_shake[i] > 0) s->bush_shake[i]--;
-    for (k = 0; k < NUM_PLAYERS; k++) {
+    for (k = 0; k < s->player_count; k++) {
         player_t *p = &s->players[k];
         if (p->resting || p->bubble || p->riding || p->b.y < FX(s->ground_y - 30)) continue;
         for (i = 0; i < s->bush_count; i++) {
@@ -612,7 +621,7 @@ void bushes_step(game_state *s)
 void owls_watch(game_state *s)
 {
     int k, i;
-    for (k = 0; k < NUM_PLAYERS; k++) {
+    for (k = 0; k < s->player_count; k++) {
         player_t *p = &s->players[k];
         int covered = 0;
         if (!p->b.ground || fx_abs(p->b.vx) > OWL_MOVING || p->resting || p->bubble || p->horse || p->riding) {
@@ -649,7 +658,7 @@ void holes_fill(game_state *s, fx x, int32_t reach)
         if (!s->hole_age[i] || fx_abs(x - FX(s->hole_x[i])) >= FX(reach)) continue;
         s->hole_age[i] = 0;
         filled = 1;
-        for (k = 0; k < NUM_PLAYERS; k++) /* whoever sat in it is out */
+        for (k = 0; k < s->player_count; k++) /* whoever sat in it is out */
             if (s->players[k].stuck > 0 && hole_at(s, s->players[k].b.x) < 0) s->players[k].stuck = 0;
     }
     if (filled && !(s->hole_tips & 2)) {
@@ -664,7 +673,7 @@ void holes_step(game_state *s)
     int i, h;
     for (i = 0; i < MAX_HOLES; i++)
         if (s->hole_age[i] && s->hole_age[i] < 0x7fffffff) s->hole_age[i]++;
-    for (i = 0; i < NUM_PLAYERS; i++) {
+    for (i = 0; i < s->player_count; i++) {
         player_t *p = &s->players[i];
         if (p->stuck > 0) {
             if (--p->stuck == 0) {
@@ -738,7 +747,7 @@ void creatures_step(game_state *s)
         }
 
         /* Touching a player. */
-        for (k = 0; k < NUM_PLAYERS; k++) {
+        for (k = 0; k < s->player_count; k++) {
             player_t *p = &s->players[k];
             if (e->gone) break;
             /* down on it from above: it falls asleep, and one bounces up (core/hinder.c) */
@@ -817,7 +826,7 @@ void player_hurt(game_state *s, int idx, fx from_x)
             game_emit(s, EV_SOUND, SFX_NEIGH, idx, p->b.x, p->b.y);
             return;
         }
-        if (s->players[1 - idx].resting) {
+        if (others_resting(s, idx)) {
             s->lost = 1;
             game_emit(s, EV_TEXT, STR_BOTH_OUT, 0, s->camera_x + FX(VIEW_W / 2), FX(160));
             game_emit(s, EV_LOST, 0, 0, 0, 0);
@@ -887,9 +896,9 @@ static input_t hands(game_state *s, int idx, input_t k)
     return (input_t)(k & ~(IN_ATTACK | IN_DOWN));
 }
 
-/* The other player of the two */
-static player_t *other_of(game_state *s, const player_t *p) { return &s->players[p == &s->players[0] ? 1 : 0]; }
 static int index_of(const game_state *s, const player_t *p) { return (int)(p - s->players); }
+/* The other player of the two (player_other: with three, the nearest; the rider sits where the carrier stands) */
+static player_t *other_of(game_state *s, const player_t *p) { return &s->players[player_other(s, index_of(s, p))]; }
 
 /* The shoulder throw: the one who carries throws the other high and far ahead instead of the key. */
 static void shoulder_throw(game_state *s, player_t *l)
@@ -1006,7 +1015,7 @@ static void small_kit(game_state *s, player_t *p, input_t in)
 static int bubble_step(game_state *s, int i)
 {
     player_t *p = &s->players[i];
-    const body_t *o = &s->players[1 - i].b;
+    const body_t *o = &s->players[player_other(s, i)].b;
     /* outside the narrowest picture (the Mac's); over the network, too far behind the other,
        who is then the one going on */
     fx left = game_seen_left(s) - FX(BUBBLE_MARGIN);
@@ -1014,7 +1023,7 @@ static int bubble_step(game_state *s, int i)
     if (!p->bubble) {
         int out = s->split ? o->x - p->b.x > FX(SPLIT_BUBBLE) : (p->b.x < left || p->b.x > right);
         p->outside = out ? p->outside + 1 : 0;
-        if (p->outside < BUBBLE_DELAY || s->players[1 - i].bubble || s->players[1 - i].burrow) return 0;
+        if (p->outside < BUBBLE_DELAY || s->players[player_other(s, i)].bubble || s->players[player_other(s, i)].burrow) return 0;
         if (crack_between(s, p->b.x, o->x)) return 0; /* not past a heap: it waits there for her */
         if (s->shelf_count && ((p->b.x > FX(s->shelves[0].x) && p->b.x < FX(s->shelves[0].x + s->shelves[0].w)) ||
                                (o->x > FX(s->shelves[0].x) && o->x < FX(s->shelves[0].x + s->shelves[0].w))))
@@ -1075,7 +1084,7 @@ static void fell_in(game_state *s, int idx)
 static void rubber_band(game_state *s, int i, fx old_x)
 {
     body_t *b = &s->players[i].b;
-    const body_t *o = &s->players[1 - i].b;
+    const body_t *o = &s->players[player_other(s, i)].b;
     fx d = b->x - o->x, away = b->x - old_x, room, allowed;
     if (!s->split || b->coast || (d > 0) != (away > 0) || away == 0) return;
     if (fx_abs(d) <= FX(SPLIT_PULL)) return;
@@ -1165,10 +1174,10 @@ static void carry_wading(game_state *s, player_t *l)
     l->b.wade = l->wading ? LASSE_WADE_DEPTH : 0;
 }
 
-void players_step(game_state *s, const input_t in[NUM_PLAYERS])
+void players_step(game_state *s, const input_t *in)
 {
     int i;
-    for (i = 0; i < NUM_PLAYERS; i++) {
+    for (i = 0; i < s->player_count; i++) {
         player_t *p = &s->players[i];
         input_t k = in[i];
         int move = ((k & IN_RIGHT) ? 1 : 0) - ((k & IN_LEFT) ? 1 : 0);
@@ -1182,7 +1191,7 @@ void players_step(game_state *s, const input_t in[NUM_PLAYERS])
         }
         if (p->resting) {
             /* invisible, carried along with the other player until it is back */
-            const body_t *o = &s->players[1 - i].b;
+            const body_t *o = &s->players[player_other(s, i)].b;
             p->b.x = o->x - FX(RESPAWN_OFFSET) * o->dir;
             if (pit_at(s, p->b.x) >= 0) p->b.x = o->x; /* not back into the pit behind (core/hinder.c) */
             p->b.y = o->y;
@@ -1359,7 +1368,7 @@ void moss_watch_grab(game_state *s)
     moss_t *m = &s->moss;
     int k;
     if (s->watch_grab || m->ending) return;
-    for (k = 0; k < NUM_PLAYERS; k++) {
+    for (k = 0; k < s->player_count; k++) {
         const body_t *b = &s->players[k].b;
         if (fx_abs(b->x - m->b.x) < FX(WATCH_GRAB_NEAR) && fx_abs(b->y - m->b.y) < FX(WATCH_GRAB_HIGH)) {
             s->watch_grab = 1;
@@ -1380,7 +1389,9 @@ void moss_scare(game_state *s)
         return;
     }
     if (s->kulle.on) { /* steel or a cone in his pile: out he comes, away from the nearest */
-        int who = fx_abs(s->players[0].b.x - m->b.x) <= fx_abs(s->players[1].b.x - m->b.x) ? 0 : 1;
+        int who = 0, k;
+        for (k = 1; k < s->player_count; k++)
+            if (fx_abs(s->players[k].b.x - m->b.x) < fx_abs(s->players[who].b.x - m->b.x)) who = k;
         kulle_flush(s, who);
         return;
     }
@@ -1408,7 +1419,7 @@ static void moss_ending(game_state *s)
     if (m->ending == 1) {
         m->b.dir = -1;
         body_step(s, &m->b, 0, 0);
-        for (k = 0; k < NUM_PLAYERS; k++) {
+        for (k = 0; k < s->player_count; k++) {
             const body_t *b = &s->players[k].b;
             /* close to him on the ground, or past him (a jump over his head also counts) */
             int near = fx_abs(b->x - m->b.x) < FX(CATCH_REACH) && fx_abs(b->y - m->b.y) < FX(60);
@@ -1471,7 +1482,7 @@ void moss_step(game_state *s)
 {
     moss_t *m = &s->moss;
     const char_tuning *t = body_tuning(&m->b);
-    fx lead = fx_max(s->players[0].b.x, s->players[1].b.x);
+    fx lead = s->players[player_front(s)].b.x;
     fx dist = m->b.x - lead;
     fx target;
     int move = 1, jump = 0;
@@ -1501,7 +1512,7 @@ void moss_step(game_state *s)
         m->b.vx = fx_mul(t->run_max, MOSS_SLIP_MUL);
         /* faster than any player near, also one thrown from the other's shoulders (found by
            test_moss_cannot_be_caught: she came down on him as fast as he leapt) */
-        for (k = 0; k < NUM_PLAYERS; k++) {
+        for (k = 0; k < s->player_count; k++) {
             const body_t *b = &s->players[k].b;
             fx v = fx_mul(b->vx, MOSS_SLIP_MUL);
             if (fx_abs(b->x - m->b.x) < FX(2 * MOSS_NEAR) && v > m->b.vx) m->b.vx = v;
@@ -1703,7 +1714,7 @@ void projectiles_step(game_state *s)
             /* it floats at the player it was sent at, wavering */
             p->x += p->vx;
             p->y += p->vy + (((p->t >> 3) & 1) ? FX_ONE / 2 : -FX_ONE / 2);
-            for (j = 0; j < NUM_PLAYERS && !done; j++) {
+            for (j = 0; j < s->player_count && !done; j++) {
                 player_t *q = &s->players[j];
                 if (q->resting || q->bubble) continue;
                 if (fx_abs(q->b.x - p->x) < FX(NOTE_HIT_DX) && fx_abs(q->b.y - FX(40) - p->y) < FX(NOTE_HIT_DY)) {
@@ -1723,7 +1734,7 @@ void projectiles_step(game_state *s)
                     p->y = FX(s->ground_y);
                     p->vx = p->vy = 0;
                 }
-                for (j = 0; j < NUM_PLAYERS && !done && p->vy != 0; j++) {
+                for (j = 0; j < s->player_count && !done && p->vy != 0; j++) {
                     player_t *q = &s->players[j];
                     if (q->resting || q->bubble || q->hurt > 0) continue;
                     if (fx_abs(q->b.x - p->x) < FX(MOSSBALL_HIT_DX) && fx_abs(q->b.y - FX(30) - p->y) < FX(MOSSBALL_HIT_DY)) {
@@ -1770,7 +1781,7 @@ void sound_items_step(game_state *s)
         }
         it->t++;
         if (it->t <= SOUND_PICKUP_DELAY) continue;
-        for (k = 0; k < NUM_PLAYERS; k++) {
+        for (k = 0; k < s->player_count; k++) {
             const body_t *b = &s->players[k].b;
             if (s->players[k].resting) continue;
             if (feet_dx(s, b->x, it->x) < FX(SOUND_PICKUP_DX) &&
@@ -1789,11 +1800,11 @@ void sound_items_step(game_state *s)
 
 void pickups_step(game_state *s)
 {
-    int i, k;
+    int i, k, j;
     for (i = 0; i < MAX_PICKUPS; i++) {
         pickup_t *f = &s->pickups[i];
         if (!f->active) continue;
-        for (k = 0; k < NUM_PLAYERS; k++) {
+        for (k = 0; k < s->player_count; k++) {
             player_t *p = &s->players[k];
             /* on Bäckahästen's back the rider reaches down to the ground the horse runs on */
             fx feet = p->b.y + (p->horse ? FX(HORSE_BACK) : 0);
@@ -1807,7 +1818,7 @@ void pickups_step(game_state *s)
                 if (feet_dx(s, p->b.x, f->x) < FX(BERRY_DX) && fx_abs(feet - f->y) < FX(BERRY_DY)) {
                     /* always taken: a horse to the one who picked it, or to the other one who
                        lost one, or else a spare horse for later, or else only eaten */
-                    player_t *o = &s->players[1 - k];
+                    player_t *o = &s->players[player_other(s, k)];
                     string_id said = STR_BERRY;
                     f->active = 0;
                     if (p->horses < MAX_HORSES) p->horses++;
@@ -1837,8 +1848,7 @@ void pickups_step(game_state *s)
                 }
                 if (s->flowers == (1 << FLOWER_KINDS) - 1) {
                     s->bouquet = 1;
-                    s->players[0].horses = MAX_HORSES;
-                    s->players[1].horses = MAX_HORSES;
+                    for (j = 0; j < s->player_count; j++) s->players[j].horses = MAX_HORSES;
                     s->flowers = 0;
                     game_emit(s, EV_TEXT, STR_ALL_FLOWERS, 0,
                               (s->players[0].b.x + s->players[1].b.x) / 2, FX(160));

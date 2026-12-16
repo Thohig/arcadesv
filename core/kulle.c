@@ -105,7 +105,7 @@ static void gifts_step(game_state *s)
     kulle_t *k = &s->kulle;
     moss_t *m = &s->moss;
     int i, g;
-    for (i = 0; i < NUM_PLAYERS; i++) {
+    for (i = 0; i < s->player_count; i++) {
         const player_t *p = &s->players[i];
         int held = kulle_gift_held(s, i);
         if (k->gift_cool[i] > 0) k->gift_cool[i]--;
@@ -179,7 +179,7 @@ static int far_pile(const game_state *s)
     fx bd = -1;
     for (i = 0; i < KULLE_PILES; i++) {
         fx d = FX(30000);
-        for (j = 0; j < NUM_PLAYERS; j++) d = fx_min(d, fx_abs(s->players[j].b.x - FX(PILE[i])));
+        for (j = 0; j < s->player_count; j++) d = fx_min(d, fx_abs(s->players[j].b.x - FX(PILE[i])));
         if (d > bd) {
             bd = d;
             best = i;
@@ -215,7 +215,7 @@ static void throw_moss(game_state *s)
     const moss_t *m = &s->moss;
     int k, best = -1;
     fx bd = 0, x = m->b.x, y = m->b.y - FX(70), vx;
-    for (k = 0; k < NUM_PLAYERS; k++) {
+    for (k = 0; k < s->player_count; k++) {
         fx d = fx_abs(s->players[k].b.x - x);
         if (s->players[k].resting) continue;
         if (best < 0 || d < bd) {
@@ -240,7 +240,7 @@ void kulle_step(game_state *s)
     case KULLE_HIDE:
     case KULLE_PEEK:
         /* someone stands by his pile a while: out he comes */
-        for (i = 0; i < NUM_PLAYERS; i++) {
+        for (i = 0; i < s->player_count; i++) {
             const player_t *p = &s->players[i];
             int near = !p->resting && !p->bubble && fx_abs(p->b.x - FX(PILE[k->pile])) < FX(KULLE_FLUSH_R)
                        && fx_abs(p->b.vx) < VEL(40); /* standing there, not passing by */
@@ -274,7 +274,7 @@ void kulle_step(game_state *s)
         body_step(s, &m->b, m->b.dir, 0);
         m->b.vx = m->b.dir * fx_min(fx_abs(m->b.vx), KULLE_RUN_SPEED);
         /* straight into the arms of whoever waits on his way (not the one behind him) */
-        for (i = 0; i < NUM_PLAYERS; i++) {
+        for (i = 0; i < s->player_count; i++) {
             const player_t *p = &s->players[i];
             fx dx = p->b.x - m->b.x;
             if (p->resting || p->bubble || k->from == -2 || (i == k->from && k->t < KULLE_FROM_GRACE)) continue;

@@ -735,6 +735,7 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 
 /* ---- camera ---- */
 #define CAMERA_LEAD 120
+#define TRIO_SPAWN_BEHIND 40 /* px: where the third of the trio starts, behind the second (docs/planer/PLAN_TRE.md) */
 #define CAMERA_RIGHT_MARGIN 400 /* camera x stops at level length minus this */
 #define CAMERA_FOLLOW FX_FRAC(8, 100) /* prototype min(1, dt * 4) at 50 Hz */
 

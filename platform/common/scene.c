@@ -308,8 +308,8 @@ static fx over_heads(const game_state *s, const char *text, fx x, fx y, fx left)
     if (x < left + half) x = left + half;
     if (x > right - half) x = right - half;
     if (reach < FX(90)) reach = FX(90);
-    for (k = 0; k <= NUM_PLAYERS; k++) {
-        const body_t *b = k < NUM_PLAYERS ? &s->players[k].b : &s->moss.b;
+    for (k = 0; k <= s->player_count; k++) {
+        const body_t *b = k < s->player_count ? &s->players[k].b : &s->moss.b;
         fx top = b->y - FX(head[b->type] + 8);
         if (b->x - x < reach && x - b->x < reach && top < y) y = top;
     }
@@ -794,7 +794,7 @@ static int seat_art(int type, int seat)
 
 static int kid_mood(const scene_t *sc, const game_state *s, int i)
 {
-    const player_t *p = &s->players[i], *o = &s->players[1 - i];
+    const player_t *p = &s->players[i], *o = &s->players[player_other(s, i)];
     int k, px = FX_INT(p->b.x), py = FX_INT(p->b.y), sp = FX_INT(fx_abs(p->b.vx) * STEPS_PER_SECOND);
     if (!p->b.ground || p->attack || p->blow > 0 || p->hurt || p->slide > 0 || p->pound || p->riding || p->horse || p->crawl ||
         p->stuck > 0 || p->resting || player_sits(s, i))
@@ -1408,7 +1408,7 @@ static void draw_pointing(const scene_t *sc, surface8 *d, const game_state *s)
 {
     const body_t *b;
     int x, y, tx, dir, k, blink = (int)(sc->clock_ms / 350 % 2);
-    if (!sc->point_x || sc->point_who < 0 || sc->point_who >= NUM_PLAYERS) return;
+    if (!sc->point_x || sc->point_who < 0 || sc->point_who >= s->player_count) return;
     b = &s->players[sc->point_who].b;
     x = sx(b->x);
     y = sy(b->y) - wscale(b->type == CHAR_LASSE ? 150 : b->type == CHAR_STINA ? 102 : 118) - blink * 2;
@@ -1668,7 +1668,7 @@ static void draw_darkness(scene_t *sc, surface8 *d, const game_state *s)
         ly = s->players[s->lantern_holder].b.y - FX(30);
     }
     if (s->lantern_holder >= -1) { cx[n] = sx(lx); cy[n] = sy(ly - FX(8)); r[n++] = wscale(140); }
-    for (i = 0; i < NUM_PLAYERS; i++) { /* Stina's own lantern lights a ring round her (docs/FIGURER.md) */
+    for (i = 0; i < s->player_count; i++) { /* Stina's own lantern lights a ring round her (docs/FIGURER.md) */
         const player_t *p = &s->players[i];
         if (p->b.type == CHAR_STINA && n < MAX_LIGHTS) { cx[n] = sx(p->b.x + p->b.dir * FX(10)); cy[n] = sy(p->b.y - FX(30)); r[n++] = wscale(95); }
     }
@@ -2234,7 +2234,7 @@ static void boat_riders(scene_t *sc, surface8 *d, const game_state *s)
     s8_ellipse(d, x, p.y + rk(k, 10), rk(k, 96), rk(k, 16), COL[K_DEEP]); /* its shadow */
     boat_hull(d, x, y, k, lean, 0);
     s8_clip(d, 0, 0, d->w, y + rk(k, 6)); /* their legs, down in the boat, end inside the hull */
-    for (i = 0; i < NUM_PLAYERS; i++) {
+    for (i = 0; i < 2; i++) { /* the boat's two seats (a third comes with the rides for three) */
         const raft_t *r = &s->rafts[i];
         const char_art *a = &CHAR_ART[s->players[i].b.type];
         rproj q = ride_proj(0, r0->lx + FX(i == PLAYER_LASSE ? -26 : 26));
@@ -2249,7 +2249,7 @@ static void boat_riders(scene_t *sc, surface8 *d, const game_state *s)
     }
     s8_clip(d, 0, 0, d->w, d->h);
     boat_hull(d, x, y + rk(k, 2), k, lean, 1);
-    for (i = 0; i < NUM_PLAYERS; i++) { /* the oars, from the oarlocks out into the water */
+    for (i = 0; i < 2; i++) { /* the oars, from the oarlocks out into the water */
         int side = i == PLAYER_LASSE ? -1 : 1, f = s->rafts[i].oar * 256 / BOAT_OAR_TICKS; /* 256: the stroke just taken */
         int sweep = s->rafts[i].oar > 0 ? wave((256 - f) / 2, 26) : 0;
         int ox = x + side * rk(k, 70), oy = y - rk(k, 30) + side * lean;
@@ -2270,7 +2270,7 @@ static void cart_riders(scene_t *sc, surface8 *d, const game_state *s)
     p.x += shake;
     cart_body(d, p, lift, 0);
     s8_clip(d, 0, 0, d->w, p.y - lift); /* sitting: their legs end inside the cart */
-    for (k = 0; k < NUM_PLAYERS; k++) {
+    for (k = 0; k < 2; k++) { /* the cart's two seats */
         const raft_t *r = &s->rafts[k];
         const char_art *a = &CHAR_ART[s->players[k].b.type];
         rproj q = ride_proj(0, r->lx + FX(k == PLAYER_LASSE ? -26 : 26));
@@ -2357,7 +2357,7 @@ static void draw_ride(scene_t *sc, const game_state *s, surface8 *d)
             if (s->ride_barrow) barrow_riders(sc, d, s);
             else if (s->ride_boat) boat_riders(sc, d, s);
             else if (s->ride_cart) cart_riders(sc, d, s);
-            else for (k = 0; k < NUM_PLAYERS; k++) ride_player(sc, d, s, k);
+            else for (k = 0; k < s->player_count; k++) ride_player(sc, d, s, k);
             rafts_drawn = 1;
         }
         if (!o || o->gone || dd < -60 || dd > R_SEE) continue;
@@ -2439,7 +2439,7 @@ static void draw_plaques(scene_t *sc, const game_state *s, surface8 *d)
     /* the faces of the figures who play: Lasse or Majken to the left, Majken or Stina to the right */
     sprite(d, s->players[0].b.type == CHAR_MAJKEN ? ART_FACE0_MAJKEN : ART_FACE0_LASSE, 0, 0, 0);
     sprite(d, s->players[1].b.type == CHAR_STINA ? ART_FACE1_STINA : ART_FACE1_MAJKEN, 0, 0, 0);
-    for (p = 0; p < NUM_PLAYERS; p++)
+    for (p = 0; p < 2; p++) /* the two corners (the third's horses come with the trio's HUD) */
         for (i = 0; i < MAX_HORSES; i++) {
             int id = ART_HORSE0_0 + p * 3 + i;
             if (i < s->players[p].horses) {
@@ -2955,7 +2955,7 @@ static void draw_debug(scene_t *sc, const game_state *s, surface8 *d)
         s8_hline(d, sx(s->moss.b.x - FX(MOSS_NEAR)), sx(s->moss.b.x + FX(MOSS_BEHIND)), y, C_RED);
         s8_hline(d, sx(s->moss.b.x - FX(MOSS_FAR)), sx(s->moss.b.x - FX(MOSS_NEAR)), y + 2, C_GOLD);
     }
-    for (i = 0; i < NUM_PLAYERS; i++) {
+    for (i = 0; i < s->player_count; i++) {
         const body_t *b = &s->players[i].b;
         snprintf(buf, sizeof buf, "%d px/s", (int)FX_INT(b->vx * STEPS_PER_SECOND));
         s8_text_centered(d, &FONT_MAIN, sx(b->x), sy(b->y) + 8, buf, C_CREAM, C_INK);
@@ -3077,7 +3077,7 @@ void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay ove
     if (!s->moss.escaped) draw_character(sc, d, &s->moss.b, f, ms);
     draw_tit(sc, d, &s->moss, sc->menu && sc->menu->help_off ? 0 : &s->helper, s->kulle.on && s->kulle.phase <= KULLE_PEEK ? kulle_pile_x(s->kulle.pile) : -1, ms);
     memset(&f, 0, sizeof f);
-    for (i = NUM_PLAYERS - 1; i >= 0; i--) {
+    for (i = s->player_count - 1; i >= 0; i--) {
         const player_t *p = &s->players[i];
         f.pound = p->pound;
         f.slide = p->slide > 0;

@@ -456,7 +456,7 @@ static void test_campaign_lantern(void)
     turn_page();
     CHECK(C.mode == CAMP_PLAY && C.level.check_count == 1 && C.level.check_x[0] == 2900);
     CHECK(C.check_next == 0 && !C.has_check);
-    for (k = 0; k < NUM_PLAYERS; k++) C.game.players[k].b.x = FX(2950 + k * 30);
+    for (k = 0; k < C.game.player_count; k++) C.game.players[k].b.x = FX(2950 + k * 30);
     campaign_step(&C, none);
     CHECK(C.check_next == 1 && C.has_check);
     for (i = 0; i < C.game.event_count; i++)

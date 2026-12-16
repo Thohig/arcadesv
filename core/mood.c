@@ -28,9 +28,9 @@ static int surface(const game_state *s, const player_t *p)
 
 void mood_step(game_state *s)
 {
-    int k, i;
+    int k, i, j;
     if (s->bonus.on || s->ride || s->cleared) return;
-    for (k = 0; k < NUM_PLAYERS; k++) {
+    for (k = 0; k < s->player_count; k++) {
         player_t *p = &s->players[k];
         const body_t *b = &p->b;
         fx speed = b->vx < 0 ? -b->vx : b->vx;
@@ -53,7 +53,7 @@ void mood_step(game_state *s)
             if (dx > 0 && dx < FX(FEAR_NEAR) && (e->y - b->y < FX(80) && b->y - e->y < FX(80))) {
                 game_emit(s, EV_SOUND, SFX_MOOD_FEAR, k, e->x, e->y);
                 p->fear_cool = FEAR_COOL;
-                s->players[1 - k].fear_cool = FEAR_COOL; /* one note for both */
+                for (j = 0; j < s->player_count; j++) s->players[j].fear_cool = FEAR_COOL; /* one note for all */
                 break;
             }
         }

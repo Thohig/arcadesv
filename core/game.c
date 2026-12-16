@@ -19,12 +19,59 @@ void game_emit(game_state *s, int32_t type, int32_t id, int32_t arg, fx x, fx y)
 
 void game_init(game_state *s, const level_t *lv, uint32_t seed) { game_init_carry(s, lv, seed, 0); }
 
+/*
+ * "The other one". With two there is only one other; with three (PAIR_ALL) each place asks the
+ * question it means. A place at player_count or beyond is not in the level, and is never an answer.
+ */
+int player_nearest(const game_state *s, int k)
+{
+    int j, best = -1;
+    fx d = 0;
+    for (j = 0; j < s->player_count; j++) {
+        fx dj;
+        if (j == k) continue;
+        dj = fx_abs(s->players[j].b.x - s->players[k].b.x);
+        if (best < 0 || dj < d) { best = j; d = dj; }
+    }
+    return best < 0 ? k : best;
+}
+
+int player_other(const game_state *s, int k)
+{
+    if (s->player_count <= 2) return k == 0 ? 1 : 0;
+    return player_nearest(s, k);
+}
+
+int players_all_resting(const game_state *s)
+{
+    int k;
+    for (k = 0; k < s->player_count; k++)
+        if (!s->players[k].resting) return 0;
+    return 1;
+}
+
+int player_front(const game_state *s)
+{
+    int k, front = 0;
+    for (k = 1; k < s->player_count; k++)
+        if (s->players[k].b.x > s->players[front].b.x) front = k;
+    return front;
+}
+
+int player_back(const game_state *s)
+{
+    int k, back = 0;
+    for (k = 1; k < s->player_count; k++)
+        if (s->players[k].b.x < s->players[back].b.x) back = k;
+    return back;
+}
+
 /* The easy setting: a player who has lost a horse gets it back after EASY_REGEN unhurt. */
 static void easy_step(game_state *s)
 {
     int k;
     if (!s->easy || s->bonus.on || s->dream) return;
-    for (k = 0; k < NUM_PLAYERS; k++) {
+    for (k = 0; k < s->player_count; k++) {
         player_t *p = &s->players[k];
         if (p->resting || p->hurt > 0 || p->horses >= MAX_HORSES || p->horses <= 0) { p->regen = 0; continue; }
         if (++p->regen >= EASY_REGEN) {
@@ -42,6 +89,7 @@ void game_init_carry(game_state *s, const level_t *lv, uint32_t seed, const carr
     rng_seed(&s->rng, seed);
     s->level_length = lv->length;
     s->ground_y = lv->ground_y;
+    s->player_count = pair_players(carry ? carry->pair : PAIR_LASSE_MAJKEN);
     s->catch_x = lv->catch_x > 0 ? lv->catch_x : lv->length - CATCH_BEFORE_END;
     s->night_region = lv->region >= 1 && lv->region <= NIGHT_REGIONS ? lv->region : 1;
     s->night_full = region_night_full(s->night_region);
@@ -74,9 +122,11 @@ void game_init_carry(game_state *s, const level_t *lv, uint32_t seed, const carr
     }
     hinder_init(s, lv); /* the boxes and seesaws become platforms after the shelves (core/hinder.c) */
 
-    for (i = 0; i < NUM_PLAYERS; i++) {
+    for (i = 0; i < s->player_count; i++) {
         player_t *p = &s->players[i];
-        body_init(&p->b, pair_figure(carry ? carry->pair : PAIR_LASSE_MAJKEN, i), FX(lv->spawn_x[i]), FX(lv->ground_y));
+        /* the third of the trio starts a little behind the second (the levels have places for two) */
+        int32_t x = i < 2 ? lv->spawn_x[i] : lv->spawn_x[1] - TRIO_SPAWN_BEHIND;
+        body_init(&p->b, pair_figure(carry ? carry->pair : PAIR_LASSE_MAJKEN, i), FX(x), FX(lv->ground_y));
         p->horses = MAX_HORSES;
     }
     body_init(&s->moss.b, CHAR_MOSS, FX(lv->spawn_x[2]), FX(lv->ground_y));
@@ -166,7 +216,8 @@ fx game_view_target(const game_state *s, int me)
     fx own, pull, target;
     if (!s->split || s->encounter || s->rade.meet || s->ring.meet || s->ride || me < 0 || me >= NUM_PLAYERS) return s->camera_x;
     own = s->players[me].b.x;
-    pull = fx_clamp((s->players[1 - me].b.x - own) / 5, -FX(SPLIT_VIEW_PULL), FX(SPLIT_VIEW_PULL));
+    if (me >= s->player_count) return s->camera_x;
+    pull = fx_clamp((s->players[player_other(s, me)].b.x - own) / 5, -FX(SPLIT_VIEW_PULL), FX(SPLIT_VIEW_PULL));
     target = own + pull + FX(CAMERA_LEAD) - FX(VIEW_W / 2);
     return fx_clamp(target, 0, FX(s->level_length - CAMERA_RIGHT_MARGIN));
 }
@@ -180,10 +231,10 @@ static int carrying(const game_state *s, int k)
 }
 
 /* Stood still on the ground with no keys held: after a while one sits down (player_sits) */
-static void idle_step(game_state *s, const input_t in[NUM_PLAYERS])
+static void idle_step(game_state *s, const input_t *in)
 {
     int k;
-    for (k = 0; k < NUM_PLAYERS; k++) {
+    for (k = 0; k < s->player_count; k++) {
         player_t *p = &s->players[k];
         if (in[k] || !p->b.ground || p->b.vx || p->resting || p->bubble || p->riding || p->horse || p->crawl ||
             p->stuck > 0 || p->hurt > 0 || p->seed > 0 || p->wading)
@@ -203,12 +254,12 @@ int player_sits(const game_state *s, int k)
     if (p->idle < SIT_BY_POST) return 0;
     for (i = 0; i < s->post_count; i++) /* a post the lead has passed is lit */
         if (fx_abs(p->b.x - FX(s->post_x[i])) < FX(SIT_POST_NEAR) &&
-            fx_max(s->players[0].b.x, s->players[1].b.x) >= FX(s->post_x[i]))
+            s->players[player_front(s)].b.x >= FX(s->post_x[i]))
             return 1;
     return 0;
 }
 
-void game_step(game_state *s, const input_t in[NUM_PLAYERS])
+void game_step(game_state *s, const input_t *in)
 {
     s->event_count = 0;
     s->tick++;
@@ -218,7 +269,7 @@ void game_step(game_state *s, const input_t in[NUM_PLAYERS])
     } else {
         fx old_x[NUM_PLAYERS];
         int k;
-        for (k = 0; k < NUM_PLAYERS; k++) old_x[k] = s->players[k].b.x;
+        for (k = 0; k < s->player_count; k++) old_x[k] = s->players[k].b.x;
         mara_watch(s, in);
         bonus_step(s);
         lilies_step(s);
@@ -315,7 +366,7 @@ uint32_t game_selftest(const level_t *level, uint32_t seed, int32_t steps)
        (for example native and WebAssembly, or PowerPC) compute exactly the same game. */
     static game_state st;
     rng_t r;
-    input_t in[NUM_PLAYERS] = { 0, 0 };
+    input_t in[NUM_PLAYERS] = { 0 };
     int32_t i;
     int k;
     carry_t c;
@@ -324,7 +375,7 @@ uint32_t game_selftest(const level_t *level, uint32_t seed, int32_t steps)
     game_init_carry(&st, level, seed, &c);
     rng_seed(&r, seed ^ 0x9e3779b9u);
     for (i = 0; i < steps; i++) {
-        for (k = 0; k < NUM_PLAYERS; k++)
+        for (k = 0; k < st.player_count; k++)
             if (rng_chance(&r, 1, 12)) {
                 input_t v = (input_t)(rng_next(&r) & 31u);
                 if ((v & IN_LEFT) && (v & IN_RIGHT) && rng_chance(&r, 3, 4)) v = (input_t)(v & ~IN_LEFT);
@@ -380,7 +431,7 @@ string_id game_hud_message_help(const game_state *s, int help)
 
 string_id game_hud_message(const game_state *s)
 {
-    fx lead = fx_max(s->players[0].b.x, s->players[1].b.x);
+    fx lead = s->players[player_front(s)].b.x;
     fx near;
     string_id tip = tomte_tip(s);
     if (tip != STR_NONE) return tip;
@@ -395,7 +446,11 @@ string_id game_hud_message(const game_state *s)
     if (s->troll.on) return s->troll.hits == 0 && s->troll.phase != TROLL_EARS ? STR_TROLL_TIP : STR_NONE;
     if (s->ring.meet) return s->ring.hits == 0 && (s->ring.phase == RING_STOP || s->ring.phase == RING_WRONG) ? STR_RING_TIP : STR_NONE;
     if (s->rade.count && s->rade.victim >= 0) return STR_RADE_TIP; /* (a state not set up has victim 0) */
-    if (s->players[0].seed > 0 || s->players[1].seed > 0) return STR_SEED_TIP;
+    {
+        int k;
+        for (k = 0; k < s->player_count; k++)
+            if (s->players[k].seed > 0) return STR_SEED_TIP;
+    }
     if (s->lantern_holder >= 0) return STR_LANTERN_TIP;
     {
         /* a heap Lasse cannot get through, just ahead; then a sound place not played */

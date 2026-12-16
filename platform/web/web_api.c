@@ -19,6 +19,10 @@
 #include "trailer_shots.h"
 #include "film.h"
 #include "takeover.h"
+
+/* The page plays the pairs: two figures in the picture and in the snapshot. The trio comes to the
+   web in its own phase (docs/planer/PLAN_TRE.md); until then the third place is never in a level. */
+#define WEB_PLAYERS 2
 #include "records.h"
 
 #ifdef __EMSCRIPTEN__
@@ -64,7 +68,7 @@ enum {
     SNAP_OBST = 4,
 
     OFF_PLAYERS = SNAP_HEADER,
-    OFF_MOSS = OFF_PLAYERS + NUM_PLAYERS * SNAP_PLAYER,
+    OFF_MOSS = OFF_PLAYERS + WEB_PLAYERS * SNAP_PLAYER,
     OFF_CREATURES = OFF_MOSS + SNAP_MOSS,
     OFF_PROJ = OFF_CREATURES + MAX_CREATURES * SNAP_CREATURE,
     OFF_SOUNDS = OFF_PROJ + MAX_PROJECTILES * SNAP_PROJ,
@@ -74,7 +78,7 @@ enum {
     OFF_WATERS = OFF_PLATFORMS + MAX_PLATFORMS * SNAP_PLATFORM,
     OFF_LILIES = OFF_WATERS + MAX_WATERS * SNAP_WATER,
     OFF_RAFTS = OFF_LILIES + MAX_LILIES * SNAP_LILY,
-    OFF_OBST = OFF_RAFTS + NUM_PLAYERS * SNAP_RAFT,
+    OFF_OBST = OFF_RAFTS + WEB_PLAYERS * SNAP_RAFT,
     SNAP_SIZE = OFF_OBST + MAX_OBSTACLES * SNAP_OBST
 };
 
@@ -105,7 +109,7 @@ API void msnt_language(int lang) { str_set_language((language)lang); }
 API int msnt_text_pair_now(void) { return str_pair(); }
 API int msnt_pair(void) { return camp.pair; }
 /* the figure in player slot i of the level being played (CHAR_*: 0 Lasse, 1 Majken, 3 Stina) */
-API int msnt_player_figure(int i) { return i >= 0 && i < NUM_PLAYERS ? state.players[i].b.type : 0; }
+API int msnt_player_figure(int i) { return i >= 0 && i < WEB_PLAYERS ? state.players[i].b.type : 0; }
 API int msnt_continue(uint32_t seed, int len) /* len: the bytes in the buffer (an older save is shorter) */
 {
     progress_t p;
@@ -323,7 +327,7 @@ API int msnt_kulle(int k, int i)
 API void msnt_debug_place(int x)
 {
     int k;
-    for (k = 0; k < NUM_PLAYERS; k++) {
+    for (k = 0; k < WEB_PLAYERS; k++) {
         state.players[k].b.x = FX(x - 40 * k);
         state.players[k].b.vx = 0;
     }
@@ -399,7 +403,7 @@ API int msnt_hinder(int what, int i, int k)
         case 6: return s->pine_count;
         case 7: return s->burrow_count;
         case 8: return s->log_count;
-        case 9: return NUM_PLAYERS;
+        case 9: return WEB_PLAYERS;
         default: return 0;
         }
     }
@@ -439,7 +443,7 @@ API int msnt_hinder(int what, int i, int k)
         if (i >= s->burrow_count) return 0;
         return k == 0 ? s->burrow_x0[i] : k == 1 ? s->burrow_x1[i] : s->burrow_looted[i];
     case 9:
-        if (i >= NUM_PLAYERS) return 0;
+        if (i >= WEB_PLAYERS) return 0;
         return k ? s->players[i].burrow_t : s->players[i].burrow;
     default:
         return 0;
@@ -602,7 +606,7 @@ API int msnt_trailer_start(int v, int s)
 }
 API void msnt_trailer_step(void)
 {
-    input_t in[NUM_PLAYERS];
+    input_t in[NUM_PLAYERS] = { 0 };
     if (!trailer_now) return;
     trailer_inputs(trailer_bots, &state, trailer_now, in);
     game_step(&state, in);
@@ -652,7 +656,7 @@ API int msnt_film_steps(void) { return film.steps; } /* steps played since msnt_
 /* One fixed step. Inputs are IN_* bitmasks for Lasse and Majken. */
 API void msnt_step(int lasse, int majken)
 {
-    input_t in[NUM_PLAYERS];
+    input_t in[NUM_PLAYERS] = { 0 };
     in[0] = (input_t)lasse;
     in[1] = (input_t)majken;
     if (film_on) {
@@ -736,7 +740,7 @@ API int msnt_net_bot(int on)
 /* One step, if both players' keys for it are here. */
 API int msnt_net_step(void)
 {
-    input_t in[NUM_PLAYERS];
+    input_t in[NUM_PLAYERS] = { 0 };
     if (!net_ready(&net)) return 0;
     net_next(&net, in);
     campaign_step(&camp, in);
@@ -859,7 +863,7 @@ API const int32_t *msnt_snapshot(void)
     snap[SNAP_H_LANTERN] = s->dark ? 1 + s->lantern_holder + 2 : 0;
     snap[SNAP_H_LANTERN_X] = s->lantern_x;
     snap[SNAP_H_LANTERN_Y] = s->lantern_y;
-    for (i = 0; i < NUM_PLAYERS; i++) {
+    for (i = 0; i < WEB_PLAYERS; i++) {
         const raft_t *r = &s->rafts[i];
         o = snap + OFF_RAFTS + i * SNAP_RAFT;
         o[0] = r->lane; o[1] = r->lx; o[2] = r->h; o[3] = r->duck; o[4] = r->crash; o[5] = r->crash_type;
@@ -871,7 +875,7 @@ API const int32_t *msnt_snapshot(void)
         o[0] = b->z; o[1] = b->lane; o[2] = b->type; o[3] = b->gone;
     }
 
-    for (i = 0; i < NUM_PLAYERS; i++) {
+    for (i = 0; i < WEB_PLAYERS; i++) {
         const player_t *p = &s->players[i];
         o = snap + OFF_PLAYERS + i * SNAP_PLAYER;
         body(o, &p->b);

@@ -402,7 +402,7 @@ static void test_bonus_rain(void)
     for (i = 0; i < MAX_CREATURES; i++)
         if (S.creatures[i].active && S.creatures[i].type == CREATURE_VITTRA) vittror--;
     /* the two well away from the shelf, so no strawberry falls into a hand */
-    for (k = 0; k < NUM_PLAYERS; k++) S.players[k].b.x = FX(S.caves[0].x1 + 200 + 60 * k);
+    for (k = 0; k < S.player_count; k++) S.players[k].b.x = FX(S.caves[0].x1 + 200 + 60 * k);
     cave_disturb(&S, FX((S.caves[0].x0 + S.caves[0].x1) / 2), FX(S.ground_y - 10));
     for (k = 0; k < CAVE_CREAK_TICKS + 2 && S.caves[0].phase != CAVE_FALL; k++) game_step(&S, (input_t[2]){ 0, 0 });
     CHECK(S.caves[0].phase == CAVE_FALL);

@@ -67,10 +67,11 @@ static int present(const game_state *s, int k)
 /* may she draw player k now */
 static int drawable(const game_state *s, int k)
 {
-    const player_t *p = &s->players[k], *o = &s->players[1 - k];
+    int j = player_nearest(s, k);
+    const player_t *p = &s->players[k], *o = &s->players[j];
     if (!present(s, k) || p->riding || p->horse || s->rade.free_t[k]) return 0;
     /* together they are safe: she takes one who has strayed from the other */
-    return !present(s, 1 - k) || fx_abs(o->b.x - p->b.x) >= FX(RADE_ALONE);
+    return !present(s, j) || fx_abs(o->b.x - p->b.x) >= FX(RADE_ALONE);
 }
 
 /* the player nearest her, or -1 */
@@ -78,7 +79,7 @@ static int nearest(const game_state *s)
 {
     int k, best = -1;
     fx bd = 0;
-    for (k = 0; k < NUM_PLAYERS; k++) {
+    for (k = 0; k < s->player_count; k++) {
         fx d = fx_abs(s->players[k].b.x - s->rade.x);
         if (!present(s, k) || s->players[k].riding) continue;
         if (best < 0 || d < bd) {
@@ -115,11 +116,12 @@ static void sing(game_state *s)
     rade_t *r = &s->rade;
     int k, v = r->victim;
     if (v >= 0) {
-        player_t *p = &s->players[v], *o = &s->players[1 - v];
+        int h = player_nearest(s, v); /* the one who may take the hand */
+        player_t *p = &s->players[v], *o = &s->players[h];
         if (!present(s, v) || p->riding || fx_abs(p->b.x - r->x) >= 2 * FX(RADE_REACH)) {
             /* gone, up on the other's shoulders, or carried far from her (by the wind, 2-2) */
             r->victim = -1;
-        } else if (present(s, 1 - v) && (o->riding || (fx_abs(o->b.x - p->b.x) < FX(RADE_HAND_DX) &&
+        } else if (present(s, h) && (o->riding || (fx_abs(o->b.x - p->b.x) < FX(RADE_HAND_DX) &&
                    fx_abs(o->b.y - p->b.y) < FX(RADE_HAND_DY)))) { /* on the shoulders, the hand is held */
             r->victim = -1;
             r->free_t[v] = RADE_FREE_TICKS;
@@ -134,7 +136,7 @@ static void sing(game_state *s)
         }
         return;
     }
-    for (k = 0; k < NUM_PLAYERS; k++) {
+    for (k = 0; k < s->player_count; k++) {
         const player_t *p = &s->players[k];
         if (!drawable(s, k) || fx_abs(p->b.x - r->x) >= FX(RADE_REACH)) continue;
         if (r->meet && side_of(s, p->b.x) != r->face) continue; /* in the meeting: the one she looks at */
@@ -151,7 +153,7 @@ static void sing(game_state *s)
 static void level_step(game_state *s)
 {
     rade_t *r = &s->rade;
-    fx lead = fx_max(s->players[0].b.x, s->players[1].b.x);
+    fx lead = s->players[player_front(s)].b.x;
     int n;
     switch (r->phase) {
     case RADE_AWAY:
@@ -198,7 +200,7 @@ static void meeting_step(game_state *s)
     rade_t *r = &s->rade;
     int h = r->hits < RADE_HITS ? r->hits : RADE_HITS - 1, n = nearest(s), k;
     /* the clearing is one picture: nobody walks out of it */
-    for (k = 0; k < NUM_PLAYERS; k++) {
+    for (k = 0; k < s->player_count; k++) {
         body_t *b = &s->players[k].b;
         if (b->x > FX(s->level_length - 16)) {
             b->x = FX(s->level_length - 16);
@@ -272,7 +274,7 @@ void rade_step(game_state *s)
     rade_t *r = &s->rade;
     int k;
     if (!r->count && !r->meet) return;
-    for (k = 0; k < NUM_PLAYERS; k++)
+    for (k = 0; k < s->player_count; k++)
         if (r->free_t[k] > 0) r->free_t[k]--;
     if (r->laugh_cool > 0) r->laugh_cool--;
     r->t++;
@@ -291,7 +293,7 @@ int rade_hit(game_state *s, fx x, fx y, int owner)
         r->twin = 0;
         game_emit(s, EV_TEXT, STR_RADE_SKEN, 0, r->twin_x, FX(s->ground_y - 160));
         game_emit(s, EV_SOUND, SFX_SCARE, 0, r->twin_x, FX(s->ground_y));
-        if (owner >= 0 && owner < NUM_PLAYERS && (r->phase == RADE_SING || r->phase == RADE_LISTEN) && r->victim < 0 &&
+        if (owner >= 0 && owner < s->player_count && (r->phase == RADE_SING || r->phase == RADE_LISTEN) && r->victim < 0 &&
             side_of(s, s->players[owner].b.x) != r->face) {
             r->listen_t = LISTEN_EVERY[r->hits < RADE_HITS ? r->hits : RADE_HITS - 1];
             phase(s, RADE_TURN);
@@ -303,14 +305,14 @@ int rade_hit(game_state *s, fx x, fx y, int owner)
         return 0;
     if (!r->meet) {
         /* steel or a cone: she turns, and her back is hollow; she flees */
-        r->face = owner >= 0 && owner < NUM_PLAYERS ? side_of(s, s->players[owner].b.x) : r->face;
+        r->face = owner >= 0 && owner < s->player_count ? side_of(s, s->players[owner].b.x) : r->face;
         phase(s, RADE_FLEE);
         say(s, STR_RADE_TURNED);
         game_emit(s, EV_SOUND, SFX_SCARE, 0, r->x, FX(s->ground_y));
         drop_flower(s, r->x);
         return 1;
     }
-    from = owner >= 0 && owner < NUM_PLAYERS ? side_of(s, s->players[owner].b.x) : r->face;
+    from = owner >= 0 && owner < s->player_count ? side_of(s, s->players[owner].b.x) : r->face;
     if (from == r->face) {
         /* at her front: she sees it come */
         if (r->laugh_cool == 0) {
@@ -341,7 +343,7 @@ int rade_hit(game_state *s, fx x, fx y, int owner)
 void wrong_paths_step(game_state *s, const fx old_x[NUM_PLAYERS])
 {
     int i, k;
-    for (k = 0; k < NUM_PLAYERS; k++) {
+    for (k = 0; k < s->player_count; k++) {
         player_t *p = &s->players[k];
         body_t *b = &p->b;
         if (!present(s, k) || p->riding || p->horse) continue;

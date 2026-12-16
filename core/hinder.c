@@ -29,7 +29,7 @@ int pit_at(const game_state *s, fx x)
 static int player_index(const game_state *s, const body_t *b)
 {
     int k;
-    for (k = 0; k < NUM_PLAYERS; k++)
+    for (k = 0; k < s->player_count; k++)
         if (b == &s->players[k].b) return k;
     return -1;
 }
@@ -69,7 +69,7 @@ static void seesaw_place(game_state *s, seesaw_t *w)
         platform_t *p = &s->platforms[w->plat + side];
         int32_t ny = seesaw_half_y(w, side);
         if (ny == p->y) continue;
-        for (k = 0; k < NUM_PLAYERS; k++)
+        for (k = 0; k < s->player_count; k++)
             if (stands_on(&s->players[k].b, p)) s->players[k].b.y += FX(ny - p->y);
         p->y = ny;
     }
@@ -84,7 +84,7 @@ static void seesaws_step(game_state *s)
         int on[2] = { 0, 0 }, side;
         int hit = -1;
         if (w->thrown < STEPS_PER_SECOND * 4) w->thrown++;
-        for (k = 0; k < NUM_PLAYERS; k++) {
+        for (k = 0; k < s->player_count; k++) {
             player_t *p = &s->players[k];
             for (side = 0; side < 2; side++) {
                 if (!present(p) || !stands_on(&p->b, &s->platforms[w->plat + side])) continue;
@@ -98,7 +98,7 @@ static void seesaws_step(game_state *s)
             fx up = figure_size(s->players[hit].b.type) >= 2 ? SEESAW_LAUNCH : SEESAW_LAUNCH_LIGHT;
             w->want = high ? -FX_ONE : FX_ONE;
             w->thrown = 0;
-            for (k = 0; k < NUM_PLAYERS; k++) {
+            for (k = 0; k < s->player_count; k++) {
                 player_t *p = &s->players[k];
                 if (k == hit || !(on[other] & (1 << k))) continue;
                 p->b.vy = -up;
@@ -204,7 +204,7 @@ static void carry_riders(game_state *s, int plat, const platform_t *was, int32_t
 {
     int k, i;
     if (!dx && !dy) return;
-    for (k = 0; k < NUM_PLAYERS; k++) {
+    for (k = 0; k < s->player_count; k++) {
         body_t *b = &s->players[k].b;
         if (!present(&s->players[k]) || !stands_on(b, was)) continue;
         b->x += FX(dx);
@@ -238,7 +238,7 @@ void movers_step(game_state *s)
             switch (m->phase) {
             case FALL_STILL:
                 if (m->t < FALL_FADE) m->t++;
-                for (k = 0; k < NUM_PLAYERS; k++)
+                for (k = 0; k < s->player_count; k++)
                     if (present(&s->players[k]) && stands_on(&s->players[k].b, p)) {
                         m->phase = FALL_SHAKING;
                         m->t = 0;
@@ -400,7 +400,7 @@ void creature_stomp(game_state *s, int k, creature_t *e)
 void pit_fall(game_state *s, int idx)
 {
     player_t *p = &s->players[idx];
-    const player_t *o = &s->players[1 - idx];
+    const player_t *o = &s->players[player_other(s, idx)];
     int w = pit_at(s, p->b.x);
     int to_other;
     if (w < 0 || p->b.y < FX(s->ground_y + PIT_DEEP)) return;
@@ -520,7 +520,7 @@ static fx lead_x(const game_state *s)
 {
     fx lead = FX(-30000);
     int k;
-    for (k = 0; k < NUM_PLAYERS; k++)
+    for (k = 0; k < s->player_count; k++)
         if (!s->players[k].resting && s->players[k].b.x > lead) lead = s->players[k].b.x;
     return lead;
 }
@@ -569,7 +569,7 @@ static void rollers_step(game_state *s)
             r->t = r->every;
             continue;
         }
-        for (k = 0; k < NUM_PLAYERS; k++) {
+        for (k = 0; k < s->player_count; k++) {
             player_t *p = &s->players[k];
             if (!present(p) || p->horse || p->riding) continue;
             if (fx_abs(p->b.x - r->rx) >= FX(ROLL_R + 8)) continue;
@@ -595,7 +595,7 @@ static void pines_step(game_state *s)
         pine_t *c = &s->pines[i];
         switch (c->phase) {
         case PINE_HANG:
-            for (k = 0; k < NUM_PLAYERS; k++) {
+            for (k = 0; k < s->player_count; k++) {
                 const player_t *p = &s->players[k];
                 if (present(p) && fx_abs(p->b.x - FX(c->x)) < FX(PINE_WAKE) && p->b.y > FX(c->y)) {
                     c->phase = PINE_SHAKING;
@@ -620,7 +620,7 @@ static void pines_step(game_state *s)
             if (s->freeze > 0) break;
             c->vy += GRAVITY;
             c->fy += c->vy;
-            for (k = 0; k < NUM_PLAYERS; k++) {
+            for (k = 0; k < s->player_count; k++) {
                 player_t *p = &s->players[k];
                 if (!present(p) || p->riding) continue;
                 if (fx_abs(p->b.x - FX(c->x)) < FX(PINE_HIT) && c->fy > p->b.y - FX(figure_head(p->b.type)) && c->fy < p->b.y) {
@@ -668,7 +668,7 @@ void hinder_step(game_state *s)
         if (s->mush_squash[i] > 0) s->mush_squash[i]--;
     for (i = 0; i < s->nest_count; i++)
         if (s->nests[i].bump > 0) s->nests[i].bump--;
-    for (k = 0; k < NUM_PLAYERS; k++)
+    for (k = 0; k < s->player_count; k++)
         if (s->players[k].b.ground) s->players[k].stomps = 0;
     if (s->freeze > 0) return; /* the pocket watch holds seesaws, stones and cones */
     if (s->seesaw_count) seesaws_step(s);

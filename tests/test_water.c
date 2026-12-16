@@ -92,7 +92,7 @@ static void test_cross_on_pads(void)
     static const bot_persona *const WHO[] = { &BOT_EXPERIENCED, &BOT_BEGINNER, &BOT_CHILD };
     int k, idx, t;
     for (k = 0; k < 3; k++)
-        for (idx = 0; idx < NUM_PLAYERS; idx++) {
+        for (idx = 0; idx < 2; idx++) { /* (a pair) */
             bot_t bot;
             lake();
             bot_init(&bot, WHO[k], idx, 5);

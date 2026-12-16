@@ -31,6 +31,7 @@ extern const test_case CART_TESTS[];
 extern const test_case STRING_TESTS[];
 extern const test_case HINDER_TESTS[];
 extern const test_case TRAILER_TESTS[];
+extern const test_case THREE_TESTS[];
 
 double px(fx v) { return v / 65536.0; }
 double px_per_s(fx v) { return v / 65536.0 * STEPS_PER_SECOND; }
@@ -53,7 +54,7 @@ void load_tjarnen(level_t *lv)
 
 void step_n(game_state *s, input_t lasse, input_t majken, int n)
 {
-    input_t in[NUM_PLAYERS];
+    input_t in[NUM_PLAYERS] = { 0 };
     in[0] = lasse;
     in[1] = majken;
     while (n-- > 0) game_step(s, in);
@@ -132,6 +133,7 @@ int main(void)
     n += run(STRING_TESTS);
     n += run(HINDER_TESTS);
     n += run(TRAILER_TESTS);
+    n += run(THREE_TESTS);
     printf("\n%d tests, %d failed checks\n", n, test_failures);
     return test_failures ? 1 : 0;
 }

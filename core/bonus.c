@@ -217,7 +217,8 @@ void bonus_rain(game_state *s, int32_t x0, int32_t x1)
     /* a vittra wakes in the heap and runs at the nearer player */
     for (i = 0; i < MAX_CREATURES; i++)
         if (s->creatures[i].active && !s->creatures[i].gone && s->creatures[i].type == CREATURE_VITTRA) vittror++;
-    if (fx_abs(game_dx(s, s->players[1].b.x, mid)) < fx_abs(game_dx(s, s->players[0].b.x, mid))) nearest = 1;
+    for (k = 1; k < s->player_count; k++)
+        if (fx_abs(game_dx(s, s->players[k].b.x, mid)) < fx_abs(game_dx(s, s->players[nearest].b.x, mid))) nearest = k;
     for (i = 0; i < MAX_CREATURES && vittror < BONUS_VITTROR_MAX; i++) {
         creature_t *e = &s->creatures[i];
         if (e->active) continue;
@@ -245,7 +246,7 @@ void bonus_step(game_state *s)
         for (i = 0; i < b->wreath_count; i++) {
             platform_t *p = &s->platforms[b->wreath_first + i];
             int32_t nx = wreath_x(s, i);
-            for (k = 0; k < NUM_PLAYERS; k++)
+            for (k = 0; k < s->player_count; k++)
                 if (stands_on(s, &s->players[k].b, p)) s->players[k].b.x += FX(nx - p->x);
             p->x = nx;
         }

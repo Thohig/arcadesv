@@ -14,7 +14,9 @@ enum {
 
 typedef uint8_t input_t; /* bitmask of IN_* held this step */
 
-#define NUM_PLAYERS 2
+/* The places in the game: two play in a pair, three with PAIR_ALL (figure.h). game_state.player_count
+   says how many are in the level; a place beyond it is not in the level at all. */
+#define NUM_PLAYERS 3
 enum { PLAYER_LASSE = 0, PLAYER_MAJKEN = 1 };
 
 #endif

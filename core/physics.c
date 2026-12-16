@@ -110,7 +110,7 @@ int lily_trembles(const game_state *s, const lily_t *l)
 static void moss_mat_step(game_state *s, lily_t *l)
 {
     int k, on = 0;
-    for (k = 0; k < NUM_PLAYERS; k++) {
+    for (k = 0; k < s->player_count; k++) {
         const body_t *b = &s->players[k].b;
         if (b->ground && over_lily(l, b->x) && fx_abs(b->y - lily_top(s, l)) < FX_ONE && !player_can(s, k, CAN_FLOAT)) on = 1; /* Stina is too light */
     }
@@ -132,7 +132,7 @@ void lilies_step(game_state *s)
         if (l->beat == LILY_SOFT) {
             moss_mat_step(s, l);
             if (l->depth == was || was > GUNGFLY_HOLD_DEPTH) continue;
-            for (k = 0; k < NUM_PLAYERS; k++) {
+            for (k = 0; k < s->player_count; k++) {
                 body_t *b = &s->players[k].b;
                 if (b->ground && over_lily(l, b->x) && fx_abs(b->y - FX(s->ground_y + WATER_BELOW + was)) < FX_ONE)
                     b->y += FX(l->depth - was);
@@ -147,7 +147,7 @@ void lilies_step(game_state *s)
             l->depth = want > was + LILY_FOLLOW ? was + LILY_FOLLOW : want < was - LILY_FOLLOW ? was - LILY_FOLLOW : want;
         }
         if (l->depth == was || was > LILY_SOLID_DEPTH) continue;
-        for (k = 0; k < NUM_PLAYERS; k++) {
+        for (k = 0; k < s->player_count; k++) {
             body_t *b = &s->players[k].b;
             if (b->ground && over_lily(l, b->x) && fx_abs(b->y - FX(s->ground_y + WATER_BELOW + was)) < FX_ONE)
                 b->y += FX(l->depth - was);

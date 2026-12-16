@@ -29,7 +29,7 @@ void secret_step(game_state *s)
 {
     int k;
     if (!s->secret_x || s->secret_found || s->dream || s->bonus.on) return;
-    for (k = 0; k < NUM_PLAYERS; k++) {
+    for (k = 0; k < s->player_count; k++) {
         const player_t *p = &s->players[k];
         int32_t h = s->ground_y - FX_INT(p->b.y), dx = FX_INT(p->b.x) - s->secret_x;
         if (p->resting || dx < -SECRET_DX || dx > SECRET_DX || h < SECRET_FEET_MIN || h > SECRET_Y + 20) continue;

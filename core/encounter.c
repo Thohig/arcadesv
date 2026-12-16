@@ -118,9 +118,9 @@ static void send_note(game_state *s)
 {
     nack_t *n = &s->nack;
     fx x = FX(NACK_X - 30), y = FX(NACK_Y - 60), dx, dy, d;
-    int k = rng_range(&s->rng, 0, NUM_PLAYERS);
+    int k = rng_range(&s->rng, 0, s->player_count);
     const player_t *p = &s->players[k];
-    if (p->resting || p->bubble) p = &s->players[1 - k];
+    if (p->resting || p->bubble) p = &s->players[player_other(s, k)];
     if (p->resting || p->bubble) return;
     dx = p->b.x - x;
     dy = (p->b.y - FX(NOTE_AIM_Y)) - y; /* low, at the legs: a jump takes you over it */
@@ -164,11 +164,11 @@ static void drift_pad(game_state *s)
     int32_t want, dx, k, carried = 0;
     if (n->pad < 0) return;
     l = &s->lilies[n->pad];
-    for (k = 0; k < NUM_PLAYERS; k++) carried |= nack_on_pad(s, k);
+    for (k = 0; k < s->player_count; k++) carried |= nack_on_pad(s, k);
     want = n->phase == NACK_SILENT && (carried || l->x != n->pad_home) ? NACK_X - NACK_PAD_REACH - l->w : n->pad_home;
     dx = want > l->x ? NACK_PAD_DRIFT : want < l->x ? -NACK_PAD_DRIFT : 0;
     if (!dx) return;
-    for (k = 0; k < NUM_PLAYERS; k++)
+    for (k = 0; k < s->player_count; k++)
         if (nack_on_pad(s, k)) s->players[k].b.x += FX(dx);
     l->x += dx;
 }
@@ -258,7 +258,7 @@ void encounter_step(game_state *s)
     case NACK_GIVEN:
         /* he plays for a dance: everyone on the ground hops on the beat */
         if (s->tick % BEAT == 0)
-            for (k = 0; k < NUM_PLAYERS; k++) {
+            for (k = 0; k < s->player_count; k++) {
                 body_t *b = &s->players[k].b;
                 if (b->ground && !s->players[k].resting) {
                     b->vy = -NACK_DANCE_HOP;

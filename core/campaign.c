@@ -276,10 +276,10 @@ int campaign_continue(campaign_t *c, const progress_t *saved, uint32_t seed)
     return 0;
 }
 
-static int turned(const campaign_t *c, const input_t in[NUM_PLAYERS])
+static int turned(const campaign_t *c, const input_t *in)
 {
     int k;
-    for (k = 0; k < NUM_PLAYERS; k++)
+    for (k = 0; k < pair_players(c->pair); k++)
         if ((in[k] & (IN_JUMP | IN_ATTACK)) & ~(c->prev[k] & (IN_JUMP | IN_ATTACK))) return 1;
     return 0;
 }
@@ -292,7 +292,7 @@ static void light_lanterns(campaign_t *c)
     fx front = 0;
     int k, lit = 0;
     if (g->cleared || g->lost || g->dawn) return;
-    for (k = 0; k < NUM_PLAYERS; k++)
+    for (k = 0; k < g->player_count; k++)
         if (!g->players[k].resting && !g->players[k].bubble && g->players[k].b.x > front) front = g->players[k].b.x;
     while (c->check_next < c->level.check_count && front >= FX(c->level.check_x[c->check_next])) {
         c->check_next++;
@@ -322,7 +322,7 @@ static void back_to_lantern(campaign_t *c)
     int k;
     memcpy(g, &c->check, sizeof *g);
     if (night > g->night) g->night = night;
-    for (k = 0; k < NUM_PLAYERS; k++) {
+    for (k = 0; k < g->player_count; k++) {
         player_t *p = &g->players[k];
         p->horses = MAX_HORSES;
         p->resting = 0;
@@ -336,7 +336,7 @@ static void back_to_lantern(campaign_t *c)
     c->t = 0;
 }
 
-void campaign_step(campaign_t *c, const input_t in[NUM_PLAYERS])
+void campaign_step(campaign_t *c, const input_t *in)
 {
     progress_t *p = &c->progress;
     c->t++;
@@ -456,7 +456,7 @@ void campaign_step(campaign_t *c, const input_t in[NUM_PLAYERS])
     default:
         break;
     }
-    memcpy(c->prev, in, sizeof c->prev);
+    memcpy(c->prev, in, (size_t)pair_players(c->pair) * sizeof c->prev[0]); /* (a pair gives two) */
 }
 
 int campaign_bonus_count(void)

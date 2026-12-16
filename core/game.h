@@ -678,6 +678,7 @@ typedef struct {
     int32_t tick;
     rng_t rng;
 
+    int32_t player_count; /* players in the level: 2, or 3 with PAIR_ALL; the place after them is empty */
     player_t players[NUM_PLAYERS];
     moss_t moss;
     creature_t creatures[MAX_CREATURES];
@@ -832,6 +833,18 @@ int who_can(const game_state *s, uint32_t what);
 /* the player with the bigger figure (the first if they are as big) */
 int big_one(const game_state *s);
 
+/* game.c: who "the other" is. A place at player_count or beyond is not in the level. */
+/* the other player when there is only one other; with three, the nearest of the others */
+int player_other(const game_state *s, int k);
+/* the other player nearest to player k (the first in order if two are as near) */
+int player_nearest(const game_state *s, int k);
+/* every player in the level is resting (out of horses) */
+int players_all_resting(const game_state *s);
+/* the player furthest to the right (the first in order if they stand together) */
+int player_front(const game_state *s);
+/* the player furthest to the left (the first in order if they stand together) */
+int player_back(const game_state *s);
+
 /* game.c */
 void game_init(game_state *s, const level_t *level, uint32_t seed);
 fx game_seen_left(const game_state *s); /* the Mac's picture: see game.c */
@@ -839,7 +852,8 @@ fx game_seen_left_of(fx camera_x);
 /* Where player `me`'s own picture should be (network play); the shared camera otherwise. */
 fx game_view_target(const game_state *s, int me);
 void game_init_carry(game_state *s, const level_t *level, uint32_t seed, const carry_t *carry);
-void game_step(game_state *s, const input_t in[NUM_PLAYERS]);
+/* in: one input for each player in the level (player_count of them) */
+void game_step(game_state *s, const input_t *in);
 uint32_t game_hash(const game_state *s);
 uint32_t game_selftest(const level_t *level, uint32_t seed, int32_t steps);
 int game_night_percent(const game_state *s); /* of the whole night, for the clock face */
@@ -882,7 +896,7 @@ int body_wading(const game_state *s, const body_t *b); /* Mosslurven in the wate
 
 /* ride.c: the ride levels */
 void ride_init(game_state *s, const level_t *lv);
-void ride_step(game_state *s, const input_t in[NUM_PLAYERS]);
+void ride_step(game_state *s, const input_t *in);
 fx ride_lane_x(int32_t lane); /* the middle of a lane, sideways */
 
 /* encounter.c: the meeting with Näcken */
@@ -1003,7 +1017,7 @@ int platform_is_log(const game_state *s, int i); /* a log of the map (not a shel
 
 /* mara.c */
 enum { DREAM_CAUGHT = 1, DREAM_REACHED = 2 };
-void mara_watch(game_state *s, const input_t in[NUM_PLAYERS]);
+void mara_watch(game_state *s, const input_t *in);
 void dream_init(game_state *s);
 void dream_step(game_state *s);
 void level_mirror(level_t *lv); /* level.c: x becomes length - x, and only the ground and the water stay */
@@ -1019,7 +1033,7 @@ int nack_choir_sings(const game_state *s); /* the frogs keep his time: no silenc
 int nack_on_pad(const game_state *s, int idx); /* a player stands on the drifting pad */
 
 /* actors.c */
-void players_step(game_state *s, const input_t in[NUM_PLAYERS]);
+void players_step(game_state *s, const input_t *in);
 void moss_step(game_state *s);
 void creatures_step(game_state *s);
 void projectiles_step(game_state *s);

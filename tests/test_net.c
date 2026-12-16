@@ -223,7 +223,7 @@ static void test_split_rubber_band(void)
     /* each sees their own figure, in the narrowest picture (the Mac's) */
     S.players[0].b.x = FX(2400);
     S.players[1].b.x = FX(1300);
-    for (i = 0; i < NUM_PLAYERS; i++) {
+    for (i = 0; i < S.player_count; i++) {
         fx left = game_seen_left_of(game_view_target(&S, i));
         CHECK(S.players[i].b.x > left + FX(30) && S.players[i].b.x < left + FX(VIEW_SEEN_W - 30));
     }

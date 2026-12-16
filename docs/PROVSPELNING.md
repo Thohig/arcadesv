@@ -59,7 +59,7 @@ cmake --build build-san && ./build-san/core_tests && ./build-san/msnt_playtest 2
 ```
 
 - `tools/prov/fuzz.c` håller slumpade tangenter nedtryckta en stund i taget på alla banor, i Marans spegelvända dröm av varje plattformsbana och på bonusbanorna. Varje steg kontrollerar den att figurerna är kvar i banan och bilden, att farter och dalahästar håller sig inom gränserna och att natten inte blir negativ. Sedan spelar den samma tangenter igen och kontrollerar att spelet slutar likadant.
-- `tools/prov/campaign_run.c` spelar hela kampanjen som spelet gör, från första sidan till slutsidan: sidor, banor, game over tillbaka till lyktan, gryningen tillbaka till regionen, bonusbanorna, drömmen (paret står stilla en gång per region) och finalen. Vid varje sida kontrollerar den att sparningen läses tillbaka likadant. Med par 3 trycker den slumpade tangenter i stället. Ett tredje argument 1 spelar i modigt läge och räknar stickorna och de tomma askarna per region.
+- `tools/prov/campaign_run.c` spelar hela kampanjen som spelet gör, från första sidan till slutsidan: sidor, banor, game over tillbaka till lyktan, gryningen tillbaka till regionen, bonusbanorna, drömmen (paret står stilla en gång per region) och finalen. Vid varje sida kontrollerar den att sparningen läses tillbaka likadant. Med par 3 trycker den slumpade tangenter i stället. Ett tredje argument 1 spelar i modigt läge och räknar stickorna och de tomma askarna per region. `CAMPAIGN_PAIR=1` spelar jakten med Lasse och Stina och `2` med Majken och Stina, som `PLAYTEST_PAIR` i `msnt_playtest`.
 
 **Buggjakten 2026-12-11:**
 

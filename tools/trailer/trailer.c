@@ -283,7 +283,7 @@ int main(int argc, char **argv)
                 for (i = 0; i < STEPS_PER_FRAME; i++) {
                     input_t in[NUM_PLAYERS];
                     int k;
-                    for (k = 0; k < NUM_PLAYERS; k++)
+                    for (k = 0; k < g.player_count; k++)
                         in[k] = sh->special == S_STILL || sh->special == S_MARA ? 0 : bot_input(&bots[k], &g);
                     game_step(&g, in);
                     take_sounds(i);

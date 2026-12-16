@@ -113,7 +113,8 @@ void campaign_set_pair(campaign_t *c, int32_t pair);
 /* Continues at a saved checkpoint. Returns 0, or -1 if the progress is not usable (then it
    starts a new game). */
 int campaign_continue(campaign_t *c, const progress_t *saved, uint32_t seed);
-void campaign_step(campaign_t *c, const input_t in[NUM_PLAYERS]);
+/* in: one input for each who plays (pair_players) */
+void campaign_step(campaign_t *c, const input_t *in);
 /* Plays the current level again from its start (R in the shells). */
 void campaign_restart_level(campaign_t *c);
 /* Network play, after campaign_new or campaign_continue: a picture each (game_state.split). */

@@ -25,25 +25,32 @@ int figure_shoulder(int32_t type) { return type == CHAR_LASSE ? SHOULDER_Y : SHO
 
 int32_t pair_figure(int32_t pair, int idx)
 {
-    static const int32_t FIGS[PAIR_COUNT][2] = {
-        { CHAR_LASSE, CHAR_MAJKEN }, { CHAR_LASSE, CHAR_STINA }, { CHAR_MAJKEN, CHAR_STINA },
+    /* the third column is the one who sleeps in the hammock: never in the level for a pair */
+    static const int32_t FIGS[PAIR_COUNT + 1][NUM_PLAYERS] = {
+        { CHAR_LASSE, CHAR_MAJKEN, CHAR_STINA }, { CHAR_LASSE, CHAR_STINA, CHAR_MAJKEN }, { CHAR_MAJKEN, CHAR_STINA, CHAR_LASSE },
+        { CHAR_LASSE, CHAR_MAJKEN, CHAR_STINA }, /* PAIR_ALL */
     };
-    if (pair < 0 || pair >= PAIR_COUNT) pair = PAIR_LASSE_MAJKEN;
-    return FIGS[pair][idx ? 1 : 0];
+    if (pair < 0 || pair > PAIR_ALL) pair = PAIR_LASSE_MAJKEN;
+    if (idx < 0 || idx >= NUM_PLAYERS) idx = 0;
+    return FIGS[pair][idx];
 }
+
+int pair_players(int32_t pair) { return pair == PAIR_ALL ? 3 : 2; }
 
 int player_can(const game_state *s, int idx, uint32_t what)
 {
-    uint32_t both, mine;
-    if (idx < 0 || idx >= NUM_PLAYERS) return 0;
+    uint32_t all = 0, mine;
+    int k, big;
+    if (idx < 0 || idx >= s->player_count) return 0;
     mine = abilities(s->players[idx].b.type);
-    both = abilities(s->players[0].b.type) | abilities(s->players[1].b.type);
-    if (BIG_ROLES & ~both) {
-        /* nobody carries: the bigger does, and lifts, and leaves riding and pushing to the other */
-        if (idx == big_one(s)) mine = (mine | BIG_ROLES) & ~SMALL_ROLES;
+    for (k = 0; k < s->player_count; k++) all |= abilities(s->players[k].b.type);
+    big = big_one(s);
+    if (BIG_ROLES & ~all) {
+        /* nobody carries: the biggest does, and lifts, and leaves riding and pushing to the others */
+        if (idx == big) mine = (mine | BIG_ROLES) & ~SMALL_ROLES;
         else mine |= SMALL_ROLES;
-    } else if (idx != big_one(s)) {
-        mine |= SMALL_ROLES & ~both; /* nobody pushes: the smaller does */
+    } else if (idx != big) {
+        mine |= SMALL_ROLES & ~all; /* nobody pushes: the smaller do */
     }
     return (mine & what) != 0;
 }
@@ -51,12 +58,15 @@ int player_can(const game_state *s, int idx, uint32_t what)
 int who_can(const game_state *s, uint32_t what)
 {
     int k;
-    for (k = 0; k < NUM_PLAYERS; k++)
+    for (k = 0; k < s->player_count; k++)
         if (player_can(s, k, what)) return k;
     return -1;
 }
 
 int big_one(const game_state *s)
 {
-    return figure_size(s->players[0].b.type) >= figure_size(s->players[1].b.type) ? 0 : 1;
+    int k, big = 0;
+    for (k = 1; k < s->player_count; k++)
+        if (figure_size(s->players[k].b.type) > figure_size(s->players[big].b.type)) big = k;
+    return big;
 }

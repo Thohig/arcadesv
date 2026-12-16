@@ -552,6 +552,7 @@ static void read_input(input_t in[NUM_PLAYERS])
     int k;
     in[0] = read_player(ks, 0);
     in[1] = read_player(ks, 1);
+    for (k = 2; k < NUM_PLAYERS; k++) in[k] = 0; /* the SDL shell plays the pairs */
     for (k = 0; k < NUM_PLAYERS; k++) {
         G.held[k] &= in[k];
         in[k] &= (input_t)~G.held[k];
@@ -768,7 +769,7 @@ static void scripted_frames(void)
     if (g->ride && getenv("MSNT_SHOT_X")) g->ride_z = FX(atoi(getenv("MSNT_SHOT_X"))); /* on a ride: this far down */
     else if (getenv("MSNT_SHOT_X")) { /* start further on, MSNT_SHOT_X px into the level */
         int k;
-        for (k = 0; k < NUM_PLAYERS; k++) g->players[k].b.x = FX(atoi(getenv("MSNT_SHOT_X")) + k * 30);
+        for (k = 0; k < g->player_count; k++) g->players[k].b.x = FX(atoi(getenv("MSNT_SHOT_X")) + k * 30);
     }
     if (getenv("MSNT_SHOT_TOGETHER")) g->players[PLAYER_MAJKEN].riding = 1;
     if (getenv("MSNT_SHOT_HORSE") && g->horse.home) { /* Majken comes down on Bäckahästen's back */

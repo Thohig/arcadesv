@@ -50,7 +50,7 @@ void lantern_step(game_state *s)
     }
     if (s->lantern_left_by >= 0 && fx_abs(s->players[s->lantern_left_by].b.x - s->lantern_x) >= FX(LANTERN_TAKE_DX))
         s->lantern_left_by = -1; /* walked away from it: may take it again */
-    for (k = 0; k < NUM_PLAYERS; k++) {
+    for (k = 0; k < s->player_count; k++) {
         player_t *p = &s->players[k];
         if (k == s->lantern_left_by) continue;
         if (p->seed > 0 || p->resting || p->bubble || p->horse || p->riding || p->hurt > 0) continue;

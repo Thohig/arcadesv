@@ -5,7 +5,9 @@
    Usage: msnt_campaign [seed] [pair: 0 two experienced, 1 child + companion,
    2 companion + child, 3 random keys (not meant to reach the end)] [brave: 1 the brave setting,
    with the matches lit and the boxes run empty counted by region]. Exit 1 if the campaign
-   does not reach the end (pairs 0-2) or a check fails. */
+   does not reach the end (pairs 0-2) or a check fails.
+   CAMPAIGN_PAIR=1 plays Lasse and Stina, 2 Majken and Stina (PAIR_*, figure.h); 0, the default,
+   Lasse and Majken. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -26,6 +28,7 @@ int main(int argc, char **argv)
     uint8_t buf[PROGRESS_BYTES]; progress_t back;
     int brave = argc > 3 && atoi(argv[3]) == 1, lit[NIGHT_REGIONS + 1] = { 0 }, outs[NIGHT_REGIONS + 1] = { 0 }, r;
     campaign_new(&C, seed);
+    if (getenv("CAMPAIGN_PAIR")) campaign_set_pair(&C, atoi(getenv("CAMPAIGN_PAIR")));
     if (brave) campaign_set_brave(&C, 1);
     for (step = 0; step < (who == 3 ? 1500000L : 6000000L); step++) {
         input_t in[2] = { 0, 0 };

@@ -80,7 +80,7 @@ static int nearest(const game_state *s)
 {
     int k, best = -1;
     fx bd = 0;
-    for (k = 0; k < NUM_PLAYERS; k++) {
+    for (k = 0; k < s->player_count; k++) {
         const player_t *p = &s->players[k];
         fx d = fx_abs(p->b.x - s->troll.x);
         if (p->resting || p->bubble) continue;
@@ -146,7 +146,7 @@ static void stomp(game_state *s)
     int j;
     for (j = 0; j < TROLL_ROCKS; j++) {
         int32_t x = rng_range(&s->rng, 40, s->level_length - 40);
-        if (j < NUM_PLAYERS && !s->players[j].resting) x = FX_INT(s->players[j].b.x) + rng_range(&s->rng, -10, 11);
+        if (j < s->player_count && !s->players[j].resting) x = FX_INT(s->players[j].b.x) + rng_range(&s->rng, -10, 11);
         t->rock_x[j] = x;
         t->rock_y[j] = -FX(rng_range(&s->rng, 60, 160)); /* high up under the roof: time to run */
         t->rock_vy[j] = 0;
@@ -166,7 +166,7 @@ static void rocks_step(game_state *s)
         falling = 1;
         t->rock_vy[j] += GRAVITY;
         t->rock_y[j] += t->rock_vy[j];
-        for (k = 0; k < NUM_PLAYERS; k++) {
+        for (k = 0; k < s->player_count; k++) {
             const player_t *p = &s->players[k];
             if (fx_abs(p->b.x - FX(t->rock_x[j])) < FX(CAVE_ROCK_DX) && t->rock_y[j] > p->b.y - FX(CAVE_ROCK_HEAD) &&
                 t->rock_y[j] < p->b.y) {
@@ -188,7 +188,7 @@ static void roll(game_state *s, int32_t *on, fx *x, fx *turn, fx speed)
     if (!*on) return;
     *x -= speed;
     *turn -= speed * 256 / (2 * 3 * TROLL_BOULDER_R);
-    for (k = 0; k < NUM_PLAYERS; k++) {
+    for (k = 0; k < s->player_count; k++) {
         const player_t *p = &s->players[k];
         if (p->resting || p->bubble || p->hurt > 0) continue;
         if (fx_abs(p->b.x - *x) < FX(TROLL_BOULDER_R + 6) && p->b.y > FX(s->ground_y - 2 * TROLL_BOULDER_R + 4))
@@ -251,7 +251,7 @@ static void touch(game_state *s)
     troll_t *t = &s->troll;
     int k;
     if (t->phase == TROLL_FLEE) return;
-    for (k = 0; k < NUM_PLAYERS; k++) {
+    for (k = 0; k < s->player_count; k++) {
         player_t *p = &s->players[k];
         if (p->resting || p->bubble) continue;
         if (fx_abs(p->b.x - t->x) < FX(TROLL_W / 2) && p->b.y > FX(s->ground_y - TROLL_H + 40)) {
@@ -271,7 +271,7 @@ void troll_step(game_state *s)
     if (t->laugh_cool > 0) t->laugh_cool--;
     if (t->rang > 0) t->rang--;
     /* the picture is one: nobody walks out of it */
-    for (k = 0; k < NUM_PLAYERS; k++) {
+    for (k = 0; k < s->player_count; k++) {
         body_t *b = &s->players[k].b;
         if (b->x > FX(s->level_length - 16)) {
             b->x = FX(s->level_length - 16);

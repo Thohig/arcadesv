@@ -1,6 +1,6 @@
 # Tre spelare
 
-Plan 2026-12-16. **Inte byggd.** Frågorna sist är obesvarade. Förslagen i dem gäller tills något annat sägs.
+Plan 2026-12-16. **Fas 1 byggd** (se *Så blev det, fas 1* sist). Frågorna är obesvarade, och förslagen i dem gäller tills något annat sägs.
 
 ## Sammanfattning
 
@@ -170,3 +170,56 @@ Avgjort 2026-12-16: **inte tre vid samma tangentbord.** Handkontroller blir där
 4. **Svårare med tre?** Förslag: plattformsbanorna är som de är, och tre har det lite lättare. Mötena får en tredje uppgift så att de inte blir lättare.
 5. **Den tredjes plats i HUD:en?** Förslag: under den förstas hästar i vänstra hörnet.
 6. **Engelskan för trion?** Den krävs för nya texter. Förslag: skriv den samtidigt som svenskan, som för paren.
+
+## Så blev det, fas 1
+
+Byggd 2026-12-16. Kärnan har tre platser, men bara trion (`PAIR_ALL`) använder den tredje. Ett par spelar exakt som förut.
+
+### Kärnan
+
+- **`NUM_PLAYERS` är 3** (`core/input.h`). `game_state.player_count` är 2 för ett par och 3 för trion. `game_init_carry` sätter det från `carry_t.pair` med `pair_players`.
+- **En tom plats finns inte i banan.** Varje slinga över spelarna i `core/` går till `player_count`, inte till `NUM_PLAYERS`. Den tredje platsen i ett par är nollor från början till slut: den rör sig inte, ritas inte och räknas inte. Samma sak gäller slumptalen. `game_selftest` och Näckens toner drar bara för spelarna i banan, så slumpen går som förut.
+- **Indata:** `game_step` och `campaign_step` tar `const input_t *in` och läser bara `player_count` (eller `pair_players`) tangenter. Skalen och verktygen kan därför ge en lista med två tangenter som förut.
+- **Hjälpfunktionerna** i `core/game.c`:
+  - `player_other(s, k)`: den andra. Med två är det `1 - k`, med tre den närmaste.
+  - `player_nearest(s, k)`: den andra som står närmast i x. Står två lika nära blir det den första i ordningen.
+  - `players_all_resting(s)`: alla i banan vilar.
+  - `player_front(s)` och `player_back(s)`: den främsta och den sista. Står de jämsides blir det den första i ordningen, som förut.
+- **Trion:** `PAIR_ALL = 3` i `core/figure.h` (efter `PAIR_COUNT`, som räknar paren och deras texter). Plats 0 är Lasse, 1 Majken och 2 Stina. Den tredje börjar `TRIO_SPAWN_BEHIND` (40 px) bakom den andra, eftersom banorna har platser för två. `player_can`, `who_can` och `big_one` frågar alla i banan. I trion har alla en egen roll, så ingen fyller i för någon annan. Paren fyller i som förut. Kampanjen tar ännu inte emot `PAIR_ALL`, för trions texter kommer i fas 7.
+
+### "Den andra" i `core/`
+
+Varje `players[1 - k]` är utbytt. I alla dessa fall svarar frågan som förut när två spelar:
+
+| Fråga | Var |
+| --- | --- |
+| `player_other` | axlarna och kastet (`actors.c`), bubblan och gummibandet i nätspel, den som vilar och följer med, groparna (`hinder.c`), fröet på axlarna (`seed.c`), stenarna (`stone.c`), hästen (`horse.c`), flottarna och den lilla platsen (`ride.c`), Näckens ton till den som inte vilar (`encounter.c`), datorspelarna (`bot.c`) och bilden i nätspel (`game_view_target`) |
+| `player_nearest` | skogsrået: handen som räddar och den som har gått ifrån de andra (`rade.c`) |
+| game over när alla andra vilar | `player_hurt` (`actors.c`) |
+| `player_front` | ledaren: Mosslurvens gummiband, Tomten, hjälparen, jakten, skogsrået, lyktorna man sitter vid och tipsen. Datorspelaren som inte leder går till plattan som mesen visar |
+| `player_back` | den sista, som Maran jagar |
+| loop över alla | rädslan (en ton för alla), alla sju blommor ger alla hästar, den närmaste till högen på Kullen och till bonusbanans vittra |
+
+Medelpunkten mellan de två första (kameran, väsendet som skräms bort, några texter) och hästens och fordonens två platser är kvar. De hör till fas 2 och 3.
+
+### Skalen
+
+- **Webben** (`web_api.c`) spelar paren med `WEB_PLAYERS` 2, så ögonblicksbilden och sidan är som förut.
+- **SDL** och `platform/common` ritar och styr spelarna i banan (`player_count`). Hästarna i HUD:en, båten och gruvvagnen ritas för två tills deras faser kommer.
+- **Macen** är inte ändrad.
+
+### Kontrollsummorna
+
+Tillståndet har växt med en spelare, en flotte, `player_count` och en plats till i fyra listor med en plats per spelare (`rade.free_t`, `bonus.berries`, `kulle.stand` och `kulle.gift_cool`). Därför ändras `game_hash`, självtestet (`core_selftest`) och fingeravtrycket. Trailerprovens konstanter i `tests/test_trailer.c` är tagna igen, och `NET_RULES` är 2. Näckens toner har ägaren `NUM_PLAYERS` (ingen spelare), som nu är 3 i stället för 2. Sidan läser inte det fältet.
+
+### Prov
+
+- `build/core_tests`: 280 prov, alla går igenom. `tests/test_three.c` har 9 nya prov: hjälpfunktionerna med två och med tre, trions figurer och förmågor, att parens förmågor är som förut, att en tom tredje plats inte rör sig och inte påverkar något (samma hash med eller utan tangenter på den, och den leder ingen), game over för paret och för trion, att den tredje i trion rör sig och att kampanjen bara läser parets tangenter.
+- Den inbyggda och webbens selftest ger samma utdata (`node tools/prov/web_selftest.mjs`).
+- **För två är allt som förut.** Jämfört med main före ändringen gav följande exakt samma utdata:
+  - `msnt_campaign`: 144 körningar, med frön 1, 2, 3, 7, 42 och 1234, alla fyra sätten att spela (vana, barn + medspelare, medspelare + barn och slumpade tangenter), modigt läge av och på, och alla tre paren (`CAMPAIGN_PAIR`, nytt).
+  - `msnt_playtest`: 40 frön för vart och ett av de tre paren, och 20 frön med telefonerna.
+  - `msnt_fuzz`: 1 380 körningar.
+- Också med en jämförelse steg för steg av spelarna, Mosslurven, väsendena, projektilerna, plocksakerna, slumpen och händelserna var allt lika. Den jämförelsen gjordes på alla banor med tre par och fyra frön, i alla trailerklipp, i SDL-skalets bilder (elva bilder, identiska byte för byte) och i webbens ögonblicksbilder genom hela filmen av spelet (utom hashen och tonernas ägare).
+- `core_tests` och kampanjen går också igenom med AddressSanitizer och UBSan, för alla tre paren.
+

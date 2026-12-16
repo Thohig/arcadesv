@@ -73,17 +73,17 @@ void trailer_inputs(bot_t bots[NUM_PLAYERS], const game_state *g, const trailer_
 {
     const trailer_key_t *kk;
     int k;
-    for (k = 0; k < NUM_PLAYERS; k++)
+    for (k = 0; k < g->player_count; k++)
         in[k] = sh->special == S_STILL || sh->special == S_MARA || sh->special == S_KNOCK ? 0 : bot_input(&bots[k], g);
     /* the script, over the computer (its bot still sees the step, so it plays on from there) */
     for (kk = sh->keys; kk && kk->steps > 0; kk++)
-        if (g->tick >= kk->at && g->tick < kk->at + kk->steps && kk->player >= 0 && kk->player < NUM_PLAYERS)
+        if (g->tick >= kk->at && g->tick < kk->at + kk->steps && kk->player >= 0 && kk->player < g->player_count)
             in[kk->player] = (input_t)kk->keys;
 }
 
 int trailer_start(game_state *g, level_t *lv, bot_t bots[NUM_PLAYERS], const trailer_shot_t *sh)
 {
-    input_t none[NUM_PLAYERS] = { 0, 0 };
+    input_t none[NUM_PLAYERS] = { 0 };
     carry_t carry;
     int which = trailer_level_index(sh->id), i, k;
     if (level_load(lv, LEVELS[which].data, *LEVELS[which].size) != 0) exit(1);
@@ -96,10 +96,10 @@ int trailer_start(game_state *g, level_t *lv, bot_t bots[NUM_PLAYERS], const tra
         game_init(g, lv, 11); /* (the first trailer, as it always was) */
     }
     if (sh->special == S_DREAM) dream_init(g);
-    for (i = 0; i < NUM_PLAYERS; i++) bot_init(&bots[i], &BOT_EXPERIENCED, i, 5 + i);
+    for (i = 0; i < g->player_count; i++) bot_init(&bots[i], &BOT_EXPERIENCED, i, 5 + i);
     if (sh->x > 0) {
         /* put down at the creature the shot is about, with Mosslurven ahead */
-        for (k = 0; k < NUM_PLAYERS; k++) {
+        for (k = 0; k < g->player_count; k++) {
             g->players[k].b.x = FX(sh->x - 40 * k);
             g->players[k].b.vx = 0;
         }

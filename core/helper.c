@@ -12,7 +12,7 @@
  */
 #include "game.h"
 
-static int lead_of(const game_state *s) { return s->players[1].b.x > s->players[0].b.x ? 1 : 0; }
+static int lead_of(const game_state *s) { return player_front(s); }
 
 static int32_t meeting_hits(const game_state *s)
 {

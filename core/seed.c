@@ -29,13 +29,16 @@ void seed_let_go(game_state *s, int idx)
 int seed_carried(const game_state *s, int idx)
 {
     if (s->players[idx].seed > 0) return 1;
-    return player_can(s, idx, CAN_CARRY) && s->players[1 - idx].riding && s->players[1 - idx].seed > 0;
+    {
+        const player_t *o = &s->players[player_other(s, idx)];
+        return player_can(s, idx, CAN_CARRY) && o->riding && o->seed > 0;
+    }
 }
 
 void seeds_step(game_state *s)
 {
     int i, k;
-    for (k = 0; k < NUM_PLAYERS; k++) {
+    for (k = 0; k < s->player_count; k++) {
         player_t *p = &s->players[k];
         if (p->seed <= 0) continue;
         if (p->resting || p->bubble || p->horse) p->seed = 1; /* gone with the next count */
@@ -51,7 +54,7 @@ void seeds_step(game_state *s)
             d->regrow--;
             continue;
         }
-        for (k = 0; k < NUM_PLAYERS; k++) {
+        for (k = 0; k < s->player_count; k++) {
             player_t *p = &s->players[k];
             if (p->seed > 0 || p->resting || p->bubble || p->horse || p->riding || p->hurt > 0) continue;
             if (fx_abs(p->b.x - FX(d->x)) >= FX(SEED_TAKE_DX) || p->b.y > FX(d->y) + FX_ONE || p->b.y < FX(d->y - SEED_TAKE_DY))

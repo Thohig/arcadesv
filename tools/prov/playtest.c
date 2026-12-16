@@ -158,7 +158,7 @@ static void run(const level_t *lv, const bot_persona *ps, const bot_persona *par
         game_init_carry(&S, lv, seed, &c);
     }
     memset(ph, 0, sizeof ph);
-    for (k = 0; k < NUM_PLAYERS; k++) {
+    for (k = 0; k < S.player_count; k++) {
         bot_init(&bot[k], k == PLAYER_MAJKEN && partner ? partner : ps, k, seed);
         prev_horses[k] = S.players[k].horses;
     }
@@ -167,7 +167,7 @@ static void run(const level_t *lv, const bot_persona *ps, const bot_persona *par
         int i, prev_berries = 0, berries = 0;
         for (i = 0; i < MAX_PICKUPS; i++)
             if (S.pickups[i].active && S.pickups[i].kind == PICKUP_BERRY) prev_berries++;
-        for (k = 0; k < NUM_PLAYERS; k++) {
+        for (k = 0; k < S.player_count; k++) {
             in[k] = bot_input(&bot[k], &S);
             if (phone && bot[k].persona != &BOT_COMPANION) in[k] = phone_input(&ph[k], in[k]);
         }
@@ -188,7 +188,7 @@ static void run(const level_t *lv, const bot_persona *ps, const bot_persona *par
             if (e->id >= STR_FLOWER_0 && e->id <= STR_FLOWER_6) kinds |= 1 << (e->id - STR_FLOWER_0);
             if (e->id == STR_ALL_FLOWERS) bouquet = 1;
         }
-        for (k = 0; k < NUM_PLAYERS; k++) {
+        for (k = 0; k < S.player_count; k++) {
             const player_t *p = &S.players[k];
             if (p->horses < prev_horses[k]) {
                 int b = FX_INT(p->b.x) / BUCKET;
