@@ -9,7 +9,8 @@
    does not reach the end (pairs 0-2) or a check fails.
    CAMPAIGN_PAIR=1 plays Lasse and Stina, 2 Majken and Stina, 3 all three (PAIR_*, figure.h); 0,
    the default, Lasse and Majken. With all three, CAMPAIGN_TRIO=abc gives each place its player
-   (PLAN_TRE.md, phase 9): v van, n nybörjare, b barn, m medspelare (it follows the first who is not). */
+   (PLAN_TRE.md, phase 9): v van, n nybörjare, b barn, m medspelare (it follows the first who is not),
+   h lugn människa, s litet barn, i ivrig människa. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -20,7 +21,8 @@ static campaign_t C; static bot_t B[NUM_PLAYERS];
 static int problems;
 static const bot_persona *persona_of(char c)
 {
-    return c == 'n' ? &BOT_BEGINNER : c == 'b' ? &BOT_CHILD : c == 'm' ? &BOT_COMPANION : &BOT_EXPERIENCED;
+    return c == 'n' ? &BOT_BEGINNER : c == 'b' ? &BOT_CHILD : c == 'm' ? &BOT_COMPANION : c == 'h' ? &BOT_HUMAN_CALM
+         : c == 's' ? &BOT_SMALL_CHILD : c == 'i' ? &BOT_HUMAN_EAGER : &BOT_EXPERIENCED;
 }
 #define P(...) do { if (problems++ < 30) { printf("  "); printf(__VA_ARGS__); printf("\n"); } } while (0)
 int main(int argc, char **argv)
@@ -60,7 +62,11 @@ int main(int argc, char **argv)
                 progress_pack(&C.progress, buf);
                 if (progress_unpack(&back, buf, PROGRESS_BYTES) != 0 || memcmp(&back, &C.progress, sizeof back) != 0) P("save does not read back at page %d", (int)C.page);
             }
-            if (C.mode == CAMP_DAWN) dawns++;
+            if (C.mode == CAMP_DAWN) {
+                dawns++;
+                if (getenv("CAMPAIGN_VERBOSE")) printf("  dawn in level %d at step %ld\n", campaign_scene_level(&C), step);
+            }
+            if (C.mode == CAMP_LOST && getenv("CAMPAIGN_VERBOSE")) printf("  game over in level %d at step %ld\n", campaign_scene_level(&C), step);
             if (C.mode == CAMP_LOST) { losts++; if (brave) lit[LEVELS[C.progress.level].region]++; }
             if (C.mode == CAMP_OUT) { losts++; outs[LEVELS[C.progress.level].region]++; }
             if (C.mode == CAMP_BONUS && last_mode != CAMP_BONUS) bonuses++;
@@ -69,6 +75,8 @@ int main(int argc, char **argv)
             if (C.mode == CAMP_PLAY && C.game.night_region != still_done_region) still = 0;
             page_t = 0;
         }
+        if (getenv("CAMPAIGN_VERBOSE") && C.mode == CAMP_PLAY && (last_mode != CAMP_PLAY || campaign_scene_level(&C) != last_level))
+            printf("  play level %d%s at step %ld\n", campaign_scene_level(&C), C.dreaming ? " (dream)" : "", step);
         last_mode = C.mode; last_level = campaign_scene_level(&C); was_dreaming = C.dreaming;
         last_tick = playing ? C.game.tick : -1;
         if (C.mode == CAMP_OVER) break;

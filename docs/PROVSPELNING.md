@@ -515,3 +515,10 @@ Alla 50 körningar nådde slutet utan problem, och sparningen läste tillbaka li
 I modigt läge (frö 1–3, med van, van, van; van, nybörjare, barn; tre nybörjare och tre barn) klarade alla tolv jakten. De hade högst två gryningar, aldrig game over, och drömbron lades varje gång.
 
 Provspelningen per bana med trion (`PLAYTEST_PAIR=3 msnt_playtest`) finns i [planer/PLAN_TRE.md](planer/PLAN_TRE.md), fas 5.
+
+### Buggjakt med trion (2026-12-16)
+
+- **Sanerarna** (`-fsanitize=address,undefined`) på proven, buggjakten med trion (920 körningar) och hela jakten: inga fel i spelet. Drömbronsprovet läste vatten nummer -1 i vanligt läge, där höljet inte är något hölje. Provet tar nu höljets vatten från kartan.
+- **Gångarna i berget (5-2):** den som kommit genom en grind nere på golvet gick tillbaka mot trappan när den som gått uppe kommit ner vid slutet, och stod fast vid den stängda grinden. Rättat i `split_work` (`core/bot.c`), bara för trion. Nu klarar trion banan i alla blandningar.
+- **Människolika trior** (`CAMPAIGN_TRIO` med h lugn människa, s litet barn, i ivrig människa), nio blandningar × fem frön: alla 45 nådde slutet utan problem. Tre små barn eller ett litet barn med två medspelare får gryningar. Det beror på att ett litet barn som Lasse har svårt att slå loss den fastkilade stenen i 5-1, vilket det har i paret också.
+- **Webben:** alla 20 banor startade med trion utan skriptfel. Nätspel i två fönster över reläet gav samma spel på båda sidorna. När den andra försvann tog datorn över Majken efter 55 sekunder, och alla tre spelade vidare.

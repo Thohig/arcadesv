@@ -402,11 +402,22 @@ static int pads_in(const game_state *g, int w, int32_t beat)
     return n;
 }
 
+/* the water the map marks as the hölje (level_t.holje's bits), also where the game plays it as
+   an ordinary one (the usual setting) */
+static int holje_water(void)
+{
+    int w;
+    for (w = 0; w < BC.game.water_count; w++)
+        if ((BC.level.holje >> w) & 1) return w;
+    return -1;
+}
 /* runs the two right from the bank before the hölje for a while: how far over the far one got */
 static int32_t try_over(int carried, int jumping)
 {
     game_state *g = &BC.game;
-    int w = holje_of(g), k, t;
+    int w = holje_of(g) >= 0 ? holje_of(g) : holje_water(), k, t;
+    CHECK(w >= 0);
+    if (w < 0) return 0;
     input_t in[NUM_PLAYERS] = { 0 };
     fx furthest = 0;
     for (k = 0; k < BC.game.player_count; k++) {

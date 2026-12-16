@@ -708,6 +708,13 @@ static int split_work(bot_t *b, const game_state *s, const player_t *p, input_t 
            the other took the ground */
         int other_in = other->x > FX(sh->x) && other->x < end; /* (past it the other is on no way) */
         int want_up = b->idx != big_one(s) ? !(other_in && on_shelf(sh, other)) : other_in && !on_shelf(sh, other);
+        if (s->player_count > 2 && want_up) {
+            /* the trio: one already through a gate on the ground stays on the ground. (The one
+               up there may have come down at the end, and nobody is on the other way: it must not
+               go back to the steps through the gates shut behind it.) */
+            for (g = 0; g < s->gate_count; g++)
+                if (gate_on_way(&s->gates[g], sh, 0) && FX(s->gates[g].x) < me->x) want_up = 0;
+        }
         if (want_up) {
             /* the step up to climb next: a top a jump reaches, starting a little ahead */
             for (i = 0; i < s->platform_count; i++) {
