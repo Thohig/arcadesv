@@ -7,7 +7,7 @@
 #include "game.h"
 
 /* The ride over the bog (Myren 4-2): a level that moves on by itself, with the horse. There it
-   carries both, dives into every pool, and comes up past it to be mounted again. */
+   carries both (in the trio all three), dives into every pool, and comes up past it to be mounted again. */
 static int bog_ride(const game_state *s) { return s->scroll && !s->chase.on; }
 
 void horse_init(game_state *s, int32_t home)
@@ -51,6 +51,15 @@ static int water_ahead(const game_state *s, fx x)
     return best;
 }
 
+/* The trio: the third on its back, behind the two, or -1 (docs/planer/PLAN_TRE.md). */
+static int horse_third(const game_state *s)
+{
+    int k;
+    for (k = 0; k < s->player_count; k++)
+        if (s->players[k].horse && k != s->horse.rider && k != s->horse.rider2) return k;
+    return -1;
+}
+
 void horse_jump_off(game_state *s, int idx)
 {
     player_t *p = &s->players[idx];
@@ -60,12 +69,23 @@ void horse_jump_off(game_state *s, int idx)
     p->b.vy = -fx_mul(body_tuning(&p->b)->jump, HORSE_JUMP_MUL);
     p->b.ground = 0;
     p->b.coast = 1; /* the horse's speed carries it: no steering until it lands */
-    if (h->rider2 == idx) h->rider2 = -1;
-    else {
+    if (h->rider2 == idx) h->rider2 = horse_third(s);
+    else if (h->rider == idx) {
         h->rider = h->rider2; /* the one behind slides forward */
-        h->rider2 = -1;
+        h->rider2 = horse_third(s);
     }
     game_emit(s, EV_SOUND, SFX_JUMP, idx, p->b.x, p->b.y);
+}
+
+/* Over the bog: whether someone who can still get up is not on its back yet. */
+static int waiting_for(const game_state *s)
+{
+    int k;
+    for (k = 0; k < s->player_count; k++) {
+        const player_t *p = &s->players[k];
+        if (!p->horse && !p->resting && !p->bubble) return 1;
+    }
+    return 0;
 }
 
 /* Landing on its back while it grazes: up on the horse. */
@@ -78,15 +98,18 @@ static void try_mount(game_state *s)
         player_t *p = &s->players[k];
         if (p->horse || p->riding || p->hurt > 0 || p->bubble || p->resting || p->b.ground || p->b.vy < 0) continue;
         if (player_rider(s, k) >= 0) continue; /* not with the other on one's shoulders */
-        if (fx_abs(p->b.x - h->x) > FX(HORSE_MOUNT_DX + (h->rider >= 0 ? HORSE_SEAT2_BACK : 0)) || p->b.y < back || p->b.y > back + FX(24)) continue;
+        if (fx_abs(p->b.x - h->x) > FX(HORSE_MOUNT_DX + (h->rider2 >= 0 ? HORSE_SEAT3_BACK : h->rider >= 0 ? HORSE_SEAT2_BACK : 0)) ||
+            p->b.y < back || p->b.y > back + FX(24))
+            continue;
         p->horse = 1;
         p->slide = p->pound = 0;
         p->b.coast = 0;
-        if (h->rider >= 0) h->rider2 = k;
-        else h->rider = k;
+        if (h->rider < 0) h->rider = k;
+        else if (h->rider2 < 0) h->rider2 = k;
+        /* (else the third, behind the two: horse_third) */
         h->t = 0;
-        /* over the bog it waits for the other to get up too (a while), elsewhere it is off */
-        if (!bog_ride(s) || h->rider2 >= 0 || s->players[player_other(s, k)].resting || s->players[player_other(s, k)].bubble) h->phase = HORSE_REAR;
+        /* over the bog it waits for the others to get up too (a while), elsewhere it is off */
+        if (!bog_ride(s) || !waiting_for(s)) h->phase = HORSE_REAR;
         game_emit(s, EV_SOUND, SFX_NEIGH, 0, h->x, h->y);
         game_emit(s, EV_TEXT, STR_HORSE, 0, h->x, h->y - FX(170));
         return;
@@ -154,9 +177,9 @@ void horse_step(game_state *s)
         }
         if ((w >= 0 && h->x >= FX(s->waters[w].x0 - HORSE_DIVE_AT)) || (w < 0 && !bog_ride(s) && h->t > HORSE_NO_WATER_TICKS)) {
             /* down into the tarn, and the riders with it */
-            int k;
-            for (k = 0; k < 2; k++) {
-                int r = k ? h->rider2 : h->rider;
+            int k, third = horse_third(s);
+            for (k = 0; k < 3; k++) {
+                int r = k == 2 ? third : k ? h->rider2 : h->rider;
                 player_t *p;
                 if (r < 0) continue;
                 p = &s->players[r];
@@ -197,12 +220,12 @@ void horse_step(game_state *s)
         break;
     }
     /* the riders sit on its back */
-    for (i = 0; i < 2; i++) {
-        int r = i ? h->rider2 : h->rider;
+    for (i = 0; i < 3; i++) {
+        int r = i == 2 ? horse_third(s) : i ? h->rider2 : h->rider;
         body_t *b;
         if (r < 0) continue;
         b = &s->players[r].b;
-        b->x = h->x - FX(i ? HORSE_SEAT2_BACK : HORSE_SEAT_BACK);
+        b->x = h->x - FX(i == 2 ? HORSE_SEAT3_BACK : i ? HORSE_SEAT2_BACK : HORSE_SEAT_BACK);
         b->y = h->y - FX(HORSE_BACK);
         b->vx = h->vx;
         b->vy = 0;

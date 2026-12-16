@@ -12,6 +12,13 @@ void seeds_init(game_state *s, const level_t *lv)
     int i;
     s->seed_count = lv->seed_count > MAX_SEED_SPOTS ? MAX_SEED_SPOTS : lv->seed_count;
     for (i = 0; i < s->seed_count; i++) s->seeds[i] = lv->seeds[i];
+    if (s->player_count > 2 && lv->scroll && lv->kind == LEVEL_PLATFORM && s->seed_count >= 2 && s->seed_count < MAX_SEED_SPOTS) {
+        /* the glide (2-2) for the trio: a seed each at the start, the third one as far on from
+           the second as the second stands from the first (docs/planer/PLAN_TRE.md) */
+        seed_spot_t *d = &s->seeds[s->seed_count++];
+        *d = s->seeds[1];
+        d->x += s->seeds[1].x - s->seeds[0].x;
+    }
     s->wind_count = lv->wind_count > MAX_WINDS ? MAX_WINDS : lv->wind_count;
     for (i = 0; i < s->wind_count; i++) s->winds[i] = lv->winds[i];
 }

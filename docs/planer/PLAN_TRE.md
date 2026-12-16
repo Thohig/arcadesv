@@ -1,6 +1,6 @@
 # Tre spelare
 
-Plan 2026-12-16. **Fas 1 och 2 byggda** (se *Så blev det* sist). Frågorna är obesvarade, och förslagen i dem gäller tills något annat sägs.
+Plan 2026-12-16. **Fas 1, 2 och 3 byggda** (se *Så blev det* sist). Frågorna är obesvarade, och förslagen i dem gäller tills något annat sägs.
 
 ## Sammanfattning
 
@@ -246,3 +246,28 @@ Stenarna (Majken lyfter när Lasse bär någon) och bonusbanornas smultron står
 - `FUZZ_PAIR=3 msnt_fuzz 30`: 1 380 körningar med trion och slumpade tangenter på alla banor, i drömmen och på bonusbanorna, utan fel. Det går också igenom med AddressSanitizer och UBSan.
 - **För två är allt som förut.** `msnt_campaign` (144 körningar), `msnt_playtest` för de tre paren och med telefonerna och `msnt_fuzz` ger samma utdata som main. Självtestet och webbens självtest ger samma hashar som efter fas 1. SDL-skalets bilder är lika byte för byte.
 
+## Så blev det, fas 3
+
+Byggd 2026-12-16. Färdbanorna har platser för tre. Varje regel gäller bara trion. Med två är fordonen som förut, och spelet och kontrollsummorna är desamma som efter fas 1.
+
+### Platserna
+
+Fordonen frågar `ride_seat(s, n)` i stället för `BIG` och `SMALL`. Plats 0 är den största figuren, plats 1 den största av de andra och plats 2 den tredje, som bara finns i trion. Ett par har samma två platser som förut. I trion är Lasse på plats 0, Majken på plats 1 och Stina på plats 2. Inga nya fält: tillståndet är lika stort som efter fas 1.
+
+### Reglerna
+
+- **1-2 Skottkärran:** Lasse skjuter kärran, styr och lyfter den, med Majken och Stina i den. Båda i kärran duckar för linorna, och den första som inte duckar får skulden.
+- **2-2 Glidflykten:** banan har två frön vid starten. Trion får ett tredje lika långt från det andra som det andra står från det första, så att alla tre kan glida från början.
+- **3-2 Bäcken:** tre flottar. Den tredje börjar i mittfåran, och varje flotte möter det som kommer i sin fåra.
+- **3-3 Båten:** Lasse och Majken ror. Stina sitter i aktern utan åra: hon duckar, skjuter och öser. Varje hopp under en krasch öser och förkortar kraschen (`BOAT_BAIL`). Alla tre duckar för grenarna. Det som kommer ovanifrån och inte skjuts ner är hennes skuld. "I takt" jämförs med den andra åran.
+- **4-2 Bäckahästen:** tre på ryggen. Den tredje sitter längst bak (`HORSE_SEAT3_BACK`), och hästen väntar över myren tills alla som kan har kommit upp. Hoppar en av, flyttar de bakom fram en plats. Vid dammen följer alla tre med ner. Den tredje ryttaren har inget eget fält: det är den som sitter på hästen men inte är `rider` eller `rider2`.
+- **5-4 Gruvvagnen:** Lasse står vid spaken och lägger om växlarna. Hans spår är hans skuld när det slutar i ras. Majken och Stina duckar för bjälkarna och skrämmer vittrorna, så en vittra som inte skräms bort är Majkens. Alla tre hoppar över glappen, och den första som inte hoppar får skulden. En krasch stoppar vagnen för alla tre.
+- **6-2 Gryningsjakten:** tre springer, och ljuset knuffar den som blir kvar. Det fungerade redan i fas 1, och provet visar det.
+
+Datorspelarna kan inte köra fordonen i trion ännu, eftersom det hör till fas 5. Båten och vagnen ritas i SDL och på webben för två.
+
+### Prov
+
+- `build/core_tests`: 296 prov, alla går igenom. `tests/test_three.c` har 8 nya: platserna, bäcken, båten, gruvvagnen, skottkärran, hästen, glidflykten och gryningsjakten. Varje regel provades också baklänges: när regeln togs bort föll dess prov.
+- `FUZZ_PAIR=3 msnt_fuzz 30`: 1 380 körningar med trion, utan fel. Det går också igenom med AddressSanitizer och UBSan.
+- **För två är allt som förut.** `msnt_campaign` (144 körningar), `msnt_playtest` för de tre paren och med telefonerna och `msnt_fuzz` ger samma utdata som main. Självtestet och webbens självtest ger samma hashar som efter fas 1. SDL-skalets bilder är lika byte för byte.

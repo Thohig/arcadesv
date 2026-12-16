@@ -33,10 +33,30 @@
  */
 #include "game.h"
 
-/* The rides' two seats (docs/FIGURER.md): the bigger figure steers, rows on the left and ducks
-   the beams; the smaller one sets the switches and ducks the lines. */
-#define BIG big_one(s)
-#define SMALL (player_other(s, big_one(s)))
+/* The rides' seats (docs/FIGURER.md): seat 0 is the biggest figure, seat 1 the bigger of the
+   others, and seat 2 the third, only in the trio. A pair has the two seats it always had: the
+   bigger steers, rows on the left and ducks the beams; the smaller sets the switches and ducks
+   the lines. The trio (docs/planer/PLAN_TRE.md): Lasse pushes the barrow with the two others in
+   it, Stina sits in the boat's stern, bails and shoots, and in the mine Lasse sets the switches
+   while the two others duck the beams and scare the vittror off. */
+int ride_seat(const game_state *s, int n)
+{
+    int big = big_one(s), k, mid = -1;
+    if (n == 0) return big;
+    for (k = 0; k < s->player_count; k++)
+        if (k != big && (mid < 0 || figure_size(s->players[k].b.type) > figure_size(s->players[mid].b.type))) mid = k;
+    if (n == 1) return mid;
+    if (n != 2) return -1;
+    for (k = 0; k < s->player_count; k++)
+        if (k != big && k != mid) return k;
+    return -1;
+}
+
+#define BIG ride_seat(s, 0)
+#define SMALL ride_seat(s, 1)
+#define THIRD ride_seat(s, 2) /* -1 for a pair */
+/* who sets the mine's switches: Majken in a pair, Lasse at the lever in the trio */
+#define SWITCHER (THIRD >= 0 ? BIG : SMALL)
 
 static const string_id CRASH_TEXT[RIDE_KINDS] = { STR_RIDE_ROCK, STR_RIDE_BRANCH, STR_RIDE_WHIRL, STR_RIDE_LOG, STR_NONE,
                                                   STR_NONE, STR_CART_BEAM, STR_CART_GAP, STR_CART_VITTRA,
@@ -60,7 +80,7 @@ void ride_init(game_state *s, const level_t *lv)
     s->ride_barrow = lv->vehicle == VEHICLE_BARROW;
     for (i = 0; i < s->player_count; i++) {
         raft_t *r = &s->rafts[i];
-        r->lane = s->ride_cart ? 1 : i == BIG ? 0 : 2; /* both in the cart, on the middle track */
+        r->lane = s->ride_cart ? 1 : i == BIG ? 0 : i == THIRD ? 1 : 2; /* all in the cart, on the middle track */
         r->lx = ride_lane_x(r->lane);
         r->stroke_cd = r->oar = 0;
         r->last_stroke = -BOAT_IN_TIME_TICKS - 1;
@@ -117,6 +137,7 @@ static void cart_crash(game_state *s, int type, int who)
     if (s->rafts[0].crash > 0) return; /* still stopped from the last one */
     crash(s, BIG, type, 0);
     crash(s, SMALL, type, 1); /* quiet: the night and the gag only once */
+    if (THIRD >= 0) crash(s, THIRD, type, 1);
     lose_horse(s, who);
     chase_nearer(s, who);
     s->boat_v = s->boat_vx = 0; /* the boat stops dead */
@@ -166,17 +187,17 @@ static int shoot_drop(game_state *s, int k)
 }
 
 /* The boat: one oar's stroke, and the duck under a low branch; Majken's attack shoots what
-   comes from above. */
+   comes from above. The third in the stern has no oar: she ducks and shoots. */
 static void boat_oar(game_state *s, int k, input_t in)
 {
-    raft_t *r = &s->rafts[k], *o = &s->rafts[player_other(s, k)];
+    raft_t *r = &s->rafts[k], *o = &s->rafts[k == BIG ? SMALL : BIG]; /* the other oar */
     player_t *p = &s->players[k];
     r->duck = (in & IN_DOWN) != 0;
     if (r->stroke_cd > 0) r->stroke_cd--;
     if (r->oar > 0) r->oar--;
     if (player_can(s, k, KIT_SLING | KIT_WHISTLE) && pressed(in, p->prev_input, IN_ATTACK) && !shoot_drop(s, k))
         game_emit(s, EV_SOUND, SFX_SHOOT, k, r->lx, 0);
-    if (!pressed(in, p->prev_input, IN_JUMP) || r->stroke_cd > 0 || r->duck) return;
+    if (k == THIRD || !pressed(in, p->prev_input, IN_JUMP) || r->stroke_cd > 0 || r->duck) return;
     r->stroke_cd = BOAT_STROKE_GAP;
     r->oar = BOAT_OAR_TICKS;
     r->last_stroke = s->tick;
@@ -209,6 +230,28 @@ static void boat_move(game_state *s)
         s->rafts[k].lx = lx;
         s->rafts[k].lane = (int32_t)((lx + FX(RIDE_LANE_W * 3 / 2)) / FX(RIDE_LANE_W)); /* the nearest lane */
     }
+}
+
+/* The first in the seats' order, from seat `from`, who does not duck, or -1. */
+static int first_up(const game_state *s, int from)
+{
+    int n;
+    for (n = from; n < 3; n++) {
+        int k = ride_seat(s, n);
+        if (k >= 0 && !s->rafts[k].duck) return k;
+    }
+    return -1;
+}
+
+/* The first in the seats' order who is not high enough over a gap, or -1. */
+static int first_low(const game_state *s)
+{
+    int n;
+    for (n = 0; n < 3; n++) {
+        int k = ride_seat(s, n);
+        if (k >= 0 && s->rafts[k].h < FX(RIDE_CLEAR)) return k;
+    }
+    return -1;
 }
 
 /* What the tjärn brings past the boat between z0 and z1: whose side it is on decides whose
@@ -245,11 +288,11 @@ static void boat_meet(game_state *s, fx z0, fx z1)
                     s->rafts[k].lane = (int32_t)((out + FX(RIDE_LANE_W * 3 / 2)) / FX(RIDE_LANE_W));
                 }
             }
-        } else if (o->type == RIDE_BRANCH) { /* both duck */
-            if (!s->rafts[BIG].duck) cart_crash(s, o->type, BIG);
-            else if (!s->rafts[SMALL].duck) cart_crash(s, o->type, SMALL);
-        } else if (o->type == RIDE_DROP) { /* she did not shoot it in time */
-            cart_crash(s, o->type, SMALL);
+        } else if (o->type == RIDE_BRANCH) { /* all duck */
+            int who = first_up(s, 0);
+            if (who >= 0) cart_crash(s, o->type, who);
+        } else if (o->type == RIDE_DROP) { /* she did not shoot it in time (in the trio: the one in the stern) */
+            cart_crash(s, o->type, THIRD >= 0 ? THIRD : SMALL);
         }
     }
 }
@@ -261,12 +304,18 @@ static void raft_step(game_state *s, int k, input_t in)
     fx target;
     if (r->crash > 0) {
         r->crash--;
+        if (s->ride_boat && k == THIRD && pressed(in, p->prev_input, IN_JUMP)) {
+            /* the one in the stern bails: the boat is going again sooner */
+            int i;
+            for (i = 0; i < s->player_count; i++) s->rafts[i].crash = fx_max(s->rafts[i].crash - BOAT_BAIL, 0);
+            game_emit(s, EV_SOUND, SFX_SPLASH, k, r->lx, 0);
+        }
     } else if (s->ride_boat) {
         boat_oar(s, k, in);
     } else if (s->ride_cart) {
         if (s->ride_barrow) {
             /* the wheelbarrow: Lasse steers it from lane to lane, and his hop lifts it with
-               Majken in it; she only ducks (and shoots) */
+               Majken in it (in the trio, the two others); she only ducks (and shoots) */
             int i, lane = s->rafts[0].lane;
             if (k == BIG && pressed(in, p->prev_input, IN_LEFT) && lane > 0) lane--;
             if (k == BIG && pressed(in, p->prev_input, IN_RIGHT) && lane < RIDE_LANES - 1) lane++;
@@ -277,9 +326,10 @@ static void raft_step(game_state *s, int k, input_t in)
                 game_emit(s, EV_SOUND, SFX_JUMP, k, r->lx, 0);
             }
         } else {
-            /* Majken sets the next switch; anyone throws ahead at a vittra on the rails */
-            if (k == SMALL && pressed(in, p->prev_input, IN_LEFT) && s->cart_choice > -1) s->cart_choice--;
-            if (k == SMALL && pressed(in, p->prev_input, IN_RIGHT) && s->cart_choice < 1) s->cart_choice++;
+            /* Majken sets the next switch (in the trio Lasse, at the lever); anyone throws ahead
+               at a vittra on the rails */
+            if (k == SWITCHER && pressed(in, p->prev_input, IN_LEFT) && s->cart_choice > -1) s->cart_choice--;
+            if (k == SWITCHER && pressed(in, p->prev_input, IN_RIGHT) && s->cart_choice < 1) s->cart_choice++;
             r->duck = (in & IN_DOWN) && r->h == 0;
             if (pressed(in, p->prev_input, IN_JUMP) && r->h == 0 && !r->duck) {
                 r->vh = RIDE_HOP;
@@ -338,8 +388,8 @@ static void cart_meet(game_state *s, fx z0, fx z1)
             /* the track Majken chose: the main track in the middle, or a side track */
             int to = 1 + s->cart_choice;
             if (to != lane) {
-                game_emit(s, EV_TEXT, STR_CART_SWITCH, SMALL, ride_lane_x(to), 0);
-                game_emit(s, EV_SOUND, SFX_SWITCH, SMALL, ride_lane_x(to), 0);
+                game_emit(s, EV_TEXT, STR_CART_SWITCH, SWITCHER, ride_lane_x(to), 0);
+                game_emit(s, EV_SOUND, SFX_SWITCH, SWITCHER, ride_lane_x(to), 0);
             }
             for (k = 0; k < s->player_count; k++) s->rafts[k].lane = to;
             lane = to;
@@ -354,20 +404,22 @@ static void cart_meet(game_state *s, fx z0, fx z1)
             game_emit(s, EV_TEXT, STR_SOUND_FOUND, SMALL, ride_lane_x(lane), 0);
             game_emit(s, EV_SOUND, SFX_SOUND_FOUND, SMALL, ride_lane_x(lane), 0);
         } else if (o->type == RIDE_ROCK) { /* fallen stone: Majken chose the track */
-            cart_crash(s, o->type, s->ride_barrow ? BIG : SMALL);
-        } else if (o->type == RIDE_VITTRA) {
-            cart_crash(s, o->type, BIG);
-        } else if (o->type == RIDE_BEAM) {
-            if (!s->rafts[BIG].duck) cart_crash(s, o->type, BIG);
-        } else if (o->type == RIDE_GAP) {
-            if (s->rafts[0].h < FX(RIDE_CLEAR) || s->rafts[1].h < FX(RIDE_CLEAR))
-                cart_crash(s, o->type, s->rafts[BIG].h < FX(RIDE_CLEAR) ? BIG : SMALL);
+            cart_crash(s, o->type, s->ride_barrow ? BIG : SWITCHER);
+        } else if (o->type == RIDE_VITTRA) { /* in the trio the two others scare them off */
+            cart_crash(s, o->type, THIRD >= 0 ? SMALL : BIG);
+        } else if (o->type == RIDE_BEAM) { /* in the trio Lasse is at the lever: the two others duck */
+            int who = THIRD >= 0 ? first_up(s, 1) : s->rafts[BIG].duck ? -1 : BIG;
+            if (who >= 0) cart_crash(s, o->type, who);
+        } else if (o->type == RIDE_GAP) { /* all hop */
+            int who = first_low(s);
+            if (who >= 0) cart_crash(s, o->type, who);
         } else if (o->type == RIDE_FENCE) { /* Lasse lifts the barrow over it */
             if (s->rafts[BIG].h < FX(RIDE_CLEAR)) cart_crash(s, o->type, BIG);
         } else if (o->type == RIDE_HEN) {
             cart_crash(s, o->type, BIG);
-        } else if (o->type == RIDE_LINE) { /* Majken sits high in the barrow: she ducks */
-            if (!s->rafts[SMALL].duck) cart_crash(s, o->type, SMALL);
+        } else if (o->type == RIDE_LINE) { /* Majken sits high in the barrow: she ducks (in the trio, both in it) */
+            int who = first_up(s, 1);
+            if (who >= 0) cart_crash(s, o->type, who);
         } else if (o->type == RIDE_DROP) { /* she did not shoot it in time */
             cart_crash(s, o->type, SMALL);
         }

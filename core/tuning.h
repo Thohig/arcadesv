@@ -152,6 +152,7 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define HORSE_BEAT_MIN TICKS(240) /* presses closer than this are no beat: start again */
 #define HORSE_BEAT_MAX TICKS(900) /* and further apart than this neither */
 #define HORSE_SEAT2_BACK 34 /* the second rider sits this far behind its middle */
+#define HORSE_SEAT3_BACK 60 /* the trio: the third rider sits this far behind it */
 #define HORSE_UP_BEYOND 70 /* it comes up this far past the far bank of the pool */
 #define HORSE_UP_TICKS TICKS(1500) /* after this long under the water */
 #define HORSE_STOP_BEFORE 260 /* after the last pool it stops this far before the catch */
@@ -350,6 +351,7 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define BOAT_TURN_DRAG 12 /* and its turning by 1/BOAT_TURN_DRAG */
 #define BOAT_MAX VEL(420)
 #define BOAT_DRIFT VEL(50) /* the tjärn's own slow drift: a boat nobody rows still gets there */
+#define BOAT_BAIL TICKS(250) /* the trio: each scoop by the one in the stern shortens a crash this much */
 #define CART_SHOOT 520 /* a vittra on the rails this far ahead is scared off by the key or a cone */
 #define CART_SIGN 900 /* a switch's sign is seen this far ahead: Majken picks the track before it */
 

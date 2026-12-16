@@ -1,5 +1,6 @@
 /* Three places (docs/planer/PLAN_TRE.md): who "the other" is, the trio PAIR_ALL, and an empty
-   third place that is not in the level at all (fas 1); the platform levels with three (fas 2). */
+   third place that is not in the level at all (fas 1); the platform levels with three (fas 2);
+   the rides with three (fas 3). */
 #include <string.h>
 #include "test.h"
 #include "bot.h"
@@ -470,6 +471,261 @@ static void test_trio_pit(void)
     CHECK(!st->bubble && fx_abs(st->b.x - S.players[0].b.x) < FX(80)); /* to Lasse, ahead */
 }
 
+/* ---- fas 3: the rides ---- */
+
+static void trio_level(int id)
+{
+    carry_t c;
+    int l, i;
+    for (l = 0; l < LEVEL_COUNT; l++)
+        if (LEVELS[l].id == id) break;
+    CHECK(l < LEVEL_COUNT);
+    CHECK(level_load(&L, LEVELS[l].data, *LEVELS[l].size) == 0);
+    memset(&c, 0, sizeof c);
+    c.pair = PAIR_ALL;
+    game_init_carry(&S, &L, 1, &c);
+    for (i = 0; i < MAX_CREATURES; i++) S.creatures[i].active = 0;
+}
+
+/* a ride with only these things on it */
+static void trio_ride(int id, const obstacle_t *things, int n)
+{
+    int i;
+    trio_level(id);
+    S.obstacle_count = n;
+    for (i = 0; i < n; i++) S.obstacles[i] = things[i];
+}
+
+static void ride3_to(int32_t z, input_t a, input_t b, input_t c)
+{
+    int i;
+    for (i = 0; i < 4000 && S.ride_z <= FX(z); i++) step3(a, b, c, 1);
+}
+
+static int horses_lost(int k) { return MAX_HORSES - S.players[k].horses; }
+
+static void test_trio_seats(void)
+{
+    setup(PAIR_ALL);
+    CHECK(ride_seat(&S, 0) == 0 && ride_seat(&S, 1) == 1 && ride_seat(&S, 2) == 2);
+    CHECK(ride_seat(&S, 3) == -1);
+    /* a pair: the bigger and the smaller, as the rides always had, and no third */
+    setup(PAIR_LASSE_MAJKEN);
+    CHECK(ride_seat(&S, 0) == 0 && ride_seat(&S, 1) == 1 && ride_seat(&S, 2) == -1);
+    setup(PAIR_LASSE_STINA);
+    CHECK(ride_seat(&S, 0) == 0 && ride_seat(&S, 1) == 1 && ride_seat(&S, 2) == -1);
+    setup(PAIR_MAJKEN_STINA);
+    CHECK(ride_seat(&S, 0) == 0 && ride_seat(&S, 1) == 1 && ride_seat(&S, 2) == -1);
+}
+
+/* 3-2: three rafts, the third in the middle lane, each its own. */
+static void test_trio_stream(void)
+{
+    const obstacle_t rock[] = { { 600, 1, RIDE_ROCK, 0 } };
+    trio_ride(0x32, rock, 1);
+    CHECK(S.rafts[0].lane == 0 && S.rafts[1].lane == 2 && S.rafts[2].lane == 1);
+    ride3_to(700, 0, 0, 0);
+    CHECK(S.rafts[0].crashes == 0 && S.rafts[1].crashes == 0 && S.rafts[2].crashes == 1);
+    CHECK(horses_lost(2) == 1 && horses_lost(0) == 0 && horses_lost(1) == 0);
+    /* hopped in time, she goes over it */
+    trio_ride(0x32, rock, 1);
+    ride3_to(560, 0, 0, 0);
+    step3(0, 0, IN_JUMP, 1);
+    ride3_to(700, 0, 0, 0);
+    CHECK(S.rafts[2].crashes == 0);
+}
+
+/* 3-3: Lasse and Majken row, the third in the stern has no oar: she ducks, shoots and bails. */
+static void test_trio_boat(void)
+{
+    const obstacle_t branch[] = { { 1500, 1, RIDE_BRANCH, 0 } };
+    const obstacle_t drop[] = { { 1500, 1, RIDE_DROP, 0 } };
+    int i, plain, bailed;
+    fx v;
+    trio_ride(0x34, branch, 1);
+    CHECK(S.ride_boat && S.rafts[2].lx == S.rafts[0].lx);
+    step3(0, 0, 0, 2);
+    v = S.boat_v;
+    step3(0, 0, IN_JUMP, 1);
+    CHECK(S.boat_v <= v && S.rafts[2].oar == 0); /* no oar: her jump rows nothing */
+    step3(0, 0, 0, 1);
+    step3(IN_JUMP, 0, 0, 1);
+    CHECK(S.boat_v > v && S.rafts[0].oar > 0);
+
+    /* a low branch: all three duck, or the one who did not is hit */
+    ride3_to(1400, 0, 0, 0);
+    ride3_to(1600, IN_DOWN, IN_DOWN, 0);
+    CHECK(S.rafts[2].crashes == 1 && horses_lost(2) == 1 && horses_lost(0) == 0 && horses_lost(1) == 0);
+    trio_ride(0x34, branch, 1);
+    ride3_to(1400, 0, 0, 0);
+    ride3_to(1600, IN_DOWN, IN_DOWN, IN_DOWN);
+    CHECK(S.rafts[0].crashes == 0);
+
+    /* something from above, not shot: the one in the stern's */
+    trio_ride(0x34, drop, 1);
+    ride3_to(1600, 0, 0, 0);
+    CHECK(S.rafts[0].crashes == 1 && horses_lost(2) == 1 && horses_lost(1) == 0);
+    /* shot in time by her */
+    trio_ride(0x34, drop, 1);
+    ride3_to(1400, 0, 0, 0);
+    step3(0, 0, IN_ATTACK, 1);
+    ride3_to(1600, 0, 0, 0);
+    CHECK(S.rafts[0].crashes == 0 && S.obstacles[0].gone);
+
+    /* bailing: the boat goes again sooner after a crash */
+    for (bailed = 0; bailed < 2; bailed++) {
+        trio_ride(0x34, drop, 1);
+        for (i = 0; i < 4000 && !S.rafts[0].crashes; i++) step3(0, 0, 0, 1);
+        CHECK(S.rafts[0].crash > 0);
+        for (i = 0; i < 2000 && S.rafts[0].crash > 0; i++) step3(0, 0, bailed && i % 2 == 0 ? IN_JUMP : 0, 1);
+        if (!bailed) plain = i;
+        else CHECK(i < plain / 2);
+    }
+}
+
+/* 5-4: Lasse at the lever sets the switches, the two others duck the beams; all hop the gaps. */
+static void test_trio_cart(void)
+{
+    const obstacle_t sw[] = { { 300, 1, RIDE_SWITCH, 0 } };
+    const obstacle_t beam[] = { { 300, 0, RIDE_BEAM, 0 } };
+    const obstacle_t gap[] = { { 300, 1, RIDE_GAP, 0 } };
+    trio_ride(0x53, sw, 1);
+    CHECK(S.rafts[0].lane == 1 && S.rafts[1].lane == 1 && S.rafts[2].lane == 1);
+    step3(0, IN_RIGHT, 0, 1); /* Majken's right does nothing now */
+    step3(0, 0, 0, 1);
+    CHECK(S.cart_choice == 0);
+    step3(IN_LEFT, 0, 0, 1);
+    step3(0, 0, 0, 1);
+    CHECK(S.cart_choice == -1);
+    ride3_to(300, 0, 0, 0);
+    CHECK(S.rafts[0].lane == 0 && S.rafts[1].lane == 0 && S.rafts[2].lane == 0);
+
+    /* a beam: Lasse need not duck at the lever, the two others must */
+    trio_ride(0x53, beam, 1);
+    ride3_to(300, 0, IN_DOWN, IN_DOWN);
+    CHECK(S.rafts[0].crashes == 0);
+    trio_ride(0x53, beam, 1);
+    ride3_to(300, IN_DOWN, IN_DOWN, 0);
+    CHECK(S.rafts[0].crashes == 1 && S.rafts[2].crashes == 1 && horses_lost(2) == 1 && horses_lost(0) == 0);
+
+    /* a vittra not scared off: the two others' task */
+    {
+        const obstacle_t vittra[] = { { 300, 1, RIDE_VITTRA, 0 } };
+        trio_ride(0x53, vittra, 1);
+        ride3_to(300, 0, 0, 0);
+        CHECK(S.rafts[0].crashes == 1 && horses_lost(1) == 1 && horses_lost(0) == 0);
+    }
+
+    /* a gap: all three hop, or the one who did not is to blame */
+    trio_ride(0x53, gap, 1);
+    ride3_to(260, 0, 0, 0);
+    step3(IN_JUMP, IN_JUMP, 0, 1);
+    ride3_to(320, 0, 0, 0);
+    CHECK(S.rafts[0].crashes == 1 && horses_lost(2) == 1 && horses_lost(0) == 0 && horses_lost(1) == 0);
+}
+
+/* 1-2: Lasse pushes the barrow with the two others in it: both duck a line. */
+static void test_trio_barrow(void)
+{
+    const obstacle_t line[] = { { 300, 1, RIDE_LINE, 0 } };
+    trio_ride(0x13, line, 1);
+    CHECK(S.ride_barrow);
+    ride3_to(300, 0, IN_DOWN, 0);
+    CHECK(S.rafts[0].crashes == 1 && horses_lost(2) == 1 && horses_lost(1) == 0 && horses_lost(0) == 0);
+    trio_ride(0x13, line, 1);
+    ride3_to(300, 0, IN_DOWN, IN_DOWN);
+    CHECK(S.rafts[0].crashes == 0);
+    /* and Lasse's hop lifts all three */
+    trio_ride(0x13, line, 0);
+    step3(IN_JUMP, 0, 0, 1);
+    CHECK(S.rafts[1].vh > 0 && S.rafts[2].vh > 0);
+}
+
+/* 4-2: up on the horse over the bog, all three: Majken first, then Stina, Lasse behind them. */
+static void trio_mount(void)
+{
+    static const int AT[3] = { -75, 0, -34 }; /* Lasse too far back for the second seat */
+    horse_t *h = &S.horse;
+    fx back;
+    int i, k;
+    trio_level(0x43);
+    CHECK(h->home && S.scroll);
+    back = h->y - FX(HORSE_BACK);
+    for (i = 0; i < 20; i++) {
+        for (k = 0; k < 3; k++) {
+            player_t *p = &S.players[k];
+            if (p->horse) continue;
+            p->b.x = h->x + FX(AT[k]);
+            p->b.y = back + FX(2);
+            p->b.vy = FX(1);
+            p->b.vx = 0;
+            p->b.ground = 0;
+        }
+        step3(0, 0, 0, 1);
+    }
+}
+
+/* 4-2: three on the horse's back, the third behind the two. */
+static void test_trio_horse(void)
+{
+    horse_t *h = &S.horse;
+    int i;
+    trio_mount();
+    CHECK(S.players[0].horse && S.players[1].horse && S.players[2].horse);
+    CHECK(h->rider == 1 && h->rider2 == 2);
+    CHECK(h->phase != HORSE_GRAZE); /* all on: it is off */
+    step3(0, 0, 0, HORSE_REAR_TICKS + 10);
+    CHECK(S.players[0].b.x == h->x - FX(HORSE_SEAT3_BACK));
+    CHECK(S.players[2].b.x == h->x - FX(HORSE_SEAT2_BACK));
+    /* into the first pool with it, all three */
+    for (i = 0; i < 20 * STEPS_PER_SECOND && h->phase != HORSE_DIVE; i++) step3(0, 0, 0, 1);
+    CHECK(h->phase == HORSE_DIVE && h->rider < 0 && h->rider2 < 0);
+    CHECK(!S.players[0].horse && !S.players[1].horse && !S.players[2].horse);
+
+    /* the one in front jumps off: the two behind slide forward */
+    trio_mount();
+    step3(0, IN_JUMP, 0, 1);
+    CHECK(!S.players[1].horse && h->rider == 2 && h->rider2 == 0);
+    /* the one in the middle jumps off: the third slides forward */
+    trio_mount();
+    step3(0, 0, IN_JUMP, 1);
+    CHECK(!S.players[2].horse && h->rider == 1 && h->rider2 == 0);
+    /* the last jumps off: the two stay where they sit */
+    trio_mount();
+    step3(IN_JUMP, 0, 0, 1);
+    CHECK(!S.players[0].horse && h->rider == 1 && h->rider2 == 2);
+}
+
+/* 2-2: a seed each at the start of the glide. */
+static void test_trio_glide(void)
+{
+    int k;
+    trio_level(0x23);
+    CHECK(S.seed_count == L.seed_count + 1);
+    CHECK(S.seeds[S.seed_count - 1].x == 2 * L.seeds[1].x - L.seeds[0].x);
+    for (k = 0; k < 3; k++) {
+        const seed_spot_t *d = &S.seeds[k == 2 ? S.seed_count - 1 : k];
+        stand(k, d->x);
+        S.players[k].b.y = FX(d->y);
+    }
+    step3(0, 0, 0, 1);
+    CHECK(S.players[0].seed > 0 && S.players[1].seed > 0 && S.players[2].seed > 0);
+    setup(PAIR_LASSE_MAJKEN); /* (a pair's glide is as it was: checked by test_forest) */
+}
+
+/* 6-2: three run, and the light shoves the last. */
+static void test_trio_dawn(void)
+{
+    trio_level(0x62);
+    step3(IN_RIGHT, IN_RIGHT, IN_RIGHT, 120);
+    CHECK(S.chase.running);
+    S.flowers = 7;
+    step3(IN_RIGHT, IN_RIGHT, 0, 200);
+    CHECK(S.players[2].b.x >= game_seen_left(&S) + FX(DAWN_EDGE) - FX(1));
+    CHECK(S.players[2].shoved > 0 && S.players[0].shoved == 0 && S.players[1].shoved == 0);
+    CHECK(S.flowers != 7 && (S.flowers & 4)); /* her shoves cost flowers, the first kinds first */
+}
+
 const test_case THREE_TESTS[] = {
     { "a pair is two in the level", test_pair_has_two },
     { "the other, the nearest, the front and the resting with two", test_helpers_with_two },
@@ -488,5 +744,13 @@ const test_case THREE_TESTS[] = {
     { "the trio: the seesaw throws two", test_trio_seesaw },
     { "the trio: one carries the lantern", test_trio_lantern },
     { "the trio: up out of a pit to the one ahead", test_trio_pit },
+    { "the rides' seats: a pair's two, and the trio's three", test_trio_seats },
+    { "the trio: three rafts on the stream", test_trio_stream },
+    { "the trio: two row, the third ducks, shoots and bails", test_trio_boat },
+    { "the trio: Lasse at the lever, the two others duck", test_trio_cart },
+    { "the trio: two in the barrow duck the lines", test_trio_barrow },
+    { "the trio: three on the horse's back", test_trio_horse },
+    { "the trio: a seed each for the glide", test_trio_glide },
+    { "the trio: the light shoves the last", test_trio_dawn },
     { 0, 0 }
 };

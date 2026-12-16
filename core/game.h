@@ -306,7 +306,8 @@ typedef struct {
     int32_t phase; /* horse_state */
     int32_t t; /* steps in this state */
     int32_t rider; /* the player on its back, or -1 */
-    int32_t rider2; /* the ride over the bog (Myren 4-2): the second, behind, or -1 */
+    int32_t rider2; /* the ride over the bog (Myren 4-2): the second, behind, or -1. In the trio a
+                       third may sit behind them: the one with `horse` who is neither (horse_third) */
     int32_t bolt; /* over the bog: steps left of it bolting, faster than ever towards the next pool */
     int32_t bolt_next; /* steps of galloping until it may bolt (again) */
     int32_t calm; /* ↓ presses on the beat by the one in front, towards HORSE_CALM_PRESSES */
@@ -911,6 +912,7 @@ int body_wading(const game_state *s, const body_t *b); /* Mosslurven in the wate
 void ride_init(game_state *s, const level_t *lv);
 void ride_step(game_state *s, const input_t *in);
 fx ride_lane_x(int32_t lane); /* the middle of a lane, sideways */
+int ride_seat(const game_state *s, int n); /* who sits in seat n: 0 the biggest, 1 the next, 2 the third (-1 for a pair) */
 
 /* encounter.c: the meeting with Näcken */
 void encounter_init(game_state *s);
