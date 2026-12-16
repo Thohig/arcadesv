@@ -179,6 +179,7 @@ typedef struct {
     int32_t laugh_cool;
     int32_t dir; /* the ring's way round, 1 or -1: from the first hit it turns back now and then */
     int32_t turned; /* steps since it last turned back (for the picture and the text) */
+    fx row; /* 0 in the ring, FX_ONE spread out in a row while they hover to be picked */
 } ring_t;
 
 typedef enum { RADE_AWAY = 0, RADE_RISE, RADE_SING, RADE_TURN, RADE_LISTEN, RADE_FLEE, RADE_HURT, RADE_GIVEN, RADE_GONE } rade_phase;

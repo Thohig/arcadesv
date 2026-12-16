@@ -243,6 +243,43 @@ static void test_ring_level(void)
     }
 }
 
+/* hovering still they stand in a row with room between: from the gap beside each, a cone
+   flying at it meets that one first, and a blow that reaches two counts for the nearer */
+static void test_ring_row(void)
+{
+    uint32_t seed;
+    for (seed = 1; seed <= 12; seed++) {
+        int i, j, side, n;
+        fx lx[RING_LIGHTS], ly[RING_LIGHTS];
+        ring(seed);
+        run_to(RING_STOP);
+        step_n(&S, 0, 0, RING_ROW_TICKS + 1);
+        CHECK(S.ring.phase == RING_STOP && S.ring.row == FX_ONE);
+        for (i = 0; i < RING_LIGHTS; i++) ring_light(&S, i, &lx[i], &ly[i]);
+        for (i = 0; i < RING_LIGHTS; i++)
+            for (j = i + 1; j < RING_LIGHTS; j++) CHECK(fx_abs(lx[i] - lx[j]) >= FX(RING_ROW_GAP) - FX_ONE);
+        for (i = 0; i < RING_LIGHTS; i++)
+            for (side = -1; side <= 1; side += 2) {
+                int got = -1;
+                for (n = 0; n <= RING_BOT_THROW && got < 0; n += 2) {
+                    fx x = lx[i] + side * FX(RING_BOT_THROW - n);
+                    int64_t best = 0;
+                    for (j = 0; j < RING_LIGHTS; j++) {
+                        int64_t d = (int64_t)(lx[j] - x) * (lx[j] - x) + (int64_t)(ly[j] - ly[i]) * (ly[j] - ly[i]);
+                        if (fx_within(lx[j] - x, ly[j] - ly[i], FX(RING_HIT_RADIUS)) && (got < 0 || d < best)) { got = j; best = d; }
+                    }
+                }
+                CHECK(got == i);
+            }
+        /* the right one, struck where it hangs, counts */
+        CHECK(ring_hit(&S, lx[S.ring.right], ly[S.ring.right], PLAYER_MAJKEN) && S.ring.phase == RING_RIGHT);
+        /* back into the ring to show and dance */
+        run_to(RING_DANCE);
+        step_n(&S, 0, 0, RING_ROW_TICKS + 1);
+        CHECK(S.ring.row == 0);
+    }
+}
+
 /* only while they hover still does a pick count; a wrong one laughs and the dance starts again */
 static void test_ring_picks(void)
 {
@@ -327,6 +364,7 @@ const test_case BOG_TESTS[] = {
     { "the ring dance turns back from the first hit", test_ring_turns },
     { "Myren 4-2: the ring dance stays in the picture", test_ring_level },
     { "the ring dance: picks count only when they stop", test_ring_picks },
+    { "the ring dance: they hover in a row, none in the way", test_ring_row },
     { "the ring dance: three right picks give the whistle", test_ring_given },
     { "the ring dance: the lantern shows faces close by", test_ring_lantern },
     { "Myren 4-1: dark, a lantern, moss mats and will-o'-wisps", test_bog_level },

@@ -45,7 +45,7 @@ En färdbana behöver inga `spawns`, och `length` är bäckens längd.
 
 I ett möte med skogsrået (`kind` = `skogsra`) är banan en enda bild, som mötet med Näcken. Hon står på platserna i `RADE_SPOTS` (`core/tuning.h`) och behöver inga lager i kartan.
 
-I lyktgubbarnas ringdans (`kind` = `ringdans`, Myren) är banan en enda mörk bild. Fem lyktgubbar dansar i en ring runt `RING_CX` (`core/tuning.h`); banan behöver bara `spawns`, `dark` och lagret `lantern`.
+I lyktgubbarnas ringdans (`kind` = `ringdans`, Myren) är banan en enda mörk bild. Fem lyktgubbar dansar i en ring runt `RING_CX` (`core/tuning.h`). När de stannar för att väljas glider de ut på en rad med `RING_ROW_GAP` mellan sig, så att ingen står i vägen för ett kast mot en annan. Banan behöver bara `spawns`, `dark` och lagret `lantern`.
 
 I en bonusbana (`kind` = `bonus`) är banan en enda bild som loopar: den som går ut till höger kommer in till vänster. Smultronen i lagret `pickups` (typ `berry`) är inte smultronen själva utan platserna där de kan ligga; kärnan lägger ut sju i taget på olika platser. I Trädgården ställer kärnan midsommarstången mitt i bilden och lägger till kransarna. Bonusbanorna listas i `BONUS_LEVELS` i `assets/levels/levels.c`, inte i `LEVELS`.
 

@@ -26,9 +26,10 @@ static uint32_t play_version(int version)
     return h;
 }
 
-/* taken from main at c5bdaff, before the trailer's shots had a pair, keys or flags */
-#define OLD_LONG 0x944e9de1u
-#define OLD_SHORT 0xca69e734u
+/* taken from main at c5bdaff, before the trailer's shots had a pair, keys or flags; taken again
+   when the ring dance got its row (ring_t.row), a word more in the hash: the ring is in no shot */
+#define OLD_LONG 0x41502cb1u
+#define OLD_SHORT 0x97e83f64u
 
 static void old_trailer_unchanged(void)
 {
