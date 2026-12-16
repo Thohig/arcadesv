@@ -714,6 +714,14 @@ static void draw_lilies(surface8 *d, const game_state *s)
     for (i = 0; i < s->lily_count && LV->lilies > 0; i++) {
         const lily_t *l = &s->lilies[i];
         int dx = lily_trembles(s, l) ? ((s->tick & 2) ? 1 : -1) : 0;
+        if (l->beat == LILY_HOLE) continue; /* a hölje with no bridge: no pad (docs/planer/PLAN_DROMBRON.md) */
+        if (l->beat == LILY_MIST) { /* the dream bridge: a pale pad of mist */
+            int cx = sx(FX(l->x + l->w / 2)), y = sy(FX(s->ground_y + WATER_BELOW + 3)), rx = wscale(l->w / 2 + 4);
+            s8_ellipse(d, cx, y, rx + 1, wscale(6) + 1, C_FOAM);
+            s8_ellipse(d, cx, y, rx, wscale(6), COL[K_SNOW]);
+            s8_hline(d, cx - rx / 2, cx + rx / 3, y - wscale(2), C_FOAM);
+            continue;
+        }
         sprite(d, LV->lily0 + i % LV->lilies, sx(FX(l->x)) + dx, sy(FX(s->ground_y + WATER_BELOW + l->depth)), 0);
         if (l->depth > LILY_SOLID_DEPTH) {
             /* rings spreading on the water while it is under */
@@ -731,6 +739,11 @@ static void draw_water_front(surface8 *d, const game_state *s)
     int i;
     for (i = 0; i < s->water_count; i++) {
         int x0 = sx(FX(s->waters[i].x0)), x1 = sx(FX(s->waters[i].x1)), y = sy(FX(s->ground_y + WATER_BELOW + 6));
+        if (water_holje(s, i)) { /* a hölje: black, with a glossy streak (docs/planer/PLAN_DROMBRON.md) */
+            s8_rect(d, x0, y, x1 - x0, SCREEN_H - y, COL[K_TUNNEL]);
+            s8_hline(d, x0 + (x1 - x0) / 8, x0 + (x1 - x0) / 2, y + wscale(2), C_FOAM);
+            continue;
+        }
         s8_rect(d, x0, y, x1 - x0, SCREEN_H - y, C_WATER);
         s8_hline(d, x0, x1 - 1, y, C_FOAM);
     }
@@ -3354,7 +3367,7 @@ void scene_draw_page(scene_t *sc, surface8 *d, int page, scene_overlay overlay)
     const int art_y = py0 + ph - 40 - PAGE_ART_H - note_lines * FONT_SMALL.line_height;
     int text_end;
     uint32_t shown = (uint32_t)(page + 2) | (uint32_t)overlay << 8 | (sc->menu && overlay ? menu_sig(sc->menu) << 10 : 0) |
-                     (sc->page_note[0] ? 0x80u : 0);
+                     (sc->page_note[0] ? 0x80u : 0) | (sc->page_more ? 0x40u : 0);
     int playing = page < 0 && overlay && sc->menu && sc->menu->screen == MENU_SPLASH; /* the title's play moves */
     if (sc->page_shown == shown && !playing) {
         memset(sc->changed, 0, sizeof sc->changed);
@@ -3381,6 +3394,8 @@ void scene_draw_page(scene_t *sc, surface8 *d, int page, scene_overlay overlay)
     s8_round_rect(d, px0 + 8, py0 + ph - 11, pw - 16, 3, 1, C_GOLD);
     s8_text_centered(d, &FONT_MAIN, SCREEN_W / 2, py0 + 26, str_get(campaign_page_title(page)), C_RED, C_RED);
     text_end = wrapped_text(d, &FONT_MAIN, px0 + 36, py0 + 56, pw - 72, str_get(campaign_page_text(page)), C_DARK);
+    if (page >= 0 && sc->page_more) /* the brave setting's sentence before Myren 4-1, as its own paragraph */
+        text_end = wrapped_text(d, &FONT_MAIN, px0 + 36, text_end + FONT_MAIN.line_height / 2, pw - 72, str_get((string_id)sc->page_more), C_DARK);
     /* the picture, if the text leaves room for it (it is not drawn when its region is not in) */
     if (page < PAGE_COUNT && text_end <= art_y) sprite(d, PAGE_ART(page), (SCREEN_W - PAGE_ART_W) / 2, art_y, 0);
     if (note_lines == 1) /* between the picture and "turn the page", centred as on the web page */

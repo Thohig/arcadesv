@@ -85,6 +85,8 @@ typedef struct {
        on the page after a level the flowers missed in it ("" none) */
     int wreath;
     char page_note[320]; /* (RECORDS_LINE_MAX) */
+    /* a sentence after the story page's text (campaign_page_more), set by the shell; 0 none */
+    int page_more;
     /* the companion points at a plate or gate (bot_t.point_x; 0 none), set by the shell */
     int point_who, point_x;
     /* Maran's dream: when it began and when they woke (the scene's clock), for the veil */
