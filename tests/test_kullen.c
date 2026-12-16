@@ -181,7 +181,7 @@ static void test_kulle(void)
     game_init(&S, &L, 1);
     CHECK(S.kulle.on && S.kulle.phase == KULLE_HIDE && S.moss.escaped);
     CHECK(S.moss.b.x == FX(kulle_pile_x(KULLE_FIRST_PILE)));
-    CHECK(kulle_flee_to(1, FX(100)) == 2 && kulle_flee_to(1, FX(600)) == 0 && kulle_flee_to(2, FX(300)) == 0);
+    CHECK(kulle_flee_to(&S, 1, FX(100)) == 2 && kulle_flee_to(&S, 1, FX(600)) == 0 && kulle_flee_to(&S, 2, FX(300)) == 0);
     /* Majken runs past the nest: he stays */
     put(PLAYER_MAJKEN, FX(kulle_pile_x(1) - 80));
     run2(0, IN_RIGHT, 70);
@@ -231,6 +231,33 @@ static void test_kulle_bots(void)
     CHECK(horses);
 }
 
+/* the trio: a person standing about, and the computer plays the two others; the one waiting
+   reckons with all five piles and his turn, and they bring him to sit */
+static void test_kulle_trio_bots(void)
+{
+    int seed, sat = 0;
+    for (seed = 1; seed <= 4; seed++) {
+        bot_t b[3];
+        carry_t c;
+        int n = 0, k = first_level_of(6) + 2;
+        level_load(&L, LEVELS[k].data, *LEVELS[k].size);
+        memset(&c, 0, sizeof c);
+        c.pair = PAIR_ALL;
+        game_init_carry(&S, &L, seed, &c);
+        for (k = 1; k < 3; k++) {
+            bot_init(&b[k], &BOT_COMPANION, k, seed + k);
+            bot_follow(&b[k], 0);
+        }
+        while (n++ < 60 * STEPS_PER_SECOND && S.kulle.phase != KULLE_SIT && !S.lost) {
+            input_t in[NUM_PLAYERS] = { 0 };
+            for (k = 1; k < 3; k++) in[k] = bot_input(&b[k], &S);
+            game_step(&S, in);
+        }
+        sat += S.kulle.phase == KULLE_SIT;
+    }
+    CHECK(sat == 4);
+}
+
 /* the finale: he is sad, a wrong gift makes a scene and lies at home again, the tune ends it */
 static void test_finale(void)
 {
@@ -275,6 +302,7 @@ const test_case KULLEN_TESTS[] = {
     { "the finale: the gifts, and the tune", test_finale },
     { "Mot soluppgången 6-3: frightened out, into the arms of the other", test_kulle },
     { "bots of all kinds bring Mosslurven to sit", test_kulle_bots },
+    { "the trio: two computer players bring Mosslurven to sit", test_kulle_trio_bots },
     { "Gryningsjakten 6-2: the picture moves on, the dawn light pushes", test_dawn_chase },
     { "bots of all kinds get through the dawn chase", test_dawn_bots },
     { "Kullen 6-1: five sound places and a heap", test_kullen_level },

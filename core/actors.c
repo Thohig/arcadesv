@@ -722,7 +722,9 @@ void creatures_step(game_state *s)
             if (e->stun > 1 || !creature_touches_player(s, e))
                 if (--e->stun == 0) e->stun_kind = STUN_NONE;
         } else if (s->easy && (s->tick & 1)) {
-            /* the easy setting: the väsen move at half the speed */
+            /* the easy setting: the väsen move at half the speed (their clock too: a badger's dig
+               and a wisp's circle run on e->t) */
+            e->t--;
         } else {
             switch (CREATURE_DEFS[e->type].move) {
             case MOVE_PATROL: move_patrol(s, e); break;
@@ -833,6 +835,10 @@ static void knock(game_state *s, int idx, fx from_x, int costs)
         }
         p->resting = REST_TICKS;
         p->attack = p->blow = 0;
+        if (p->riding) { /* out of breath on his shoulders: she is off them, not resting up there */
+            p->riding = 0;
+            p->remount = REMOUNT_TICKS;
+        }
         if (s->flowers) {
             int have[FLOWER_KINDS], n = 0, f;
             for (f = 0; f < FLOWER_KINDS; f++)
@@ -1477,10 +1483,14 @@ void moss_step(game_state *s)
     }
 
     /* one thrown at him from the other's shoulders: he leaps away again, even in mid-leap */
-    if (who_can(s, CAN_RIDE) >= 0) {
-        const body_t *f = &s->players[who_can(s, CAN_RIDE)].b;
-        if (f->coast && !f->ground && m->slip && fx_abs(f->x - m->b.x) < FX(MOSS_NEAR) && fx_abs(f->y - m->b.y) < FX(90))
-            m->slip = 0;
+    { /* any who can ride: in the trio Stina is thrown too */
+        int k;
+        for (k = 0; k < s->player_count; k++) {
+            const body_t *f = &s->players[k].b;
+            if (!player_can(s, k, CAN_RIDE)) continue;
+            if (f->coast && !f->ground && m->slip && fx_abs(f->x - m->b.x) < FX(MOSS_NEAR) && fx_abs(f->y - m->b.y) < FX(90))
+                m->slip = 0;
+        }
     }
     if (dist < FX(MOSS_NEAR) && dist > FX(-MOSS_BEHIND) && !m->slip) {
         int k;

@@ -104,6 +104,8 @@ const char *const STRINGS_SV_TRIO[STR_COUNT] = {
     [STR_BUSH_TIP] = "Lasse tränger sig genom busken. Majken och Stina kryper, eller hoppar över.",
     [STR_VATTE_TIP] = "Vätten rullade ihop sig till sten! Lasse öppnar den med magplask, eller träffa den på avstånd.",
     [STR_TRIP_TIP] = "En snubbeltråd! Hoppa över dem, eller blås av dem med maskrosfrön eller sälgpipan.",
+    [STR_BOTH_OUT] = "Alla tre hämtar andan … Försök igen!",
+    [STR_CHECKPOINT] = "En lykta tänds. Hämtar ni alla tre andan börjar ni om här.",
 };
 
 /* ---- the Christmas night's: Stina has her Lucia crown and jingle bell ---- */

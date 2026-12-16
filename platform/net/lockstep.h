@@ -29,8 +29,10 @@
    see, so that old and new builds never meet and part mid-hunt. 1: the texts with arg 0 (2026-12-13).
    2: a third place in the game's state (three players, docs/planer/PLAN_TRE.md, 2026-12-16).
    3: the trio over the network, its third played by the computer on both machines alike (the
-   same day: an older build would take the trio's start for Lasse and Majken). */
-#define NET_RULES 3
+   same day: an older build would take the trio's start for Lasse and Majken). 4: the computer
+   players start each level afresh, Stina's strawberries count, and the other fixes of the bug
+   hunt (2026-12-16). */
+#define NET_RULES 4
 #define NET_WINDOW 64 /* steps of keys kept; the delay must be well below this */
 #define NET_HASH_EVERY 50
 #define NET_START_BYTES 40 /* the host's progress bytes (campaign.h, PROGRESS_BYTES) */

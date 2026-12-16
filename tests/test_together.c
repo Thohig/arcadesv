@@ -143,6 +143,37 @@ static void test_falls_off_when_he_is_hurt(void)
     CHECK(majken()->horses == MAX_HORSES);
 }
 
+/* She loses her last horse up there: she is off his shoulders while she catches her breath,
+   and he is alone again (no wading, his own attack). */
+static void test_rests_off_the_shoulders(void)
+{
+    setup(0);
+    climb_on();
+    CHECK(majken()->riding);
+    majken()->horses = 1;
+    player_hurt(&S, PLAYER_MAJKEN, majken()->b.x + FX(10));
+    CHECK(majken()->resting && !majken()->riding && player_rider(&S, PLAYER_LASSE) < 0);
+    step_n(&S, 0, 0, 1);
+    CHECK(!majken()->riding && !lasse()->wading);
+}
+
+/* The easy setting: a badger digs on half the clock (two holes in five of its rounds), whatever
+   step it started on. */
+static void test_easy_badger(void)
+{
+    int t0, holes[2], i, k;
+    for (t0 = 0; t0 < 2; t0++) {
+        creature_t *e;
+        setup(0);
+        S.easy = 1;
+        e = add_creature(&S, CREATURE_BADGER, 1500, L.ground_y, 1);
+        e->t = t0;
+        for (i = 0; i < 5 * (BADGER_DIG_EVERY + BADGER_DIG_TICKS); i++) step_n(&S, 0, 0, 1);
+        for (holes[t0] = k = 0; k < MAX_HOLES; k++) holes[t0] += S.hole_age[k] != 0;
+    }
+    CHECK(holes[0] == 2 && holes[1] == 2);
+}
+
 /* Alone he falls into deep water; with her on his shoulders he wades through it. */
 static void test_carry_over_water(void)
 {
@@ -204,9 +235,56 @@ static void test_bots_carry_over(void)
     CHECK(lasse()->horses == MAX_HORSES && majken()->horses == MAX_HORSES);
 }
 
+/* A computer player made once plays level after level (as on the web): at a new level, or the
+   same one started over, it forgets where the other one got to in the last one, and still
+   holds back and stays with the one it follows. */
+static void test_bot_new_level(void)
+{
+    bot_t bm;
+    int i;
+    setup(0);
+    bot_init(&bm, &BOT_SHY, PLAYER_MAJKEN, 4);
+    bot_follow(&bm, PLAYER_LASSE);
+    bm.knows = 1;
+    for (i = 0; i < 2 * STEPS_PER_SECOND; i++) step_n(&S, IN_RIGHT, bot_input(&bm, &S), 1);
+    lasse()->b.x = FX(3500); /* the end of the level */
+    for (i = 0; i < STEPS_PER_SECOND; i++) step_n(&S, 0, bot_input(&bm, &S), 1);
+    CHECK(bm.other_best > FX(3000) && bm.shy_best > FX(3000));
+    setup(0); /* the next level */
+    bot_input(&bm, &S);
+    CHECK(bm.other_best < FX(1000) && bm.shy_best < FX(1000) && bm.other_stuck == 0 && bm.shy_wait == 0);
+    CHECK(bm.best_x < FX(1000) && bm.stuck <= 1 && bm.cart_skip == -1);
+    CHECK(bm.persona == &BOT_SHY && bm.idx == PLAYER_MAJKEN && bm.follow == PLAYER_LASSE && bm.knows == 1);
+}
+
 /* Two at one keyboard, and Majken's player leaves: after TAKEOVER_STEPS the computer plays her,
    she follows Lasse; one key from her player and she is hers again. Nobody pressing anything
    (both away) does not start it. */
+/* Two people and the computer's Stina (the web's usual game): a person's place left alone is taken,
+   and the computer's own place does not count as someone still playing */
+static void test_takeover_beside_computer(void)
+{
+    static takeover_t t;
+    carry_t c;
+    input_t in[NUM_PLAYERS];
+    int i, bits = 0;
+    memset(&L, 0, sizeof L);
+    L.length = 4000; L.ground_y = 380; L.spawn_x[0] = 200; L.spawn_x[1] = 100; L.spawn_x[2] = 3000;
+    memset(&c, 0, sizeof c);
+    c.pair = PAIR_ALL;
+    game_init_carry(&S, &L, 1, &c);
+    CHECK(S.player_count == 3);
+    takeover_reset(&t);
+    for (i = 0; i < TAKEOVER_STEPS + 10; i++) { in[0] = IN_RIGHT; in[1] = in[2] = 0; bits = takeover_step_people(&t, &S, 1, in, 7, 3); }
+    CHECK(bits == 2);
+    takeover_reset(&t);
+    for (i = 0; i < TAKEOVER_STEPS + 10; i++) { in[0] = in[1] = in[2] = 0; bits = takeover_step_people(&t, &S, 1, in, 7, 3); }
+    CHECK(bits == 0);
+    takeover_reset(&t);
+    for (i = 0; i < TAKEOVER_STEPS + 10; i++) { in[0] = IN_RIGHT; in[1] = IN_LEFT; in[2] = 0; bits = takeover_step(&t, &S, 1, in, 7); }
+    CHECK(bits == 4);
+}
+
 static void test_takeover(void)
 {
     static takeover_t t;
@@ -529,6 +607,8 @@ static void test_majken_carries_stina(void)
 }
 
 const test_case TOGETHER_TESTS[] = {
+    { "out of breath on his shoulders, she is off them", test_rests_off_the_shoulders },
+    { "the easy setting: a badger digs at half the pace", test_easy_badger },
     { "Lasse and Majken have the abilities they always had", test_figures },
     { "Stina's pairs: who carries, rides, lifts and pushes", test_stina_pairs },
     { "Stina's whistle sends a wave far ahead", test_stina_wave },
@@ -543,7 +623,9 @@ const test_case TOGETHER_TESTS[] = {
     { "Baeckahaesten scatters creatures", test_horse_scatters_creatures },
     { "nobody gets on Baeckahaesten from the side", test_horse_not_from_the_side },
     { "two computer players carry each other over deep water", test_bots_carry_over },
+    { "a computer player starts each level afresh", test_bot_new_level },
     { "two at one keyboard: the computer plays a figure left alone, and gives it back", test_takeover },
+    { "two at one keyboard beside the computer's Stina: a place left alone is taken", test_takeover_beside_computer },
     { "Majken jumps onto Lasse's shoulders and rides along", test_climb_on },
     { "walking past him she does not climb on", test_no_climb_from_the_side },
     { "from his shoulders she jumps much higher", test_jump_from_shoulders },

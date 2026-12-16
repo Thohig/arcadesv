@@ -451,7 +451,47 @@ static void test_bonus_wisps(void)
     CHECK(j == 3 && over_berry == 2 && over_pool == 1);
 }
 
+/* Kullen's: the cat takes the last strawberry of a round, and the next round still comes */
+static void test_bonus_cat_takes_last(void)
+{
+    int i, f = -1, rounds;
+    CHECK(level_load(&L, BONUS_LEVELS[5].data, *BONUS_LEVELS[5].size) == 0);
+    game_init(&S, &L, 3);
+    no_creatures();
+    for (i = 0; i < MAX_PICKUPS; i++)
+        if (S.pickups[i].active && S.pickups[i].flower != 1) {
+            if (f < 0) f = i;
+            else S.pickups[i].active = 0; /* the players picked the others */
+        }
+    CHECK(f >= 0);
+    S.bonus.left = 1;
+    rounds = S.bonus.rounds;
+    bonus_stolen(&S, &S.pickups[f]);
+    step_n(&S, 0, 0, 2);
+    CHECK(S.bonus.left > 0 && lying() > 0 && S.bonus.rounds == rounds); /* a new round, and no voice */
+}
+
+/* the trio: Stina's strawberries count toward the spare horses too */
+static void test_bonus_trio_horses(void)
+{
+    int i;
+    carry_t c;
+    CHECK(level_load(&L, BONUS_LEVELS[0].data, *BONUS_LEVELS[0].size) == 0);
+    memset(&c, 0, sizeof c);
+    c.pair = PAIR_ALL;
+    game_init_carry(&S, &L, 4, &c);
+    CHECK(S.player_count == 3);
+    no_creatures();
+    S.bonus.berries[2] = BONUS_HORSE_EVERY - 1;
+    for (i = 0; i < MAX_PICKUPS && !S.pickups[i].active; i++) {}
+    CHECK(i < MAX_PICKUPS);
+    bonus_berry(&S, 2, &S.pickups[i]);
+    CHECK(S.bonus.berries[2] == BONUS_HORSE_EVERY && S.bonus.horses == 1);
+}
+
 const test_case BONUS_TESTS[] = {
+    { "Kullen's bonus: the cat takes a round's last strawberry, and the next round comes", test_bonus_cat_takes_last },
+    { "the trio's bonus: the third one's strawberries win spare horses", test_bonus_trio_horses },
     { "Kullen's bonus: a shelf rains strawberries and wakes a vittra", test_bonus_rain },
     { "Skogen bonus: strawberries on the beat", test_bonus_beat },
     { "Kullen bonus: the cat steals strawberries", test_bonus_cat_steals },

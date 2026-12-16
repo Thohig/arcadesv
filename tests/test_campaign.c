@@ -407,6 +407,56 @@ static void test_campaign_brave_secret(void)
     CHECK(C.mode == CAMP_PAGE && C.progress.matches == BRAVE_MATCHES_MAX && !C.match_gift);
 }
 
+/* a music box's match is given once a chase: found, saved and continued, the box is not there again */
+static void test_campaign_brave_secret_saved(void)
+{
+    input_t none[2] = { 0, 0 };
+    uint8_t b[PROGRESS_BYTES];
+    progress_t q;
+    int bit = 1 << (LEVELS[0].region - 1);
+    campaign_new(&C, 23);
+    campaign_set_brave(&C, 1);
+    turn_page();
+    turn_page();
+    CHECK(C.game.secret_x > 0);
+    C.game.secret_found = 1;
+    campaign_step(&C, none);
+    CHECK(C.progress.matches == BRAVE_MATCHES + 1 && (C.progress.secrets & bit));
+    progress_pack(&C.progress, b);
+    CHECK(progress_unpack(&q, b, PROGRESS_BYTES) == 0 && q.secrets == C.progress.secrets);
+    CHECK(campaign_continue(&C, &q, 24) == 0 && (C.secrets_shown & bit));
+    turn_page();
+    CHECK(C.mode == CAMP_PLAY && C.game.secret_x == 0 && C.progress.matches == BRAVE_MATCHES + 1);
+}
+
+/* the brave setting turned off after a game over: no match told of, and no region start */
+static void test_campaign_brave_off_after_loss(void)
+{
+    input_t none[2] = { 0, 0 };
+    int k;
+    campaign_new(&C, 19);
+    campaign_set_brave(&C, 1);
+    turn_page();
+    turn_page();
+    lose();
+    CHECK(C.mode == CAMP_PAGE && C.match_told);
+    campaign_set_brave(&C, 0);
+    CHECK(!C.match_told);
+    /* with the box empty: turned off before the region starts over, it is the usual game over */
+    campaign_new(&C, 19);
+    campaign_set_brave(&C, 1);
+    turn_page();
+    turn_page();
+    C.progress.matches = 0;
+    C.game.lost = 1;
+    campaign_step(&C, none);
+    CHECK(C.mode == CAMP_OUT);
+    campaign_set_brave(&C, 0);
+    for (k = 0; k < 3 * STEPS_PER_SECOND; k++) campaign_step(&C, none);
+    CHECK(C.mode == CAMP_PAGE && C.page == LEVELS[C.progress.level].page);
+    CHECK(!C.progress.brave && C.progress.matches == 0 && !C.match_told);
+}
+
 /* the setting and the matches are saved, and a save from before has the usual setting */
 static void test_campaign_brave_saved(void)
 {
@@ -653,6 +703,8 @@ static void test_net_page(void)
 }
 
 const test_case CAMPAIGN_TESTS[] = {
+    { "a music box's match once a chase, also after a continue", test_campaign_brave_secret_saved },
+    { "the brave setting turned off after a game over", test_campaign_brave_off_after_loss },
     { "a broken network game gets its page, and the level goes on", test_net_page },
     { "a level's goal section and catch point", test_level_goal },
     { "the near-capture ends the level", test_near_capture },

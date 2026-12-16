@@ -176,7 +176,7 @@ static int flee_to(int n, int at, fx from_x)
     return best;
 }
 
-int kulle_flee_to(int at, fx from_x) { return flee_to(KULLE_PILES, at, from_x); }
+int kulle_flee_to(const game_state *s, int at, fx from_x) { return flee_to(kulle_piles(s), at, from_x); }
 
 /* the pile furthest from whichever player is nearer to it */
 static int far_pile(const game_state *s)

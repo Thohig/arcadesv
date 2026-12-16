@@ -387,6 +387,8 @@ void creature_stomp(game_state *s, int k, creature_t *e)
     p->b.coast = 0;
     p->b.coyote = 0;
     p->b.jbuf = 0;
+    p->pound = 0; /* a belly flop onto a väsen is a stomp: the bounce is no flop, and no shockwave where it lands */
+    p->slide = 0;
     p->stomps++;
     if (!(s->hinder_tips & HTIP_STOMP)) {
         s->hinder_tips |= HTIP_STOMP;
@@ -510,6 +512,7 @@ int rollers_key(game_state *s, fx x, fx y)
         roller_t *r = &s->rollers[i];
         if (r->on && fx_abs(r->rx - x) < FX(ROLL_R + 16) && fx_abs((r->ry - FX(ROLL_R)) - y) < FX(ROLL_R + 22)) {
             roller_crumble(s, r);
+            r->t = r->every; /* the next one comes as after any other stone, not as the first after waking */
             return 1;
         }
     }

@@ -314,6 +314,31 @@ static void test_boat_bot(void)
     }
 }
 
+/* A human-like computer player on the stream: its reaction time varies, but every lane press it
+   decides on is pressed once, none lost and none twice. */
+static void test_ride_human_presses(void)
+{
+    static const bot_persona *const P[] = { &BOT_SMALL_CHILD, &BOT_HUMAN_CALM, &BOT_HUMAN_EAGER };
+    level_t lv;
+    int p;
+    level_load(&lv, LEVELS[first_level_of(3) + 1].data, *LEVELS[first_level_of(3) + 1].size);
+    for (p = 0; p < 3; p++) {
+        bot_t b[2];
+        int k, n = 0, decided = 0, pressed = 0;
+        game_init(&S, &lv, 1 + p);
+        for (k = 0; k < 2; k++) bot_init(&b[k], P[p], k, 1 + p);
+        while (!S.cleared && n++ < NIGHT_FULL) {
+            input_t in[2];
+            for (k = 0; k < 2; k++) in[k] = bot_input(&b[k], &S);
+            decided += (b[0].queue[(b[0].head + BOT_MAX_DELAY - 1) % BOT_MAX_DELAY] & (IN_LEFT | IN_RIGHT)) != 0;
+            pressed += (in[0] & (IN_LEFT | IN_RIGHT)) != 0;
+            game_step(&S, in);
+        }
+        CHECK(S.cleared);
+        CHECK(decided > 0 && pressed <= decided && decided - pressed <= 1); /* (one may still be on its way) */
+    }
+}
+
 const test_case RIDE_TESTS[] = {
     { "the boat: each oar turns it, both in time go straight", test_boat_oars },
     { "the boat: rocks, branches and bells", test_boat_crash },
@@ -329,5 +354,6 @@ const test_case RIDE_TESTS[] = {
     { "a bell is a sound found", test_ride_bell },
     { "the end of the stream", test_ride_end },
     { "the computer rides the stream", test_ride_bot },
+    { "a human-like computer presses each lane press once", test_ride_human_presses },
     { 0, 0 }
 };

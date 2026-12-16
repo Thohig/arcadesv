@@ -102,6 +102,9 @@ typedef struct {
     int32_t ring_seen; /* the trio's ring dance: the whistles it has seen in this stop (bits) */
     fx shy_best; /* a shy one (bot_persona.shy): how far the other one has come, */
     int32_t shy_wait; /* and for how many steps not (moved on or not, standing still too) */
+    /* the level it plays: when the tick goes back or the level changes, a new level (or the same
+       one again) has started, and bot_input forgets what it knew of the last one */
+    int32_t seen_tick, seen_level;
 } bot_t;
 
 void bot_init(bot_t *b, const bot_persona *persona, int idx, uint32_t seed);

@@ -59,6 +59,26 @@ static void test_stomp(void)
     step_n(&S, 0, 0, 4);
     CHECK(e->stun > 0 && p->b.vy < 0 && p->horses == MAX_HORSES);
     CHECK(S.hinder_tips & HTIP_STOMP);
+    /* a belly flop onto it is a stomp too: the bounce is no flop, and lands with no shockwave */
+    {
+        int i, wave = 0;
+        start();
+        e = add_creature(&S, CREATURE_VITTRA, 600, 380, -1);
+        p = alone(0, 600);
+        p->b.y = FX(380 - 40);
+        p->b.vy = VEL(150);
+        p->b.ground = 0;
+        p->pound = 1;
+        step_n(&S, 0, 0, 4);
+        CHECK(e->stun > 0 && p->b.vy < 0 && !p->pound);
+        e->active = 0; /* down on the ground, not on it again */
+        for (i = 0; i < 80 && !p->b.ground; i++) {
+            int k;
+            step_n(&S, 0, 0, 1);
+            for (k = 0; k < S.event_count; k++) wave |= S.events[k].type == EV_SHOCKWAVE;
+        }
+        CHECK(p->b.ground && !wave);
+    }
     /* held jump bounces higher */
     {
         double low, high;
@@ -334,6 +354,14 @@ static void test_rollers(void)
     p->b.dir = 1;
     for (i = 0; i < 6 * STEPS_PER_SECOND; i++) step_n(&S, 0, 0, 1);
     CHECK(p->horses == MAX_HORSES);
+    /* the key breaks one: the next comes after `every`, as after any other stone */
+    start();
+    p = alone(1, 700);
+    for (i = 0; i < 6 * STEPS_PER_SECOND && !S.rollers[0].on; i++) step_n(&S, 0, 0, 1);
+    CHECK(S.rollers[0].on);
+    CHECK(rollers_key(&S, S.rollers[0].rx, S.rollers[0].ry - FX(ROLL_R)) == 1);
+    step_n(&S, 0, 0, 1);
+    CHECK(!S.rollers[0].on && S.rollers[0].t >= S.rollers[0].every - 1);
 }
 
 static void test_pine(void)
@@ -416,8 +444,11 @@ static void test_dream_clears(void)
     L.pit_count = L.mush_count = L.roller_count = 1;
     L.pit_x0[0] = 500;
     L.pit_x1[0] = 560;
+    L.shelf_count = 1; /* a split way's shelf: no plates or gates in the dream, so no shelf either */
+    L.shelves[0].x = 900;
+    L.shelves[0].w = 400;
     level_mirror(&L);
-    CHECK(L.pit_count == 0 && L.mush_count == 0 && L.roller_count == 0);
+    CHECK(L.pit_count == 0 && L.mush_count == 0 && L.roller_count == 0 && L.shelf_count == 0);
 }
 
 const test_case HINDER_TESTS[] = {

@@ -843,6 +843,7 @@ static void test_trio_kulle(void)
     CHECK(kulle_piles(&S) == 3);
     level_pair(0x63, PAIR_ALL);
     CHECK(kulle_piles(&S) == 5);
+    CHECK(kulle_flee_to(&S, 1, FX(100)) == 4 && kulle_flee_to(&S, 1, FX(600)) == 3); /* among all five */
     for (k = 0; k < 3; k++) stand(k, 300);
     kulle_flush(&S, 0);
     CHECK(S.kulle.phase == KULLE_RUN && kulle_pile_x(S.kulle.target) == 600); /* the furthest the other way */

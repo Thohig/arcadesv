@@ -97,7 +97,8 @@ void bonus_stolen(game_state *s, pickup_t *f)
         b->stolen_tip = 1;
         game_emit(s, EV_TEXT, STR_BONUS_CAT, 0, f->x, f->y - FX(60));
     }
-    if (--b->left <= 0) b->round_t = 1; /* the round is gone: the next comes (no voice) */
+    if (--b->left <= 0 && b->next == 0) b->next = 1; /* the round is gone: the next comes (no voice; bonus_step
+                                                         starts a round only from next, or round_t while some are left) */
 }
 
 /* how high wreath i hangs, in BONUS_WREATH_STEP: the next one up is a quarter turn on */
@@ -274,10 +275,11 @@ void bonus_berry(game_state *s, int idx, pickup_t *f)
 {
     bonus_t *b = &s->bonus;
     int32_t together, rain = f->flower == 1; /* from Kullen's shelves: not one of the round */
+    int k;
     f->active = 0;
     b->berries[idx]++;
     game_emit(s, EV_SOUND, SFX_BERRY, idx, f->x, f->y);
-    together = b->berries[0] + b->berries[1];
+    for (together = 0, k = 0; k < s->player_count; k++) together += b->berries[k]; /* the trio's third too */
     if (together / BONUS_HORSE_EVERY > b->horses && s->spare + b->horses < BONUS_SPARE_MAX) {
         b->horses++;
         game_emit(s, EV_TEXT, STR_BONUS_HORSE, 0, f->x, f->y - FX(40));

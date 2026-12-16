@@ -104,6 +104,8 @@ const char *const STRINGS_EN_TRIO[STR_COUNT] = {
     [STR_BUSH_TIP] = "Dad pushes through the bush. Majken and Stina crawl, or jump over.",
     [STR_VATTE_TIP] = "The hill sprite curled up into a stone! Dad opens it with a belly flop, or hit it from a distance.",
     [STR_TRIP_TIP] = "A tripwire! Jump over them, or blow them away with dandelion seeds or the willow whistle.",
+    [STR_BOTH_OUT] = "All three catch their breath … Try again!",
+    [STR_CHECKPOINT] = "A lantern lights up. If all three of you catch your breath, you start again here.",
 };
 
 /* ---- the Christmas night's ---- */

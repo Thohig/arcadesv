@@ -341,6 +341,7 @@ int campaign_continue(campaign_t *c, const progress_t *saved, uint32_t seed)
     }
     reset(c, seed);
     c->progress = *p;
+    c->secrets_shown = p->secrets & ((1 << NIGHT_REGIONS) - 1); /* found before the save: not again */
     /* a region starts at its hour of the night (saves from before the night in stages kept the
        whole night's steps) */
     c->progress.region_night = 0;
@@ -448,6 +449,7 @@ void campaign_step(campaign_t *c, const input_t *in)
             c->game.secret_found = 2;
             if (!(c->secrets_shown & bit)) {
                 c->secrets_shown |= bit;
+                p->secrets |= bit; /* saved: a continued chase is the same chase */
                 if (p->brave && p->matches < BRAVE_MATCHES_MAX) {
                     p->matches++;
                     c->match_gift = 1;
@@ -593,6 +595,8 @@ void campaign_set_brave(campaign_t *c, int on)
     if (!on) {
         if (p->brave) c->saves++;
         p->brave = p->matches = 0;
+        c->match_told = c->match_gift = 0; /* no match is told of without the setting */
+        if (c->mode == CAMP_OUT) c->mode = CAMP_LOST; /* the box was empty: now the usual game over */
         /* a hölje is as its map has it again: moss mats where the marks and the mist were */
         if (!c->dreaming) holje_pads(&c->level, LILY_SOFT); /* (the dream's own level is put back when they wake) */
         holje_pads_now(c->dreaming ? &c->awake : &c->game, LILY_HOLE, LILY_SOFT);
@@ -641,7 +645,7 @@ static int32_t level_of_id(int32_t id)
 
 /* "MSNS", then nine fields as big-endian 32-bit words: the level, night and sounds, where dawn
    sends you back to, the version, and (from version 3) the open bonus levels | the regions Maran came in << 8 | the brave
-   setting << 16 | its matches << 17 | the dream bridge << 20, and voices | spare
+   setting << 16 | its matches << 17 | the dream bridge << 20 | the music boxes found << 21, and voices | spare
    horses << 16. From version 3 the levels are their ids (level_info.id), not their places in
    LEVELS. Version 2 and older were the first seven words alone (32 bytes), with places. */
 void progress_pack(const progress_t *p, uint8_t out[PROGRESS_BYTES])
@@ -651,7 +655,8 @@ void progress_pack(const progress_t *p, uint8_t out[PROGRESS_BYTES])
     v[0] = level_id(p->level); v[1] = p->night; v[2] = p->sounds;
     v[3] = level_id(p->region_level); v[4] = p->region_night; v[5] = p->region_sounds;
     v[6] = PROGRESS_VERSION;
-    v[7] = p->bonus_open | (p->mara << 8) | (p->brave ? 1 << 16 : 0) | ((p->matches & 7) << 17) | (p->bridge ? 1 << 20 : 0);
+    v[7] = p->bonus_open | (p->mara << 8) | (p->brave ? 1 << 16 : 0) | ((p->matches & 7) << 17) | (p->bridge ? 1 << 20 : 0) |
+           ((p->secrets & ((1 << NIGHT_REGIONS) - 1)) << 21);
     v[8] = (p->voices & 0xffff) | (p->spare << 16);
     memcpy(out, "MSNS", 4);
     for (i = 0; i < 9; i++) {
@@ -685,6 +690,7 @@ int progress_unpack(progress_t *p, const uint8_t *in, int32_t len)
     p->brave = (v[7] >> 16) & 1;
     p->matches = p->brave ? (v[7] >> 17) & 7 : 0;
     p->bridge = (v[7] >> 20) & 1;
+    p->secrets = (v[7] >> 21) & ((1 << NIGHT_REGIONS) - 1);
     if (p->matches > BRAVE_MATCHES_MAX) p->matches = BRAVE_MATCHES_MAX;
     p->voices = v[8] & 0xffff;
     p->spare = (v[8] >> 16) & 0xffff;

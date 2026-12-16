@@ -1015,7 +1015,7 @@ int kulle_gift_held(const game_state *s, int idx); /* the gift player idx carrie
    whether it is in front of the maypole. 0 when there is no feast. Only for drawing: the same
    on every platform, and nothing in the rules depends on it. */
 int kulle_guest(const game_state *s, int i, int32_t *x, int32_t *dir, int32_t *front);
-int kulle_flee_to(int at, fx from_x); /* (a pair's three piles) */
+int kulle_flee_to(const game_state *s, int at, fx from_x); /* the pile he dashes for (kulle_piles) */
 int kulle_pile_x(int i);
 int kulle_piles(const game_state *s); /* a pair's three, the trio's five */
 void cave_disturb(game_state *s, fx x, fx y);

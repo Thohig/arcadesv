@@ -74,6 +74,7 @@ typedef struct {
     int32_t brave; /* the brave setting (docs/planer/PLAN_MODIGT.md): a game over costs a match */
     int32_t matches; /* in the brave setting: the matches left in the box, 0..BRAVE_MATCHES_MAX */
     int32_t bridge; /* the brave setting: the dream bridge lies over the hölje in Myren 4-1 (PLAN_DROMBRON.md) */
+    int32_t secrets; /* bit r - 1: region r's hidden music box was found in this chase (its match given once) */
 } progress_t;
 
 typedef struct {

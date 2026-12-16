@@ -2,16 +2,16 @@
 #include <string.h>
 #include "bot.h"
 
-const bot_persona BOT_EXPERIENCED = { "van", 4, 3, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0 };
-const bot_persona BOT_BEGINNER = { "nybörjare", 12, 20, 0, 1, 8, 0, 0, 0, 0, 0, 0, 0 };
-const bot_persona BOT_GREEDY = { "girig", 6, 8, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0 };
-const bot_persona BOT_CHILD = { "barn", 12, 25, 0, 0, 8, 0, 0, 0, 0, 0, 0, 0 };
-const bot_persona BOT_COMPANION = { "medspelare", 6, 3, 1, 1, 0, -70, 110, 0, 0, 0, 0, 0 };
+const bot_persona BOT_EXPERIENCED = { "van", 4, 3, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+const bot_persona BOT_BEGINNER = { "nybörjare", 12, 20, 0, 1, 8, 0, 0, 0, 0, 0, 0, 0, 0 };
+const bot_persona BOT_GREEDY = { "girig", 6, 8, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+const bot_persona BOT_CHILD = { "barn", 12, 25, 0, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0 };
+const bot_persona BOT_COMPANION = { "medspelare", 6, 3, 1, 1, 0, -70, 110, 0, 0, 0, 0, 0, 0 };
 /* name, reaction, miss %, greed, attack, dawdle %, lead, attack range, human, reaction_hi, aim
-   error, reading s, tries */
-const bot_persona BOT_HUMAN_CALM = { "lugn människa", 9, 10, 1, 1, 6, 0, 0, 1, 15, 8, 2, 2 };
-const bot_persona BOT_SMALL_CHILD = { "litet barn", 15, 30, 0, 0, 15, 0, 0, 1, 30, 26, 8, 4 };
-const bot_persona BOT_HUMAN_EAGER = { "ivrig människa", 7, 16, 2, 1, 2, 0, 0, 1, 13, 14, 4, 3 };
+   error, reading s, tries, shy */
+const bot_persona BOT_HUMAN_CALM = { "lugn människa", 9, 10, 1, 1, 6, 0, 0, 1, 15, 8, 2, 2, 0 };
+const bot_persona BOT_SMALL_CHILD = { "litet barn", 15, 30, 0, 0, 15, 0, 0, 1, 30, 26, 8, 4, 0 };
+const bot_persona BOT_HUMAN_EAGER = { "ivrig människa", 7, 16, 2, 1, 2, 0, 0, 1, 13, 14, 4, 3, 0 };
 const bot_persona BOT_SHY = { "bakom", 6, 3, 1, 1, 0, -70, 110, 0, 0, 0, 0, 0, 1 };
 
 const bot_persona *bot_aid_persona(int aid)
@@ -39,16 +39,31 @@ const bot_persona *bot_aid_persona(int aid)
 #define PICKUP_RANGE 220
 #define HORSE_OFF_BEFORE 70 /* jumps off Bäckahästen this far before the water */
 
+/* everything it knows of a level, as at its start */
+static void bot_clear(bot_t *b)
+{
+    const bot_persona *persona = b->persona;
+    int32_t idx = b->idx, follow = b->follow, knows = b->knows;
+    rng_t rng = b->rng;
+    memset(b, 0, sizeof *b);
+    b->persona = persona;
+    b->idx = idx;
+    b->rng = rng;
+    b->follow = follow;
+    b->knows = knows; /* what it has understood of the puzzles it keeps */
+    b->last_danger = -1;
+    b->cart_seen = b->cart_skip = -1;
+    b->target = -1;
+    b->ignore_x = -100000;
+}
+
 void bot_init(bot_t *b, const bot_persona *persona, int idx, uint32_t seed)
 {
     memset(b, 0, sizeof *b);
     b->persona = persona;
     b->idx = idx;
-    b->last_danger = -1;
-    b->cart_seen = b->cart_skip = -1;
-    b->target = -1;
-    b->ignore_x = -100000;
     b->follow = -1;
+    bot_clear(b);
     {
         /* mixed well, so that two players with seeds next to each other do not think alike */
         uint32_t h = seed * 2654435761u + (uint32_t)idx * 0x9e3779b9u + 1u;
@@ -1263,7 +1278,7 @@ static int gate_work(bot_t *b, const game_state *s, const player_t *p, input_t *
         }
     }
     if (s->gates[g].plate >= 0) {
-        if (s->players[!b->idx].b.x < me->x - FX(250) && !s->gates[g].crack) return 0; /* the other one first */
+        if (s->players[other_of(b, s)].b.x < me->x - FX(250) && !s->gates[g].crack) return 0; /* the other one first */
         *in = walk_to(me, gx - FX(s->gates[g].crack + 70), FX(8));
         return 1;
     }
@@ -1518,13 +1533,16 @@ static int horse_work(bot_t *b, const game_state *s, const player_t *p, input_t 
     return 1;
 }
 
+/* the trio: this far from his pile it waits for him (past KULLE_FLUSH_R, short of where he
+   turns at KULLE_TURN_TICKS) */
+#define KULLE_BOT_WAY 110
 static input_t kulle_decide(bot_t *b, const game_state *s, const player_t *p)
 {
     const kulle_t *k = &s->kulle;
     const body_t *me = &p->b, *ob = &s->players[other_of(b, s)].b;
     fx pile = FX(kulle_pile_x(k->pile)), dm = fx_abs(me->x - pile), dob = fx_abs(ob->x - pile);
     int flusher, g, held, want = GIFT_NOTES;
-    (void)b;
+    int32_t to;
     if (k->phase == KULLE_SAD) { /* the finale: the tune to him (a child first takes the nearest gift) */
         held = kulle_gift_held(s, b->idx);
         if (held >= 0) return walk_to(me, s->moss.b.x, FX(KULLE_GIVE_R / 2));
@@ -1538,7 +1556,15 @@ static input_t kulle_decide(bot_t *b, const game_state *s, const player_t *p)
     if (k->phase != KULLE_HIDE && k->phase != KULLE_PEEK) return 0;
     flusher = s->players[other_of(b, s)].resting ? 1 : dm < dob || (dm == dob && b->idx == big_one(s));
     if (flusher) return walk_to(me, pile, FX(20));
-    return walk_to(me, FX(kulle_pile_x(kulle_flee_to(k->pile, ob->x))), FX(8));
+    to = kulle_pile_x(kulle_flee_to(s, k->pile, ob->x));
+    if (s->player_count > 2) {
+        /* the trio: he turns round a little way into his dash, so it waits on his way there,
+           near enough to his pile (but not so near that it frightens him out itself) */
+        int32_t from = kulle_pile_x(k->pile), d = to - from;
+        if (d > KULLE_BOT_WAY) to = from + KULLE_BOT_WAY;
+        if (d < -KULLE_BOT_WAY) to = from - KULLE_BOT_WAY;
+    }
+    return walk_to(me, FX(to), FX(8));
 }
 
 /* A creature a meeting sets on them (the troll's vittra, Näcken's frogs): stand off it, facing
@@ -2125,10 +2151,17 @@ static int drop_to_shoot(const bot_t *b, const game_state *s, int32_t z)
     return 0;
 }
 
+/* the steps until what it decides now is pressed (bot_input): a person's reaction time varies */
+static int32_t ride_delay(const bot_t *b)
+{
+    int32_t d = b->persona->human && b->delay ? b->delay : b->persona->reaction;
+    return d < 1 ? 1 : d > BOT_MAX_DELAY ? BOT_MAX_DELAY : d;
+}
+
 static input_t ride_decide(bot_t *b, const game_state *s)
 {
     const raft_t *r = &s->rafts[b->idx];
-    int32_t delay = b->persona->reaction < 1 ? 1 : b->persona->reaction;
+    int32_t delay = ride_delay(b);
     /* it acts `delay` steps from now: plan for where the stream will be then */
     int32_t z = FX_INT(s->ride_z + RIDE_SPEED * delay);
     int32_t best = r->lane, best_cost = 0, i, lane, planned = r->lane, hop_pending = 0;
@@ -2198,7 +2231,7 @@ static input_t ride_decide(bot_t *b, const game_state *s)
 static input_t boat_decide(bot_t *b, const game_state *s)
 {
     const raft_t *r = &s->rafts[b->idx];
-    int32_t delay = b->persona->reaction < 1 ? 1 : b->persona->reaction;
+    int32_t delay = ride_delay(b);
     int32_t z = FX_INT(s->ride_z + s->boat_v * delay), i, lane, best = r->lane, best_cost = 0;
     fx want, ahead;
     input_t in = 0;
@@ -2264,7 +2297,7 @@ static int32_t cart_lane_at(const game_state *s, int32_t z)
 static input_t cart_decide(bot_t *b, const game_state *s)
 {
     const raft_t *r = &s->rafts[b->idx];
-    int32_t delay = b->persona->reaction < 1 ? 1 : b->persona->reaction;
+    int32_t delay = ride_delay(b);
     int32_t z = FX_INT(s->ride_z + (s->rafts[0].crash > 0 ? 0 : RIDE_SPEED * delay));
     int32_t i, j, queued = 0, hop_pending = 0;
     input_t in = 0;
@@ -2373,6 +2406,11 @@ input_t bot_input(bot_t *b, const game_state *s)
 {
     int delay = b->persona->reaction;
     input_t now, out;
+    /* a new level, or the same one started over: what it knew of the last one is of no use
+       (where the other one got to, where it got stuck, what it gave up on) */
+    if (s->tick < b->seen_tick || s->level_id != b->seen_level) bot_clear(b);
+    b->seen_tick = s->tick;
+    b->seen_level = s->level_id;
     if (b->hands_wait > 0) b->hands_wait--;
     now = s->ride_boat ? boat_decide(b, s) : s->ride_cart ? cart_decide(b, s) : s->ride ? ride_decide(b, s) : decide(b, s);
     if (b->persona->human) {
@@ -2380,8 +2418,10 @@ input_t bot_input(bot_t *b, const game_state *s)
            (so no press is lost or made twice), slower late in the night */
         const bot_persona *ps = b->persona;
         int i, waiting = 0;
+        /* (on a ride every key is a reaction, the lane presses too) */
+        input_t react = (input_t)(IN_JUMP | IN_ATTACK | IN_DOWN | (s->ride ? IN_LEFT | IN_RIGHT : 0));
         for (i = 0; i < BOT_MAX_DELAY; i++)
-            if (b->queue[i] & (IN_JUMP | IN_ATTACK | IN_DOWN)) waiting = 1;
+            if (b->queue[i] & react) waiting = 1;
         if (!b->delay || (!waiting && rng_chance(&b->rng, 1, 8))) {
             int32_t hi = ps->reaction_hi + (ps->reaction_hi - ps->reaction) * game_region_night_percent(s) / 200;
             b->delay = rng_range(&b->rng, ps->reaction, hi + 1);

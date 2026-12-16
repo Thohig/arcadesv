@@ -130,7 +130,7 @@ Kärnan och datorspelaren frågar nu efter vad en figur kan, inte efter Lasse el
   - Majken + Stina: Majken bär Stina på ryggen (58 px upp i stället för 76), lyfter stenar och klockan, och har slangbellan. Stina bärs, skjuter stenar och har pipan.
   - Planens samarbetslösningar (Stina som lyser över vattnet, två som skjuter en sten, Majken som drar kärran) ersattes av den här enkla regeln. Den gör att varje bana går att klara med samma pussel.
 - **Sälgpipan (`KIT_WHISTLE`):**
-  - Anfall: en ljudvåg rakt fram, ungefär 330 px (`PROJ_WAVE`). Den fäller det första väsen den möter i 0,9 s, hälften så länge som kottarna, och skrämmer fåglar. Den skrämmer Mosslurven, ringer klockan och ringen, slår Skogsrået och tar ned Näckens toner. Den går rakt igenom irrbloss.
+  - Anfall: en ljudvåg rakt fram, ungefär 330 px (`PROJ_WAVE`). Den fäller det första väsen den möter i 1,8 s, kortare än nyckeln, och skrämmer fåglar. Den skrämmer Mosslurven, ringer klockan och ringen, slår Skogsrået och tar ned Näckens toner. Den går rakt igenom irrbloss.
   - Ner + anfall, den långa tonen: fåglar inom 300 px flyger iväg, och irrbloss somnar och lyser.
 - **Lätt (`CAN_FLOAT`):** gungflyet sjunker inte under henne. Hon knuffas 150 % så långt som Majken när hon träffas.
 - **Kryper (`CAN_CRAWL`):** som Majken under högarna. Hon är så liten att hon också kryper under en gärdesgård, där Majken måste glidtackla.

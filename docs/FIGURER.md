@@ -10,7 +10,7 @@ Alla tre är alltid med: **Pappa Lasse**, storasyster **Majken** och lillasyster
 | **Storlek** | stor och tung | mellan | liten och lätt |
 | **Gå / springa** (px/s) | 95 / 185 | 110 / 215, snabbast | 105 / 195 |
 | **Hopp** | 330, ungefär 55 px | 370, ungefär 70 px, högst | 320, ungefär 49 px, lägst |
-| **Attack** | Stålnyckeln svingas nära framför honom (82 px fram, 120 px upp) och bedövar längre än fröna och ljudvågen | Maskrosen: ett moln av frön som söver väsen. Det främsta fröet flyger ungefär 200 px rakt fram och träffar Mosslurven, Skogsrået, ljusen i ringen, trollets klocka, snubbeltrådar, Näckens toner och Näcken själv när Lasse inte är med. Fröna driver till irrbloss och söver dem | Sälgpipan: en ljudvåg rakt fram, ungefär 330 px. Den bedövar i 0,9 s, söver irrbloss och ljus och får fåglar den träffar att flyga iväg |
+| **Attack** | Stålnyckeln svingas nära framför honom (82 px fram, 120 px upp) och bedövar längre än fröna och ljudvågen | Maskrosen: ett moln av frön som söver väsen. Det främsta fröet flyger ungefär 200 px rakt fram och träffar Mosslurven, Skogsrået, ljusen i ringen, trollets klocka, snubbeltrådar, Näckens toner och Näcken själv när Lasse inte är med. Fröna driver till irrbloss och söver dem | Sälgpipan: en ljudvåg rakt fram, ungefär 330 px. Den bedövar i 1,8 s, söver irrbloss och ljus och får fåglar den träffar att flyga iväg |
 | **Ner** | Magplask i luften: fyller grävlingshål, lossar en fastkilad sten (inte under grottans tak) och öppnar en hoprullad vätte. Det skrämmer inga väsen; den som landar på ett väsen trampar på det som vanligt | Glidtackling i spring: glider under en gärdesgård, och utan Lasse lossar den en fastkilad sten. Den träffar inga väsen | Krypa, också under en gärdesgård |
 | **Special** | – | – | – |
 | **När han eller hon träffas** | Knuffas halvvägs (50 %). Står han på marken vänd mot ett väsen som går in i honom, välter det i stället | Knuffas som vanligt | Knuffas längst (150 %) |
@@ -69,6 +69,6 @@ Sagobilderna ritar paret som spelar: `pageArt(n, pair)` på webben, och på Mace
 
 ## Datorspelaren och provspelningen
 
-`core/bot.c` kan alla tre: krypa under gärdesgården som Stina, glidtackla en fastkilad sten och vissla. Både maskrosen och pipan räknas som vapen på håll (`RANGED`). `msnt_playtest` provar paren med `PLAYTEST_PAIR=1` (Lasse + Stina) och `2` (Majken + Stina), och `core_selftest` spelar varje bana med de tre paren i tur och ordning. Se [PROVSPELNING.md](PROVSPELNING.md).
+`core/bot.c` kan alla tre: krypa under gärdesgården som Stina, glidtackla en fastkilad sten och vissla. Både maskrosen och pipan räknas som vapen på håll (`RANGED`). `msnt_playtest` provar paren med `PLAYTEST_PAIR=1` (Lasse + Stina) och `2` (Majken + Stina), och `core_selftest` spelar varje bana med de tre paren och trion i tur och ordning. Se [PROVSPELNING.md](PROVSPELNING.md).
 
 I nätspel skickas paret i startramen (`net_start.pair`). På webben är det alltid trion, och datorn spelar Stina på båda datorerna. På Macen (`mac-1`) väljer den som bjuder in paret.
