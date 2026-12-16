@@ -648,7 +648,9 @@ static void handle_events(void)
    MSNT_SHOT_PAGE (-1: the title) with MSNT_SHOT_MENU (a menu_screen) draws a page or a
    menu; MSNT_SHOT_BIND: the keys screen waiting for a key; MSNT_SHOT_BOOK=how: the book (MENU_BOOK) with BOOK_HOW_* how,
    MSNT_SHOT_SEL its row chosen, MSNT_SHOT_BLANK the first time (rows blank);
-   MSNT_SHOT_MS: that moment of the title's play (titleshow.h). MSNT_SHOT_PAIR: the figures (PAIR_*). */
+   MSNT_SHOT_MS: that moment of the title's play (titleshow.h). MSNT_SHOT_PAIR: the figures (PAIR_*).
+   MSNT_SHOT_HOLJE: the level's hölje as in the brave setting, 1 with no bridge, 2 with the dream
+   bridge (docs/planer/PLAN_DROMBRON.md). */
 static int shot_frames(void)
 {
     const char *n = getenv("MSNT_SHOT_STEPS");
@@ -724,6 +726,13 @@ static void scripted_frames(void)
     scene_set_level(&G.scene, getenv("MSNT_SHOT_LEVEL") ? atoi(getenv("MSNT_SHOT_LEVEL")) : 0);
     set_palette();
     if (getenv("MSNT_SHOT_DREAM")) level_mirror(&G.level); /* Maran's dream: the level mirrored */
+    if (getenv("MSNT_SHOT_HOLJE")) { /* the hölje's pads: marks with no bridge, or mist pads */
+        int w, k;
+        for (w = 0; w < G.level.water_count; w++)
+            for (k = 0; k < G.level.lily_count && (G.level.holje & (1 << w)); k++)
+                if (G.level.lilies[k].x >= G.level.waters[w].x0 && G.level.lilies[k].x < G.level.waters[w].x1)
+                    G.level.lilies[k].beat = atoi(getenv("MSNT_SHOT_HOLJE")) == 1 ? LILY_HOLE : LILY_MIST;
+    }
     if (getenv("MSNT_SHOT_PAIR")) { /* the figures who play (PAIR_*): "Välj två" */
         carry_t c;
         memset(&c, 0, sizeof c);
@@ -1100,7 +1109,10 @@ static void frame(void)
     scene_set_level(&G.scene, shown_level());
     if (scene_palette_serial() != G.palette_serial) set_palette();
     if (G.overlay == OVERLAY_TITLE) scene_draw_page(&G.scene, &G.surface, -1, G.overlay);
-    else if (G.camp.mode == CAMP_PAGE) scene_draw_page(&G.scene, &G.surface, G.camp.page, G.overlay);
+    else if (G.camp.mode == CAMP_PAGE) {
+        G.scene.page_more = campaign_page_more(&G.camp);
+        scene_draw_page(&G.scene, &G.surface, G.camp.page, G.overlay);
+    }
     else {
         scene_set_lanterns(&G.scene, G.camp.level.check_count, G.camp.level.check_x, G.camp.check_next);
         G.scene.matches1 = campaign_matches(&G.camp) + 1; /* the brave setting's box (0: off) */

@@ -71,6 +71,13 @@ typedef struct {
    beat LILY_SOFT is a quaking moss mat (Myren): it does not follow the music but sinks slowly
    under whoever stands on it, goes under, and comes up again when nobody is on it. */
 #define LILY_SOFT 3
+/* The dream bridge (docs/planer/PLAN_DROMBRON.md): a hölje is a pool with no bottom that nobody
+   wades through. Its moss mats become LILY_MIST, mist pads that carry everyone, never sink and
+   follow no beat, in Maran's dream and in the brave setting once the dream has made the bridge;
+   before that they are LILY_HOLE, no pad at all (never drawn, never carrying), only the mark that
+   the water is a hölje. Only the campaign makes them (campaign.c): a map has none. */
+#define LILY_MIST 4
+#define LILY_HOLE 5
 typedef struct {
     int32_t x, w, beat;
     int32_t depth;
@@ -814,6 +821,7 @@ typedef struct {
     int32_t pine_x[MAX_PINES], pine_y[MAX_PINES];
     int32_t burrow_count;
     int32_t burrow_x0[MAX_BURROWS], burrow_x1[MAX_BURROWS], burrow_berries[MAX_BURROWS];
+    int32_t holje; /* bit k: waters[k] is a hölje, a pool with no bottom (Myren 4-1; PLAN_DROMBRON.md) */
 } level_t;
 
 /* level.c: parse a binary level. Returns 0 on success. */
@@ -890,6 +898,8 @@ int body_step(game_state *s, body_t *b, int move, int want_jump);
 int body_on_platform(const game_state *s, const body_t *b);
 /* the water under x, or -1 */
 int over_water(const game_state *s, fx x);
+/* 1 if water w is a hölje: it has a mist pad or the mark of one (LILY_MIST, LILY_HOLE) */
+int water_holje(const game_state *s, int w);
 /* How far under the surface a pad on `beat` is at `tick`, and whether it trembles: the
    pads follow the music's beat, so this is known ahead (the computer player uses that). */
 int32_t lily_depth(int32_t tick, int32_t beat);

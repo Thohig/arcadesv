@@ -425,6 +425,150 @@ static void test_campaign_brave_saved(void)
     CHECK(campaign_continue(&C, &q, 5) == 0 && campaign_matches(&C) == -1);
 }
 
+/* ------------------------------------------------ the dream bridge (docs/planer/PLAN_DROMBRON.md) */
+
+/* Myren 4-1 in the brave setting, playing */
+static void brave_myren(uint32_t seed)
+{
+    progress_t p;
+    input_t none[2] = { 0, 0 };
+    int i;
+    memset(&p, 0, sizeof p);
+    p.level = p.region_level = first_level_of(4);
+    p.brave = 1;
+    p.matches = BRAVE_MATCHES;
+    CHECK(campaign_continue(&C, &p, seed) == 0);
+    turn_page();
+    CHECK(C.mode == CAMP_PLAY && C.level.holje && C.game.mara_ok);
+    for (i = 0; i < MAX_CREATURES; i++) C.game.creatures[i].active = 0;
+    for (i = 0; i < 60; i++) campaign_step(&C, none);
+}
+
+/* the pads of the level being played and of the level as loaded, in its hölje, of a kind */
+static int holje_pads(const game_state *g, int32_t beat)
+{
+    int i, n = 0;
+    for (i = 0; i < g->lily_count; i++)
+        if (g->lilies[i].beat == beat && g->lilies[i].x >= 4400 && g->lilies[i].x < 4820) n++;
+    return n;
+}
+static int level_pads(int32_t beat)
+{
+    int i, n = 0;
+    for (i = 0; i < C.level.lily_count; i++)
+        if (C.level.lilies[i].beat == beat && C.level.lilies[i].x >= 4400 && C.level.lilies[i].x < 4820) n++;
+    return n;
+}
+
+/* into the dream (Maran comes), and out of it: reached the level's start, or caught */
+static void dream_through(int reach)
+{
+    input_t none[2] = { 0, 0 };
+    int k;
+    C.game.mara_rides = 1;
+    campaign_step(&C, none);
+    CHECK(C.dreaming);
+    if (reach) C.game.players[1].b.x = FX(C.game.level_length - DREAM_GOAL + 4);
+    else C.game.dream_end = DREAM_CAUGHT;
+    for (k = 0; k < 3 && C.dreaming; k++) campaign_step(&C, none);
+    CHECK(!C.dreaming);
+}
+
+/* a dream that reaches the start of 4-1 lays the bridge: mist pads in the hölje from then on */
+static void test_campaign_bridge(void)
+{
+    int bit = 1 << (LEVELS[first_level_of(4)].region - 1);
+    brave_myren(31);
+    CHECK(!C.progress.bridge && holje_pads(&C.game, LILY_HOLE) == 4 && level_pads(LILY_HOLE) == 4);
+    dream_through(1);
+    CHECK(C.progress.bridge && (C.progress.mara & bit) && camp_said(STR_DREAM_BRIDGE) && C.progress.voices == 1);
+    CHECK(holje_pads(&C.game, LILY_MIST) == 4 && holje_pads(&C.game, LILY_HOLE) == 0 && level_pads(LILY_MIST) == 4);
+    CHECK(!C.game.mara_ok && C.mode == CAMP_PLAY);
+    /* R: the level from its start, with the bridge */
+    campaign_restart_level(&C);
+    CHECK(holje_pads(&C.game, LILY_MIST) == 4 && !C.game.mara_ok);
+}
+
+/* a dream that ends caught lays no bridge, and Maran may come again */
+static void test_campaign_bridge_again(void)
+{
+    input_t none[2] = { 0, 0 };
+    int k, bit = 1 << (LEVELS[first_level_of(4)].region - 1);
+    brave_myren(33);
+    dream_through(0);
+    CHECK(!C.progress.bridge && !(C.progress.mara & bit) && camp_said(STR_DREAM_WOKE));
+    CHECK(C.game.mara_ok && holje_pads(&C.game, LILY_HOLE) == 4);
+    for (k = 0; k < MARA_TICKS + 2 && !C.dreaming; k++) campaign_step(&C, none);
+    CHECK(C.dreaming);
+    /* the usual setting: once a region, as before */
+    campaign_new(&C, 35);
+    C.progress.level = C.progress.region_level = first_level_of(4);
+    turn_page(); /* the first page, then the level's */
+    turn_page();
+    CHECK(C.mode == CAMP_PLAY && holje_pads(&C.game, LILY_SOFT) == 4);
+    for (k = 0; k < 60; k++) campaign_step(&C, none);
+    dream_through(0);
+    CHECK(!C.progress.bridge && (C.progress.mara & bit) && !C.game.mara_ok);
+}
+
+/* the bridge stays: after a game over, a dawn, an empty box and a save */
+static void test_campaign_bridge_stays(void)
+{
+    uint8_t b[PROGRESS_BYTES];
+    progress_t q;
+    input_t none[2] = { 0, 0 };
+    int k;
+    brave_myren(37);
+    dream_through(1);
+    CHECK(C.progress.bridge);
+    lose(); /* a match: the level again from its page */
+    CHECK(C.mode == CAMP_PAGE && C.progress.matches == BRAVE_MATCHES - 1);
+    turn_page();
+    CHECK(C.mode == CAMP_PLAY && holje_pads(&C.game, LILY_MIST) == 4 && !C.game.mara_ok);
+    C.game.night = C.game.night_full - 1; /* dawn: back to the region's start, 4-1 */
+    campaign_step(&C, none);
+    CHECK(C.mode == CAMP_DAWN);
+    for (k = 0; k < 3 * STEPS_PER_SECOND; k++) campaign_step(&C, none);
+    turn_page();
+    turn_page();
+    CHECK(C.mode == CAMP_PLAY && C.progress.level == first_level_of(4) && holje_pads(&C.game, LILY_MIST) == 4);
+    C.progress.matches = 0; /* the box empty: back to the region's start */
+    C.game.lost = 1;
+    campaign_step(&C, none);
+    CHECK(C.mode == CAMP_OUT);
+    for (k = 0; k < 3 * STEPS_PER_SECOND; k++) campaign_step(&C, none);
+    turn_page();
+    turn_page();
+    CHECK(C.mode == CAMP_PLAY && C.progress.bridge && holje_pads(&C.game, LILY_MIST) == 4);
+    /* saved and read back */
+    progress_pack(&C.progress, b);
+    CHECK(progress_unpack(&q, b, PROGRESS_BYTES) == 0 && q.bridge == 1 && memcmp(&q, &C.progress, sizeof q) == 0);
+    CHECK(campaign_continue(&C, &q, 39) == 0);
+    turn_page();
+    CHECK(C.mode == CAMP_PLAY && holje_pads(&C.game, LILY_MIST) == 4);
+    /* a save from before the bridge has none, and a save without it is read without it */
+    q.bridge = 0;
+    progress_pack(&q, b);
+    CHECK(progress_unpack(&q, b, PROGRESS_BYTES) == 0 && !q.bridge);
+    /* the brave setting turned off: the moss mats are back */
+    campaign_set_brave(&C, 0);
+    CHECK(holje_pads(&C.game, LILY_SOFT) == 4 && level_pads(LILY_SOFT) == 4);
+}
+
+/* the tit's tip by a hölje with no bridge */
+static void test_campaign_bridge_tip(void)
+{
+    input_t none[2] = { 0, 0 };
+    int k;
+    brave_myren(41);
+    C.game.players[0].b.x = FX(4300);
+    C.game.players[1].b.x = FX(4280);
+    C.game.helper.still = HELP_AFTER - 1;
+    C.game.helper.best = C.game.players[0].b.x;
+    for (k = 0; k < 15 * STEPS_PER_SECOND && C.game.helper.phase != HELP_TIP; k++) campaign_step(&C, none);
+    CHECK(C.game.helper.phase == HELP_TIP && helper_tip(&C.game) == STR_HOLJE_TIP);
+}
+
 /* Two campaigns with the same seed and input stay identical: what cross-play relies on. */
 static void test_campaign_deterministic(void)
 {
@@ -528,5 +672,9 @@ const test_case CAMPAIGN_TESTS[] = {
     { "brave: a hidden music box gives a match", test_campaign_brave_secret },
     { "brave: the setting and the matches are saved", test_campaign_brave_saved },
     { "two campaigns with the same input stay identical", test_campaign_deterministic },
+    { "the dream bridge: a dream that reaches the start lays it", test_campaign_bridge },
+    { "the dream bridge: a dream that is caught, and Maran comes again", test_campaign_bridge_again },
+    { "the dream bridge: it stays after a game over, dawn, an empty box and a save", test_campaign_bridge_stays },
+    { "the dream bridge: the tit's tip by the hölje", test_campaign_bridge_tip },
     { 0, 0 }
 };

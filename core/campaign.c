@@ -51,6 +51,57 @@ static const string_id PAGE_TEXT[PAGE_COUNT][2] = {
 string_id campaign_page_title(int page) { return page >= 0 && page < PAGE_COUNT ? PAGE_TEXT[page][0] : STR_NONE; }
 string_id campaign_page_text(int page) { return page >= 0 && page < PAGE_COUNT ? PAGE_TEXT[page][1] : STR_NONE; }
 
+/* ------------------------------------------------------------------ the dream bridge
+   (docs/planer/PLAN_DROMBRON.md) In the brave setting a hölje has no moss mats: one only gets
+   over in Maran's dream, where mist pads lie in their place, and once the dream has reached the
+   level's start the mist stays there for the rest of the chase. In the other settings the level
+   is as its map has it. */
+
+/* the pads in a hölje of the level become `beat` (LILY_MIST or LILY_HOLE) */
+static void holje_pads(level_t *lv, int32_t beat)
+{
+    int w, i;
+    for (w = 0; w < lv->water_count; w++) {
+        if (!(lv->holje & (1 << w))) continue;
+        for (i = 0; i < lv->lily_count; i++)
+            if (lv->lilies[i].x >= lv->waters[w].x0 && lv->lilies[i].x < lv->waters[w].x1) lv->lilies[i].beat = beat;
+    }
+}
+
+/* the same in a level being played (a hölje's marks become mist pads, or moss mats again) */
+static void holje_pads_now(game_state *g, int32_t from, int32_t to)
+{
+    int i;
+    for (i = 0; i < g->lily_count; i++)
+        if (g->lilies[i].beat == from) {
+            g->lilies[i].beat = to;
+            g->lilies[i].depth = lily_depth(0, to);
+        }
+}
+
+/* the brave setting, a level with a hölje and no bridge yet: Maran is the only way over */
+static int holje_waits(const campaign_t *c) { return c->progress.brave && !c->progress.bridge && c->level.holje; }
+
+string_id campaign_page_more(const campaign_t *c)
+{
+    return c->mode == CAMP_PAGE && c->page == PAGE_MYREN && c->progress.brave ? STR_STORY_MYREN_BRAVE : STR_NONE;
+}
+
+/* The level `progress.level` into `level`: the dream's mirror image with its mist bridge, or the
+   level as the setting has it. 0, or -1 if it cannot be read. */
+static int load_level(campaign_t *c, int mirrored)
+{
+    const progress_t *p = &c->progress;
+    if (level_load(&c->level, LEVELS[p->level].data, *LEVELS[p->level].size) != 0) return -1;
+    if (mirrored) {
+        level_mirror(&c->level);
+        holje_pads(&c->level, LILY_MIST); /* in the dream the mist always lies there */
+    } else if (p->brave) {
+        holje_pads(&c->level, p->bridge ? LILY_MIST : LILY_HOLE);
+    }
+    return 0;
+}
+
 void campaign_level_name(int level, char out[8])
 {
     int k, n = 1, r = level >= 0 && level < LEVEL_COUNT ? (int)LEVELS[level].region : 0;
@@ -106,7 +157,7 @@ static void start_level(campaign_t *c)
         c->level_loaded = -1;
     }
     if (c->level_loaded != p->level) {
-        if (level_load(&c->level, LEVELS[p->level].data, *LEVELS[p->level].size) != 0) {
+        if (load_level(c, 0) != 0) {
             c->mode = CAMP_OVER;
             return;
         }
@@ -121,9 +172,10 @@ static void start_level(campaign_t *c)
     /* a different seed for every level and every try, the same on every machine */
     game_init_carry(&c->game, &c->level, c->seed ^ ((uint32_t)p->level * 0x9e3779b9u) ^ ((uint32_t)c->saves << 16),
                     &carry);
-    /* Maran comes once a region, and only in a level one walks through */
+    /* Maran comes once a region, and only in a level one walks through; by a hölje with no
+       bridge she comes until the dream has made it */
     c->game.mara_ok = c->level.kind == LEVEL_PLATFORM && !c->level.scroll &&
-                      !(p->mara & (1 << (LEVELS[p->level].region - 1)));
+                      (!(p->mara & (1 << (LEVELS[p->level].region - 1))) || holje_waits(c));
     c->game.level_id = LEVELS[p->level].id;
     c->game.secret_x = c->secrets_shown & (1 << (LEVELS[p->level].region - 1)) ? 0 : secret_x_for(LEVELS[p->level].id);
     c->check_next = 0;
@@ -141,12 +193,19 @@ static void dream(campaign_t *c)
 {
     progress_t *p = &c->progress;
     carry_t carry;
+    int again = holje_waits(c); /* she comes again until the dream has reached the start */
     c->awake = c->game;
-    c->awake.mara_rides = c->awake.mara_t = c->awake.mara_ok = 0;
-    c->check.mara_ok = 0; /* nor again after a game over */
-    p->mara |= 1 << (LEVELS[p->level].region - 1);
-    c->saves++;
-    level_mirror(&c->level);
+    c->awake.mara_rides = c->awake.mara_t = 0;
+    c->awake.mara_ok = again;
+    if (!again) {
+        c->check.mara_ok = 0; /* nor again after a game over */
+        p->mara |= 1 << (LEVELS[p->level].region - 1);
+        c->saves++;
+    }
+    if (load_level(c, 1) != 0) {
+        c->mode = CAMP_OVER;
+        return;
+    }
     carry.night = c->game.night;
     carry.sounds = c->game.sounds_found;
     carry.split = c->split;
@@ -162,21 +221,34 @@ static void dream(campaign_t *c)
 static void wake(campaign_t *c)
 {
     progress_t *p = &c->progress;
-    int reached = c->game.dream_end == DREAM_REACHED;
+    int reached = c->game.dream_end == DREAM_REACHED, bridge = 0;
     game_state *g = &c->game;
     c->dreaming = 0;
-    if (level_load(&c->level, LEVELS[p->level].data, *LEVELS[p->level].size) != 0) {
+    if (reached && p->brave && !p->bridge && c->level.holje) {
+        /* the mist from the dream stays over the hölje, and Maran has been in the region */
+        p->bridge = 1;
+        p->mara |= 1 << (LEVELS[p->level].region - 1);
+        c->saves++;
+        bridge = 1;
+    }
+    if (load_level(c, 0) != 0) {
         c->mode = CAMP_OVER;
         return;
     }
     c->level_loaded = p->level;
     *g = c->awake;
     g->event_count = 0;
+    if (bridge) {
+        holje_pads_now(g, LILY_HOLE, LILY_MIST);
+        holje_pads_now(&c->check, LILY_HOLE, LILY_MIST); /* and at the last lantern */
+        g->mara_ok = c->check.mara_ok = 0;
+    }
     if (reached && p->voices < VOICES_MAX) {
         p->voices++;
         c->saves++;
     }
-    game_emit(g, EV_TEXT, reached ? STR_DREAM_VOICE : STR_DREAM_WOKE, 0, g->players[0].b.x, g->players[0].b.y - FX(150));
+    game_emit(g, EV_TEXT, bridge ? STR_DREAM_BRIDGE : reached ? STR_DREAM_VOICE : STR_DREAM_WOKE, 0, g->players[0].b.x,
+              g->players[0].b.y - FX(150));
 }
 
 /* The bonus level of region c->bonus, from its start. */
@@ -520,6 +592,12 @@ void campaign_set_brave(campaign_t *c, int on)
     if (!on) {
         if (p->brave) c->saves++;
         p->brave = p->matches = 0;
+        /* a hölje is as its map has it again: moss mats where the marks and the mist were */
+        if (!c->dreaming) holje_pads(&c->level, LILY_SOFT); /* (the dream's own level is put back when they wake) */
+        holje_pads_now(c->dreaming ? &c->awake : &c->game, LILY_HOLE, LILY_SOFT);
+        holje_pads_now(c->dreaming ? &c->awake : &c->game, LILY_MIST, LILY_SOFT);
+        holje_pads_now(&c->check, LILY_HOLE, LILY_SOFT);
+        holje_pads_now(&c->check, LILY_MIST, LILY_SOFT);
         return;
     }
     /* only before the chase has begun: not on again later to fill the box */
@@ -562,7 +640,7 @@ static int32_t level_of_id(int32_t id)
 
 /* "MSNS", then nine fields as big-endian 32-bit words: the level, night and sounds, where dawn
    sends you back to, the version, and (from version 3) the open bonus levels | the regions Maran came in << 8 | the brave
-   setting << 16 | its matches << 17, and voices | spare
+   setting << 16 | its matches << 17 | the dream bridge << 20, and voices | spare
    horses << 16. From version 3 the levels are their ids (level_info.id), not their places in
    LEVELS. Version 2 and older were the first seven words alone (32 bytes), with places. */
 void progress_pack(const progress_t *p, uint8_t out[PROGRESS_BYTES])
@@ -572,7 +650,7 @@ void progress_pack(const progress_t *p, uint8_t out[PROGRESS_BYTES])
     v[0] = level_id(p->level); v[1] = p->night; v[2] = p->sounds;
     v[3] = level_id(p->region_level); v[4] = p->region_night; v[5] = p->region_sounds;
     v[6] = PROGRESS_VERSION;
-    v[7] = p->bonus_open | (p->mara << 8) | (p->brave ? 1 << 16 : 0) | ((p->matches & 7) << 17);
+    v[7] = p->bonus_open | (p->mara << 8) | (p->brave ? 1 << 16 : 0) | ((p->matches & 7) << 17) | (p->bridge ? 1 << 20 : 0);
     v[8] = (p->voices & 0xffff) | (p->spare << 16);
     memcpy(out, "MSNS", 4);
     for (i = 0; i < 9; i++) {
@@ -605,6 +683,7 @@ int progress_unpack(progress_t *p, const uint8_t *in, int32_t len)
     p->mara = (v[7] >> 8) & ((1 << NIGHT_REGIONS) - 1);
     p->brave = (v[7] >> 16) & 1;
     p->matches = p->brave ? (v[7] >> 17) & 7 : 0;
+    p->bridge = (v[7] >> 20) & 1;
     if (p->matches > BRAVE_MATCHES_MAX) p->matches = BRAVE_MATCHES_MAX;
     p->voices = v[8] & 0xffff;
     p->spare = (v[8] >> 16) & 0xffff;

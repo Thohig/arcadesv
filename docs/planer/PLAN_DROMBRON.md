@@ -1,6 +1,6 @@
 # Drömbron i Myren 4-1
 
-Plan 2026-12-16. **Inte byggd.** Frågorna sist är obesvarade. Förslagen i dem gäller tills något annat sägs.
+Plan 2026-12-16. **Byggd 2026-12-16.** Förslagen i frågorna gällde. Hur det blev står sist, i [Så blev det](#så-blev-det).
 
 ## Sammanfattning
 
@@ -103,3 +103,45 @@ I modigt läge stannar datorspelarna vid ett hölje utan bro och står stilla ti
 2. **Ska ett nytt försök kosta mer än tiden man står stilla?** Förslag: nej, de cirka 20 sekunderna av natten räcker.
 3. **Ska sagosidan före 4-1 ge ledtråden?** Förslag: ja, en mening i modigt läge. Talgoxen ger den tydligare ledtråden först vid höljet.
 4. **Med tre spelare** ([PLAN_TRE.md](PLAN_TRE.md)) kommer Maran när alla tre står stilla. Det följer planen för tre och behöver inget eget här.
+
+## Så blev det
+
+Byggt 2026-12-16, i planens ordning. Förslagen i frågorna gällde: bron står kvar hela jakten, ett nytt försök kostar bara tiden man står stilla, sagosidan före 4-1 har en mening i modigt läge, och tre spelare har inget eget.
+
+### Det som blev annorlunda än planen
+
+- **Höljet sitter inte i `water_t`.** `water_t` ligger i `game_state`, och spelets kontrollsumma räknas byte för byte över hela `game_state`. Ett nytt fält där hade ändrat summan för varje bana. I stället:
+  - Banan har `holje` som en egen sektion, `HOLJ`, och `level_t` har en bitmask, `holje`. `level_mirror` flyttar bitarna med vattnet.
+  - Kampanjen gör höljets gungflyn till två nya slags blad: `LILY_MIST` (4), dimbladen, och `LILY_HOLE` (5), märket efter ett blad i ett hölje utan bro. Märket bär ingen och ritas inte, men det säger åt kärnan att vattnet är ett hölje (`water_holje` i `core/physics.c`).
+  - Planen sa att gungflyna tas bort i modigt läge. Med märket i deras ställe vet kärnan var höljet är, utan något nytt i `game_state`.
+- **Ingen häst i höljet.** `player_hurt` blev `knock` med en flagga för om det kostar en häst. Den som faller i ett hölje knuffas upp på kanten som i en vanlig göl men behåller hästen.
+- **Maran igen gäller också gamla sparningar.** I modigt läge, i en bana med ett hölje och utan bro, får Maran alltid komma (`holje_waits` i `core/campaign.c`), även om regionens bit redan är satt. En jakt i modigt läge som sparades i Myren innan drömbron fanns fastnar alltså inte.
+- **Drömmen läser banan på nytt** innan den spegelvänds (`load_level`), så att `level_mirror` alltid får banan som kartan har den.
+- **Läget av mitt i 4-1.** Går man ner från modigt läge i pausmenyn blir höljets märken och dimblad gungflyn igen, i banan som spelas och vid lyktan.
+- **SDL fick ett bildläge till:** `MSNT_SHOT_HOLJE=1` (utan bro) eller `2` (med bro) ritar höljet som i modigt läge.
+
+### Kärnan
+
+- `assets/levels/myren_4_1.tmx`: vattnet x 4400–4820 har `holje`. `tools/banor/build_level.py` skriver sektionen `HOLJ`, och `core/level.c` läser den.
+- `core/physics.c`: dimbladen sjunker inte, darrar inte och följer ingen takt. Över ett hölje bär marken ingen spelare som vadar (Mosslurven vadar som förut).
+- `core/campaign.c`: höljet i modigt läge, dimbladen i drömmen och med bron, `bridge` i framstegen (bit 20 i `v[7]`), Maran igen efter en misslyckad dröm, och `campaign_page_more` för sagosidans mening.
+- `core/helper.c`: talgoxen ger `STR_HOLJE_TIP` vid ett hölje utan bro. Märket finns bara i modigt läge, så rådet gäller bara där.
+- `core/bot.c`: `holje_wait` (se [PROVSPELNING.md](../PROVSPELNING.md#drömbron-2026-12-16)).
+- Texterna `STR_HOLJE_TIP`, `STR_DREAM_BRIDGE` och `STR_STORY_MYREN_BRAVE` på svenska och engelska, sist i `core/strings.h`.
+
+### Webben och SDL
+
+- **Webben** (SVG, och 2,5D som ritar spelplanet med samma SVG): höljet är svart och blankt med en glansstrimma och några bubblor. Dimbladen är ljusa och halvgenomskinliga med ett svagt sken. I mörkret lyser de upp runt sig som irrblossen, och i 2,5D är de ett eget slags ljus (`mist` i `tredee.js`). `web_api.c` har `msnt_lily_kind`, `msnt_holje` och `msnt_page_more`, och sidan ritar banan på nytt när bron läggs.
+- **SDL** (`platform/common/scene.c`): höljet är svart med en glansstrimma, dimbladen är ljusa ellipser, och sagosidan har meningen efter texten.
+
+### Prov
+
+- `build/core_tests`: 278 prov utan fel. Nya i `tests/test_bog.c`: höljet i modigt läge (inga blad, ingen kommer över, inte heller Lasse med Majken på axlarna, ingen häst förlorad), 4-1 orörd i det vanliga läget, och dimblad över höljet i drömmen. Nya i `tests/test_campaign.c`: en lyckad dröm lägger bron, en misslyckad låter Maran komma igen, bron står kvar efter en game over, gryningen, en tom ask och en sparning, och talgoxens råd vid höljet.
+- `core_selftest` och `node tools/prov/web_selftest.mjs` ger samma utdata, och den är densamma som före drömbron. Trailerproven och nätspelets prov i `core_tests` är oförändrade.
+- `msnt_campaign <frö> <par> 1` med frö 1–5 och par 0–2: alla 15 når THE END i modigt läge, och bron lades i alla (tabellen i [PROVSPELNING.md](../PROVSPELNING.md#drömbron-2026-12-16)).
+- Provspelningen, buggjakten och kampanjen i det vanliga läget ger samma utdata som före ändringen.
+
+### Kvar att pröva
+
+- Hur länge barn står kvar vid höljet innan de förstår ledtråden. Talgoxen kommer efter `HELP_AFTER` (40 sekunder utan framsteg), och Maran efter 20 sekunders stillhet. Står de inte stilla av sig själva kommer talgoxen först.
+- Grodan strax före höljet i 4-1 kan störa den som står och väntar. Datorspelarna tar hand om väsen nära sig innan de ställer sig att vänta.

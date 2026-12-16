@@ -452,6 +452,9 @@ const char *const STRINGS_EN[STR_COUNT] = {
         "smiled in the dark.\n\n"
         "But stories can be read again. In a barn they found a new box with three matches, and they "
         "started over where this part of the night began.",
+    [STR_HOLJE_TIP] = "The bog hole has no bottom … but in a dream there is always a way. Dare to stand still!",
+    [STR_DREAM_BRIDGE] = "The mist from the dream still lies over the bog hole!",
+    [STR_STORY_MYREN_BRAVE] = "\"And those who dream on the bog,\" said Grandma, \"go where no one awake can walk.\"",
     [STR_REC_FLOWERS] = "Flowers missing here – ",
     [STR_REC_MISSED] = "Flowers you walked past – ",
     [STR_REC_ALL_FOUND] = "You have found all seven kinds in this level.",

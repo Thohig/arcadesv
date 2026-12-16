@@ -480,3 +480,15 @@ Efter att Lillasyster Stina kom till (se [PLAN_STINA.md](planer/PLAN_STINA.md)) 
 | Medspelare + barn | 5 av 5 | 0 | 0 |
 
 Datorspelarna förlorar aldrig alla hästar på en gång under en hel jakt, inte ens barnet, så provet säger inget om hur många stickor en människa behöver. Det visar att jakten går igenom i modigt läge och att sparningen läses tillbaka vid varje sida. Två gånger hittade medspelare + barn en hemlig speldosa och fick en fjärde sticka. Antalet stickor (`BRAVE_MATCHES`, tre) bör provas av människor.
+
+## Drömbron (2026-12-16)
+
+I modigt läge kommer man bara över höljet i Myren 4-1 genom Maran ([planer/PLAN_DROMBRON.md](planer/PLAN_DROMBRON.md)). Datorspelarna stannar på kanten före ett hölje utan bro och står stilla tills Maran kommer, utom när ett väsen är nära (`holje_wait` i `core/bot.c`). I drömmen springer de som vanligt. `msnt_campaign <frö> <par> 1` skriver nu också om bron lades och hur många drömmar det blev i banan med höljet. Fem frön för vart och ett av de tre paren:
+
+| Par | Klarade jakten | Bron lagd | Drömmar vid höljet | Stickor som gick åt |
+| --- | --- | --- | --- | --- |
+| Två vana | 5 av 5 | 5 av 5 | 5 | 0 |
+| Barn + medspelare | 5 av 5 | 5 av 5 | 6 | 0 |
+| Medspelare + barn | 5 av 5 | 5 av 5 | 5 | 0 |
+
+En gång (frö 2, barn + medspelare) blev de tagna i drömmen, och Maran kom igen. Provspelningen står själv stilla en gång per region, och i 4-1 räcker det ofta till drömmen. Med det stillastående bortplockat i Myren (en tillfällig ändring, inte incheckad) klarade alla 15 jakten ändå, eftersom datorspelarna väntade vid höljet. I det vanliga läget är provspelningen, buggjakten (`msnt_fuzz`) och `msnt_campaign` utan modigt läge oförändrade, tecken för tecken.

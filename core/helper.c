@@ -91,6 +91,19 @@ static void pick(game_state *s)
             return;
         }
     }
+    /* a hölje with no bridge (the brave setting, docs/planer/PLAN_DROMBRON.md): only the dream gets them over */
+    for (i = 0; i < s->water_count; i++) {
+        const water_t *w = &s->waters[i];
+        int k, marked = 0;
+        if (lead < FX(w->x0 - HELP_LOOK) || lead > FX(w->x1)) continue;
+        for (k = 0; k < s->lily_count; k++)
+            if (s->lilies[k].beat == LILY_HOLE && s->lilies[k].x >= w->x0 && s->lilies[k].x < w->x1) marked = 1;
+        if (!marked) continue;
+        h->tip = STR_HOLJE_TIP;
+        h->perch_x = FX((w->x0 + w->x1) / 2);
+        h->perch_y = FX(s->ground_y - 120);
+        return;
+    }
     h->tip = STR_HELP_STUCK;
 }
 

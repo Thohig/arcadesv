@@ -47,7 +47,11 @@ static int over_lily(const lily_t *l, fx x) { return x > FX(l->x - PLATFORM_EDGE
 
 static fx lily_top(const game_state *s, const lily_t *l) { return FX(s->ground_y + WATER_BELOW + l->depth); }
 /* Does the pad carry a foot now? A moss mat carries until it gives way. */
-static int lily_carries(const lily_t *l) { return l->depth <= (l->beat == LILY_SOFT ? GUNGFLY_HOLD_DEPTH : LILY_SOLID_DEPTH); }
+static int lily_carries(const lily_t *l)
+{
+    if (l->beat == LILY_HOLE) return 0; /* no pad: only the mark of a hölje */
+    return l->depth <= (l->beat == LILY_SOFT ? GUNGFLY_HOLD_DEPTH : LILY_SOLID_DEPTH);
+}
 
 int body_on_platform(const game_state *s, const body_t *b)
 {
@@ -71,6 +75,17 @@ int over_water(const game_state *s, fx x)
     return -1;
 }
 
+int water_holje(const game_state *s, int w)
+{
+    int i;
+    if (w < 0 || w >= s->water_count) return 0;
+    for (i = 0; i < s->lily_count; i++) {
+        const lily_t *l = &s->lilies[i];
+        if ((l->beat == LILY_MIST || l->beat == LILY_HOLE) && l->x >= s->waters[w].x0 && l->x < s->waters[w].x1) return 1;
+    }
+    return 0;
+}
+
 /* steps into the pad's own cycle: 0 is its beat, when it starts to go under */
 static int32_t lily_phase(int32_t tick, int32_t beat)
 {
@@ -82,7 +97,8 @@ static int32_t lily_phase(int32_t tick, int32_t beat)
 int32_t lily_depth(int32_t tick, int32_t beat)
 {
     int32_t t;
-    if (beat == LILY_SOFT) return 0; /* a moss mat starts up; it sinks under a foot (lilies_step) */
+    if (beat == LILY_SOFT || beat == LILY_MIST) return 0; /* a moss mat starts up; it sinks under a foot (lilies_step) */
+    if (beat == LILY_HOLE) return LILY_DEPTH; /* no pad: as if under */
     t = lily_phase(tick, beat);
     if (t < LILY_SINK_STEPS) return LILY_DEPTH * t / LILY_SINK_STEPS;
     t -= LILY_SINK_STEPS;
@@ -103,6 +119,7 @@ int32_t lily_tempo(const game_state *s, const lily_t *l)
 int lily_trembles(const game_state *s, const lily_t *l)
 {
     if (l->beat == LILY_SOFT) return l->depth > 0 && l->depth <= GUNGFLY_HOLD_DEPTH; /* sinking under a foot */
+    if (l->beat == LILY_MIST || l->beat == LILY_HOLE) return 0; /* the mist holds still */
     return lily_phase(s->tick * lily_tempo(s, l), l->beat) >= MUSIC_STEPS_PER_ROW * MUSIC_ROWS_PER_BAR - LILY_WARN_STEPS;
 }
 
@@ -129,6 +146,7 @@ void lilies_step(game_state *s)
     for (i = 0; i < s->lily_count; i++) {
         lily_t *l = &s->lilies[i];
         int32_t was = l->depth;
+        if (l->beat == LILY_MIST || l->beat == LILY_HOLE) continue; /* the mist neither sinks nor follows the beat */
         if (l->beat == LILY_SOFT) {
             moss_mat_step(s, l);
             if (l->depth == was || was > GUNGFLY_HOLD_DEPTH) continue;
@@ -163,10 +181,16 @@ static fx floor_at(const game_state *s, const body_t *b)
     /* a pit has no ground, but Mosslurven leaps them (moss_step) and never falls in */
     if (b->type != CHAR_MOSS && pit_at(s, b->x) >= 0) return FX(30000);
     if (over_water(s, b->x) < 0) return FX(s->ground_y);
+    /* a hölje has no bottom: nobody wades there but Mosslurven */
+    if (b->type != CHAR_MOSS && water_holje(s, over_water(s, b->x))) return FX(30000);
     return b->wade ? FX(s->ground_y + WATER_BELOW + b->wade) : FX(30000);
 }
 
-int body_wading(const game_state *s, const body_t *b) { return b->wade && over_water(s, b->x) >= 0; }
+int body_wading(const game_state *s, const body_t *b)
+{
+    int w = over_water(s, b->x);
+    return b->wade && w >= 0 && (b->type == CHAR_MOSS || !water_holje(s, w));
+}
 
 int body_step(game_state *s, body_t *b, int move, int want_jump)
 {

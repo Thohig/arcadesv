@@ -266,6 +266,8 @@ API int msnt_mode(void) { return camp.mode; }
 API int msnt_page(void) { return camp.page; }
 API int msnt_page_title(int page) { return campaign_page_title(page); }
 API int msnt_page_text(int page) { return campaign_page_text(page); }
+/* a sentence after the page's text (the brave setting before Myren 4-1), or STR_NONE */
+API int msnt_page_more(void) { return campaign_page_more(&camp); }
 API int msnt_level(void) { return campaign_scene_level(&camp); } /* LEVEL_COUNT and up: a bonus level */
 /* The loaded level's background (1 skymning ... 6 bjorkhage, as in index.html's BG_NAMES). */
 API int msnt_background(void) { return camp.level.background; }
@@ -564,6 +566,24 @@ API int msnt_ring_light(int i, int k)
 }
 /* 1 if lily pad i is a quaking moss mat (Myren) */
 API int msnt_lily_soft(int i) { return i >= 0 && i < state.lily_count && state.lilies[i].beat == LILY_SOFT; }
+/* lily pad i's kind: 0 a pad on the beat, 1 a moss mat, 2 a mist pad of the dream bridge, 3 the
+   mark of a hölje with no bridge (no pad: not drawn) (docs/planer/PLAN_DROMBRON.md) */
+API int msnt_lily_kind(int i)
+{
+    int32_t b = i >= 0 && i < state.lily_count ? state.lilies[i].beat : 0;
+    return b == LILY_SOFT ? 1 : b == LILY_MIST ? 2 : b == LILY_HOLE ? 3 : 0;
+}
+/* the hölje in the level being played: 0 none, 1 with no bridge, 2 with the bridge of mist (the
+   page draws the level again when it changes) */
+API int msnt_holje(void)
+{
+    int i, k = 0;
+    for (i = 0; i < state.lily_count; i++) {
+        if (state.lilies[i].beat == LILY_HOLE) k |= 1;
+        if (state.lilies[i].beat == LILY_MIST) k |= 2;
+    }
+    return k & 2 ? 2 : k;
+}
 API int msnt_lantern_count(void) { return camp.level.check_count; }
 API int msnt_lantern(int i) { return i >= 0 && i < camp.level.check_count ? camp.level.check_x[i] : 0; }
 API int msnt_lanterns_lit(void) { return camp.check_next; } /* the first this many are lit */

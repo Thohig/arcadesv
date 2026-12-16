@@ -4,7 +4,8 @@
    the save reads back the same at every page and that nobody leaves the level.
    Usage: msnt_campaign [seed] [pair: 0 two experienced, 1 child + companion,
    2 companion + child, 3 random keys (not meant to reach the end)] [brave: 1 the brave setting,
-   with the matches lit and the boxes run empty counted by region]. Exit 1 if the campaign
+   with the matches lit and the boxes run empty counted by region, and whether the dream laid
+   the bridge over the hölje in Myren 4-1 (docs/planer/PLAN_DROMBRON.md)]. Exit 1 if the campaign
    does not reach the end (pairs 0-2) or a check fails.
    CAMPAIGN_PAIR=1 plays Lasse and Stina, 2 Majken and Stina (PAIR_*, figure.h); 0, the default,
    Lasse and Majken. */
@@ -27,6 +28,7 @@ int main(int argc, char **argv)
     int32_t last_tick = -1, was_dreaming = 0, still = 0, still_done_region = 0, page_t = 0;
     uint8_t buf[PROGRESS_BYTES]; progress_t back;
     int brave = argc > 3 && atoi(argv[3]) == 1, lit[NIGHT_REGIONS + 1] = { 0 }, outs[NIGHT_REGIONS + 1] = { 0 }, r;
+    int holje_dreams = 0; /* dreams in a level with a hölje (Myren 4-1; the dream bridge, PLAN_DROMBRON.md) */
     campaign_new(&C, seed);
     if (getenv("CAMPAIGN_PAIR")) campaign_set_pair(&C, atoi(getenv("CAMPAIGN_PAIR")));
     if (brave) campaign_set_brave(&C, 1);
@@ -46,6 +48,7 @@ int main(int argc, char **argv)
             if (C.mode == CAMP_OUT) { losts++; outs[LEVELS[C.progress.level].region]++; }
             if (C.mode == CAMP_BONUS && last_mode != CAMP_BONUS) bonuses++;
             if (C.dreaming && !was_dreaming) dreams++;
+            if (C.dreaming && !was_dreaming && C.level.holje) holje_dreams++;
             if (C.mode == CAMP_PLAY && C.game.night_region != still_done_region) still = 0;
             page_t = 0;
         }
@@ -89,7 +92,7 @@ int main(int argc, char **argv)
         for (r = 1; r <= NIGHT_REGIONS; r++) printf(" %d", lit[r]);
         printf(", boxes empty by region");
         for (r = 1; r <= NIGHT_REGIONS; r++) printf(" %d", outs[r]);
-        printf(", matches left %d\n", (int)C.progress.matches);
+        printf(", matches left %d, dream bridge %d (dreams by the hölje %d)\n", (int)C.progress.matches, (int)C.progress.bridge, holje_dreams);
     }
     return problems != 0 || (who != 3 && C.mode != CAMP_OVER);
 }
