@@ -12,6 +12,12 @@ const bot_persona BOT_COMPANION = { "medspelare", 6, 3, 1, 1, 0, -70, 110, 0, 0,
 const bot_persona BOT_HUMAN_CALM = { "lugn människa", 9, 10, 1, 1, 6, 0, 0, 1, 15, 8, 2, 2 };
 const bot_persona BOT_SMALL_CHILD = { "litet barn", 15, 30, 0, 0, 15, 0, 0, 1, 30, 26, 8, 4 };
 const bot_persona BOT_HUMAN_EAGER = { "ivrig människa", 7, 16, 2, 1, 2, 0, 0, 1, 13, 14, 4, 3 };
+const bot_persona BOT_SHY = { "bakom", 6, 3, 1, 1, 0, -70, 110, 0, 0, 0, 0, 0, 1 };
+
+const bot_persona *bot_aid_persona(int aid)
+{
+    return aid == BOT_AID_BEHIND ? &BOT_SHY : aid == BOT_AID_LEAD ? &BOT_EXPERIENCED : &BOT_COMPANION;
+}
 
 #define KNOW_STONES 1 /* Lasse lifts stones: steps, and the plate at the gate */
 #define KNOW_TOWER 2 /* the stone with Majken on it */
@@ -27,6 +33,9 @@ const bot_persona BOT_HUMAN_EAGER = { "ivrig människa", 7, 16, 2, 1, 2, 0, 0, 1
 #define SHOW_SEE 600 /* it shows a gate still down this far ahead of the other */
 #define OTHER_STUCK TICKS(4000) /* the other has come no further this long: the companion goes ahead and clears the way */
 #define STUCK_AHEAD 200 /* (and then follows this much further ahead) */
+#define SHY_WAIT TICKS(30000) /* a shy one helps when the other has come no further this long */
+#define SHY_NIGHT 55 /* (and helps anyway from this much of the region's night on) */
+#define SHY_MOVED 300 /* (coming further: this many px past where it was, past the puzzle it helped with) */
 #define PICKUP_RANGE 220
 #define HORSE_OFF_BEFORE 70 /* jumps off Bäckahästen this far before the water */
 
@@ -1706,6 +1715,13 @@ static input_t hinder_guard(bot_t *b, const game_state *s, input_t in)
     return in;
 }
 
+/* a shy one leaves the work to the other now (bot_persona.shy): until the other has come no
+   further for SHY_WAIT, and not once the night is running out (no dawn for holding back) */
+static int holds_back(const bot_t *b, const game_state *s)
+{
+    return b->persona->shy && b->shy_wait < SHY_WAIT && game_region_night_percent(s) < SHY_NIGHT;
+}
+
 static input_t decide(bot_t *b, const game_state *s)
 {
     const bot_persona *ps = b->persona;
@@ -1720,6 +1736,16 @@ static input_t decide(bot_t *b, const game_state *s)
         b->other_stuck = 0;
     } else {
         b->other_stuck++;
+    }
+    if (ps->shy) {
+        /* how long since the other came further, standing still or not (a child who waits at a
+           gate for help gets it too) */
+        if (o->b.x > b->shy_best + FX(SHY_MOVED) || o->resting || b->shy_best == 0) {
+            b->shy_best = o->b.x;
+            b->shy_wait = 0;
+        } else if (b->shy_wait < SHY_WAIT * 2) {
+            b->shy_wait++;
+        }
     }
     in = hinder_guard(b, s, decide_work(b, s));
     shows = ps->lead < 0 && !ps->human && s->gate_count && !o->resting && !o->bubble && !s->ride && !s->cleared;
@@ -1794,7 +1820,7 @@ static input_t decide_work(bot_t *b, const game_state *s)
         if (fx_abs(me->x - sx) > FX(8) && me->y >= s->helper.spot_y - FX(4)) return walk_to(me, sx, FX(6));
         if (fx_abs(me->x - sx) <= FX(8)) return 0;
     }
-    if (s->stone_count || s->gate_count) {
+    if ((s->stone_count || s->gate_count) && !holds_back(b, s)) {
         input_t m = 0;
         if (p->riding) return (s->tick & 1) ? IN_JUMP : 0; /* off his shoulders: two climb better than one */
         if (split_work(b, s, p, &m)) return m;
@@ -1876,7 +1902,7 @@ static input_t decide_work(bot_t *b, const game_state *s)
 
     if (danger >= 0) {
         const creature_t *e = &s->creatures[danger];
-        int can_attack = ps->attack && p->cool == 0 && !p->attack;
+        int can_attack = ps->attack && p->cool == 0 && !p->attack && !holds_back(b, s); /* (a shy one jumps over them) */
         if (shots_out(s, b->idx) > 0) can_attack = 0; /* one at a time */
         if (CREATURE_LIGHT(e)) {
             /* a will-o'-wisp: Majken's seeds drift up to its light, Stina's wave lulls one in its way */

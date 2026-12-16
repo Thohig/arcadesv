@@ -34,6 +34,9 @@ typedef struct {
     int32_t aim_err;
     int32_t read_s;
     int32_t tries;
+    /* 1: it holds back (the help "går bara bakom"): leaves the puzzles and the creatures to the
+       other one until that one has come no further for SHY_WAIT, then helps until it moves on */
+    int32_t shy;
 } bot_persona;
 
 extern const bot_persona BOT_EXPERIENCED; /* "van" */
@@ -45,6 +48,12 @@ extern const bot_persona BOT_HUMAN_CALM; /* "lugn människa": human-like, carefu
 extern const bot_persona BOT_SMALL_CHILD; /* "litet barn": human-like, slow and uneven, stops to look, misjudges
                                              jumps, never attacks, slow to understand a puzzle (playtest only) */
 extern const bot_persona BOT_HUMAN_EAGER; /* "ivrig människa": human-like, rushes, skims the tips */
+extern const bot_persona BOT_SHY; /* "bakom": a companion that holds back (bot_persona.shy) */
+
+/* How much the computer helps a person it plays with (the book's question, docs/SPELA.md):
+   the persona of every figure the computer plays then, from the start or taken over. */
+enum { BOT_AID_BEHIND = 0, BOT_AID_HELP = 1, BOT_AID_LEAD = 2, BOT_AID_COUNT };
+const bot_persona *bot_aid_persona(int aid);
 
 #define BOT_MAX_DELAY 32
 
@@ -91,6 +100,8 @@ typedef struct {
        other, as with two. Two companions with one person both follow the person, not each other. */
     int32_t follow;
     int32_t ring_seen; /* the trio's ring dance: the whistles it has seen in this stop (bits) */
+    fx shy_best; /* a shy one (bot_persona.shy): how far the other one has come, */
+    int32_t shy_wait; /* and for how many steps not (moved on or not, standing still too) */
 } bot_t;
 
 void bot_init(bot_t *b, const bot_persona *persona, int idx, uint32_t seed);

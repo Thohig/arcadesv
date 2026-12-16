@@ -21,7 +21,7 @@ int takeover_step(takeover_t *t, const game_state *g, int in_level, input_t in[N
         for (j = 0; j < g->player_count; j++)
             if (j != i && t->idle[j] < TAKEOVER_STEPS) others = 1;
         if (!t->on[i] && in_level && t->idle[i] >= TAKEOVER_STEPS && others) {
-            bot_init(&t->bot[i], &BOT_COMPANION, i, seed ^ (uint32_t)(i * 0x9e3779b9u));
+            bot_init(&t->bot[i], t->persona ? t->persona : &BOT_COMPANION, i, seed ^ (uint32_t)(i * 0x9e3779b9u));
             t->on[i] = 1;
         }
         if (t->on[i]) {

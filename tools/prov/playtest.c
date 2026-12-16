@@ -158,9 +158,16 @@ static void run(const level_t *lv, const bot_persona *ps, const bot_persona *par
         c.pair = pair;
         game_init_carry(&S, lv, seed, &c);
     }
+    int aid_row = ps == &BOT_SMALL_CHILD && (partner == &BOT_SHY || partner == &BOT_EXPERIENCED);
     memset(ph, 0, sizeof ph);
     for (k = 0; k < S.player_count; k++) {
         bot_init(&bot[k], k == PLAYER_MAJKEN && partner ? partner : ps, k, seed);
+        /* the computer's help (bot_aid_persona) other than as a companion: with three, it plays
+           both figures the small child does not, and stays with the child */
+        if (k > 0 && aid_row) {
+            bot_init(&bot[k], partner, k, seed + (uint32_t)k);
+            bot_follow(&bot[k], 0);
+        }
         prev_horses[k] = S.players[k].horses;
     }
     /* the trio: the third plays as the first. With a companion, the companions (one or two)
@@ -309,6 +316,8 @@ int main(int argc, char **argv)
         { &BOT_COMPANION, &BOT_CHILD }, /* the computer as Lasse, with a child as Majken */
         { &BOT_HUMAN_CALM, &BOT_HUMAN_EAGER }, /* two people: one calm, one eager */
         { &BOT_SMALL_CHILD, &BOT_COMPANION }, /* a small child alone with the computer */
+        { &BOT_SMALL_CHILD, &BOT_SHY }, /* ... the computer holding back (the help "går bara bakom") */
+        { &BOT_SMALL_CHILD, &BOT_EXPERIENCED }, /* ... the computer showing the way ("visar vägen") */
         { &BOT_HUMAN_CALM, &BOT_SMALL_CHILD }, /* a parent as Lasse with a small child as Majken */
     };
     /* the small child's results, for the list of the levels too hard for small children */

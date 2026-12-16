@@ -538,3 +538,15 @@ Lasse + Majken förlorar ungefär 12 % fler dalahästar, eftersom magplasket och
 Därefter flyttades grodkören 40 px närmare vattnet (`NACK_FROG_X` i `core/tuning.h`), så att Majkens maskros når den närmaste grodan från holmens kant. Bana 10 efter det, med 30 körningar: lugn människa som Majken med litet barn som Stina 60 % (före en attack per figur 70 %), lugn människa som Lasse med litet barn som Majken 83 % (73 %), två barn 100 % (Lasse + Majken) och 87 % (Majken + Stina, 77 %). Trion klarar lika många banor som innan (5991 av 6000). De körningar som inte klaras slutar i game over, inte i att någon fastnar: andhämtningen räknas alltid ner.
 
 Två klipp i trailern "Välj två" spelades annorlunda av datorn och har nu manus med knapptryck: Majken upp på pappas axlar (klipp 0) och Stinas pipa mot irrbloss (klipp 5).
+
+## Datorns hjälp (2026-12-16)
+
+Tomtens nya fråga om hur mycket datorn hjälper till ([SPELA.md](SPELA.md)) har tre svar. `msnt_playtest` mäter dem med ett litet barn som Lasse och datorn som de andra (`BOT_SHY` "bakom", `BOT_COMPANION` "medspelare" och `BOT_EXPERIENCED` "van"), 30 körningar per bana:
+
+| Datorn | Klarade banor, par | Tid till nära-fångsten, summa | Klarade banor, trio | Tid, trio |
+| --- | --- | --- | --- | --- |
+| går bakom | 598 av 600 | 1491 s | 598 av 600 | 1416 s |
+| hjälper till | 596 av 600 | 1335 s | 598 av 600 | 1078 s |
+| visar vägen | 596 av 600 | 1029 s | 599 av 600 | 1033 s |
+
+Barnet får alltså mest att göra själv när datorn går bakom, och ändå klarar det banorna. Först klarade det bara bana 14 i 7 av 30 körningar med trion, eftersom datorn höll sig längre bakom, inte tog smultron när den var skadad och väntade för länge vid den fastkilade stenen. Nu följer den på samma avstånd som medspelaren, tar smultron och hjälper till när mer än hälften av regionens natt har gått (`SHY_NIGHT`).

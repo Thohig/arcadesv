@@ -81,18 +81,31 @@ Titelskärmen visar Mosslurven som retas med kameran och knackar på glaset. Tit
 
 - I jultiden först: julnatt eller midsommarnatt ([JUL.md](JUL.md)).
 - Om man fortsätter där man somnade, börjar om vid grinden eller plockar smultron i en öppnad bonusbana först.
-- Vilka två som smyger ut.
+- Att alla tre smyger ut (det är en fast rad; förut valde man två).
 - Om man är två vid samma tangentbord, en med datorn eller två vid varsin dator (och på webben framför tv:n med telefoner).
 - Vem man själv är, med en spelare.
 - Var kompisen finns, i nätspel ([NATVERK.md](NATVERK.md)).
 - Hur modiga man känner sig: lite pirriga (lätt läge), modiga som bergtroll (som vanligt) eller modigast i hela socknen (modigt läge med tändstickor).
 - Om talgoxen ska viska ett råd när man kör fast (hjälpen).
+- På webben: hur mycket datorn hjälper till när den spelar någon av dem, se nedan.
 
-← → byter ordet, och **Vänd blad** börjar. Bredvid finns **Tangentkort**, där man ser och byter tangenterna. Första gången är raderna tomma tills man svarat; sedan minns spelet svaren, så det räcker att trycka Enter. Bilden bredvid visar de två vid grinden. Längst ner på sidan står vilka av tangenterna F och M som finns.
+← → byter ordet, och **Vänd blad** börjar. Bredvid finns **Tangentkort**, där man ser och byter tangenterna. Första gången är raderna tomma tills man svarat; sedan minns spelet svaren, så det räcker att trycka Enter. Bilden bredvid visar dem vid grinden. Längst ner på sidan står vilka av tangenterna F och M som finns.
 
 Hur man spelar lär man sig i spelet: Tomten visar tangenterna i 1-1, med de tangenter man har valt, och i Trädgården förklaras fickuret, dalahästarna och blommorna första gången de dyker upp.
 
-**Pausmenyn** har **Tangentkort**, **Ljud**, **Musik** och **Hjälp**, och i modigt läge en rad som går ner till det vanliga läget.
+**Pausmenyn** har **Tangentkort**, **Ljud**, **Musik**, **Hjälp** och på webben **Datorn**, och i modigt läge en rad som går ner till det vanliga läget.
+
+**Datorns hjälp** (webben, 2026-12-16). Datorn spelar de figurer som ingen människa styr: från början, när någon har slutat trycka en stund (`platform/common/takeover.c`), och när medspelaren i nätspel har gått. Tomten frågar hur mycket den ska hjälpa till, och svaret gäller i alla tre fallen (`bot_aid_persona` i `core/bot.c`). Det går att ändra i pausmenyn mitt i natten.
+
+| Svar | Hur datorn spelar |
+| --- | --- |
+| *gick den bara bakom och tittade på* | Följer med och hoppar över väsen, men anfaller dem inte och rör inte pusslen (`BOT_SHY`). Har den som spelar inte kommit vidare på 30 sekunder, eller är mer än hälften av regionens natt gången, hjälper den till tills de har kommit förbi. |
+| *hjälpte den till när det behövdes* (som förut) | Följer den som spelar, anfaller väsen och hjälper till med stenar, axlar och grindar (`BOT_COMPANION`). |
+| *visade den vägen* | Går först, löser pusslen och väntar in de andra (`BOT_EXPERIENCED`). |
+
+Datorn som spelar Stina i nätspel spelar alltid som medspelare, eftersom den måste spela likadant på båda datorerna.
+
+**Ikonerna** i menyerna är saker ur sagan, ritade med tusch och lavering som sagobilderna (`SVG_ICONS` i `index.html`): lyktan (ett ljus i julen), mosstussen, sagoboken, stålnyckeln, speldosan (bjällran i julen), fiolen, talgoxen, fjädern (tändsticksasken i modigt läge), stugan, figurerna hand i hand, grinden, brevet, dörren, dalahästen och grankotten. Raden som är vald rör sig lite: lyktan fladdrar, veven snurrar, talgoxen nickar. Den som har bett datorn om mindre rörelse får stilla ikoner. Sagobokens ornament är fortfarande CoMiGos ikoner.
 
 Hur sagoboken kom till: [planer/PLAN_MENY.md](planer/PLAN_MENY.md).
 

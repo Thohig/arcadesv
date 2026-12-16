@@ -16,6 +16,7 @@ typedef struct {
     int32_t idle[NUM_PLAYERS]; /* steps in a level without a key from that player */
     int32_t on[NUM_PLAYERS]; /* the computer plays that figure */
     bot_t bot[NUM_PLAYERS];
+    const bot_persona *persona; /* how it plays (bot_aid_persona); NULL: as a companion */
 } takeover_t;
 
 /* `in`: what each player pressed this step; `in_level`: the core plays a level now. Replaces the

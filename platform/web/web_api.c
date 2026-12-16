@@ -198,6 +198,8 @@ static bot_t companion[NUM_PLAYERS];
 /* two at one keyboard: the computer plays a figure left alone (takeover.h) */
 static takeover_t takeover;
 static int taken;
+/* how much the computer helps (BOT_AID_*, the book's question): every figure it plays */
+static int aid = BOT_AID_HELP;
 API int msnt_takeover(void) { return taken; }
 API void msnt_humans(int mask, uint32_t seed)
 {
@@ -208,12 +210,23 @@ API void msnt_humans(int mask, uint32_t seed)
     for (k = 0; k < NUM_PLAYERS; k++)
         if ((humans >> k) & 1) { first = k; break; }
     for (k = 0; k < NUM_PLAYERS; k++) {
-        bot_init(&companion[k], &BOT_COMPANION, k, seed); /* (bot_init mixes in the place) */
+        bot_init(&companion[k], bot_aid_persona(aid), k, seed); /* (bot_init mixes in the place) */
         if (first >= 0) bot_follow(&companion[k], first);
     }
     solo = humans != 0 && (humans & (humans - 1)) == 0 ? first + 1 : 0; /* one person: their place + 1 */
 }
 /* The pairs' old way: 0 two, 1 one plays Lasse (place 0), 2 one plays Majken (place 1). */
+/* the computer's help, at once for the figures it plays now too */
+API void msnt_aid(int a)
+{
+    int k;
+    aid = a >= 0 && a < BOT_AID_COUNT ? a : BOT_AID_HELP;
+    takeover.persona = bot_aid_persona(aid);
+    for (k = 0; k < NUM_PLAYERS; k++) {
+        companion[k].persona = takeover.persona;
+        if (takeover.on[k]) takeover.bot[k].persona = takeover.persona;
+    }
+}
 API void msnt_players(int players, uint32_t seed) { msnt_humans(players == 1 ? 1 : players == 2 ? 2 : 3, seed); }
 /* the places the computer plays now (bits): those of the people who are not there, and a
    figure the computer took over (msnt_takeover) */
@@ -790,7 +803,7 @@ static int net_bot_on;
 API int msnt_net_bot(int on)
 {
     if (!on) { net_bot_on = 0; return 0; }
-    if (!net_bot_on) bot_init(&net_bot, &BOT_COMPANION, net.me, (uint32_t)state.tick * 2654435761u ^ 0x5eedu);
+    if (!net_bot_on) bot_init(&net_bot, bot_aid_persona(aid), net.me, (uint32_t)state.tick * 2654435761u ^ 0x5eedu);
     net_bot_on = 1;
     return camp.mode == CAMP_PLAY || camp.mode == CAMP_DAWN || camp.mode == CAMP_LOST || camp.mode == CAMP_OUT || camp.mode == CAMP_BONUS ? bot_input(&net_bot, &state) : 0;
 }
