@@ -1350,11 +1350,11 @@ function bookChange(it, d) {
     localStorage.setItem('msnt-lang', EN ? 'sv' : 'en');
     if (JUL_Q.has('lang')) { JUL_Q.delete('lang'); history.replaceState(null, '', location.pathname + (JUL_Q.size ? '?' + JUL_Q : '') + location.hash); }
     if (atTitle && !netPlay && !(typeof tvPad !== 'undefined' && tvPad.ws)) {
-      sessionStorage.setItem('msnt-reopen-book', JSON.stringify([...book.asked]));
+      sessionStorage.setItem('msnt-reopen-book', JSON.stringify({ asked: [...book.asked], row: 'blang' }));
       location.reload();
     }
   } else if (it === 'bjul') { // the pictures follow as the page loads: it loads again, with the book open
-    sessionStorage.setItem('msnt-reopen-book', JSON.stringify([...book.asked]));
+    sessionStorage.setItem('msnt-reopen-book', JSON.stringify({ asked: [...book.asked], row: 'bjul' }));
     if (!setJul(julSetting === 2 ? 0 : 2)) sessionStorage.removeItem('msnt-reopen-book');
   }
 }
@@ -1930,7 +1930,7 @@ window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 // A key let go while the window is in the background would otherwise stay held.
 // (over the network the chase goes on regardless: no menu in the way when the player comes back)
 window.addEventListener('blur', () => { for (const k in keys) delete keys[k]; if (!netPlay && !(FPS && FILM)) pause(); }); // (the measured film plays on)
-document.addEventListener('visibilitychange', () => { if (document.hidden && !(FPS && FILM)) pause(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && !netPlay && !(FPS && FILM)) pause(); });
 $('start').addEventListener('click', e => {
   if (!core) return;
   if (e.target === $('start') && menu.screen === 'pause') resume(); // a click beside the menu
@@ -2665,7 +2665,7 @@ function lerpFields() {
   for (let i = 0; i < SNAP.MAX_SOUNDS; i++) { const o = SNAP.OFF_SOUNDS + i * SNAP.SOUND; F.push([o + 2, far], [o + 3, far]); }
   for (let i = 0; i < SNAP.MAX_PICKUPS; i++) { const o = SNAP.OFF_PICKUPS + i * SNAP.PICKUP; F.push([o + 3, far], [o + 4, far]); }
   for (let i = 0; i < SNAP.MAX_LILIES; i++) { const o = SNAP.OFF_LILIES + i * SNAP.LILY; F.push([o, 20], [o + 2, 20]); } // plain units
-  for (let i = 0; i < 2; i++) { const o = SNAP.OFF_RAFTS + i * SNAP.RAFT; F.push([o + 1, far], [o + 2, far]); }
+  for (let i = 0; i < SNAP.PLAYERS; i++) { const o = SNAP.OFF_RAFTS + i * SNAP.RAFT; F.push([o + 1, far], [o + 2, far]); }
   for (let i = 0; i < SNAP.MAX_PLATFORMS; i++) { const o = SNAP.OFF_PLATFORMS + i * SNAP.PLATFORM; F.push([o, 20], [o + 1, 30]); } // moving logs (plain units)
   return F;
 }
@@ -3237,7 +3237,7 @@ function netBar() {
   let t = '';
   if (!netPlay && core && !atTitle) { // two at one keyboard: the computer plays a figure left alone
     const b = netAloneUntil > performance.now() ? 0 : core._msnt_takeover();
-    if (b) t = nstr('BOT_TAKES') + liveName(b & 1 ? 0 : 1) + nstr('BOT_TAKES_KEY');
+    if (b) t = nstr('BOT_TAKES') + liveName(b & 1 ? 0 : b & 2 ? 1 : 2) + nstr('BOT_TAKES_KEY');
     if (netAloneUntil > performance.now()) t = netAloneText;
   }
   if (netPlay && netPlay.begun) {
@@ -3275,7 +3275,7 @@ function netConnect(room, join, how = {}) {
   const url = netRelayUrl();
   if (!url) { netMsg = 'n:NO_RELAY'; return openMenu('net'); }
   netPlay = { ws: null, role: 0, begun: false, code: null, room: /^\d{4}$/.test(room) ? room : null, head: [], hdr: true, narrow: true, other: '', kind: 0,
-    retry: null, lastRx: performance.now(), withUntil: 0, backUntil: 0, wasLost: 0 };
+    retry: null, lastRx: performance.now(), gameRx: performance.now(), withUntil: 0, backUntil: 0, wasLost: 0 };
   Object.assign(netPlay, { fromList: !!how.fromList, open: !!(how.open || how.quick), quick: !!how.quick, myName: '', since: performance.now(), asked: false });
   netOpen(how.quick ? `${url}?quick=1&v=3&build=${netBuild()}`
     : `${url}?room=${encodeURIComponent(room)}${join ? '&join=1' : ''}${how.open ? `&open=1&build=${netBuild()}` : ''}&v=3`);
@@ -3334,6 +3334,7 @@ function netOpen(href) {
       }
       if (!d) return;
     }
+    if (d.length) netPlay.gameRx = performance.now(); // the game's own bytes: the other (or the relay) is there
     for (let i = 0; i < d.length; i += 1024) {
       const c = d.subarray(i, i + 1024);
       core.HEAPU8.set(c, core._msnt_net_buf());
@@ -3376,7 +3377,13 @@ function netPump() {
   if (st >= NET.DESYNC) return netFail(['NET_DESYNC', 'NET_OTHER', 'NET_GONE', 'NET_GONE'][st - NET.DESYNC]);
   // nothing from the relay for a while, and it has not said the other is away: this machine's
   // connection is gone without the browser noticing yet
-  if (netToken() && !core._msnt_net_peer_lost() && performance.now() - netPlay.lastRx > NET_SILENT_MS) return netRetry();
+  // A reconnect that is answered but still followed by silence means the other is gone without the
+  // relay noticing (a closed lid, a suspended phone): the time since the game's own bytes last came
+  // (netPlay.gameRx) is not reset by reconnecting, so after NET_HOLD_MS this one plays on alone.
+  if (netToken() && !core._msnt_net_peer_lost() && performance.now() - netPlay.lastRx > NET_SILENT_MS) {
+    if (performance.now() - netPlay.gameRx > NET_HOLD_MS) return netPlay.begun ? netAlone() : netFail('NET_GONE');
+    return netRetry();
+  }
   if (netPlay.role === 1 && st === NET.START_WAIT && !core._msnt_net_started()) {
     // the host chooses its own figure; the chase starts from 1-1
     seed = (crypto.getRandomValues(new Uint32Array(1))[0] >>> 0) || 1;
@@ -3395,10 +3402,26 @@ function netStop() {
   netView = null;
   if (!netPlay) return;
   const ws = netPlay.ws;
-  if (netPlay.role) { core._msnt_net_bye(); netFlush(); }
+  if (netPlay.role && ws && ws.readyState === 1) { core._msnt_net_bye(); netFlush(); }
+  else if (netPlay.role) netByeAlone(); // the connection is down (netRetry): the goodbye on one of its own
   netPlay = null;
   netBar();
   if (ws) ws.close();
+}
+// Leaving while the connection is down: the goodbye alone on a new connection with the token, so
+// the relay ends the game at once and the other plays on without waiting for the seat to be let go.
+function netByeAlone() {
+  const token = netToken(), url = netRelayUrl();
+  while (core._msnt_net_take()); // the steps that never went out: only the goodbye goes
+  core._msnt_net_bye();
+  const n = core._msnt_net_take();
+  if (!n || !token || !url) return;
+  const b = core._msnt_net_buf(), bye = core.HEAPU8.slice(b, b + n);
+  const ws = new WebSocket(`${url}?token=${encodeURIComponent(token)}&v=3`);
+  ws.binaryType = 'arraybuffer';
+  ws.onmessage = e => { if (new Uint8Array(e.data)[0] === 3) ws.send(bye); ws.close(); }; // 3: back in the seat
+  ws.onerror = () => {};
+  setTimeout(() => { if (ws.readyState < 2) ws.close(); }, 10e3);
 }
 function netFail(m) {
   netStop();
@@ -3441,6 +3464,11 @@ function afterSteps(s) {
   $('page').style.display = 'none'; shownPage = -1;
   if (!inLevel(mode) || s[SNAP.H.TICK] < prevTick) {
     if (core._msnt_level() !== levelShown || core._msnt_dream() !== dreamShown || core._msnt_holje() !== holjeShown || core._msnt_region() !== REGION) loadLevelGeometry(s); // (the region too: a level is loaded only after its story page)
+    else if (bgSwap && bgSwap.done && fx(s[SNAP.H.CAMERA]) + 450 < bgSwap.at) { // back before the turn (a restart, a lantern): this region's landscape again
+      bgSwap.done = false;
+      if (!capturing) setBg(levelBg());
+      bgLayers().forEach(el => { el.style.transition = ''; el.style.opacity = ''; });
+    }
     buildViews(s);
   } else if (core._msnt_dream() !== dreamShown || core._msnt_holje() !== holjeShown) { // waking: the level as it was (with the bridge, if the dream laid it)
     loadLevelGeometry(s);
@@ -3514,7 +3542,7 @@ function fogStep(s) {
     for (let i = 0; i < n; i++) {
       const x0 = core._msnt_fog(i, 0), x1 = core._msnt_fog(i, 1);
       h += `<mask id="fogMask${i}" maskUnits="userSpaceOnUse" x="${x0 - 40}" y="0" width="${x1 - x0 + 80}" height="460"><rect x="${x0 - 40}" y="0" width="${x1 - x0 + 80}" height="460" fill="#fff"/>
-        <ellipse data-h="0" rx="${FOG_SEE}" ry="150" fill="url(#fogHole)"/><ellipse data-h="1" rx="${FOG_SEE}" ry="150" fill="url(#fogHole)"/></mask>`;
+        ${Array.from({ length: SNAP.PLAYERS }, (_, k) => `<ellipse data-h="${k}" rx="${FOG_SEE}" ry="150" fill="url(#fogHole)"/>`).join('')}</mask>`;
     }
     h += '</defs>';
     for (let i = 0; i < n; i++) {
@@ -3526,8 +3554,11 @@ function fogStep(s) {
     fogViews = [...g.querySelectorAll('mask')];
   }
   const px = k => fx(s[SNAP.OFF_PLAYERS + k * SNAP.PLAYER]), py = k => fx(s[SNAP.OFF_PLAYERS + k * SNAP.PLAYER + 1]);
+  const count = core._msnt_player_count();
   // Stina's lantern (docs/FIGURER.md): the platforms show twice as far round her; only in the picture
   for (const m of fogViews) m.querySelectorAll('ellipse').forEach(e => { const k = +e.dataset.h, big = slotFigs[k] === 'stina' ? 2 : 1;
+    e.style.display = k < count ? '' : 'none'; // one clear patch for each one playing
+    if (k >= count) return;
     e.setAttribute('cx', px(k).toFixed(1)); e.setAttribute('cy', (py(k) - 60).toFixed(1)); e.setAttribute('rx', FOG_SEE * big); e.setAttribute('ry', 150 * big); });
 }
 function bgSwapStep() {
@@ -3535,7 +3566,7 @@ function bgSwapStep() {
   bgSwap.done = true;
   const to = bgSwap.to;
   bgLayers().forEach(el => { el.style.transition = 'opacity 0.8s'; el.style.opacity = '0'; });
-  setTimeout(() => { if (!bgSwap || bgSwap.to !== to) return; setBg(to); bgLayers().forEach(el => { el.style.opacity = '1'; }); }, 850);
+  setTimeout(() => { if (!bgSwap || bgSwap.to !== to || !bgSwap.done) return; setBg(to); bgLayers().forEach(el => { el.style.opacity = '1'; }); }, 850);
 }
 // Skogen: a gust now and then sends leaves through; Berget: a thin rain; Trädgården: moths in the dusk
 let weather = { kind: 0, parts: [], gust: 0 };
@@ -3600,7 +3631,7 @@ function nightAirStep(s, dt) {
     g.innerHTML = h + '</g>';
     nightAir = { t: 0, mist: [...g.querySelectorAll('#mist ellipse')], dew: [...g.querySelectorAll('#dew circle')] };
   }
-  const pct = s[SNAP.H.NIGHT_PERCENT], on = inLevel(mode) && !atTitle && !core._msnt_dream() && !calmMotion;
+  const pct = s ? s[SNAP.H.NIGHT_PERCENT] : 0, on = !!s && inLevel(mode) && !atTitle && !core._msnt_dream() && !calmMotion; // (no state: a knock shot, a frozen capture)
   const mist = on ? Math.max(0, 1 - pct / 28) : 0, dew = on ? Math.max(0, Math.min(1, (pct - 72) / 20)) : 0;
   g.style.display = mist > 0 || dew > 0 ? '' : 'none';
   if (!(mist > 0 || dew > 0)) return;
@@ -3863,7 +3894,7 @@ function playWsfx(id, x, gain = 1) {
   src.start();
 }
 function playSfx(id, x) {
-  if (!audio || muted || !sfxBuffers[id] || playingSfx >= 6) return;
+  if (!audio || muted || !sfxBuffers[id] || playingSfx >= 6 || audio.state !== 'running') return; // (a source on a held context would wait and pile up)
   if (id >= SFX_STEP_GRASS && id <= SFX_STEP_WATER && playingSfx >= 3) return; // footsteps give way to everything else
   if (id === SFX_MOOD_FEAR && core) core._msnt_music_mood(1); // a väsen close in front: the danger drone too
   if (id === SFX_SING) { // Skogsrået sings: a herding call with an echo instead of the Mac's arpeggio
@@ -5113,8 +5144,8 @@ function syncRade(s) {
   v.hitsG.style.display = meet ? '' : 'none';
   v.hits.forEach((c, i) => c.setAttribute('fill', i < hits ? '#c4ccd6' : '#33404c'));
   // notes float from her song over the head of the one she draws
-  if (phase === RADE.SING && victim >= 0 && chars[victim]) {
-    const c = chars[victim], ph = tick * 1.6;
+  if (phase === RADE.SING && victim >= 0 && kids()[victim]) { // (chars[0] is Mosslurven: a player's place is kids())
+    const c = kids()[victim], ph = tick * 1.6;
     v.n.innerHTML = [0, 1].map(i => { const k = (ph + i * 0.5) % 1, nx = c.x - x + Math.sin((ph + i) * 3) * 10, ny = c.y - 120 - k * 30;
       return `<g transform="translate(${nx.toFixed(1)},${ny.toFixed(1)})" opacity="${(1 - k).toFixed(2)}"><ellipse cx="0" cy="0" rx="3.6" ry="2.6" fill="${INK}" transform="rotate(-20)"/><path d="M3 -1 V-14 q4 2 6 6" stroke="${INK}" stroke-width="1.3" fill="none"/></g>`; }).join('');
   } else v.n.innerHTML = '';
@@ -5866,7 +5897,7 @@ function syncTroll() {
 // the line under the picture in a bonus level: the hourglass, who has picked what, the round
 function bonusHud() {
   const t = Math.ceil(core._msnt_bonus(1) / SPS), a = core._msnt_bonus(5), b = core._msnt_bonus(6);
-  const names = `${liveName(0)} ${a} · ${liveName(1)} ${b}`;
+  const names = `${liveName(0)} ${a} · ${liveName(1)} ${b}` + (core._msnt_player_count() > 2 ? ` · ${liveName(2)} ${core._msnt_bonus(14)}` : ''); // the trio's third too
   // (an svg text keeps one space of several: the parts are parted by dashes, not by spaces)
   if (core._msnt_bonus(2)) return `${names} — ${str(STR.BONUS_VOICES)}${core._msnt_bonus(3)} — ${str(STR.BONUS_SPARES)}${core._msnt_bonus(7)}`;
   return `⌛ ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')} — ${names} — ${5 - core._msnt_bonus(4)}/5`;
@@ -6455,10 +6486,12 @@ function netTick(real) {
 // timer is not slowed like that, so in network play it keeps the steps (and the connection's
 // bytes) going while the tab is hidden.
 let netAway = false, bgWorker = null;
+let bgWorkerUrl = null; // made once: a new one each time the tab is hidden would never be freed
 function bgTicks(on) {
-  if (on && !bgWorker && typeof Worker === 'function') {
+  if (on && !bgWorker && netPlay && typeof Worker === 'function') { // only over the network: alone, the game just waits
     try {
-      bgWorker = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 20);'], { type: 'text/javascript' })));
+      bgWorkerUrl = bgWorkerUrl || URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 20);'], { type: 'text/javascript' }));
+      bgWorker = new Worker(bgWorkerUrl);
       bgWorker.onmessage = () => {
         if (!document.hidden || !netPlay || !netPlay.begun || capturing) return;
         const now = performance.now(), real = Math.min(250, now - last);
@@ -6740,7 +6773,7 @@ createMsnt({ locateFile: f => CORE_STAMP.startsWith('@') ? f : `${f}?v=${CORE_ST
   window.MSNT_DEBUG = { endScreen: () => showTitle('end'), chars: () => kids(), titleAt: ms => { titleMs = ms; }, core: () => core, net: () => netPlay, netInvite: () => netConnect('*', false), netJoin: c => netConnect(c, true), netDrop: () => netPlay && netPlay.ws && netPlay.ws.close(), netLeave: () => showTitle(), netNear: () => netNear, netBar: () => $('netbar').textContent, tv: () => tvPad, tvUrl: () => tvPadUrl(), figure: (type, o, dir) => pageFig(type, o || {}, 0, 0, 1, dir || 1), qrSvg, menu: () => menu, menuKey, startAtLevel, startBonus, finale: (ph, t) => core._msnt_debug_finale(ph, t | 0), place: x => core._msnt_debug_place(x | 0), smooth: on => { smoothMotion = !!on; localStorage.setItem('msnt_smooth', on ? '1' : '0'); } }; // for testing from outside
   if (TREDEE) import('./tredee/tredee.js?v=@TREDEE_STAMP@').then(m => {
     tredee = m.start({ stage, svg: $('svg'), bgFile, state: () => ({
-      on: !capturing || TRAILER, ride: riding, bg: bgNow, level: levelShown, jul: JUL,
+      on: !capturing || TRAILER, ride: riding, bg: bgNow, level: levelShown, jul: JUL, figLit: FIG_LIT,
       bare: carting && !barrowing, // the mine cart: the tunnel is the SVG's own (Blender), no wings behind it
       still: atTitle, dream: !atTitle && !!core._msnt_dream(), // the title and the end hold the framing; the dream has its own colours
       camX, calm: calmMotion, ground: GROUND, skyColour: $('padSky').getAttribute('fill'),
@@ -6771,9 +6804,13 @@ createMsnt({ locateFile: f => CORE_STAMP.startsWith('@') ? f : `${f}?v=${CORE_ST
   const imgs = ['sky', 'l0', 'l1', 'l2', 'l3', 'l4'].map(n => { const i = new Image(); i.src = `bg/${JUL ? 'titel_jul' : 'titel'}/${n}.svg`; return i.decode().catch(() => {}); });
   Promise.race([Promise.all(imgs), new Promise(r => setTimeout(r, 4000))]).then(() => {
     if (!atTitle) return;
-    const reopen = sessionStorage.getItem('msnt-reopen-book'); // the book's first row changed the night
+    const reopen = sessionStorage.getItem('msnt-reopen-book'); // a row of the book changed the language or the night
     sessionStorage.removeItem('msnt-reopen-book');
-    if (reopen) { book.asked = new Set(JSON.parse(reopen)); return showTitle('book', 'bjul'); }
+    if (reopen) { // on the row that was changed
+      const r = JSON.parse(reopen), old = Array.isArray(r);
+      book.asked = new Set(old ? r : r.asked);
+      return showTitle('book', old ? 'bjul' : r.row);
+    }
     showTitle();
     if (FPS && FILM) return startGame(false); // the meter on the film: it plays by itself, no key needed (Safari, Firefox)
     // an invitation link: straight to the join screen, with the code filled in

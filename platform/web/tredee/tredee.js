@@ -32,6 +32,7 @@ const D = 1100;                            // the eye's distance to the play pla
 const depthOf = f => f <= 0 ? 60 * D : D * (1 - f) / f; // behind the plane: moves f of the camera
 const FOG = [0.20, 0.14, 0.09, 0.05, 0.0]; // l0..l4
 const SWEEP_X = 70, SWEEP_Y = 24;          // how far the eye may drift (units at the play plane)
+const FIT_X = 40, FIT_UP = 120, FIT_DOWN = 12; // what of a figure round its x and feet the framing keeps in the picture
 const ZOOM_MIN = 1.04, ZOOM_MAX = 1.16;    // the framing: always a little closer than the SVG, never farther
 // the sky and the layers go on above their top (y 0) with their top row, so that a lower eye never
 // shows their upper edge: trunks go on up, the open sky stays open (the texture's repeat is read by
@@ -194,37 +195,45 @@ export function start(host) {
       vertexShader: FLAT_VS, fragmentShader: FLAT_FS, transparent: true, depthTest: false, depthWrite: false,
     });
   }
-  // a flat: tiles of one picture at depth z, placed each frame from rectangles in the SVG's units
-  function makeFlat(tex, fogAmt, order, tiles) {
+  // a flat: tiles of one picture at depth z, placed each frame from rectangles in the SVG's units.
+  // In the scene only from show() on (when its set is the one drawn), so a set still loading, or
+  // one that failed, never draws; `made` collects it, so a failed build can free all it made.
+  function makeFlat(tex, fogAmt, order, tiles, made) {
     const mat = flatMaterial(tex, fogAmt), meshes = [];
-    for (let i = 0; i < tiles; i++) { const m = new THREE.Mesh(plane, mat); m.renderOrder = order; m.frustumCulled = false; scene.add(m); meshes.push(m); }
-    return { mat, meshes, dispose() { meshes.forEach(m => scene.remove(m)); mat.dispose(); tex.dispose(); } };
+    for (let i = 0; i < tiles; i++) { const m = new THREE.Mesh(plane, mat); m.renderOrder = order; m.frustumCulled = false; meshes.push(m); }
+    const f = { mat, meshes, show() { meshes.forEach(m => scene.add(m)); }, dispose() { meshes.forEach(m => scene.remove(m)); mat.dispose(); tex.dispose(); } };
+    if (made) made.push(f);
+    return f;
   }
 
   // the set of wings for one background and level
-  let set = null, loading = null;
+  let set = null, loading = null, failed = null;
   async function buildSet(bg, levelSig) {
+    const made = [];
+    try { return await buildSet1(bg, levelSig, made); } catch (e) { made.forEach(f => f.dispose()); throw e; }
+  }
+  async function buildSet1(bg, levelSig, made) {
     const k = bg;
     const out = { bg, levelSig, flats: [], windows: [], ready: false };
     // the sky: a vector everywhere (docs/BAKGRUNDER.md), here drawn once at twice its size
     const skyText = await fetch(`bg/${k}/sky.svg`).then(r => r.text());
     const skyC = await svgToCanvas(skyText.replace(/<svg([^>]*)>/, (m, a) => `<svg${a.replace(/\s(width|height)="[^"]*"/g, '')} width="3600" height="920">`), 3600, 920);
     { const p = skyC.getContext('2d').getImageData(1800, 640, 1, 1).data; out.fog = [p[0] / 255, p[1] / 255, p[2] / 255]; }
-    out.sky = makeFlat(upTex(texOf(skyC)), 0, 0, 1);
+    out.sky = makeFlat(upTex(texOf(skyC)), 0, 0, 1, made);
     // l0..l4: the Blender layers (or the vector, where none is made)
     // a layer made in slices (regioner.py --skivor) stands in that many wings, spread in depth round its own
     const slices = await fetch(`bg/${k}/skivor.json`).then(r => r.ok ? r.json() : {}).catch(() => ({}));
     out.layers = [];
     await Promise.all([0, 1, 2, 3, 4].map(async i => {
       const n = slices[`l${i}`] | 0;
-      if (n < 2) { out.layers.push({ i, f: FACT[i], flat: makeFlat(upTex(texOf(await loadImage(`bg/${k}/${host.bgFile(k, `l${i}.png`)}`))), FOG[i], 2 + i, 4) }); return; }
+      if (n < 2) { out.layers.push({ i, f: FACT[i], flat: makeFlat(upTex(texOf(await loadImage(`bg/${k}/${host.bgFile(k, `l${i}.png`)}`))), FOG[i], 2 + i, 4, made) }); return; }
       const imgs = await Promise.all(Array.from({ length: n }, (_, j) => loadImage(`bg/${k}/l${i}_s${j}.webp`)));
       const prev = i ? FACT[i - 1] : FACT[0] / 2, next = i < 4 ? FACT[i + 1] : 0.8;
       imgs.forEach((img, j) => {
         const u = j / (n - 1) - 0.5; // -0.5 the back slice .. 0.5 the front
         const f = u < 0 ? FACT[i] + u * 0.7 * (FACT[i] - prev) : FACT[i] + u * 0.7 * (next - FACT[i]);
         const fog = FOG[i] + (u < 0 ? -u * 0.7 * ((i ? FOG[i - 1] : FOG[0] + 0.05) - FOG[i]) : -u * 0.7 * (FOG[i] - (i < 4 ? FOG[i + 1] : 0)));
-        out.layers.push({ i, f, flat: makeFlat(upTex(texOf(img)), Math.max(0, fog), 2 + i + j / n, 4) });
+        out.layers.push({ i, f, flat: makeFlat(upTex(texOf(img)), Math.max(0, fog), 2 + i + j / n, 4, made) });
       });
     }));
     // #far and #near: the page's own decor for this level, drawn once into pictures
@@ -240,7 +249,7 @@ export function start(host) {
       for (let x = x0; x < x1; x += CH) {
         const w = Math.min(CH, x1 - x);
         const c = await svgToCanvas(`<svg xmlns="${NS}" width="${w * PX}" height="${460 * PX}" viewBox="${x} 0 ${w} 460">${inner}</svg>`, w * PX, 460 * PX);
-        out.decor.push({ f, x, w, flat: makeFlat(texOf(c), fog, order, 1) });
+        out.decor.push({ f, x, w, flat: makeFlat(texOf(c), fog, order, 1, made) });
       }
       // the windows of the farms are the lights of the far wings
       // (a window is a small warm yellow pane: #f6d77a, or as the Christmas night has coloured it)
@@ -256,7 +265,7 @@ export function start(host) {
       const mc = mistCanvas();
       MIST.forEach(([f, y, h, a, drift], i) => {
         const li = FACT.findIndex(x => x >= f - 1e-6), fog = FOG[Math.max(0, li)];
-        const flat = makeFlat(texOf(mc), fog, 2 + Math.max(0, li) + 0.95, 3);
+        const flat = makeFlat(texOf(mc), fog, 2 + Math.max(0, li) + 0.95, 3, made);
         flat.mat.uniforms.opacity.value = a;
         out.mist.push({ f, y, h, drift, off: i * 517, flat });
       });
@@ -266,6 +275,7 @@ export function start(host) {
     return out;
   }
   function dropSet() { if (set) set.flats.forEach(f => f.dispose()); set = null; }
+  let wantSig = null; // the set the page shows now (frame1)
 
   // the stars: the SVG's own (index.html, polishStep), at the sky's depth
   const STARS = 70;
@@ -327,6 +337,7 @@ export function start(host) {
   const CSS_CUT = 'drop-shadow(1.6px 0 0 #fbf8ef) drop-shadow(-1.6px 0 0 #fbf8ef) drop-shadow(0 1.6px 0 #fbf8ef) drop-shadow(0 -1.6px 0 #fbf8ef)'
     + ' drop-shadow(0 0 0.6px #3a3430) drop-shadow(0 0 0.4px #3a3430) drop-shadow(1.6px 2.2px 2.4px rgba(12,10,24,0.33))';
   let paperKind = PAPER_Q || (SAFARI ? 'css' : 'svg');
+  let figLit = true; // the page's FIG_LIT (host.state().figLit)
   const puppets = new WeakMap();
   const glowCss = q => q ? ` brightness(${(1 + 0.42 * q).toFixed(3)}) sepia(${(0.38 * q).toFixed(3)}) saturate(${(1 + 0.3 * q).toFixed(3)})` : '';
   // A CSS shadow follows every bit of the figure, also a faint glow (Tomten's lantern, a hand
@@ -349,15 +360,17 @@ export function start(host) {
   // the figure's filter attribute and CSS filter for its state (on, the kind, the lamps' light)
   function applyPuppet(el, p) {
     const on = p.on && el.isConnected, q = on ? p.glow || 0 : 0, k = on ? paperKind : 'off';
-    const sig = k + ' ' + q;
+    // the moonlight only while the page still wants it: it takes it away for good when slow (figLitWatch)
+    const orig = p.orig === 'url(#figlit)' && !figLit ? null : p.orig;
+    const sig = k + ' ' + q + ' ' + orig;
     if (p.sig === sig) return;
     p.sig = sig;
-    const svgPaper = p.orig == null ? 'url(#tdPaper)' : 'url(#tdPaperLit)';
-    const attr = k === 'svg' ? svgPaper : p.orig;
+    const svgPaper = orig == null ? 'url(#tdPaper)' : 'url(#tdPaperLit)';
+    const attr = k === 'svg' ? svgPaper : orig;
     if (el.getAttribute('filter') !== attr) attr == null ? el.removeAttribute('filter') : el.setAttribute('filter', attr);
     // (a CSS filter takes the place of the attribute, so the moonlight goes in front of the shadows)
     hideFaint(el, p, k === 'css');
-    const own = k === 'svg' ? svgPaper : p.orig, css = k === 'css' ? ' ' + CSS_CUT : '';
+    const own = k === 'svg' ? svgPaper : orig, css = k === 'css' ? ' ' + CSS_CUT : '';
     el.style.filter = css || q ? `${own ? own.replace(/"/g, '') : ''}${css}${glowCss(q)}`.trim() : '';
   }
   function stepPuppet(fig, on) {
@@ -477,16 +490,29 @@ export function start(host) {
     if (lastNow) { frameMs.push(now - lastNow); if (frameMs.length > 600) frameMs.shift(); }
     lastNow = now;
     const st = host.state();
+    figLit = st.figLit !== false;
     if (active) watchSpeed(Math.min(1, (frameMs[frameMs.length - 1] || 16) / 1000));
     const bare = !!st.bare;
     const want = st.on && (bare || SUPPORTED.has(st.bg)) && !svgOnly;
-    const sig = st.bg + ' ' + st.level + (st.dream ? ' dröm' : '') + (st.still ? ' stilla' : '');
-    if (want && !bare && (!set || set.levelSig !== sig) && (!loading || loading.sig !== sig)) {
+    const levelKey = st.level + (st.dream ? ' dröm' : '') + (st.still ? ' stilla' : ''), sig = st.bg + ' ' + levelKey;
+    wantSig = sig;
+    if (set && set.levelSig === sig && loading) loading = null; // back to the set shown before another one loaded: that one is not wanted
+    if (want && !bare && (!set || set.levelSig !== sig) && (!loading || loading.sig !== sig) && !(failed && failed.sig === sig && performance.now() < failed.until)) {
       const l = loading = { sig };
-      buildSet(st.bg, sig).then(s => { if (loading !== l) { s.flats.forEach(f => f.dispose()); return; } dropSet(); set = s; loading = null; settled = 0; })
-        .catch(e => { console.warn('2,5D: ' + e.message); if (loading === l) loading = null; });
+      buildSet(st.bg, sig).then(s => {
+        if (loading !== l || wantSig !== l.sig) { s.flats.forEach(f => f.dispose()); if (loading === l) loading = null; return; }
+        dropSet(); set = s; set.levelKey = levelKey; set.flats.forEach(f => f.show()); loading = null; failed = null; settled = 0;
+      }).catch(e => { // tried again after a while, longer each time: not every frame
+        console.warn('2,5D: ' + e.message);
+        if (loading === l) loading = null;
+        const wait = failed && failed.sig === l.sig ? Math.min(60e3, failed.wait * 2) : 2000;
+        failed = { sig: l.sig, wait, until: performance.now() + wait };
+      });
     }
-    if (!want || (!bare && (!set || set.levelSig !== sig))) { setActive(false); return; }
+    // the landscape that turns in the middle of a level (the page's bgSwap): the old wings stay
+    // until the new ones are ready, never the flat SVG in between
+    const turning = set && set.levelSig !== sig && set.levelKey === levelKey && loading && loading.sig === sig;
+    if (!want || (!bare && (!set || (set.levelSig !== sig && !turning)))) { setActive(false); return; }
     setActive(true);
     const dreamF = st.dream ? DREAM : '';
     if (canvas.style.filter !== dreamF) canvas.style.filter = dreamF;
@@ -535,6 +561,14 @@ export function start(host) {
     eyeX += (tx - eyeX) * Math.min(1, dt * 1.4); eyeY += (ty - eyeY) * Math.min(1, dt * 1.4);
     if (depthK === 0) { zoom = 1; panX = panY = eyeX = eyeY = 0; } // flat: exactly the SVG's picture
     if (forced) { eyeX = forced[0]; eyeY = forced[1]; if (forced[2]) { zoom = forced[2]; panX = forced[3] || 0; panY = forced[4] || 0; } } // MSNT_3D.sweep: held still, for comparing pictures
+    if (!forced && !st.still && st.players.length) { // every player in the picture: less zoom, or the pan towards them
+      const xs = st.players.map(p => p.x), ys = st.players.map(p => p.y);
+      const x0 = Math.min(...xs) - FIT_X, x1 = Math.max(...xs) + FIT_X, y0 = Math.min(...ys) - FIT_UP, y1 = Math.max(...ys) + FIT_DOWN;
+      zoom = Math.max(1, Math.min(zoom, 2 * hw / Math.max(1, x1 - x0), 2 * hh / Math.max(1, y1 - y0)));
+      const ww = hw / zoom, wh = hh / zoom;
+      panX = Math.max(x1 - ww - cx, Math.min(x0 + ww - cx, panX));
+      panY = Math.max(y1 - wh - cy, Math.min(y0 + wh - cy, panY));
+    }
     const mxp = (1 - 1 / zoom) * hw, myp = (1 - 1 / zoom) * hh;
     panX = Math.max(-mxp, Math.min(mxp, panX)); panY = Math.max(-myp, Math.min(myp, panY));
     const wcx = cx + panX, wcy = cy + panY, whw = hw / zoom, whh = hh / zoom;

@@ -22,6 +22,9 @@ typedef struct {
 /* `in`: what each player pressed this step; `in_level`: the core plays a level now. Replaces the
    keys of a figure the computer plays. Returns the figures it plays, as bits (1 << player). */
 int takeover_step(takeover_t *t, const game_state *g, int in_level, input_t in[NUM_PLAYERS], uint32_t seed);
+/* As takeover_step, but only over the places in `people` (bits): the ones people play. The other
+   places (the computer's own) are left as they are and never count as someone still playing. */
+int takeover_step_people(takeover_t *t, const game_state *g, int in_level, input_t in[NUM_PLAYERS], uint32_t seed, int people);
 void takeover_reset(takeover_t *t);
 
 #endif

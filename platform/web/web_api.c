@@ -153,9 +153,10 @@ API int msnt_play_bonus(int region, uint32_t seed, int len)
     return campaign_play_bonus(&camp, &p, region, seed);
 }
 /* The bonus level going on (core/bonus.c): 0 on, 1 hourglass steps left, 2 steps since it ran
-   out, 3 whole rounds, 4 strawberries of the round still lying, 5 and 6 Lasse's and Majken's,
-   7 spare horses won, 8 the maypole's x (0: none), 9 wreaths, 10 the first wreath's platform,
-   11 the maypole's turn (fx, 256 a round), 12 the saved voices, 13 spare horses carried in. */
+   out, 3 whole rounds, 4 strawberries of the round still lying, 5 and 6 Lasse's and Majken's
+   (places 0 and 1), 7 spare horses won, 8 the maypole's x (0: none), 9 wreaths, 10 the first wreath's platform,
+   11 the maypole's turn (fx, 256 a round), 12 the saved voices, 13 spare horses carried in,
+   14 the strawberries of place 2 (Stina in the trio). */
 API int msnt_bonus(int k)
 {
     const bonus_t *b = &state.bonus;
@@ -174,6 +175,7 @@ API int msnt_bonus(int k)
     case 11: return b->turn;
     case 12: return camp.progress.voices;
     case 13: return state.spare;
+    case 14: return b->berries[2];
     default: return 0;
     }
 }
@@ -339,7 +341,7 @@ API int msnt_kulle(int k, int i)
     if (k == 0) return q->on;
     if (k == 1) return q->phase;
     if (k == 2) return q->pile;
-    if (k == 3) return KULLE_PILES;
+    if (k == 3) return kulle_piles(&state); /* (five in the trio) */
     if (k == 5) return i >= 0 && i < KULLE_GIFTS ? FX_INT(q->gift_x[i]) : 0;
     if (k == 6) return i >= 0 && i < KULLE_GIFTS ? q->gift_holder[i] : -1;
     if (k == 7) return q->given;
@@ -350,7 +352,7 @@ API int msnt_kulle(int k, int i)
         return k == 9 ? x : k == 10 ? dir : front;
     }
     if (k == 12) return KULLE_POLE_X;
-    return i >= 0 && i < KULLE_PILES ? kulle_pile_x(i) : 0;
+    return i >= 0 && i < kulle_piles(&state) ? kulle_pile_x(i) : 0;
 }
 
 /* For testing from the console (MSNT_DEBUG.place), as MSNT_SHOT_X in the SDL shell: both players
@@ -714,17 +716,18 @@ API void msnt_step3(int a, int b, int c)
     bots = bots_now();
     if (film_on) {
         film_inputs(&film, &camp, in);
-    } else if (solo || bots) {
+    } else {
         if (solo) { /* every key set steers the person's figure */
             input_t all = 0;
             for (k = 0; k < NUM_PLAYERS; k++) all |= in[k];
             for (k = 0; k < NUM_PLAYERS; k++) in[k] = 0;
             in[solo - 1] = all;
+            taken = 0;
+        } else { /* two or more people: a figure one of them left alone, also beside the computer's own */
+            taken = takeover_step_people(&takeover, &state, playing, in, (uint32_t)state.tick * 2654435761u, humans & ~bots);
         }
         for (k = 0; k < state.player_count; k++)
             if ((bots >> k) & 1) in[k] = playing ? bot_input(&companion[k], &state) : 0;
-    } else {
-        taken = takeover_step(&takeover, &state, playing, in, (uint32_t)state.tick * 2654435761u);
     }
     campaign_step(&camp, in);
     records_web_step();

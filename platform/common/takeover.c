@@ -6,9 +6,17 @@ void takeover_reset(takeover_t *t) { memset(t->idle, 0, sizeof t->idle), memset(
 
 int takeover_step(takeover_t *t, const game_state *g, int in_level, input_t in[NUM_PLAYERS], uint32_t seed)
 {
+    return takeover_step_people(t, g, in_level, in, seed, (1 << NUM_PLAYERS) - 1);
+}
+
+int takeover_step_people(takeover_t *t, const game_state *g, int in_level, input_t in[NUM_PLAYERS], uint32_t seed, int people)
+{
     int i, bits = 0;
     for (i = 0; i < g->player_count; i++) {
-        if (in[i]) { /* the player is back: its keys at once */
+        if (!((people >> i) & 1)) { /* the computer's own place */
+            t->idle[i] = 0;
+            t->on[i] = 0;
+        } else if (in[i]) { /* the player is back: its keys at once */
             t->idle[i] = 0;
             t->on[i] = 0;
         } else if (in_level && t->idle[i] < TAKEOVER_STEPS * 4) {
@@ -18,8 +26,9 @@ int takeover_step(takeover_t *t, const game_state *g, int in_level, input_t in[N
     for (i = 0; i < g->player_count; i++) {
         /* only while another one plays: when nobody presses anything, the game just waits */
         int j, others = 0;
+        if (!((people >> i) & 1)) continue;
         for (j = 0; j < g->player_count; j++)
-            if (j != i && t->idle[j] < TAKEOVER_STEPS) others = 1;
+            if (j != i && ((people >> j) & 1) && t->idle[j] < TAKEOVER_STEPS) others = 1;
         if (!t->on[i] && in_level && t->idle[i] >= TAKEOVER_STEPS && others) {
             bot_init(&t->bot[i], t->persona ? t->persona : &BOT_COMPANION, i, seed ^ (uint32_t)(i * 0x9e3779b9u));
             t->on[i] = 1;
