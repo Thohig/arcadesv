@@ -284,7 +284,7 @@ Allt detta är bara knapptryck, så reglerna är desamma, och samma frö ger sam
 
 ### Bergtrollet 5-2 (2026-12-11)
 
-Mötet framför Bergaporten. Lasse bär kyrkklockan till trollet och ställer ner den framför det, och när trollet vrålar ringer den som står redo på klockan med nyckeln eller en kotte. Däremellan hoppar båda över stenblocken och springer undan stenarna som trollets stamp fäller.
+Mötet framför Bergaporten. Lasse bär kyrkklockan till trollet och ställer ner den framför det, och när trollet vrålar ringer den som står redo på klockan med nyckeln, maskrosens första frö eller pipans ljudvåg. Däremellan hoppar båda över stenblocken och springer undan stenarna som trollets stamp fäller.
 
 | 5-2 | van | girig | nybörjare | barn | nybörjare + medspelare | barn + medspelare | lugn + ivrig människa |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -522,3 +522,17 @@ Provspelningen per bana med trion (`PLAYTEST_PAIR=3 msnt_playtest`) finns i [pla
 - **Gångarna i berget (5-2):** den som kommit genom en grind nere på golvet gick tillbaka mot trappan när den som gått uppe kommit ner vid slutet, och stod fast vid den stängda grinden. Rättat i `split_work` (`core/bot.c`), bara för trion. Nu klarar trion banan i alla blandningar.
 - **Människolika trior** (`CAMPAIGN_TRIO` med h lugn människa, s litet barn, i ivrig människa), nio blandningar × fem frön: alla 45 nådde slutet utan problem. Tre små barn eller ett litet barn med två medspelare får gryningar. Det beror på att ett litet barn som Lasse har svårt att slå loss den fastkilade stenen i 5-1, vilket det har i paret också.
 - **Webben:** alla 20 banor startade med trion utan skriptfel. Nätspel i två fönster över reläet gav samma spel på båda sidorna. När den andra försvann tog datorn över Majken efter 55 sekunder, och alla tre spelade vidare.
+
+## En attack per figur (2026-12-16)
+
+Sedan 77cb165 har varje figur en attack: Lasse nyckeln, Majken maskrosen och Stina sälgpipan ([FIGURER.md](FIGURER.md)). `msnt_playtest 30` med varje par, före och efter (paren finns kvar i provspelningen, fast webben alltid spelar trion):
+
+| Par | Klarade banor före → efter | Game over | Förlorade dalahästar (summa av medelvärdena) |
+| --- | --- | --- | --- |
+| Lasse + Majken | 5980 → 5976 | 19 → 21 | 248 → 277 |
+| Lasse + Stina | 5966 → 5966 | 16 → 15 | 275 → 261 |
+| Majken + Stina | 5894 → 5898 | 105 → 101 | 475 → 469 |
+
+Lasse + Majken förlorar ungefär 12 % fler dalahästar, eftersom magplasket och glidtacklingen inte längre skrämmer väsen. Det som blev svårare är Näcken (bana 10). Grodkören på stranden bakom holmen är ungefär 390 px bort, och maskrosen når bara cirka 200 px, så Majken kan inte längre tysta den från holmen. Då spelar Näcken ibland ett varv till innan kören tröttnar av sig själv. På bana 10 klarar lugn människa som Majken med litet barn som Stina 40 % mot 70 % förut, lugn människa som Lasse med litet barn som Majken 63 % mot 73 %, och två barn 87 % mot 100 % (Lasse + Majken) och 67 % mot 77 % (Majken + Stina). Rättelserna i `core/bot.c`: datorspelaren vänder sig bara mot kören när den når fram (`choir_in_reach`), och maskrosens första frö blåser bort alla toner det passerar.
+
+Två klipp i trailern "Välj två" spelades annorlunda av datorn och har nu manus med knapptryck: Majken upp på pappas axlar (klipp 0) och Stinas pipa mot irrbloss (klipp 5).

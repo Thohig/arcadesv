@@ -59,6 +59,8 @@ Den som står på en sten som den andra håller upp hoppar minst 360 (ungefär 6
 
 ## Texter och bilder efter paret
 
+På webben är det alltid trion, med trions texter och bilder. Parens texter och bilder används av kärnan, testerna och Macen.
+
 Tomtens tips, sagosidorna, tangentkortet och tipsen i banorna har egna texter för Lasse + Stina och Majken + Stina, också i julen (`core/strings_sv_pair.c`, `str_set_pair`). Med Lasse + Stina sover Majken i hängmattan; med Majken + Stina är pappa kvar vid dansen. Testet `test_strings_pair` ser till att ingen text nämner en figur som inte är med.
 
 Sagobilderna ritar paret som spelar: `pageArt(n, pair)` på webben, och på Macen fångade sidbilder per par (`page<n>_p1`, `page<n>_p2`), som Macen bara läser för det par som spelar.
@@ -67,4 +69,4 @@ Sagobilderna ritar paret som spelar: `pageArt(n, pair)` på webben, och på Mace
 
 `core/bot.c` kan alla tre: krypa under gärdesgården som Stina, glidtackla en fastkilad sten och vissla. Både maskrosen och pipan räknas som vapen på håll (`RANGED`). `msnt_playtest` provar paren med `PLAYTEST_PAIR=1` (Lasse + Stina) och `2` (Majken + Stina), och `core_selftest` spelar varje bana med de tre paren i tur och ordning. Se [PROVSPELNING.md](PROVSPELNING.md).
 
-I nätspel väljer den som bjuder in paret, och det skickas i startramen (`net_start.pair`).
+I nätspel skickas paret i startramen (`net_start.pair`). På webben är det alltid trion, och datorn spelar Stina på båda datorerna. På Macen (`mac-1`) väljer den som bjuder in paret.

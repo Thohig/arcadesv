@@ -28,7 +28,7 @@ tools/trailer/make_valj_tva.sh snabb    # klippningen i 25 bilder/s, för att ti
 En andra trailer på 75 sekunder ([planer/PLAN_TRAILER2.md](planer/PLAN_TRAILER2.md)), som blandar 3D-scener från Blender med spelklipp. Den hamnar i `filmer/trailrar/Midsommarnattens_tjuv_Valj_tva.mp4`. Den första trailern påverkas inte.
 
 - **Klippningen** står i `tools/trailer/klipp.txt`: segmenten i ordning, textskyltarna, titeln och musiken. Ändra där och kör `klipp`.
-- **Spelklippen** finns i `platform/common/trailer2_shots.c`. Paren spelar där, och ett klipp kan ha ett manus med knapptryck, som Stinas långa ton. `msnt_trailer2 sok` visar var i banorna något händer, `spar` visar var figurerna är steg för steg, och `bilder` sparar stillbilder av ett klipp i Macens bild.
+- **Spelklippen** finns i `platform/common/trailer2_shots.c`. Paren spelar där, och ett klipp kan ha ett manus med knapptryck, som när Stina blåser i pipan mot irrbloss eller Majken hoppar upp på pappas axlar. `msnt_trailer2 sok` visar var i banorna något händer, `spar` visar var figurerna är steg för steg, och `bilder` sparar stillbilder av ett klipp i Macens bild.
 - **Webbens bild** filmas av `tools/trailer/record2.mjs`, ett klipp i taget. Macens bild till den delade bilden görs av `msnt_trailer2 mac`, och ljudet av `msnt_trailer2 ljud`.
 - **Blender-scenerna** görs av `tools/trailer/blender/rendera.sh` från figurerna i `~/blender/Utan titel.blend` (`FIGURER`), och hamnar i `build/trailer2/blender/`. En scen som saknas visas som en platshållare.
 - **`tools/trailer/compose.swift`** klipper ihop allt med AVFoundation.
