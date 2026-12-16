@@ -875,7 +875,7 @@ API const int32_t *msnt_snapshot(void)
     snap[SNAP_H_TICK] = s->tick;
     snap[SNAP_H_CAMERA] = s->camera_x;
     snap[SNAP_H_NIGHT] = game_night_permille(s); /* the clock face: per mille of the whole night */
-    snap[SNAP_H_FREEZE] = s->freeze;
+    snap[SNAP_H_FREEZE] = 0; /* (the pocket watch's freeze is gone) */
     snap[SNAP_H_FLOWERS] = s->flowers;
     snap[SNAP_H_SOUNDS] = s->sounds_found;
     snap[SNAP_H_DAWN] = s->dawn;

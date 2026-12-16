@@ -42,7 +42,7 @@ const char *const STRINGS_SV_JUL[STR_COUNT] = {
         "Medan familjen dansade kring granen smög någon ut genom huset. Det var Mosslurven, "
         "det ensamma skogsväsendet, och under armen bar han farmors speldosa.\n\n"
         "Han hade tagit fler ljud den natten: klockor, bjällrorna från släden och en visselpipa – allt "
-        "som lät och klingade. Pappa Lasse tog farfars stålnyckel och fickur, och Majken tog sin slangbella. "
+        "som lät och klingade. Pappa Lasse tog farfars stålnyckel och fickur, och Majken tog maskrosen hon hade torkat i somras. "
         "Spåret av mossa ledde ut i snön. Före julottan måste dosan vara hemma – "
         "annars blir den kvar under hans kulle för alltid.",
     [STR_STORY_END] =
@@ -63,15 +63,15 @@ const char *const STRINGS_SV_JUL[STR_COUNT] = {
     [STR_TOMTE_0] = "Jultomten: Mossan i snön är hans spår, följ den dit tjuven går! Pappa går med {L0} {L1} och Majken med {M0} {M1}.",
     [STR_TOMTE_1] = "Jultomten: Upp på hässjan, hopp och hej! Pappa hoppar med {L2} och Majken med {M2}.",
     [STR_TOMTE_2] = "Jultomten: Håll gå-tangenten kvar en stund, så springer ni som en hund.",
-    [STR_TOMTE_3] = "Jultomten: En vittra i snön! Pappa slår med stålnyckeln, {L4}, och Majken skjuter kottar med {M4}.",
+    [STR_TOMTE_3] = "Jultomten: En vittra i snön! Pappa slår med stålnyckeln, {L4}, och Majken blåser frön som söver med {M4}.",
     [STR_TOMTE_4] = "Jultomten: Majken, upp på pappas axlar, hopp! Därifrån når du högt med {M2}, och pappas {L4} kastar dig mot topp.",
-    [STR_TOMTE_5] = "Jultomten: Pappa, tryck {L3} i luften – ett magplask i snön skrämmer allt som är ont.",
-    [STR_TOMTE_6] = "Jultomten: Majken springer och trycker {M3} för att glida under, och {M3} med {M4} blåser frön som söver i sekunder.",
+    [STR_TOMTE_5] = "Jultomten: Pappa, tryck {L3} i luften – ett magplask i snön fyller hål och lossar sten som sitter fast i berget.",
+    [STR_TOMTE_6] = "Jultomten: Majken springer och trycker {M3} för att glida under det som är lågt, som en släde i snön.",
     [STR_TOMTE_7] = "Jultomten: En lussekatt ger en pepparkakshäst. Plocka julblommorna, alla sju är bäst!",
-    [STR_TOMTE_8] = "Jultomten: Där är han! Pappas fickur, {L3} med {L4}, får honom att stå. Spring fram och ta ett ljud ur säcken – men natten rusar, så gå!",
+    [STR_TOMTE_8] = "Jultomten: Där är han! Han står aldrig still, så håll er tätt efter – natten rusar, så gå!",
     [STR_TOMTE_9] = "Jultomten: Skylten pekar fel – stockstigarna går i ring. Följ mossan i snön, och håll ihop: Tomtenissan lockar den som går ensam.",
     [STR_TOMTE_10] = "Jultomten: Näckrosbladen går under i takt, trots isen och snön. Vänta tills de flyter upp, och hoppa sedan!",
-    [STR_TOMTE_11] = "Jultomten: Ta lyktan, den som bär den har en hand fri. Lussegubbarnas ljus når bara Majkens frön, {M3} med {M4}.",
+    [STR_TOMTE_11] = "Jultomten: Ta lyktan, den som bär den har en hand fri. Lussegubbarnas ljus somnar av Majkens frön, {M4}.",
     [STR_TOMTE_12] = "Jultomten: Pappa lyfter stenar med {L3}. Sitter en fast hjälper ett magplask – men inte under grottans tak!",
     [STR_TOMTE_13] = "Jultomten: Här står ställen för ljuden ni fått tillbaka. Ställ er vid ett och tryck {L3} eller {M3}, så öppnar ljudet vägen.",
     [STR_TOMTE_14] = "Jultomten: Här delar sig gången. En går uppe på hyllan och en nere vid golvet – plåtarna på den ena öppnar luckorna på den andra.",
@@ -79,7 +79,7 @@ const char *const STRINGS_SV_JUL[STR_COUNT] = {
     [STR_TOMTE_16] = "Jultomten: Vid grytet kryper den som är liten nog ner med ↓ och kommer upp längre fram.",
     [STR_TOMTE_17] = "Jultomten: Stockarna här åker fram och tillbaka – vänta in dem. De murkna rasar när man står på dem, så spring över fort!",
     [STR_TOMTE_18] = "Jultomten: Akta klyftorna, och hoppa över stenarna som rullar. Gungbrädan: en står på den låga änden, och den andra hoppar ner hårt på den höga!",
-    [STR_RADE_TIP] = "Tomtenissan lockar! Spring fram och ta den andra i handen, eller träffa henne med nyckeln eller kottarna.",
+    [STR_RADE_TIP] = "Tomtenissan lockar! Spring fram och ta den andra i handen, eller träffa henne med nyckeln eller maskrosfröna.",
     [STR_RADE_SKEN] = "Bara ett sken av snö! Tomtenissan skrattar.",
     [STR_RING_WRONG] = "Fel ljus! Lussegubbarna skrattar.",
     [STR_RING_GIVES] = "Lussegubbarna skingras och tappar visselpipan!",

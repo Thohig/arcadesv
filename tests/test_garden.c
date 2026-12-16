@@ -123,6 +123,16 @@ static void test_chase_runs(void)
     CHECK(S.moss.b.vx <= CHASE_WALK + FX_ONE / 8);
 }
 
+/* Majken's dandelion puff's lead seed, there and still */
+static void lead_seed(fx x, fx y)
+{
+    projectile_t *q = new_projectile(&S, PROJ_SEED, PLAYER_MAJKEN, x, y, 0, 0);
+    if (q) {
+        q->lead = 1;
+        q->life = SEED_LEAD_TICKS;
+    }
+}
+
 static projectile_t *moss_ball(void)
 {
     int i;
@@ -150,7 +160,7 @@ static void test_chase_throws(void)
     }
     printf("    %s\n", hurt ? "it hit" : "it missed");
     CHECK(hurt || landed_dx < 80);
-    /* a cone shoots it down */
+    /* the dandelion's lead seed blows it away */
     garden(2, 5);
     S.chase.running = 1;
     S.chase.throw_t = 1;
@@ -159,13 +169,13 @@ static void test_chase_throws(void)
     CHECK((b = moss_ball()) != 0);
     step_n(&S, 0, 0, 15); /* away from him */
     if (b) {
-        new_projectile(&S, PROJ_CONE, PLAYER_MAJKEN, b->x + b->vx, b->y + b->vy, 0, 0);
+        lead_seed(b->x + b->vx, b->y + b->vy);
         step_n(&S, 0, 0, 1);
         CHECK(!b->active);
     }
 }
 
-/* a hit (here a cone) makes him stumble and drop a sound, three times */
+/* a hit (here a lead seed) makes him stumble and drop a sound, three times */
 static void test_chase_hits(void)
 {
     int k, i, items = 0;
@@ -174,7 +184,7 @@ static void test_chase_hits(void)
     step_n(&S, 0, 0, 1);
     for (k = 1; k <= CHASE_HITS + 1; k++) {
         fx x = S.moss.b.x;
-        new_projectile(&S, PROJ_CONE, PLAYER_MAJKEN, S.moss.b.x, S.moss.b.y - FX(MOSS_HIT_Y), 0, 0);
+        lead_seed(S.moss.b.x, S.moss.b.y - FX(MOSS_HIT_Y));
         step_n(&S, 0, 0, 1);
         CHECK(S.chase.hits == (k <= CHASE_HITS ? k : CHASE_HITS));
         if (k <= CHASE_HITS) {

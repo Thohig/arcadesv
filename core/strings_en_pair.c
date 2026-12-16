@@ -5,15 +5,15 @@
 
 /* ---- Lasse + Stina: Dad carries, lifts and has the key; Stina rides, pushes, whistles ---- */
 const char *const STRINGS_EN_LASSE_STINA[STR_COUNT] = {
-    [STR_KEYS_LASSE] = "Dad: attack swings the key, down in the air belly flop, down+attack the pocket watch, attack with Stina on his shoulders throws her.",
-    [STR_KEYS_MAJKEN] = "Stina: attack blows a sound wave on the willow whistle, down+attack a long note, down crawls. Jump down onto Dad: up on his shoulders, jump high, down to get off.",
+    [STR_KEYS_LASSE] = "Dad: attack swings the key, down in the air belly flop, attack with Stina on his shoulders throws her.",
+    [STR_KEYS_MAJKEN] = "Stina: attack blows a sound wave on the willow whistle, down crawls. Jump down onto Dad: up on his shoulders, jump high, down to get off.",
 
     [STR_TOMTE_0] = "The Gnome: The tufts of moss are his tracks. Follow them! Dad walks with {L0} {L1} and Stina with {M0} {M1}.",
     [STR_TOMTE_1] = "The Gnome: Up onto the hay rack! Dad jumps with {L2} and Stina with {M2}.",
     [STR_TOMTE_3] = "The Gnome: A hill sprite! Dad swings the steel key, {L4}, and Stina blows a sound wave on her willow whistle with {M4}.",
     [STR_TOMTE_4] = "The Gnome: Stina, jump down onto Dad's shoulders! From there you reach high with {M2}, and Dad's {L4} throws you.",
-    [STR_TOMTE_6] = "The Gnome: Stina crawls under low things with {M3}, and {M3} with {M4} blows a long note that scares the birds away.",
-    [STR_TOMTE_11] = "The Gnome: Take the lantern; whoever carries it has one hand free. The will-o'-the-wisps fall asleep at Stina's long note, {M3} with {M4}.",
+    [STR_TOMTE_6] = "The Gnome: Stina crawls under low things with {M3}. The sound wave from her willow whistle makes the birds fly away.",
+    [STR_TOMTE_11] = "The Gnome: Take the lantern; whoever carries it has one hand free. The will-o'-the-wisps fall asleep at Stina's sound wave, {M4}.",
 
     [STR_STONE_TOWER] = "Dad lifts the stone – with Stina on it!",
     [STR_TOWER_TIP] = "The slab on the ledge opens the roots. Stina on a stone – and Dad lifts the stone!",
@@ -161,20 +161,20 @@ const char *const STRINGS_EN_LASSE_STINA[STR_COUNT] = {
         "chimed.",
 };
 
-/* ---- Majken + Stina: no Dad. Majken carries Stina on her back, lifts and has the slingshot;
+/* ---- Majken + Stina: no Dad. Majken carries Stina on her back, lifts and has the dandelion;
         nobody has the key, the watch or the belly flop ---- */
 const char *const STRINGS_EN_MAJKEN_STINA[STR_COUNT] = {
-    [STR_KEYS_LASSE] = "Majken: attack slingshot, down while running slide, down+attack dandelion, down by a stone lifts it, attack with Stina on her back throws her.",
-    [STR_KEYS_MAJKEN] = "Stina: attack blows a sound wave on the willow whistle, down+attack a long note, down crawls. Jump down onto Majken: up on her back, jump high, down to get off.",
+    [STR_KEYS_LASSE] = "Majken: attack blows dandelion seeds, down while running slide, down by a stone lifts it, attack with Stina on her back throws her.",
+    [STR_KEYS_MAJKEN] = "Stina: attack blows a sound wave on the willow whistle, down crawls. Jump down onto Majken: up on her back, jump high, down to get off.",
 
     [STR_TOMTE_0] = "The Gnome: The tufts of moss are his tracks. Follow them! Majken walks with {L0} {L1} and Stina with {M0} {M1}.",
     [STR_TOMTE_1] = "The Gnome: Up onto the hay rack! Majken jumps with {L2} and Stina with {M2}.",
-    [STR_TOMTE_3] = "The Gnome: A hill sprite! Majken shoots pinecones with {L4}, and Stina blows a sound wave on her willow whistle with {M4}.",
+    [STR_TOMTE_3] = "The Gnome: A hill sprite! Majken blows dandelion seeds with {L4}, and Stina blows a sound wave on her willow whistle with {M4}.",
     [STR_TOMTE_4] = "The Gnome: Stina, jump down onto Majken's back! From there you reach high with {M2}, and Majken's {L4} throws you up.",
     [STR_TOMTE_5] = "The Gnome: Majken, run and press {L3}. A slide tackle goes under anything low.",
-    [STR_TOMTE_6] = "The Gnome: Majken blows sleepy dandelion seeds with {L3} and {L4}. Stina blows a long note with {M3} and {M4}, and the birds fly away.",
-    [STR_TOMTE_8] = "The Gnome: There he is! Without Dad's pocket watch he never stands still, so stay close behind him – the night is rushing by.",
-    [STR_TOMTE_11] = "The Gnome: Take the lantern; whoever carries it has one hand free. The will-o'-the-wisps fall asleep at Majken's dandelion seeds, {L3} with {L4}, and at Stina's long note, {M3} with {M4}.",
+    [STR_TOMTE_6] = "The Gnome: Majken's dandelion seeds put to sleep what they hit, and Stina's sound wave makes the birds fly away.",
+    [STR_TOMTE_8] = "The Gnome: There he is! He never stands still, so stay close behind him – the night is rushing by.",
+    [STR_TOMTE_11] = "The Gnome: Take the lantern; whoever carries it has one hand free. The will-o'-the-wisps fall asleep at Majken's dandelion seeds, {L4}, and at Stina's sound wave, {M4}.",
     [STR_TOMTE_12] = "The Gnome: Majken lifts stones with {L3}. If one is stuck, her slide tackle knocks it loose.",
 
     [STR_STONE_LIFTED] = "Majken lifts the stone!",
@@ -182,7 +182,7 @@ const char *const STRINGS_EN_MAJKEN_STINA[STR_COUNT] = {
     [STR_STONE_TOWER] = "Majken lifts the stone – with Stina on it!",
     [STR_TOWER_TIP] = "The slab on the ledge opens the roots. Stina on a stone – and Majken lifts the stone!",
     [STR_STONE_STUCK] = "It's stuck in the rock – maybe a slide tackle?",
-    [STR_TROLL_TIP] = "Majken carries the bell close to the troll. When it roars: ring it with a pinecone or a sound wave!",
+    [STR_TROLL_TIP] = "Majken carries the bell close to the troll. When it roars: ring it with a dandelion seed or a sound wave!",
     [STR_BELL_LIFTED] = "Majken lifts the church bell. It's heavy!",
     [STR_CART_BEAM] = "Ouch! Majken bumped her head on the beam.",
     [STR_DROP_SHOT] = "Hit just in time!",
@@ -192,17 +192,17 @@ const char *const STRINGS_EN_MAJKEN_STINA[STR_COUNT] = {
     [STR_VATTE_TIP] = "The hill sprite curled up into a stone! Back away, and hit it from a distance when it uncurls.",
     [STR_BUSH_TIP] = "The bush is too thick to push through. Crawl under it, or jump over.",
     [STR_HOLE_TIP] = "The badger is digging holes in the path! Jump over them.",
-    [STR_TRIP_TIP] = "A tripwire! Jump over them, or knock them away with the slingshot or the willow whistle.",
-    [STR_NACK_TIP] = "Ride out on the lily pad when the fiddle falls silent, and hit the Nix with pinecones or sound waves.",
-    [STR_CHASE_TIP] = "He's running for the forest! Hit him with the pinecones or the sound waves.",
-    [STR_DAWN_CHASE_TIP] = "He's running for the top! Keep up with the sun and hit him with the pinecones or the sound waves.",
-    [STR_RADE_TIP] = "The wood-wife is luring you! Run over and take the other one's hand, or hit her with the pinecones or the sound waves.",
+    [STR_TRIP_TIP] = "A tripwire! Jump over them, or blow them away with dandelion seeds or the willow whistle.",
+    [STR_NACK_TIP] = "Ride out on the lily pad when the fiddle falls silent, and hit the Nix with dandelion seeds or sound waves.",
+    [STR_CHASE_TIP] = "He's running for the forest! Hit him with the dandelion seeds or the sound waves.",
+    [STR_DAWN_CHASE_TIP] = "He's running for the top! Keep up with the sun and hit him with the dandelion seeds or the sound waves.",
+    [STR_RADE_TIP] = "The wood-wife is luring you! Run over and take the other one's hand, or hit her with the dandelion seeds or the sound waves.",
 
     [STR_STORY_INTRO] =
         "While the family danced around the maypole, someone crept out through the house. It was Mosslurk, "
         "the lonely creature of the forest, and under his arm he carried Grandma's music box.\n\n"
         "He had taken other sounds that night too: bells, a cowbell and a whistle – everything that "
-        "rang and chimed. Dad was still at the dance, so the sisters went on their own: Majken took her slingshot, and "
+        "rang and chimed. Dad was still at the dance, so the sisters went on their own: Majken picked a big dandelion, and "
         "little sister Stina took her willow whistle and her lantern. The trail of moss led out into the night. "
         "The music box had to be home before sunrise – or it would stay under his hill forever.",
     [STR_STORY_DAWN] =
@@ -217,7 +217,7 @@ const char *const STRINGS_EN_MAJKEN_STINA[STR_COUNT] = {
         "The brook ran out into another tarn, and there sat the Nix on a stone, playing. Mosslurk crept past behind "
         "him – but one of the stolen bells had got caught in the Nix's hair.\n\n"
         "Grandpa used to say that steel in the water binds the Nix, but the steel key was at home with Dad.\n\n"
-        "\"Then pinecones and notes will have to do,\" said Majken. \"But only when the fiddle falls silent.\"",
+        "\"Then seeds and notes will have to do,\" said Majken. \"But only when the fiddle falls silent.\"",
     [STR_STORY_BACKEN] =
         "Where the tarn ended, a brook ran out into the forest, and Mosslurk sat down on a big lily pad and let "
         "the current carry him.\n\n"
@@ -358,8 +358,8 @@ const char *const STRINGS_EN_JUL_LASSE_STINA[STR_COUNT] = {
     [STR_TOMTE_1] = "The Christmas Gnome: Up onto the hay rack, hop and hey! Dad jumps with {L2} and Stina with {M2}.",
     [STR_TOMTE_3] = "The Christmas Gnome: A hill sprite in the snow! Dad swings the steel key, {L4}, and Stina rings her jingle bell with {M4}.",
     [STR_TOMTE_4] = "The Christmas Gnome: Stina, up on Dad's shoulders, hop! From there you reach high with {M2}, and Dad's {L4} throws you to the top.",
-    [STR_TOMTE_6] = "The Christmas Gnome: Stina crawls under low things with {M3}, and {M3} with {M4} rings a long note that sends the birds off in a flurry.",
-    [STR_TOMTE_11] = "The Christmas Gnome: Take the lantern; whoever carries it has one hand free. The Lucia lads' lights fall asleep at Stina's long note, {M3} with {M4}.",
+    [STR_TOMTE_6] = "The Christmas Gnome: Stina crawls under low things with {M3}, and when her jingle bell rings the birds fly off in a flurry.",
+    [STR_TOMTE_11] = "The Christmas Gnome: Take the lantern; whoever carries it has one hand free. The Lucia lads' lights fall asleep at Stina's jingle bell, {M4}.",
     [STR_RADE_TIP] = "The Gnome Maiden is luring you! Run over and take the other one's hand, or hit her with the key or the sound waves.",
     [STR_STORY_INTRO] =
         "While the family danced around the Christmas tree, someone crept out through the house. It was Mosslurk, "
@@ -417,20 +417,20 @@ const char *const STRINGS_EN_JUL_LASSE_STINA[STR_COUNT] = {
 const char *const STRINGS_EN_JUL_MAJKEN_STINA[STR_COUNT] = {
     [STR_TOMTE_0] = "The Christmas Gnome: The moss in the snow is his track, follow it and bring him back! Majken walks with {L0} {L1} and Stina with {M0} {M1}.",
     [STR_TOMTE_1] = "The Christmas Gnome: Up onto the hay rack, hop and hey! Majken jumps with {L2} and Stina with {M2}.",
-    [STR_TOMTE_3] = "The Christmas Gnome: A hill sprite in the snow! Majken shoots pinecones with {L4}, and Stina rings her jingle bell with {M4}.",
+    [STR_TOMTE_3] = "The Christmas Gnome: A hill sprite in the snow! Majken blows sleepy seeds with {L4}, and Stina rings her jingle bell with {M4}.",
     [STR_TOMTE_4] = "The Christmas Gnome: Stina, up on Majken's back, hop! From there you reach high with {M2}, and Majken's {L4} throws you to the top.",
     [STR_TOMTE_5] = "The Christmas Gnome: Majken, run and press {L3} – a slide through the snow goes under all that's low.",
-    [STR_TOMTE_6] = "The Christmas Gnome: Majken blows sleepy seeds with {L3} and {L4}, and Stina rings a long note with {M3} and {M4} – then the birds fly off in a flurry.",
-    [STR_TOMTE_8] = "The Christmas Gnome: There he is! Without Dad's pocket watch he'll never stand still, so keep at his heels – the night runs downhill!",
-    [STR_TOMTE_11] = "The Christmas Gnome: Take the lantern; whoever carries it has one hand free. The Lucia lads' lights fall asleep at Majken's seeds, {L3} with {L4}, and at Stina's long note, {M3} with {M4}.",
+    [STR_TOMTE_6] = "The Christmas Gnome: Majken's seeds put to sleep what they reach, and when Stina's jingle bell rings the birds fly off in a flurry.",
+    [STR_TOMTE_8] = "The Christmas Gnome: There he is! He'll never stand still, so keep at his heels – the night runs downhill!",
+    [STR_TOMTE_11] = "The Christmas Gnome: Take the lantern; whoever carries it has one hand free. The Lucia lads' lights fall asleep at Majken's seeds, {L4}, and at Stina's jingle bell, {M4}.",
     [STR_TOMTE_12] = "The Christmas Gnome: Majken lifts stones with {L3}. If one is stuck, her slide tackle knocks it loose!",
-    [STR_RADE_TIP] = "The Gnome Maiden is luring you! Run over and take the other one's hand, or hit her with the pinecones or the sound waves.",
+    [STR_RADE_TIP] = "The Gnome Maiden is luring you! Run over and take the other one's hand, or hit her with the dandelion seeds or the sound waves.",
     [STR_STORY_INTRO] =
         "While the family danced around the Christmas tree, someone crept out through the house. It was Mosslurk, "
         "the lonely creature of the forest, and under his arm he carried Grandma's music box.\n\n"
         "He had taken other sounds that night too: bells, the jingle bells from the sleigh and a whistle – everything "
-        "that rang and chimed. Dad was still by the tree, so the sisters went on their own: Majken took her "
-        "slingshot, and little sister Stina took her Lucia crown and her jingle bell. The trail of moss led out into "
+        "that rang and chimed. Dad was still by the tree, so the sisters went on their own: Majken took the "
+        "dandelion she had dried in the summer, and little sister Stina took her Lucia crown and her jingle bell. The trail of moss led out into "
         "the snow. The music box had to be home before the early church bells of Christmas morning – or it would "
         "stay under his hill forever.",
     [STR_STORY_END] =

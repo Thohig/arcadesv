@@ -410,23 +410,6 @@ static void test_pit_no_loop(void)
     CHECK(p->horses == MAX_HORSES - 1 && !p->bubble && pit_at(&S, p->b.x) < 0);
 }
 
-/* the pocket watch: no stone comes, a cone hangs on */
-static void test_freeze_holds(void)
-{
-    flat_level(&L);
-    L.roller_count = 1;
-    L.roller_x[0] = 900;
-    L.roller_every[0] = 50;
-    L.pine_count = 1;
-    L.pine_x[0] = 600;
-    L.pine_y[0] = 200;
-    start();
-    alone(1, 600);
-    S.freeze = 400;
-    step_n(&S, 0, 0, 300);
-    CHECK(!S.rollers[0].on && S.pines[0].phase == PINE_HANG);
-}
-
 static void test_dream_clears(void)
 {
     flat_level(&L);
@@ -449,7 +432,6 @@ const test_case HINDER_TESTS[] = {
     { "a cone falls", test_pine },
     { "a burrow", test_burrow },
     { "a pit fall does not loop", test_pit_no_loop },
-    { "the pocket watch holds the obstacles", test_freeze_holds },
     { "the dream has no obstacles", test_dream_clears },
     { 0, 0 }
 };

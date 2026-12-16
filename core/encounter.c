@@ -146,10 +146,12 @@ static int key_by_nack(game_state *s)
     int i;
     for (i = 0; i < MAX_PROJECTILES; i++) {
         projectile_t *p = &s->projectiles[i];
-        /* without the key (Majken and Stina), a cone or the whistle's wave does it too */
-        if (!p->active || p->life || !(p->type == PROJ_KEY || (who_can(s, KIT_KEY) < 0 && (p->type == PROJ_CONE || p->type == PROJ_WAVE)))) continue;
+        /* without the key (Majken and Stina), a dandelion's lead seed or the whistle's wave does it too */
+        int seed = p->type == PROJ_SEED && p->lead;
+        if (!p->active || (p->life && !seed) || !(p->type == PROJ_KEY || (who_can(s, KIT_KEY) < 0 && (seed || p->type == PROJ_WAVE)))) continue;
         if (fx_abs(p->x - FX(NACK_X)) < FX(NACK_HIT_DX) && p->y > FX(NACK_Y - 90)) {
-            p->life = 1;
+            if (seed) p->active = 0; /* spent on him */
+            else p->life = 1;
             game_emit(s, EV_SPLASH, 0, 0, p->x, FX(s->ground_y + WATER_BELOW));
             return 1;
         }
@@ -209,11 +211,6 @@ void encounter_step(game_state *s)
     int h = n->hits < NACK_HITS ? n->hits : NACK_HITS - 1, k;
     /* the trio: his notes a step faster, as after one more hit (docs/planer/PLAN_TRE.md) */
     int fast = h + (s->player_count > 2) < NACK_HITS ? h + (s->player_count > 2) : NACK_HITS - 1;
-    if (s->freeze > 0) {
-        /* the pocket watch holds him too, but not the silence */
-        s->freeze--;
-        if (n->phase == NACK_PLAY || n->phase == NACK_BOW) return;
-    }
     n->t++;
     if (n->laugh_cool > 0) n->laugh_cool--;
     drift_pad(s);

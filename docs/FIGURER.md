@@ -10,9 +10,9 @@ Före en jakt väljer man två av tre: **Pappa Lasse**, storasyster **Majken** o
 | **Storlek** | stor och tung | mellan | liten och lätt |
 | **Gå / springa** (px/s) | 95 / 185 | 110 / 215, snabbast | 105 / 195 |
 | **Hopp** | 330, ungefär 55 px | 370, ungefär 70 px, högst | 320, ungefär 49 px, lägst |
-| **Attack** | Stålnyckeln svingas nära framför honom (82 px fram, 120 px upp) och bedövar längre än kottarna | Slangbellan: tre kottar i luften | Sälgpipan: en ljudvåg rakt fram, ungefär 330 px. Den bedövar i 0,9 s och går igenom irrbloss |
-| **Ner** | Magplask i luften | Glidtackling i spring | Krypa, också under en gärdesgård |
-| **Special** | Fickuret: allt står still i 3 s men kostar 6 % av natten | Maskrosblås: frön som söver väsen och irrbloss | Den långa tonen (ner + attack): fåglar inom 300 px flyger iväg och irrbloss somnar och lyser |
+| **Attack** | Stålnyckeln svingas nära framför honom (82 px fram, 120 px upp) och bedövar längre än fröna och ljudvågen | Maskrosen: ett moln av frön som söver väsen. Det främsta fröet flyger ungefär 200 px rakt fram och träffar Mosslurven, Skogsrået, ljusen i ringen, trollets klocka, snubbeltrådar, Näckens toner och Näcken själv när Lasse inte är med. Fröna driver till irrbloss och söver dem | Sälgpipan: en ljudvåg rakt fram, ungefär 330 px. Den bedövar i 0,9 s, söver irrbloss och ljus och får fåglar den träffar att flyga iväg |
+| **Ner** | Magplask i luften: fyller grävlingshål, lossar en fastkilad sten (inte under grottans tak) och öppnar en hoprullad vätte. Det skrämmer inga väsen; den som landar på ett väsen trampar på det som vanligt | Glidtackling i spring: glider under en gärdesgård, och utan Lasse lossar den en fastkilad sten. Den träffar inga väsen | Krypa, också under en gärdesgård |
+| **Special** | – | – | – |
 | **När han eller hon träffas** | Knuffas halvvägs (50 %). Står han på marken vänd mot ett väsen som går in i honom, välter det i stället | Knuffas som vanligt | Knuffas längst (150 %) |
 | **Annat** | Bär den lilla på axlarna, vadar djupt med henne och kastar upp henne. Lyfter, bär och kastar stenar. Tränger igenom buskar i full fart | Skjuter liggande stenar och åker med | Gungflyet sjunker inte under henne. Lyktan får dimman att vika undan dubbelt så långt och lyser upp en ring på 105 px i mörka banor (bara i bilden) |
 
@@ -34,9 +34,9 @@ Kärnan frågar aldrig efter Lasse eller Majken, bara efter vad figuren kan (`co
 | `CAN_BREAK` | tränger igenom buskar i full fart | Lasse |
 | `CAN_BLOCK` | välter ett väsen som går in i honom framifrån | Lasse |
 | `CAN_FLOAT` | gungflyet sjunker inte | Stina |
-| `KIT_KEY` | nyckeln, fickuret och magplasket | Lasse |
-| `KIT_SLING` | slangbellan, maskrosen och glidtacklingen | Majken |
-| `KIT_WHISTLE` | sälgpipan och den långa tonen | Stina |
+| `KIT_KEY` | nyckeln och magplasket | Lasse |
+| `KIT_SLING` | maskrosen och glidtacklingen | Majken |
+| `KIT_WHISTLE` | sälgpipan | Stina |
 
 Figuren är kroppens typ (`body_t.type`) och sätts när banan börjar ur paret (`carry_t.pair`, `campaign_t.pair`). I färdbanorna tar den större den stora platsen: styr skottkärran, ror till vänster och duckar för balken i gruvan.
 
@@ -51,7 +51,7 @@ Figuren är kroppens typ (`body_t.type`) och sätts när banan börjar ur paret 
 **Saknar paret någon som bär, tar den större över** att bära och lyfta, och den mindre bärs och skjuter stenar. Med Majken + Stina bär alltså Majken Stina på ryggen (58 px upp i stället för 76) och lyfter stenarna och klockan. Varje bana går därför att klara med samma pussel, vilket par det än är.
 
 Utan nyckeln (Majken + Stina):
-- Näcken träffas av kottar och ljudvågor, en träff i taget.
+- Näcken träffas av maskrosfrön och ljudvågor, en träff i taget.
 - Majkens glidtackling slår loss en fastkilad sten, som magplasket annars gör.
 - Den som bär kan alltid kasta upp den andra.
 
@@ -65,6 +65,6 @@ Sagobilderna ritar paret som spelar: `pageArt(n, pair)` på webben, och på Mace
 
 ## Datorspelaren och provspelningen
 
-`core/bot.c` kan alla tre: krypa under gärdesgården som Stina, glidtackla en fastkilad sten, vissla och använda den långa tonen. Både slangbellan och pipan räknas som vapen på håll (`RANGED`). `msnt_playtest` provar paren med `PLAYTEST_PAIR=1` (Lasse + Stina) och `2` (Majken + Stina), och `core_selftest` spelar varje bana med de tre paren i tur och ordning. Se [PROVSPELNING.md](PROVSPELNING.md).
+`core/bot.c` kan alla tre: krypa under gärdesgården som Stina, glidtackla en fastkilad sten och vissla. Både maskrosen och pipan räknas som vapen på håll (`RANGED`). `msnt_playtest` provar paren med `PLAYTEST_PAIR=1` (Lasse + Stina) och `2` (Majken + Stina), och `core_selftest` spelar varje bana med de tre paren i tur och ordning. Se [PROVSPELNING.md](PROVSPELNING.md).
 
 I nätspel väljer den som bjuder in paret, och det skickas i startramen (`net_start.pair`).

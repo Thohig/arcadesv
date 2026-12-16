@@ -34,6 +34,7 @@ projectile_t *new_projectile(game_state *s, int type, int owner, fx x, fx y, fx 
             p->vy = vy;
             p->t = 0;
             p->life = 0;
+            p->lead = 0;
             return p;
         }
     }
@@ -48,13 +49,6 @@ static void throw_key(game_state *s, int idx)
     game_emit(s, EV_SOUND, SFX_THROW, 0, b->x, b->y);
 }
 
-static void shoot_cone(game_state *s, int idx)
-{
-    body_t *b = &s->players[idx].b;
-    new_projectile(s, PROJ_CONE, idx, b->x + FX(16) * b->dir, b->y - FX(CONE_HAND_Y), CONE_SPEED * b->dir, -CONE_LIFT);
-    game_emit(s, EV_SOUND, SFX_SHOOT, 0, b->x, b->y);
-}
-
 /* Stina's willow whistle: a sound wave straight ahead */
 static void blow_wave(game_state *s, int idx)
 {
@@ -67,14 +61,19 @@ static void blow_dandelion(game_state *s, int idx)
 {
     body_t *b = &s->players[idx].b;
     int i;
-    for (i = 0; i < SEED_COUNT; i++) {
-        fx y = b->y - FX(SEED_HAND_Y) + rng_fx(&s->rng, FX(-6), FX(6));
-        fx vx = rng_fx(&s->rng, VEL(120), VEL(260)) * b->dir;
-        fx vy = rng_fx(&s->rng, VEL(-60), VEL(20));
-        projectile_t *p = new_projectile(s, PROJ_SEED, idx, b->x + FX(18) * b->dir, y, vx, vy);
+    /* the lead seed: straight ahead */
+    projectile_t *p = new_projectile(s, PROJ_SEED, idx, b->x + FX(18) * b->dir, b->y - FX(SEED_HAND_Y), SEED_LEAD_SPEED * b->dir, 0);
+    if (p) {
+        p->life = SEED_LEAD_TICKS;
+        p->lead = 1;
+    }
+    for (i = 1; i < SEED_COUNT; i++) {
+        fx y = b->y - FX(SEED_HAND_Y) + rng_fx(&s->rng, FX(-10), FX(6));
+        fx vx = rng_fx(&s->rng, VEL(160), VEL(300)) * b->dir;
+        fx vy = rng_fx(&s->rng, VEL(-60), VEL(10));
+        p = new_projectile(s, PROJ_SEED, idx, b->x + FX(18) * b->dir, y, vx, vy);
         if (p) p->life = rng_range(&s->rng, SEED_MIN_LIFE, SEED_MAX_LIFE + 1);
     }
-    game_emit(s, EV_TEXT, STR_DANDELION, 0, b->x + FX(50) * b->dir, b->y - FX(110));
     game_emit(s, EV_SOUND, SFX_BLOW, 0, b->x, b->y);
 }
 
@@ -252,7 +251,7 @@ static void magpie_drop(game_state *s, creature_t *e)
 static void magpie_steal(game_state *s, creature_t *e, int k)
 {
     int f;
-    if (e->wait > 0 || !s->flowers || e->stun > 0 || s->freeze > 0) return;
+    if (e->wait > 0 || !s->flowers || e->stun > 0) return;
     for (f = FLOWER_KINDS - 1; f >= 0 && !(s->flowers & (1 << f)); f--) { }
     s->flowers &= ~(1 << f);
     e->wait = f + 1;
@@ -525,7 +524,7 @@ void traps_step(game_state *s)
         for (k = 0; k < s->player_count; k++) {
             player_t *p = &s->players[k];
             if (p->stuck > 0 || p->resting || p->bubble || p->horse || p->riding || !p->b.ground ||
-                p->b.y != FX(s->ground_y) || s->freeze > 0)
+                p->b.y != FX(s->ground_y))
                 continue;
             if (fx_abs(p->b.x - tx) >= FX(8)) continue;
             s->trap_state[i] = 0; /* it snaps */
@@ -549,7 +548,7 @@ void quags_step(game_state *s)
     for (i = 0; i < s->player_count; i++) {
         player_t *p = &s->players[i];
         if (p->stuck > 0 || quag_at(s, p->b.x) < 0 || p->resting || p->bubble || p->horse || p->riding ||
-            !p->b.ground || p->b.y != FX(s->ground_y) || s->freeze > 0 || p->b.vx != 0) {
+            !p->b.ground || p->b.y != FX(s->ground_y) || p->b.vx != 0) {
             p->sink = 0;
             continue;
         }
@@ -686,7 +685,7 @@ void holes_step(game_state *s)
         h = hole_at(s, p->b.x);
         if (h < 0) { p->hole_out = 0; continue; }
         if (h + 1 == p->hole_out || p->resting || p->bubble || p->horse || p->riding || !p->b.ground ||
-            p->b.y != FX(s->ground_y) || s->freeze > 0)
+            p->b.y != FX(s->ground_y))
             continue;
         p->stuck = HOLE_STUCK;
         p->b.x = FX(s->hole_x[h]);
@@ -716,8 +715,6 @@ void creatures_step(game_state *s)
             e->y += e->vy;
             if (e->y > FX(CREATURE_REMOVE_Y)) e->active = 0;
             continue;
-        } else if (s->freeze > 0) {
-            /* the pocket watch holds everything still */
         } else if (e->held && e->stun <= 0) {
             /* a meeting moves it (troll.c, encounter.c) */
         } else if (e->stun > 0) {
@@ -750,17 +747,17 @@ void creatures_step(game_state *s)
         for (k = 0; k < s->player_count; k++) {
             player_t *p = &s->players[k];
             if (e->gone) break;
-            /* down on it from above: it falls asleep, and one bounces up (core/hinder.c) */
-            if (!e->held && p->slide <= 0 && !p->pound && stomps_on(s, p, e)) {
+            /* down on it from above (a belly flop too): it falls asleep, and one bounces up (core/hinder.c) */
+            if (!e->held && p->slide <= 0 && stomps_on(s, p, e)) {
                 creature_stomp(s, k, e);
                 continue;
             }
             if (feet_dx(s, p->b.x, e->x) < FX(TOUCH_DX) &&
                 fx_abs((p->b.y - FX(30)) - (e->y - FX(12))) < FX(TOUCH_DY)) {
                 /* a meeting's thief or choir is no fighter: whoever runs into it scares it off */
-                if (p->horse || (e->held && e->stun <= 0) || ((p->slide > 0 || p->pound) && !CREATURE_LIGHT(e))) { creature_scare(s, e); continue; }
+                if (p->horse || (e->held && e->stun <= 0)) { creature_scare(s, e); continue; }
                 if (p->burrow || p->resting || p->bubble) continue;
-                if (e->stun > 0 || s->freeze > 0) continue;
+                if (e->stun > 0) continue;
                 if (e->type == CREATURE_MAGPIE) { magpie_steal(s, e, k); continue; } /* no harm, only theft */
                 /* närkamp (docs/FIGURER.md): standing his ground and facing it, he knocks it over */
                 if (player_can(s, k, CAN_BLOCK) && p->b.ground && p->hurt <= 0 && !p->resting && !p->bubble && !CREATURE_LIGHT(e) &&
@@ -855,15 +852,16 @@ static void shockwave(game_state *s, player_t *p)
     game_emit(s, EV_SHAKE, 0, 10, p->b.x, p->b.y);
     game_emit(s, EV_SHOCKWAVE, 0, 0, p->b.x, p->b.y);
     game_emit(s, EV_SOUND, SFX_POUND, 0, p->b.x, p->b.y);
+    /* it scares nothing off (each figure has one attack, docs/FIGURER.md), but it opens a curled
+       vätte and knocks it over: a stone near players that nothing else gets at (Berget) */
     for (i = 0; i < MAX_CREATURES; i++) {
         creature_t *e = &s->creatures[i];
-        if (e->active && !e->gone && fx_abs(e->x - p->b.x) < FX(POUND_RADIUS) &&
+        if (e->active && !e->gone && e->type == CREATURE_VATTE && fx_abs(e->x - p->b.x) < FX(POUND_RADIUS) &&
             fx_abs(e->y - p->b.y) < FX(POUND_HEIGHT)) {
-            e->hop = e->type == CREATURE_VATTE ? 0 : e->hop; /* the flop opens a curled vätte */
+            e->hop = 0;
             creature_stun(s, e, STUN_FALL);
         }
     }
-    if (fx_abs(s->moss.b.x - p->b.x) < FX(POUND_MOSS_RADIUS)) moss_scare(s);
     holes_fill(s, p->b.x, HOLE_FILL_REACH);
     if (s->stone_count) stones_pound(s, p->b.x, p->b.y);
 }
@@ -927,20 +925,13 @@ static void shoulder_throw(game_state *s, player_t *l)
     game_emit(s, EV_TEXT, STR_SHOULDER_THROW, 0, l->b.x, l->b.y - FX(150));
 }
 
-/* KIT_KEY: the steel key, the pocket watch and the belly flop (Lasse) */
+/* KIT_KEY: the steel key, his one attack, and the belly flop (Lasse) */
 static void key_actions(game_state *s, player_t *p, input_t in)
 {
     int attack = pressed(in, p->prev_input, IN_ATTACK);
     int carrying = rider_of(s, p) != 0;
-    if (attack && carrying && !(in & IN_DOWN) && p->cool <= 0) {
+    if (attack && carrying && p->cool <= 0) {
         shoulder_throw(s, p);
-    } else if (attack && (in & IN_DOWN) && p->b.ground && p->cool <= 0) {
-        s->freeze = WATCH_FREEZE_TICKS;
-        s->watch_grab = 0;
-        p->cool = WATCH_COOLDOWN;
-        game_emit(s, EV_TEXT, STR_WATCH, 0, p->b.x, p->b.y - FX(150));
-        game_emit(s, EV_WATCH, index_of(s, p), 0, p->b.x, p->b.y - FX(170));
-        game_emit(s, EV_SOUND, SFX_WATCH, index_of(s, p), p->b.x, p->b.y);
     } else if (attack && p->cool <= 0 && count_projectiles(s, PROJ_KEY) == 0) {
         p->attack = KEY_ATTACK_TICKS;
         p->cool = KEY_COOLDOWN;
@@ -953,19 +944,24 @@ static void key_actions(game_state *s, player_t *p, input_t in)
     }
 }
 
-/* KIT_SLING: the slingshot, the dandelion and the slide tackle (Majken) */
+/* a player's dandelion puff whose lead seed is still out */
+static int lead_out(const game_state *s, int idx)
+{
+    int i;
+    for (i = 0; i < MAX_PROJECTILES; i++)
+        if (s->projectiles[i].active && s->projectiles[i].lead && s->projectiles[i].owner == idx) return 1;
+    return 0;
+}
+
+/* KIT_SLING: the dandelion, her one attack, and the slide tackle (Majken) */
 static void sling_actions(game_state *s, player_t *p, input_t in)
 {
     int attack = pressed(in, p->prev_input, IN_ATTACK);
     const char_tuning *t = body_tuning(&p->b);
-    if (attack && (in & IN_DOWN) && p->b.ground && p->cool <= 0) {
+    if (attack && p->cool <= 0 && !lead_out(s, index_of(s, p))) {
         p->blow = BLOW_TICKS;
         p->cool = BLOW_COOLDOWN;
         blow_dandelion(s, index_of(s, p));
-    } else if (attack && p->cool <= 0 && count_projectiles(s, PROJ_CONE) < CONE_MAX) {
-        p->attack = CONE_ATTACK_TICKS;
-        p->cool = CONE_COOLDOWN;
-        shoot_cone(s, index_of(s, p));
     }
     if (pressed(in, p->prev_input, IN_DOWN) && p->b.ground &&
         fx_abs(p->b.vx) > fx_mul(t->walk_max, SLIDE_MIN_SPEED_MUL) && p->slide <= 0 && p->cool <= 0) {
@@ -976,30 +972,11 @@ static void sling_actions(game_state *s, player_t *p, input_t in)
     }
 }
 
-/* The long tone (Stina, ↓ + attack): birds near fly off, and a light near is lulled and glows */
-static void whistle_call(game_state *s, int idx)
-{
-    const body_t *b = &s->players[idx].b;
-    int i;
-    for (i = 0; i < MAX_CREATURES; i++) {
-        creature_t *e = &s->creatures[i];
-        if (!e->active || e->gone || fx_abs(game_dx(s, e->x, b->x)) > FX(CALL_REACH)) continue;
-        if (CREATURE_LIGHT(e)) { if (e->stun <= 0) creature_stun(s, e, STUN_SLEEP); }
-        else if (CREATURE_FLIES(e)) creature_scare(s, e);
-    }
-    game_emit(s, EV_TEXT, STR_STINA_CALL, 0, b->x + FX(40) * b->dir, b->y - FX(100));
-    game_emit(s, EV_SOUND, SFX_WHISTLE, 1, b->x, b->y);
-}
-
-/* KIT_WHISTLE: the sound wave and the long tone (Stina) */
+/* KIT_WHISTLE: the sound wave, her one attack (Stina) */
 static void whistle_actions(game_state *s, player_t *p, input_t in)
 {
     int attack = pressed(in, p->prev_input, IN_ATTACK);
-    if (attack && (in & IN_DOWN) && p->b.ground && p->cool <= 0) {
-        p->blow = CALL_TICKS;
-        p->cool = CALL_COOLDOWN;
-        whistle_call(s, index_of(s, p));
-    } else if (attack && p->cool <= 0 && count_projectiles(s, PROJ_WAVE) == 0) {
+    if (attack && p->cool <= 0 && count_projectiles(s, PROJ_WAVE) == 0) {
         p->attack = WAVE_ATTACK_TICKS;
         p->cool = WAVE_COOLDOWN;
         blow_wave(s, index_of(s, p));
@@ -1009,7 +986,7 @@ static void whistle_actions(game_state *s, player_t *p, input_t in)
 /* The kit of one without the key: one carrying the other throws her up instead (as Lasse does) */
 static void small_kit(game_state *s, player_t *p, input_t in)
 {
-    if (pressed(in, p->prev_input, IN_ATTACK) && !(in & IN_DOWN) && p->cool <= 0 && rider_of(s, p) &&
+    if (pressed(in, p->prev_input, IN_ATTACK) && p->cool <= 0 && rider_of(s, p) &&
         player_can(s, index_of(s, p), CAN_CARRY)) {
         shoulder_throw(s, p);
         return;
@@ -1380,26 +1357,6 @@ void drop_sound_item(game_state *s, fx x, fx y)
     }
 }
 
-/* While the pocket watch holds him still: the first player to reach him takes a stolen sound
-   out of his sack. Afterwards his own "Nästan!" drops nothing for a while. */
-void moss_watch_grab(game_state *s)
-{
-    moss_t *m = &s->moss;
-    int k;
-    if (s->watch_grab || m->ending) return;
-    for (k = 0; k < s->player_count; k++) {
-        const body_t *b = &s->players[k].b;
-        if (fx_abs(b->x - m->b.x) < FX(WATCH_GRAB_NEAR) && fx_abs(b->y - m->b.y) < FX(WATCH_GRAB_HIGH)) {
-            s->watch_grab = 1;
-            m->drop_cool = MOSS_DROP_COOLDOWN;
-            drop_sound_item(s, m->b.x - FX(30), m->b.y - FX(60));
-            game_emit(s, EV_TEXT, STR_WATCH_GRAB, 0, m->b.x, m->b.y - FX(140));
-            game_emit(s, EV_SOUND, SFX_ALMOST, 0, m->b.x, m->b.y);
-            return;
-        }
-    }
-}
-
 void moss_scare(game_state *s)
 {
     moss_t *m = &s->moss;
@@ -1618,6 +1575,13 @@ static int near_creature(const game_state *s, const creature_t *e, fx x, fx y, i
     return e->active && !e->gone && fx_within(dx, (e->y - FX(14)) - y, FX(radius));
 }
 
+/* Stina's wave and a light: the sound carries up to one hanging over it (Myren's wisps hang high) */
+static int wave_reaches_light(const game_state *s, const creature_t *e, fx x, fx y, int radius)
+{
+    fx dy = y - e->y;
+    return e->active && !e->gone && fx_abs(game_dx(s, e->x, x)) < FX(radius) && dy > -FX(radius) && dy < FX(WAVE_LIGHT_UP);
+}
+
 static int near_moss(const game_state *s, fx x, fx y, int radius)
 {
     return fx_within(s->moss.b.x - x, (s->moss.b.y - FX(MOSS_HIT_Y)) - y, FX(radius));
@@ -1647,6 +1611,26 @@ static void key_swing_hit(game_state *s, const body_t *o, int dir, int owner)
         if (rollers_key(s, o->x + dir * FX(18 + (KEY_REACH - 18) * k / 3), o->y - FX(ROLL_R))) break;
 }
 
+/* The dandelion's lead seed: what a shot hits, spent on the first; Näcken's notes it blows away
+   on its way, all it passes (one puff at a time is slower than the cones were) */
+static int seed_lead_hits(game_state *s, projectile_t *p)
+{
+    int j;
+    for (j = 0; j < MAX_PROJECTILES; j++) {
+        projectile_t *n = &s->projectiles[j];
+        if (n->active && (n->type == PROJ_NOTE || n->type == PROJ_MOSS) && fx_within(n->x - p->x, n->y - p->y, FX(NOTE_SHOT_RADIUS))) {
+            n->active = 0;
+            game_emit(s, EV_SOUND, SFX_STUN, p->owner, p->x, p->y);
+        }
+    }
+    if (s->trap_count) traps_shot(s, p->x, p->y);
+    if (near_moss(s, p->x, p->y, SEED_MOSS_RADIUS)) {
+        moss_scare(s);
+        return 1;
+    }
+    return rade_hit(s, p->x, p->y, p->owner) || ring_hit(s, p->x, p->y, p->owner) || troll_bell_hit(s, p->x, p->y);
+}
+
 void projectiles_step(game_state *s)
 {
     int i, j;
@@ -1663,41 +1647,6 @@ void projectiles_step(game_state *s)
             p->y = o->y - FX(KEY_HAND_Y) + FX(KEY_HAND_Y - KEY_THROW_Y) * p->t / KEY_SWING_TICKS;
             if (p->t == KEY_SWING_HIT) key_swing_hit(s, o, dir, p->owner);
             if (p->t >= KEY_SWING_TICKS) done = 1;
-        } else if (p->type == PROJ_CONE) {
-            p->vy += CONE_GRAVITY;
-            p->x += p->vx;
-            p->y += p->vy;
-            for (j = 0; j < MAX_CREATURES; j++) {
-                creature_t *e = &s->creatures[j];
-                if (!CREATURE_LIGHT(e) && near_creature(s, e, p->x, p->y, CONE_HIT_RADIUS)) { /* a cone flies through a light */
-                    done = 1;
-                    if (vatte_curled(e)) { /* it glances off the stone */
-                        game_emit(s, EV_SOUND, SFX_PIP, 0, e->x, e->y);
-                        if (!s->vatte_tip) { s->vatte_tip = 1; game_emit(s, EV_TEXT, STR_VATTE_TIP, 0, e->x, e->y - FX(120)); }
-                        continue;
-                    }
-                    creature_stun(s, e, STUN_FALL);
-                    if (CREATURE_FLIES(e)) creature_scare(s, e);
-                    done = 1;
-                }
-            }
-            if (s->trap_count) traps_shot(s, p->x, p->y);
-            if (near_moss(s, p->x, p->y, CONE_MOSS_RADIUS)) {
-                moss_scare(s);
-                done = 1;
-            }
-            if (!done && (rade_hit(s, p->x, p->y, p->owner) || ring_hit(s, p->x, p->y, p->owner) || troll_bell_hit(s, p->x, p->y)))
-                done = 1;
-            for (j = 0; j < MAX_PROJECTILES && !done; j++) {
-                projectile_t *n = &s->projectiles[j];
-                if (n->active && (n->type == PROJ_NOTE || n->type == PROJ_MOSS) && fx_within(n->x - p->x, n->y - p->y, FX(NOTE_CONE_RADIUS))) {
-                    /* Majken shoots a note of Näcken's down */
-                    n->active = 0;
-                    done = 1;
-                    game_emit(s, EV_SOUND, SFX_STUN, p->owner, p->x, p->y);
-                }
-            }
-            if (p->y > FX(s->ground_y + 4) || p->t > CONE_MAX_TICKS) done = 1;
         } else if (p->type == PROJ_WAVE) {
             /* Stina's sound wave: straight ahead, the first thing it meets falls over a short while;
                it spreads as it goes, so one blown in a jump still reaches the ground */
@@ -1705,8 +1654,14 @@ void projectiles_step(game_state *s)
             p->x += p->vx;
             for (j = 0; j < MAX_CREATURES && !done; j++) {
                 creature_t *e = &s->creatures[j];
-                if (CREATURE_LIGHT(e) || !near_creature(s, e, p->x, p->y, reach)) continue; /* through a light */
+                if (CREATURE_LIGHT(e) ? e->stun > 0 || !wave_reaches_light(s, e, p->x, p->y, reach) /* through a sleeping light */
+                                      : !near_creature(s, e, p->x, p->y, reach))
+                    continue;
                 done = 1;
+                if (CREATURE_LIGHT(e)) { /* a light is lulled, and glows */
+                    creature_stun(s, e, STUN_SLEEP);
+                    continue;
+                }
                 if (vatte_curled(e)) continue; /* the stone does not hear */
                 creature_stun(s, e, STUN_FALL);
                 if (e->stun > WAVE_STUN_TICKS) e->stun = WAVE_STUN_TICKS;
@@ -1722,7 +1677,7 @@ void projectiles_step(game_state *s)
             if (!done && s->roller_count && rollers_key(s, p->x, p->y)) done = 1; /* a rolling stone shakes apart */
             for (j = 0; j < MAX_PROJECTILES && !done; j++) {
                 projectile_t *n = &s->projectiles[j];
-                if (n->active && (n->type == PROJ_NOTE || n->type == PROJ_MOSS) && fx_within(n->x - p->x, n->y - p->y, FX(NOTE_CONE_RADIUS))) {
+                if (n->active && (n->type == PROJ_NOTE || n->type == PROJ_MOSS) && fx_within(n->x - p->x, n->y - p->y, FX(NOTE_SHOT_RADIUS))) {
                     n->active = 0; /* a note of Näcken's drowned out */
                     done = 1;
                     game_emit(s, EV_SOUND, SFX_STUN, p->owner, p->x, p->y);
@@ -1764,15 +1719,27 @@ void projectiles_step(game_state *s)
             }
             if (p->t > MOSSBALL_LIFE) done = 1;
         } else {
-            p->vy += SEED_GRAVITY;
+            /* the dandelion: the lead seed goes straight, the others float and drift to a light */
+            if (!p->lead) {
+                p->vy += SEED_GRAVITY;
+                seed_to_light(s, p);
+            }
             p->vx = fx_mul(p->vx, SEED_DRAG);
-            seed_to_light(s, p);
             p->x += p->vx;
             p->y += p->vy;
             for (j = 0; j < MAX_CREATURES; j++) {
                 creature_t *e = &s->creatures[j];
-                if (e->stun <= 0 && near_creature(s, e, p->x, p->y, SEED_HIT_RADIUS)) creature_stun(s, e, STUN_SLEEP);
+                if (!near_creature(s, e, p->x, p->y, SEED_HIT_RADIUS)) continue;
+                if (p->lead && vatte_curled(e)) { /* it glances off the stone */
+                    done = 1;
+                    game_emit(s, EV_SOUND, SFX_PIP, 0, e->x, e->y);
+                    if (!s->vatte_tip) { s->vatte_tip = 1; game_emit(s, EV_TEXT, STR_VATTE_TIP, 0, e->x, e->y - FX(120)); }
+                    continue;
+                }
+                if (e->stun <= 0) creature_stun(s, e, STUN_SLEEP);
+                if (p->lead && !CREATURE_LIGHT(e)) done = 1;
             }
+            if (p->lead && !done) done = seed_lead_hits(s, p);
             if (p->t > p->life) done = 1;
         }
         if (s->bonus.on) p->x = game_wrap(s, p->x);

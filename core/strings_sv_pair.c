@@ -8,15 +8,15 @@
 
 /* ---- Lasse + Stina: Pappa carries, lifts and has the key; Stina rides, pushes, whistles ---- */
 const char *const STRINGS_SV_LASSE_STINA[STR_COUNT] = {
-    [STR_KEYS_LASSE] = "Pappa Lasse: attack slår med nyckeln, ner i luften magplask, ner+attack fickuret, attack med Stina på axlarna kastar henne.",
-    [STR_KEYS_MAJKEN] = "Stina: attack blåser en ljudvåg i sälgpipan, ner+attack en lång ton, ner kryper. Hoppa ner på pappa: upp på axlarna, hoppa högt, ner av.",
+    [STR_KEYS_LASSE] = "Pappa Lasse: attack slår med nyckeln, ner i luften magplask, attack med Stina på axlarna kastar henne.",
+    [STR_KEYS_MAJKEN] = "Stina: attack blåser en ljudvåg i sälgpipan, ner kryper. Hoppa ner på pappa: upp på axlarna, hoppa högt, ner av.",
 
     [STR_TOMTE_0] = "Tomten: Mosstussarna är hans spår. Följ dem! Pappa går med {L0} {L1} och Stina med {M0} {M1}.",
     [STR_TOMTE_1] = "Tomten: Upp på hässjan! Pappa hoppar med {L2} och Stina med {M2}.",
     [STR_TOMTE_3] = "Tomten: En vittra! Pappa slår med stålnyckeln, {L4}, och Stina blåser en ljudvåg i sälgpipan med {M4}.",
     [STR_TOMTE_4] = "Tomten: Stina, hoppa ner på pappas axlar! Därifrån når du högt med {M2}, och pappas {L4} kastar dig.",
-    [STR_TOMTE_6] = "Tomten: Stina kryper under det som är lågt med {M3}, och {M3} med {M4} blåser en lång ton som skrämmer fåglarna.",
-    [STR_TOMTE_11] = "Tomten: Ta lyktan, den som bär den har en hand fri. Irrblossen somnar av Stinas långa ton, {M3} med {M4}.",
+    [STR_TOMTE_6] = "Tomten: Stina kryper under det som är lågt med {M3}. Ljudvågen från sälgpipan får fåglarna att flyga i väg.",
+    [STR_TOMTE_11] = "Tomten: Ta lyktan, den som bär den har en hand fri. Irrblossen somnar av Stinas ljudvåg, {M4}.",
 
     [STR_STONE_TOWER] = "Pappa lyfter stenen – med Stina på!",
     [STR_TOWER_TIP] = "Hällen på hyllan öppnar rötterna. Stina på en sten – och pappa lyfter stenen!",
@@ -161,20 +161,20 @@ const char *const STRINGS_SV_LASSE_STINA[STR_COUNT] = {
         "Vittrornas gångar grenade sig åt alla håll, och på sidospåren glimmade något som klang.",
 };
 
-/* ---- Majken + Stina: no Pappa. Majken carries Stina on her back, lifts and has the sling;
+/* ---- Majken + Stina: no Pappa. Majken carries Stina on her back, lifts and has the dandelion;
         nobody has the key, the watch or the belly flop ---- */
 const char *const STRINGS_SV_MAJKEN_STINA[STR_COUNT] = {
-    [STR_KEYS_LASSE] = "Majken: attack slangbella, ner i spring glid, ner+attack maskros, ner vid en sten lyfter den, attack med Stina på ryggen kastar henne.",
-    [STR_KEYS_MAJKEN] = "Stina: attack blåser en ljudvåg i sälgpipan, ner+attack en lång ton, ner kryper. Hoppa ner på Majken: upp på ryggen, hoppa högt, ner av.",
+    [STR_KEYS_LASSE] = "Majken: attack blåser maskrosfrön, ner i spring glid, ner vid en sten lyfter den, attack med Stina på ryggen kastar henne.",
+    [STR_KEYS_MAJKEN] = "Stina: attack blåser en ljudvåg i sälgpipan, ner kryper. Hoppa ner på Majken: upp på ryggen, hoppa högt, ner av.",
 
     [STR_TOMTE_0] = "Tomten: Mosstussarna är hans spår. Följ dem! Majken går med {L0} {L1} och Stina med {M0} {M1}.",
     [STR_TOMTE_1] = "Tomten: Upp på hässjan! Majken hoppar med {L2} och Stina med {M2}.",
-    [STR_TOMTE_3] = "Tomten: En vittra! Majken skjuter kottar med {L4}, och Stina blåser en ljudvåg i sälgpipan med {M4}.",
+    [STR_TOMTE_3] = "Tomten: En vittra! Majken blåser maskrosfrön med {L4}, och Stina blåser en ljudvåg i sälgpipan med {M4}.",
     [STR_TOMTE_4] = "Tomten: Stina, hoppa ner på Majkens rygg! Därifrån når du högt med {M2}, och Majkens {L4} kastar upp dig.",
     [STR_TOMTE_5] = "Tomten: Majken, spring och tryck {L3}. En glidtackling går under det som är lågt.",
-    [STR_TOMTE_6] = "Tomten: Majken blåser maskrosfrön som söver med {L3} och {L4}. Stina blåser en lång ton med {M3} och {M4}, och fåglarna flyger i väg.",
-    [STR_TOMTE_8] = "Tomten: Där är han! Utan pappas fickur står han aldrig still, så håll er tätt efter honom – natten rusar.",
-    [STR_TOMTE_11] = "Tomten: Ta lyktan, den som bär den har en hand fri. Irrblossen söver Majken med maskrosfrön, {L3} med {L4}, och Stina med sin långa ton, {M3} med {M4}.",
+    [STR_TOMTE_6] = "Tomten: Majkens maskrosfrön söver det de träffar, och Stinas ljudvåg får fåglarna att flyga i väg.",
+    [STR_TOMTE_8] = "Tomten: Där är han! Han står aldrig still, så håll er tätt efter honom – natten rusar.",
+    [STR_TOMTE_11] = "Tomten: Ta lyktan, den som bär den har en hand fri. Irrblossen somnar av Majkens maskrosfrön, {L4}, och Stinas ljudvåg, {M4}.",
     [STR_TOMTE_12] = "Tomten: Majken lyfter stenar med {L3}. Sitter en fast slår hennes glidtackling loss den.",
 
     [STR_STONE_LIFTED] = "Majken lyfter stenen!",
@@ -182,7 +182,7 @@ const char *const STRINGS_SV_MAJKEN_STINA[STR_COUNT] = {
     [STR_STONE_TOWER] = "Majken lyfter stenen – med Stina på!",
     [STR_TOWER_TIP] = "Hällen på hyllan öppnar rötterna. Stina på en sten – och Majken lyfter stenen!",
     [STR_STONE_STUCK] = "Den sitter fast i berget – en glidtackling kanske?",
-    [STR_TROLL_TIP] = "Majken bär klockan nära trollet. När det vrålar: ring på den med en kotte eller en ljudvåg!",
+    [STR_TROLL_TIP] = "Majken bär klockan nära trollet. När det vrålar: ring på den med ett maskrosfrö eller en ljudvåg!",
     [STR_BELL_LIFTED] = "Majken lyfter kyrkklockan. Den är tung!",
     [STR_CART_BEAM] = "Aj! Majken slog huvudet i bjälken.",
     [STR_DROP_SHOT] = "Prickad i tid!",
@@ -192,17 +192,17 @@ const char *const STRINGS_SV_MAJKEN_STINA[STR_COUNT] = {
     [STR_VATTE_TIP] = "Vätten rullade ihop sig till sten! Backa undan, och träffa den på avstånd när den rullar upp sig.",
     [STR_BUSH_TIP] = "Busken är för tät att tränga sig igenom. Kryp under den, eller hoppa över.",
     [STR_HOLE_TIP] = "Grävlingen gräver hål i vägen! Hoppa över dem.",
-    [STR_TRIP_TIP] = "En snubbeltråd! Hoppa över dem, eller skjut av dem med slangbellan eller sälgpipan.",
-    [STR_NACK_TIP] = "Åk ut på bladet när fiolen tystnar, och träffa Näcken med kottar eller ljudvågor.",
-    [STR_CHASE_TIP] = "Han springer mot skogen! Träffa honom med kottarna eller ljudvågorna.",
-    [STR_DAWN_CHASE_TIP] = "Han springer mot toppen! Häng med solen och träffa honom med kottarna eller ljudvågorna.",
-    [STR_RADE_TIP] = "Skogsrået lockar! Spring fram och ta den andra i handen, eller träffa henne med kottarna eller ljudvågorna.",
+    [STR_TRIP_TIP] = "En snubbeltråd! Hoppa över dem, eller blås av dem med maskrosfrön eller sälgpipan.",
+    [STR_NACK_TIP] = "Åk ut på bladet när fiolen tystnar, och träffa Näcken med maskrosfrön eller ljudvågor.",
+    [STR_CHASE_TIP] = "Han springer mot skogen! Träffa honom med maskrosfröna eller ljudvågorna.",
+    [STR_DAWN_CHASE_TIP] = "Han springer mot toppen! Häng med solen och träffa honom med maskrosfröna eller ljudvågorna.",
+    [STR_RADE_TIP] = "Skogsrået lockar! Spring fram och ta den andra i handen, eller träffa henne med maskrosfröna eller ljudvågorna.",
 
     [STR_STORY_INTRO] =
         "Medan familjen dansade kring stången smög någon ut genom huset. Det var Mosslurven, "
         "det ensamma skogsväsendet, och under armen bar han farmors speldosa.\n\n"
         "Han hade tagit fler ljud den natten: klockor, en koskälla och en visselpipa – allt som "
-        "lät och klingade. Pappa var kvar vid dansen, så systrarna gick själva: Majken tog sin slangbella, och "
+        "lät och klingade. Pappa var kvar vid dansen, så systrarna gick själva: Majken plockade en stor maskros, och "
         "lillasyster Stina tog sin sälgpipa och sin lykta. Spåret av mossa ledde ut i natten. Före soluppgången "
         "måste dosan vara hemma – annars blir den kvar under hans kulle för alltid.",
     [STR_STORY_DAWN] =
@@ -217,7 +217,7 @@ const char *const STRINGS_SV_MAJKEN_STINA[STR_COUNT] = {
         "Bäcken rann ut i en tjärn till, och där satt Näcken på en sten och spelade. Mosslurven smög förbi bakom "
         "honom – men en av de stulna klockorna hade fastnat i Näckens hår.\n\n"
         "Farfar brukade säga att stål i vattnet binder Näcken, men stålnyckeln var hemma hos pappa.\n\n"
-        "– Då får kottar och toner duga, sa Majken. Men bara när fiolen tystnar.",
+        "– Då får frön och toner duga, sa Majken. Men bara när fiolen tystnar.",
     [STR_STORY_BACKEN] =
         "Där tjärnen tog slut rann en bäck ut i skogen, och Mosslurven satte sig på ett stort näckrosblad och lät "
         "strömmen ta honom.\n\n"
@@ -353,8 +353,8 @@ const char *const STRINGS_SV_JUL_LASSE_STINA[STR_COUNT] = {
     [STR_TOMTE_1] = "Jultomten: Upp på hässjan, hopp och hej! Pappa hoppar med {L2} och Stina med {M2}.",
     [STR_TOMTE_3] = "Jultomten: En vittra i snön! Pappa slår med stålnyckeln, {L4}, och Stina klingar sin bjällra med {M4}.",
     [STR_TOMTE_4] = "Jultomten: Stina, upp på pappas axlar, hopp! Därifrån når du högt med {M2}, och pappas {L4} kastar dig mot topp.",
-    [STR_TOMTE_6] = "Jultomten: Stina kryper under det som är lågt med {M3}, och {M3} med {M4} ger en lång ton som skrämmer fåglarna i sekunder.",
-    [STR_TOMTE_11] = "Jultomten: Ta lyktan, den som bär den har en hand fri. Lussegubbarnas ljus somnar av Stinas långa ton, {M3} med {M4}.",
+    [STR_TOMTE_6] = "Jultomten: Stina kryper under det som är lågt med {M3}, och när bjällran klingar flyger fåglarna i väg.",
+    [STR_TOMTE_11] = "Jultomten: Ta lyktan, den som bär den har en hand fri. Lussegubbarnas ljus somnar av Stinas bjällra, {M4}.",
     [STR_RADE_TIP] = "Tomtenissan lockar! Spring fram och ta den andra i handen, eller träffa henne med nyckeln eller ljudvågorna.",
     [STR_STORY_INTRO] =
         "Medan familjen dansade kring granen smög någon ut genom huset. Det var Mosslurven, det ensamma skogsväsendet, "
@@ -410,19 +410,19 @@ const char *const STRINGS_SV_JUL_LASSE_STINA[STR_COUNT] = {
 const char *const STRINGS_SV_JUL_MAJKEN_STINA[STR_COUNT] = {
     [STR_TOMTE_0] = "Jultomten: Mossan i snön är hans spår, följ den dit tjuven går! Majken går med {L0} {L1} och Stina med {M0} {M1}.",
     [STR_TOMTE_1] = "Jultomten: Upp på hässjan, hopp och hej! Majken hoppar med {L2} och Stina med {M2}.",
-    [STR_TOMTE_3] = "Jultomten: En vittra i snön! Majken skjuter kottar med {L4}, och Stina klingar sin bjällra med {M4}.",
+    [STR_TOMTE_3] = "Jultomten: En vittra i snön! Majken blåser frön som söver med {L4}, och Stina klingar sin bjällra med {M4}.",
     [STR_TOMTE_4] = "Jultomten: Stina, upp på Majkens rygg, hopp! Därifrån når du högt med {M2}, och Majkens {L4} kastar dig mot topp.",
     [STR_TOMTE_5] = "Jultomten: Majken, spring och tryck {L3} – en glidtackling i snön går under det som är lågt.",
-    [STR_TOMTE_6] = "Jultomten: Majken blåser frön som söver med {L3} och {L4}, och Stina ger en lång ton med {M3} och {M4} – då flyger fåglarna i sekunder.",
-    [STR_TOMTE_8] = "Jultomten: Där är han! Utan pappas fickur står han aldrig still, så håll er tätt efter – natten rusar, så gå!",
-    [STR_TOMTE_11] = "Jultomten: Ta lyktan, den som bär den har en hand fri. Lussegubbarnas ljus somnar av Majkens frön, {L3} med {L4}, och Stinas långa ton, {M3} med {M4}.",
+    [STR_TOMTE_6] = "Jultomten: Majkens frön söver det de når, och när Stinas bjällra klingar flyger fåglarna i väg – pang, så går det!",
+    [STR_TOMTE_8] = "Jultomten: Där är han! Han står aldrig still, så håll er tätt efter – natten rusar, så gå!",
+    [STR_TOMTE_11] = "Jultomten: Ta lyktan, den som bär den har en hand fri. Lussegubbarnas ljus somnar av Majkens frön, {L4}, och Stinas bjällra, {M4}.",
     [STR_TOMTE_12] = "Jultomten: Majken lyfter stenar med {L3}. Sitter en fast slår hennes glidtackling loss den!",
-    [STR_RADE_TIP] = "Tomtenissan lockar! Spring fram och ta den andra i handen, eller träffa henne med kottarna eller ljudvågorna.",
+    [STR_RADE_TIP] = "Tomtenissan lockar! Spring fram och ta den andra i handen, eller träffa henne med maskrosfröna eller ljudvågorna.",
     [STR_STORY_INTRO] =
         "Medan familjen dansade kring granen smög någon ut genom huset. Det var Mosslurven, det ensamma skogsväsendet, "
         "och under armen bar han farmors speldosa.\n\n"
         "Han hade tagit fler ljud den natten: klockor, bjällrorna från släden och en visselpipa – allt som lät och "
-        "klingade. Pappa var kvar vid granen, så systrarna gick själva: Majken tog sin slangbella, och lillasyster "
+        "klingade. Pappa var kvar vid granen, så systrarna gick själva: Majken tog maskrosen hon hade torkat i somras, och lillasyster "
         "Stina tog sin Luciakrona och sin bjällra. Spåret av mossa ledde ut i snön. Före julottan måste dosan vara "
         "hemma – annars blir den kvar under hans kulle för alltid.",
     [STR_STORY_END] =

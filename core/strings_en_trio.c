@@ -6,7 +6,7 @@ const char *const STRINGS_EN_TRIO[STR_COUNT] = {
         "While the family danced around the maypole, someone crept out through the house. It was "
         "Mosslurk, the lonely creature of the forest, and under his arm he carried Grandma's music box.\n\n"
         "He had taken other sounds that night too: bells, a cowbell and a whistle – everything that "
-        "rang and chimed. Dad took Grandpa's steel key and pocket watch, Majken took her slingshot, "
+        "rang and chimed. Dad took Grandpa's steel key and pocket watch, Majken picked a big dandelion, "
         "and little sister Stina took her willow whistle and her lantern. None of them wanted to stay "
         "at home. A trail of moss led out into the night. The music box had to be home before sunrise "
         "– or it would stay under his hill forever.",
@@ -96,14 +96,14 @@ const char *const STRINGS_EN_TRIO[STR_COUNT] = {
         "But somewhere in the forest, three are running after him. A dad and his two girls, who have "
         "not given up. Perhaps that is just what he has been waiting for.",
 
-    [STR_CHASE_TIP] = "He's running for the forest! Hit him with the key, the pine cones or the sound waves.",
-    [STR_DAWN_CHASE_TIP] = "He's running for the top! Keep up with the sun and hit him with the key, the pine cones or the sound waves.",
-    [STR_RADE_TIP] = "The wood-wife is luring! Run up and take the other's hand, or hit her with the key, the pine cones or the sound waves.",
+    [STR_CHASE_TIP] = "He's running for the forest! Hit him with the key, the dandelion seeds or the sound waves.",
+    [STR_DAWN_CHASE_TIP] = "He's running for the top! Keep up with the sun and hit him with the key, the dandelion seeds or the sound waves.",
+    [STR_RADE_TIP] = "The wood-wife is luring! Run up and take the other's hand, or hit her with the key, the dandelion seeds or the sound waves.",
     [STR_CRACK_TIP] = "Majken and Stina crawl through the crack with ↓. Dad is too big!",
     [STR_FENCE_TIP] = "The fence is tight. Majken slides under with ↓, and Stina is so small she crawls under it!",
     [STR_BUSH_TIP] = "Dad pushes through the bush. Majken and Stina crawl, or jump over.",
-    [STR_VATTE_TIP] = "The hill sprite curled up into a stone! Dad opens it with a belly flop, or shoot or blow at it from a distance.",
-    [STR_TRIP_TIP] = "A tripwire! Jump over them, shoot them down with the slingshot or blow them away with the willow whistle.",
+    [STR_VATTE_TIP] = "The hill sprite curled up into a stone! Dad opens it with a belly flop, or hit it from a distance.",
+    [STR_TRIP_TIP] = "A tripwire! Jump over them, or blow them away with dandelion seeds or the willow whistle.",
 };
 
 /* ---- the Christmas night's ---- */
@@ -114,7 +114,7 @@ const char *const STRINGS_EN_JUL_TRIO[STR_COUNT] = {
         "music box.\n\n"
         "He had taken other sounds that night too: bells, the jingle bells from the sleigh and a "
         "whistle – everything that rang and chimed. Dad took Grandpa's steel key and pocket watch, "
-        "Majken took her slingshot, and little sister Stina took her Lucia crown and her jingle bell. "
+        "Majken took the dandelion she had dried in the summer, and little sister Stina took her Lucia crown and her jingle bell. "
         "None of them wanted to stay at home. The trail of moss led out into the snow. The music box "
         "had to be home before the early church bells of Christmas morning – or it would stay under "
         "his hill forever.",
@@ -130,5 +130,5 @@ const char *const STRINGS_EN_JUL_TRIO[STR_COUNT] = {
         "\"Now he can't hide any longer,\" said Dad. \"The sun will catch up with him.\"\n\n"
         "But the sun caught up with them too. Whoever fell behind got the dawn light at their back, "
         "and it pushed.",
-    [STR_RADE_TIP] = "The Gnome Maiden is luring you! Run over and take the other one's hand, or hit her with the key, the pine cones or the sound waves.",
+    [STR_RADE_TIP] = "The Gnome Maiden is luring you! Run over and take the other one's hand, or hit her with the key, the dandelion seeds or the sound waves.",
 };

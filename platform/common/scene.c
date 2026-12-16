@@ -2414,7 +2414,7 @@ static void draw_ride_frame(scene_t *sc, const game_state *s, surface8 *d, scene
 
 /* The ring blinks red while the watch holds the time, and from 75 % of the region's night
    (in place of the word "Skynda på!") */
-static int medallion_blinks(const game_state *s) { return s->freeze > 0 || game_region_night_percent(s) >= 75; }
+static int medallion_blinks(const game_state *s) { return game_region_night_percent(s) >= 75; }
 
 /* Everything the plaques show, to tell whether they need drawing again. */
 static uint32_t hud_signature(scene_t *sc, const game_state *s)
@@ -2963,9 +2963,9 @@ static void draw_debug(scene_t *sc, const game_state *s, surface8 *d)
     char buf[128];
     fx lead = fx_max(s->players[0].b.x, s->players[1].b.x);
     int i;
-    snprintf(buf, sizeof buf, "%d fps%s  steg %d  natt %d%%  Mosslurven %+d px  frys %d  hash %08x", sc->fps,
+    snprintf(buf, sizeof buf, "%d fps%s  steg %d  natt %d%%  Mosslurven %+d px  hash %08x", sc->fps,
              sc->low_detail ? " (låg detalj)" : "", (int)s->tick, (int)game_night_percent(s), (int)FX_INT(s->moss.b.x - lead),
-             (int)s->freeze, (unsigned)game_hash(s));
+             (unsigned)game_hash(s));
     s8_rect(d, 0, SCREEN_H - 18, SCREEN_W, 18, C_INK);
     s8_text(d, &FONT_MAIN, 4, SCREEN_H - 17, buf, C_CREAM);
     /* Mosslurven's zones: near (70) and far (300) */
@@ -2987,7 +2987,7 @@ void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay ove
         pal_jul = sc->jul;
         palette_serial++;
     }
-    int i, frozen = s->freeze > 0, ms = sc->clock_ms - sc->drawn_ms;
+    int i, frozen = 0, ms = sc->clock_ms - sc->drawn_ms;
     int top, band, f0, f1, hud, y, full;
     uint32_t sig;
     pose_flags f;

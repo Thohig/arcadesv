@@ -175,7 +175,7 @@ static void test_wisp(void)
     CHECK(e->stun > 0);
 }
 
-/* Steel and cones go through a will-o'-wisp; Majken's dandelion seeds drift up to it and put it
+/* Steel goes through a will-o'-wisp; Majken's dandelion seeds drift up to it and put it
    to sleep, even hanging high over the water. */
 static void test_wisp_only_seeds(void)
 {
@@ -190,11 +190,10 @@ static void test_wisp_only_seeds(void)
     S.players[PLAYER_LASSE].b.x = FX(700); /* away from the lantern: free hands */
     S.players[PLAYER_MAJKEN].b.x = FX(720);
     S.players[PLAYER_LASSE].b.dir = S.players[PLAYER_MAJKEN].b.dir = 1;
-    step_n(&S, IN_ATTACK, IN_ATTACK, 1); /* the key and a cone */
+    step_n(&S, IN_ATTACK, 0, 1); /* the key */
     step_n(&S, 0, 0, 60);
     CHECK(e->active && !e->gone && e->stun == 0);
-    step_n(&S, 0, IN_DOWN, 1);
-    step_n(&S, 0, IN_DOWN | IN_ATTACK, 1); /* the dandelion */
+    step_n(&S, 0, IN_ATTACK, 1); /* the dandelion */
     for (i = 0; i < 80 && !slept; i++) {
         step_n(&S, 0, 0, 1);
         if (e->stun > 0 && e->stun_kind == STUN_SLEEP) slept = 1;
@@ -516,6 +515,6 @@ const test_case BOG_TESTS[] = {
     { "a moss mat holds long enough to hop across", test_moss_mat_crossing },
     { "the lantern: taken, carried, set down, dropped", test_lantern },
     { "the will-o'-wisp hovers in a figure eight", test_wisp },
-    { "only the dandelion's seeds reach a will-o'-wisp", test_wisp_only_seeds },
+    { "steel goes through a will-o'-wisp, the seeds lull it", test_wisp_only_seeds },
     { 0, 0 }
 };

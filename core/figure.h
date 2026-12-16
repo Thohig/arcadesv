@@ -18,11 +18,11 @@ enum {
     CAN_PUSH = 1 << 3, /* a lying stone stops her like a wall; she pushes it and rides on it */
     CAN_CRAWL = 1 << 4, /* on all fours under a heap; slides under a gärdesgård */
     CAN_BREAK = 1 << 5, /* pushes through a bush at full speed (the others creep through) */
-    KIT_KEY = 1 << 6, /* the steel key, the pocket watch and the belly flop */
+    KIT_KEY = 1 << 6, /* the steel key and the belly flop */
     CAN_BLOCK = 1 << 8, /* on the ground and facing it, a creature that walks into him is knocked over */
-    KIT_SLING = 1 << 7, /* the slingshot, the dandelion and the slide tackle */
+    KIT_SLING = 1 << 7, /* the dandelion and the slide tackle */
     CAN_FLOAT = 1 << 9, /* light: the gungfly does not sink under her */
-    KIT_WHISTLE = 1 << 10 /* the willow whistle: a sound wave far ahead, and the long tone (↓) */
+    KIT_WHISTLE = 1 << 10 /* the willow whistle: a sound wave far ahead */
 };
 
 /* Which figures play: the first in player slot 0, the second in slot 1. PAIR_ALL is the trio

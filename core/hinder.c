@@ -233,7 +233,6 @@ void movers_step(game_state *s)
         mover_t *m = &s->movers[i];
         platform_t *p = &s->platforms[m->plat];
         platform_t was = *p;
-        if (s->freeze > 0) continue; /* the pocket watch holds them too */
         if (m->kind == MOVER_FALL) {
             switch (m->phase) {
             case FALL_STILL:
@@ -533,7 +532,6 @@ static void rollers_step(game_state *s)
     for (i = 0; i < s->roller_count; i++) {
         roller_t *r = &s->rollers[i];
         int awake = lead > FX(r->x - ROLL_WAKE) && lead < FX(r->x - ROLL_NEAR);
-        if (s->freeze > 0) continue; /* the pocket watch holds them, and none comes */
         if (!r->on) {
             if (r->t > 0) {
                 if (--r->t == 0 && awake) {
@@ -611,14 +609,13 @@ static void pines_step(game_state *s)
             }
             break;
         case PINE_SHAKING:
-            if (s->freeze <= 0 && ++c->t >= PINE_SHAKE) {
+            if (++c->t >= PINE_SHAKE) {
                 c->phase = PINE_FALLING;
                 c->fy = FX(c->y);
                 c->vy = 0;
             }
             break;
         case PINE_FALLING:
-            if (s->freeze > 0) break;
             c->vy += GRAVITY;
             c->fy += c->vy;
             for (k = 0; k < s->player_count; k++) {
@@ -671,7 +668,6 @@ void hinder_step(game_state *s)
         if (s->nests[i].bump > 0) s->nests[i].bump--;
     for (k = 0; k < s->player_count; k++)
         if (s->players[k].b.ground) s->players[k].stomps = 0;
-    if (s->freeze > 0) return; /* the pocket watch holds seesaws, stones and cones */
     if (s->seesaw_count) seesaws_step(s);
     if (s->roller_count) rollers_step(s);
     if (s->pine_count) pines_step(s);

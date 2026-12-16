@@ -210,7 +210,7 @@ static void run(const level_t *lv, const bot_persona *ps, const bot_persona *par
                 if (p->resting) st->rests++;
             }
             prev_horses[k] = p->horses;
-            if (!S.moss.ending && S.freeze <= 0) {
+            if (!S.moss.ending) {
                 double d = (S.moss.b.x - p->b.x) / 65536.0;
                 if (d < 0) d = -d;
                 if (d < st->closest) st->closest = d;

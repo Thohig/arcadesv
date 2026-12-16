@@ -9,9 +9,8 @@ Före jakten väljer man två av tre i sagoboken: Pappa Lasse, storasyster Majke
 | | Pappa Lasse | Majken | Stina |
 | --- | --- | --- | --- |
 | Roll | närkamp | allround | distans |
-| Vapen | stålnyckeln, som slås nära framför honom | slangbellan, som skjuter kottar | sälgpipan, en ljudvåg rakt fram |
+| Vapen | stålnyckeln, som slås nära framför honom | maskrosen, som blåser frön som söver väsen och irrbloss | sälgpipan, en ljudvåg rakt fram som också söver irrbloss och skrämmer fåglar |
 | Kan | bära den andra på axlarna, lyfta stenar, tränga sig genom buskar, stå emot väsen framifrån | krypa, glidtackla, skjuta stenar | krypa, också under gärdesgårdar; gungflyet bär henne; hennes lykta viker undan dimman |
-| Special | fickuret och magplasket | maskrosfrön som söver | en lång ton som skrämmer fåglar och söver irrbloss |
 
 Saknar paret någon som bär, tar den större över: med Majken + Stina bär Majken Stina på ryggen och lyfter stenarna. Tomtens tips, sagosidorna och deras bilder följer paret som spelar. Allt om figurerna och paren: [FIGURER.md](FIGURER.md).
 
@@ -44,14 +43,13 @@ Standardtangenterna gäller platserna: den första i paret har den vänstra upps
 | --- | --- | --- |
 | Gå (håll in för att springa) | A / D | ← / → |
 | Hoppa | W | ↑ |
-| Attack | E: stålnyckel | Enter: slangbella |
+| Attack | E: stålnyckel | Enter: maskrosfrön |
 | Ner | S i luften: magplask | ↓ i spring: glidtackling |
-| Special | S + E: fickuret | ↓ + Enter: maskrosblås |
 | Axlarna | E kastar upp Majken när hon sitter på hans axlar | hoppa ner på pappas axlar; ↑ hoppar högt därifrån, ↓ tar henne ner |
-| Stina | | Enter: ljudvåg i sälgpipan, ↓ + Enter: lång ton, ↓ vid en springa eller gärdesgård: kryp |
+| Stina | | Enter: ljudvåg i sälgpipan, ↓ vid en springa eller gärdesgård: kryp |
 | Sten (Berget) | S bredvid en sten lyfter den, E kastar, S ställer ner, S i luften släpper | |
 
-- Lyktan i Myren tas av den som går fram till den, och attack ställer ner den; bäraren kan inte kasta eller skjuta.
+- Lyktan i Myren tas av den som går fram till den, och attack ställer ner den; bäraren kan inte attackera.
 - Maskrosfröet i Skogen tas på samma sätt: håll in hopp i luften för att glida, och attack släpper det.
 - Smultron ger tillbaka en dalahäst, och med alla sju sorters blommor får båda alla hästar tillbaka.
 - I finalen tar man en gåva genom att stanna vid den en kort stund och bär den sedan fram till Mosslurven.

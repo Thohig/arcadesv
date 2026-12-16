@@ -89,7 +89,7 @@ static void test_rade_draws(void)
     x0 = S.players[1].b.x;
     /* she walks to her even jumping and attacking, and holding back only slows her */
     step_n(&S, 0, IN_LEFT | IN_JUMP | IN_ATTACK, STEPS_PER_SECOND);
-    CHECK(S.players[1].b.x > x0 && S.players[1].b.ground && count_projectiles(&S, PROJ_CONE) == 0);
+    CHECK(S.players[1].b.x > x0 && S.players[1].b.ground && count_projectiles(&S, PROJ_SEED) == 0);
     printf("    holding back: %.0f px in 1 s\n", px(S.players[1].b.x - x0));
     CHECK(S.players[1].b.x - x0 < FX(30));
     while (S.players[1].horses == MAX_HORSES && n++ < 20 * STEPS_PER_SECOND) step_n(&S, 0, 0, 1);

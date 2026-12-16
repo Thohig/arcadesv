@@ -194,29 +194,6 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define POUND_VX_KEEP FX_FRAC(3, 10)
 #define POUND_RADIUS 150
 #define POUND_HEIGHT 60
-#define POUND_MOSS_RADIUS 160
-
-/* ---- Lasse: grandfather's pocket watch ---- */
-#define WATCH_FREEZE_TICKS TICKS(3000)
-/* percent of the region's night, gone while the watch holds things still: its hands race */
-#define WATCH_NIGHT_COST 6
-/* while he stands still, the one who reaches him takes a stolen sound out of his sack (once a
-   freeze): this close, and this far up or down */
-#define WATCH_GRAB_NEAR 80
-#define WATCH_GRAB_HIGH 120
-#define WATCH_COOLDOWN TICKS(1000)
-
-/* ---- Majken: slingshot ---- */
-#define CONE_SPEED VEL(560)
-#define CONE_LIFT VEL(90)
-#define CONE_GRAVITY ACC(500)
-#define CONE_MAX 3
-#define CONE_HIT_RADIUS 22
-#define CONE_MOSS_RADIUS 45
-#define CONE_MAX_TICKS TICKS(1000)
-#define CONE_ATTACK_TICKS TICKS(200)
-#define CONE_COOLDOWN TICKS(220)
-#define CONE_HAND_Y 28 /* low enough to hit creatures on the ground up close (question 11) */
 
 /* ---- Majken: slide tackle ---- */
 #define SLIDE_TICKS TICKS(500)
@@ -224,29 +201,36 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define SLIDE_SPEED_MUL FX_FRAC(115, 100)
 #define SLIDE_MIN_SPEED_MUL FX_FRAC(9, 10) /* of walk speed */
 
-/* ---- Majken: dandelion ---- */
-#define SEED_COUNT 14
+/* ---- Majken: the dandelion, her one attack (docs/FIGURER.md). A puff of seeds: the lead seed
+   goes straight ahead and hits what a shot hits (Mosslurven, Skogsrået, the ring's lights, the
+   troll's bell, a trip wire, Näcken's notes, Näcken without the key); the rest spread and drift.
+   Every seed puts a creature it touches to sleep, and drifts to a will-o'-wisp's light. One puff
+   at a time: the next when the lead seed is gone. ---- */
+#define SEED_COUNT 6 /* the lead seed and five more */
 #define SEED_GRAVITY ACC(40)
 #define SEED_DRAG FX_FRAC(98204, 100000) /* prototype 0.985 per 60 Hz frame, per 50 Hz step */
 #define SEED_HIT_RADIUS 30
 #define SEED_MIN_LIFE TICKS(900)
 #define SEED_MAX_LIFE TICKS(1400)
-/* ---- Stina's willow whistle (distans, docs/FIGURER.md) ---- */
+#define SEED_LEAD_SPEED VEL(400) /* the lead seed slows with the drag: about 200 px ... */
+#define SEED_LEAD_TICKS TICKS(700) /* ... before it is gone */
+#define SEED_MOSS_RADIUS 45
+#define SEED_HAND_Y 36 /* low enough for creatures on the ground and a trip wire */
+#define BLOW_TICKS TICKS(260)
+#define BLOW_COOLDOWN TICKS(300)
+
+/* ---- Stina's willow whistle (distans, docs/FIGURER.md): her one attack. It also lulls a
+   will-o'-wisp it meets, and a bird it hits flies off. ---- */
 #define WAVE_SPEED VEL(420) /* the sound wave goes straight ahead ... */
 #define WAVE_TICKS TICKS(800) /* ... about 330 px */
 #define WAVE_HIT_RADIUS 26 /* as it sets out ... */
 #define WAVE_HIT_GROW 20 /* ... and this much wider at its end, as it is drawn */
 #define WAVE_MOSS_RADIUS 45
 #define WAVE_HAND_Y 34
-#define WAVE_STUN_TICKS TICKS(1800) /* a shorter stun than the cones' */
+#define WAVE_LIGHT_UP 170 /* a light this far over the wave hears it too */
+#define WAVE_STUN_TICKS TICKS(1800) /* a shorter stun than the key's */
 #define WAVE_ATTACK_TICKS TICKS(240)
 #define WAVE_COOLDOWN TICKS(300)
-#define CALL_REACH 300 /* the long tone (↓ + attack): birds this close fly off, lights glow */
-#define CALL_TICKS TICKS(600)
-#define CALL_COOLDOWN TICKS(1400)
-#define BLOW_TICKS TICKS(500)
-#define BLOW_COOLDOWN TICKS(1200)
-#define SEED_HAND_Y 52
 /* the seeds drift to a will-o'-wisp's light (Myren) from this far (|dx| + |dy|): a spring (its
    distance / SPRING a step, and gravity undone) with drag (1 / DAMP of the speed a step) */
 #define SEED_LIGHT_REACH 260
@@ -381,7 +365,7 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define NOTE_AIM_Y 16
 #define NOTE_HIT_DX 18
 #define NOTE_HIT_DY 30
-#define NOTE_CONE_RADIUS 26 /* Majken's cones shoot the notes down */
+#define NOTE_SHOT_RADIUS 26 /* a lead seed or a sound wave this near takes a note away */
 #define NOTE_LIFE TICKS(5000)
 #define LILY_FOLLOW 4 /* in the meeting the pads move at most this far a step, so the silence lifts them */
 

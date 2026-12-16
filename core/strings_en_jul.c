@@ -41,7 +41,7 @@ const char *const STRINGS_EN_JUL[STR_COUNT] = {
         "While the family danced around the Christmas tree, someone crept out through the house. It was Mosslurk, "
         "the lonely creature of the forest, and under his arm he carried Grandma's music box.\n\n"
         "He had taken more sounds that night: bells, the sleigh bells and a whistle – everything "
-        "that rang and jingled. Lasse, Majken's dad, took Grandpa's steel key and pocket watch, and Majken took her slingshot. "
+        "that rang and jingled. Lasse, Majken's dad, took Grandpa's steel key and pocket watch, and Majken took the dandelion she had dried in the summer. "
         "The trail of moss led out into the snow. The music box had to be home before the Christmas dawn service – "
         "or it would stay under his hill forever.",
     [STR_STORY_END] =
@@ -62,15 +62,15 @@ const char *const STRINGS_EN_JUL[STR_COUNT] = {
     [STR_TOMTE_0] = "The Christmas Gnome: The moss in the snow is his trail, follow it and you won't fail! Dad walks with {L0} {L1} and Majken with {M0} {M1}.",
     [STR_TOMTE_1] = "The Christmas Gnome: Up on the hay rack, hip hooray! Dad jumps with {L2} and Majken with {M2}.",
     [STR_TOMTE_2] = "The Christmas Gnome: Hold the walk key down a while, and you'll run like a hound for a mile.",
-    [STR_TOMTE_3] = "The Christmas Gnome: A hill sprite in the snow! Dad strikes with the steel key, {L4}, and Majken shoots pine cones with {M4}.",
+    [STR_TOMTE_3] = "The Christmas Gnome: A hill sprite in the snow! Dad strikes with the steel key, {L4}, and Majken blows sleepy seeds with {M4}.",
     [STR_TOMTE_4] = "The Christmas Gnome: Majken, up on Dad's shoulders, hop! From there you reach high with {M2}, and Dad's {L4} throws you to the top.",
-    [STR_TOMTE_5] = "The Christmas Gnome: Dad, press {L3} up in the air – a belly flop in the snow gives every bad thing a scare.",
-    [STR_TOMTE_6] = "The Christmas Gnome: Majken, run and press {M3} to slide below, and {M3} with {M4} blows sleepy seeds, nice and slow.",
+    [STR_TOMTE_5] = "The Christmas Gnome: Dad, press {L3} up in the air – a belly flop in the snow fills each hole and frees a stuck stone.",
+    [STR_TOMTE_6] = "The Christmas Gnome: Majken, run and press {M3} to slide below, like a sledge through the snow.",
     [STR_TOMTE_7] = "The Christmas Gnome: A saffron bun gives a gingerbread horse. Pick the Christmas flowers, all seven, of course!",
-    [STR_TOMTE_8] = "The Christmas Gnome: There he is! Dad's pocket watch, {L3} with {L4}, stops him in his track. Run up and take a sound from his sack – but the night is racing, don't look back!",
+    [STR_TOMTE_8] = "The Christmas Gnome: There he is! He never stands still, so stay on his track – the night is racing, don't look back!",
     [STR_TOMTE_9] = "The Christmas Gnome: The signpost points the wrong way – the log paths go round in a ring. Follow the moss in the snow, and stay together: the Gnome Maiden lures anyone who walks alone.",
     [STR_TOMTE_10] = "The Christmas Gnome: The lily pads sink in time to the music, in spite of the ice and snow. Wait until they float up, then jump!",
-    [STR_TOMTE_11] = "The Christmas Gnome: Take the lantern; whoever carries it has one hand free. Only Majken's seeds, {M3} with {M4}, can reach the Lucia lads' lights.",
+    [STR_TOMTE_11] = "The Christmas Gnome: Take the lantern; whoever carries it has one hand free. The Lucia lads' lights fall asleep at Majken's seeds, {M4}.",
     [STR_TOMTE_12] = "The Christmas Gnome: Dad lifts stones with {L3}. If one is stuck, a belly flop helps – but not under the cave roof!",
     [STR_TOMTE_13] = "The Christmas Gnome: Here are stands for the sounds you got back. Stand by one and press {L3} or {M3}, and the sound opens the way.",
     [STR_TOMTE_14] = "The Christmas Gnome: Here the passage splits. One goes up on the shelf and one down on the floor – the plates on one open the hatches on the other.",
@@ -78,7 +78,7 @@ const char *const STRINGS_EN_JUL[STR_COUNT] = {
     [STR_TOMTE_16] = "The Christmas Gnome: At the badger's den, whoever is small enough crawls in with ↓ and comes up further on.",
     [STR_TOMTE_17] = "The Christmas Gnome: The logs here slide back and forth – wait for them. The rotten ones fall when you stand on them, so run across fast!",
     [STR_TOMTE_18] = "The Christmas Gnome: Mind the gaps, and jump over the rolling stones. The seesaw: one stands on the low end, and the other jumps down hard on the high end!",
-    [STR_RADE_TIP] = "The Gnome Maiden is luring! Run over and take the other by the hand, or hit her with the key or the pine cones.",
+    [STR_RADE_TIP] = "The Gnome Maiden is luring! Run over and take the other by the hand, or hit her with the key or the dandelion seeds.",
     [STR_RADE_SKEN] = "Only a glimmer of snow! The Gnome Maiden laughs.",
     [STR_RING_WRONG] = "Wrong light! The Lucia lads laugh.",
     [STR_RING_GIVES] = "The Lucia lads scatter and drop the whistle!",

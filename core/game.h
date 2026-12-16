@@ -510,7 +510,7 @@ typedef struct {
     int32_t wait; /* owl: steps left of what it is doing; hop says what: OWL_PERCHED .. OWL_RISING */
 } creature_t;
 
-typedef enum { PROJ_KEY = 0, PROJ_CONE = 1, PROJ_SEED = 2, PROJ_NOTE = 3, PROJ_MOSS = 4, PROJ_WAVE = 5 } proj_type;
+typedef enum { PROJ_KEY = 0, PROJ_CONE = 1 /* (none any more; the numbers stay for the drawings) */, PROJ_SEED = 2, PROJ_NOTE = 3, PROJ_MOSS = 4, PROJ_WAVE = 5 } proj_type;
 
 typedef struct {
     int32_t active;
@@ -519,6 +519,7 @@ typedef struct {
     fx x, y, vx, vy;
     int32_t t;
     int32_t life; /* seeds only */
+    int32_t lead; /* a dandelion puff's lead seed: it hits what a shot hits */
 } projectile_t;
 
 /* The stolen sounds. What Mosslurven drops follows the region (sound_kind_here); the church bell
@@ -716,8 +717,6 @@ typedef struct {
     int32_t night; /* steps gone of this region's night; night_full: the trail goes cold */
     int32_t night_full; /* this region's night in steps (REGION_NIGHT_S) */
     int32_t night_region; /* 1..6: which sixth of the clock face */
-    int32_t freeze; /* steps left of the pocket watch */
-    int32_t watch_grab; /* a sound has been taken from his sack in this freeze */
     int32_t dawn; /* the night ran out */
     int32_t catch_x; /* where Mosslurven waits at the end of the level */
     int32_t cleared; /* the level is done */
@@ -1073,7 +1072,6 @@ void creature_scare(game_state *s, creature_t *e);
 int creature_add(game_state *s, int type, fx x); /* a held creature on the ground; its slot, or -1 */
 int creature_there(const game_state *s, int slot); /* still in the picture, not scared off */
 void moss_scare(game_state *s);
-void moss_watch_grab(game_state *s);
 void stones_pound(game_state *s, fx x, fx y);
 void player_hurt(game_state *s, int idx, fx from_x);
 void player_landed(game_state *s, player_t *p);

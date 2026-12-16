@@ -363,7 +363,7 @@ void game_step(game_state *s, const input_t *in)
         lantern_step(s);
         if (s->encounter) {
             encounter_step(s);
-        } else if (s->freeze <= 0) {
+        } else {
             horse_step(s);
             if (s->chase.on) chase_step(s);
             else if (s->kulle.on) kulle_step(s);
@@ -372,14 +372,6 @@ void game_step(game_state *s, const input_t *in)
             rade_step(s);
             ring_step(s);
             troll_step(s);
-        } else {
-            s->freeze--;
-            s->moss.b.vx = 0;
-            /* the watch's hands race: the night goes on faster while things stand still */
-            s->night += NIGHT_OF(s, WATCH_NIGHT_COST) / WATCH_FREEZE_TICKS;
-            if (s->night > s->night_full) s->night = s->night_full;
-            if (!s->chase.on && !s->kulle.on && !s->dream && !s->rade.meet && !s->ring.meet && !s->bonus.on && !s->troll.on)
-                moss_watch_grab(s);
         }
         tomte_step(s);
     }

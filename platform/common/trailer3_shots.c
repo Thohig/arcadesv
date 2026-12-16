@@ -12,7 +12,7 @@
 #define LS PAIR_LASSE_STINA
 #define MS PAIR_MAJKEN_STINA
 
-/* Stina (player 1) blows the long tone (↓ + attack) at the will-o'-wisps of Myren 4-1, as in
+/* Stina (player 1) blows her whistle at the will-o'-wisps of Myren 4-1, as in
    the second trailer */
 static const trailer_key_t STINA_CALL[] = {
     { 246, 5, 1, IN_DOWN },

@@ -110,7 +110,7 @@ int rade_lure(const game_state *s, int idx)
 {
     const rade_t *r = &s->rade;
     fx d;
-    if (!drawn(r, idx) || r->phase != RADE_SING || s->freeze > 0) return 0;
+    if (!drawn(r, idx) || r->phase != RADE_SING) return 0;
     d = r->x - s->players[idx].b.x;
     return d > 0 ? 1 : d < 0 ? -1 : 0;
 }

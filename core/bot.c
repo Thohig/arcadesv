@@ -18,6 +18,8 @@ const bot_persona BOT_HUMAN_EAGER = { "ivrig människa", 7, 16, 2, 1, 2, 0, 0, 1
 
 #define SEE_AHEAD 160 /* creatures closer than this in front count as a danger */
 #define ATTACK_RANGE 260
+#define SEED_REACH 190 /* Majken's dandelion: about where the lead seed stops */
+#define WAVE_REACH 300 /* Stina's wave */
 #define JUMP_AT 70 /* jump over a creature this far in front */
 #define PARTNER_LEAD 320 /* wait when this far ahead of the other player */
 #define FOLLOW_SLACK 80 /* a follower walks on when this much further behind than its stop */
@@ -142,11 +144,14 @@ static int wanted_near(const game_state *s, const player_t *p, const creature_t 
     return 0;
 }
 
-static int cones_out(const game_state *s, int idx)
+/* the key, a wave or a dandelion's lead seed still out: one at a time (docs/FIGURER.md) */
+static int shots_out(const game_state *s, int idx)
 {
     int i, n = 0;
-    for (i = 0; i < MAX_PROJECTILES; i++)
-        if (s->projectiles[i].active && s->projectiles[i].owner == idx && s->projectiles[i].type != PROJ_SEED) n++;
+    for (i = 0; i < MAX_PROJECTILES; i++) {
+        const projectile_t *q = &s->projectiles[i];
+        if (q->active && q->owner == idx && (q->type != PROJ_SEED || q->lead)) n++;
+    }
     return n;
 }
 
@@ -287,6 +292,13 @@ static int slinger(const game_state *s) { return fig_or(s, RANGED, 1); }
 /* The key is swung close (docs/FIGURER.md): one with it attacks from inside this, not from afar */
 #define SWING_AT FX(KEY_REACH - 8)
 static int swings(const bot_t *b, const game_state *s) { return player_can(s, b->idx, KIT_KEY); }
+/* how far off a ranged one attacks a creature: the persona's, but the dandelion goes less far */
+static fx shot_range(const bot_t *b, const game_state *s, const bot_persona *ps)
+{
+    int r = ps->attack_range ? ps->attack_range : ATTACK_RANGE;
+    if (player_can(s, b->idx, KIT_SLING) && r > SEED_REACH) r = SEED_REACH;
+    return FX(r);
+}
 
 /* ---- a hölje with no bridge (the brave setting, docs/planer/PLAN_DROMBRON.md) ---- */
 
@@ -390,7 +402,20 @@ static int carry_over(bot_t *b, const game_state *s, const player_t *p, input_t 
 
 /* ---- the meeting with Näcken: out to the islet, then the key in the silence ---- */
 
-#define NACK_BOT_SHOOT 240 /* without the key: a cone or the whistle from this close */
+#define NACK_BOT_SHOOT 240 /* without the key: the dandelion or the whistle from this close */
+
+/* the nearest singing frog of the choir is within what this one shoots */
+static int choir_in_reach(const bot_t *b, const game_state *s, const body_t *me)
+{
+    int i;
+    fx reach = FX(player_can(s, b->idx, KIT_SLING) ? SEED_REACH : WAVE_REACH);
+    for (i = 0; i < NACK_FROGS; i++) {
+        int c = s->nack.choir[i];
+        if (c >= 0 && s->creatures[c].active && !s->creatures[c].gone && s->creatures[c].stun <= 0 && fx_abs(me->x - s->creatures[c].x) < reach + FX(20))
+            return 1;
+    }
+    return 0;
+}
 static input_t encounter_decide(bot_t *b, const game_state *s, const player_t *p)
 {
     const body_t *me = &p->b;
@@ -417,9 +442,10 @@ static input_t encounter_decide(bot_t *b, const game_state *s, const player_t *p
         fx dx = n->x - me->x;
         if (n->active && n->type == PROJ_NOTE && dx > FX(-10) && dx < close) close = dx;
     }
-    /* the frog choir on the bank behind: Majken turns and shoots them under from the islet,
-       and still hops over the notes that come at her back */
-    if (player_can(s, b->idx, RANGED) && nack_choir_sings(s)) {
+    /* the frog choir on the bank behind: one who reaches them from her spot (Stina's wave; the
+       dandelion goes less far) turns and knocks them under, and still hops over the notes that
+       come at her back */
+    if (player_can(s, b->idx, RANGED) && nack_choir_sings(s) && choir_in_reach(b, s, me)) {
         if (close < FX(30 + 2 * b->persona->reaction) && close > FX(-40)) {
             b->jump_hold = 12;
             return IN_JUMP;
@@ -427,7 +453,7 @@ static input_t encounter_decide(bot_t *b, const game_state *s, const player_t *p
         /* a cone reaches them from her spot: she only turns round (a tap, so she does not run
            off the islet into the water) */
         if (me->dir > 0) return (s->tick & 3) == 0 ? IN_LEFT : 0;
-        return p->cool == 0 && !p->attack && cones_out(s, b->idx) == 0 ? IN_ATTACK : 0;
+        return p->cool == 0 && !p->attack && shots_out(s, b->idx) == 0 ? IN_ATTACK : 0;
     }
     if (player_can(s, b->idx, KIT_KEY) || (who_can(s, KIT_KEY) < 0 && b->idx == 0)) {
         /* (without the key, Majken and Stina: the first rides the pad out and shoots from it) */
@@ -451,7 +477,7 @@ static input_t encounter_decide(bot_t *b, const game_state *s, const player_t *p
             if (me->x < mid - FX(6)) in |= IN_RIGHT;
             else if (me->x > mid + FX(6)) in |= IN_LEFT;
             else if (me->dir < 0) in |= IN_RIGHT;
-            if (can_attack && me->dir > 0 && cones_out(s, b->idx) == 0 &&
+            if (can_attack && me->dir > 0 && shots_out(s, b->idx) == 0 &&
                 FX(NACK_X) - me->x < (player_can(s, b->idx, KIT_KEY) ? FX(KEY_REACH + NACK_HIT_DX - 10) : FX(NACK_BOT_SHOOT)))
                 in |= IN_ATTACK;
             return in;
@@ -464,10 +490,10 @@ static input_t encounter_decide(bot_t *b, const game_state *s, const player_t *p
     } else if (!player_can(s, b->idx, KIT_SLING) && close < FX(30 + 2 * b->persona->reaction) && close > FX(6)) {
         in |= IN_JUMP; /* Stina's wave goes straight ahead, under a note that comes high: over it */
         b->jump_hold = 12;
-    } else if (b->persona->attack && close < FX(300) && can_attack && me->dir > 0 && cones_out(s, b->idx) < CONE_MAX) {
+    } else if (b->persona->attack && close < FX(300) && can_attack && me->dir > 0 && shots_out(s, b->idx) == 0) {
         in |= IN_ATTACK; /* Majken shoots the notes down, Stina drowns them out */
     } else if (who_can(s, KIT_KEY) < 0 && s->nack.phase == NACK_SILENT && b->persona->attack && can_attack && me->dir > 0 &&
-               cones_out(s, b->idx) == 0) {
+               shots_out(s, b->idx) == 0) {
         in |= IN_ATTACK; /* no key: at him, in the silence */
     } else if (close < FX(30 + 2 * b->persona->reaction) && close > FX(6)) {
         in |= IN_JUMP;
@@ -498,7 +524,7 @@ static input_t rade_decide(bot_t *b, const game_state *s, const player_t *p)
     else if (me->dir != to_her) in |= to_her > 0 ? IN_RIGHT : IN_LEFT; /* turn to face her */
     /* every persona throws here, as at Näcken: the meeting cannot be done without */
     can = p->cool == 0 && !p->attack &&
-          cones_out(s, b->idx) < (player_can(s, b->idx, KIT_SLING) ? CONE_MAX : 1);
+          shots_out(s, b->idx) == 0;
     if (can && side == -r->face && me->dir == to_her && absx(r->x - me->x) < (swings(b, s) ? SWING_AT : FX(200)) &&
         (r->phase == RADE_SING || r->phase == RADE_LISTEN || r->phase == RADE_RISE))
         in |= IN_ATTACK;
@@ -522,7 +548,7 @@ static int rade_help(bot_t *b, const game_state *s, const player_t *p, input_t *
     if (absx(o->x - me->x) > FX(600)) return 0;
     *in = o->x < me->x ? IN_LEFT : IN_RIGHT;
     if (b->persona->attack && p->cool == 0 && !p->attack && me->dir == to_her && absx(r->x - me->x) < (swings(b, s) ? SWING_AT : FX(220)) &&
-        cones_out(s, b->idx) < (player_can(s, b->idx, KIT_SLING) ? CONE_MAX : 1))
+        shots_out(s, b->idx) == 0)
         *in |= IN_ATTACK;
     if (player_can(s, b->idx, CAN_CARRY) && player_rider(s, b->idx) >= 0) *in &= (input_t)~IN_ATTACK;
     return 1;
@@ -541,11 +567,11 @@ static input_t ring_strike(bot_t *b, const game_state *s, const player_t *p, fx 
     fx target = x + side * (swings(b, s) ? FX(KEY_REACH / 2) : FX(RING_BOT_THROW)), dx;
     if (absx(target - me->x) < FX(24) || !me->ground) {
         int to = x > me->x ? 1 : -1;
-        fx hand = me->y - FX(swings(b, s) ? (KEY_HAND_Y + KEY_THROW_Y) / 2 + 10 : CONE_HAND_Y);
+        fx hand = me->y - FX(swings(b, s) ? (KEY_HAND_Y + KEY_THROW_Y) / 2 + 10 : SEED_HAND_Y);
         fx slack = FX(swings(b, s) ? 36 : 16);
         if (me->dir != to) return to > 0 ? IN_RIGHT : IN_LEFT;
         if (me->ground && hand - y > slack - FX(2)) return IN_JUMP;
-        if (absx(hand - y) <= slack && p->cool == 0 && !p->attack && cones_out(s, b->idx) < 1) in |= IN_ATTACK;
+        if (absx(hand - y) <= slack && p->cool == 0 && !p->attack && shots_out(s, b->idx) == 0) in |= IN_ATTACK;
         if (!me->ground) in |= IN_JUMP;
         return in;
     }
@@ -604,12 +630,12 @@ static input_t ring_decide(bot_t *b, const game_state *s, const player_t *p)
             if (absx(target - me->x) < FX(24) || !me->ground) {
                 int to = lx[right] > me->x ? 1 : -1;
                 /* the swing sweeps from over his head down to his knees: aim its middle */
-                fx hand = me->y - FX(swings(b, s) ? (KEY_HAND_Y + KEY_THROW_Y) / 2 + 10 : CONE_HAND_Y);
+                fx hand = me->y - FX(swings(b, s) ? (KEY_HAND_Y + KEY_THROW_Y) / 2 + 10 : SEED_HAND_Y);
                 fx slack = FX(swings(b, s) ? 36 : 16);
                 if (me->dir != to) return to > 0 ? IN_RIGHT : IN_LEFT;
                 /* a high one: jump, and throw at the top of the jump */
                 if (me->ground && hand - ly[right] > slack - FX(2)) return IN_JUMP;
-                if (absx(hand - ly[right]) <= slack && p->cool == 0 && !p->attack && cones_out(s, b->idx) < 1) in |= IN_ATTACK;
+                if (absx(hand - ly[right]) <= slack && p->cool == 0 && !p->attack && shots_out(s, b->idx) == 0) in |= IN_ATTACK;
                 if (!me->ground) in |= IN_JUMP;
                 return in;
             }
@@ -1494,7 +1520,7 @@ static input_t throw_at(bot_t *b, const game_state *s, const player_t *p, fx x)
     if (absx(dx) > (swings(b, s) ? SWING_AT : FX(BOT_THROW_FAR))) return face > 0 ? IN_RIGHT : IN_LEFT;
     if (absx(dx) < FX(swings(b, s) ? 14 : BOT_THROW_NEAR)) return face > 0 ? IN_LEFT : IN_RIGHT;
     if (me->dir != face) return face > 0 ? IN_RIGHT : IN_LEFT;
-    if (p->cool == 0 && !p->attack && cones_out(s, b->idx) == 0 && me->ground) return IN_ATTACK;
+    if (p->cool == 0 && !p->attack && shots_out(s, b->idx) == 0 && me->ground) return IN_ATTACK;
     return 0;
 }
 
@@ -1562,7 +1588,7 @@ static input_t troll_decide(bot_t *b, const game_state *s, const player_t *p)
         (player_can(s, b->idx, RANGED) || s->players[slinger(s)].resting || t->vittra_drag) && !(bell && bell->holder == b->idx))
         return throw_at(b, s, p, s->creatures[t->vittra].x);
     placed = bell && bell->holder < 0 && bell->ground && absx(bell->x - t->x) < FX(TROLL_RING_NEAR - 25);
-    can = bell && p->cool == 0 && !p->attack && cones_out(s, b->idx) < (player_can(s, b->idx, KIT_SLING) ? CONE_MAX : 1);
+    can = bell && p->cool == 0 && !p->attack && shots_out(s, b->idx) == 0;
     if (player_can(s, b->idx, CAN_LIFT) && bell && bell->holder == b->idx) {
         /* carry it to before the troll, and set it down there (it goes down in front of him) */
         spot = t->x - FX(TROLL_BOT_PUT + STONE_PUT);
@@ -1823,7 +1849,7 @@ static input_t decide_work(bot_t *b, const game_state *s)
     for (i = 0; i < MAX_CREATURES; i++) {
         const creature_t *e = &s->creatures[i];
         fx dx = e->x - me->x;
-        if (!e->active || e->gone || s->freeze > 0 || !sees(b, s, e->x)) continue;
+        if (!e->active || e->gone || !sees(b, s, e->x)) continue;
         if (dx < FX(-20) || dx > FX(ATTACK_RANGE)) continue;
         /* a follower leaves what is in front of the other player to them */
         if (ps->lead < 0 && !o->resting && e->x > o->b.x && b->other_stuck < OTHER_STUCK) continue;
@@ -1851,13 +1877,13 @@ static input_t decide_work(bot_t *b, const game_state *s)
     if (danger >= 0) {
         const creature_t *e = &s->creatures[danger];
         int can_attack = ps->attack && p->cool == 0 && !p->attack;
-        if (player_can(s, b->idx, KIT_SLING) && cones_out(s, b->idx) >= CONE_MAX) can_attack = 0;
-        if (player_can(s, b->idx, KIT_KEY) && cones_out(s, b->idx) >= 1) can_attack = 0; /* the key is out */
+        if (shots_out(s, b->idx) > 0) can_attack = 0; /* one at a time */
         if (CREATURE_LIGHT(e)) {
-            /* a will-o'-wisp: only Majken's dandelion reaches it, its seeds drift up to the light */
-            if (player_can(s, b->idx, KIT_SLING) && ps->attack && me->ground && p->cool == 0 && !lantern_held(s, b->idx) &&
-                p->seed <= 0 && near < FX(SEED_LIGHT_REACH - 60)) {
-                in |= IN_DOWN | IN_ATTACK;
+            /* a will-o'-wisp: Majken's seeds drift up to its light, Stina's wave lulls one in its way */
+            int ready = ps->attack && me->ground && can_attack && !lantern_held(s, b->idx) && p->seed <= 0;
+            if (ready && ((player_can(s, b->idx, KIT_SLING) && near < FX(SEED_LIGHT_REACH - 60)) ||
+                          (player_can(s, b->idx, KIT_WHISTLE) && near < FX(WAVE_REACH)))) {
+                in |= IN_ATTACK;
                 move = 0;
             } else if (in_the_way(e, me->y) && near < FX(90)) {
                 move = 0; /* wait for it to drift up */
@@ -1871,11 +1897,8 @@ static input_t decide_work(bot_t *b, const game_state *s)
             }
         } else if (can_attack && swings(b, s) && near < SWING_AT + FX(24)) {
             if (near < SWING_AT) in |= IN_ATTACK; /* the swing, close */
-        } else if (can_attack && !swings(b, s) && near < FX(ps->attack_range ? ps->attack_range : ATTACK_RANGE) && near > FX(30)) {
+        } else if (can_attack && !swings(b, s) && near < shot_range(b, s, ps) && near > FX(30)) {
             in |= IN_ATTACK;
-        } else if (player_can(s, b->idx, KIT_SLING) && ps->attack && me->ground && me->hold > (RUN_HOLD_MS / STEP_MS) &&
-                   near < FX(90) && p->cool == 0) {
-            in |= IN_DOWN; /* slide tackle through it */
         } else if (near < FX(JUMP_AT + (ps->human ? b->aim : 0)) && me->ground) {
             b->jump_hold = 14;
         } else if (player_can(s, b->idx, KIT_KEY) && !me->ground && me->vy > 0 && near < FX(SEE_AHEAD)) {
@@ -1990,7 +2013,7 @@ static input_t decide_work(bot_t *b, const game_state *s)
     /* greedy: clear a creature off its log by jumping and throwing up at it */
     if (guard >= 0 && ps->greed >= 2 && ps->attack && !swings(b, s)) { /* (the swing does not reach up there) */
         fx dx = s->creatures[guard].x - me->x, h = FX(s->ground_y) - me->y;
-        int ready = p->cool == 0 && !p->attack && cones_out(s, b->idx) < (player_can(s, b->idx, KIT_SLING) ? CONE_MAX : 1);
+        int ready = p->cool == 0 && !p->attack && shots_out(s, b->idx) == 0;
         /* stand still about 120 px away and jump straight up, so nothing on the ground is skipped */
         if (dx < FX(150)) in &= (input_t)~IN_RIGHT;
         if (dx < FX(80)) in |= IN_LEFT;
@@ -2001,7 +2024,7 @@ static input_t decide_work(bot_t *b, const game_state *s)
         b->jump_hold--;
         if (b->jump_hold > 0) in |= IN_JUMP;
     }
-    if ((in & IN_DOWN) && (in & IN_ATTACK)) in &= (input_t)~IN_DOWN; /* never the watch or the dandelion by mistake */
+    if ((in & IN_DOWN) && (in & IN_ATTACK)) in &= (input_t)~IN_DOWN; /* one thing at a time: no slide while blowing */
     if (player_can(s, b->idx, CAN_CARRY) && o->riding) in &= (input_t)~IN_ATTACK; /* no shoulder throw by mistake */
     if (in_cave(s, me->x) >= 0) {
         /* no belly flop under the old roof, and out when it creaks */

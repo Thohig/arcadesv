@@ -11,7 +11,7 @@ const char *const STRINGS_SV_TRIO[STR_COUNT] = {
         "Medan familjen dansade kring stången smög någon ut genom huset. Det var Mosslurven, "
         "det ensamma skogsväsendet, och under armen bar han farmors speldosa.\n\n"
         "Han hade tagit fler ljud den natten: klockor, en koskälla och en visselpipa – allt som "
-        "lät och klingade. Pappa Lasse tog farfars stålnyckel och fickur, Majken tog sin slangbella, "
+        "lät och klingade. Pappa Lasse tog farfars stålnyckel och fickur, Majken plockade en stor maskros, "
         "och lillasyster Stina tog sin sälgpipa och sin lykta. Ingen av dem ville stanna hemma. "
         "Spåret av mossa ledde ut i natten. Före soluppgången måste dosan vara hemma – annars blir "
         "den kvar under hans kulle för alltid.",
@@ -96,14 +96,14 @@ const char *const STRINGS_SV_TRIO[STR_COUNT] = {
         "Men någonstans i skogen är det tre som springer efter honom. En pappa och hans två flickor, "
         "som inte har gett upp. Kanske är det just det han har väntat på.",
 
-    [STR_CHASE_TIP] = "Han springer mot skogen! Träffa honom med nyckeln, kottarna eller ljudvågorna.",
-    [STR_DAWN_CHASE_TIP] = "Han springer mot toppen! Häng med solen och träffa honom med nyckeln, kottarna eller ljudvågorna.",
-    [STR_RADE_TIP] = "Skogsrået lockar! Spring fram och ta den andra i handen, eller träffa henne med nyckeln, kottarna eller ljudvågorna.",
+    [STR_CHASE_TIP] = "Han springer mot skogen! Träffa honom med nyckeln, maskrosfröna eller ljudvågorna.",
+    [STR_DAWN_CHASE_TIP] = "Han springer mot toppen! Häng med solen och träffa honom med nyckeln, maskrosfröna eller ljudvågorna.",
+    [STR_RADE_TIP] = "Skogsrået lockar! Spring fram och ta den andra i handen, eller träffa henne med nyckeln, maskrosfröna eller ljudvågorna.",
     [STR_CRACK_TIP] = "Majken och Stina kryper genom springan med ↓. Pappa är för stor!",
     [STR_FENCE_TIP] = "Gärdesgården är tät. Majken glidtacklar under med ↓, och Stina är så liten att hon kryper under!",
     [STR_BUSH_TIP] = "Lasse tränger sig genom busken. Majken och Stina kryper, eller hoppar över.",
-    [STR_VATTE_TIP] = "Vätten rullade ihop sig till sten! Lasse öppnar den med magplask, eller skjut eller blås på den på avstånd.",
-    [STR_TRIP_TIP] = "En snubbeltråd! Hoppa över dem, skjut av dem med slangbellan eller blås av dem med sälgpipan.",
+    [STR_VATTE_TIP] = "Vätten rullade ihop sig till sten! Lasse öppnar den med magplask, eller träffa den på avstånd.",
+    [STR_TRIP_TIP] = "En snubbeltråd! Hoppa över dem, eller blås av dem med maskrosfrön eller sälgpipan.",
 };
 
 /* ---- the Christmas night's: Stina has her Lucia crown and jingle bell ---- */
@@ -112,8 +112,8 @@ const char *const STRINGS_SV_JUL_TRIO[STR_COUNT] = {
         "Medan familjen dansade kring granen smög någon ut genom huset. Det var Mosslurven, det "
         "ensamma skogsväsendet, och under armen bar han farmors speldosa.\n\n"
         "Han hade tagit fler ljud den natten: klockor, bjällrorna från släden och en visselpipa – "
-        "allt som lät och klingade. Pappa Lasse tog farfars stålnyckel och fickur, Majken tog sin "
-        "slangbella, och lillasyster Stina tog sin Luciakrona och sin bjällra. Ingen av dem ville "
+        "allt som lät och klingade. Pappa Lasse tog farfars stålnyckel och fickur, Majken tog "
+        "maskrosen hon hade torkat i somras, och lillasyster Stina tog sin Luciakrona och sin bjällra. Ingen av dem ville "
         "stanna hemma. Spåret av mossa ledde ut i snön. Före julottan måste dosan vara hemma – "
         "annars blir den kvar under hans kulle för alltid.",
     [STR_STORY_END] =
@@ -127,5 +127,5 @@ const char *const STRINGS_SV_JUL_TRIO[STR_COUNT] = {
         "– Nu kan han inte gömma sig längre, sa pappa. Solen hinner ifatt honom.\n\n"
         "Men solen hann ifatt dem också. Den som blev efter fick gryningsljuset i ryggen, och det "
         "knuffade på.",
-    [STR_RADE_TIP] = "Tomtenissan lockar! Spring fram och ta den andra i handen, eller träffa henne med nyckeln, kottarna eller ljudvågorna.",
+    [STR_RADE_TIP] = "Tomtenissan lockar! Spring fram och ta den andra i handen, eller träffa henne med nyckeln, maskrosfröna eller ljudvågorna.",
 };

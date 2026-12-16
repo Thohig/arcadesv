@@ -103,7 +103,7 @@ static void test_get_down_and_shoot(void)
     climb_on();
     step_n(&S, 0, IN_ATTACK, 1);
     CHECK(majken()->riding);
-    CHECK(count_projectiles(&S, PROJ_CONE) == 1);
+    CHECK(count_projectiles(&S, PROJ_SEED) == SEED_COUNT);
     step_n(&S, 0, 0, 1);
     step_n(&S, 0, IN_DOWN, 1);
     CHECK(!majken()->riding);
@@ -501,19 +501,20 @@ static void test_stina_wave(void)
     CHECK(count_projectiles(&S, PROJ_WAVE) == 0);
 }
 
-/* The long tone (↓ + attack): a crow near flies off, a will-o'-wisp is lulled and glows */
-static void test_stina_call(void)
+/* No long tone: ↓ + attack is the wave, and the wave lulls a will-o'-wisp in its way */
+static void test_stina_wave_lulls(void)
 {
-    creature_t *crow, *wisp, *far;
+    creature_t *wisp;
+    player_t *st;
+    int i;
     setup_pair(PAIR_MAJKEN_STINA);
-    crow = add_creature(&S, CREATURE_CROW, 450, 280, -1);
-    wisp = add_creature(&S, CREATURE_WISP, 200, 330, -1);
-    far = add_creature(&S, CREATURE_CROW, 900, 280, -1);
+    st = &S.players[1];
+    st->b.dir = 1;
+    wisp = add_creature(&S, CREATURE_WISP, FX_INT(st->b.x) + 140, FX_INT(st->b.y) - WAVE_HAND_Y, -1);
     step_n(&S, 0, IN_DOWN | IN_ATTACK, 1);
-    CHECK(crow->gone);
+    CHECK(count_projectiles(&S, PROJ_WAVE) == 1);
+    for (i = 0; i < STEPS_PER_SECOND && wisp->stun <= 0; i++) step_n(&S, 0, 0, 1);
     CHECK(wisp->stun > 0 && wisp->stun_kind == STUN_SLEEP);
-    CHECK(!far->gone);
-    CHECK(count_projectiles(&S, PROJ_WAVE) == 0); /* no wave with the long tone */
 }
 
 /* Majken carries Stina on her back, lower than on Lasse's shoulders */
@@ -531,7 +532,7 @@ const test_case TOGETHER_TESTS[] = {
     { "Lasse and Majken have the abilities they always had", test_figures },
     { "Stina's pairs: who carries, rides, lifts and pushes", test_stina_pairs },
     { "Stina's whistle sends a wave far ahead", test_stina_wave },
-    { "Stina's long tone sends birds off and lulls lights", test_stina_call },
+    { "no long tone: the wave lulls a will-o'-wisp", test_stina_wave_lulls },
     { "Majken carries Stina on her back", test_majken_carries_stina },
     { "the hidden music box is reached only from his shoulders", test_secret_box },
     { "the easy setting gives a lost horse back", test_easy },

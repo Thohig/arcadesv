@@ -230,7 +230,7 @@ static void one_vittra(game_state *s, int32_t *slot, int32_t *away, int32_t *dra
         return;
     }
     e = &s->creatures[*slot];
-    if (e->stun > 0 || s->freeze > 0 || b->holder >= 0 || !b->ground) {
+    if (e->stun > 0 || b->holder >= 0 || !b->ground) {
         *drag = 0; /* knocked down, or Lasse has it: she lets go */
         return;
     }

@@ -110,34 +110,24 @@ static void test_belly_flop(void)
     }
     CHECK(landed);
     CHECK(!S.players[0].pound);
-    /* Within 150 px the creature falls over; further away nothing happens. */
-    CHECK(near->stun_kind == STUN_FALL && near->stun > 0);
+    /* it scares nothing off: one attack each (docs/FIGURER.md) */
+    CHECK(near->stun == 0 && !near->gone);
     CHECK(far->stun == 0);
 }
 
-static void test_pocket_watch(void)
+/* Each figure has one attack (docs/FIGURER.md): ↓ + attack is only the attack, no pocket watch */
+static void test_no_pocket_watch(void)
 {
     creature_t *e;
-    fx ex, mx;
-    int night;
+    fx ex;
     fresh();
-    S.moss.b.x = FX(500); /* close enough that he would move */
     e = add_creature(&S, CREATURE_VITTRA, 1000, 380, -1);
-    night = S.night;
     step_n(&S, IN_DOWN, 0, 1);
     step_n(&S, IN_DOWN | IN_ATTACK, 0, 1);
-    CHECK(S.freeze > 0);
-    CHECK(S.night - night < NIGHT_PERCENT(1)); /* nothing at once: the hands race while it holds */
+    CHECK(count_projectiles(&S, PROJ_KEY) == 1); /* the swing */
     ex = e->x;
-    mx = S.moss.b.x;
-    step_n(&S, 0, IN_RIGHT, 100);
-    CHECK(e->x == ex);
-    CHECK(S.moss.b.x == mx);
-    CHECK(S.players[1].b.x > FX(150)); /* the players keep moving */
-    step_n(&S, 0, 0, 60);
-    CHECK(S.freeze == 0);
-    CHECK(e->x != ex);
-    CHECK(S.night - night >= NIGHT_PERCENT(WATCH_NIGHT_COST - 1)); /* about 6 % more than the steps */
+    step_n(&S, 0, 0, 20);
+    CHECK(e->x != ex); /* nothing stands still */
 }
 
 /* Five kinds of flowers in a level open the region's bonus level; all seven still give the
@@ -156,65 +146,51 @@ static void test_five_flowers(void)
     CHECK(S.flowers != (1 << FLOWER_KINDS) - 1);
 }
 
-/* While the watch holds him, the one who reaches him takes a sound from his sack: once. */
-static void test_pocket_watch_grab(void)
-{
-    int i, grabs = 0;
-    fresh();
-    S.players[1].b.x = FX(300);
-    S.moss.b.x = FX(500);
-    step_n(&S, IN_DOWN, 0, 1);
-    step_n(&S, IN_DOWN | IN_ATTACK, 0, 1);
-    CHECK(S.freeze > 0);
-    for (i = 0; i < 120 && S.freeze > 0; i++) {
-        step_n(&S, 0, IN_RIGHT, 1);
-        if (had_event(EV_TEXT, STR_WATCH_GRAB)) grabs++;
-    }
-    CHECK(grabs == 1);
-    CHECK(S.sound_items[0].active || S.sounds_found == 1);
-    CHECK(S.moss.drop_cool > 0); /* his own "Nästan!" drops nothing right after */
-}
-
 /* ---------------------------------------------------------------- Majken */
 
-static void test_slingshot_max_three(void)
+/* one puff at a time: the next once its lead seed is gone */
+static void test_dandelion_one_puff(void)
 {
-    int i, most = 0;
+    int i, leads = 0;
     fresh();
     for (i = 0; i < 100; i++) {
+        int k, n = 0;
         step_n(&S, 0, (i & 1) ? IN_ATTACK : 0, 1);
-        if (count_projectiles(&S, PROJ_CONE) > most) most = count_projectiles(&S, PROJ_CONE);
+        for (k = 0; k < MAX_PROJECTILES; k++) n += S.projectiles[k].active && S.projectiles[k].lead;
+        CHECK(n <= 1);
+        if (n > leads) leads = n;
     }
-    CHECK(most >= 2);
-    CHECK(most <= CONE_MAX);
-}
-
-static void test_slingshot_knocks_over(void)
-{
-    creature_t *e;
-    fresh();
-    /* Cones leave the hand 48 px up and drop to vittra height about 330 px away. */
-    e = add_creature(&S, CREATURE_VITTRA, 465, 380, -1);
-    e->stun = 1000; /* keep it from walking away during the test */
-    S.players[1].b.x = FX(130);
-    step_n(&S, 0, IN_ATTACK, 1);
-    e->stun = 0;
-    step_n(&S, 0, 0, 40);
-    CHECK(e->stun_kind == STUN_FALL);
-    CHECK(!e->gone);
+    CHECK(leads == 1);
+    CHECK(count_projectiles(&S, PROJ_CONE) == 0); /* no slingshot any more */
 }
 
 static void test_dandelion_sleep(void)
 {
     creature_t *e;
+    int i;
     fresh();
     e = add_creature(&S, CREATURE_VITTRA, 160, 380, -1);
-    step_n(&S, 0, IN_DOWN, 1);
-    step_n(&S, 0, IN_DOWN | IN_ATTACK, 1);
+    step_n(&S, 0, IN_ATTACK, 1);
     CHECK(count_projectiles(&S, PROJ_SEED) == SEED_COUNT);
-    step_n(&S, 0, 0, 30);
+    for (i = 0; i < 30 && e->stun <= 0; i++) step_n(&S, 0, 0, 1);
     CHECK(e->stun_kind == STUN_SLEEP);
     CHECK(e->stun > STUN_FALL_TICKS); /* 3.5 s, longer than falling over */
+}
+
+/* the lead seed reaches about 200 px ahead, and no further */
+static void test_dandelion_reach(void)
+{
+    creature_t *near, *far;
+    fresh();
+    S.players[1].b.x = FX(130);
+    near = add_creature(&S, CREATURE_VITTRA, 130 + 180, 380, -1);
+    far = add_creature(&S, CREATURE_VITTRA, 130 + 420, 380, -1);
+    near->stun = far->stun = 1000; /* keep them where they are */
+    step_n(&S, 0, IN_ATTACK, 1);
+    near->stun = far->stun = 0;
+    step_n(&S, 0, 0, 60);
+    CHECK(near->stun_kind == STUN_SLEEP && near->stun > 0);
+    CHECK(far->stun == 0);
 }
 
 static void test_slide_tackle(void)
@@ -227,8 +203,7 @@ static void test_slide_tackle(void)
     step_n(&S, 0, IN_RIGHT | IN_DOWN, 1);
     CHECK(S.players[1].slide > 0);
     step_n(&S, 0, IN_RIGHT, 20);
-    CHECK(e->gone);
-    CHECK(S.players[1].horses == MAX_HORSES);
+    CHECK(!e->gone); /* only a move: it scares nothing off (docs/FIGURER.md) */
 
     /* Standing still, down does not slide. */
     fresh();
@@ -544,7 +519,7 @@ static void test_magpie(void)
     (void)k;
 }
 
-/* Berget's vätte (5-1): curled near a player, a cone glances off; Lasse's belly flop opens it */
+/* Berget's vätte (5-1): curled near a player, a seed glances off; Lasse's belly flop opens it */
 static void test_vatte(void)
 {
     creature_t *e;
@@ -556,7 +531,7 @@ static void test_vatte(void)
     S.players[1].b.x = FX(100);
     step_n(&S, 0, 0, 2);
     CHECK(vatte_curled(e));
-    /* Majken's cone glances off it */
+    /* Majken's lead seed glances off it */
     S.players[1].b.x = FX(400);
     S.players[1].b.dir = 1;
     for (k = 0; k < STEPS_PER_SECOND && e->stun <= 0; k++) {
@@ -628,7 +603,7 @@ static void test_fog(void)
 
 /*
  * Mosslurven can never be caught. Players chase him with random and with greedy input over many
- * seeds. Outside the pocket watch's freeze nobody gets within 30 px of him, and a player in
+ * seeds. Nobody gets within 30 px of him, and a player in
  * his near zone always sends him leaping away at once.
  */
 static void test_moss_cannot_be_caught(void)
@@ -656,12 +631,12 @@ static void test_moss_cannot_be_caught(void)
                     in[k] = (input_t)(rng_next(&r) & (IN_RIGHT | IN_JUMP | IN_ATTACK | IN_LEFT));
                     if (rng_chance(&r, 2, 3)) in[k] = (in[k] & ~IN_LEFT) | IN_RIGHT;
                 }
-                in[k] &= ~IN_DOWN; /* no pocket watch: it is allowed to freeze him */
+                in[k] &= ~IN_DOWN;
             }
             game_step(&S, in);
             for (k = 0; k < S.event_count; k++)
                 if (S.events[k].type == EV_TEXT && S.events[k].id == STR_ALMOST) almost++;
-            if (S.freeze > 0 || S.moss.ending) continue; /* the near-capture at the end is allowed */
+            if (S.moss.ending) continue; /* the near-capture at the end is allowed */
             for (k = 0; k < 2; k++) {
                 fx dx = fx_abs(S.players[k].b.x - S.moss.b.x);
                 fx dy = fx_abs(S.players[k].b.y - S.moss.b.y);
@@ -839,12 +814,11 @@ const test_case RULE_TESTS[] = {
     { "the swing goes with him", test_key_goes_with_him },
     { "Lasse knocks over what walks into him in front", test_lasse_blocks },
     { "steel key scares creatures away", test_key_scares_creatures },
-    { "belly flop knocks over creatures within 150 px", test_belly_flop },
-    { "pocket watch freezes all but the players", test_pocket_watch },
-    { "pocket watch: a sound from his sack, once", test_pocket_watch_grab },
+    { "belly flop: only a move, it knocks nothing over", test_belly_flop },
+    { "one attack: no pocket watch on down + attack", test_no_pocket_watch },
     { "five kinds of flowers open the bonus level", test_five_flowers },
-    { "slingshot: at most three cones", test_slingshot_max_three },
-    { "slingshot knocks creatures over", test_slingshot_knocks_over },
+    { "dandelion: one puff at a time, no cones", test_dandelion_one_puff },
+    { "dandelion: the lead seed reaches about 200 px", test_dandelion_reach },
     { "dandelion puts creatures to sleep", test_dandelion_sleep },
     { "slide tackle while running", test_slide_tackle },
     { "touching a creature costs a dala horse", test_touch_costs_a_horse },

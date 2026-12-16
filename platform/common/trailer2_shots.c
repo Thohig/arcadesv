@@ -17,21 +17,31 @@
 #define G4 (G3 | GIVES_WHISTLE)
 #define G5 (G4 | GIVES_LUR)
 
-/* Stina (player 1) blows the long tone (↓ + attack) at the will-o'-wisps of Myren 4-1 */
+/* Stina (player 1) blows her whistle at the will-o'-wisps of Myren 4-1 (↓ + attack: only the wave) */
 static const trailer_key_t STINA_CALL[] = {
     { 246, 5, 1, IN_DOWN }, /* she stops, on the ground at x 946 ... */
     { 251, 30, 1, IN_DOWN | IN_ATTACK }, /* ... and blows: the light at x 1060 is lulled */
     { 0, 0, 0, 0 },
 };
 
+/* Majken (player 1) waits for Lasse, walks back and jumps up on his shoulders, in 1-1: the
+   computer no longer does it by itself there since her one attack is the dandelion */
+static const trailer_key_t MAJKEN_UP[] = {
+    { 691, 9, 1, 0 },
+    { 700, 25, 1, IN_LEFT },
+    { 725, 6, 1, IN_JUMP | IN_LEFT },
+    { 731, 80, 1, 0 }, /* and sits */
+    { 0, 0, 0, 0 },
+};
+
 static const trailer_shot_t SHOTS[] = {
     /* akt 2: what each one can do */
-    /* 0 */ { 0x11, 0, 690, 40, S_PLAY, 0, 0, LM, 0, 0 }, /* Lasse: Majken up on his shoulders, the gate */
+    /* 0 */ { 0x11, 0, 690, 40, S_PLAY, 0, 0, LM, MAJKEN_UP, 0 }, /* Lasse: Majken up on his shoulders, the gate */
     /* 1 */ { 0x51, 0, 190, 45, S_PLAY, 0, 0, LM, 0, 0 }, /* Lasse lifts a stone (Berget) */
     /* 2 */ { 0x11, 0, 670, 45, S_PLAY, 0, 0, MS, 0, 0 }, /* Majken slides under a gärdesgård */
-    /* 3 */ { 0x31, 0, 160, 38, S_PLAY, 0, 0, LM, 0, 0 }, /* Majken's slingshot */
+    /* 3 */ { 0x31, 0, 160, 38, S_PLAY, 0, 0, LM, 0, 0 }, /* Majken's dandelion */
     /* 4 */ { 0x11, 0, 760, 40, S_PLAY, 0, 0, LS, 0, 0 }, /* Stina crawls under a gärdesgård */
-    /* 5 */ { 0x41, 0, 200, 45, S_PLAY, 0, 0, LS, STINA_CALL, 0 }, /* the long tone lulls a will-o'-wisp */
+    /* 5 */ { 0x41, 0, 200, 45, S_PLAY, 0, 0, LS, STINA_CALL, 0 }, /* the whistle lulls a will-o'-wisp */
     /* akt 2: the three pairs together */
     /* 6 */ { 0x33, 0, 50, 33, S_PLAY, 0, 0, LM, 0, 0 }, /* Lasse + Majken */
     /* 7 */ { 0x23, 0, 655, 33, S_PLAY, 0, 0, LS, 0, 0 }, /* Lasse + Stina */

@@ -31,9 +31,10 @@ static uint32_t play_version(int version)
    taken again when the state got a third place (docs/planer/PLAN_TRE.md, fas 1 and 4): a player, a
    raft, player_count, Skogsrået's second victim and the troll's second vittra more in the hash,
    the shots played as before; and when the nest boxes left the levels (2026-12-16): shots in 1-1
-   and 2-1 had them */
-#define OLD_LONG 0x6215f60fu
-#define OLD_SHORT 0xea2371cfu
+   and 2-1 had them; and when each figure got one attack (docs/FIGURER.md): the computer plays
+   the shots differently */
+#define OLD_LONG 0x2358fcb8u
+#define OLD_SHORT 0x4d6d28c3u
 
 static void old_trailer_unchanged(void)
 {
@@ -89,7 +90,7 @@ static void second_trailer_shows_it(void)
         { 1, PAIR_LASSE_MAJKEN, SEEN_STONE }, /* he lifts a stone */
         { 2, PAIR_MAJKEN_STINA, SEEN_FENCE | SEEN_SLIDE }, /* she slides under the gärdesgård */
         { 4, PAIR_LASSE_STINA, SEEN_FENCE }, /* Stina crawls under it */
-        { 5, PAIR_LASSE_STINA, SEEN_WISP_SLEEPS }, /* the long tone lulls a will-o'-wisp */
+        { 5, PAIR_LASSE_STINA, SEEN_WISP_SLEEPS }, /* the whistle lulls a will-o'-wisp */
         { 6, PAIR_LASSE_MAJKEN, SEEN_RIDE },
         { 7, PAIR_LASSE_STINA, SEEN_RIDE },
         { 8, PAIR_MAJKEN_STINA, SEEN_STONE },
