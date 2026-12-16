@@ -48,6 +48,8 @@ const LAMP_KINDS = {
   // a will-o'-wisp and the ring's false lantern men: a cool green; the right one is golden
   wisp: { r: 140, col: [0.62, 1.0, 0.8], a: 0.55, pr: 120, pa: 0.3 },
   gold: { r: 170, col: [1.0, 0.86, 0.45], a: 0.7, pr: 140, pa: 0.8 },
+  // the dream bridge's mist pads over the hölje (Myren 4-1): a pale, faint light low on the water
+  mist: { r: 110, col: [0.86, 0.92, 1.0], a: 0.4, pr: 90, pa: 0.25 },
 };
 const MAX_FLIES = 5; // the brightest fireflies only, so that they never crowd out the lanterns
 const upTex = t => { t.wrapT = THREE.ClampToEdgeWrapping; t.repeat.set(1, (460 + UP) / 460); return t; };

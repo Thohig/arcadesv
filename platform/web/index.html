@@ -952,11 +952,21 @@ function buildLevel() {
   const wr = (a, b) => { ws = (ws * 1103515245 + 12345) >>> 0; return a + ((ws >>> 8) & 0xffff) / 0x10000 * (b - a); };
   for (const w of waters) {
     const top = GROUND + WATER_BELOW, wd = w.x1 - w.x0;
+    // a hölje (Myren 4-1 in the brave setting, and the dream): black and glossy, no bottom, a few bubbles
+    const holje = lilies.some(l => (l.mist || l.hole) && l.x >= w.x0 && l.x < w.x1);
     g += `<path d="M${w.x0 - 6} ${GROUND} q6 0 8 ${WATER_BELOW + 3} V${GROUND + 120} H${w.x0 - 6} Z M${w.x1 + 6} ${GROUND} q-6 0 -8 ${WATER_BELOW + 3} V${GROUND + 120} H${w.x1 + 6} Z" fill="#6a5a3e" stroke="${INK}" stroke-width="1.6"/>
-      <rect x="${w.x0}" y="${top}" width="${wd}" height="120" fill="#33586a"/>
-      <rect x="${w.x0}" y="${top + 26}" width="${wd}" height="100" fill="#264656" opacity="0.8"/>`;
-    for (let x = w.x0 + 14; x < w.x1 - 10; x += wr(28, 50))
-      g += `<path d="M${x} ${top + wr(10, 60)} h${wr(10, 24)}" stroke="#a8c8d0" stroke-width="1.2" opacity="0.45" stroke-linecap="round"/>`;
+      <rect x="${w.x0}" y="${top}" width="${wd}" height="120" fill="${holje ? '#0c1016' : '#33586a'}"/>
+      <rect x="${w.x0}" y="${top + 26}" width="${wd}" height="100" fill="${holje ? '#030508' : '#264656'}" opacity="0.8"/>`;
+    if (holje) {
+      // the gloss: a long pale streak and a short one, and bubbles coming up from nowhere
+      g += `<path d="M${w.x0 + wd * 0.12} ${top + 4} q${wd * 0.2} -3 ${wd * 0.42} 0" stroke="#9fb4c8" stroke-width="2" opacity="0.55" fill="none" stroke-linecap="round"/>
+        <path d="M${w.x0 + wd * 0.62} ${top + 9} h${wd * 0.16}" stroke="#9fb4c8" stroke-width="1.4" opacity="0.35" stroke-linecap="round"/>`;
+      for (let x = w.x0 + 24; x < w.x1 - 16; x += wr(40, 80))
+        g += `<circle cx="${x.toFixed(0)}" cy="${(top + wr(3, 9)).toFixed(0)}" r="${wr(1.6, 3.4).toFixed(1)}" fill="none" stroke="#9fb4c8" stroke-width="1" opacity="0.6"/>`;
+    } else {
+      for (let x = w.x0 + 14; x < w.x1 - 10; x += wr(28, 50))
+        g += `<path d="M${x} ${top + wr(10, 60)} h${wr(10, 24)}" stroke="#a8c8d0" stroke-width="1.2" opacity="0.45" stroke-linecap="round"/>`;
+    }
     for (const [bx, dir] of [[w.x0 - 4, -1], [w.x1 + 4, 1]])
       for (let k = 0; k < 4; k++) {
         const rx = bx + dir * k * 6, h = wr(26, 46);
@@ -964,7 +974,7 @@ function buildLevel() {
         if (k % 2 === 0) g += `<rect x="${rx + dir * wr(1, 4) - 2}" y="${GROUND - h + 2}" width="4" height="12" rx="2" fill="#6a4a2e" stroke="${INK}" stroke-width="0.8"/>`;
       }
     // in front of the figures: the water a fallen figure sinks into
-    front += `<rect x="${w.x0}" y="${top + 6}" width="${wd}" height="120" fill="#33586a" opacity="0.85"/>
+    front += `<rect x="${w.x0}" y="${top + 6}" width="${wd}" height="120" fill="${holje ? '#0c1016' : '#33586a'}" opacity="0.85"/>
       <path d="M${w.x0} ${top + 6} H${w.x1}" stroke="#a8c8d0" stroke-width="1.4" opacity="0.7"/>`;
   }
   // the pits: dark earth walls, roots, and the dark deep down; in front, the dark a fallen figure sinks into
@@ -982,6 +992,16 @@ function buildLevel() {
   let lp = '';
   lilies.forEach((l, i) => {
     const cx = l.x + l.w / 2, rx = l.w / 2 + 4, top = GROUND + WATER_BELOW;
+    if (l.hole) { lp += `<g id="lily${i}"></g>`; return; } // a hölje with no bridge: no pad (the core keeps only its mark)
+    if (l.mist) { // the dream bridge: a pale pad of mist, half seen through, with its own faint light
+      lp += `<g id="lily${i}"><g class="pad">
+      <ellipse data-glow="1" cx="${cx}" cy="${top}" rx="${rx + 14}" ry="16" fill="#e6f2ff" opacity="0.22"/>
+      <ellipse cx="${cx}" cy="${top + 3}" rx="${rx}" ry="7" fill="#eef4ff" fill-opacity="0.62" stroke="#c4d4ea" stroke-width="1.4"/>
+      <path d="M${cx - rx * 0.7} ${top + 1} q${rx * 0.35} -5 ${rx * 0.7} -1 q${rx * 0.3} 4 ${rx * 0.6} 0" stroke="#ffffff" stroke-width="1.6" opacity="0.8" fill="none" stroke-linecap="round"/>
+      <path d="M${cx - rx * 0.5} ${top - 3} q${rx * 0.2} -6 ${rx * 0.4} -2 M${cx + rx * 0.2} ${top - 2} q${rx * 0.2} -7 ${rx * 0.45} -3" stroke="#f4f8ff" stroke-width="1.2" opacity="0.5" fill="none" stroke-linecap="round"/>
+    </g></g>`;
+      return;
+    }
     lp += `<ellipse id="ripple${i}" cx="${cx}" cy="${top + 2}" rx="${rx}" ry="5" fill="none" stroke="#a8c8d0" stroke-width="1.4" opacity="0"/>`;
     if (l.soft) {
       lp += `<g id="lily${i}"><g class="pad">
@@ -2570,6 +2590,7 @@ let views = { creatures: [], proj: [], sounds: [], pickups: [] };
 let accumulator = 0, seed = 1;
 let smoothMotion = localStorage.getItem('msnt_smooth') !== '0'; // drawn between steps (MSNT_DEBUG.smooth)
 let atTitle = true, mode = MODE.PLAY, shownPage = -1, savesSeen = 0, prevTick = 0, levelShown = 0, dreamShown = 0;
+let holjeShown = 0; // the hölje as the level was drawn: 0 none, 1 no bridge, 2 the dream bridge (PLAN_DROMBRON.md)
 
 // ---------- the campaign: title, story pages, levels (core/campaign.c) ----------
 const SAVE_KEY = 'msnt-progress';
@@ -3221,6 +3242,7 @@ function showPage(n) {
   if (shownPage === n) return;
   shownPage = n;
   const paras = str(core._msnt_page_text(n)).split('\n\n');
+  if (core._msnt_page_more()) paras.push(str(core._msnt_page_more())); // the brave setting's sentence before Myren 4-1 (PLAN_DROMBRON.md)
   $('page').querySelector('h2').textContent = str(core._msnt_page_title(n));
   $('page').querySelector('.text').innerHTML = '';
   for (const t of paras) { const el = document.createElement('p'); el.textContent = t; $('page').querySelector('.text').appendChild(el); }
@@ -3249,9 +3271,9 @@ function afterSteps(s) {
   if (m === MODE.PAGE) { showPage(core._msnt_page()); mode = m; return; }
   $('page').style.display = 'none'; shownPage = -1;
   if (!inLevel(mode) || s[SNAP.H.TICK] < prevTick) {
-    if (core._msnt_level() !== levelShown || core._msnt_dream() !== dreamShown || core._msnt_region() !== REGION) loadLevelGeometry(s); // (the region too: a level is loaded only after its story page)
+    if (core._msnt_level() !== levelShown || core._msnt_dream() !== dreamShown || core._msnt_holje() !== holjeShown || core._msnt_region() !== REGION) loadLevelGeometry(s); // (the region too: a level is loaded only after its story page)
     buildViews(s);
-  } else if (core._msnt_dream() !== dreamShown) { // waking: the level as it was
+  } else if (core._msnt_dream() !== dreamShown || core._msnt_holje() !== holjeShown) { // waking: the level as it was (with the bridge, if the dream laid it)
     loadLevelGeometry(s);
     buildViews(s);
   }
@@ -3503,9 +3525,11 @@ function loadLevelGeometry(s) {
   wrongPaths.length = 0;
   for (let i = 0; i < core._msnt_wrong_count(); i++) wrongPaths.push({ x0: core._msnt_wrong(i, 0), y0: core._msnt_wrong(i, 1), x1: core._msnt_wrong(i, 2), y1: core._msnt_wrong(i, 3) });
   lilies.length = 0;
+  holjeShown = core._msnt_holje();
   for (let i = 0; i < s[SNAP.H.LILIES]; i++) {
     const o = SNAP.OFF_LILIES + i * SNAP.LILY;
-    lilies.push({ x: s[o], w: s[o + 1], soft: !!core._msnt_lily_soft(i) });
+    const kind = core._msnt_lily_kind(i); // 1 a moss mat, 2 a mist pad, 3 the mark of a hölje (no pad)
+    lilies.push({ x: s[o], w: s[o + 1], soft: kind === 1, mist: kind === 2, hole: kind === 3 });
   }
   buildLevel();
   hinderBuild(s);
@@ -4152,6 +4176,8 @@ function syncDark(s) {
   const lit = core._msnt_lanterns_lit();
   lanternXs.forEach((lx, i) => { if (i < lit) h += `<circle cx="${lx + 14}" cy="${GROUND - 82}" r="120" fill="url(#hole)"/>`; });
   ringLights.forEach(p => { h += `<circle cx="${p.x.toFixed(0)}" cy="${(p.y - 4).toFixed(0)}" r="48" fill="url(#hole)"/>`; });
+  // the dream bridge's mist pads give a faint light of their own, as the will-o'-wisps do
+  lilies.forEach(l => { if (l.mist) h += `<circle cx="${(l.x + l.w / 2).toFixed(0)}" cy="${GROUND + WATER_BELOW}" r="60" fill="url(#hole)"/>`; });
   // Stina's own lantern lights a ring round her (docs/FIGURER.md); only in the picture
   [lasse, majken].forEach(c => { if (c && c.type === 'stina' && c.live !== false) h += `<circle cx="${(c.x + c.dir * 10).toFixed(0)}" cy="${(c.y - 30).toFixed(0)}" r="${(105 * flick).toFixed(0)}" fill="url(#hole)"/>`; });
   for (let i = 0; i < SNAP.MAX_CREATURES; i++) {
@@ -5130,6 +5156,7 @@ function polishStep(s, dt, now) {
       const o = SNAP.OFF_CREATURES + i * SNAP.CREATURE;
       if (s[o] && CREATURE_TYPES[s[o + 1]] === 'irrbloss') blob(fx(s[o + 2]), fx(s[o + 3]) - 10, 46, 'glowCool', 0.8);
     }
+    lilies.forEach(l => { if (l.mist) blob(l.x + l.w / 2, GROUND + WATER_BELOW, 40, 'glowCool', 0.45); }); // the dream bridge's mist
     for (let i = 0; i < SNAP.MAX_PICKUPS; i++) {
       const o = SNAP.OFF_PICKUPS + i * SNAP.PICKUP;
       if (s[o]) blob(fx(s[o + 3]), fx(s[o + 4]) - 8, s[o + 1] === 1 ? 16 : 22, s[o + 1] === 1 ? 'glowBerry' : 'glowWarm', 0.35);
@@ -6520,6 +6547,8 @@ createMsnt({ locateFile: f => CORE_STAMP.startsWith('@') ? f : `${f}?v=${CORE_ST
         ...($('flies').style.display !== 'none' && polish.flies ? polish.flies.map(p => ({ el: p.el, kind: 'fly', a: +(p.el.getAttribute('opacity') || 0) })) : []),
         // the will-o'-wisps, and the ring's lantern men (the right one golden)
         ...views.creatures.filter(v => v && v.type === 'irrbloss').map(v => ({ el: v.body.querySelector('[data-glow]'), kind: 'wisp', a: 0.8 })),
+        // the dream bridge's mist pads over the hölje (Myren 4-1, PLAN_DROMBRON.md)
+        ...lilies.map((l, i) => l.mist && { el: document.querySelector(`#lily${i} [data-glow]`), kind: 'mist', a: 0.7 }),
         ...(ringViews || []).map(v => { const f = v.faces.find(e => e.style.display !== 'none'); return f && { el: f.querySelector('[data-glow]'), kind: f.dataset.f === '2' ? 'gold' : 'wisp', a: +(v.g.getAttribute('opacity') || 1) }; })].filter(Boolean),
       // the weather, for its far part in depth: 4 snow, 1 Skogen's leaves (blowing in a gust)
       weather: { kind: weather.kind, blowing: weather.kind === 1 && weather.gust <= 0, shown: $('weather').style.display !== 'none' },
