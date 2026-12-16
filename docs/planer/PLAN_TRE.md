@@ -1,6 +1,6 @@
 # Tre spelare
 
-Plan 2026-12-16. **Fas 1 byggd** (se *Så blev det, fas 1* sist). Frågorna är obesvarade, och förslagen i dem gäller tills något annat sägs.
+Plan 2026-12-16. **Fas 1 och 2 byggda** (se *Så blev det* sist). Frågorna är obesvarade, och förslagen i dem gäller tills något annat sägs.
 
 ## Sammanfattning
 
@@ -222,4 +222,27 @@ Tillståndet har växt med en spelare, en flotte, `player_count` och en plats ti
   - `msnt_fuzz`: 1 380 körningar.
 - Också med en jämförelse steg för steg av spelarna, Mosslurven, väsendena, projektilerna, plocksakerna, slumpen och händelserna var allt lika. Den jämförelsen gjordes på alla banor med tre par och fyra frön, i alla trailerklipp, i SDL-skalets bilder (elva bilder, identiska byte för byte) och i webbens ögonblicksbilder genom hela filmen av spelet (utom hashen och tonernas ägare).
 - `core_tests` och kampanjen går också igenom med AddressSanitizer och UBSan, för alla tre paren.
+
+## Så blev det, fas 2
+
+Byggd 2026-12-16. Plattformsbanorna och hindren har regler för tre. Varje regel gäller bara trion: med två svarar varje ny fråga som förut, och spelet och kontrollsummorna är desamma som efter fas 1.
+
+### Reglerna
+
+- **Game over** när alla tre vilar. Det byggdes redan i fas 1.
+- **Den som vilar** följer med den närmaste som inte vilar (`player_helper`). Med två är det den andra.
+- **Bubblan** flyter till den närmaste som är före och som är med, alltså inte vilar, inte är i en bubbla och inte i en gryt (`player_ahead`). Finns ingen före flyter den till den närmaste bakom. Finns ingen alls blir det ingen bubbla. Gropen lyfter upp en på samma sätt.
+- **Kameran** följer mitten mellan den första och den sista (`players_mid_x`). I trion räknas inte den som är i en bubbla eller vilar, så bilden följer de två främsta. Väsendet som skräms bort och texterna om blommorna använder samma mitt.
+- **Axlarna:** inget torn, som fråga 1 föreslår. Lasse bär en av de två, och den andra kan inte klättra upp samtidigt. Majken och Stina kan inte bära varandra i trion, eftersom ingen av dem fyller i som bärare när Lasse är med. `player_carrier` säger vem som bär en ryttare, och `player_rider` vem som sitter på någons axlar. Axelkastet, vadningen, fröet på axlarna, stenarna, gryten och hästen frågar dem i stället för "den andra".
+- **Gungbrädan** kastar alla som står på den andra halvan, så står två där kastas båda. Det gjorde den redan.
+- **Smultronen** ger en häst till den som plockar. Har den alla sina går hästen till den av de andra som har minst kvar, och först därefter blir det en extra häst. Med alla sju blommor får alla tre alla hästar (fas 1).
+- **Lyktan** bärs av en i taget redan, och de två andra har händerna fria.
+
+Stenarna (Majken lyfter när Lasse bär någon) och bonusbanornas smultron står i planens tabeller men inte i fas 2. De är kvar.
+
+### Prov
+
+- `build/core_tests`: 288 prov, alla går igenom. `tests/test_three.c` har 8 nya prov för trion: axlarna, bubblan, kameran, vilan, smultronen, gungbrädan, lyktan och gropen. Varje regel provades också baklänges: när regeln togs bort föll dess prov. Gropen är undantaget, eftersom bubblan själv väljer målet.
+- `FUZZ_PAIR=3 msnt_fuzz 30`: 1 380 körningar med trion och slumpade tangenter på alla banor, i drömmen och på bonusbanorna, utan fel. Det går också igenom med AddressSanitizer och UBSan.
+- **För två är allt som förut.** `msnt_campaign` (144 körningar), `msnt_playtest` för de tre paren och med telefonerna och `msnt_fuzz` ger samma utdata som main. Självtestet och webbens självtest ger samma hashar som efter fas 1. SDL-skalets bilder är lika byte för byte.
 

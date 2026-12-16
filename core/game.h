@@ -844,6 +844,19 @@ int players_all_resting(const game_state *s);
 int player_front(const game_state *s);
 /* the player furthest to the left (the first in order if they stand together) */
 int player_back(const game_state *s);
+/* Fas 2, the platform levels with three. With two each answers as player_other did. */
+/* the one who carries player k on the shoulders (with three: the one who can carry) */
+int player_carrier(const game_state *s, int k);
+/* the one riding on player k's shoulders, or -1 */
+int player_rider(const game_state *s, int k);
+/* where player k floats in a bubble: the nearest of the others who is there (not resting, in a
+   bubble or a burrow), one ahead before one behind; -1 if nobody is (only with three) */
+int player_ahead(const game_state *s, int k);
+/* whom player k, catching its breath, comes along with: the nearest who is not resting */
+int player_helper(const game_state *s, int k);
+/* the middle of the players in the picture: of the first and the last; with three, those in a
+   bubble or resting are not counted (unless all are) */
+fx players_mid_x(const game_state *s);
 
 /* game.c */
 void game_init(game_state *s, const level_t *level, uint32_t seed);

@@ -354,7 +354,7 @@ input_t stone_hands(game_state *s, int idx, input_t k, int32_t prev)
         return (input_t)(k & ~(IN_ATTACK | IN_DOWN));
     }
     if (!down || !p->b.ground || p->resting || p->bubble || p->horse || p->hurt > 0 || p->seed > 0 ||
-        lantern_held(s, idx) || s->players[player_other(s, idx)].riding)
+        lantern_held(s, idx) || player_rider(s, idx) >= 0)
         return k;
     for (i = 0; i < s->stone_count; i++) {
         stone_t *st = &s->stones[i];

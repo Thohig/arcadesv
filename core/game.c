@@ -58,6 +58,80 @@ int player_front(const game_state *s)
     return front;
 }
 
+int player_carrier(const game_state *s, int k)
+{
+    int c;
+    if (s->player_count <= 2) return player_other(s, k);
+    c = who_can(s, CAN_CARRY);
+    return c >= 0 && c != k ? c : player_other(s, k);
+}
+
+int player_rider(const game_state *s, int k)
+{
+    int j;
+    if (s->player_count <= 2) {
+        j = player_other(s, k);
+        return s->players[j].riding ? j : -1;
+    }
+    for (j = 0; j < s->player_count; j++)
+        if (j != k && s->players[j].riding && player_carrier(s, j) == k) return j;
+    return -1;
+}
+
+int player_ahead(const game_state *s, int k)
+{
+    int j, best = -1, best_ahead = 0;
+    fx best_d = 0;
+    if (s->player_count <= 2) return player_other(s, k);
+    for (j = 0; j < s->player_count; j++) {
+        const player_t *q = &s->players[j];
+        fx d;
+        int ahead;
+        if (j == k || q->resting || q->bubble || q->burrow) continue;
+        ahead = q->b.x >= s->players[k].b.x;
+        d = fx_abs(q->b.x - s->players[k].b.x);
+        if (best < 0 || (ahead && !best_ahead) || (ahead == best_ahead && d < best_d)) {
+            best = j;
+            best_ahead = ahead;
+            best_d = d;
+        }
+    }
+    return best;
+}
+
+int player_helper(const game_state *s, int k)
+{
+    int j, best = -1;
+    fx best_d = 0;
+    if (s->player_count <= 2) return player_other(s, k);
+    for (j = 0; j < s->player_count; j++) {
+        fx d;
+        if (j == k || s->players[j].resting) continue;
+        d = fx_abs(s->players[j].b.x - s->players[k].b.x);
+        if (best < 0 || d < best_d) {
+            best = j;
+            best_d = d;
+        }
+    }
+    return best >= 0 ? best : player_other(s, k);
+}
+
+fx players_mid_x(const game_state *s)
+{
+    int k, n = 0;
+    fx lo = 0, hi = 0;
+    if (s->player_count <= 2) return (s->players[0].b.x + s->players[1].b.x) / 2;
+    for (k = 0; k < s->player_count; k++) {
+        const player_t *p = &s->players[k];
+        if (p->bubble || p->resting) continue;
+        if (!n || p->b.x < lo) lo = p->b.x;
+        if (!n || p->b.x > hi) hi = p->b.x;
+        n++;
+    }
+    if (!n) return s->players[player_back(s)].b.x / 2 + s->players[player_front(s)].b.x / 2;
+    return lo / 2 + hi / 2;
+}
+
 int player_back(const game_state *s)
 {
     int k, back = 0;
@@ -182,7 +256,7 @@ void game_init_carry(game_state *s, const level_t *lv, uint32_t seed, const carr
 
 static void camera_step(game_state *s)
 {
-    fx mid = (s->players[0].b.x + s->players[1].b.x) / 2 + FX(CAMERA_LEAD);
+    fx mid = players_mid_x(s) + FX(CAMERA_LEAD); /* with three: those not in a bubble */
     fx most = FX(s->level_length - CAMERA_RIGHT_MARGIN);
     fx target = fx_clamp(mid - FX(VIEW_W / 2), 0, most);
     fx before = s->camera_x;

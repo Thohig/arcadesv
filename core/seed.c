@@ -30,8 +30,8 @@ int seed_carried(const game_state *s, int idx)
 {
     if (s->players[idx].seed > 0) return 1;
     {
-        const player_t *o = &s->players[player_other(s, idx)];
-        return player_can(s, idx, CAN_CARRY) && o->riding && o->seed > 0;
+        int r = player_rider(s, idx);
+        return player_can(s, idx, CAN_CARRY) && r >= 0 && s->players[r].seed > 0;
     }
 }
 

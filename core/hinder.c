@@ -400,11 +400,12 @@ void creature_stomp(game_state *s, int k, creature_t *e)
 void pit_fall(game_state *s, int idx)
 {
     player_t *p = &s->players[idx];
-    const player_t *o = &s->players[player_other(s, idx)];
+    int to = player_ahead(s, idx); /* with three: the nearest one ahead who is there */
+    const player_t *o = &s->players[to >= 0 ? to : player_other(s, idx)];
     int w = pit_at(s, p->b.x);
     int to_other;
     if (w < 0 || p->b.y < FX(s->ground_y + PIT_DEEP)) return;
-    to_other = present(o) && pit_at(s, o->b.x) < 0 && o->b.y <= FX(s->ground_y) && !s->lost;
+    to_other = to >= 0 && present(o) && pit_at(s, o->b.x) < 0 && o->b.y <= FX(s->ground_y) && !s->lost;
     game_emit(s, EV_SOUND, SFX_TUMBLE, idx, p->b.x, FX(s->ground_y));
     p->slide = p->pound = 0;
     if (!to_other) {

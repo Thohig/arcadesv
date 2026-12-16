@@ -207,7 +207,7 @@ void creature_scare(game_state *s, creature_t *e)
         creature_stun(s, e, STUN_FALL); /* it cannot run off a picture that loops */
         return;
     }
-    mid = (s->players[0].b.x + s->players[1].b.x) / 2;
+    mid = players_mid_x(s);
     e->gone = 1;
     e->vy = -SCARE_HOP;
     e->vx = (e->x < mid ? -1 : 1) * SCARE_PUSH;
@@ -897,13 +897,19 @@ static input_t hands(game_state *s, int idx, input_t k)
 }
 
 static int index_of(const game_state *s, const player_t *p) { return (int)(p - s->players); }
-/* The other player of the two (player_other: with three, the nearest; the rider sits where the carrier stands) */
-static player_t *other_of(game_state *s, const player_t *p) { return &s->players[player_other(s, index_of(s, p))]; }
+/* The shoulders: the one who carries p, and the one riding on p (0: nobody). With two, the other. */
+static player_t *carrier_of(game_state *s, const player_t *p) { return &s->players[player_carrier(s, index_of(s, p))]; }
+static player_t *rider_of(game_state *s, const player_t *p)
+{
+    int r = player_rider(s, index_of(s, p));
+    return r >= 0 ? &s->players[r] : 0;
+}
 
 /* The shoulder throw: the one who carries throws the other high and far ahead instead of the key. */
 static void shoulder_throw(game_state *s, player_t *l)
 {
-    player_t *m = other_of(s, l);
+    player_t *m = rider_of(s, l);
+    if (!m) return;
     m->riding = 0;
     m->remount = REMOUNT_TICKS;
     m->b.vx = l->b.vx / 4 + SHOULDER_THROW_VX * l->b.dir;
@@ -921,7 +927,7 @@ static void shoulder_throw(game_state *s, player_t *l)
 static void key_actions(game_state *s, player_t *p, input_t in)
 {
     int attack = pressed(in, p->prev_input, IN_ATTACK);
-    int carrying = other_of(s, p)->riding;
+    int carrying = rider_of(s, p) != 0;
     if (attack && carrying && !(in & IN_DOWN) && p->cool <= 0) {
         shoulder_throw(s, p);
     } else if (attack && (in & IN_DOWN) && p->b.ground && p->cool <= 0) {
@@ -999,7 +1005,7 @@ static void whistle_actions(game_state *s, player_t *p, input_t in)
 /* The kit of one without the key: one carrying the other throws her up instead (as Lasse does) */
 static void small_kit(game_state *s, player_t *p, input_t in)
 {
-    if (pressed(in, p->prev_input, IN_ATTACK) && !(in & IN_DOWN) && p->cool <= 0 && other_of(s, p)->riding &&
+    if (pressed(in, p->prev_input, IN_ATTACK) && !(in & IN_DOWN) && p->cool <= 0 && rider_of(s, p) &&
         player_can(s, index_of(s, p), CAN_CARRY)) {
         shoulder_throw(s, p);
         return;
@@ -1015,7 +1021,13 @@ static void small_kit(game_state *s, player_t *p, input_t in)
 static int bubble_step(game_state *s, int i)
 {
     player_t *p = &s->players[i];
-    const body_t *o = &s->players[player_other(s, i)].b;
+    int to = player_ahead(s, i); /* with three: the nearest one ahead who is there */
+    const body_t *o;
+    if (to < 0) {
+        if (!p->bubble) return 0; /* nobody to float to */
+        to = player_other(s, i);
+    }
+    o = &s->players[to].b;
     /* outside the narrowest picture (the Mac's); over the network, too far behind the other,
        who is then the one going on */
     fx left = game_seen_left(s) - FX(BUBBLE_MARGIN);
@@ -1023,7 +1035,7 @@ static int bubble_step(game_state *s, int i)
     if (!p->bubble) {
         int out = s->split ? o->x - p->b.x > FX(SPLIT_BUBBLE) : (p->b.x < left || p->b.x > right);
         p->outside = out ? p->outside + 1 : 0;
-        if (p->outside < BUBBLE_DELAY || s->players[player_other(s, i)].bubble || s->players[player_other(s, i)].burrow) return 0;
+        if (p->outside < BUBBLE_DELAY || s->players[to].bubble || s->players[to].burrow) return 0;
         if (crack_between(s, p->b.x, o->x)) return 0; /* not past a heap: it waits there for her */
         if (s->shelf_count && ((p->b.x > FX(s->shelves[0].x) && p->b.x < FX(s->shelves[0].x + s->shelves[0].w)) ||
                                (o->x > FX(s->shelves[0].x) && o->x < FX(s->shelves[0].x + s->shelves[0].w))))
@@ -1114,11 +1126,12 @@ static void get_off(game_state *s, player_t *m, fx vx, fx vy)
 /* Falling onto the one who can carry from above: she sits down on his shoulders. */
 static void try_mount(game_state *s, player_t *m)
 {
-    const player_t *l = other_of(s, m);
+    const player_t *l = carrier_of(s, m);
     int up = figure_shoulder(l->b.type);
     fx seat = l->b.y - FX(up);
     if (!player_can(s, index_of(s, l), CAN_CARRY)) return;
     if (m->riding || m->remount > 0 || m->hurt > 0 || m->b.ground || m->b.vy < 0 || !can_carry(l) || stone_held(s, index_of(s, l))) return;
+    if (player_rider(s, index_of(s, l)) >= 0) return; /* one on the shoulders at a time: no tower */
     if (fx_abs(m->b.x - l->b.x) > FX(MOUNT_DX)) return;
     if (m->b.y < l->b.y - FX(MOUNT_TOP - SHOULDER_Y + up) || m->b.y > l->b.y - FX(MOUNT_LOW)) return;
     m->riding = 1;
@@ -1139,7 +1152,7 @@ static void try_mount(game_state *s, player_t *m)
  */
 static int shoulder_step(game_state *s, player_t *m, input_t k)
 {
-    const player_t *l = other_of(s, m);
+    const player_t *l = carrier_of(s, m);
     int move = ((k & IN_RIGHT) ? 1 : 0) - ((k & IN_LEFT) ? 1 : 0);
     if (!m->riding) return 0;
     if (!can_carry(l) || m->hurt > 0 || m->resting) {
@@ -1167,7 +1180,7 @@ static int shoulder_step(game_state *s, player_t *m, input_t k)
 /* The one who carries wades through deep water while he carries her, and on until he is out of it. */
 static void carry_wading(game_state *s, player_t *l)
 {
-    int carrying = other_of(s, l)->riding;
+    int carrying = rider_of(s, l) != 0;
     int in_water = over_water(s, l->b.x) >= 0 && l->b.y > FX(s->ground_y + WATER_BELOW);
     if (carrying) l->wading = 1;
     else if (!in_water) l->wading = 0;
@@ -1190,8 +1203,9 @@ void players_step(game_state *s, const input_t *in)
             move = lure;
         }
         if (p->resting) {
-            /* invisible, carried along with the other player until it is back */
-            const body_t *o = &s->players[player_other(s, i)].b;
+            /* invisible, carried along with the other player until it is back (with three, the
+               nearest who is not resting: the others help one up) */
+            const body_t *o = &s->players[player_helper(s, i)].b;
             p->b.x = o->x - FX(RESPAWN_OFFSET) * o->dir;
             if (pit_at(s, p->b.x) >= 0) p->b.x = o->x; /* not back into the pit behind (core/hinder.c) */
             p->b.y = o->y;
@@ -1251,7 +1265,7 @@ void players_step(game_state *s, const input_t *in)
         }
         if (s->burrow_count && player_can(s, i, CAN_CRAWL) && p->b.ground && fx_abs(p->b.y - FX(s->ground_y)) < FX_ONE &&
             pressed(k, p->prev_input, IN_DOWN) && p->hurt <= 0 && p->slide <= 0 && p->stuck <= 0 && !lure &&
-            !lantern_held(s, i) && p->seed <= 0 && !stone_held(s, i) && !other_of(s, p)->riding &&
+            !lantern_held(s, i) && p->seed <= 0 && !stone_held(s, i) && !rider_of(s, p) &&
             burrow_mouth(s, p->b.x) >= 0) {
             burrow_enter(s, i, burrow_mouth(s, p->b.x)); /* down the burrow (core/hinder.c) */
             p->prev_input = k;
@@ -1271,7 +1285,7 @@ void players_step(game_state *s, const input_t *in)
             p->crawl = 1; /* (pressed running, it is the slide) */
         {
             fx top = -body_tuning(&p->b)->jump;
-            int carrying = player_can(s, i, CAN_CARRY) && other_of(s, p)->riding;
+            int carrying = player_can(s, i, CAN_CARRY) && rider_of(s, p);
             fx old_x = p->b.x;
             /* a new press is kept a few steps (JUMP_BUFFER_STEPS), so it is made on landing */
             int tap = pressed(k, p->prev_input, IN_JUMP), no_jump = p->slide > 0 || p->crawl;
@@ -1816,13 +1830,19 @@ void pickups_step(game_state *s)
                 }
             } else if (f->kind == PICKUP_BERRY) {
                 if (feet_dx(s, p->b.x, f->x) < FX(BERRY_DX) && fx_abs(feet - f->y) < FX(BERRY_DY)) {
-                    /* always taken: a horse to the one who picked it, or to the other one who
-                       lost one, or else a spare horse for later, or else only eaten */
-                    player_t *o = &s->players[player_other(s, k)];
+                    /* always taken: a horse to the one who picked it, or to another one who
+                       lost one (the one with fewest), or else a spare horse for later, or else
+                       only eaten */
+                    player_t *o = 0;
                     string_id said = STR_BERRY;
+                    for (j = 0; j < s->player_count; j++) {
+                        player_t *q = &s->players[j];
+                        if (j == k || q->resting || q->horses <= 0 || q->horses >= MAX_HORSES) continue;
+                        if (!o || q->horses < o->horses) o = q;
+                    }
                     f->active = 0;
                     if (p->horses < MAX_HORSES) p->horses++;
-                    else if (!o->resting && o->horses > 0 && o->horses < MAX_HORSES) o->horses++;
+                    else if (o) o->horses++;
                     else if (s->spare < BONUS_SPARE_MAX) { s->spare++; said = STR_BERRY_SPARE; }
                     else said = STR_BERRY_FULL;
                     game_emit(s, EV_TEXT, said, 0, f->x, f->y - FX(40));
@@ -1844,14 +1864,14 @@ void pickups_step(game_state *s)
                 if (!s->bouquet && flower_kinds(s->flowers) >= BONUS_FLOWERS) {
                     /* enough kinds to open the region's bonus level once the level is done */
                     s->bouquet = 1;
-                    game_emit(s, EV_TEXT, STR_BONUS_FLOWERS, 0, (s->players[0].b.x + s->players[1].b.x) / 2, FX(190));
+                    game_emit(s, EV_TEXT, STR_BONUS_FLOWERS, 0, players_mid_x(s), FX(190));
                 }
                 if (s->flowers == (1 << FLOWER_KINDS) - 1) {
                     s->bouquet = 1;
                     for (j = 0; j < s->player_count; j++) s->players[j].horses = MAX_HORSES;
                     s->flowers = 0;
                     game_emit(s, EV_TEXT, STR_ALL_FLOWERS, 0,
-                              (s->players[0].b.x + s->players[1].b.x) / 2, FX(160));
+                              players_mid_x(s), FX(160));
                     game_emit(s, EV_SOUND, SFX_ALL_FLOWERS, 0, f->x, f->y);
                 }
                 break;

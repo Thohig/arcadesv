@@ -1,5 +1,5 @@
-/* Three places (docs/planer/PLAN_TRE.md, fas 1): who "the other" is, the trio PAIR_ALL, and an
-   empty third place that is not in the level at all. */
+/* Three places (docs/planer/PLAN_TRE.md): who "the other" is, the trio PAIR_ALL, and an empty
+   third place that is not in the level at all (fas 1); the platform levels with three (fas 2). */
 #include <string.h>
 #include "test.h"
 #include "bot.h"
@@ -214,6 +214,262 @@ static void test_campaign_reads_two(void)
     CHECK(c.mode == CAMP_PAGE);
 }
 
+/* ---------------------------------------------------------------- fas 2: the platform levels */
+
+static void step3(input_t a, input_t b, input_t c, int n)
+{
+    input_t in[NUM_PLAYERS];
+    in[0] = a;
+    in[1] = b;
+    in[2] = c;
+    while (n-- > 0) game_step(&S, in);
+}
+
+static void stand(int k, int x)
+{
+    player_t *p = &S.players[k];
+    p->b.x = FX(x);
+    p->b.y = FX(L.ground_y);
+    p->b.vx = p->b.vy = 0;
+    p->b.ground = 1;
+}
+
+/* Lasse carries one of the two; the other cannot climb on too, nor onto the one riding. */
+static void test_trio_shoulders(void)
+{
+    player_t *l = &S.players[0], *m = &S.players[1], *st = &S.players[2];
+    int i;
+    setup(PAIR_ALL);
+    stand(0, 300);
+    stand(1, 300);
+    stand(2, 900);
+    step3(0, IN_JUMP, 0, 1);
+    for (i = 0; i < 2 * STEPS_PER_SECOND && !m->riding; i++) step3(0, 0, 0, 1);
+    CHECK(m->riding);
+    CHECK(player_rider(&S, 0) == 1 && player_carrier(&S, 1) == 0);
+    /* Stina comes down on them: no tower */
+    stand(2, 300);
+    step3(0, 0, IN_JUMP, 1);
+    for (i = 0; i < 2 * STEPS_PER_SECOND; i++) step3(0, 0, 0, 1);
+    CHECK(m->riding && !st->riding);
+    CHECK(player_rider(&S, 0) == 1 && player_rider(&S, 2) < 0);
+    /* Majken gets down and goes off; then Stina climbs on */
+    step3(0, IN_DOWN, 0, 1);
+    for (i = 0; i < STEPS_PER_SECOND; i++) step3(0, 0, 0, 1);
+    CHECK(!m->riding);
+    stand(1, 900);
+    stand(2, 300);
+    step3(0, 0, IN_JUMP, 1);
+    for (i = 0; i < 2 * STEPS_PER_SECOND && !st->riding; i++) step3(0, 0, 0, 1);
+    CHECK(st->riding && player_rider(&S, 0) == 2 && player_carrier(&S, 2) == 0);
+    /* he walks off with her, and throws her: only the one on his shoulders flies */
+    for (i = 0; i < STEPS_PER_SECOND / 2; i++) step3(IN_RIGHT, 0, 0, 1);
+    CHECK(st->riding && fx_abs(st->b.x - l->b.x) <= FX(SHOULDER_BACK));
+    step3(0, 0, 0, 3);
+    step3(IN_ATTACK, 0, 0, 1);
+    CHECK(!st->riding && st->b.vy < 0 && !st->b.ground);
+    CHECK(m->b.ground && m->b.x == FX(900));
+}
+
+/* A bubble floats to the nearest one ahead who is there, not to "the other". */
+static void test_trio_bubble(void)
+{
+    player_t *st = &S.players[2];
+    int i;
+    setup(PAIR_ALL);
+    stand(0, 1400);
+    stand(1, 1000);
+    stand(2, 100);
+    CHECK(player_ahead(&S, 2) == 1); /* both ahead: Majken is nearer */
+    S.players[1].resting = 50;
+    CHECK(player_ahead(&S, 2) == 0); /* she is out of breath: to Lasse */
+    S.players[1].resting = 0;
+    S.players[1].bubble = 1;
+    CHECK(player_ahead(&S, 2) == 0);
+    S.players[1].bubble = 0;
+    /* ahead before behind: from between them, to the one ahead though the other is nearer */
+    stand(2, 1100);
+    CHECK(player_ahead(&S, 2) == 0);
+    /* and nobody there: no bubble */
+    S.players[0].resting = S.players[1].resting = 50;
+    CHECK(player_ahead(&S, 2) < 0);
+    S.players[0].resting = S.players[1].resting = 0;
+    /* left behind outside the picture, Stina floats up to Majken */
+    stand(2, 100);
+    S.camera_x = FX(1000);
+    for (i = 0; i < BUBBLE_DELAY + 10 * STEPS_PER_SECOND && !st->bubble; i++) step3(0, 0, 0, 1);
+    CHECK(st->bubble);
+    for (i = 0; i < 20 * STEPS_PER_SECOND && st->bubble; i++) step3(0, 0, 0, 1);
+    CHECK(!st->bubble);
+    CHECK(fx_abs(st->b.x - S.players[1].b.x) < FX(80));
+    /* in a bubble, with Majken just behind her: up to Lasse ahead, not back to the nearest */
+    setup(PAIR_ALL);
+    stand(0, 1400);
+    stand(1, 60);
+    stand(2, 100);
+    st->bubble = 1;
+    step3(0, 0, 0, 10);
+    CHECK(st->bubble && st->b.x > FX(100));
+}
+
+/* The picture follows all three, and the two in front while the third is in a bubble. */
+static void test_trio_camera(void)
+{
+    setup(PAIR_ALL);
+    stand(0, 1400);
+    stand(1, 1000);
+    stand(2, 600);
+    CHECK(players_mid_x(&S) == FX(1000)); /* the middle of the first and the last */
+    S.players[2].bubble = 1;
+    CHECK(players_mid_x(&S) == FX(1200));
+    S.players[2].bubble = 0;
+    S.players[0].resting = 10;
+    CHECK(players_mid_x(&S) == FX(800));
+    /* with two, the middle of the two as always, whatever they do */
+    setup(PAIR_LASSE_MAJKEN);
+    stand(0, 1400);
+    stand(1, 1001);
+    S.players[1].bubble = 1;
+    CHECK(players_mid_x(&S) == (FX(1400) + FX(1001)) / 2);
+}
+
+/* Out of breath, one comes along with the nearest who is not: the others help one up. */
+static void test_trio_resting(void)
+{
+    player_t *st = &S.players[2];
+    setup(PAIR_ALL);
+    stand(0, 1500);
+    stand(1, 500);
+    stand(2, 450);
+    S.players[1].resting = 100;
+    st->resting = 100;
+    step3(0, 0, 0, 1);
+    CHECK(!S.lost);
+    CHECK(fx_abs(st->b.x - S.players[0].b.x) <= FX(RESPAWN_OFFSET));
+    CHECK(fx_abs(S.players[1].b.x - S.players[0].b.x) <= FX(RESPAWN_OFFSET));
+    CHECK(player_helper(&S, 2) == 0);
+}
+
+/* A strawberry to the one who picked it, else to the one of the others with fewest horses. */
+static void test_trio_berries(void)
+{
+    setup(PAIR_ALL);
+    S.moss.b.x = FX(3900);
+    stand(0, 300);
+    stand(1, 1000);
+    stand(2, 1600);
+    S.players[1].horses = MAX_HORSES - 1;
+    S.players[2].horses = MAX_HORSES - 2;
+    add_pickup(&S, PICKUP_BERRY, 0, 300, L.ground_y);
+    step3(0, 0, 0, 1);
+    CHECK(S.players[0].horses == MAX_HORSES);
+    CHECK(S.players[1].horses == MAX_HORSES - 1);
+    CHECK(S.players[2].horses == MAX_HORSES - 1);
+    /* the picker first, when short */
+    S.players[0].horses = MAX_HORSES - 2;
+    add_pickup(&S, PICKUP_BERRY, 0, 300, L.ground_y);
+    step3(0, 0, 0, 1);
+    CHECK(S.players[0].horses == MAX_HORSES - 1 && S.players[2].horses == MAX_HORSES - 1);
+}
+
+/* Two on the low half of the seesaw: Lasse's hard landing throws them both. */
+static void test_trio_seesaw(void)
+{
+    player_t *m = &S.players[1], *st = &S.players[2], *l = &S.players[0];
+    fx top_m, top_s;
+    int i;
+    flat_level(&L);
+    L.seesaw_count = 1;
+    L.seesaws[0].x = 500;
+    L.seesaws[0].y = 340;
+    L.seesaws[0].w = 160;
+    {
+        carry_t c;
+        memset(&c, 0, sizeof c);
+        c.pair = PAIR_ALL;
+        game_init_carry(&S, &L, 7, &c);
+    }
+    S.moss.b.x = FX(3500);
+    m->b.x = FX(520);
+    st->b.x = FX(550);
+    m->b.y = st->b.y = FX(340 + SEESAW_DROP);
+    m->b.ground = st->b.ground = 1;
+    l->b.x = FX(630);
+    l->b.y = FX(200);
+    l->b.ground = 0;
+    l->b.vy = 0;
+    top_m = m->b.y;
+    top_s = st->b.y;
+    for (i = 0; i < 120; i++) {
+        step3(0, 0, 0, 1);
+        if (m->b.y < top_m) top_m = m->b.y;
+        if (st->b.y < top_s) top_s = st->b.y;
+    }
+    CHECK(px(FX(340 + SEESAW_DROP) - top_m) > 150);
+    CHECK(px(FX(340 + SEESAW_DROP) - top_s) > 150);
+}
+
+/* Myren's lantern: one of the three carries it; the two others have their hands free. */
+static void test_trio_lantern(void)
+{
+    int i, n = 0, shots = 0;
+    flat_level(&L);
+    L.dark = 1;
+    L.lantern_x = 300;
+    L.lantern_y = 380;
+    {
+        carry_t c;
+        memset(&c, 0, sizeof c);
+        c.pair = PAIR_ALL;
+        game_init_carry(&S, &L, 7, &c);
+    }
+    S.moss.b.x = FX(3500);
+    stand(0, 300);
+    stand(1, 300);
+    stand(2, 300);
+    step3(0, 0, 0, 2);
+    CHECK(S.lantern_holder >= 0 && S.lantern_holder < 3);
+    for (i = 0; i < 3; i++) n += lantern_held(&S, i);
+    CHECK(n == 1);
+    /* Majken and Stina shoot, if neither of them holds it */
+    for (i = 0; i < 2 * STEPS_PER_SECOND; i++) {
+        int k;
+        step3(0, (input_t)(i % 20 == 0 ? IN_ATTACK : 0), (input_t)(i % 20 == 10 ? IN_ATTACK : 0), 1);
+        for (k = 0; k < S.event_count; k++)
+            if (S.events[k].type == EV_SOUND && (S.events[k].id == SFX_SHOOT || S.events[k].id == SFX_WHISTLE)) shots++;
+    }
+    CHECK(S.lantern_holder != 1 || shots > 0);
+    CHECK(shots > 0);
+}
+
+/* A pit: up out of it in a bubble to the nearest one ahead. */
+static void test_trio_pit(void)
+{
+    player_t *st = &S.players[2];
+    int i, fell = 0;
+    flat_level(&L);
+    L.pit_count = 1;
+    L.pit_x0[0] = 600;
+    L.pit_x1[0] = 690;
+    {
+        carry_t c;
+        memset(&c, 0, sizeof c);
+        c.pair = PAIR_ALL;
+        game_init_carry(&S, &L, 7, &c);
+    }
+    S.moss.b.x = FX(3500);
+    stand(0, 1000);
+    stand(1, 300);
+    stand(2, 500);
+    for (i = 0; i < 80; i++) {
+        step3(0, 0, IN_RIGHT, 1);
+        if (st->bubble) fell = 1;
+    }
+    CHECK(fell && st->horses == MAX_HORSES - 1);
+    step3(0, 0, 0, 300);
+    CHECK(!st->bubble && fx_abs(st->b.x - S.players[0].b.x) < FX(80)); /* to Lasse, ahead */
+}
+
 const test_case THREE_TESTS[] = {
     { "a pair is two in the level", test_pair_has_two },
     { "the other, the nearest, the front and the resting with two", test_helpers_with_two },
@@ -224,5 +480,13 @@ const test_case THREE_TESTS[] = {
     { "the trio: game over when all three rest", test_trio_game_over },
     { "the trio: the third moves", test_trio_moves },
     { "the campaign reads only the pair's keys", test_campaign_reads_two },
+    { "the trio: one on Lasse's shoulders at a time", test_trio_shoulders },
+    { "the trio: the bubble floats to the nearest ahead", test_trio_bubble },
+    { "the trio: the picture follows those not in a bubble", test_trio_camera },
+    { "the trio: one out of breath comes along with the nearest", test_trio_resting },
+    { "the trio: a strawberry to the one who needs it", test_trio_berries },
+    { "the trio: the seesaw throws two", test_trio_seesaw },
+    { "the trio: one carries the lantern", test_trio_lantern },
+    { "the trio: up out of a pit to the one ahead", test_trio_pit },
     { 0, 0 }
 };

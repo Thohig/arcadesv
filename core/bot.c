@@ -471,7 +471,7 @@ static int rade_help(bot_t *b, const game_state *s, const player_t *p, input_t *
     if (b->persona->attack && p->cool == 0 && !p->attack && me->dir == to_her && absx(r->x - me->x) < (swings(b, s) ? SWING_AT : FX(220)) &&
         cones_out(s, b->idx) < (player_can(s, b->idx, KIT_SLING) ? CONE_MAX : 1))
         *in |= IN_ATTACK;
-    if (player_can(s, b->idx, CAN_CARRY) && s->players[player_other(s, b->idx)].riding) *in &= (input_t)~IN_ATTACK;
+    if (player_can(s, b->idx, CAN_CARRY) && player_rider(s, b->idx) >= 0) *in &= (input_t)~IN_ATTACK;
     return 1;
 }
 
@@ -714,7 +714,7 @@ static int stone_work(bot_t *b, const game_state *s, const player_t *p, input_t 
         }
         return 1;
     }
-    if (s->players[player_other(s, b->idx)].riding) return 0;
+    if (player_rider(s, b->idx) >= 0) return 0;
     for (i = 0; i < MAX_CREATURES; i++) {
         const creature_t *e = &s->creatures[i];
         /* deal with it first (in a cave it is met close by, quietly) */
@@ -1810,7 +1810,7 @@ static input_t decide_work(bot_t *b, const game_state *s)
             fx d = (FX(s->hole_x[h]) - me->x) * move;
             if (s->hole_age[h] && d > FX(HOLE_W / 2 + 6) && d < FX(HOLE_W / 2 + 40) && sees(b, s, FX(s->hole_x[h]))) b->jump_hold = 14;
         }
-    } else if (player_can(s, b->idx, KIT_KEY) && !me->ground && me->vy > 0 && hole_at(s, me->x) >= 0 && !s->players[player_other(s, b->idx)].riding) {
+    } else if (player_can(s, b->idx, KIT_KEY) && !me->ground && me->vy > 0 && hole_at(s, me->x) >= 0 && player_rider(s, b->idx) < 0) {
         in |= IN_DOWN;
     }
 
