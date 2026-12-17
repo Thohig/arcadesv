@@ -144,8 +144,10 @@
   #start.card p.sub { margin: 0.4em 0 0.8em; font-style: italic; }
   #start.card .art { background: #f4eedf; border: 4px solid #d8a840; border-radius: 14px; padding: 6px; box-shadow: 0 4px 24px rgba(0,0,0,0.35); }
   #start.card .art svg { display: block; width: 100%; height: auto; overflow: hidden; }
-  #start.card p.stat { margin: 0.6em 0 0; }
-  #start.card p.thanks { margin: 0.5em 0 0; color: #e8c060; font-style: italic; }
+  #start.card p.stat { margin: 0.6em 0 0; font-size: clamp(17px, 2.3vw, 28px); }
+  #start.card p.thanks { margin: 0.5em 0 0; color: #ffe08a; font-style: italic; font-size: clamp(19px, 2.7vw, 34px);
+    text-shadow: 0 0 3px #2a2420, 2px 2px 0 #2a2420, -2px -2px 0 #2a2420, 2px -2px 0 #2a2420, -2px 2px 0 #2a2420; } /* (the end's last words: large, a thick ink edge) */
+  #start.card.end { background: rgba(42,36,32,0.5); }
   #start.card p.press { display: inline-block; margin: 1.4em 0 0; padding: 0.2em 1.2em; border-radius: 10px; background: #f4eedf; color: #2f6a72; text-shadow: none; font-style: italic; animation: msnt-blink 1.6s ease-in-out infinite; }
   @keyframes msnt-blink { 50% { opacity: 0.45; } }
   #start .menu p.warn { text-align: center; color: #b8323a; }
@@ -226,6 +228,7 @@
       <g id="bushes"></g>
       <g id="waterfront"></g>
       <g id="dark" display="none"><defs><radialGradient id="hole"><stop offset="0" stop-color="#000"/><stop offset="0.55" stop-color="#000"/><stop offset="1" stop-color="#fff"/></radialGradient>
+        <radialGradient id="holeFaint"><stop offset="0" stop-color="#9a9a9a"/><stop offset="0.6" stop-color="#b4b4b4"/><stop offset="1" stop-color="#fff"/></radialGradient>
         <mask id="darkMask" maskUnits="userSpaceOnUse" x="-2000" y="-1000" width="12000" height="2400"><rect x="-2000" y="-1000" width="12000" height="2400" fill="#fff"/><g id="darkHoles"></g></mask></defs>
         <rect x="-2000" y="-1000" width="12000" height="2400" fill="#050a18" opacity="0.72" mask="url(#darkMask)"/></g><!-- (0.84 hid the figures outside the lantern: the night is still dark, they are seen) -->
       <g id="handLantern"></g>
@@ -2097,6 +2100,18 @@ function moodPose(c, v) {
   }
   v.mouth = mouth; v.tongue = tongue;
 }
+// Figures standing still on top of each other (the trio waiting by a stone, in the dream) look
+// like two: drawn a little apart sideways, only while they stand, and back when they move
+function spreadStep(dt) {
+  const still = (inLevel(mode) && !riding && !carting && !barrowing && !boating ? kids() : []).filter(c => c && c.ground && Math.abs(c.vx) < 6 && !c.riding && !c.seat && !c.thrown);
+  const want = new Map();
+  for (const c of still) {
+    const group = still.filter(o => Math.abs(o.x - c.x) < 40 && Math.abs(o.y - c.y) < 12).sort((a, b) => a.x - b.x || chars.indexOf(a) - chars.indexOf(b));
+    if (group.length > 1) want.set(c, (group.indexOf(c) - (group.length - 1) / 2) * 30);
+  }
+  const k = Math.min(1, dt * 5);
+  for (const c of chars) if (c) c.spread = (c.spread || 0) + ((want.get(c) || 0) - (c.spread || 0)) * k;
+}
 function pose(c, dt) {
   const d = c.def, sp = Math.abs(c.vx);
   const s = Math.max(0, Math.min(1, (sp - d.walkMax * 0.6) / (d.runMax - d.walkMax * 0.6)));
@@ -2259,7 +2274,7 @@ function pose(c, dt) {
   if (c.blink < 0) c.blink = 2.5 + Math.random() * 3;
   if (c.parts.eye) c.parts.eye.style.opacity = closing ? 0.15 : 1;
   const scale = d.scale * (c.k || 1);
-  c.g.setAttribute('transform', `translate(${c.x.toFixed(1)},${c.y.toFixed(1)}) scale(${scale})`);
+  c.g.setAttribute('transform', `translate(${(c.x + (c.spread || 0)).toFixed(1)},${c.y.toFixed(1)}) scale(${scale})`);
   c.parts.flip.setAttribute('transform', `scale(${(c.dir * turnK).toFixed(3)},1)`);
   c.parts.shadow.setAttribute('rx', (30 * (c.ground ? 1 : 0.6)).toFixed(1));
   c.parts.shadow.style.visibility = c.seat ? 'hidden' : ''; // (not its display: the art capture turns that off)
@@ -2596,7 +2611,7 @@ const STR_NAMES = ['ALREADY_HAVE', 'CREATURE_SLEEP', 'CREATURE_FALL', 'CREATURE_
   'MENU_EASY_ON', 'MENU_EASY_OFF', 'REC_SECRETS', 'DREAM_BEGINS', 'DREAM_WOKE', 'MENU_JUL_AUTO', 'MENU_JUL_ON', 'MENU_JUL_OFF',
   'NAME_STINA', 'BOOK_TITLE', 'NET_LIST', 'NET_WAITED', 'NET_MINUTES', 'NET_JUST_NOW', 'NET_TAKEN',
   'NET_QUICK', 'NET_INVITE_CODE', 'NET_INVITE_OPEN', 'NET_SEEN_AS', 'NET_SEEKING', 'NET_QUICK_NO', 'NET_HIDDEN_LEFT', 'NET_QUICK_ASK', 'NET_QUICK_WAIT', 'NET_QUICK_BOT',
-  'BOOK_JUL_PRE', 'BOOK_LANG_PRE', 'BOOK_EASY_BRAVE', 'BOOK_PAIR_ALL', 'TOMTE_0', 'TOMTE_1', 'TOMTE_3'];
+  'BOOK_JUL_PRE', 'BOOK_LANG_PRE', 'BOOK_EASY_BRAVE', 'BOOK_PAIR_ALL', 'TOMTE_0', 'TOMTE_1', 'TOMTE_3', 'BERRY_FULL'];
 // the net strings follow STR_NET_INVITE in the order of core/strings.h
 const NET_STR = ['INVITE', 'JOIN', 'CODE', 'INVITED', 'LINK', 'JOIN_ASK', 'JOIN_GO', 'NO_CODE', 'NO_RELAY',
   'WITH', 'KIND_WEB', 'KIND_MAC', 'KIND_SDL', 'SOMEONE', 'NEAR', 'RECONNECTING', 'PEER_LOST', 'BACK', 'IN',
@@ -4398,7 +4413,10 @@ function syncDark(s) {
   handLanternEl.setAttribute('transform', `translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${swing.toFixed(1)} 0 -22)`);
   polish.lantern = { x, y: y - 8 };
   const flick = 1 + Math.sin(t * 11) * 0.03 + Math.sin(t * 7.3) * 0.02;
-  let h = `<circle cx="${x.toFixed(0)}" cy="${(y - 8).toFixed(0)}" r="${(170 * flick).toFixed(0)}" fill="url(#hole)"/>`;
+  // a faint light about each figure, so that one outside the lantern is still followed (drawn
+  // first: the lantern's holes over it stay wholly light)
+  let h = kids().map(c => `<ellipse cx="${(c.x + (c.spread || 0)).toFixed(0)}" cy="${(c.y - (c.type === 'lasse' ? 70 : 50)).toFixed(0)}" rx="62" ry="${c.type === 'lasse' ? 96 : 76}" fill="url(#holeFaint)"/>`).join('');
+  h += `<circle cx="${x.toFixed(0)}" cy="${(y - 8).toFixed(0)}" r="${(170 * flick).toFixed(0)}" fill="url(#hole)"/>`;
   const lit = core._msnt_lanterns_lit();
   lanternXs.forEach((lx, i) => { if (i < lit) h += `<circle cx="${lx + 14}" cy="${GROUND - 82}" r="120" fill="url(#hole)"/>`; });
   ringLights.forEach(p => { h += `<circle cx="${p.x.toFixed(0)}" cy="${(p.y - 4).toFixed(0)}" r="48" fill="url(#hole)"/>`; });
@@ -4939,17 +4957,34 @@ function setHudMessage(text) {
 }
 // split when it is first shown: hidden (behind a story page), its length measures 0
 let hudSplit = false;
+// how wide Tomten's tip may be: the whole picture, or with the trio, between the third's row of
+// horses in the left corner and as far from the middle on the right (it lay over her horses)
+function tipRoom() {
+  const h = slotFigs[2] && $('h2_2'), m = $('svg').getScreenCTM();
+  if (!h || !m || !m.a) return 860;
+  const r = h.getBoundingClientRect();
+  if (!r.width) return 860;
+  const right = (r.right - m.e) / m.a; // the last horse's right edge, in the picture's units
+  return Math.max(320, Math.min(860, 2 * (450 - right) - 28));
+}
 function splitHud() {
   const el = $('hudM'), text = hudText, len = text ? el.getComputedTextLength() : 0;
   if (text && !len) return; // still hidden somewhere above it: again next time
   hudSplit = true;
-  if (!text || len <= 860) return;
-  let best = -1;
-  for (let k = 1; k < text.length - 1; k++)
-    if (text[k] === ' ' && (best < 0 || Math.abs(k - text.length / 2) < Math.abs(best - text.length / 2))) best = k;
-  if (best < 0) return;
+  const room = tipRoom();
+  if (!text || len <= room) return;
+  // two lines, or more when the trio's third row leaves it narrow: words laid out line by line
+  const words = text.split(' '), lines = [], target = Math.min(room, len / Math.ceil(len / room) + 30); // even lines
+  let line = '';
+  for (const w of words) {
+    const tryLine = line ? line + ' ' + w : w;
+    el.textContent = tryLine;
+    if (line && el.getComputedTextLength() > target) { lines.push(line); line = w; } else line = tryLine;
+  }
+  if (line) lines.push(line);
+  if (lines.length < 2) { el.textContent = text; return; }
   el.textContent = '';
-  [text.slice(0, best), text.slice(best + 1)].forEach((part, i) => {
+  lines.forEach((part, i) => {
     const t = document.createElementNS('http://www.w3.org/2000/svg', 'tspan');
     t.setAttribute('x', '450');
     if (i) t.setAttribute('dy', '1.2em');
@@ -5135,6 +5170,10 @@ function syncRade(s) {
   }
   v.g.style.display = show ? '' : 'none';
   if (!show) return;
+  // while she lures someone she stands in front of the figures: behind them she was lost among
+  // the one walking to her and the one holding on
+  const host = victim >= 0 && !meet && !back ? $('hinderFront') : $('rade');
+  if (v.g.parentNode !== host) host.appendChild(v.g);
   v.f.style.display = back ? 'none' : '';
   v.k.style.display = back ? '' : 'none';
   radePose(back ? v.k.firstChild : v.f.firstChild, back ? 'back' : kind, tick);
@@ -5398,12 +5437,14 @@ function polishStep(s, dt, now) {
 }
 
 // ---------- events from one core step ----------
+let fullSaidIn = -1; // the level "Mums! Alla dalahästar är redan med." was last said in
 function takeEvents(s) {
   const n = s[SNAP.H.EVENTS];
   for (let i = 0; i < n; i++) {
     const o = SNAP.OFF_EVENTS + i * SNAP.EVENT, type = s[o], id = s[o + 1], arg = s[o + 2], x = fx(s[o + 3]), y = fx(s[o + 4]);
     if (type === EV.TEXT && riding) { const p = rideProj(0, x); msg(Math.max(150, Math.min(463, p.x)), p.y - 150 - 26 * arg, str(id)); }
-    else if (type === EV.TEXT) msg(x, y, str(id) + (arg ? str(STR.ALREADY_HAVE) : ''));
+    else if (type === EV.TEXT && id === STR.BERRY_FULL && fullSaidIn === levelShown) continue; // said once a level: every berry after it would say it again
+    else if (type === EV.TEXT) { if (id === STR.BERRY_FULL) fullSaidIn = levelShown; msg(x, y, str(id) + (arg ? str(STR.ALREADY_HAVE) : '')); }
     else if (type === EV.SHAKE) { shake = arg; playWsfx(WSFX.SHAKE, x, Math.min(1, 0.4 + arg / 12)); }
     else if (type === EV.CLEAR) playWsfx(WSFX.CLEAR);
     else if (type === EV.LOST) playWsfx(WSFX.LOST);
@@ -5900,7 +5941,7 @@ function bonusHud() {
   const names = `${liveName(0)} ${a} · ${liveName(1)} ${b}` + (core._msnt_player_count() > 2 ? ` · ${liveName(2)} ${core._msnt_bonus(14)}` : ''); // the trio's third too
   // (an svg text keeps one space of several: the parts are parted by dashes, not by spaces)
   if (core._msnt_bonus(2)) return `${names} — ${str(STR.BONUS_VOICES)}${core._msnt_bonus(3)} — ${str(STR.BONUS_SPARES)}${core._msnt_bonus(7)}`;
-  return `⌛ ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')} — ${names} — ${5 - core._msnt_bonus(4)}/5`;
+  return `⌛ ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')} — ${names} — ${T('runda', 'round')} ${core._msnt_bonus(3) + 1}: ${5 - core._msnt_bonus(4)}/5`; // the round's five, counted anew each round
 }
 
 // ---------- allmoge GUI from the core state ----------
@@ -6558,6 +6599,7 @@ function drawFrame(s, dt, now) {
   }
   updateGui(s);
   lookStep(dt);
+  spreadStep(dt);
   for (const c of chars) pose(c, dt);
   if (JUL && inLevel(mode)) snowStep(now / 1000);
   titStep(dt);
@@ -6627,8 +6669,13 @@ function frameView() {
   // the shades reach well past the view, over what a still wider window shows beside it
   $('shadeL').setAttribute('x', (viewL - 3000).toFixed(1)); $('shadeL').setAttribute('width', wide && !loop ? 0 : 3000);
   $('shadeR').setAttribute('x', viewR.toFixed(1)); $('shadeR').setAttribute('width', wide && !loop ? 0 : 3000);
-  for (const id of ['shadeL', 'shadeR']) { $(id).setAttribute('opacity', loop ? 1 : 0.6); $(id).setAttribute('fill', loop ? '#0a0f1c' : '#0d1830'); }
-  if (wide) { // the GUI across the window, up to its full size, centred beyond that
+  // (a bonus level's dark sides let the loop's copy beyond the ends show faintly: someone at an
+  // edge is not cut off by a black wall)
+  for (const id of ['shadeL', 'shadeR']) { $(id).setAttribute('opacity', loop ? 0.82 : 0.6); $(id).setAttribute('fill', loop ? '#0a0f1c' : '#0d1830'); }
+  if (wide && loop) { // a bonus level: the GUI over the level itself, not out on its dark sides
+    const gw = Math.min(LEVEL, VIEW_W);
+    $('overlay').setAttribute('transform', `translate(${(viewL + (LEVEL - gw) / 2).toFixed(1)},0) scale(${gw / VIEW_W})`);
+  } else if (wide) { // the GUI across the window, up to its full size, centred beyond that
     const gw = Math.min(w, VIEW_W);
     $('overlay').setAttribute('transform', `translate(${(x + (w - gw) / 2).toFixed(1)},0) scale(${gw / VIEW_W})`);
   } else {

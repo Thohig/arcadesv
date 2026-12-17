@@ -58,7 +58,7 @@ const char *const STRINGS_SV_JUL[STR_COUNT] = {
     [STR_STORY_JAKT] =
         "Bakom ladan fick de syn på honom. Mosslurven sprang över den snöiga ängen med speldosan under "
         "armen och kastade snöbollar av mossa efter dem.\n\n"
-        "I brynet väntade den mörka skogen. Hann han dit skulle han bli svår att hitta i mörkret.",
+        "I brynet väntade den mörka skogen. Hann han dit, skulle han bli svår att hitta i mörkret.",
     /* Jultomten's tips, in rhyme where it goes */
     [STR_TOMTE_0] = "Jultomten: Mossan i snön är hans spår, följ den dit tjuven går! Pappa går med {L0} {L1} och Majken med {M0} {M1}.",
     [STR_TOMTE_1] = "Jultomten: Upp på hässjan, hopp och hej! Pappa hoppar med {L2} och Majken med {M2}.",

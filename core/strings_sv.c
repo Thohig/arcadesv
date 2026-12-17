@@ -178,7 +178,7 @@ const char *const STRINGS_SV[STR_COUNT] = {
     [STR_STORY_JAKT] =
         "Bakom ladan fick de syn på honom. Mosslurven sprang över ängen med speldosan under "
         "armen och kastade mossa efter dem.\n\n"
-        "I brynet väntade den mörka skogen. Hann han dit skulle han bli svår att hitta i mörkret.",
+        "I brynet väntade den mörka skogen. Hann han dit, skulle han bli svår att hitta i mörkret.",
     [STR_MENU_KEY_RESET] = "Standardtangenter",
     [STR_MENU_KEY_PRESS] = "Tryck på den nya tangenten (Esc ångrar)",
     [STR_MENU_KEY_TAKEN] = "Den tangenten kan inte användas i spelet. Välj en annan (Esc ångrar)",
