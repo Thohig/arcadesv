@@ -4848,9 +4848,10 @@ function pageArt(n, pair = core._msnt_text_pair_now()) {
       o += S({ sitT: 1, sadT: 1 }, 240, 0.62) + L({}, 120, 0.56) + M({}, 360, 0.56, -1); break;
     case 19: // the wheelbarrow down the hill
       o += barrow(230, PG) + T({}, 280, PG - 20, 0.46) + pageFig(F1, {}, 258, PG - 20, 0.46) + L(walk(F0, 1.5), 200, 0.56) + flower(360, PG + 8, 4) + flower(400, PG + 10, 6); break;
-    case 20: // the glide over the treetops under the seed
-      o += pageFig(F1, { ground: false, vy: 40, seed: true, glide: true, t: 0.3 }, 240, PG - 30, 0.56) + at(240, PG - 112, 0.55, BIG_SEED_SVG)
-        + (F2 ? T({ ground: false, vy: 40, seed: true, glide: true, t: 0.6 }, 130, PG - 10, 0.5) + at(130, PG - 88, 0.5, BIG_SEED_SVG) : '') + at(360, PG - 80, 0.8, ENEMY_SVG.kraka); break;
+    case 20: // the glide over the treetops under the seed: each under a seed of their own, Lasse too
+      o += pageFig(F0, { ground: false, vy: 40, seed: true, glide: true, t: 0.1 }, 350, PG - 12, 0.5) + at(350, PG - 104, 0.55, BIG_SEED_SVG)
+        + pageFig(F1, { ground: false, vy: 40, seed: true, glide: true, t: 0.3 }, 240, PG - 30, 0.56) + at(240, PG - 112, 0.55, BIG_SEED_SVG)
+        + (F2 ? T({ ground: false, vy: 40, seed: true, glide: true, t: 0.6 }, 130, PG - 10, 0.5) + at(130, PG - 88, 0.5, BIG_SEED_SVG) : '') + at(445, PG - 100, 0.7, ENEMY_SVG.kraka); break;
     case 21: // the ride on Bäckahästen
       o += `<ellipse cx="380" cy="${PG + 2}" rx="70" ry="8" fill="#2a3a36"/>` + at(230, PG, 0.55, pagePosed(HORSE_SVG, g => horsePose(g, 'run', 0.3, 0.5))) + pageFig(F0, {}, 212, PG - 40, 0.42) + T({}, 229, PG - 38, 0.4) + pageFig(F1, {}, 246, PG - 40, 0.42); break;
     case 22: // the bonus level in Skogen: up in the treetops

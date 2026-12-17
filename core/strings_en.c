@@ -157,7 +157,7 @@ const char *const STRINGS_EN[STR_COUNT] = {
     [STR_TOMTE_9] = "The Gnome: The sign points the wrong way – the log paths go in circles. Follow the moss on the ground, and stay together: the wood-wife lures anyone who walks alone.",
     [STR_TOMTE_10] = "The Gnome: The lily pads sink in time. Wait until they float up, then jump!",
     [STR_TOMTE_11] = "The Gnome: Take the lantern; whoever carries it has one hand free. The will-o'-the-wisps fall asleep at Majken's dandelion seeds, {M4}.",
-    [STR_TOMTE_12] = "The Gnome: Dad lifts stones with {L3}. If one is stuck, a belly flop helps – but not under the cave roof!",
+    [STR_TOMTE_12] = "The Gnome: Dad lifts stones with {L3}. If a stone is stuck, his belly flop shakes it loose – but not under the cave roof!",
     [STR_TOMTE_13] = "The Gnome: Here are frames for the sounds you got back. Stand by one and press {L3} or {M3}, and the sound opens the way.",
     [STR_TOMTE_14] = "The Gnome: Here the tunnel splits. One goes up on the ledge and one down by the floor – the plates on one side open the hatches on the other.",
     [STR_TOMTE_15] = "The Gnome: Jump down on the creatures from above, and they fall asleep and you bounce up! The toadstools throw you high – hold {L2} or {M2} to go even higher.",
@@ -277,7 +277,7 @@ const char *const STRINGS_EN[STR_COUNT] = {
         "The tarn lay smooth as glass, and in the middle of it the lily pads were dancing, up and down, twice as fast as before. On every pad lay a strawberry.\n\n\"They're dancing for us,\" said Majken. \"Come on!\"",
     [STR_STORY_BONUS_MYREN_TITLE] = "The wisps' strawberries",
     [STR_STORY_BONUS_MYREN] =
-        "In the dark of the bog the will-o'-the-wisps lit up, one after another, and where they floated lay strawberries.\n\n\"Not all of them,\" said Dad. \"Some of them only want to lure us into the pools.\"\n\nMajken took the lantern and held it high.",
+        "In the dark of the bog the will-o'-the-wisps lit up, one after another, and where they floated lay strawberries.\n\n\"Not all of them,\" said Dad. \"Some of them only want to lure us into the pools.\"\n\nDad took the lantern and held it high.",
     [STR_STORY_BONUS_BERGET_TITLE] = "The stone stairs",
     [STR_STORY_BONUS_BERGET] =
         "Under the mountain the stones lay in heaps, and up on the cliffs strawberries grew in every crack.\n\n\"I'll build a staircase,\" said Dad, lifting the first stone. \"You pick.\"\n\nBut the roof above them creaked when he dropped it.",
@@ -543,7 +543,7 @@ const char *const STRINGS_EN[STR_COUNT] = {
     [STR_HEAP_UP] = "The heap rises out of the way for good!",
     [STR_CRACK_TIP] = "Majken crawls through the crack with ↓. Dad is too big!",
     [STR_FENCE_TIP] = "The fence is too tight to crawl under. Majken runs and slides under with ↓!",
-    [STR_HOLE_TIP] = "The badger is digging holes in the path! Jump over them, or fill one in with a belly flop (↓ in the air).",
+    [STR_HOLE_TIP] = "The badger is digging holes in the path! Jump over them, or fill one in with Dad's belly flop.",
     [STR_HOLE_FILLED] = "The hole is filled in!",
     [STR_NET_INVITE] = "Invite another player",
     [STR_NET_JOIN] = "Join, code: ",

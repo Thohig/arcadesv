@@ -98,7 +98,7 @@ const char *const STRINGS_EN_TRIO[STR_COUNT] = {
 
     [STR_CHASE_TIP] = "He's running for the forest! Hit him with the key, the dandelion seeds or the sound waves.",
     [STR_DAWN_CHASE_TIP] = "He's running for the top! Keep up with the sun and hit him with the key, the dandelion seeds or the sound waves.",
-    [STR_RADE_TIP] = "The wood-wife is luring! Run up and take the other's hand, or hit her with the key, the dandelion seeds or the sound waves.",
+    [STR_RADE_TIP] = "The wood-wife is luring! Run up and take the hand of the one she lures, or hit her with the key, the dandelion seeds or the sound waves.",
     [STR_CRACK_TIP] = "Majken and Stina crawl through the crack with ↓. Dad is too big!",
     [STR_FENCE_TIP] = "The fence is tight. Majken slides under with ↓, and Stina is so small she crawls under it!",
     [STR_BUSH_TIP] = "Dad pushes through the bush. Majken and Stina crawl, or jump over.",
@@ -106,6 +106,13 @@ const char *const STRINGS_EN_TRIO[STR_COUNT] = {
     [STR_TRIP_TIP] = "A tripwire! Jump over them, or blow them away with dandelion seeds or the willow whistle.",
     [STR_BOTH_OUT] = "All three catch their breath … Try again!",
     [STR_CHECKPOINT] = "A lantern lights up. If all three of you catch your breath, you start again here.",
+    [STR_RADE_MEET_TIP] = "Only her back is hollow. One holds her gaze, and the others sneak up behind her.",
+    [STR_STORY_RADET] =
+        "There she stood in a clearing: a beautiful woman with long hair, smiling and singing. Behind her "
+        "a cowbell hung from a branch – one that Mosslurk had stolen and left with her.\n\n"
+        "\"Whoever she looks at must hold her gaze,\" said Dad, \"while the others sneak around. "
+        "A wood-wife is only beautiful from the front. Her back is hollow as a rotten stump, and she "
+        "never wants to show it. One hit on the back, and she'll run.\"",
 };
 
 /* ---- the Christmas night's ---- */
@@ -132,5 +139,11 @@ const char *const STRINGS_EN_JUL_TRIO[STR_COUNT] = {
         "\"Now he can't hide any longer,\" said Dad. \"The sun will catch up with him.\"\n\n"
         "But the sun caught up with them too. Whoever fell behind got the dawn light at their back, "
         "and it pushed.",
-    [STR_RADE_TIP] = "The Gnome Maiden is luring you! Run over and take the other one's hand, or hit her with the key, the dandelion seeds or the sound waves.",
+    [STR_RADE_TIP] = "The Gnome Maiden is luring you! Run over and take the hand of the one she lures, or hit her with the key, the dandelion seeds or the sound waves.",
+    [STR_STORY_RADET] =
+        "In a clearing she stood: a gnome maiden in a red cap and long hair, smiling and singing. Behind her "
+        "the sleigh bells hung from a branch – the ones Mosslurk had stolen and left with her.\n\n"
+        "\"Whoever she looks at must hold her gaze,\" said Dad, \"while the others sneak round. "
+        "A gnome maiden is only kind from the front. Her back is hollow like a rotten stump, and that "
+        "she never wants to show. One hit on the back, and she flees.\"",
 };

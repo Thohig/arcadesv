@@ -98,7 +98,7 @@ const char *const STRINGS_SV_TRIO[STR_COUNT] = {
 
     [STR_CHASE_TIP] = "Han springer mot skogen! Träffa honom med nyckeln, maskrosfröna eller ljudvågorna.",
     [STR_DAWN_CHASE_TIP] = "Han springer mot toppen! Häng med solen och träffa honom med nyckeln, maskrosfröna eller ljudvågorna.",
-    [STR_RADE_TIP] = "Skogsrået lockar! Spring fram och ta den andra i handen, eller träffa henne med nyckeln, maskrosfröna eller ljudvågorna.",
+    [STR_RADE_TIP] = "Skogsrået lockar! Spring fram och ta den som lockas i handen, eller träffa henne med nyckeln, maskrosfröna eller ljudvågorna.",
     [STR_CRACK_TIP] = "Majken och Stina kryper genom springan med ↓. Pappa är för stor!",
     [STR_FENCE_TIP] = "Gärdesgården är tät. Majken glidtacklar under med ↓, och Stina är så liten att hon kryper under!",
     [STR_BUSH_TIP] = "Lasse tränger sig genom busken. Majken och Stina kryper, eller hoppar över.",
@@ -106,6 +106,13 @@ const char *const STRINGS_SV_TRIO[STR_COUNT] = {
     [STR_TRIP_TIP] = "En snubbeltråd! Hoppa över dem, eller blås av dem med maskrosfrön eller sälgpipan.",
     [STR_BOTH_OUT] = "Alla tre hämtar andan … Försök igen!",
     [STR_CHECKPOINT] = "En lykta tänds. Hämtar ni alla tre andan börjar ni om här.",
+    [STR_RADE_MEET_TIP] = "Bara ryggen är ihålig. En håller hennes blick, och de andra smyger bakom henne.",
+    [STR_STORY_RADET] =
+        "I en glänta stod hon: en vacker kvinna med långt hår, som log och sjöng. Bakom henne "
+        "hängde en koskälla i en gren – en som Mosslurven hade stulit och lämnat hos henne.\n\n"
+        "– Den som hon tittar på får hålla hennes blick, sa pappa, medan de andra smyger runt. "
+        "Ett skogsrå är vackert bara framifrån. Ryggen är ihålig som en murken stubbe, och den "
+        "vill hon aldrig visa. En träff i ryggen, så flyr hon.",
 };
 
 /* ---- the Christmas night's: Stina has her Lucia crown and jingle bell ---- */
@@ -129,5 +136,11 @@ const char *const STRINGS_SV_JUL_TRIO[STR_COUNT] = {
         "– Nu kan han inte gömma sig längre, sa pappa. Solen hinner ifatt honom.\n\n"
         "Men solen hann ifatt dem också. Den som blev efter fick gryningsljuset i ryggen, och det "
         "knuffade på.",
-    [STR_RADE_TIP] = "Tomtenissan lockar! Spring fram och ta den andra i handen, eller träffa henne med nyckeln, maskrosfröna eller ljudvågorna.",
+    [STR_RADE_TIP] = "Tomtenissan lockar! Spring fram och ta den som lockas i handen, eller träffa henne med nyckeln, maskrosfröna eller ljudvågorna.",
+    [STR_STORY_RADET] =
+        "I en glänta stod hon: en tomtenissa i röd luva och långt hår, som log och sjöng. Bakom henne "
+        "hängde bjällrorna från släden i en gren – de som Mosslurven hade stulit och lämnat hos henne.\n\n"
+        "– Den som hon tittar på får hålla hennes blick, sa pappa, medan de andra smyger runt. "
+        "En tomtenissa är snäll bara framifrån. Ryggen är ihålig som en murken stubbe, och den "
+        "vill hon aldrig visa. En träff i ryggen, så flyr hon.",
 };

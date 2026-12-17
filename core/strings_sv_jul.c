@@ -72,7 +72,7 @@ const char *const STRINGS_SV_JUL[STR_COUNT] = {
     [STR_TOMTE_9] = "Jultomten: Skylten pekar fel – stockstigarna går i ring. Följ mossan i snön, och håll ihop: Tomtenissan lockar den som går ensam.",
     [STR_TOMTE_10] = "Jultomten: Näckrosbladen går under i takt, trots isen och snön. Vänta tills de flyter upp, och hoppa sedan!",
     [STR_TOMTE_11] = "Jultomten: Ta lyktan, den som bär den har en hand fri. Lussegubbarnas ljus somnar av Majkens frön, {M4}.",
-    [STR_TOMTE_12] = "Jultomten: Pappa lyfter stenar med {L3}. Sitter en fast hjälper ett magplask – men inte under grottans tak!",
+    [STR_TOMTE_12] = "Jultomten: Pappa lyfter stenar med {L3}. Sitter en sten fast lossnar den av hans magplask – men inte under grottans tak!",
     [STR_TOMTE_13] = "Jultomten: Här står ställen för ljuden ni fått tillbaka. Ställ er vid ett och tryck {L3} eller {M3}, så öppnar ljudet vägen.",
     [STR_TOMTE_14] = "Jultomten: Här delar sig gången. En går uppe på hyllan och en nere vid golvet – plåtarna på den ena öppnar luckorna på den andra.",
     [STR_TOMTE_15] = "Jultomten: Hoppa ner på väsendena uppifrån, så somnar de och ni studsar upp! Flugsvamparna kastar er högt – håll {L2} eller {M2} så kommer ni ännu högre.",
@@ -96,7 +96,7 @@ const char *const STRINGS_SV_JUL[STR_COUNT] = {
         "Tjärnen låg blank under isen, men mitt i den dansade näckrosbladen, upp och ner, dubbelt så fort som förut. På varje blad låg en lussekatt.\n\n– De dansar för oss, sa Majken. Kom!",
     [STR_STORY_BONUS_MYREN_TITLE] = "Lussegubbarnas lussekatter",
     [STR_STORY_BONUS_MYREN] =
-        "I mörkret på myren tändes ljusen, ett efter ett, och där de svävade låg lussekatter.\n\n– Inte alla, sa pappa. Några av dem vill bara locka ut oss på den tunna isen.\n\nMajken tog lyktan och höll den högt.",
+        "I mörkret på myren tändes ljusen, ett efter ett, och där de svävade låg lussekatter.\n\n– Inte alla, sa pappa. Några av dem vill bara locka ut oss på den tunna isen.\n\nPappa tog lyktan och höll den högt.",
     [STR_STORY_BONUS_BERGET] =
         "Under berget låg stenarna i högar, och uppe på klipporna låg lussekatter i varje skreva.\n\n– Jag bygger en trappa, sa pappa och lyfte den första stenen. Du plockar.\n\nMen taket över dem knakade när han tappade den.",
     [STR_STORY_BONUS_KULLEN] =

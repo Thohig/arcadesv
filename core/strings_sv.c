@@ -157,7 +157,7 @@ const char *const STRINGS_SV[STR_COUNT] = {
     [STR_TOMTE_9] = "Tomten: Skylten pekar fel – stockstigarna går i ring. Följ mossan på marken, och håll ihop: Skogsrået lockar den som går ensam.",
     [STR_TOMTE_10] = "Tomten: Näckrosbladen går under i takt. Vänta tills de flyter upp, och hoppa sedan!",
     [STR_TOMTE_11] = "Tomten: Ta lyktan, den som bär den har en hand fri. Irrblossen somnar av Majkens maskrosfrön, {M4}.",
-    [STR_TOMTE_12] = "Tomten: Pappa lyfter stenar med {L3}. Sitter en fast hjälper ett magplask – men inte under grottans tak!",
+    [STR_TOMTE_12] = "Tomten: Pappa lyfter stenar med {L3}. Sitter en sten fast lossnar den av hans magplask – men inte under grottans tak!",
     [STR_TOMTE_13] = "Tomten: Här står ställen för ljuden ni fått tillbaka. Ställ er vid ett och tryck {L3} eller {M3}, så öppnar ljudet vägen.",
     [STR_TOMTE_14] = "Tomten: Här delar sig gången. En går uppe på hyllan och en nere vid golvet – plåtarna på den ena öppnar luckorna på den andra.",
     [STR_TOMTE_15] = "Tomten: Hoppa ner på väsendena uppifrån, så somnar de och ni studsar upp! Flugsvamparna kastar er högt – håll {L2} eller {M2} så kommer ni ännu högre.",
@@ -277,7 +277,7 @@ const char *const STRINGS_SV[STR_COUNT] = {
         "Tjärnen låg blank, och mitt i den dansade näckrosbladen, upp och ner, dubbelt så fort som förut. På varje blad låg ett smultron.\n\n– De dansar för oss, sa Majken. Kom!",
     [STR_STORY_BONUS_MYREN_TITLE] = "Irrblossens smultron",
     [STR_STORY_BONUS_MYREN] =
-        "I mörkret på myren tändes irrblossen, ett efter ett, och där de svävade låg smultron.\n\n– Inte alla, sa pappa. Några av dem vill bara locka ut oss i gölen.\n\nMajken tog lyktan och höll den högt.",
+        "I mörkret på myren tändes irrblossen, ett efter ett, och där de svävade låg smultron.\n\n– Inte alla, sa pappa. Några av dem vill bara locka ut oss i gölen.\n\nPappa tog lyktan och höll den högt.",
     [STR_STORY_BONUS_BERGET_TITLE] = "Stentrappan",
     [STR_STORY_BONUS_BERGET] =
         "Under berget låg stenarna i högar, och uppe på klipporna växte smultron i varje skreva.\n\n– Jag bygger en trappa, sa pappa och lyfte den första stenen. Du plockar.\n\nMen taket över dem knakade när han tappade den.",
@@ -543,7 +543,7 @@ const char *const STRINGS_SV[STR_COUNT] = {
     [STR_HEAP_UP] = "Högen reser sig ur vägen för gott!",
     [STR_CRACK_TIP] = "Majken kryper genom springan med ↓. Pappa är för stor!",
     [STR_FENCE_TIP] = "Gärdesgården är för tät att krypa under. Majken springer och glidtacklar under med ↓!",
-    [STR_HOLE_TIP] = "Grävlingen gräver hål i vägen! Hoppa över dem, eller fyll igen ett med magplask (↓ i luften).",
+    [STR_HOLE_TIP] = "Grävlingen gräver hål i vägen! Hoppa över dem, eller fyll igen ett med pappas magplask.",
     [STR_HOLE_FILLED] = "Hålet är igenfyllt!",
     [STR_NET_INVITE] = "Bjud in en medspelare",
     [STR_NET_JOIN] = "Gå med, kod: ",

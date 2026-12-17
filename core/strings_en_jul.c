@@ -71,7 +71,7 @@ const char *const STRINGS_EN_JUL[STR_COUNT] = {
     [STR_TOMTE_9] = "The Christmas Gnome: The signpost points the wrong way – the log paths go round in a ring. Follow the moss in the snow, and stay together: the Gnome Maiden lures anyone who walks alone.",
     [STR_TOMTE_10] = "The Christmas Gnome: The lily pads sink in time to the music, in spite of the ice and snow. Wait until they float up, then jump!",
     [STR_TOMTE_11] = "The Christmas Gnome: Take the lantern; whoever carries it has one hand free. The Lucia lads' lights fall asleep at Majken's seeds, {M4}.",
-    [STR_TOMTE_12] = "The Christmas Gnome: Dad lifts stones with {L3}. If one is stuck, a belly flop helps – but not under the cave roof!",
+    [STR_TOMTE_12] = "The Christmas Gnome: Dad lifts stones with {L3}. If a stone is stuck, his belly flop shakes it loose – but not under the cave roof!",
     [STR_TOMTE_13] = "The Christmas Gnome: Here are stands for the sounds you got back. Stand by one and press {L3} or {M3}, and the sound opens the way.",
     [STR_TOMTE_14] = "The Christmas Gnome: Here the passage splits. One goes up on the shelf and one down on the floor – the plates on one open the hatches on the other.",
     [STR_TOMTE_15] = "The Christmas Gnome: Jump down on the creatures from above, and they fall asleep and you bounce up! The toadstools throw you high – hold {L2} or {M2} to go even higher.",
@@ -95,7 +95,7 @@ const char *const STRINGS_EN_JUL[STR_COUNT] = {
         "The tarn lay smooth under the ice, but in the middle of it the lily pads danced, up and down, twice as fast as before. On every pad lay a saffron bun.\n\n\"They're dancing for us,\" said Majken. \"Come on!\"",
     [STR_STORY_BONUS_MYREN_TITLE] = "The Lucia Lads' Saffron Buns",
     [STR_STORY_BONUS_MYREN] =
-        "In the darkness on the bog the lights came on, one after another, and where they floated lay saffron buns.\n\n\"Not all of them,\" said Dad. \"Some of them only want to lure us out onto the thin ice.\"\n\nMajken took the lantern and held it high.",
+        "In the darkness on the bog the lights came on, one after another, and where they floated lay saffron buns.\n\n\"Not all of them,\" said Dad. \"Some of them only want to lure us out onto the thin ice.\"\n\nDad took the lantern and held it high.",
     [STR_STORY_BONUS_BERGET] =
         "Under the mountain the stones lay in heaps, and up on the cliffs there was a saffron bun in every crack.\n\n\"I'll build a staircase,\" said Dad, lifting the first stone. \"You pick.\"\n\nBut the roof above them creaked when he dropped it.",
     [STR_STORY_BONUS_KULLEN] =
