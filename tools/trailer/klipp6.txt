@@ -1,0 +1,24 @@
+# Klipplistan till den korta trailern "Midsommarnattens tjuv – Papperteatern: kort" (docs/FILMER.md),
+# 19 s. Leksaksteatern, sedan de tre som visar var sin attack (p6_attacker) och jakten efter
+# Mosslurven medan ridån går ner (p7_jakten), och titeln. Samma format som klipp3.txt.
+# Skyltarnas tider följer turerna i p6_attacker (TUR i tools/trailer/blender/papperteater.py).
+version 3
+jul
+nymusik
+
+blender p1_teatern 4
+blender p6_attacker 8
+blender p7_jakten 7
+
+skylt 4.6 6.6 "Lasse svingar stålnyckeln"
+skylt 7.0 9.0 "Majken blåser maskrosfrön som söver väsen"
+skylt 9.4 11.7 "Stina ringer i bjällran"
+bubbla 13.2 14.8 moss "Fånga mig om ni kan!"
+
+titel 16.4 19 "Ett plattformsspel för en till tre · i julnatten"
+skylt 17.2 19 "Spela gratis i webbläsaren"
+
+musik 0 speldosa 1 början
+musik 3.8 alla 0.6
+musik 12 alla 0.85
+musik 16.4 fest

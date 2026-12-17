@@ -18,6 +18,12 @@ Scener:
                  och vem som pratar när läses ur tools/trailer/klipp3.txt (raderna "bubbla").
                  Dockornas huvuden skrivs per bild till <utmapp>/ankare.json, så att compose.swift
                  kan sätta pratbubblorna över dem.
+  p6_attacker    8 s  ridån är uppe; Lasse svingar stålnyckeln (en gyllene båge), Majken blåser
+                 maskrosfrön och Stina ringer i bjällran (ringar som vidgas), en i taget, och kameran
+                 glider från den ena till den andra (2026-12-17)
+  p7_jakten      7 s  Mosslurven springer över scenen med speldosan och de tre efter honom; kameran
+                 följer med från sidan, drar sig sedan tillbaka och ridån går ner (för titeln)
+Alla scener med dockor skriver dockornas huvuden till <utmapp>/ankare.json.
 """
 
 import math
@@ -28,7 +34,8 @@ import sys
 import bpy
 from mathutils import Vector
 
-SCENER = {"p1_teatern": 100, "p2_ridan": 75, "p3_dockorna": 100, "p4_mosslurven": 75, "p5_samtal": 0}
+SCENER = {"p1_teatern": 100, "p2_ridan": 75, "p3_dockorna": 100, "p4_mosslurven": 75, "p5_samtal": 0,
+          "p6_attacker": 200, "p7_jakten": 175}
 KLIPP = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "klipp3.txt")
 
 
@@ -316,10 +323,10 @@ kulisser = [gran("Kuliss vänster fram", -0.8, 0.34, 0.62), gran("Kuliss höger 
 
 # fonden: spelets bild, platt, med sina egna färger
 fondfil = {"p1_teatern": "dockorna.png", "p2_ridan": "ridan.png", "p3_dockorna": "dockorna.png", "p4_mosslurven": "mosslurven.png",
-           "p5_samtal": "dockorna.png"}[SCEN]
+           "p5_samtal": "dockorna.png", "p6_attacker": "dockorna.png", "p7_jakten": "mosslurven.png"}[SCEN]
 fondmat, _ = bildmaterial("Fonden", os.path.join(FONDER, fondfil), lyser=True)
 # i samtalet syns scenen snett och nära: fonden görs större än öppningen, så att ingen kant syns
-FS = 1.35 if SCEN == "p5_samtal" else 1.0
+FS = 1.35 if SCEN in ("p5_samtal", "p6_attacker", "p7_jakten") else 1.0
 platta("Fonden", (0, FOND_Y, OH / 2), OW * FS, OH * FS, fondmat)
 
 # ridån: veckad sammet, uppfäst i överkanten, som rullas upp (skalas mot överkanten)
@@ -446,6 +453,56 @@ elif SCEN == "p5_samtal":
     PLATS = {"majken": -0.42, "lasse": -0.15, "stina": 0.18, "moss": 0.5}
     for d in HÖJD:
         dockor[d] = docka(d, HÖJD[d], (-3, 0.27, 0))
+elif SCEN == "p6_attacker":
+    ridå.hide_render = True
+    ramp.energy = 55
+    tak.energy = 45
+    HÖJD = {"lasse": 0.42, "majken": 0.34, "stina": 0.33}
+    PLATS = {"lasse": -0.38, "majken": 0.0, "stina": 0.36}
+    for d in HÖJD:
+        dockor[d] = docka(d, HÖJD[d], (PLATS[d], 0.27, 0))
+    dockor["stina"].scale = (-1, 1, 1)  # hon står till höger och ser åt vänster, mot de andra
+    # när var och en gör sin sak (sekunder)
+    TUR = {"lasse": (0.6, 2.4), "majken": (3.0, 5.0), "stina": (5.4, 7.6)}
+    # Lasses nyckel: en gyllene båge framför honom, som sveper och bleknar
+    SVEP = material("Svepet", (0.9, 0.6, 0.15), 0.3, emission=(1.0, 0.55, 0.12), styrka=0.8)
+    båge = []
+    for i in range(13):
+        a = math.radians(-60 + i * 10)
+        båge.append((0.2 * math.cos(a), 0.2 * math.sin(a) + 0.2))
+    for i in range(12, -1, -1):
+        a = math.radians(-60 + i * 10)
+        båge.append((0.17 * math.cos(a), 0.17 * math.sin(a) + 0.2))
+    svep = form("Svepet", båge, (PLATS["lasse"] + 0.04, 0.24, -0.02), SVEP, 0.003)
+    # Majkens maskrosfrön: små lysande prickar som driver åt höger och uppåt
+    FRÖ = material("Fröet", (1, 1, 1), 0.5, emission=(1.0, 0.97, 0.82), styrka=1.6)
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=0.011, location=(0, 0, -5))
+    fröform = bpy.context.object
+    fröform.data.materials.append(FRÖ)
+    frön = []
+    for i in range(48):
+        o = fröform.copy()
+        bpy.context.collection.objects.link(o)
+        frön.append((o, random.uniform(0.25, 0.75), random.uniform(-0.12, 0.35), random.uniform(-0.03, 0.03),
+                     random.uniform(0, 0.5), random.uniform(0, 6.28)))
+    # Stinas bjällra: tre gyllene ringar som vidgas och bleknar
+    VÅG = material("Vågen", (0.9, 0.6, 0.15), 0.3, emission=(1.0, 0.55, 0.12), styrka=0.7)
+    ringar = []
+    for i in range(3):
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.05, minor_radius=0.0025, location=(PLATS["stina"], 0.25, 0.24),
+                                         rotation=(math.pi / 2, 0, 0))
+        r = bpy.context.object
+        r.data.materials.append(VÅG)
+        ringar.append(r)
+elif SCEN == "p7_jakten":
+    ridå_upp = None
+    ramp.energy = 55
+    tak.energy = 45
+    HÖJD = {"lasse": 0.42, "majken": 0.34, "stina": 0.33, "moss": 0.44}
+    for d in HÖJD:
+        dockor[d] = docka(d, HÖJD[d], (-3, 0.27, 0))
+    JSTART = {"moss": 0.2, "majken": 1.0, "lasse": 1.4, "stina": 1.8}
+    JFART = {"moss": 0.5, "majken": 0.47, "lasse": 0.45, "stina": 0.43}
 else:
     ridå.hide_render = True
     ramp.energy = 55
@@ -492,6 +549,32 @@ for f in range(1, BILDER + 1):
         tak.energy = 18 + 27 * mjuk(spann(f, 20, 60))
         ramp.keyframe_insert("energy", frame=f)
         tak.keyframe_insert("energy", frame=f)
+    elif SCEN == "p6_attacker":
+        # från den ena till den andra, i takt med vems tur det är
+        vikt = vx = 0.0
+        for d, (a, b) in TUR.items():
+            k = mjuk(spann(t, a - 0.9, a)) * (1 - mjuk(spann(t, b - 0.1, b + 0.8)))
+            vikt += k
+            vx += k * PLATS[d]
+        cx = vx / max(1e-6, vikt) if vikt > 0.01 else (PLATS["lasse"] if t < 1 else PLATS["stina"])
+        kam.location = Vector((cx * 0.85 - 0.06, -1.0 + 0.05 * mjuk(u), 0.27))
+        mål.location = Vector((cx, 0.3, 0.21))
+    elif SCEN == "p7_jakten":
+        # följer jakten från sidan, sedan ut medan ridån går ner
+        ut_ = mjuk(spann(f, BILDER - 80, BILDER - 25))
+        # mitt i jakten: medel av dem som är på scenen
+        xs = [-1.15 + JFART[d] * max(0.0, t - JSTART[d]) for d in JSTART]
+        på = [x for x in xs if -0.9 < x < 0.9]
+        cx = klamra(sum(på) / len(på) if på else -0.6, -0.6, 0.6)
+        ramp.energy = 55 - 40 * ut_
+        tak.energy = 45 - 30 * ut_
+        ramp.keyframe_insert("energy", frame=f)
+        tak.keyframe_insert("energy", frame=f)
+        kam.location = Vector((cx, -1.4, 0.3)).lerp(Vector((0.1, -3.0, 0.8)), ut_)  # (plats för Mosslurvens pratbubbla)
+        mål.location = Vector((cx + 0.1, 0.3, 0.2)).lerp(Vector((0.05, 0.3, 0.55)), ut_)
+        r = mjuk(spann(f, BILDER - 60, BILDER - 15))
+        ridå.scale = (1, 1, max(0.03, r))
+        ridå.keyframe_insert("scale", frame=f)
     elif SCEN == "p3_dockorna":
         kam.location = Vector((-0.3, -1.05, 0.26)).lerp(Vector((-0.12, -0.9, 0.24)), mjuk(u))
         mål.location = Vector((-0.02, 0.3, 0.2))
@@ -570,6 +653,69 @@ for f in range(1, BILDER + 1):
             for g in [o] + list(o.children):
                 g.hide_render = abs(x[d]) > 1.0
                 g.keyframe_insert("hide_render", frame=f)
+    elif SCEN == "p6_attacker":
+        for d, o in dockor.items():
+            a, b = TUR[d]
+            k = spann(t, a, b)
+            på = 0 < k < 1
+            fas = {"lasse": 0, "majken": 1.3, "stina": 2.1}[d]
+            if d == "lasse":
+                # tar sats bakåt och svingar framåt
+                v = -8 * mjuk(spann(t, a, a + 0.35)) + 22 * mjuk(spann(t, a + 0.35, a + 0.6)) - 14 * mjuk(spann(t, a + 0.9, b))
+                o.rotation_euler = (0, math.radians(v), 0)
+                o.location = (PLATS[d], 0.27, 0.0)
+            elif d == "majken":
+                # lutar sig fram och blåser
+                o.rotation_euler = (0, math.radians(7 * math.sin(math.pi * k) if på else 0), 0)
+                o.location = (PLATS[d], 0.27, 0.0)
+            else:
+                # skakar bjällran: små hopp
+                o.rotation_euler = (0, math.radians(4 * math.sin(t * 30) * (1 if på else 0)), 0)
+                o.location = (PLATS[d], 0.27, 0.015 * abs(math.sin(t * 15)) * (1 if på else 0))
+            o.keyframe_insert("location", frame=f)
+            o.keyframe_insert("rotation_euler", frame=f)
+        # svepet: syns när han svingar, sveper uppifrån och ner och bleknar (skalas bort)
+        a, b = TUR["lasse"]
+        s = spann(t, a + 0.35, a + 0.75)
+        syns = 0 < s < 1 or 0 < spann(t, a + 0.75, a + 1.0) < 1
+        svep.rotation_euler = (0, math.radians(-50 + 80 * s), 0)
+        k = 1.0 - mjuk(spann(t, a + 0.75, a + 1.0))
+        svep.scale = (max(0.01, k), 1, max(0.01, k))
+        svep.hide_render = not syns
+        svep.keyframe_insert("rotation_euler", frame=f)
+        svep.keyframe_insert("scale", frame=f)
+        svep.keyframe_insert("hide_render", frame=f)
+        # fröna
+        a, b = TUR["majken"]
+        for o, fart, lyft, dy, start, fas in frön:
+            s = t - (a + 0.3 + start)
+            if s < 0 or s > 2.6:
+                o.location = (0, 0, -5)
+            else:
+                o.location = (PLATS["majken"] + 0.1 + fart * s, 0.24 + dy, 0.24 + lyft * s * 0.5 + 0.02 * math.sin(s * 4 + fas))
+            o.keyframe_insert("location", frame=f)
+        # ringarna
+        a, b = TUR["stina"]
+        for i, r in enumerate(ringar):
+            s = spann(t, a + 0.2 + i * 0.45, a + 1.4 + i * 0.45)
+            r.scale = (1 + 5 * s, 1 + 5 * s, 1)
+            r.hide_render = not (0 < s < 1)
+            r.keyframe_insert("scale", frame=f)
+            r.keyframe_insert("hide_render", frame=f)
+    elif SCEN == "p7_jakten":
+        # Mosslurven först, sedan Majken, pappa och Stina; alla åt höger, med gungande steg
+        for d, o in dockor.items():
+            s = max(0.0, t - JSTART[d])
+            x = -1.15 + JFART[d] * s
+            fas = {"majken": 1.3, "lasse": 0, "stina": 2.1, "moss": 0.7}[d]
+            o.location = (x, 0.27, 0.02 * abs(math.sin(t * 9 + fas)) if -1.0 < x < 1.0 else 0)
+            # barnen och pappa ser åt höger i bilden, åt det håll de springer; Mosslurven åt vänster
+            o.scale = (-1, 1, 1) if d == "moss" else (1, 1, 1)
+            o.keyframe_insert("location", frame=f)
+            o.keyframe_insert("scale", frame=f)
+            for g in [o] + list(o.children):
+                g.hide_render = abs(x) > 1.0
+                g.keyframe_insert("hide_render", frame=f)
     elif SCEN == "p4_mosslurven":
         a = spann(f, 1, BILDER)
         m = dockor["moss"]
@@ -590,7 +736,7 @@ for o in bpy.data.objects:
             pass
 
 os.makedirs(UT, exist_ok=True)
-if SCEN == "p5_samtal":
+if SCEN in ("p5_samtal", "p6_attacker", "p7_jakten"):
     # dockornas huvuden i bilden (0–1, nerifrån), bild för bild, för pratbubblorna (compose.swift)
     import json
     from bpy_extras.object_utils import world_to_camera_view

@@ -1,0 +1,23 @@
+# The cut of the short trailer "The Thief of Christmas Night – Paper Theatre: short" (docs/FILMER.md),
+# 19 s, in English. The same pictures as klipp6.txt.
+version 3
+jul
+nymusik
+namn "The Thief of Christmas Night"
+
+blender p1_teatern 4
+blender p6_attacker 8
+blender p7_jakten 7
+
+skylt 4.6 6.6 "Lasse swings the steel key"
+skylt 7.0 9.0 "Majken blows dandelion seeds that put creatures to sleep"
+skylt 9.4 11.7 "Stina rings her sleigh bell"
+bubbla 13.2 14.8 moss "Catch me if you can!"
+
+titel 16.4 19 "A platformer for one to three · on Christmas night"
+skylt 17.2 19 "Play free in your browser"
+
+musik 0 speldosa 1 början
+musik 3.8 alla 0.6
+musik 12 alla 0.85
+musik 16.4 fest
