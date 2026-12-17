@@ -23,6 +23,11 @@ Scener:
                  glider från den ena till den andra (2026-12-17)
   p7_jakten      7 s  Mosslurven springer över scenen med speldosan och de tre efter honom; kameran
                  följer med från sidan, drar sig sedan tillbaka och ridån går ner (för titeln)
+  s1_julafton … s5_fest  sagan i fem scener, med spelets egna bakgrunder som kulisser i fem lager
+                 (assets/backgrounds/<region>_jul/l0–l4.webp och sky.svg): julafton, när Mosslurven
+                 smyger iväg med speldosan; spåret av mossa; resan genom de sex regionerna, där
+                 kulisserna sjunker och stiger vid varje byte och ett ljud (en not) kommer tillbaka;
+                 Kullen i gryningen, där han sätter sig; och festen, då ridån går ner (2026-12-17)
 Alla scener med dockor skriver dockornas huvuden till <utmapp>/ankare.json.
 """
 
@@ -35,7 +40,9 @@ import bpy
 from mathutils import Vector
 
 SCENER = {"p1_teatern": 100, "p2_ridan": 75, "p3_dockorna": 100, "p4_mosslurven": 75, "p5_samtal": 0,
-          "p6_attacker": 200, "p7_jakten": 175}
+          "p6_attacker": 200, "p7_jakten": 175,
+          "s1_julafton": 225, "s2_sparet": 200, "s3_resan": 900, "s4_kullen": 300, "s5_fest": 250}
+SAGA = ("s1_julafton", "s2_sparet", "s3_resan", "s4_kullen", "s5_fest")
 KLIPP = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "klipp3.txt")
 
 
@@ -323,7 +330,7 @@ kulisser = [gran("Kuliss vänster fram", -0.8, 0.34, 0.62), gran("Kuliss höger 
 
 # fonden: spelets bild, platt, med sina egna färger
 fondfil = {"p1_teatern": "dockorna.png", "p2_ridan": "ridan.png", "p3_dockorna": "dockorna.png", "p4_mosslurven": "mosslurven.png",
-           "p5_samtal": "dockorna.png", "p6_attacker": "dockorna.png", "p7_jakten": "mosslurven.png"}[SCEN]
+           "p5_samtal": "dockorna.png", "p6_attacker": "dockorna.png", "p7_jakten": "mosslurven.png"}.get(SCEN, "dockorna.png")
 fondmat, _ = bildmaterial("Fonden", os.path.join(FONDER, fondfil), lyser=True)
 # i samtalet syns scenen snett och nära: fonden görs större än öppningen, så att ingen kant syns
 FS = 1.35 if SCEN in ("p5_samtal", "p6_attacker", "p7_jakten") else 1.0
@@ -453,6 +460,291 @@ elif SCEN == "p5_samtal":
     PLATS = {"majken": -0.42, "lasse": -0.15, "stina": 0.18, "moss": 0.5}
     for d in HÖJD:
         dockor[d] = docka(d, HÖJD[d], (-3, 0.27, 0))
+elif SCEN in SAGA:
+    # Sagan (s1–s5): spelets egna bakgrunder som kulisser på teatern, fem lager på olika djup,
+    # med regionens himmel längst bak. Lagren står på scengolvet och glider åt vänster när
+    # dockorna vandrar; vid ett regionbyte sjunker de gamla kulisserna ner genom golvet och de
+    # nya stiger upp.
+    ridå_upp = (6, 40) if SCEN == "s1_julafton" else None
+    if SCEN != "s1_julafton":
+        ridå.hide_render = SCEN != "s5_fest"
+    fonden_obj = bpy.data.objects["Fonden"]
+    fonden_obj.hide_render = True
+    ramp.energy = 55
+    tak.energy = 45
+    BAKGRUNDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "assets", "backgrounds")
+    REGIONER = ["tradgarden_jul", "skogen_jul", "tjarnen_jul", "myren_jul", "berget_jul", "kullen_jul"]
+    LAGER_Y = [0.66, 0.58, 0.5, 0.42, 0.34]  # l0 längst bak … l4 närmast
+    LAGER_H = 1.25  # lagrets höjd (bilden är 3600 × 920)
+
+    def kulissmaterial(namn, fil):
+        m = bpy.data.materials.new(namn)
+        m.use_nodes = True
+        nt = m.node_tree
+        for n in list(nt.nodes):
+            nt.nodes.remove(n)
+        ut_ = nt.nodes.new("ShaderNodeOutputMaterial")
+        tex = nt.nodes.new("ShaderNodeTexImage")
+        tex.image = bpy.data.images.load(fil)
+        tex.interpolation = "Cubic"
+        em = nt.nodes.new("ShaderNodeEmission")
+        genom = nt.nodes.new("ShaderNodeBsdfTransparent")
+        mix = nt.nodes.new("ShaderNodeMixShader")
+        nt.links.new(tex.outputs["Color"], em.inputs["Color"])
+        nt.links.new(tex.outputs["Alpha"], mix.inputs[0])
+        nt.links.new(genom.outputs[0], mix.inputs[1])
+        nt.links.new(em.outputs[0], mix.inputs[2])
+        nt.links.new(mix.outputs[0], ut_.inputs["Surface"])
+        return m, tex.image
+
+    def himmelsfärger(region):
+        import re
+        txt = open(os.path.join(BAKGRUNDER, region, "sky.svg"), encoding="utf-8").read()
+        stopp = re.findall(r'<stop offset="([\d.]+)" stop-color="#([0-9a-fA-F]{6})"', txt)
+        return [(float(o), tuple(int(c[i:i + 2], 16) / 255 for i in (0, 2, 4))) for o, c in stopp] or [(0, (0.03, 0.06, 0.15)), (1, (0.2, 0.3, 0.5))]
+
+    def himmel(region, gry=0.0):
+        """En himmel som bild: regionens toning uppifrån och ner; gry > 0 värmer den mot gryningen."""
+        stopp = himmelsfärger(region)
+        H = 128
+        bild = bpy.data.images.new("Himmel " + region, 2, H)
+        px = []
+        for j in range(H):
+            o = 1 - j / (H - 1)  # 0 överst
+            for k in range(len(stopp) - 1):
+                if stopp[k][0] <= o <= stopp[k + 1][0]:
+                    a, b = stopp[k], stopp[k + 1]
+                    s = (o - a[0]) / max(1e-6, b[0] - a[0])
+                    c = [a[1][i] + (b[1][i] - a[1][i]) * s for i in range(3)]
+                    break
+            else:
+                c = list(stopp[-1][1] if o > stopp[-1][0] else stopp[0][1])
+            if gry:
+                varm = (0.98, 0.62, 0.42) if o > 0.5 else (0.45, 0.42, 0.62)
+                w = gry * (o ** 1.5)
+                c = [c[i] * (1 - w) + varm[i] * w for i in range(3)]
+            px += list(c) + [1.0] + list(c) + [1.0]  # (bilden är i sRGB, som svg-filens färger)
+        bild.pixels = px
+        m = bpy.data.materials.new("Himmel " + region)
+        m.use_nodes = True
+        nt = m.node_tree
+        for n in list(nt.nodes):
+            nt.nodes.remove(n)
+        ut_ = nt.nodes.new("ShaderNodeOutputMaterial")
+        tex = nt.nodes.new("ShaderNodeTexImage")
+        tex.image = bild
+        em = nt.nodes.new("ShaderNodeEmission")
+        nt.links.new(tex.outputs["Color"], em.inputs["Color"])
+        nt.links.new(em.outputs[0], ut_.inputs["Surface"])
+        return m
+
+    def kulissset(region, gry=0.0):
+        """Regionens fem lager och himmel, som en grupp att flytta (x: glid, z: upp och ner)."""
+        rot = bpy.data.objects.new("Kulisser " + region, None)
+        bpy.context.collection.objects.link(rot)
+        h = platta("Himmel " + region, (0, 0.74, OH / 2 + 0.05), OW * 2.6, OH * 1.8, himmel(region, gry))
+        h.parent = rot
+        lager = []
+        for i in range(5):
+            fil = os.path.join(BAKGRUNDER, region, "l%d.webp" % i)
+            mat, bild = kulissmaterial("Kuliss %s l%d" % (region, i), fil)
+            w, hh = bild.size
+            o = platta("Kuliss %s l%d" % (region, i), (0, LAGER_Y[i], LAGER_H / 2 - 0.03), LAGER_H * w / hh, LAGER_H, mat)
+            o.parent = rot
+            lager.append(o)
+        return rot, h, lager
+
+    # vilka kulisser scenen har
+    if SCEN in ("s1_julafton", "s2_sparet"):
+        SET = [kulissset("tradgarden_jul")]
+    elif SCEN == "s3_resan":
+        SET = [kulissset(r) for r in REGIONER]
+    else:
+        SET = [kulissset("kullen_jul", gry=0.55 if SCEN == "s4_kullen" else 0.8)]
+    # de närmaste kulisserna (granarna vid sidorna) står kvar, de bakre tas bort
+    for o in kulisser[2:]:
+        o.hide_render = True
+        for g in o.children:
+            g.hide_render = True
+
+    HÖJD = {"lasse": 0.42, "majken": 0.34, "stina": 0.33, "moss": 0.44}
+    for d in HÖJD:
+        dockor[d] = docka(d, HÖJD[d], (-3, 0.27, 0))
+
+    # mossan i snön: gröna tussar som leder åt höger (spåret)
+    MOSSA = material("Mossan", (0.18, 0.32, 0.1), 0.9)
+    tussar = []
+    if SCEN in ("s2_sparet", "s3_resan"):
+        for i in range(14):
+            bpy.ops.mesh.primitive_uv_sphere_add(radius=0.018, location=(0, 0.22, 0.004))
+            o = bpy.context.object
+            o.scale = (1.4, 1.0, 0.35)
+            o.data.materials.append(MOSSA)
+            tussar.append((o, i * 0.22 + random.uniform(-0.03, 0.03)))
+
+    # ljuden som kommer tillbaka: lysande noter (ett huvud och en hals med flagga)
+    NOT = material("Noten", (0.95, 0.75, 0.3), 0.3, emission=(1.0, 0.68, 0.22), styrka=1.2)
+    noter = []
+    def not_figur(namn):
+        rot = bpy.data.objects.new(namn, None)
+        bpy.context.collection.objects.link(rot)
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.022, location=(0, 0, 0))
+        hu = bpy.context.object
+        hu.scale = (1.3, 0.5, 0.95)
+        hu.rotation_euler = (0, math.radians(-25), 0)
+        hu.data.materials.append(NOT)
+        hu.parent = rot
+        k = kub(namn + " hals", (0.026, 0, 0.065), (0.006, 0.006, 0.13), NOT, rot)
+        form(namn + " flagga", [(0, 0), (0.035, -0.03), (0.03, -0.055), (0, -0.03)], (0.026, 0, 0.13), NOT, 0.005).parent = rot
+        rot.location = (0, 0, -5)
+        return rot
+    if SCEN in ("s3_resan", "s5_fest"):
+        for i in range(6 if SCEN == "s3_resan" else 10):
+            noter.append(not_figur("Not %d" % i))
+
+    # festens ljusslinga
+    slinga = []
+    if SCEN == "s5_fest":
+        for i in range(15):
+            x = -0.75 + 1.5 * i / 14
+            färg = [(1.0, 0.3, 0.2), (1.0, 0.8, 0.3), (0.4, 0.8, 1.0)][i % 3]
+            m = material("Lampa %d" % i, färg, 0.3, emission=färg, styrka=3.0)
+            bpy.ops.mesh.primitive_uv_sphere_add(radius=0.011, location=(x, 0.31, 0.6 - 0.08 * (1 - ((x / 0.75) ** 2))))
+            bpy.context.object.data.materials.append(m)
+            slinga.append(bpy.context.object)
+
+    def ställ_set(i, x, z):
+        rot = SET[i][0]
+        rot.location = (x, 0, z)
+        rot.keyframe_insert("location", frame=f)
+        # himlen står still (den följer inte kulisserna) och byts när de nya kulisserna är halvvägs uppe
+        SET[i][1].location = (-x, 0.74, OH / 2 + 0.05 - z)
+        SET[i][1].keyframe_insert("location", frame=f)
+        SET[i][1].hide_render = z < -0.68
+        SET[i][1].keyframe_insert("hide_render", frame=f)
+        for o in SET[i][2]:
+            o.hide_render = z <= -1.2
+            o.keyframe_insert("hide_render", frame=f)
+
+    def saga_kamera(f, t, u):
+        nära = Vector((0.03 * math.sin(t * 0.21), -1.45 + 0.04 * math.sin(t * 0.13), 0.3))
+        if SCEN == "s1_julafton":
+            inne = mjuk(spann(f, 30, 95))
+            kam.location = Vector((0.18, -3.3, 0.85)).lerp(nära, inne)
+            mål.location = Vector((0.05, 0.3, 0.55)).lerp(Vector((0.0, 0.3, 0.3)), inne)
+            ramp.energy = 12 + 43 * mjuk(spann(f, 20, 60))
+            tak.energy = 18 + 27 * mjuk(spann(f, 20, 60))
+            ramp.keyframe_insert("energy", frame=f)
+            tak.keyframe_insert("energy", frame=f)
+        elif SCEN == "s5_fest":
+            ute = mjuk(spann(f, BILDER - 90, BILDER - 30))
+            kam.location = nära.lerp(Vector((0.1, -3.0, 0.8)), ute)
+            mål.location = Vector((0.0, 0.3, 0.3)).lerp(Vector((0.05, 0.3, 0.55)), ute)
+            r = mjuk(spann(f, BILDER - 70, BILDER - 25))
+            ridå.scale = (1, 1, max(0.03, r))
+            ridå.keyframe_insert("scale", frame=f)
+            ramp.energy = 55 - 40 * ute
+            tak.energy = 45 - 30 * ute
+            ramp.keyframe_insert("energy", frame=f)
+            tak.keyframe_insert("energy", frame=f)
+        else:
+            kam.location = nära
+            mål.location = Vector((0.0, 0.3, 0.3))
+        # kulisserna
+        if SCEN == "s3_resan":
+            for i in range(len(SET)):
+                tr = t - 6 * i
+                upp = 1.0 if i == 0 else mjuk(spann(tr, -0.2, 0.7))
+                ner = 0.0 if i == len(SET) - 1 else mjuk(spann(tr, 5.6, 6.4))
+                z = -1.35 * (1 - upp) - 1.35 * ner
+                ställ_set(i, 0.9 - 0.3 * max(-0.5, min(6.5, tr)), z)
+        elif SCEN in ("s1_julafton", "s2_sparet"):
+            ställ_set(0, 0.6 - 0.04 * t - (0.0 if SCEN == "s1_julafton" else 0.36), 0)
+        else:
+            ställ_set(0, 0.2, 0)
+
+    def saga_dockor(f, t):
+        x = {"majken": -3.0, "lasse": -3.0, "stina": -3.0, "moss": -3.0}
+        z = {d: 0.0 for d in x}
+        vänd = {d: 1 for d in x}
+        rot = {d: 0.0 for d in x}
+        steg = lambda fas, på=1: 0.012 * abs(math.sin(t * 7 + fas)) * på
+        if SCEN == "s1_julafton":
+            # Mosslurven smyger över scenen med speldosan, åt höger
+            s = spann(t, 3.2, 8.4)
+            x["moss"] = -1.15 + 2.3 * s
+            z["moss"] = 0.02 * abs(math.sin(t * 6)) if 0 < s < 1 else 0
+            vänd["moss"] = -1
+        elif SCEN == "s2_sparet":
+            in_ = mjuk(spann(t, 0.2, 1.8))
+            for d, mål_x, fas in (("majken", -0.42, 1.3), ("lasse", -0.15, 0.0), ("stina", 0.12, 2.1)):
+                x[d] = -1.3 + (mål_x + 1.3) * in_
+                z[d] = steg(fas, 1 if 0 < in_ < 1 else 0)
+            # de går efter spåret åt höger på slutet
+            ut_ = mjuk(spann(t, BILDER / 25 - 1.6, BILDER / 25))
+            for d in ("majken", "lasse", "stina"):
+                x[d] += 1.6 * ut_
+                z[d] += steg(1.0, 1 if 0 < ut_ < 1 else 0)
+        elif SCEN == "s3_resan":
+            for d, xx, fas in (("majken", -0.42, 1.3), ("lasse", -0.17, 0.0), ("stina", 0.08, 2.1)):
+                x[d] = xx + 0.015 * math.sin(t * 0.7 + fas)
+                z[d] = steg(fas)
+            # noterna: en per region, upp ur kulisserna till höger och iväg uppåt
+            for i, n in enumerate(noter):
+                tr = t - 6 * i - 2.4
+                if 0 < tr < 3.2:
+                    n.location = (0.55 - 0.25 * tr, 0.24, 0.18 + 0.22 * tr)
+                    n.rotation_euler = (0, 0.25 * math.sin(tr * 4), 0)
+                    s = min(1, tr / 0.4, (3.2 - tr) / 0.5)
+                    n.scale = (s, s, s)
+                else:
+                    n.location = (0, 0, -5)
+                n.keyframe_insert("location", frame=f)
+                n.keyframe_insert("rotation_euler", frame=f)
+                n.keyframe_insert("scale", frame=f)
+        elif SCEN == "s4_kullen":
+            # Mosslurven står med speldosan; familjen kommer, och han sätter sig
+            x["moss"] = 0.42
+            vänd["moss"] = 1
+            in_ = mjuk(spann(t, 0.3, 2.6))
+            for d, mål_x, fas in (("majken", -0.4, 1.3), ("lasse", -0.15, 0.0), ("stina", 0.12, 2.1)):
+                x[d] = -1.3 + (mål_x + 1.3) * in_
+                z[d] = steg(fas, 1 if 0 < in_ < 1 else 0)
+            sätt = mjuk(spann(t, 3.4, 4.4))
+            z["moss"] = -0.07 * sätt
+            rot["moss"] = math.radians(-6) * sätt
+        else:
+            # festen: alla fyra dansar på stället
+            for d, xx, fas in (("majken", -0.45, 1.3), ("lasse", -0.2, 0.0), ("stina", 0.05, 2.1), ("moss", 0.32, 0.7)):
+                x[d] = xx + 0.03 * math.sin(t * 2.2 + fas)
+                z[d] = 0.035 * abs(math.sin(t * 5 + fas))
+                rot[d] = math.radians(6) * math.sin(t * 5 + fas)
+            vänd["moss"] = 1
+            vänd["stina"] = -1 if math.sin(t * 1.3) > 0 else 1
+            for i, n in enumerate(noter):
+                a = t * 0.9 + i * 2 * math.pi / len(noter)
+                n.location = (0.68 * math.cos(a), 0.33, 0.5 + 0.07 * math.sin(a * 1.3))
+                n.rotation_euler = (0, 0.3 * math.sin(a * 3), 0)
+                n.scale = (0.6, 0.6, 0.6)
+                n.keyframe_insert("location", frame=f)
+                n.keyframe_insert("scale", frame=f)
+                n.keyframe_insert("rotation_euler", frame=f)
+        for d, o in dockor.items():
+            o.location = (x[d], 0.27, z[d])
+            o.scale = (vänd[d], 1, 1)
+            o.rotation_euler = (0, rot[d], 0)
+            o.keyframe_insert("location", frame=f)
+            o.keyframe_insert("scale", frame=f)
+            o.keyframe_insert("rotation_euler", frame=f)
+            for g in [o] + list(o.children):
+                g.hide_render = abs(x[d]) > 1.0
+                g.keyframe_insert("hide_render", frame=f)
+        # mosstussarna glider med kulisserna i resan
+        for o, x0 in tussar:
+            xx = 0.0 + x0 - (0.3 * t if SCEN == "s3_resan" else 0.0)
+            xx = (xx + 0.3) % 3.1 - 0.3 if SCEN == "s3_resan" else xx
+            o.location = (xx, 0.22, 0.004)
+            o.keyframe_insert("location", frame=f)
 elif SCEN == "p6_attacker":
     ridå.hide_render = True
     ramp.energy = 55
@@ -549,6 +841,8 @@ for f in range(1, BILDER + 1):
         tak.energy = 18 + 27 * mjuk(spann(f, 20, 60))
         ramp.keyframe_insert("energy", frame=f)
         tak.keyframe_insert("energy", frame=f)
+    elif SCEN in SAGA:
+        saga_kamera(f, t, u)
     elif SCEN == "p6_attacker":
         # från den ena till den andra, i takt med vems tur det är
         vikt = vx = 0.0
@@ -653,6 +947,8 @@ for f in range(1, BILDER + 1):
             for g in [o] + list(o.children):
                 g.hide_render = abs(x[d]) > 1.0
                 g.keyframe_insert("hide_render", frame=f)
+    elif SCEN in SAGA:
+        saga_dockor(f, t)
     elif SCEN == "p6_attacker":
         for d, o in dockor.items():
             a, b = TUR[d]
@@ -736,7 +1032,7 @@ for o in bpy.data.objects:
             pass
 
 os.makedirs(UT, exist_ok=True)
-if SCEN in ("p5_samtal", "p6_attacker", "p7_jakten"):
+if SCEN in ("p5_samtal", "p6_attacker", "p7_jakten") + SAGA:
     # dockornas huvuden i bilden (0–1, nerifrån), bild för bild, för pratbubblorna (compose.swift)
     import json
     from bpy_extras.object_utils import world_to_camera_view

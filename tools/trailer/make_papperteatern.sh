@@ -23,6 +23,12 @@
 #   make_papperteatern.sh kort_en    the same in English (klipp6_en.txt), into
 #                                    filmer/trailrar/The_Thief_of_Christmas_Night_Paper_Theatre_short.mp4
 #                                    (their scenes p6_attacker and p7_jakten are rendered first if missing)
+#   make_papperteatern.sh saga       the whole story in 79 s (klipp7.txt), only Blender, with the game's
+#                                    own backgrounds as layered scenery, into
+#                                    filmer/trailrar/Midsommarnattens_tjuv_Sagan.mp4
+#   make_papperteatern.sh saga_en    the same in English (klipp7_en.txt), into
+#                                    filmer/trailrar/The_Thief_of_Christmas_Night_The_Story.mp4
+#                                    (the scenes s1_julafton … s5_fest, about 2,5 hours, if missing)
 #   (a second word snabb with spelet, tre or tre_en: the cut at 25 a second, to look at quickly)
 # BLENDER=<dir>: the Blender scenes' pictures (default build/trailer3/blender, made by
 # tools/trailer/blender/papperteater.sh from the dolls and backdrops made here: the game's figures
@@ -43,13 +49,15 @@ tre) CUT=tools/trailer/klipp5.txt FILM=filmer/trailrar/Midsommarnattens_tjuv_Pap
 tre_en) CUT=tools/trailer/klipp5_en.txt FILM=filmer/trailrar/The_Thief_of_Christmas_Night_Paper_Theatre.mp4 ;;
 kort) CUT=tools/trailer/klipp6.txt FILM=filmer/trailrar/Midsommarnattens_tjuv_Papperteatern_kort.mp4 ;;
 kort_en) CUT=tools/trailer/klipp6_en.txt FILM=filmer/trailrar/The_Thief_of_Christmas_Night_Paper_Theatre_short.mp4 ;;
+saga) CUT=tools/trailer/klipp7.txt FILM=filmer/trailrar/Midsommarnattens_tjuv_Sagan.mp4 ;;
+saga_en) CUT=tools/trailer/klipp7_en.txt FILM=filmer/trailrar/The_Thief_of_Christmas_Night_The_Story.mp4 ;;
 esac
-case $1 in kort | kort_en)
+case $1 in kort | kort_en | saga | saga_en)
     for scen in $(awk '$1 == "blender" { print $2 }' $CUT); do
         [ -d "$BLENDER/$scen" ] || BLENDER="$BLENDER" DOCKOR="$OUT/dockor" FONDER="$OUT/fond" tools/trailer/blender/papperteater.sh "$scen"
     done ;;
 esac
-case $1 in spelet | tre | tre_en | kort | kort_en) if [ "$2" = snabb ]; then set -- snabb; else set -- klipp; fi ;; esac
+case $1 in spelet | tre | tre_en | kort | kort_en | saga | saga_en) if [ "$2" = snabb ]; then set -- snabb; else set -- klipp; fi ;; esac
 mkdir -p "$OUT/webb" filmer/trailrar
 cmake --build build --target msnt_trailer2
 swiftc -O -o "$OUT/encode_stream" tools/film/encode_stream.swift 2>/dev/null

@@ -1,0 +1,42 @@
+# Klipplistan till trailern "Midsommarnattens tjuv – Sagan" (docs/FILMER.md), 79 s, helt i Blender:
+# hela sagan på leksaksteatern, med spelets egna bakgrunder som kulisser i fem lager. Julafton, då
+# Mosslurven smyger iväg med farmors speldosa (s1_julafton); spåret av mossa (s2_sparet); resan
+# genom de sex regionerna, där kulisserna sjunker och stiger och ett ljud kommer tillbaka i varje
+# (s3_resan); Kullen i gryningen, där han sätter sig (s4_kullen); och festen (s5_fest).
+# Tiderna följer scenerna i tools/trailer/blender/papperteater.py. Samma format som klipp3.txt.
+version 3
+jul
+nymusik
+
+blender p1_teatern 4
+blender s1_julafton 9
+blender s2_sparet 8
+blender s3_resan 36
+blender s4_kullen 12
+blender s5_fest 10
+
+skylt 4.8 8.4 "Julafton. Medan familjen dansade kring granen …"
+skylt 8.6 12.8 "… smög Mosslurven ut med farmors speldosa."
+bubbla 15.0 16.8 majken "Speldosan är borta!"
+bubbla 17.0 18.8 lasse "Mossa i snön – det är hans spår!"
+bubbla 19.0 20.6 stina "Kom, vi följer det!"
+skylt 21.4 23.8 "Genom trädgården …"
+skylt 24.2 26.8 "Varje väsen de mötte gav tillbaka ett ljud."
+skylt 27.4 32.6 "… in i den mörka skogen …"
+skylt 33.4 38.6 "… över den frusna tjärnen …"
+skylt 39.4 44.6 "… genom myren i mörkret …"
+skylt 45.4 50.6 "… in i berget …"
+skylt 51.4 56.6 "… och upp på Mosslurvens kulle, när det började ljusna."
+bubbla 62.0 64.8 moss "Det var så tyst i skogen … jag ville bara inte vara ensam."
+bubbla 65.2 67.8 majken "Då får du följa med oss hem!"
+skylt 69.4 74.8 "Och den julen dansade de alla kring granen."
+
+titel 75.6 79 "Ett plattformsspel för en till tre · i julnatten"
+skylt 76.6 79 "Spela gratis i webbläsaren"
+
+musik 0 speldosa 1 början
+musik 13 alla 0.35
+musik 21 alla 0.55
+musik 45 alla 0.7
+musik 57 speldosa 1 början
+musik 69 fest

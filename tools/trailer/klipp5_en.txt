@@ -23,7 +23,7 @@ blender p1_teatern 4
 # Ridån går upp, dockorna kommer in och pratar; Mosslurven kommer förbi; ridån går ner
 blender p5_samtal 62
 
-bubbla 9.0 12.2 lasse "The Moss Troll has stolen the sounds from the garden!"
+bubbla 9.0 12.2 lasse "Mosslurk has stolen the sounds from the garden!"
 bubbla 12.4 14.6 majken "How do we get them back?"
 bubbla 14.8 19.6 lasse "We follow his tracks: twenty levels in six regions, from the garden to his hill."
 bubbla 19.8 24.2 stina "Every creature we meet gives back a sound, and the music grows with each one."
@@ -31,7 +31,7 @@ bubbla 24.4 26.4 majken "Who gets to come along?"
 bubbla 26.6 31.4 lasse "All three of us! I swing the steel key and carry the smallest on my shoulders."
 bubbla 31.6 36.0 stina "I ring my sleigh bell, and my candle makes the fog step aside. And I crawl under fences!"
 bubbla 36.2 39.8 majken "And I blow dandelion seeds that put creatures to sleep, and I slide tackle!"
-bubbla 40.0 44.6 lasse "Play one, two or three. With fewer of you the computer plays the rest, and the Gnome asks how much it should help."
+bubbla 40.0 44.6 lasse "Play one, two or three. With fewer of you the computer plays the rest, and the Christmas Gnome asks how much it should help."
 bubbla 44.8 49.2 stina "At one keyboard, on the TV with your phones, or online. Free at thohig.github.io/arcadesv!"
 bubbla 49.4 52.4 majken "But hurry! If dawn comes first, the trail goes cold."
 bubbla 53.6 57.0 moss "Hmpf. The sounds are mine now. Catch me if you can!"

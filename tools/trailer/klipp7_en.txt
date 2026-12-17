@@ -1,0 +1,39 @@
+# The cut of the trailer "The Thief of Christmas Night – The Story" (docs/FILMER.md), 79 s, in
+# English. The same pictures as klipp7.txt.
+version 3
+jul
+nymusik
+namn "The Thief of Christmas Night"
+
+blender p1_teatern 4
+blender s1_julafton 9
+blender s2_sparet 8
+blender s3_resan 36
+blender s4_kullen 12
+blender s5_fest 10
+
+skylt 4.8 8.4 "Christmas Eve. While the family danced around the tree …"
+skylt 8.6 12.8 "… Mosslurk crept out with Grandma's music box."
+bubbla 15.0 16.8 majken "The music box is gone!"
+bubbla 17.0 18.8 lasse "Moss in the snow – it's his trail!"
+bubbla 19.0 20.6 stina "Come on, let's follow it!"
+skylt 21.4 23.8 "Through the garden …"
+skylt 24.2 26.8 "Every creature they met gave back a sound."
+skylt 27.4 32.6 "… into the dark forest …"
+skylt 33.4 38.6 "… across the frozen pond …"
+skylt 39.4 44.6 "… through the bog in the dark …"
+skylt 45.4 50.6 "… into the mountain …"
+skylt 51.4 56.6 "… and up Mosslurk's hill, as the sky began to lighten."
+bubbla 62.0 64.8 moss "It was so quiet in the forest … I just didn't want to be alone."
+bubbla 65.2 67.8 majken "Then come home with us!"
+skylt 69.4 74.8 "And that Christmas they all danced around the tree."
+
+titel 75.6 79 "A platformer for one to three · on Christmas night"
+skylt 76.6 79 "Play free in your browser"
+
+musik 0 speldosa 1 början
+musik 13 alla 0.35
+musik 21 alla 0.55
+musik 45 alla 0.7
+musik 57 speldosa 1 början
+musik 69 fest
