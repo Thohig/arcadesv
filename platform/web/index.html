@@ -297,14 +297,14 @@ function julByDate(setting, d = new Date()) {
   return setting === 1 || (setting === 0 && (m >= 11 || (m === 1 && d.getDate() <= 6)));
 }
 const JUL = JUL_Q.has('jul') ? JUL_Q.get('jul') !== '0' : !JUL_Q.has('capture') && !JUL_Q.has('trailer') && !JUL_Q.has('film') && julByDate(julSetting);
-// The language (docs/planer/PLAN_ENGELSKA.md): Swedish is the standard and English a choice. ?lang=en
-// or ?lang=sv first (not kept), then the book's row (msnt-lang), and when nothing is kept the
-// browser's: Swedish, Norwegian or Danish give Swedish, another language English, none Swedish.
+// The language (docs/planer/PLAN_ENGELSKA.md): ?lang=en or ?lang=sv first (not kept), then the
+// book's row (msnt-lang), and when nothing is kept the browser's: Swedish gives Swedish, any other
+// language (or none) English.
 // The tools that draw the Mac's pictures or film are in Swedish unless ?lang says otherwise.
 // Changed in the book, the page loads again (the page's own texts are chosen as it loads).
 function langOfBrowser() {
   const l = (navigator.languages && navigator.languages[0]) || navigator.language || '';
-  return !l || /^(sv|nb|nn|no|da)\b/i.test(l) ? 'sv' : 'en';
+  return /^sv\b/i.test(l) ? 'sv' : 'en';
 }
 const LANG = ['sv', 'en'].includes(JUL_Q.get('lang')) ? JUL_Q.get('lang')
   : JUL_Q.has('capture') || JUL_Q.has('trailer') || JUL_Q.has('film') ? 'sv'

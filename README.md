@@ -1,72 +1,72 @@
-# Midsommarnattens tjuv
+# The Thief of Midsummer Night
 
-Ett 2D-plattformsspel för två spelare, för Mac OS 7 på PowerPC och för webbläsaren. Man spelar två vid samma tangentbord, ensam med datorn som den andra figuren, eller över nätet med en kod, också mellan webben och en Mac. På webben och på Macen kan man också hitta en medspelare man inte känner, med Snabbspel eller i listan över dem som väntar.
+*Midsommarnattens tjuv* — a cooperative 2D platformer for up to three players, made for the web browser and for classic Mac OS 7 on PowerPC. One C core runs on both, step for step.
 
-**Spela testversionen:** https://thohig.github.io/arcadesv/ (i 2,5D). Den klassiska versionen, som ritar som förut och spelar med Macarna över nätet: https://thohig.github.io/arcadesv/klassisk/
+**▶ Play it in your browser:** https://thohig.github.io/arcadesv/
 
-## Spelet
+The game is in English and Swedish: a browser set to Swedish starts in Swedish, every other one in English, and the story book has a row to switch.
 
-Mosslurven har stulit farmors speldosa och ljuden ur trädgården, och familjen följer hans spår genom en midsommarnatt: tjugo banor i sex regioner, från Trädgården till Mosslurvens kulle. Alla tre är med, Pappa Lasse, Majken och lillasyster Stina, och datorn styr dem som ingen person styr. Från 1 november till 6 januari är det i stället en julnatt.
+![The family as paper-theatre puppets: Majken blows dandelion seeds, Stina rings her sleigh bell](docs/bilder/papperteatern.gif)
 
-- [docs/SPELA.md](docs/SPELA.md): figurerna, banorna, tangenterna, sagoboken och menyerna
-- [docs/FIGURER.md](docs/FIGURER.md): vad varje figur kan och hur paren fungerar
-- [docs/NATVERK.md](docs/NATVERK.md): nätspel, också med någon man inte känner
-- [docs/README.md](docs/README.md): all dokumentation, med vad som gäller nu och vad som är planer och historik
+## The story
 
-## Struktur
+Mosslurk has stolen Grandma's music box and all the sounds of the garden, and the family follows his trail of moss through one Midsummer night: twenty levels in six regions, from the Garden to Mosslurk's hill. Dad, big sister Majken and little sister Stina are always all three there, and the computer plays whoever no person does. From 1 November to 6 January it is a Christmas night instead, with snow on the roofs.
 
-| Mapp | Innehåll |
+![Dad, Majken and Stina follow the moss trail past the maypole in the Garden](docs/bilder/tradgarden.jpg)
+
+![The story book: the Gnome waits by the gate with his lantern](docs/bilder/sagobok.jpg)
+
+## What's in it
+
+- **One, two or three players.** Two at one keyboard (a game pad for Stina), alone with the computer playing the other two, or over the internet with a four-digit code. On a TV the phones can be the game pads.
+- **Find a stranger to play with.** *Quick game* or the list of players who are waiting, all from the game's own menu.
+- **A story book instead of a title menu.** You answer the story's questions (how many of you, who you are, how brave) and the book becomes your settings.
+- **Three characters who need each other.** Dad carries Majken on his shoulders and throws her high; the smallest crawls through badger setts. Each has one attack: a key, a dandelion, a willow whistle.
+- **Folk-tale creatures from Swedish folklore,** music per region with nyckelharpa, and backgrounds painted as vectors and rendered in Blender, drawn in 2.5D with three.js.
+- **A real Mac OS 7 version** (PowerPC, 256 colours, 8 MB of memory) that once played over the network with the web, now frozen on the `mac-1` branch.
+
+## Under the hood
+
+| Folder | What |
 | --- | --- |
-| `core/` | Spelkärnan i C99 med 16.16 fixpunkt och fast tidssteg (50 steg/s). Ingen plattformskod och inga flyttal. |
-| `platform/common/` | Ritning till en 8-bitars bildbuffert med palett, som Mac-versionen ska visa. |
-| `platform/sdl/` | Utvecklingsskal för datorn (SDL2), inte en version för spelare. Följer `main` och används för att prova kärnan, köra tester och bygga trailrar, filmer och fartmätningen. Det ritar i 8 bitar som Macen, men Macens egen bild finns på grenen `mac-1` ([UTGAVELINJE.md](docs/planer/UTGAVELINJE.md)). |
-| `platform/web/` | Webbversionen: kärnan som WebAssembly (`web_api.c`) och en sida som ritar allt som vektorgrafik (SVG), med mjuka mellanbilder mellan kärnans steg. |
-| `platform/mac/` | Mac OS 7.5–9 (Retro68). Regionernas bilder ligger som `'ARTR'`-resurser i delar och läses en region i taget (`art_res.c`). |
-| `platform/net/` | Nätspel i låst takt: AppleTalk mellan Macar, och ett relä (`tools/relay/`) mellan webb och Mac. Se [docs/NATVERK.md](docs/NATVERK.md). |
-| `assets/art/` | Figurerna och bakgrunderna fångade från webbsidans SVG (`tools/bilder/capture_art.py`) och kodade till 256 färger (`tools/bilder/build_assets.py`). |
-| `assets/backgrounds/` | Bakgrunderna som vektorgrafik, en himmel och fem lager per region, plus bonusbanornas smultronvarianter och titelns och slutets gård vid tjärnen. De ritas av `tools/bilder/bg_vector.py`. Webben visar dem renderade i Blender (`l0.webp`–`l4.webp` bredvid SVG-filerna), Macen fångar SVG-filerna ([docs/BAKGRUNDER.md](docs/BAKGRUNDER.md)). |
-| `tools/` | Verktygen, en mapp per sak: `bilder/` (bakgrunderna, Blender-lagren, bildfångsten och typsnitten för Macen), `banor/`, `prov/` (provspelning och självtest), `ljud/`, `mac/` (Macens paket), `film/`, `trailer/` och `relay/` (reläet för nätspel). Se [tools/README.md](tools/README.md). |
-| `assets/levels/` | Banor i Tiled-format. Se [docs/LEVEL_FORMAT.md](docs/LEVEL_FORMAT.md). |
-| `tests/` | Tester av kärnan som körs utan grafik. |
-| `docs/` | Dokumentationen: hur spelet fungerar nu, planerna och det som fanns före koden. Se [docs/README.md](docs/README.md). |
-| `build/`, `build-*/` | Byggen och verktygens arbetsfiler. Checkas inte in. |
-| `filmer/` | De färdiga filmerna, trailrarna och jämförelsebilderna (`hela-spelet/`, `trailrar/`, `forklarar/`, `jamforelser/`). Checkas inte in. Se [docs/FILMER.md](docs/FILMER.md). |
+| `core/` | The game core in C99: 16.16 fixed point, a fixed time step (50 steps/s), no platform code and no floating point. |
+| `platform/web/` | The web version: the core as WebAssembly (`web_api.c`) and a page that draws in 2.5D (three.js) or SVG, with smooth frames between the core's steps. |
+| `platform/mac/` | Mac OS 7.5–9 (Retro68). Region art is stored as `'ARTR'` resources and loaded one region at a time. |
+| `platform/sdl/` | A development shell (SDL2) for testing the core, running tests and making trailers and films. Not a version for players. |
+| `platform/common/` | Drawing to an 8-bit palette frame buffer, as the Mac shows it. |
+| `platform/net/` | Lockstep netplay: AppleTalk between Macs, and a relay (`tools/relay/`) for the web and the Mac. |
+| `assets/` | Levels (Tiled format), backgrounds as vector art, characters, icons. |
+| `tools/` | Background drawing, Blender layers, art capture, levels, playtesting, sound, the Mac package, films, trailers and the relay. See [tools/README.md](tools/README.md). |
+| `tests/` | Headless tests of the core. |
+| `docs/` | The documentation (in Swedish). Start at [docs/README.md](docs/README.md). |
 
-## Bygga
+### Same game everywhere: determinism
 
-Du behöver CMake, en C-kompilator och Python 3. På en Mac:
+Because the web and Mac OS 7 run the same C core, the same seed and the same key presses give exactly the same game. `core_selftest` plays every level for two minutes with random input for five seeds and prints a checksum of the state. CI runs the same test natively, in WebAssembly (`node tools/prov/web_selftest.mjs`) and on 32-bit big-endian PowerPC under QEMU, the Mac's byte order. If the outputs differ, nothing is published.
+
+## Building
+
+You need CMake, a C compiler and Python 3. On a Mac:
 
 ```bash
 brew install cmake sdl2 emscripten
 ```
 
-**Tester:**
+**Tests:**
 
 ```bash
 cmake -S . -B build && cmake --build build && ctest --test-dir build --output-on-failure
 ```
 
-**Utvecklingsskalet (SDL2):** bygg som ovan och starta sedan:
+**The development shell (SDL2):** build as above, then:
 
 ```bash
 ./build/platform/sdl/msnt
 ```
 
-Med `MSNT_SHOT=bild.bmp` ritar skalet en enda bild och skriver den till filen i stället för att öppna ett fönster. Andra variabler väljer vad som syns, till exempel:
+With `MSNT_SHOT=picture.bmp` it draws a single frame to the file instead of opening a window; `MSNT_SHOT_LEVEL`, `MSNT_SHOT_STEPS`, `MSNT_SHOT_PAIR`, `MSNT_SHOT_JUL` and more choose what is shown (see `scripted_frames` in `platform/sdl/main.c`).
 
-| Variabel | Vad |
-| --- | --- |
-| `MSNT_SHOT_LEVEL=n` | banan med index `n` i listan (0 är 1-1) |
-| `MSNT_SHOT_STEPS=n` | spelar `n` steg innan bilden tas |
-| `MSNT_SHOT_PAGE=n` | sagosidan `n` (`story_page` i `core/campaign.h`); bilden syns bara när `MSNT_SHOT_LEVEL` är en bana i sidans region |
-| `MSNT_SHOT_PAIR=0–2` | paret: Lasse + Majken, Lasse + Stina eller Majken + Stina, med deras texter och sagobilder |
-| `MSNT_SHOT_JUL=1` | julnatten, vilket datum det än är |
-| `MSNT_SHOT_MENU=n`, `MSNT_SHOT_BOOK=n` | en meny, eller sagoboken med svaret `n` på hur många (0 två, 1 en, 2 nätet); `MSNT_SHOT_SEL` väljer rad och `MSNT_SHOT_BLANK=1` visar den som första gången |
-| `MSNT_SHOT_NIGHT=procent`, `MSNT_SHOT_DREAM=1` | hur långt natten har gått, och Marans spegelvända dröm |
-
-`sips -s format png bild.bmp --out bild.png` gör om bilden till PNG. Fler variabler finns i `scripted_frames` i `platform/sdl/main.c`.
-
-**Webbversionen:**
+**The web version:**
 
 ```bash
 emcmake cmake -S . -B build-web -DMSNT_TESTS=OFF -DCMAKE_BUILD_TYPE=Release && cmake --build build-web
@@ -76,45 +76,29 @@ emcmake cmake -S . -B build-web -DMSNT_TESTS=OFF -DCMAKE_BUILD_TYPE=Release && c
 python3 -m http.server 8642 --directory build-web/site
 ```
 
-Öppna sedan http://localhost:8642.
+Then open http://localhost:8642. Add `?lang=en` or `?lang=sv` to choose the language, `?jul=0` or `?jul=1` for Midsummer or Christmas, and `?3d=0` for the flat SVG drawing.
 
-**Mac OS 7.5–9 (PowerPC):** kräver [Retro68](https://github.com/autc04/Retro68), byggt med `build-toolchain.bash --no-68k --no-carbon`.
+**Mac OS 7.5–9 (PowerPC):** needs [Retro68](https://github.com/autc04/Retro68), built with `build-toolchain.bash --no-68k --no-carbon`. The Mac version lives on the `mac-1` branch.
 
 ```bash
 cmake -S . -B build-mac -DMSNT_TESTS=OFF -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=$HOME/Retro68-build/toolchain/powerpc-apple-macos/cmake/retroppc.toolchain.cmake && cmake --build build-mac
 ```
 
-Resultatet hamnar i `build-mac/platform/mac/`: `MSNT.dsk` är en diskavbild med programmet och `MSNT.bin` är programmet i MacBinary. `MSNTSelftest` skriver ut samma kontrollsummor som `core_selftest`. CI bygger samma filer och lägger dem på Pages under `mac/`. Diskavbilden får där också filen *Läs mig först* (`platform/mac/las-mig-forst.txt`), och programmet görs också som BinHex (`tools/mac/binhex.py`), som överlever flytten till en riktig gammal Mac. `mac/version.txt` talar om byggets nummer för uppdateringarna via reläet.
+The result is in `build-mac/platform/mac/`: `MSNT.dsk` is a disk image and `MSNT.bin` the program in MacBinary. CI also makes a BinHex copy that survives the trip to a real old Mac, and publishes them on Pages under `mac/`. Measurements and what a 601 can do are in [docs/PRESTANDA.md](docs/PRESTANDA.md).
 
-Programmet ber om 8 MB minne och nöjer sig med 7 MB. Regionernas bilder läses från resursfilen i delar, så att Macen bara håller det den visar: regionens bilder, julens i julen och sagobilderna för det par som spelar. Som mest är det 2,8 MB (Skogen). *MSNT timing* visar hur mycket minne som var kvar, men det är inte provat på en riktig Mac om 7 MB räcker.
+Every push to `main` runs the tests and, only if they pass, publishes the web version to GitHub Pages. The classic SVG web version from `mac-1`, which plays over the network with the Mac, is at https://thohig.github.io/arcadesv/klassisk/.
 
-Mac-versionen ställer om skärmen till 256 färger och döljer menyraden medan den körs. Med Kommando-Q avslutar du. Då skrivs bildfrekvensen, tiden för ritning och blittning och hur mycket minne som var kvar till filen `MSNT timing` bredvid programmet. F1 visar bildfrekvensen i spelet.
+**Playtesting and sound:** `./build/msnt_playtest 200 report.md` lets two computer players play through the levels, and `./build/msnt_sfx_wav sounds.wav` writes all sound effects to a WAV file.
 
-Om spelet går långsammare än 24 bilder per sekund under de första 3 sekunderna byter det till låg detalj. Då används tre sammanslagna bakgrundslager i stället för sex. F2 växlar detaljnivå för hand. `MSNTBench` mäter hur lång tid det tar att rita en bildruta på den egna Macen, och lokalt gör `build/platform/sdl/msnt_bench` samma sak. Mätningar, uppskattningar för en 601 och vad som återstår finns i [docs/PRESTANDA.md](docs/PRESTANDA.md).
+## Licence
 
-Varje push till `main` kör testerna och publicerar webbversionen på GitHub Pages, men bara om testerna går igenom.
+The Thief of Midsummer Night © 2026 Thohig. The game, both the code and the pictures, music and texts, may be used, changed and shared under the GNU General Public License version 3 or later ([LICENSE](LICENSE)). Whoever shares the game, changed or not, must share the source under the same licence. It comes with no warranty.
 
-**Provspelning och ljud:** två datorspelare provspelar banorna med `./build/msnt_playtest 200 rapport.md` ([docs/PROVSPELNING.md](docs/PROVSPELNING.md)). `./build/msnt_sfx_wav ljud.wav` skriver alla ljudeffekterna till en WAV-fil, och [docs/MUSIK.md](docs/MUSIK.md) berättar hur man ändrar låten.
+Two parts come from others and have their own licences:
 
-## Korsspel och determinism
-
-Webben och Mac OS 7 kör samma C-kärna, så samma frö och samma knapptryckningar ger exakt samma spel. `core_selftest` spelar varje bana i två minuter med slumpade knapptryckningar för fem frön, med de tre paren i tur och ordning, och skriver ut en kontrollsumma av tillståndet. CI kör samma test i WebAssembly (`node tools/prov/web_selftest.mjs`) och på 32-bitars big-endian PowerPC under QEMU, med samma byteordning som Mac-versionen. Utskrifterna måste vara identiska, annars publiceras ingenting. Mac-programmet `MSNTSelftest` ska ge samma utskrift.
-
-Macen är fryst på grenen `mac-1` sedan 2026-12-15 (se [docs/planer/UTGAVELINJE.md](docs/planer/UTGAVELINJE.md)). Pages-flödet bygger Mac-versionen och den klassiska webbversionen under `klassisk/` från den grenen, med samma kärna. Webben på `main` ritar i 2,5D och spelar bara med andra på webben; korsspelet med Macen går genom `klassisk/`. Rättelser som också gäller Macen förs över till `mac-1` med `git cherry-pick`.
-
-## Trailrar och filmer
-
-`tools/trailer/make.sh` gör trailern, `tools/trailer/make_valj_tva.sh` trailern "Välj två" och `tools/film/make.sh` filmerna, också två filmer av hela spelet för felgenomgång. Se [docs/FILMER.md](docs/FILMER.md).
-
-## Licens
-
-Midsommarnattens tjuv © 2026 Thohig. Spelet, både koden och bilder, musik och texter, får användas, ändras och spridas enligt GNU General Public License version 3 eller senare ([LICENSE](LICENSE)). Den som sprider spelet, ändrat eller inte, ska ge med källkoden under samma licens. Det kommer utan någon garanti.
-
-Två delar kommer från andra och har egna licenser:
-
-| Del | Licens |
+| Part | Licence |
 | --- | --- |
-| Menyikonerna, "Fantasy Icons" av CoMiGo ([assets/icons/LICENS.txt](assets/icons/LICENS.txt)) | CC0 |
+| The menu icons, "Fantasy Icons" by CoMiGo ([assets/icons/LICENS.txt](assets/icons/LICENS.txt)) | CC0 |
 | three.js ([platform/web/three/LICENSE](platform/web/three/LICENSE)) | MIT |
 
-Macens typsnitt görs av Aileron Regular (CC0) med `tools/bilder/build_font.py`.
+The Mac's typeface is made from Aileron Regular (CC0) with `tools/bilder/build_font.py`.

@@ -3,7 +3,7 @@
 Utredning 2026-12-15. **Byggd 2026-12-15** (se "Så blev det" sist). Alla frågor besvarades 2026-12-15:
 
 - **Bara webben.** Macen och `klassisk/` stannar på svenska.
-- **Svenska är standard, och engelska ett val.** Första gången, när inget är sparat, avgör webbläsarens språk: svenska (eller norska och danska) ger svenska, annat ger engelska, och svenska om webbläsaren inte säger något. Sedan gäller valet i sagoboken (en rad), och `?lang=en`.
+- **Webbläsarens språk avgör första gången.** När inget är sparat ger en svensk webbläsare svenska och alla andra engelska, också norska, danska och en webbläsare som inte säger något (ändrat 2026-12-19; förut gav norska och danska svenska, och inget språk svenska). Sedan gäller valet i sagoboken (en rad), och `?lang=en` eller `?lang=sv`.
 - **Titlarna:** *The Thief of Midsummer Night* och *The Thief of Christmas Night*.
 - **Mosslurven** heter *Mosslurk*. **Pappa** heter *Dad*.
 - **Väsnen får engelska namn, också Tomten och vittrorna:** *the Gnome* (julnatten: *the Christmas Gnome*) och *the hill folk* (en vittra: *a hill sprite*). De två namnen valdes här och kan bytas.

@@ -78,14 +78,14 @@ starta den nya och släng den gamla. Sparade jakter och inställningar finns kva
 </main>
 <script>
 // The language as in the game (docs/planer/PLAN_ENGELSKA.md): ?lang=en|sv first, then the game's
-// choice (msnt-lang), then the browser's (Swedish, Norwegian or Danish give Swedish, another
-// language English, none Swedish). In English the marked elements get their data-en.
+// choice (msnt-lang), then the browser's (Swedish gives Swedish, any other language or none
+// English). In English the marked elements get their data-en.
 (() => {
   const q = new URLSearchParams(location.search).get('lang');
   let kept = null;
   try { kept = localStorage.getItem('msnt-lang'); } catch (e) { /* no storage */ }
   const l = (navigator.languages && navigator.languages[0]) || navigator.language || '';
-  const lang = ['sv', 'en'].includes(q) ? q : ['sv', 'en'].includes(kept) ? kept : !l || /^(sv|nb|nn|no|da)\b/i.test(l) ? 'sv' : 'en';
+  const lang = ['sv', 'en'].includes(q) ? q : ['sv', 'en'].includes(kept) ? kept : /^sv\b/i.test(l) ? 'sv' : 'en';
   document.documentElement.lang = lang;
   if (q) document.getElementById('back').href = '../?lang=' + lang;
   if (lang !== 'en') return;

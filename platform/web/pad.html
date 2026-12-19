@@ -64,13 +64,13 @@
 const $ = id => document.getElementById(id);
 const q = new URLSearchParams(location.search);
 // The language as in the game (docs/planer/PLAN_ENGELSKA.md): ?lang=en|sv first (the tv's link
-// has it), then the game's choice (msnt-lang), then the browser's (Swedish, Norwegian or Danish
-// give Swedish, another language English, none Swedish).
+// has it), then the game's choice (msnt-lang), then the browser's (Swedish gives Swedish, any
+// other language or none English).
 const LANG = (() => {
   let kept = null;
   try { kept = localStorage.getItem('msnt-lang'); } catch (e) { /* no storage */ }
   const l = (navigator.languages && navigator.languages[0]) || navigator.language || '';
-  return ['sv', 'en'].includes(q.get('lang')) ? q.get('lang') : ['sv', 'en'].includes(kept) ? kept : !l || /^(sv|nb|nn|no|da)\b/i.test(l) ? 'sv' : 'en';
+  return ['sv', 'en'].includes(q.get('lang')) ? q.get('lang') : ['sv', 'en'].includes(kept) ? kept : /^sv\b/i.test(l) ? 'sv' : 'en';
 })();
 const EN = LANG === 'en', T = (sv, en) => EN ? en : sv;
 document.documentElement.lang = LANG;
