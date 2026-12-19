@@ -4,6 +4,8 @@
 
 **▶ Play it in your browser:** https://thohig.github.io/arcadesv/
 
+**Try the Mac OS 7 version** in an emulated Power Mac, also in the browser, on [Infinite Mac](https://infinitemac.org/1996/System%207.5.3%20-%20PowerPC?infinite_hd=false&saved_hd=false&disk_url=https%3A%2F%2Fthohig.github.io%2Farcadesv%2Fmac%2Femu%2Fmidsommarnattens-tjuv.zip), or download it for a real old Mac from the [latest release](https://github.com/Thohig/arcadesv/releases/latest).
+
 The game is in English and Swedish: a browser set to Swedish starts in Swedish, every other one in English, and the story book has a row to switch.
 
 ![The family as paper-theatre puppets: Majken blows dandelion seeds, Stina rings her sleigh bell](docs/bilder/papperteatern.gif)
