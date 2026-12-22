@@ -1,8 +1,8 @@
 // Films the game for the screen in the film about playing at a computer (dator.html): the first
-// picture, the settings with one player, nine seconds of level 1-1 played alone (the computer as
+// picture, the story book with one player, nine seconds of level 1-1 played alone (the computer as
 // Majken), and the pause. The two-player chase is capture.mjs's.
 //   node capture_dator.mjs <out dir>
-import { open, sleep } from './cdp.mjs';
+import { open, sleep, bookHow } from './cdp.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 const D = process.argv[2], SITE = process.env.SITE || 'http://127.0.0.1:8652/';
 mkdirSync(D + '/solo', { recursive: true });
@@ -15,7 +15,7 @@ const key = (k, t) => p.ev(`window.dispatchEvent(new KeyboardEvent('${t}',{key:'
 const tap = async k => { await key(k, 'keydown'); await sleep(60); await key(k, 'keyup'); await sleep(300); };
 await tap('Enter');
 await sleep(500);
-await p.ev(`(()=>{const m=MSNT_DEBUG.menu(); m.sel=m.items.indexOf('settings')-1; MSNT_DEBUG.menuKey('down'); MSNT_DEBUG.menuKey('ok'); return m.screen})()`);
+await bookHow(p, 'one');
 await sleep(500);
 await p.shot(D + '/settings.jpg', 'jpeg', 88);
 // alone, as Lasse, with the arrows

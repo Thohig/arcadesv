@@ -191,8 +191,8 @@ case "natt":
     // The music grows as the found sounds come in (music_wav: one instrument more every 14.4 s).
     let W = 1920, H = 1080
     let titleFrom = 30, titleN = 150 // 0.6-3.6 s: the title screen
-    // SLUT: the picture the end screen comes at in the web film ("slutet vid" in its log,
-    // build/film/webb/logg.txt), so that a new film with another length is cut right too
+    // SLUT: the picture the end screen comes at in the web film (endAt in build/film/webb/bild.mp4.json,
+    // which make_ur_filmen.sh reads), so that a new film with another length is cut right too
     let slut = Int(ProcessInfo.processInfo.environment["SLUT"] ?? "") ?? 79250
     let chase0 = WEB_STEP0 + 4, chase1 = slut - 250, fastN = 2600 // 52 s
     let endFrom = slut + 70, endN = 200 // the end screen, 4 s

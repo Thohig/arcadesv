@@ -5,6 +5,7 @@
 // is exactly one game step and the film is the same every time. The pictures go straight to
 // tools/film/encode_stream.swift; nothing is kept on disk but the film.
 //   node game.mjs <chrome> <url> <encoder> <out.mp4> [width height [scale]] [max pictures]
+// (a lone number after width and height is the scale if it is at most 8: no film is that short)
 // Writes <out.mp4>.json: the picture where the chase's first step is shown, for the sound.
 import { spawn } from 'node:child_process';
 import { writeFileSync, rmSync } from 'node:fs';
@@ -14,7 +15,7 @@ import { tmpdir } from 'node:os';
 const [chrome, url, encoder, out, ...rest] = process.argv.slice(2);
 if (!out) { console.error('användning: node game.mjs <chrome> <url> <kodare> <ut.mp4> [bredd höjd [skala]] [antal bilder]'); process.exit(2); }
 let W = 1920, H = 1080, SCALE = 1;
-if (rest.length >= 2 && +rest[0] && +rest[1]) { W = +rest[0]; H = +rest[1]; rest.splice(0, 2); if (rest.length >= 2) SCALE = +rest.shift(); }
+if (rest.length >= 2 && +rest[0] && +rest[1]) { W = +rest[0]; H = +rest[1]; rest.splice(0, 2); if (rest.length >= 2 || (+rest[0] > 0 && +rest[0] <= 8)) SCALE = +rest.shift(); }
 const limit = rest[0] ? +rest[0] : 400000; // pictures in all, the title and book included
 const FPS = 50, MS = 1000 / FPS;
 

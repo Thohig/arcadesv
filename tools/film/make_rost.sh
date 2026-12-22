@@ -6,7 +6,7 @@
 # Needs build-web (the game, with MSNT_DEBUG), build/msnt_music_wav and a Chromium-like browser
 # (CHROME=…; else Google Chrome, or Playwright's Chromium); everything is made in <work dir>.
 set -e
-W=${1:?work dir}; FILM=${2:-telefoner}; ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+W=${1:?work dir}; mkdir -p "$W"; W=$(cd "$W" && pwd); FILM=${2:-telefoner}; ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 OUT=${3:-$ROOT/filmer/forklarar/$FILM.mp4}
 mkdir -p "$(dirname "$OUT")"
 case $FILM in
@@ -39,7 +39,7 @@ python3 -m http.server "$PORT" --bind 127.0.0.1 --directory "$SITE_DIR" > /dev/n
 trap 'kill $SRV $CHR 2>/dev/null; rm -rf "$SITE_DIR/$PAGE" "$SITE_DIR/tvimg" "$SITE_DIR/img"' EXIT
 sleep 2
 cd "$ROOT/tools/film"
-# the game on the screens: the two-player chase for both, and for dator the settings, one
+# the game on the screens: the two-player chase for both, and for dator the story book, one
 # player and the pause
 node capture.mjs "$W/tvimg"
 [ "$FILM" = dator ] && node capture_dator.mjs "$W/img"

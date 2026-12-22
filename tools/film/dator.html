@@ -181,7 +181,7 @@ function loopFrame(times, t) {
 function frame(t) {
   const v = T.v;
   $('fade').setAttribute('opacity', span(t, T.end - 1.2, T.end)); // no fade in: the first picture shows what the film is about
-  // the screen: the first picture, the settings, alone, two, the pause, two again
+  // the screen: the first picture, the story book, alone, two, the pause, two again
   const SOLO = 3, DUO = 3 + soloTimes.length;
   let shot;
   if (t < v[1] + 1.6) shot = 0;
@@ -244,12 +244,12 @@ window.FILM = {
     const v = times.v, d = times.d;
     T = { v, d, endCard: v[7] + 3.2, end: v[7] + d[7] + 4.4,
       caps: [
-        [v[1], v[1] + d[1], 'Inställningar: hur många som spelar, och tangenterna'],
+        [v[1], v[1] + d[1], 'Sagoboken: hur många som spelar, och tangenterna'],
         [v[2], v[2] + d[2], 'Ensam: pilarna, ↑ hoppar, Enter anfaller'],
         [v[3], v[3] + d[3], 'Två: Lasse A D W E · Majken pilarna och Enter'],
         [v[4], v[4] + d[4], 'Nedåt: S eller ↓'],
         [v[5], v[5] + d[5], 'Esc pausar'],
-        [v[6], v[6] + d[6], 'Eller telefonerna: »Spela på tv med telefoner«'],
+        [v[6], v[6] + d[6], 'Eller telefonerna: »framför tv:n, med varsin telefon«'],
       ] };
     buildRoom();
     soloTimes = times.soloTimes; duoTimes = times.duoTimes;

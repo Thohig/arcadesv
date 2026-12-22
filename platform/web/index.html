@@ -1285,6 +1285,8 @@ const bstr = name => BOOK_STR.includes(name) ? str(STR.BOOK_TITLE + BOOK_STR.ind
 const BOOK_QUESTIONS = ['bsaved', 'bhow', 'bme', 'bfriend', 'easy', 'helper', 'aid']; // blank the first time, until answered
 const book = Object.assign({ how: players ? BOOK_HOW.ONE : BOOK_HOW.TWO, me: players === 2 ? 1 : 0, friend: 0, start: 0, known: false },
   JSON.parse(localStorage.getItem('msnt-book') || '{}'), { asked: new Set() });
+// a row that loads the page again (the language, the night) takes the answers along: they are saved first at Vänd blad
+const bookReopen = row => JSON.stringify({ asked: [...book.asked], row, how: book.how, me: book.me, friend: book.friend, start: book.start });
 const saveBook = () => localStorage.setItem('msnt-book', JSON.stringify({ how: book.how, me: book.me, friend: book.friend, known: book.known }));
 const bookHows = () => [BOOK_HOW.TWO, BOOK_HOW.ONE, ...(netRelayUrl() ? [BOOK_HOW.NET, BOOK_HOW.TV] : [])];
 // who you are: over the network one of the two places the machines play (the trio's third is the
@@ -1354,13 +1356,17 @@ function bookChange(it, d) {
   else if (it === 'keys' || it === 'bturn') menu.sel = menu.items.indexOf(it === 'keys' ? 'bturn' : 'keys'); // side by side
   else if (it === 'blang') { // the page's own words follow as it loads: it loads again, with the book open
     localStorage.setItem('msnt-lang', EN ? 'sv' : 'en');
-    if (JUL_Q.has('lang')) { JUL_Q.delete('lang'); history.replaceState(null, '', location.pathname + (JUL_Q.size ? '?' + JUL_Q : '') + location.hash); }
+    if (JUL_Q.has('lang')) { // (not .size: older browsers have none, and the other parameters would go with it)
+      JUL_Q.delete('lang');
+      const q = JUL_Q.toString();
+      history.replaceState(null, '', location.pathname + (q ? '?' + q : '') + location.hash);
+    }
     if (atTitle && !netPlay) { // (phones from a chase before this drop off: their page has the old language)
-      sessionStorage.setItem('msnt-reopen-book', JSON.stringify({ asked: [...book.asked], row: 'blang' }));
+      sessionStorage.setItem('msnt-reopen-book', bookReopen('blang'));
       location.reload();
     }
   } else if (it === 'bjul') { // the pictures follow as the page loads: it loads again, with the book open
-    sessionStorage.setItem('msnt-reopen-book', JSON.stringify({ asked: [...book.asked], row: 'bjul' }));
+    sessionStorage.setItem('msnt-reopen-book', bookReopen('bjul'));
     if (!setJul(julSetting === 2 ? 0 : 2)) sessionStorage.removeItem('msnt-reopen-book');
   }
 }
@@ -1884,7 +1890,7 @@ function menuKey(k) {
       case 'netgo': return netJoin();
       case 'no': return openMenu(menu.from, menu.from === 'book' ? 'bturn' : 'new');
       case 'resume': return resume();
-      case 'restart': core._msnt_restart_level(); savesSeen = core._msnt_saves(); afterSteps(snapshot()); return resume();
+      case 'restart': restartLevel(); return resume();
       case 'reread': core._msnt_reread_page(); savesSeen = core._msnt_saves(); afterSteps(snapshot()); return resume();
       case 'players': setPlayers(players + 1); break;
       case 'sound': setMuted(!muted); break;
@@ -2837,6 +2843,7 @@ function showTitle(screen = 'splash', sel) {
   netAloneGame = false;
   netAloneUntil = 0;
   atTitle = true;
+  netBar(); // (its row is only written while a game runs: nothing of it stays over the title)
   if (!capturing) setBg(levelBg());
   $('gLevel').textContent = ''; // the level behind the title is only a picture
   // the end screen after a bonus level (Kullen's, opened in the finale): its berries, cat and
@@ -2903,7 +2910,7 @@ function startGame(cont) {
 function begun() {
   atTitle = false; mode = -1; shownPage = -1;
   tvPad.lost = false; // a new chase: a relay lost before it is no news
-  levelShown = -1; namedLevel = -1; // the first steps set the level up again, with its own background, and name it
+  levelShown = -1; namedLevel = -1; fullSaidIn = -1; // the first steps set the level up again, with its own background, and name it
   resume();
   afterSteps(snapshot());
 }
@@ -3503,6 +3510,15 @@ function showPage(n) {
   playWsfx(WSFX.PAGE);
   if (!calmMotion) { const pg = $('page'); pg.classList.remove('turnIn'); void pg.offsetWidth; pg.classList.add('turnIn'); }
 }
+// The level from its start (R, the pause menu). A new try is only a new seed, nothing to save;
+// in the brave setting it cost a match, and that is saved as a match after a game over is.
+function restartLevel() {
+  const brave = core._msnt_matches() >= 0;
+  core._msnt_restart_level();
+  fullSaidIn = -1;
+  if (!brave) savesSeen = core._msnt_saves();
+  afterSteps(snapshot());
+}
 // After core steps: follow the campaign's mode, save at checkpoints, start a level's views.
 function afterSteps(s) {
   const m = core._msnt_mode();
@@ -3859,7 +3875,7 @@ window.addEventListener('keydown', e => {
   if (e.key === 'F1') { debug = !debug; $('dbg').setAttribute('display', debug ? '' : 'none'); e.preventDefault(); }
   if (e.repeat || e.target.closest && e.target.closest('input, textarea, select')) return;
   if (overlayShown()) return;
-  if (kk === 'r' && mode === MODE.PLAY && !netPlay) { core._msnt_restart_level(); savesSeen = core._msnt_saves(); afterSteps(snapshot()); }
+  if (kk === 'r' && mode === MODE.PLAY && !netPlay) { restartLevel(); }
   if (kk === 'm') setMuted(!muted);
   if (kk === 'f') toggleFullscreen();
 });
@@ -4369,7 +4385,7 @@ const BIG_SEED_SVG = (() => {
     + `<ellipse cx="0" cy="-4" rx="3.2" ry="6.5" fill="#8a5a32" stroke="${INK}" stroke-width="1"/><path d="M-2 -6 l4 -2 M-2 -2 l4 -2" stroke="${INK}" stroke-width="0.5"/>`
     + `${rays}<circle cx="0" cy="-58" r="2.6" fill="#e8e0c8" stroke="${INK}" stroke-width="0.8"/></g>`;
 })();
-const SEED_HAND_Y = [108, 80, 66]; // where the hands hold the stalk, over Lasse's and Majken's feet
+const SEED_HAND_Y = { lasse: 108, majken: 80, stina: 66 }; // where the hands hold the stalk, over the figure's feet
 // The lanterns along a long level: dark until the players pass them, then lit. A game over
 // starts again at the last one lit (campaign.c).
 const lanternXs = [];
@@ -4851,7 +4867,9 @@ function pageArt(n, pair = core._msnt_text_pair_now()) {
     : oo && oo.vx && Math.abs(oo.vx) === CHARS[F1].walkMax ? { ...oo, vx: CHARS[F2].walkMax } : oo;
   const T = (oo, x, y, s = 0.6, d = 1) => F2 ? pageFig(F2, again(oo), x, y, s * 0.95, d) : '';
   let o = JUL ? winterSvg(pageBack(n, r)) : pageBack(n, r);
-  if (JUL) for (let i = 0; i < 40; i++) o += `<circle cx="${(i * 97) % PAGE_W}" cy="${(i * 53) % (PAGE_H - 10)}" r="${1 + i % 3 * 0.6}" fill="#fbfcff" opacity="0.8"/>`;
+  let snow = '';
+  if (JUL) for (let i = 0; i < 40; i++) snow += `<circle cx="${(i * 97) % PAGE_W}" cy="${(i * 53) % (PAGE_H - 10)}" r="${1 + i % 3 * 0.6}" fill="#fbfcff" opacity="0.8"/>`;
+  o += snow;
   const L = (oo, x, s = 0.6, d = 1) => pageFig(F0, oo, x, PG, s, d);
   const M = (oo, x, s = 0.6, d = 1) => T(oo, x - 40 * s * d, PG, s, d) + pageFig(F1, oo, x, PG, s, d);
   const S = (oo, x, s = 0.6, d = 1, y = PG) => pageFig('moss', oo, x, y, s, d);
@@ -4931,7 +4949,7 @@ function pageArt(n, pair = core._msnt_text_pair_now()) {
         + pageFig(F1, {}, 200, PG - 92, 0.5) + T({}, 120, PG, 0.55) + L({}, 170, 0.55) + at(240, PG, 1, PLATE_SVG(40)); break;
     case 29: // the network game broke: fog between them in the night forest, the tit watching from a branch
       // (it can come anywhere, so it is no region's own: the forest's night drawn here)
-      o = pageBack(n, 2)
+      o = (JUL ? winterSvg(pageBack(n, 2)) + snow : pageBack(n, 2))
         + `<path d="M330 18 Q380 26 440 20" stroke="#3a2a20" stroke-width="5" fill="none" stroke-linecap="round"/>`
         + at(392, 24, 0.9, TIT_SVG.replace(/ data-(\w+)(?=[\s>])/g, ' data-$1=""')) // (well-formed: the Mac's capture reads it as XML)
         + L({}, 150, 0.56) + `<g opacity="0.55">${M({}, 250, 0.56, -1)}</g>`
@@ -5197,7 +5215,7 @@ function syncSeeds(s) {
     c.seedEl.style.display = show ? '' : 'none';
     if (!show) return;
     const tilt = Math.sin(t * 2.2 + i) * 6 - Math.max(-12, Math.min(12, c.vx * 0.05));
-    c.seedEl.setAttribute('transform', `translate(${(c.x + c.dir * 2).toFixed(1)},${(c.y - SEED_HAND_Y[i]).toFixed(1)}) rotate(${tilt.toFixed(1)})`);
+    c.seedEl.setAttribute('transform', `translate(${(c.x + c.dir * 2).toFixed(1)},${(c.y - SEED_HAND_Y[c.type]).toFixed(1)}) rotate(${tilt.toFixed(1)})`);
   });
 }
 
@@ -6771,6 +6789,7 @@ function padColours(k) {
   // the colours are read from the vector files, also where the layer shown is a Blender picture
   const get = f => fetch(`bg/${k}/${f.replace(/\.png$/, '.svg')}`).then(r => r.ok ? r.text() : '').catch(() => '');
   Promise.all([get('sky.png'), get('l4.png')]).then(([sky, near]) => {
+    if (bgNow !== k) return; // another background came meanwhile: its colours, not these
     const top = /stop-color="(#[0-9a-fA-F]{6})"/.exec(sky), earth = [...near.matchAll(/width="1800" height="[\d.]+" fill="(#[0-9a-fA-F]{6})"/g)].pop();
     if (top) $('padSky').setAttribute('fill', top[1]);
     if (earth) $('padEarth').setAttribute('fill', earth[1]);
@@ -6906,18 +6925,24 @@ createMsnt({ locateFile: f => CORE_STAMP.startsWith('@') ? f : `${f}?v=${CORE_ST
   // "Click to play" once the moonlit background is in, so the first picture is complete
   const imgs = ['sky', 'l0', 'l1', 'l2', 'l3', 'l4'].map(n => { const i = new Image(); i.src = `bg/${JUL ? 'titel_jul' : 'titel'}/${n}.svg`; return i.decode().catch(() => {}); });
   Promise.race([Promise.all(imgs), new Promise(r => setTimeout(r, 4000))]).then(() => {
-    if (!atTitle) return;
     const reopen = sessionStorage.getItem('msnt-reopen-book'); // a row of the book changed the language or the night
     sessionStorage.removeItem('msnt-reopen-book');
-    if (reopen) { // on the row that was changed
+    let row;
+    if (reopen) { // the answers not yet saved, whatever screen is open by now
       const r = JSON.parse(reopen), old = Array.isArray(r);
       book.asked = new Set(old ? r : r.asked);
-      return showTitle('book', old ? 'bjul' : r.row);
+      for (const k of ['how', 'me', 'friend', 'start']) if (Number.isInteger(r[k])) book[k] = r[k];
+      row = old ? 'bjul' : r.row;
     }
-    showTitle();
-    if (FPS && FILM) return startGame(false); // the meter on the film: it plays by itself, no key needed (Safari, Firefox)
     // an invitation link: straight to the join screen, with the code filled in
     const code = (new URLSearchParams(location.search).get('kod') || '').replace(/\D/g, '').slice(0, 4);
+    // (a key came before the pictures: the title menu it opened is as good a place to go on
+    // from, but the book, the net screen or a game begun is left alone)
+    const early = menu.screen !== 'splash';
+    if (!atTitle || (early && menu.screen !== 'title')) return;
+    if (reopen) return early ? openMenu('book', row) : showTitle('book', row); // on the row that was changed
+    if (!early) showTitle();
+    if (FPS && FILM) return startGame(false); // the meter on the film: it plays by itself, no key needed (Safari, Firefox)
     if (code && netRelayUrl()) { menu.code = code; openMenu('netjoin', 'netgo'); }
   });
 }).catch(err => { $('start').textContent = T('Kunde inte starta spelet: ', 'Could not start the game: ') + err.message; console.error(err); });

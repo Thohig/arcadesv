@@ -1,7 +1,7 @@
-// Films the game for the screens in the film (tools/film/make.sh): the first picture, the title
-// menu with the tv mode chosen, and nine seconds of level 1-1 with both running and jumping.
+// Films the game for the screens in the film (tools/film/make_rost.sh): the first picture, the story
+// book with "in front of the tv, with a phone each" answered, and nine seconds of level 1-1 with both running and jumping.
 //   node capture.mjs <out dir>
-import { open, sleep } from './cdp.mjs';
+import { open, sleep, bookHow } from './cdp.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 const D = process.argv[2];
 mkdirSync(D + '/game', { recursive: true });
@@ -10,7 +10,7 @@ await sleep(5000);
 await p.shot(D + '/splash.jpg', 'jpeg', 88);
 await p.ev(`window.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter'})); window.dispatchEvent(new KeyboardEvent('keyup',{key:'Enter'})); 1`);
 await sleep(800);
-await p.ev(`(()=>{const m=MSNT_DEBUG.menu(); m.sel=m.items.indexOf('tv')-1; MSNT_DEBUG.menuKey('down'); return m.items[m.sel]})()`);
+await bookHow(p, 'tv');
 await sleep(500);
 await p.shot(D + '/menu.jpg', 'jpeg', 88);
 // a chase: level 1-1, both running and jumping

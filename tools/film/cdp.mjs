@@ -14,4 +14,19 @@ export async function open(url, w, h) {
   const close = async () => { await fetch('http://localhost:' + (process.env.CDP_PORT || 9336) + '/json/close/' + t.id); };
   return { send, ev, shot, close };
 }
+// From the title menu: opens the story book and answers "how many" (the row bhow) with `how`:
+// 'two', 'one', 'net' or 'tv'. The answer is read from the rows it brings (index.html's
+// menuItems), so it is the same in every language. Throws if the menu is not as expected.
+export const bookHow = (p, how) => p.ev(`(() => {
+  const D = MSNT_DEBUG, need = (m, it) => { const i = m.items.indexOf(it); if (i < 0) throw new Error('ingen rad ' + it + ' i menyn ' + m.screen + ': ' + m.items.join(' ')); return i; };
+  let m = D.menu();
+  if (m.screen !== 'title') throw new Error('väntade titelmenyn, fick ' + m.screen);
+  m.sel = need(m, 'play'); D.menuKey('ok');
+  const is = () => { const has = it => D.menu().items.includes(it); return has('bfriend') ? 'net' : has('bme') ? 'one' : has('easy') ? 'two' : 'tv'; };
+  for (let i = 0; i < 5; i++) { // at least once, so that the row is answered and drawn
+    m = D.menu(); m.sel = need(m, 'bhow'); D.menuKey('right');
+    if (is() === ${JSON.stringify(how)}) return D.menu().screen;
+  }
+  throw new Error('sagoboken har inget svar ' + ${JSON.stringify(how)} + ' (tv och nät behöver ett relä)');
+})()`);
 export const sleep = ms => new Promise(r => setTimeout(r, ms));

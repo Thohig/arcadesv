@@ -28,7 +28,9 @@ jobs:
       - name: Run tests
         run: ctest --test-dir build --output-on-failure
       - name: Self-test hashes
-        run: ./build/core_selftest | tee native.txt
+        run: |
+          set -o pipefail # so that the self-test's own failure is the step's, not tee's
+          ./build/core_selftest | tee native.txt
       # Two computer players play every level (tools/prov/playtest.c). Fails if the experienced
       # players clear a level less than 80 % of the time. The report is on the run's summary page.
       - name: Playtest
@@ -73,6 +75,7 @@ jobs:
       - name: Tests and self-test on PowerPC
         run: |
           qemu-ppc ./build-ppc/core_tests > ppc-tests.txt || { cat ppc-tests.txt; exit 1; }; tail -1 ppc-tests.txt
+          set -o pipefail # so that the self-test's own failure is the step's, not tee's
           qemu-ppc ./build-ppc/core_selftest | tee ppc.txt
           diff native.txt ppc.txt
           # the bots must play exactly the same games on PowerPC
@@ -175,6 +178,7 @@ jobs:
         run: |
           cmake -S . -B build -DMSNT_SDL=OFF -DCMAKE_BUILD_TYPE=Release
           cmake --build build --target core_selftest
+          set -o pipefail # so that the self-test's own failure is the step's, not tee's
           ./build/core_selftest | tee native.txt
           node tools/web_selftest.mjs build-web/site/core.js | tee wasm.txt
           diff native.txt wasm.txt
@@ -201,6 +205,7 @@ jobs:
         run: |
           cmake -S . -B build -DMSNT_SDL=OFF -DCMAKE_BUILD_TYPE=Release
           cmake --build build --target core_selftest
+          set -o pipefail # so that the self-test's own failure is the step's, not tee's
           ./build/core_selftest | tee native.txt
           node tools/prov/web_selftest.mjs build-web/site/core.js | tee wasm.txt
           diff native.txt wasm.txt
