@@ -8,7 +8,8 @@ const D = process.argv[2], SITE = process.env.SITE || 'http://127.0.0.1:8652/';
 mkdirSync(D + '/solo', { recursive: true });
 const p = await open(SITE, 960, 540);
 await sleep(3000);
-await p.ev(`localStorage.setItem('msnt-players', '1'); location.reload(); 1`);
+// (msnt-jul 2: the midsummer night, whatever the date the film is made on, as in capture.mjs)
+await p.ev(`localStorage.setItem('msnt-players', '1'); localStorage.setItem('msnt-jul', '2'); location.reload(); 1`);
 await sleep(5000);
 await p.shot(D + '/splash.jpg', 'jpeg', 88);
 const key = (k, t) => p.ev(`window.dispatchEvent(new KeyboardEvent('${t}',{key:'${k}'})); 1`);

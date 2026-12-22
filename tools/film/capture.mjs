@@ -6,6 +6,9 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 const D = process.argv[2];
 mkdirSync(D + '/game', { recursive: true });
 const p = await open(process.env.SITE || 'http://127.0.0.1:8652/', 960, 540);
+// the film tells of the midsummer night, whatever the date it is made on: the book's answer "midsommar"
+await sleep(3000);
+await p.ev(`localStorage.setItem('msnt-jul', '2'); location.reload(); 1`);
 await sleep(5000);
 await p.shot(D + '/splash.jpg', 'jpeg', 88);
 await p.ev(`window.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter'})); window.dispatchEvent(new KeyboardEvent('keyup',{key:'Enter'})); 1`);
