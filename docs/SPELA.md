@@ -89,7 +89,7 @@ Titelskärmen visar Mosslurven som retas med kameran och knackar på glaset. Tit
 - Om talgoxen ska viska ett råd när man kör fast (hjälpen).
 - På webben: hur mycket datorn hjälper till när den spelar någon av dem, se nedan.
 
-← → byter ordet, och **Vänd blad** börjar. Bredvid finns **Tangentkort**, där man ser och byter tangenterna. Första gången är raderna tomma tills man svarat; sedan minns spelet svaren, så det räcker att trycka Enter. Bilden bredvid visar dem vid grinden. Längst ner på sidan står vilka av tangenterna F och M som finns.
+← → byter ordet, och **Vänd blad** börjar. Bredvid finns **Tangentkort**, där man ser och byter tangenterna (på pekskärm **Knappkort**). Första gången är raderna tomma tills man svarat; sedan minns spelet svaren, så det räcker att trycka Enter. Bilden bredvid visar dem vid grinden. Längst ner på sidan står vilka av tangenterna F och M som finns (inte på pekskärm).
 
 Hur man spelar lär man sig i spelet: Tomten visar tangenterna i 1-1, med de tangenter man har valt, och i Trädgården förklaras fickuret, dalahästarna och blommorna första gången de dyker upp.
 
@@ -113,7 +113,12 @@ Hur sagoboken kom till: [planer/PLAN_MENY.md](planer/PLAN_MENY.md).
 
 - På webben fyller spelet hela webbläsarfönstret. Spelar man över nätet och den andra kan vara en Mac visar webben samma del av banan som Macen.
 - Spelet ritas i 2,5D som en papperteater: kulisser i djup, ljus från lyktorna och figurerna som pappersdockor ([PLAN_25D.md](planer/PLAN_25D.md)). Med `?3d=0` i adressen ritas det med SVG som förut. 2,5D spelar bara nätspel med andra på webben, inte med Macen. Den klassiska versionen under `klassisk/` ritar som förut och spelar också med Macen. `?fps` visar en mätare med bildfrekvensen i hörnet.
-- På en telefon spelar man en figur med knappar på skärmen i liggande läge, och datorn spelar den andra. Hålls telefonen på höjden fortsätter himlen ovanför bilden och marken under den; titeln säger att spelet fungerar bäst på en dator med tangentbord.
+- **På en telefon eller surfplatta** har spelet knappar på skärmen: ← → ↓, snedpilarna ↙ ↘ (↓ och en pil på en gång), **Hoppa**, **Anfall** och en pausknapp. Flera fingrar går bra på en gång, och fingret kan glida mellan pilarna. Hur man håller telefonen avgör vyn, också mitt i en bana:
+  - *Liggande* fyller spelet skärmen och knapparna ligger halvgenomskinliga över marken.
+  - *Stående* är bilden överst, med knapparna på en mörk yta under. Där står också Tomtens tips.
+  - Är inget sparat spelar man ensam som Pappa Lasse, och datorn spelar de andra två. Knapparna styr den figur man valt i sagoboken. Sagobladen vänds med ett tryck, och alla knappar släpps när spelet pausar eller telefonen vrids.
+  - Texterna talar om knapparna i stället för tangenter, och **Tangentkort** heter **Knappkort** och visar vad knapparna gör. Tangenter byter man på en dator.
+  - Telefonen som handkontroll till tv:n är en annan sida, `pad.html` ([NATVERK.md](NATVERK.md)).
 - Guiden **Spela på en gammal Mac** finns i titelmenyn och som egen sida på `…/arcadesv/mac/` (`platform/web/mac.html`). Den visar vägen efter vad man har: ingen gammal Mac (Infinite Mac i webbläsaren), en emulator (diskavbilden) eller en riktig gammal Mac (BinHex-filen, som den gamla Macens webbläsare kan hämta från reläet över vanlig http).
 - Detaljnivån väljs av sig själv på Mac och i SDL: går de första tre sekunderna under 24 bilder i sekunden blir den låg, med tre sammanslagna bakgrundslager i stället för sex ([PRESTANDA.md](PRESTANDA.md)).
 - Ljudeffekterna och musiken är desamma överallt. De räknas fram av `platform/common/sfx.c` och `platform/common/music.c`, på webben i WebAssembly med Web Audio ([MUSIK.md](MUSIK.md)).

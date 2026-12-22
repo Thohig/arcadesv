@@ -2,6 +2,7 @@
 <html lang="sv">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Midsommarnattens tjuv</title>
 <link rel="preload" href="core.wasm?v=@CORE_STAMP@" as="fetch" crossorigin>
 <link rel="preload" href="bg/titel/sky.svg" as="image">
@@ -25,7 +26,6 @@
   @keyframes breath { 0% { opacity: 0; transform: translate(0, 0) scale(0.4); } 25% { opacity: 0.7; } 100% { opacity: 0; transform: translate(var(--dx), -10px) scale(2.2); } }
   .smoke circle { animation: smoke 3.9s linear infinite; transform-box: fill-box; transform-origin: center; opacity: 0; }
   @keyframes smoke { 0% { transform: translate(0, 0) scale(0.6); opacity: 0; } 15% { opacity: 0.55; } 100% { transform: translate(14px, -46px) scale(1.8); opacity: 0; } }
-  #start .warn { font-size: clamp(12px, 3.4vmin, 16px); color: #b8323a; font-style: italic; margin: 0.6em 0 0; }
   @keyframes pageIn { 0% { opacity: 0; transform: perspective(900px) rotateY(-14deg) translateX(-30px); } 100% { opacity: 1; transform: none; } }
   #page.turnIn > * { animation: pageIn 0.45s ease-out; transform-origin: left center; }
   #page { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(42,36,32,0.55); }
@@ -52,7 +52,7 @@
   #start .menu .phones span.on { background: #9fd18b; }
   #start .menu .qr.small svg { width: clamp(90px, 13vw, 150px); }
   #start .menu .qr.small p { margin: 0; max-width: 18em; text-align: left; }
-  #start .menu p.link { text-align: center; font-size: clamp(11px, 1.2vw, 14px); word-break: break-all; user-select: all; color: #2f6a72; }
+  #start .menu p.link { -webkit-user-select: all; text-align: center; font-size: clamp(11px, 1.2vw, 14px); word-break: break-all; user-select: all; color: #2f6a72; }
   #netbar { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 40; display: none; padding: 6px 16px; border-radius: 10px; background: #2a2420e0; color: #fff6dc; font: italic clamp(14px, 1.8vw, 19px) Georgia, serif; pointer-events: none; text-align: center; max-width: 90vw; }
   #start .menu input.code { display: block; margin: 0.3em auto 0.6em; width: 5.2em; text-align: center; font: inherit; font-size: clamp(26px, 4vw, 44px); letter-spacing: 0.12em; padding: 2px 8px; border: 2px solid #d8a840; border-radius: 8px; background: #fffaf0; color: #2a2420; }
   #start .menu .item { display: block; width: 100%; margin: 2px 0; padding: 3px 16px; border: 0; border-radius: 8px; background: none; color: #2a2420; font: inherit; font-size: clamp(15px, 1.7vw, 20px); cursor: pointer; }
@@ -163,6 +163,89 @@
   #stage.tredee #gl { display: block; position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
   #stage.tredee #padSky, #stage.tredee #skyimg, #stage.tredee #stars, #stage.tredee #bg0, #stage.tredee #bg1, #stage.tredee #bg2,
   #stage.tredee #bg3, #stage.tredee #bg4, #stage.tredee #far, #stage.tredee #near, #stage.tredee #svg > #mist { visibility: hidden; } /* (not #nightair's mist, which lies in front) */
+  /* ---------- touch screens (html.touch, set by TOUCH below): the game with buttons on the screen ----------
+     Lying down the picture fills the screen and the buttons lie over the ground; standing up the picture
+     is at the top and the buttons are on a dark panel under it. The way the phone is held decides.
+     Nothing here applies on a computer. */
+  #touch { display: none; }
+  html.touch, html.touch body { height: 100%; overflow: hidden; overscroll-behavior: none; background: #2a2420; }
+  html.touch body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: none; }
+  html.touch { --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-right, 0px); --st: env(safe-area-inset-top, 0px); --sb: env(safe-area-inset-bottom, 0px); --u: 1px; }
+  html.touch #touch.on { display: block; position: fixed; inset: 0; z-index: 1; pointer-events: none; font-style: italic; }
+  html.touch #page, html.touch #start { position: fixed; z-index: 2; box-sizing: border-box; padding: max(8px, var(--st)) max(10px, var(--sr)) max(8px, var(--sb)) max(10px, var(--sl)); }
+  #touch .tb { position: absolute; box-sizing: border-box; display: flex; align-items: center; justify-content: center; pointer-events: auto; touch-action: none;
+    border: 2px solid #2a2420; background: #f4eedf; color: #2a2420; line-height: 1; }
+  #touch .tb.down { background: #e8c45a; }
+  #touch .arrow { border-radius: calc(22 * var(--u)); font-style: normal; font-size: calc(34 * var(--u)); }
+  #touch .arrow.small { border-radius: calc(16 * var(--u)); font-size: calc(26 * var(--u)); }
+  #touch .round { border-radius: 50%; }
+  #touch .jump:not(.down) { background: #9fd18b; }
+  #touch .attack:not(.down) { background: #f0a58f; }
+  #touch .left, #touch .right { position: absolute; }
+  #touch .pause { width: 44px; height: 44px; border-radius: 12px; }
+  #touch .pause::before { content: ''; width: 6px; height: 18px; border: solid #2a2420; border-width: 0 6px; }
+  #touch .tip { display: none; }
+  @media (orientation: landscape) {
+    #touch .tb { opacity: 0.62; }
+    #touch .tb.down { opacity: 0.85; }
+    #touch .left { left: max(14px, var(--sl)); bottom: max(12px, var(--sb)); width: calc(156 * var(--u)); height: calc(136 * var(--u)); }
+    #touch .right { right: max(14px, var(--sr)); bottom: max(12px, var(--sb)); width: calc(172 * var(--u)); height: calc(88 * var(--u)); }
+    #touch .big { width: calc(72 * var(--u)); height: calc(72 * var(--u)); bottom: 0; }
+    #touch .small { width: calc(46 * var(--u)); height: calc(56 * var(--u)); top: 0; }
+    #touch .small.mid { width: calc(56 * var(--u)); left: calc(50 * var(--u)); }
+    #touch .toR { right: 0; } #touch .toL { left: 0; }
+    #touch .jump { width: calc(88 * var(--u)); height: calc(88 * var(--u)); right: 0; bottom: 0; font-size: calc(22 * var(--u)); }
+    #touch .attack { width: calc(72 * var(--u)); height: calc(72 * var(--u)); left: 0; bottom: 0; font-size: calc(18 * var(--u)); }
+    /* under the horses in the right corner: the HUD is drawn 900 units wide or 460 high, whichever is less */
+    #touch .pause { right: max(14px, var(--sr)); top: calc(min(100vw / 900, 100vh / 460) * 60 + 4px); }
+  }
+  @media (orientation: portrait) {
+    html.touch { --u: min(1px, 100vw / 390); --pic: min(92.3vw, 100dvh - var(--st) - var(--sb) - 290px); }
+    html.touch.lev #stage { height: var(--pic); margin-top: var(--st); }
+    html.touch.lev #hudM, html.touch.lev #gLevel { display: none; } /* (too small to read there: the tip is written on the panel) */
+    #touch .panel { position: absolute; left: 0; right: 0; bottom: 0; top: calc(var(--st) + var(--pic)); background: #2a2420; border-top: 3px solid #d8a840; pointer-events: auto; touch-action: none; }
+    #touch .tip { display: flex; align-items: flex-start; padding-top: 4px; position: absolute; top: 8px; left: max(16px, var(--sl)); right: calc(max(14px, var(--sr)) + 56px);
+      bottom: calc(var(--low) + 158 * var(--u) + 8px); max-height: 150px; overflow: hidden; color: #f4eedf; font-size: clamp(14px, 4.2vw, 21px); line-height: 1.3; }
+    #touch .pause { top: 12px; right: max(14px, var(--sr)); }
+    html.touch { --low: max(16px, var(--sb) + 8px, min(13dvh, 100dvh - var(--st) - var(--pic) - 158 * var(--u) - 100px)); }
+    #touch .left { left: max(14px, var(--sl)); bottom: var(--low); width: calc(186 * var(--u)); height: calc(158 * var(--u)); }
+    #touch .right { right: max(14px, var(--sr)); bottom: var(--low); width: calc(150 * var(--u)); height: calc(158 * var(--u)); }
+    #touch .big { width: calc(88 * var(--u)); height: calc(88 * var(--u)); top: 0; font-size: calc(40 * var(--u)); }
+    #touch .small { width: calc(56 * var(--u)); height: calc(60 * var(--u)); bottom: 0; }
+    #touch .small.mid { left: calc(61 * var(--u)); width: calc(64 * var(--u)); }
+    #touch .toR { right: 0; } #touch .toL { left: 0; }
+    #touch .jump { width: calc(96 * var(--u)); height: calc(96 * var(--u)); right: 0; bottom: 0; font-size: calc(24 * var(--u)); }
+    #touch .attack { width: calc(80 * var(--u)); height: calc(80 * var(--u)); left: 0; top: 0; font-size: calc(20 * var(--u)); }
+  }
+  @media (min-width: 700px) and (min-height: 700px) { html.touch { --u: 1.3px; } } /* a tablet */
+  /* the story page and the menus: as much of the screen as there is, scrolled with a finger, rows a finger can hit */
+  html.touch #page .paper { width: min(880px, 100%); max-height: 100%; box-sizing: border-box; padding: 12px 20px 10px; touch-action: pan-y; overscroll-behavior: contain; }
+  html.touch #page p { font-size: clamp(16px, 1.6vw, 20px); line-height: 1.4; }
+  html.touch #page .missed, html.touch #page .next { font-size: 15px; }
+  html.touch #start .menu { max-height: 100%; max-width: 100%; box-sizing: border-box; padding: 10px 18px; touch-action: pan-y; overscroll-behavior: contain; }
+  html.touch #start.card .menu { max-height: none; }
+  html.touch #start .menu.book { width: min(920px, 100%); }
+  html.touch #start .menu p { font-size: 16px; }
+  html.touch #start .menu .help { font-size: 14px; }
+  html.touch #start .menu .item { min-height: 44px; font-size: 18px; padding: 6px 14px; }
+  html.touch #start .menu p.brow { min-height: 44px; box-sizing: border-box; padding: 9px 8px; margin: 0 0 2px; font-size: 17px; }
+  html.touch #start .menu p.brow .arr { display: inline-block; min-width: 44px; padding: 9px 0; margin: -9px 0; text-align: center; }
+  html.touch #start .menu p.brow .val { padding: 9px 0; }
+  @media (orientation: landscape) and (max-height: 600px) {
+    html.touch #page .paper { display: grid; grid-template-columns: 1fr 1fr; column-gap: 18px; align-items: center; }
+    html.touch #page h2, html.touch #page .missed, html.touch #page .next { grid-column: 1 / -1; margin: 0.2em 0; }
+    html.touch #start:not(.card) .menu:not(.book) { display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; width: min(720px, 100%); }
+    html.touch #start:not(.card) .menu:not(.book) > :not(.item) { grid-column: 1 / -1; }
+    html.touch #start .menu h2 { margin: 0 0 0.2em; }
+    html.touch #start .menu .bbuttons { position: sticky; bottom: -10px; background: #f4eedf; border-top: 1px solid #d8a840; } /* (Vänd blad is always in sight) */
+  }
+  @media (orientation: portrait) and (max-width: 600px) {
+    html.touch #page .paper { padding: 16px 18px 12px; }
+    html.touch #start .menu { width: 100%; }
+    html.touch #start .menu .bookwrap { display: block; }
+    html.touch #start .menu .bookpic { width: 120px; margin: 6px auto 0; }
+    html.touch #start .menu .qr { flex-wrap: wrap; }
+  }
 </style>
 </head>
 <body>
@@ -267,6 +350,13 @@
     </g>
   </svg>
   <div id="page"><div class="paper"><h2></h2><div class="text"></div><div class="art"></div><div class="next"></div></div></div>
+  <div id="touch">
+    <div class="panel"><div class="tip"></div>
+    <div class="left"><div class="tb arrow big toL" data-k="l">←</div><div class="tb arrow big toR" data-k="r">→</div>
+      <div class="tb arrow small toL" data-k="d l">↙</div><div class="tb arrow small mid" data-k="d">↓</div><div class="tb arrow small toR" data-k="d r">↘</div></div>
+    <div class="right"><div class="tb round attack" data-k="a"></div><div class="tb round jump" data-k="j"></div></div>
+    <div class="tb pause" role="button"></div></div>
+  </div>
   <div id="netbar"></div>
 <div id="start"><div class="menu">Laddar …</div></div>
 </div>
@@ -1194,9 +1284,11 @@ function pause() {
 // ---------- the title and pause menus: the same choices as platform/common/menu.c ----------
 // splash: the title screen, and end: the end screen, have no items; any key goes on from them
 const menu = { screen: null, from: 'title', keysFrom: 'pause', sel: 0, items: [], binding: null, keyMsg: null };
-const MOBILE = matchMedia('(pointer: coarse)').matches; // a phone or a tablet: the game is not made for it, the title says so
+const TOUCH = matchMedia('(pointer: coarse)').matches; // a phone or a tablet: buttons on the screen (#touch), and no keys in the words
+document.documentElement.classList.toggle('touch', TOUCH);
+// (on a touch screen one, as Pappa Lasse, unless something else is kept)
 // 0 two (places 0 and 1), 1 one in place 0, 2 one in place 1, 3 one in place 2 (the trio's third)
-const savedPlayers = () => localStorage.getItem('msnt-players') !== null ? +localStorage.getItem('msnt-players') % 4 : 0;
+const savedPlayers = () => localStorage.getItem('msnt-players') !== null ? +localStorage.getItem('msnt-players') % 4 : TOUCH ? 1 : 0;
 let players = savedPlayers();
 const PLAYER_LABELS = ['PLAYERS_TWO', 'PLAYERS_LASSE', 'PLAYERS_MAJKEN'];
 // The figures who play, PAIR_* in core/figure.h. All three always play (2026-12-16): PAIR_ALL, the
@@ -1234,6 +1326,7 @@ function menuItems(screen) {
       ...netListShown().map((_, i) => 'list' + i), 'title'];
   if (screen === 'netjoin') return ['netgo', 'back'];
   if (screen === 'tv') return [...(tvPad.phones.some(Boolean) ? ['tvplay'] : []), 'back'];
+  if (screen === 'keys' && TOUCH) return ['back']; // what the buttons do: there are no keys to choose
   if (screen === 'keys') return [...Array.from({ length: 10 }, (_, i) => 'bind' + i), 'keyreset', 'back'];
   if (screen === 'ask') return ['no', 'yes'];
   return [];
@@ -1298,7 +1391,7 @@ const bookFriends = () => [BOOK_FRIEND.INVITE, BOOK_FRIEND.CODE,
 // the saved chase: go on (0), start over (1), or first a bonus level that is open (1 + its region)
 function bookStarts() { const open = bonusOpen(), st = [0, 1]; for (let r = 1; r <= 6; r++) if ((open >> (r - 1)) & 1) st.push(1 + r); return st; }
 function bookFit() {
-  if (!bookHows().includes(book.how)) book.how = BOOK_HOW.TWO;
+  if (!bookHows().includes(book.how)) book.how = TOUCH ? BOOK_HOW.ONE : BOOK_HOW.TWO;
   if (!bookFriends().includes(book.friend)) book.friend = BOOK_FRIEND.INVITE;
   if (!savedProgress() || !bookStarts().includes(book.start)) book.start = 0;
   if (!(book.me >= 0 && book.me < bookMes())) book.me = 0;
@@ -1328,7 +1421,7 @@ function bookPre(it) {
 }
 function bookWord(it) {
   if (it === 'bturn') return bstr('TURN');
-  if (it === 'keys') return bstr('KEYCARD');
+  if (it === 'keys') return TOUCH ? T('Knappkort', 'Button card') : bstr('KEYCARD');
   if (it === 'bjul') return bstr(julSetting === 2 ? 'JUL_OFF' : 'JUL_ON');
   if (it === 'blang') return bstr(EN ? 'LANG_EN' : 'LANG_SV');
   if (!book.known && !book.asked.has(it)) return bstr('BLANK'); // the first time: blank until answered
@@ -1341,7 +1434,8 @@ function bookWord(it) {
   if (it === 'aid') return AID_WORDS[aidLevel];
   return '';
 }
-const bookAsk = it => it === 'aid' ? aidAsk() : bstr({ bsaved: 'ASK_SAVED', pair: 'ASK_PAIR', bhow: 'ASK_HOW', bme: 'ASK_ME', bfriend: 'ASK_FRIEND', easy: 'ASK_EASY',
+const bookAsk = it => it === 'aid' ? aidAsk() : TOUCH && it === 'keys' ? (JUL ? T('Jultomten visar vantarna', 'The Christmas Gnome holds up his mittens') : T('Tomten visar händerna', 'The Gnome holds up his hands'))
+  + T(': – Här står vad knapparna på skärmen gör.', ': "Here it says what the buttons on the screen do."') : bstr({ bsaved: 'ASK_SAVED', pair: 'ASK_PAIR', bhow: 'ASK_HOW', bme: 'ASK_ME', bfriend: 'ASK_FRIEND', easy: 'ASK_EASY',
   bjul: 'ASK_JUL', helper: 'ASK_HELPER', keys: 'ASK_KEYS', blang: 'ASK_LANG' }[it] || 'ASK_TURN');
 // ← → on a row of the book
 function bookChange(it, d) {
@@ -1436,6 +1530,12 @@ function drawBook(el, add) {
   wrap.append(text, pic);
   // in the Christmas time the first words are a row of their own (bjul)
   if (menu.items[0] !== 'bjul') text.appendChild(Object.assign(document.createElement('p'), { textContent: bstr('INTRO') }));
+  // by finger the first tap on a row still blank writes in the answer it has; the next ones change it
+  const tapped1 = (it, i) => {
+    if (!TOUCH || book.known || book.asked.has(it) || !BOOK_QUESTIONS.includes(it)) return false;
+    book.asked.add(it); menu.sel = i; drawMenu();
+    return true;
+  };
   const span = (t, cls) => Object.assign(document.createElement('span'), { textContent: t, className: cls || '' });
   let buttons = null; // Tangentkort and Vänd blad side by side
   menu.items.forEach((it, i) => {
@@ -1451,19 +1551,19 @@ function drawBook(el, add) {
     const p = document.createElement('p'), sel = i === menu.sel;
     p.className = 'brow' + (sel ? ' sel' : '');
     p.append(bookPre(it) + ' ');
-    if (sel) { const a = span('←', 'arr'); a.onclick = e => { e.stopPropagation(); menuKey('left'); }; p.append(a); }
+    if (sel) { const a = span('←', 'arr'); a.onclick = e => { e.stopPropagation(); if (!tapped1(it, i)) menuKey('left'); }; p.append(a); }
     const v = span(bookWord(it), 'val');
-    v.onclick = e => { e.stopPropagation(); menu.sel = i; menuKey('right'); };
+    v.onclick = e => { e.stopPropagation(); if (tapped1(it, i)) return; menu.sel = i; menuKey('right'); };
     p.append(v);
-    if (sel) { const a = span('→', 'arr'); a.onclick = e => { e.stopPropagation(); menuKey('right'); }; p.append(a); }
+    if (sel) { const a = span('→', 'arr'); a.onclick = e => { e.stopPropagation(); if (!tapped1(it, i)) menuKey('right'); }; p.append(a); }
     if (it === 'bjul') p.append(' ' + bstr('JUL_POST'));
-    p.onclick = e => { e.stopPropagation(); menu.sel = i; drawMenu(); };
+    p.onclick = e => { e.stopPropagation(); if (tapped1(it, i)) return; menu.sel = i; drawMenu(); };
     text.appendChild(p);
   });
   add('p', bookAsk(menu.items[menu.sel]), 'bookask');
-  add('p', `${bstr('HELP')} · ${bstr('KEYS_FM')}`, 'help');
+  add('p', TOUCH ? T('Tryck på en rad för att svara, och på orden för att byta dem', 'Tap a row to answer, and the words to change them') : `${bstr('HELP')} · ${bstr('KEYS_FM')}`, 'help');
 }
-// (a player on a phone (the tv mode) is told the phone's buttons instead)
+// (a player on a phone, or on this touch screen, is told the buttons instead)
 const PAD_NAMES = ['←', '→', T('Hoppa-knappen', 'the Jump button'), '↓', T('Anfall-knappen', 'the Attack button')];
 // One person alone at the keyboard steers their own figure with both key sets: Tomten's first
 // tips (walk, jump, attack) then name that figure and both keys, not Pappa's and Majken's.
@@ -1474,12 +1574,19 @@ function aloneTip(id, t) {
   const name = fig === 'lasse' ? T('Pappa', 'Dad') : str(FIG_NAME_ID()[fig]);
   const attack = { lasse: T('slår med stålnyckeln', 'strikes with the steel key'), majken: T('blåser maskrosfrön som söver', 'blows dandelion seeds that put them to sleep'),
     stina: JUL ? T('ringer i bjällran', 'rings her sleigh bell') : T('blåser i sälgpipan', 'blows her willow whistle') }[fig];
-  const tail = id === STR.TOMTE_0 ? T(`${name} går med {L0} {L1} eller {M0} {M1}.`, `${name} walks with {L0} {L1} or {M0} {M1}.`)
+  const tail = TOUCH ? (id === STR.TOMTE_0 ? T(`${name} går med {L0} {L1}.`, `${name} walks with {L0} {L1}.`)
+    : id === STR.TOMTE_1 ? T(`${name} hoppar med {L2}.`, `${name} jumps with {L2}.`)
+    : id === STR.TOMTE_3 ? T(`${name} ${attack} med {L4}.`, `${name} ${attack} with {L4}.`) : null)
+    : id === STR.TOMTE_0 ? T(`${name} går med {L0} {L1} eller {M0} {M1}.`, `${name} walks with {L0} {L1} or {M0} {M1}.`)
     : id === STR.TOMTE_1 ? T(`${name} hoppar med {L2} eller {M2}.`, `${name} jumps with {L2} or {M2}.`)
     : id === STR.TOMTE_3 ? T(`${name} ${attack} med {L4} eller {M4}.`, `${name} ${attack} with {L4} or {M4}.`) : null;
   return tail ? t.slice(0, at) + tail : t;
 }
-const expandKeys = t => t.replace(/\{([LM])([0-4])\}/g, (_, p, a) => typeof tvPad !== 'undefined' && tvPad.phones[p === 'M' ? 1 : 0]
+// On a touch screen both players' buttons are the same ones, so "{L3} eller {M3}" is only one, and
+// the walk key of the third tip (core/strings_*.c, STR_TOMTE_2) is an arrow.
+const touchWords = t => t.replace(/\{L([0-4])\} (?:eller|or) \{M\1\}/g, '{L$1}').replace('gå-tangenten', 'pilen')
+  .replace('a walking key', 'an arrow').replace('the walk key', 'the arrow');
+const expandKeys = t => (TOUCH ? touchWords(t) : t).replace(/\{([LM])([0-4])\}/g, (_, p, a) => TOUCH || typeof tvPad !== 'undefined' && tvPad.phones[p === 'M' ? 1 : 0]
   ? PAD_NAMES[a] : keyName(playerKeys[p === 'M' ? 1 : 0][KEY_ACTIONS[a]]));
 // The Mac OS 7.5–9 version (PowerPC), built by the same workflow: to play in Infinite Mac, or to download.
 const EMU = z => `https://infinitemac.org/1996/System%207.5.3%20-%20PowerPC?infinite_hd=false&saved_hd=false&disk_url=${encodeURIComponent(`https://thohig.github.io/arcadesv/mac/emu/${z}`)}`;
@@ -1517,7 +1624,7 @@ function itemLabel(it) {
   if (it === 'macfiles') return T('Andra filer', 'Other files');
   if (it.startsWith('maclink')) return MAC_LINKS[+it.slice(7)][0];
   if (it === 'play') return str(STR.MENU_PLAY);
-  if (it === 'keys') return bstr('KEYCARD');
+  if (it === 'keys') return TOUCH ? T('Knappkort', 'Button card') : bstr('KEYCARD');
   if (it === 'keyreset') return str(STR.MENU_KEY_RESET);
   if (it.startsWith('bind')) {
     const i = +it.slice(4), a = KEY_ACTIONS[i % 5];
@@ -1633,9 +1740,7 @@ function drawCard(el) {
     if (v > 0) add('p', str(STR.END_VOICES) + v, 'stat');
     add('p', str(STR.END_THANKS), 'thanks');
   }
-  if (MOBILE && !end) add('p', T('Spelet fungerar bäst på en dator med tangentbord.', 'The game works best on a computer with a keyboard.'), 'warn')
-    .style.color = JUL ? '#f2b4a8' : ''; // (a pale red: the Christmas title's sky is dark)
-  add('p', str(STR.SPLASH_PRESS), 'press');
+  add('p', TOUCH ? T('Tryck på skärmen', 'Tap the screen') : str(STR.SPLASH_PRESS), 'press');
 }
 // The menus' icons: things from the story, drawn in ink and wash as the story pictures are (24 px,
 // the ink is the text's colour). The row chosen moves a little: the lantern flickers, the music
@@ -1707,8 +1812,17 @@ function icon(name, cls) {
   s.setAttribute('aria-hidden', 'true');
   return s;
 }
+let menuDrawn = null;
 function drawMenu() {
   const el = $('start').querySelector('.menu');
+  if (TOUCH) { // the same screen drawn again stays where the finger has scrolled it
+    const at = menuDrawn === menu.screen ? el.scrollTop : 0;
+    menuDrawn = menu.screen;
+    drawMenuNow(el);
+    el.scrollTop = at;
+  } else drawMenuNow(el);
+}
+function drawMenuNow(el) {
   el.innerHTML = '';
   const card = menu.screen === 'splash' || menu.screen === 'end';
   $('start').classList.toggle('card', card);
@@ -1717,7 +1831,7 @@ function drawMenu() {
   const add = (tag, text, cls) => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; el.appendChild(e); return e; };
   el.classList.toggle('book', menu.screen === 'book');
   if (menu.screen === 'book') return drawBook(el, add);
-  add('h2', menu.screen === 'pause' ? mstr('PAUSE') : menu.screen === 'keys' ? mstr('KEYS') : menu.screen === 'net' || menu.screen === 'netjoin' ? mstr('NET')
+  add('h2', menu.screen === 'pause' ? mstr('PAUSE') : menu.screen === 'keys' ? (TOUCH ? T('Knapparna', 'The buttons') : mstr('KEYS')) : menu.screen === 'net' || menu.screen === 'netjoin' ? mstr('NET')
     : menu.screen.startsWith('mac') ? T('Spela på en gammal Mac', 'Play on an old Mac')
     : menu.screen === 'tv' ? T('Tv och telefoner', 'TV and phones') : str(STR.TITLE));
   if (menu.screen === 'pause' && core && inLevel(mode)) // the level's flowers still missing and where, the wreath, the boxes
@@ -1746,8 +1860,8 @@ function drawMenu() {
   if (menu.screen === 'tv') drawTvScreen(el, add);
   if (menu.screen === 'pause' && tvPad.code && !atTitle) drawTvPause(el, add);
   else if (menu.screen === 'pause' && tvPad.lost)
-    add('p', T('Kontakten med reläet bröts, så telefonerna styr inte längre. Anslut dem igen med en ny kod, eller spela vidare med tangenterna.',
-      'The connection to the relay was lost, so the phones no longer steer. Connect them again with a new code, or play on with the keys.'), 'ask');
+    add('p', T('Kontakten med reläet bröts, så telefonerna styr inte längre. Anslut dem igen med en ny kod, eller spela vidare ' + (TOUCH ? 'med knapparna på skärmen.' : 'med tangenterna.'),
+      'The connection to the relay was lost, so the phones no longer steer. Connect them again with a new code, or play on with ' + (TOUCH ? 'the buttons on the screen.' : 'the keys.')), 'ask');
   else if (menu.screen === 'pause' && tvPad.ws) add('p', T('Hämtar en kod …', 'Fetching a code …'), 'ask');
   if (menu.screen === 'netjoin') {
     add('p', nstr('JOIN_ASK'), 'ask');
@@ -1761,7 +1875,16 @@ function drawMenu() {
     setTimeout(() => inp.focus(), 0);
   }
   let cols = null;
-  if (menu.screen === 'keys') {
+  if (menu.screen === 'keys' && TOUCH) {
+    for (const t of [T('← → går. Håll in pilen en stund, så springer ni. Det går att dra fingret från den ena pilen till den andra.',
+        '← → walk. Hold the arrow a while to run. You can slide your finger from one arrow to the other.'),
+      T('↓ gör det som står här nedanför. ↙ ↘ är ↓ och en pil på en gång: glid i farten, eller kryp in under det som är lågt.',
+        '↓ does what it says below. ↙ ↘ are ↓ and an arrow at once: slide while running, or crawl in under low things.'),
+      T('Hoppa och Anfall går att trycka medan ni springer.', 'Jump and Attack can be pressed while you run.'), ...[str(STR.KEYS_LASSE), str(STR.KEYS_MAJKEN),
+      JUL ? T('Stina: attack ringer i bjällran, ner kryper.', 'Stina: attack rings her sleigh bell, down crawls.')
+        : T('Stina: attack blåser en ljudvåg i sälgpipan, ner kryper.', 'Stina: attack blows a sound wave on the willow whistle, down crawls.')]
+        .map(t => t.replace(/\battack\b/g, T('Anfall', 'Attack')))]) add('p', t); // (as the button says)
+  } else if (menu.screen === 'keys') {
     // the ten keys in two columns, then the moves in words
     cols = add('div', '', 'keycols');
     cols.innerHTML = '';
@@ -1792,7 +1915,7 @@ function drawMenu() {
     b.onclick = e => { e.stopPropagation(); menu.sel = i; menuKey('ok'); };
   });
   if (menu.keyMsg !== null) add('p', str(menu.keyMsg), 'warn');
-  else add('p', mstr('HELP'), 'help');
+  else add('p', TOUCH ? T('Tryck på en rad för att välja den', 'Tap a row to choose it') : mstr('HELP'), 'help');
 }
 // The key pressed while a key is chosen on the keys screen: as menu_bind in menu.c. A key in
 // use by another action swaps places with the old one, so no key does two things.
@@ -1953,8 +2076,8 @@ window.addEventListener('keydown', e => {
 window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 // A key let go while the window is in the background would otherwise stay held.
 // (over the network the chase goes on regardless: no menu in the way when the player comes back)
-window.addEventListener('blur', () => { for (const k in keys) delete keys[k]; if (!netPlay && !(FPS && FILM)) pause(); }); // (the measured film plays on)
-document.addEventListener('visibilitychange', () => { if (document.hidden && !netPlay && !(FPS && FILM)) pause(); });
+window.addEventListener('blur', () => { padRelease(); for (const k in keys) delete keys[k]; if (!netPlay && !(FPS && FILM)) pause(); }); // (the measured film plays on)
+document.addEventListener('visibilitychange', () => { if (document.hidden) padRelease(); if (document.hidden && !netPlay && !(FPS && FILM)) pause(); });
 $('start').addEventListener('click', e => {
   if (!core) return;
   if (e.target === $('start') && menu.screen === 'pause') resume(); // a click beside the menu
@@ -2585,16 +2708,16 @@ const HUD_TEXT = `fill="${F.cream}" stroke="${INK}" stroke-width="3" stroke-line
 const GUI_CX = 450, GUI_CY = 30, GUI_R = 20;
 const wreathAt = i => { const u = (i - 3) / 3.5; return [GUI_CX + u * 104, GUI_CY + 24 + 18 * (1 - u * u)]; };
 function buildGui() {
-  let g = '';
+  let g = '<g id="guiL">'; // (the left corner, the right one and the middle: guiFit)
   const cx = GUI_CX, cy = GUI_CY, r = GUI_R;
   g += `<g id="face0" transform="translate(33,29) scale(0.85)">${FIG_FACE[slotFigs[0]](0, 0)}</g>`;
   g += heart('h0_0', 74, 43) + heart('h0_1', 104, 43) + heart('h0_2', 134, 43);
-  g += `<g id="face1" transform="translate(867,29) scale(0.85)">${FIG_FACE[slotFigs[1]](0, 0)}</g>`;
-  g += heart('h1_0', 826, 43, true) + heart('h1_1', 796, 43, true) + heart('h1_2', 766, 43, true);
   if (slotFigs[2]) { // the trio's third under the first, in the left corner
     g += `<g id="face2" transform="translate(33,79) scale(0.85)">${FIG_FACE[slotFigs[2]](0, 0)}</g>`;
     g += heart('h2_0', 74, 93) + heart('h2_1', 104, 93) + heart('h2_2', 134, 93);
   }
+  g += `</g><g id="guiR"><g id="face1" transform="translate(867,29) scale(0.85)">${FIG_FACE[slotFigs[1]](0, 0)}</g>`;
+  g += heart('h1_0', 826, 43, true) + heart('h1_1', 796, 43, true) + heart('h1_2', 766, 43, true) + '</g><g id="guiM">';
   g += `<path d="M${cx - 112} ${cy + 22} Q${cx} ${cy + 64} ${cx + 112} ${cy + 22}" stroke="${F.green}" stroke-width="2.5" fill="none"/>`;
   FLOWERS.forEach(([id], i) => { const [x, y] = wreathAt(i); g += `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)})"><g id="fl${i}" transform="scale(0.95)">${flowerArt(id)}</g></g>`; });
   g += `<g><circle id="gRing" cx="${cx}" cy="${cy}" r="${r}" fill="${F.gold}"/><circle cx="${cx}" cy="${cy}" r="${r * 0.87}" fill="#c99a30"/><circle cx="${cx}" cy="${cy}" r="${r * 0.76}" fill="#fbf3dc"/>
@@ -2606,8 +2729,21 @@ function buildGui() {
     <g id="gMatches" display="none" transform="translate(${cx - 170},${cy + 6})"><g transform="scale(0.8)"><rect x="-11" y="-8" width="22" height="15" rx="1.5" fill="#d8b46a" stroke="${F.dark}" stroke-width="1.2"/><rect x="-11" y="-3" width="22" height="5" fill="${F.red}"/><rect x="-11" y="-8" width="4" height="15" fill="#6a4a30" opacity="0.7"/>
       <g id="gFlame" display="none"><path d="M14 -2 L23 -14" stroke="#e8d8b0" stroke-width="2.2" stroke-linecap="round"/><path d="M23 -27 Q17 -19 22 -13 Q28 -12 27 -19 Q26 -23 23 -27 Z" fill="#f2b040" stroke="${F.red}" stroke-width="1"/></g></g>
     <text id="gMatchN" x="14" y="6" font-family="Georgia, serif" font-size="16" ${HUD_TEXT}>× 3</text></g>
-    <text id="gLevel" x="${cx}" y="100" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="20" ${HUD_TEXT}></text>`;
+    <text id="gLevel" x="${cx}" y="100" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="20" ${HUD_TEXT}></text></g>`;
   $('gui').innerHTML = g;
+  guiK = 1;
+}
+// On a phone held upright the HUD is less than half as large as on a computer: its three parts are
+// drawn larger, each from its own corner or middle, as far as there is room between them.
+const UPRIGHT = matchMedia('(orientation: portrait)');
+let guiK = 1;
+function guiFit() {
+  const k = TOUCH && UPRIGHT.matches ? 1.35 : 1;
+  if (k === guiK) return;
+  guiK = k;
+  for (const [id, x] of [['guiL', 0], ['guiR', 900], ['guiM', GUI_CX]]) {
+    if (k === 1) $(id).removeAttribute('transform'); else $(id).setAttribute('transform', `translate(${(x * (1 - k)).toFixed(1)},0) scale(${k})`);
+  }
 }
 
 // =====================================================================================
@@ -3293,7 +3429,7 @@ function netBar() {
   let t = '';
   if (!netPlay && core && !atTitle) { // two at one keyboard: the computer plays a figure left alone
     const b = netAloneUntil > performance.now() ? 0 : core._msnt_takeover();
-    if (b) t = nstr('BOT_TAKES') + liveName(b & 1 ? 0 : b & 2 ? 1 : 2) + nstr('BOT_TAKES_KEY');
+    if (b) t = nstr('BOT_TAKES') + liveName(b & 1 ? 0 : b & 2 ? 1 : 2) + (TOUCH ? T(' – tryck på en knapp för att ta tillbaka', ' – press a button to take over again') : nstr('BOT_TAKES_KEY'));
     if (netAloneUntil > performance.now()) t = netAloneText;
   }
   if (netPlay && netPlay.begun) {
@@ -3492,16 +3628,17 @@ function netFail(m) {
   $('page').style.display = 'none';
   openMenu('net');
 }
+let pageAt = 0; // when the page came up
 function showPage(n) {
   if (shownPage === n) return;
-  shownPage = n;
+  shownPage = n; pageAt = performance.now();
   const paras = str(core._msnt_page_text(n)).split('\n\n');
   if (core._msnt_page_more()) paras.push(str(core._msnt_page_more())); // the brave setting's sentence before Myren 4-1 (PLAN_DROMBRON.md)
   $('page').querySelector('h2').textContent = str(core._msnt_page_title(n));
   $('page').querySelector('.text').innerHTML = '';
   for (const t of paras) { const el = document.createElement('p'); el.textContent = t; $('page').querySelector('.text').appendChild(el); }
   $('page').querySelector('.art').innerHTML = pageSvg(n);
-  $('page').querySelector('.next').textContent = str(STR.PAGE_NEXT);
+  $('page').querySelector('.next').textContent = TOUCH ? T('Tryck på bladet för att vända', 'Tap the page to turn it') : str(STR.PAGE_NEXT);
   // after a level: the kinds of flowers it still had, and where (records.h)
   const missed = core.UTF8ToString(core._msnt_records_missed()), old = $('page').querySelector('.missed');
   if (old) old.remove();
@@ -3509,6 +3646,7 @@ function showPage(n) {
   $('gLevel').textContent = levelTitle(core._msnt_level()); // the level the page leads to (the core knows it; the saved bytes may be older)
   if (core._msnt_level() !== namedLevel) namedLevel = -1; // a page in the middle of a level (its second page) names nothing again: the dream that comes later in it is no new level
   $('page').style.display = 'flex';
+  $('page').querySelector('.paper').scrollTop = 0; // (not where the page before was scrolled to)
   playWsfx(WSFX.PAGE);
   if (!calmMotion) { const pg = $('page'); pg.classList.remove('turnIn'); void pg.offsetWidth; pg.classList.add('turnIn'); }
 }
@@ -3858,6 +3996,93 @@ function reset() {
   buildViews(snapshot());
   showTitle();
 }
+// ---------- touch: the buttons press the keys of the one playing here ----------
+// Each finger holds one button (its pointer is captured), so one can run and jump at once. A slanted
+// arrow is ↓ and an arrow, as on pad.html, and a finger on the arrows can slide from one to another.
+// The keys go the same way as the keyboard's: into keys and tapped.
+const touchPad = { fingers: new Map(), down: {}, shown: false, wake: null }; // pointer id -> { el, keys }; how many buttons hold each key
+const touchKeysOf = el => { const own = playerKeys[players === 2 ? 1 : 0]; return el.dataset.k.split(' ').map(a => own[a]); };
+function padFinger(id, el) { // the finger `id` is on the button el, or on none (null)
+  const was = touchPad.fingers.get(id), n = touchPad.down;
+  if (el === (was ? was.el : null)) return;
+  const now = el && { el, keys: touchKeysOf(el) };
+  if (now) { // (the new keys first: a key that both buttons hold is never let go)
+    touchPad.fingers.set(id, now);
+    for (const k of now.keys) { n[k] = (n[k] || 0) + 1; if (n[k] === 1) { if (!keys[k]) tapped[k] = true; keys[k] = true; } }
+    if (navigator.vibrate) navigator.vibrate(8);
+  } else touchPad.fingers.delete(id);
+  if (was) for (const k of was.keys) if (!(n[k] = Math.max(0, n[k] - 1))) delete keys[k];
+  for (const e of [was && was.el, el]) if (e) e.classList.toggle('down', [...touchPad.fingers.values()].some(f => f.el === e));
+}
+function padRelease() { for (const id of [...touchPad.fingers.keys()]) padFinger(id, null); }
+// The buttons show while a level is played, not under a menu, a story page or the title.
+function touchShow() {
+  if (!TOUCH) return;
+  document.documentElement.classList.toggle('lev', !atTitle);
+  guiFit();
+  const on = !atTitle && !overlayShown() && $('page').style.display !== 'flex';
+  if (on !== touchPad.shown) {
+    touchPad.shown = on;
+    padRelease();
+    $('touch').classList.toggle('on', on);
+    if (on) { unzoom(); touchAwake(); }
+  }
+  const tip = $('touch').querySelector('.tip'), m = $('hudM'), named = $('gLevel').getAttribute('display') !== 'none';
+  const t = named ? $('gLevel').textContent : m.getAttribute('display') === 'none' ? '' : hudText || '', o = named ? '1' : m.getAttribute('opacity') || '1';
+  if (tip.textContent !== t) tip.textContent = t;
+  if (tip.style.opacity !== o) tip.style.opacity = o;
+}
+async function touchAwake() { // the screen stays on while one plays
+  try {
+    if (touchPad.wake || !navigator.wakeLock) return;
+    touchPad.wake = await navigator.wakeLock.request('screen');
+    touchPad.wake.onrelease = () => { touchPad.wake = null; };
+  } catch (e) { /* not allowed */ }
+}
+// Safari may keep a zoom through a turn of the phone; it lets go when the viewport is set anew.
+function unzoom() {
+  const vp = document.querySelector('meta[name=viewport]'), was = vp.content;
+  if (!window.visualViewport || visualViewport.scale <= 1.01) return;
+  vp.content = was + ', maximum-scale=1';
+  requestAnimationFrame(() => { vp.content = was; });
+}
+if (TOUCH) {
+  $('touch').querySelector('.jump').textContent = T('Hoppa', 'Jump');
+  $('touch').querySelector('.attack').textContent = T('Anfall', 'Attack');
+  $('touch').querySelector('.pause').setAttribute('aria-label', T('Paus', 'Pause'));
+  const left = $('touch').querySelector('.left');
+  $('touch').querySelectorAll('.tb[data-k]').forEach(b => {
+    b.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      try { b.setPointerCapture(e.pointerId); } catch (_) { /* a pointer the browser no longer knows */ }
+      padFinger(e.pointerId, b);
+    });
+    if (left.contains(b)) b.addEventListener('pointermove', e => {
+      if (!touchPad.fingers.has(e.pointerId)) return;
+      const at = document.elementFromPoint(e.clientX, e.clientY), to = at && at.closest('.tb[data-k]');
+      if (to && left.contains(to)) padFinger(e.pointerId, to); // (between them or outside: the last one stays)
+    });
+    for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, e => padFinger(e.pointerId, null));
+  });
+  $('touch').querySelector('.pause').addEventListener('pointerdown', e => { e.preventDefault(); padRelease(); pause(); });
+  // the story page is turned with a tap (a finger that scrolls it gives no click): a short press of
+  // jump. Not the tap that was meant for the page before.
+  $('page').addEventListener('click', () => {
+    if (performance.now() - pageAt < 400) return;
+    tapped[playerKeys[players === 2 ? 1 : 0].j] = true;
+  });
+  // the phone is turned: what the fingers held is let go
+  UPRIGHT.addEventListener('change', padRelease);
+  window.addEventListener('orientationchange', () => { padRelease(); setTimeout(unzoom, 300); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && touchPad.shown) touchAwake(); });
+  document.addEventListener('contextmenu', e => { if (!(e.target.closest && e.target.closest('input, .link'))) e.preventDefault(); });
+  // No zooming: Safari takes two thumbs on two buttons for a pinch. The menus and the page keep their
+  // touches (they are tapped and scrolled), but not a pinch.
+  const free = e => e.touches.length < 2 && e.target.closest && e.target.closest('#start, #page');
+  for (const t of ['touchstart', 'touchmove', 'touchend'])
+    document.addEventListener(t, e => { if (!free(e) && e.cancelable) e.preventDefault(); }, { passive: false });
+  for (const t of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(t, e => e.preventDefault(), { passive: false });
+}
 // ---------- input: held keys, plus taps shorter than one step ----------
 // The trio's third with a game pad (the Gamepad API's standard mapping): the left stick or the
 // cross to walk and crawl, the lowest button to jump, the left or right one to strike. The first
@@ -4125,7 +4350,7 @@ function toggleFullscreen() {
   if (fs) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
   else (stage.requestFullscreen || stage.webkitRequestFullscreen).call(stage);
 }
-stage.addEventListener('dblclick', toggleFullscreen);
+if (!TOUCH) stage.addEventListener('dblclick', toggleFullscreen); // (two quick taps are no wish for it)
 
 // ---------- small views created on demand ----------
 function svgGroup(parent, inner) {
@@ -6710,6 +6935,7 @@ function drawFrame(s, dt, now) {
   bgSwapStep();
   weatherStep(Math.min(dt, 0.1)); nightAirStep(s, Math.min(dt, 0.1));
   polishStep(s, Math.min(dt, 0.1), now);
+  touchShow();
   if (tredee) tredee.frame(now);
 }
 
