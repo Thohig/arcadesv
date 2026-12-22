@@ -556,3 +556,22 @@ Barnet får alltså mest att göra själv när datorn går bakom, och ändå kla
 Provspelningen av hela kampanjen med trion visade att ett litet barn som Lasse med två datorspelare ofta inte kom igenom Berget före gryningen. Bara Lasses magplask lossade den fastkilade stenen i bana 14, och barnet behövde ibland hela regionens natt där. Sedan en attack per figur skrämmer magplasket inga väsen, och det blev värre: åtta kampanjer (`CAMPAIGN_TRIO=smm`) fick 48 gryningar mot 30 förut, och den längsta tog 154 minuter.
 
 Nu lossar Majkens glidtackling stenen också med Lasse med, när någon har varit vid den i 20 sekunder (`STONE_HELP_TICKS`, `stone_t.stuck_t`), och datorn som spelar Majken gör det (`unstick_work` i `core/bot.c`). Samma åtta kampanjer får 8 gryningar och tar 24–40 minuter. Tre kampanjer med den försiktiga datorn (`skk`) får 2 gryningar mot 18. I `msnt_playtest` klarar ett litet barn som Lasse med medspelaren bana 14 på 115 s mot 160 med trion, och inget annat blev sämre.
+
+## Efter den tredje buggjakten (2026-12-22)
+
+Rättelserna efter den tredje buggjakten rör datorspelaren i gruvvagnen, bubblans skyddstid, blås- och glidräknarna och en del annat som ändrar hur banorna spelas, så hela provspelningen kördes om: `msnt_playtest 200`, och `PLAYTEST_PAIR=1`, `2` och `3` med 200 frön var. Det är 48 000 körningar per uppsättning (20 banor × 12 spelartyper × 200 frön). Alla fyra slutade med status 0, alltså klarar de vana spelarna varje bana minst 80 % av gångerna.
+
+| Uppsättning | Klarade | Vana | Nybörjare | Barn | Game over (alla typer) | Gryningar (alla typer) |
+| --- | --- | --- | --- | --- | --- | --- |
+| Lasse + Majken | 99,82 % | 100 % | 100 % | 99,53 % | 66 | 19 |
+| Lasse + Stina | 99,48 % | 100 % | 99,97 % | 99,28 % | 77 | 173 |
+| Majken + Stina | 98,41 % | 99,95 % | 99,80 % | 91,95 % | 690 | 74 |
+| Trion | 99,93 % | 100 % | 99,67 % | 99,75 % | 8 | 24 |
+
+- **Trion klarar sig bäst**, och ingen spelartyp hamnar under 90 % i någon bana. Nybörjarnas och barnens missar där är gryningar (13 och 7 av 4 000), inte game over.
+- **Lasse + Majken:** en enda rad under 90 %: en lugn människa som Lasse med ett litet barn som Majken i bana 16 (5-2), 80 %, nästan allt game over (39 av 200).
+- **Lasse + Stina:** ett litet barn som Lasse hinner ofta inte förbi stenen i bana 14 (5-1) före gryningen: 48 % med medspelaren som Stina (104 gryningar av 200) och 75 % med en som håller sig bakom. Det är samma svaghet som 2026-12-12 (41 % med 60 frön) och 2026-12-16, och den enda raden i listan *Svårast för små barn*. Med en förälder som Lasse klarar barnet banan varje gång.
+- **Majken + Stina** är fortfarande det svåraste paret. Två barn klarar 68–84 % i banorna 1, 4, 7, 10, 11 och 14, och det är game over, inte gryning: ingen blockerar väsen åt dem. De vana missar två körningar av 4 000.
+- **Gruvvagnen (bana 17, 5-3)**, där datorstyrda Majken och Stina nu duckar och Lasse ställer växlarna, klaras av trion 200 gånger av 200 med alla tolv spelartyperna, och av paret Lasse + Majken likaså.
+
+Siffrorna är från bygget med commit b3a81c5 (den ändrar bara pausmenyns rad *Läs sidan igen*, som datorspelarna aldrig väljer). Samtidigt gick `core_tests` (377 prov) igenom, och självtestets 130 kontrollsummor var lika i det nativa bygget och i WebAssembly.
