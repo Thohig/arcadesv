@@ -25,6 +25,10 @@ int takeover_step(takeover_t *t, const game_state *g, int in_level, input_t in[N
 /* As takeover_step, but only over the places in `people` (bits): the ones people play. The other
    places (the computer's own) are left as they are and never count as someone still playing. */
 int takeover_step_people(takeover_t *t, const game_state *g, int in_level, input_t in[NUM_PLAYERS], uint32_t seed, int people);
+/* Whom a figure the computer plays stays with: `now` while that place's person plays, else the
+   first of the places in `people` whose person does; nobody playing: still `now`. The figures
+   taken over do so by themselves; a shell asks for the computer's own. */
+int takeover_lead(const takeover_t *t, int people, int now);
 void takeover_reset(takeover_t *t);
 
 #endif

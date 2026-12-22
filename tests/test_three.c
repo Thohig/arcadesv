@@ -5,6 +5,7 @@
 #include "test.h"
 #include "bot.h"
 #include "campaign.h"
+#include "takeover.h"
 
 static level_t L;
 static game_state S, T;
@@ -966,6 +967,91 @@ static void test_trio_carry_person(void)
     }
 }
 
+/* Three people, or two and the computer's Lasse, and only one of them still presses keys: the
+   figures taken over stay with that one, who is carried over deep water first. */
+static void test_trio_carry_takeover(void)
+{
+    int who, own, i, k;
+    for (who = 1; who < 3; who++)
+        for (own = 0; own < 2; own++) {
+            static takeover_t t;
+            player_t *p = &S.players[who], *o = &S.players[3 - who], *l = &S.players[0];
+            int over = 0, people = own ? 6 : 7;
+            bot_t lasse;
+            carry_t c;
+            flat_level(&L);
+            L.water_count = 1;
+            L.waters[0].x0 = 900;
+            L.waters[0].x1 = 1200;
+            memset(&c, 0, sizeof c);
+            c.pair = PAIR_ALL;
+            game_init_carry(&S, &L, 1, &c);
+            S.moss.b.x = FX(3900);
+            stand(0, 560);
+            stand(3 - who, 600);
+            stand(who, 640);
+            takeover_reset(&t);
+            t.idle[0] = t.idle[3 - who] = TAKEOVER_STEPS; /* away for long */
+            bot_init(&lasse, &BOT_COMPANION, 0, 1);
+            bot_follow(&lasse, 1); /* the first person, as in web_api.c */
+            for (i = 0; i < 40 * STEPS_PER_SECOND; i++) {
+                input_t in[NUM_PLAYERS] = { 0 };
+                /* the person, as in test_trio_carry_person */
+                if (p->riding) in[who] = p->b.x > FX(1240) && (i & 1) ? IN_DOWN : 0;
+                else if (p->b.x < FX(822) || (p->b.x > FX(1200) && p->b.x < FX(1900))) in[who] = IN_RIGHT;
+                else if (p->b.x < FX(900) && (!p->b.ground || (i > 5 * STEPS_PER_SECOND && !l->b.vx && fx_abs(l->b.x - p->b.x) < FX(20)))) in[who] = IN_JUMP;
+                if (over && !in[who]) t.idle[who] = 0; /* (still there) */
+                CHECK(takeover_step_people(&t, &S, 1, in, 7, people) == (people & ~(1 << who)));
+                if (own) {
+                    bot_follow(&lasse, takeover_lead(&t, people, lasse.follow));
+                    CHECK(lasse.follow == who);
+                    in[0] = bot_input(&lasse, &S);
+                }
+                game_step(&S, in);
+                if (!over && p->b.x > FX(1210)) {
+                    over = i;
+                    CHECK(o->b.x < FX(900));
+                }
+            }
+            CHECK(over);
+            for (k = 0; k < 3; k++) CHECK(S.players[k].b.x > FX(1200) && S.players[k].horses == MAX_HORSES);
+        }
+}
+
+/* Fallen back out of deep water in the picture, with Lasse over it (he cannot wade back alone):
+   a bubble takes her over, with two and with three, on one picture and with one each. Not while
+   he is still on her side. */
+static void test_left_by_deep_water(void)
+{
+    int pair, split, i, k;
+    for (pair = 0; pair < 2; pair++)
+        for (split = 0; split < 2; split++) {
+            carry_t c;
+            flat_level(&L);
+            L.water_count = 1;
+            L.waters[0].x0 = 900;
+            L.waters[0].x1 = 1200;
+            memset(&c, 0, sizeof c);
+            c.pair = pair ? PAIR_ALL : PAIR_LASSE_MAJKEN;
+            game_init_carry(&S, &L, 1, &c);
+            S.split = split;
+            S.moss.b.x = FX(3900);
+            stand(0, 840);
+            for (k = 1; k < S.player_count; k++) stand(k, 860 - 80 * (k - 1));
+            for (i = 0; i < 5 * STEPS_PER_SECOND; i++) { step3(0, 0, 0, 1); CHECK(!S.players[1].bubble && !S.players[2].bubble); }
+            stand(0, 1240);
+            for (i = 0; i < 6 * STEPS_PER_SECOND; i++) step3(0, 0, 0, 1);
+            for (k = 0; k < S.player_count; k++) CHECK(S.players[k].b.x > FX(1200) && !S.players[k].bubble && S.players[k].horses == MAX_HORSES);
+            /* the last one falls in by herself: knocked back on the bank, a horse poorer, and fetched */
+            k = S.player_count - 1;
+            stand(k, 880);
+            for (i = 0; i < 2 * STEPS_PER_SECOND && S.players[k].horses == MAX_HORSES; i++) step3(0, k == 1 ? IN_RIGHT : 0, k == 2 ? IN_RIGHT : 0, 1);
+            CHECK(S.players[k].horses == MAX_HORSES - 1 && S.players[k].b.x < FX(900));
+            for (i = 0; i < 8 * STEPS_PER_SECOND; i++) step3(0, 0, 0, 1);
+            CHECK(S.players[k].b.x > FX(1200) && !S.players[k].bubble);
+        }
+}
+
 /* The one the others stay with is played by a computer that follows nobody (a figure left alone,
    the tools): it does not wait for the others to go first while they wait for it. */
 static void test_trio_carry_no_deadlock(void)
@@ -1077,6 +1163,8 @@ const test_case THREE_TESTS[] = {
     { "the trio: Skogsrået sings for two", test_trio_rade },
     { "the trio: over deep water the person goes first", test_trio_carry_person },
     { "the trio: over deep water nobody waits for each other", test_trio_carry_no_deadlock },
+    { "left before deep water that Lasse is over: the bubble", test_left_by_deep_water },
+    { "the trio: figures taken over let the person go first", test_trio_carry_takeover },
     { "the trio: Lasse does not throw the one he carries by mistake", test_trio_no_throw_by_mistake },
     { "the trio: two vittror after the bell", test_trio_troll },
     { 0, 0 }

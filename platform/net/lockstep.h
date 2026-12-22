@@ -32,8 +32,8 @@
    same day: an older build would take the trio's start for Lasse and Majken). 4: the computer
    players start each level afresh, Stina's strawberries count, and the other fixes of the bug
    hunt (2026-12-16). 5: the bubble by water, the troll's bell and the other fixes of the second
-   bug hunt (2026-12-22). */
-#define NET_RULES 5
+   bug hunt (2026-12-22). 6: the bubble fetches who is left before deep water (the same day). */
+#define NET_RULES 6
 #define NET_WINDOW 64 /* steps of keys kept; the delay must be well below this */
 #define NET_HASH_EVERY 50
 #define NET_START_BYTES 40 /* the host's progress bytes (campaign.h, PROGRESS_BYTES) */

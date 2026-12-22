@@ -570,6 +570,7 @@ static void read_input(input_t in[NUM_PLAYERS])
         takeover_reset(&G.takeover);
     } else {
         takeover_step(&G.takeover, &G.camp.game, in_level(), in, G.seed ^ (uint32_t)G.camp.game.tick);
+        bot_follow(&G.bot3, takeover_lead(&G.takeover, 3, G.bot3.follow)); /* Stina stays with one who plays */
         G.scene.point_x = 0;
     }
     if (G.camp.game.player_count > 2 && !NET_ON) { /* the trio: the computer plays Stina */

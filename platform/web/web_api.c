@@ -725,6 +725,8 @@ API void msnt_step3(int a, int b, int c)
             taken = 0;
         } else { /* two or more people: a figure one of them left alone, also beside the computer's own */
             taken = takeover_step_people(&takeover, &state, playing, in, (uint32_t)state.tick * 2654435761u, humans & ~bots);
+            for (k = 0; k < state.player_count; k++) /* the computer's own stay with one who plays */
+                if ((bots >> k) & 1) bot_follow(&companion[k], takeover_lead(&takeover, humans & ~bots, companion[k].follow));
         }
         for (k = 0; k < state.player_count; k++)
             if ((bots >> k) & 1) in[k] = playing ? bot_input(&companion[k], &state) : 0;

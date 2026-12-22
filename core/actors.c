@@ -1001,6 +1001,24 @@ static void small_kit(game_state *s, player_t *p, input_t in)
     else sling_actions(s, p, in);
 }
 
+/* Left before (or fallen back out of) deep water, with no pads in it, that Lasse is over already:
+   he wades only with somebody on his shoulders, so he does not come back for her. The one who
+   carries, or -1. (Not over the water: she may be on her way on a moving platform.) */
+static int left_by_deep(const game_state *s, int i)
+{
+    int w, k, c = who_can(s, CAN_CARRY);
+    fx x = s->players[i].b.x;
+    if (c < 0 || c == i || s->encounter || s->players[c].resting || s->players[c].bubble) return -1;
+    for (w = 0; w < s->water_count; w++) {
+        const water_t *wa = &s->waters[w];
+        if (x < FX(wa->x0 - BUBBLE_DEEP) || x >= FX(wa->x0) || s->players[c].b.x < FX(wa->x1) || water_holje(s, w)) continue;
+        for (k = 0; k < s->lily_count; k++)
+            if (s->lilies[k].x >= wa->x0 && s->lilies[k].x < wa->x1) break;
+        if (k == s->lily_count) return c;
+    }
+    return -1;
+}
+
 /*
  * A player left outside the picture for a while floats back to the other one in a bubble
  * (designdokumentet). While floating there is no gravity, no input and no harm.
@@ -1008,8 +1026,9 @@ static void small_kit(game_state *s, player_t *p, input_t in)
 static int bubble_step(game_state *s, int i)
 {
     player_t *p = &s->players[i];
-    int to = player_ahead(s, i); /* with three: the nearest one ahead who is there */
+    int to = player_ahead(s, i), deep = left_by_deep(s, i); /* with three: the nearest one ahead who is there */
     const body_t *o;
+    if (deep >= 0) to = deep; /* (not to another one left there) */
     if (to < 0) {
         if (!p->bubble) return 0; /* nobody to float to */
         to = player_other(s, i);
@@ -1021,7 +1040,7 @@ static int bubble_step(game_state *s, int i)
     fx right = game_seen_left(s) + FX(VIEW_SEEN_W + BUBBLE_MARGIN);
     if (!p->bubble) {
         int out = s->split ? o->x - p->b.x > FX(SPLIT_BUBBLE) : (p->b.x < left || p->b.x > right);
-        p->outside = out ? p->outside + 1 : 0;
+        p->outside = out || deep >= 0 ? p->outside + 1 : 0;
         if (p->outside < BUBBLE_DELAY || s->players[to].bubble || s->players[to].burrow) return 0;
         if (crack_between(s, p->b.x, o->x)) return 0; /* not past a heap: it waits there for her */
         if (s->shelf_count && ((p->b.x > FX(s->shelves[0].x) && p->b.x < FX(s->shelves[0].x + s->shelves[0].w)) ||

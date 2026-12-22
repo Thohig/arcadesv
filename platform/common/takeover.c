@@ -9,6 +9,15 @@ int takeover_step(takeover_t *t, const game_state *g, int in_level, input_t in[N
     return takeover_step_people(t, g, in_level, in, seed, (1 << NUM_PLAYERS) - 1);
 }
 
+int takeover_lead(const takeover_t *t, int people, int now)
+{
+    int i;
+    if (now >= 0 && now < NUM_PLAYERS && ((people >> now) & 1) && t->idle[now] < TAKEOVER_STEPS) return now;
+    for (i = 0; i < NUM_PLAYERS; i++)
+        if (((people >> i) & 1) && t->idle[i] < TAKEOVER_STEPS) return i;
+    return now;
+}
+
 int takeover_step_people(takeover_t *t, const game_state *g, int in_level, input_t in[NUM_PLAYERS], uint32_t seed, int people)
 {
     int i, bits = 0;
@@ -34,6 +43,7 @@ int takeover_step_people(takeover_t *t, const game_state *g, int in_level, input
             t->on[i] = 1;
         }
         if (t->on[i]) {
+            bot_follow(&t->bot[i], takeover_lead(t, people & ((1 << g->player_count) - 1) & ~(1 << i), t->bot[i].follow));
             in[i] = in_level ? bot_input(&t->bot[i], g) : 0;
             bits |= 1 << i;
         }

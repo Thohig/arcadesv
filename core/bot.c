@@ -422,9 +422,9 @@ static int carry_over(bot_t *b, const game_state *s, const player_t *p, input_t 
         return 1;
     }
     if (p->b.x >= x1) return 0;
-    if (s->player_count > 2 && (p != m || (l->b.x >= x1 && !s->split))) {
-        /* the trio: not her turn, or left on the bank: she keeps behind them, until a bubble takes
-           her after them (with a picture each that is far off: then she falls in, and on) */
+    if (p != m || l->b.x >= x1) {
+        /* not her turn (the trio), or left on the bank: she keeps behind them, until a bubble
+           takes her after them */
         *in = p->b.ground ? walk_to(&p->b, x0 - FX(DEEP_WAIT + DEEP_BEHIND), FX(8)) : 0;
         return 1;
     }
