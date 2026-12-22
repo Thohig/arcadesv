@@ -1490,6 +1490,14 @@ static void restart_level(void)
     if (!brave) G.saves = G.camp.saves;
 }
 
+/* The level's page again, and then the level from its start: a new try as R is, saved as R is. */
+static void reread_page(void)
+{
+    int brave = G.camp.progress.brave;
+    campaign_reread_page(&G.camp);
+    if (!brave) G.saves = G.camp.saves;
+}
+
 static void choose(int item)
 {
     int r;
@@ -1585,8 +1593,7 @@ static void choose(int item)
         close_menu();
         break;
     case MI_REREAD:
-        campaign_reread_page(&G.camp);
-        G.saves = G.camp.saves;
+        reread_page();
         close_menu();
         break;
     case MI_PLAYERS:

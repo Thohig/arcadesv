@@ -457,6 +457,7 @@ const char *const STRINGS_SV[STR_COUNT] = {
     [STR_STORY_MYREN_BRAVE] = "Och de som drömmer på myren, sa farmor, kommer dit ingen vaken kan gå.",
     [STR_BOOK_PAIR_ALL] = "alla tre: Pappa Lasse, Majken och lilla Stina.",
     [STR_MENU_RESTART_MATCH] = "Börja om banan (kostar en sticka)",
+    [STR_MENU_REREAD_MATCH] = "Läs sidan igen (kostar en sticka)",
     [STR_REC_FLOWERS] = "Blommor som fattas här – ",
     [STR_REC_MISSED] = "Blommor ni gick förbi – ",
     [STR_REC_ALL_FOUND] = "Ni har hittat alla sju sorterna i den här banan.",

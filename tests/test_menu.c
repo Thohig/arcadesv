@@ -346,9 +346,14 @@ static void test_menu_title(void)
             CHECK(strcmp(str_get(STR_MENU_RESTART_MATCH), str_get(STR_MENU_RESTART)) != 0);
             CHECK(strstr(str_get(STR_MENU_RESTART_MATCH), lang == LANG_SV ? "sticka" : "match") != NULL);
             CHECK(strlen(str_get(STR_MENU_RESTART_MATCH)) <= strlen(str_get(STR_MENU_REREAD)));
+            /* and the page again, a new try on the same terms */
+            CHECK(strcmp(menu_label(&m, MI_REREAD), str_get(STR_MENU_REREAD_MATCH)) == 0);
+            CHECK(strcmp(str_get(STR_MENU_REREAD_MATCH), str_get(STR_MENU_REREAD)) != 0);
+            CHECK(strstr(str_get(STR_MENU_REREAD_MATCH), lang == LANG_SV ? "sticka" : "match") != NULL);
         }
         str_set_language(LANG_SV);
         m.restart_costs = 0;
+        CHECK(strcmp(menu_label(&m, MI_REREAD), str_get(STR_MENU_REREAD)) == 0);
     }
     while (m.items[m.sel] != MI_HELPER) menu_key(&m, MK_DOWN);
     CHECK(menu_key(&m, MK_OK) == MI_HELPER && m.help_off == 1 && strcmp(menu_label(&m, MI_HELPER), str_get(STR_MENU_HELPER_OFF)) == 0);

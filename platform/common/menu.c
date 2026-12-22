@@ -424,7 +424,7 @@ const char *menu_label(const menu_t *m, int item)
     case MI_PLAY: id = STR_MENU_PLAY; break;
     case MI_RESUME: id = STR_MENU_RESUME; break;
     case MI_RESTART: id = m->restart_costs ? STR_MENU_RESTART_MATCH : STR_MENU_RESTART; break;
-    case MI_REREAD: id = STR_MENU_REREAD; break;
+    case MI_REREAD: id = m->restart_costs ? STR_MENU_REREAD_MATCH : STR_MENU_REREAD; break;
     case MI_PLAYERS:
         id = players[m->players >= 0 && m->players < PLAYERS_COUNT ? m->players : 0];
         break;

@@ -152,10 +152,6 @@ static void start_level(campaign_t *c)
 {
     const progress_t *p = &c->progress;
     carry_t carry;
-    if (c->dreaming) { /* the level's page read again from inside the dream: the level as it is, not mirrored */
-        c->dreaming = 0;
-        c->level_loaded = -1;
-    }
     if (c->level_loaded != p->level) {
         if (load_level(c, 0) != 0) {
             c->mode = CAMP_OVER;
@@ -438,6 +434,8 @@ void campaign_step(campaign_t *c, const input_t *in)
     case CAMP_PAGE:
         if (c->t < PAGE_MIN_TICKS || !turned(c, in)) break;
         if (c->page_back) { /* back into the level, where it was */
+            /* (the level's own page from inside Maran's dream, campaign_reread_page: the dream from its start) */
+            if (c->dreaming && c->page == LEVELS[p->level].page) dream_start(c);
             c->mode = c->page_back;
             c->page_back = 0;
             c->t = 0;
@@ -670,11 +668,33 @@ void campaign_net_page(campaign_t *c)
     show_page(c, PAGE_NET);
 }
 
+/* The page, and then a new try on the terms of campaign_restart_level: in the brave setting it
+   takes a match where that does (or the row would be R for nothing), and with the box empty it
+   is out, with no page. In Maran's dream the page is turned back into the dream from its start. */
 void campaign_reread_page(campaign_t *c)
 {
+    progress_t *p = &c->progress;
     if (c->mode != CAMP_PLAY) return;
+    if (c->dreaming) {
+        /* they sleep on: not the waking level from its start, which would give the horses and
+           the night back (campaign_step starts the dream over as the page is turned) */
+        c->saves++; /* a new seed for the new try */
+        c->page_back = CAMP_PLAY;
+        show_page(c, LEVELS[p->level].page);
+        return;
+    }
+    if (campaign_restart_costs(c)) {
+        if (p->matches <= 0) {
+            c->game.lost = 1; /* the picture stands still, as when the last horse went */
+            c->mode = CAMP_OUT;
+            c->t = 0;
+            return;
+        }
+        p->matches--;
+        c->match_told = 1; /* said when the level starts */
+    }
     c->saves++; /* a new seed for the new try */
-    show_page(c, LEVELS[c->progress.level].page);
+    show_page(c, LEVELS[p->level].page);
 }
 
 /* The levels in the order saves before version 3 counted them by place: every level but the

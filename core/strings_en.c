@@ -457,6 +457,7 @@ const char *const STRINGS_EN[STR_COUNT] = {
     [STR_STORY_MYREN_BRAVE] = "\"And those who dream on the bog,\" said Grandma, \"go where no one awake can walk.\"",
     [STR_BOOK_PAIR_ALL] = "all three: Dad, Majken and little Stina.",
     [STR_MENU_RESTART_MATCH] = "Restart the level (costs a match)",
+    [STR_MENU_REREAD_MATCH] = "Read the page again (costs a match)",
     [STR_REC_FLOWERS] = "Flowers missing here – ",
     [STR_REC_MISSED] = "Flowers you walked past – ",
     [STR_REC_ALL_FOUND] = "You have found all seven kinds in this level.",

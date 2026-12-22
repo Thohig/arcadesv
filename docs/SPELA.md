@@ -93,7 +93,7 @@ Titelskärmen visar Mosslurven som retas med kameran och knackar på glaset. Tit
 
 Hur man spelar lär man sig i spelet: Tomten visar tangenterna i 1-1, med de tangenter man har valt, och i Trädgården förklaras fickuret, dalahästarna och blommorna första gången de dyker upp.
 
-**Pausmenyn** har **Tangentkort**, **Ljud**, **Musik**, **Hjälp** och på webben **Datorn**, och i modigt läge en rad som går ner till det vanliga läget.
+**Pausmenyn** har **Tangentkort**, **Ljud**, **Musik**, **Hjälp** och på webben **Datorn**, och i modigt läge en rad som går ner till det vanliga läget. I en bana har den också **Börja om banan** (som R) och **Läs sidan igen**, som visar banans sagosida och sedan börjar om banan. Båda är ett nytt försök: i modigt läge kostar de en tändsticka på samma villkor, och raderna säger då *(kostar en sticka)*. Med tom ask börjar jakten om från regionens början, på toppen av Kullen är de gratis, och i Marans dröm börjar drömmen om från sin början utan kostnad (efter sidan, om man valde att läsa den).
 
 **Datorns hjälp** (webben, 2026-12-16). Datorn spelar de figurer som ingen människa styr: från början, när någon har slutat trycka en stund (`platform/common/takeover.c`), och när medspelaren i nätspel har gått. Tomten frågar hur mycket den ska hjälpa till, och svaret gäller i alla tre fallen (`bot_aid_persona` i `core/bot.c`). Det går att ändra i pausmenyn mitt i natten.
 

@@ -840,6 +840,145 @@ static void test_campaign_brave_restart_free(void)
     CHECK(C.mode == CAMP_PLAY && C.progress.matches == 2);
 }
 
+/* the page turned, and nothing after it: what the level's first step said is still there */
+static void turn_page_only(void)
+{
+    input_t none[2] = { 0, 0 }, jump[2] = { IN_JUMP, 0 };
+    int i;
+    for (i = 0; i < STEPS_PER_SECOND; i++) campaign_step(&C, none);
+    campaign_step(&C, jump);
+}
+
+/* "Läs sidan igen" is a new try as R is: in the brave setting it takes a match where R does,
+   and with the box empty it is out. It was R for nothing, with every horse back. */
+static void test_campaign_brave_reread(void)
+{
+    input_t none[2] = { 0, 0 };
+    progress_t p;
+    int32_t saves;
+    int k;
+    /* the usual setting: nothing to pay */
+    campaign_new(&C, 19);
+    turn_page();
+    turn_page();
+    campaign_reread_page(&C);
+    CHECK(C.mode == CAMP_PAGE && campaign_matches(&C) == -1 && C.progress.matches == 0 && !C.match_told);
+    /* brave: a match, taken as the row is chosen (the shells save it then), and told when the level starts */
+    campaign_new(&C, 19);
+    campaign_set_brave(&C, 1);
+    turn_page();
+    turn_page();
+    CHECK(C.mode == CAMP_PLAY && campaign_restart_costs(&C));
+    C.game.players[0].horses = 1;
+    saves = C.saves;
+    campaign_reread_page(&C);
+    CHECK(C.mode == CAMP_PAGE && C.page == LEVELS[0].page && !C.page_back);
+    CHECK(C.progress.matches == BRAVE_MATCHES - 1 && C.saves > saves && C.match_told);
+    campaign_reread_page(&C); /* only during a level: the page costs nothing more */
+    CHECK(C.mode == CAMP_PAGE && C.progress.matches == BRAVE_MATCHES - 1);
+    turn_page_only();
+    CHECK(C.mode == CAMP_PLAY && C.game.tick < 5 && C.game.players[0].horses == MAX_HORSES);
+    CHECK(camp_said(STR_MATCH_LEFT2) && !C.match_told && C.progress.matches == BRAVE_MATCHES - 1);
+    /* the box empty: out, as with R, and no page before it */
+    C.progress.matches = 0;
+    saves = C.saves;
+    campaign_reread_page(&C);
+    CHECK(C.mode == CAMP_OUT && C.progress.matches == 0 && C.game.lost && C.saves == saves);
+    for (k = 0; k < 3 * STEPS_PER_SECOND; k++) campaign_step(&C, none);
+    CHECK(C.mode == CAMP_PAGE && C.page == PAGE_MATCHES_OUT && C.progress.matches == BRAVE_MATCHES);
+    /* down to the usual setting it is free again */
+    campaign_new(&C, 19);
+    campaign_set_brave(&C, 1);
+    turn_page();
+    turn_page();
+    campaign_set_brave(&C, 0);
+    campaign_reread_page(&C);
+    CHECK(C.mode == CAMP_PAGE && campaign_matches(&C) == -1);
+    /* the top of Kullen, where nobody can lose: free, also with the box empty */
+    memset(&p, 0, sizeof p);
+    p.level = LEVEL_COUNT - 1;
+    p.region_level = first_level_of(6);
+    p.brave = 1;
+    CHECK(campaign_continue(&C, &p, 43) == 0);
+    turn_page();
+    CHECK(C.mode == CAMP_PLAY && C.game.kulle.on && !campaign_restart_costs(&C));
+    campaign_reread_page(&C);
+    CHECK(C.mode == CAMP_PAGE && C.page == LEVELS[LEVEL_COUNT - 1].page && C.progress.matches == 0 && !C.match_told);
+    turn_page();
+    CHECK(C.mode == CAMP_PLAY && C.game.kulle.on && !C.game.lost);
+    C.progress.matches = 2;
+    campaign_reread_page(&C);
+    CHECK(C.mode == CAMP_PAGE && C.progress.matches == 2);
+}
+
+/* "Läs sidan igen" in Maran's dream: the page, and then the dream from its start, as R there.
+   Not the waking level from its start, which gave the horses and the night back for nothing. */
+static void test_campaign_reread_in_dream(void)
+{
+    input_t none[2] = { 0, 0 }, right[2] = { IN_RIGHT, IN_RIGHT };
+    int bit = 1 << (LEVELS[first_level_of(4)].region - 1), k;
+    fx x0, x1, awake_x;
+    int32_t night, saves;
+    brave_myren(41);
+    C.game.players[0].horses = 1;
+    C.game.night += NIGHT_PERCENT(10);
+    awake_x = C.game.players[0].b.x;
+    C.game.mara_rides = 1;
+    campaign_step(&C, none);
+    CHECK(C.dreaming && C.mode == CAMP_PLAY && C.game.dream && !campaign_restart_costs(&C));
+    night = C.game.night;
+    x0 = C.game.players[0].b.x;
+    x1 = C.game.players[1].b.x;
+    for (k = 0; k < 2 * STEPS_PER_SECOND; k++) campaign_step(&C, right);
+    CHECK(C.dreaming && C.game.players[0].b.x > x0 + FX(50) && C.game.dream_t > 0);
+    C.progress.matches = 0; /* an empty box is no end here */
+    saves = C.saves;
+    campaign_reread_page(&C);
+    CHECK(C.mode == CAMP_PAGE && C.page == LEVELS[C.progress.level].page && C.dreaming);
+    CHECK(C.progress.matches == 0 && !C.match_told && C.saves > saves && !C.game.lost);
+    turn_page_only();
+    CHECK(C.mode == CAMP_PLAY && C.dreaming && C.game.dream && !C.game.dream_end && !C.page_back);
+    CHECK(C.game.tick == 0 && C.game.dream_t == 0 && camp_said(STR_DREAM_BEGINS));
+    CHECK(C.game.players[0].b.x == x0 && C.game.players[1].b.x == x1 && C.game.night == night);
+    CHECK(C.level.length == C.game.level_length && holje_pads(&C.game, LILY_HOLE) == 0 && !C.progress.bridge);
+    /* caught in it: awake where they stood, with the one horse they had */
+    C.game.dream_end = DREAM_CAUGHT;
+    for (k = 0; k < 3 && C.dreaming; k++) campaign_step(&C, none);
+    CHECK(!C.dreaming && C.mode == CAMP_PLAY && camp_said(STR_DREAM_WOKE));
+    CHECK(C.game.players[0].horses == 1 && C.game.players[0].b.x == awake_x && C.game.night >= night);
+    CHECK(!(C.progress.mara & bit) && C.game.mara_ok && holje_pads(&C.game, LILY_HOLE) == 4);
+    /* another page in the dream (the hidden music box's, the network's) goes back where it was */
+    C.game.mara_rides = 1;
+    campaign_step(&C, none);
+    CHECK(C.dreaming);
+    for (k = 0; k < STEPS_PER_SECOND; k++) campaign_step(&C, right);
+    x0 = C.game.players[0].b.x;
+    campaign_net_page(&C);
+    CHECK(C.mode == CAMP_PAGE && C.page == PAGE_NET && C.dreaming);
+    turn_page_only();
+    CHECK(C.mode == CAMP_PLAY && C.dreaming && C.game.tick > 0 && C.game.players[0].b.x == x0);
+
+    /* the usual setting: the same */
+    campaign_new(&C, 43);
+    turn_page();
+    turn_page();
+    CHECK(C.mode == CAMP_PLAY && C.game.mara_ok);
+    C.game.players[1].horses = 2;
+    awake_x = C.game.players[1].b.x;
+    C.game.mara_rides = 1;
+    campaign_step(&C, none);
+    CHECK(C.dreaming && (C.progress.mara & 1));
+    x0 = C.game.players[0].b.x;
+    for (k = 0; k < STEPS_PER_SECOND; k++) campaign_step(&C, right);
+    campaign_reread_page(&C);
+    CHECK(C.mode == CAMP_PAGE && C.dreaming && campaign_matches(&C) == -1);
+    turn_page_only();
+    CHECK(C.mode == CAMP_PLAY && C.dreaming && C.game.dream && C.game.tick == 0 && C.game.players[0].b.x == x0);
+    C.game.dream_end = DREAM_CAUGHT;
+    for (k = 0; k < 3 && C.dreaming; k++) campaign_step(&C, none);
+    CHECK(!C.dreaming && C.game.players[1].horses == 2 && C.game.players[1].b.x == awake_x);
+}
+
 /* a save's words are whatever the file or the other machine held: none of them runs over */
 static void test_progress_broken(void)
 {
@@ -1061,6 +1200,8 @@ const test_case CAMPAIGN_TESTS[] = {
     { "brave: R costs a match too", test_campaign_brave_restart },
     { "brave: R is free in the dream and on the top of Kullen", test_campaign_brave_restart_free },
     { "R in the dream starts the dream over, not the level", test_campaign_restart_in_dream },
+    { "brave: the page again costs a match as R does", test_campaign_brave_reread },
+    { "the page again in the dream starts the dream over, not the level", test_campaign_reread_in_dream },
     { "brave: a match a game over, then the region's start", test_campaign_brave },
     { "brave: a lit match is told when the level starts", test_campaign_brave_text },
     { "brave: dawn takes no match, easy turns it off", test_campaign_brave_dawn },

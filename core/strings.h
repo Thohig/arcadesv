@@ -445,6 +445,8 @@ typedef enum {
     /* the pause menu's row for the level from its start, where it takes a match in the brave
        setting (campaign_restart_costs) */
     STR_MENU_RESTART_MATCH,
+    /* and the row for the page again, which takes one on the same terms (campaign_reread_page) */
+    STR_MENU_REREAD_MATCH,
     STR_COUNT
 } string_id;
 

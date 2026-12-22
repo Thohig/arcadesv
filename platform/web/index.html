@@ -1543,6 +1543,7 @@ function itemLabel(it) {
   if (it === 'aid') return AID_MENU[aidLevel];
   if (it === 'easy') return braveNow() ? brstr('MENU_BRAVE_ON') : str(easyOn ? STR.MENU_EASY_ON : STR.MENU_EASY_OFF);
   if (it === 'restart' && restartCosts()) return str(STR.MENU_RESTART_MATCH);
+  if (it === 'reread' && restartCosts()) return str(STR.MENU_REREAD_MATCH);
   return mstr({ continue: 'CONTINUE', new: 'NEW', resume: 'RESUME', restart: 'RESTART', reread: 'REREAD', fullscreen: 'FULLSCREEN',
     keys: 'KEYS', title: 'TITLE', yes: 'YES', no: 'NO', back: 'BACK' }[it]);
 }
@@ -1892,7 +1893,7 @@ function menuKey(k) {
       case 'no': return openMenu(menu.from, menu.from === 'book' ? 'bturn' : 'new');
       case 'resume': return resume();
       case 'restart': restartLevel(); return resume();
-      case 'reread': core._msnt_reread_page(); savesSeen = core._msnt_saves(); afterSteps(snapshot()); return resume();
+      case 'reread': rereadPage(); return resume();
       case 'players': setPlayers(players + 1); break;
       case 'sound': setMuted(!muted); break;
       case 'music': setMusicMode(musicMode + 1); break;
@@ -2631,7 +2632,7 @@ const STR_NAMES = ['ALREADY_HAVE', 'CREATURE_SLEEP', 'CREATURE_FALL', 'CREATURE_
   'MENU_EASY_ON', 'MENU_EASY_OFF', 'REC_SECRETS', 'DREAM_BEGINS', 'DREAM_WOKE', 'MENU_JUL_AUTO', 'MENU_JUL_ON', 'MENU_JUL_OFF',
   'NAME_STINA', 'BOOK_TITLE', 'NET_LIST', 'NET_WAITED', 'NET_MINUTES', 'NET_JUST_NOW', 'NET_TAKEN',
   'NET_QUICK', 'NET_INVITE_CODE', 'NET_INVITE_OPEN', 'NET_SEEN_AS', 'NET_SEEKING', 'NET_QUICK_NO', 'NET_HIDDEN_LEFT', 'NET_QUICK_ASK', 'NET_QUICK_WAIT', 'NET_QUICK_BOT',
-  'BOOK_JUL_PRE', 'BOOK_LANG_PRE', 'BOOK_EASY_BRAVE', 'BOOK_PAIR_ALL', 'TOMTE_0', 'TOMTE_1', 'TOMTE_3', 'BERRY_FULL', 'MENU_RESTART_MATCH'];
+  'BOOK_JUL_PRE', 'BOOK_LANG_PRE', 'BOOK_EASY_BRAVE', 'BOOK_PAIR_ALL', 'TOMTE_0', 'TOMTE_1', 'TOMTE_3', 'BERRY_FULL', 'MENU_RESTART_MATCH', 'MENU_REREAD_MATCH'];
 // the net strings follow STR_NET_INVITE in the order of core/strings.h
 const NET_STR = ['INVITE', 'JOIN', 'CODE', 'INVITED', 'LINK', 'JOIN_ASK', 'JOIN_GO', 'NO_CODE', 'NO_RELAY',
   'WITH', 'KIND_WEB', 'KIND_MAC', 'KIND_SDL', 'SOMEONE', 'NEAR', 'RECONNECTING', 'PEER_LOST', 'BACK', 'IN',
@@ -3516,6 +3517,15 @@ function showPage(n) {
 function restartLevel() {
   const brave = core._msnt_matches() >= 0;
   core._msnt_restart_level();
+  fullSaidIn = -1;
+  if (!brave) savesSeen = core._msnt_saves();
+  afterSteps(snapshot());
+}
+// The level's page again, and then the level from its start: a new try as R is, and where R takes
+// a match this does (campaign_reread_page in core/campaign.c), saved the same way.
+function rereadPage() {
+  const brave = core._msnt_matches() >= 0;
+  core._msnt_reread_page();
   fullSaidIn = -1;
   if (!brave) savesSeen = core._msnt_saves();
   afterSteps(snapshot());

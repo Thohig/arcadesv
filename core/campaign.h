@@ -126,7 +126,10 @@ void campaign_restart_level(campaign_t *c);
 int campaign_restart_costs(const campaign_t *c);
 /* Network play, after campaign_new or campaign_continue: a picture each (game_state.split). */
 void campaign_set_split(campaign_t *c, int on);
-/* Shows the current level's page again; the level starts over when it is turned. */
+/* Shows the current level's page again; the level starts over when it is turned. A new try on
+   the terms of campaign_restart_level: where that takes a match (campaign_restart_costs) this
+   does, and with the box empty it is CAMP_OUT with no page; in Maran's dream the page is turned
+   back into the dream from its start, for nothing. */
 void campaign_reread_page(campaign_t *c);
 /* The other machine is gone for good in a network game: a page on it, and when it is turned the
    level goes on where it was (the computer plays the other figure; the shell sees to that). Only
