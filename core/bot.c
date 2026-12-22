@@ -410,7 +410,7 @@ static int carry_over(bot_t *b, const game_state *s, const player_t *p, input_t 
         fx wait = x0 - FX(DEEP_WAIT);
         if (up >= 0 || l->wading) *in = IN_RIGHT; /* through, slowly; nothing else */
         else if (p->b.x >= x1) return 0; /* over: as usual */
-        else if (m->b.x >= x1 && !m->resting) return 0; /* she is over already (thrown?): he falls in, and on */
+        else if (m->b.x >= x1 && !m->resting) return 0; /* she is over already (thrown, on a platform): to the edge, until a bubble takes him after her */
         else if (p->b.x < wait - FX(8)) *in = IN_RIGHT;
         else if (p->b.x > wait + FX(8)) *in = IN_LEFT;
         else *in = p->b.dir < 0 ? IN_RIGHT : 0; /* waits for her, facing the water */

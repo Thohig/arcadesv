@@ -1052,6 +1052,94 @@ static void test_left_by_deep_water(void)
         }
 }
 
+/* The other way round: everybody he can carry is over already (on the moving platform, thrown),
+   and Lasse is left on the bank with nobody to wade with. A bubble takes him after them, with two
+   and with three, on one picture and with one each. Not while one of them is still before the
+   water, on the platform or out of breath, nor while he is on the platform himself. */
+static void test_lasse_left_by_deep_water(void)
+{
+    static const int32_t pairs[3] = { PAIR_LASSE_MAJKEN, PAIR_LASSE_STINA, PAIR_ALL };
+    int n, split, i, k, last;
+    for (n = 0; n < 3; n++)
+        for (split = 0; split < 2; split++) {
+            carry_t c;
+            flat_level(&L);
+            L.water_count = 1;
+            L.waters[0].x0 = 900;
+            L.waters[0].x1 = 1200;
+            L.platform_count = 1;
+            L.platforms[0].x = 1000;
+            L.platforms[0].y = L.ground_y - 50;
+            L.platforms[0].w = 100;
+            memset(&c, 0, sizeof c);
+            c.pair = pairs[n];
+            game_init_carry(&S, &L, 1, &c);
+            S.split = split;
+            S.moss.b.x = FX(3900);
+            last = S.player_count - 1;
+            /* the last one still on the platform, the others over */
+            stand(0, 850);
+            for (k = 1; k < last; k++) stand(k, 1240);
+            stand(last, 1050);
+            S.players[last].b.y = FX(L.platforms[0].y);
+            for (i = 0; i < 5 * STEPS_PER_SECOND; i++) { step3(0, 0, 0, 1); CHECK(!S.players[0].bubble); }
+            CHECK(S.players[last].b.ground && S.players[last].b.x == FX(1050));
+            /* and still before the water */
+            stand(last, 780);
+            for (i = 0; i < STEPS_PER_SECOND; i++) { step3(0, 0, 0, 1); CHECK(!S.players[0].bubble); }
+            /* over, but he is on the platform: on his way himself */
+            for (k = 1; k <= last; k++) stand(k, 1240 + 40 * k);
+            stand(0, 1050);
+            S.players[0].b.y = FX(L.platforms[0].y);
+            for (i = 0; i < 5 * STEPS_PER_SECOND; i++) { step3(0, 0, 0, 1); CHECK(!S.players[0].bubble); }
+            /* on the bank, one of them out of breath: not before she is back */
+            stand(0, 850);
+            S.players[last].resting = 3 * STEPS_PER_SECOND;
+            while (S.players[last].resting) { step3(0, 0, 0, 1); CHECK(!S.players[0].bubble); }
+            /* all over: he comes after them, once, and stays there */
+            for (k = 1; k <= last; k++) stand(k, 1240 + 40 * k);
+            for (i = 0; i < 6 * STEPS_PER_SECOND; i++) step3(0, 0, 0, 1);
+            for (i = 0; i < 6 * STEPS_PER_SECOND; i++) {
+                step3(0, 0, 0, 1);
+                for (k = 0; k <= last; k++) CHECK(!S.players[k].bubble && S.players[k].b.x > FX(1200));
+            }
+            CHECK(S.players[0].horses == MAX_HORSES);
+        }
+}
+
+/* Tjärnen 3-1 over the network: she rides the moving platform over alone while the computer plays
+   Lasse (his window is hidden, web_api.c), and then runs on. */
+static void test_lasse_left_in_tjarnen(void)
+{
+    int pair, aid, i;
+    for (pair = 0; pair < 2; pair++)
+        for (aid = 0; aid < 3; aid++) {
+            player_t *p = &S.players[1];
+            carry_t c;
+            bot_t b;
+            int over = 0;
+            load_tjarnen(&L);
+            memset(&c, 0, sizeof c);
+            c.pair = pair ? PAIR_LASSE_STINA : PAIR_LASSE_MAJKEN;
+            game_init_carry(&S, &L, 1, &c);
+            S.split = 1;
+            CHECK(S.movers[0].kind == MOVER_X && over_water(&S, FX(4110)) >= 0);
+            stand(0, 3850);
+            stand(1, S.platforms[S.movers[0].plat].x + 60);
+            p->b.y = FX(S.platforms[S.movers[0].plat].y);
+            bot_init(&b, bot_aid_persona(aid), 0, 5);
+            for (i = 0; i < 40 * STEPS_PER_SECOND && !(over && S.players[0].b.x > FX(4260) && !S.players[0].bubble); i++) {
+                input_t in[NUM_PLAYERS] = { 0 };
+                int px = S.platforms[S.movers[0].plat].x;
+                in[0] = bot_input(&b, &S);
+                if (over || !p->b.ground || px > 4110) in[1] = (input_t)(IN_RIGHT | ((over ? i % 40 < 14 : p->b.x > FX(px + 75)) ? IN_JUMP : 0));
+                game_step(&S, in);
+                if (p->b.x > FX(4300)) over = 1;
+            }
+            CHECK(over && S.players[0].b.x > FX(4260));
+        }
+}
+
 /* The one the others stay with is played by a computer that follows nobody (a figure left alone,
    the tools): it does not wait for the others to go first while they wait for it. */
 static void test_trio_carry_no_deadlock(void)
@@ -1164,6 +1252,8 @@ const test_case THREE_TESTS[] = {
     { "the trio: over deep water the person goes first", test_trio_carry_person },
     { "the trio: over deep water nobody waits for each other", test_trio_carry_no_deadlock },
     { "left before deep water that Lasse is over: the bubble", test_left_by_deep_water },
+    { "Lasse left before deep water that the others are over: the bubble", test_lasse_left_by_deep_water },
+    { "Lasse left before the deep water in Tjarnen, played by the computer", test_lasse_left_in_tjarnen },
     { "the trio: figures taken over let the person go first", test_trio_carry_takeover },
     { "the trio: Lasse does not throw the one he carries by mistake", test_trio_no_throw_by_mistake },
     { "the trio: two vittror after the bell", test_trio_troll },

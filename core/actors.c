@@ -1001,20 +1001,27 @@ static void small_kit(game_state *s, player_t *p, input_t in)
     else sling_actions(s, p, in);
 }
 
-/* Left before (or fallen back out of) deep water, with no pads in it, that Lasse is over already:
-   he wades only with somebody on his shoulders, so he does not come back for her. The one who
-   carries, or -1. (Not over the water: she may be on her way on a moving platform.) */
+/* Left before (or fallen back out of) deep water, with no pads in it: he who carries wades only
+   with somebody on his shoulders, so once he is over he does not come back for her, and with
+   everybody he can carry over it already he does not get over himself. The one to float to, or
+   -1. (Not over the water: that one may be on the way on a moving platform. One out of breath or
+   in a bubble is nowhere yet: wait and see where she ends up.) */
 static int left_by_deep(const game_state *s, int i)
 {
     int w, k, c = who_can(s, CAN_CARRY);
     fx x = s->players[i].b.x;
-    if (c < 0 || c == i || s->encounter || s->players[c].resting || s->players[c].bubble) return -1;
+    if (c < 0 || s->encounter) return -1;
     for (w = 0; w < s->water_count; w++) {
         const water_t *wa = &s->waters[w];
-        if (x < FX(wa->x0 - BUBBLE_DEEP) || x >= FX(wa->x0) || s->players[c].b.x < FX(wa->x1) || water_holje(s, w)) continue;
+        if (x < FX(wa->x0 - BUBBLE_DEEP) || x >= FX(wa->x0) || water_holje(s, w)) continue;
+        for (k = 0; k < s->player_count; k++) {
+            const player_t *q = &s->players[k];
+            if (k != i && (i == c || k == c) && (q->resting || q->bubble || q->b.x < FX(wa->x1))) break;
+        }
+        if (k < s->player_count) continue;
         for (k = 0; k < s->lily_count; k++)
             if (s->lilies[k].x >= wa->x0 && s->lilies[k].x < wa->x1) break;
-        if (k == s->lily_count) return c;
+        if (k == s->lily_count) return i == c ? player_ahead(s, i) : c;
     }
     return -1;
 }

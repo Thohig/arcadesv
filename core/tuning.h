@@ -628,8 +628,8 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 
 /* ---- the bubble that brings back a player left outside the picture ---- */
 #define BUBBLE_DELAY TICKS(2000)
-#define BUBBLE_DEEP 260 /* left behind this near deep water that Lasse is over: also fetched, in the picture
-                           (Stina, fallen in, is knocked back some 205 from it) */
+#define BUBBLE_DEEP 260 /* left behind this near deep water that Lasse is over, or he when all the others are:
+                           also fetched, in the picture (Stina, fallen in, is knocked back some 205 from it) */
 #define BUBBLE_MARGIN 40 /* this far outside the view counts as outside */
 #define BUBBLE_SPEED VEL(320)
 #define BUBBLE_ABOVE 90 /* floats to this height above the other player's feet */
