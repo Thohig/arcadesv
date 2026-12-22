@@ -21,6 +21,6 @@ Välj "Spela över nätet" i menyn.
 
 Nya versioner
 -------------
-Spelet frågar själv efter nya versioner. Finns en står "Ny version finns – hämta den" i titelmenyn. Den nya sparas bredvid den gamla som "Midsommarnattens tjuv (ny)". Avsluta spelet, starta den nya och släng den gamla. Sparade jakter och inställningar finns kvar.
+Spelet frågar själv efter nya versioner. Finns en står "Ny version finns – hämta den" i titelmenyn. Den nya sparas bredvid den gamla som "Midsommarnattens tjuv (ny)". Avsluta spelet, starta den nya och släng den gamla. Heter den du kör redan "(ny)" får den nya namnet "Midsommarnattens tjuv (ny 2)". Sparade jakter och inställningar finns kvar.
 
 Spelet i en webbläsare: https://thohig.github.io/arcadesv/

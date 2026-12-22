@@ -31,7 +31,7 @@ static void send(net_session *n, int type, const uint8_t *payload, int len)
     }
     n->out[n->out_n++] = (uint8_t)(len + 1);
     n->out[n->out_n++] = (uint8_t)type;
-    memcpy(n->out + n->out_n, payload, (size_t)len);
+    if (len) memcpy(n->out + n->out_n, payload, (size_t)len);
     n->out_n += len;
 }
 
@@ -262,6 +262,7 @@ void net_reconnected(net_session *n)
 {
     n->in_n = 0; /* half a frame from the old connection */
     n->out_n = 0; /* and what did not get out: whatever the other side lacks it asks for again */
+    n->peer_lost = 0; /* (the relay's word that the other is back went to the old connection; if it is still away the relay says so again) */
     ask_again(n);
 }
 
