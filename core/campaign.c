@@ -237,6 +237,8 @@ static void wake(campaign_t *c)
     }
     c->level_loaded = p->level;
     *g = c->awake;
+    g->split = c->split; /* the settings as they are now, not as they were then */
+    g->easy = c->easy;
     g->event_count = 0;
     if (bridge) {
         holje_pads_now(g, LILY_HOLE, LILY_MIST);
@@ -395,6 +397,8 @@ static void back_to_lantern(campaign_t *c)
     int32_t night = g->night;
     int k;
     memcpy(g, &c->check, sizeof *g);
+    g->split = c->split; /* the settings as they are now, not as when it was lit */
+    g->easy = c->easy;
     if (night > g->night) g->night = night;
     for (k = 0; k < g->player_count; k++) {
         player_t *p = &g->players[k];

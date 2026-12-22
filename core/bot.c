@@ -288,6 +288,7 @@ static int cross_water(bot_t *b, const game_state *s, const player_t *p, int mov
 
 #define DEEP_SEE 200 /* gets ready this far before deep water */
 #define DEEP_WAIT 50 /* Lasse waits for her this far before the edge */
+#define DEEP_BEHIND 60 /* the trio's other one waits for her turn this far behind him */
 
 /* The deep water (no pads in it) in front of or under x, or -1. */
 static int deep_water_at(const game_state *s, fx x)
@@ -367,19 +368,36 @@ static int holje_wait(bot_t *b, const game_state *s, const player_t *p, input_t 
     return 0;
 }
 
+/* Who is to be carried over deep water that ends at x1. With three: the one already up on his
+   shoulders, or of those still before it the one the bots follow (a person goes first), or else
+   the first of them. (Who follows nobody goes itself: the others may be waiting for it.) */
+static int passenger(const bot_t *b, const game_state *s, fx x1)
+{
+    int k, c = carrier(s), best = -1;
+    if (s->player_count <= 2) return rider(s);
+    if (player_rider(s, c) >= 0) return player_rider(s, c);
+    for (k = 0; k < s->player_count; k++) {
+        const player_t *q = &s->players[k];
+        if (k == c || !player_can(s, k, CAN_RIDE) || q->resting || q->bubble || q->b.x >= x1) continue;
+        if (best < 0 || k == (b->follow < 0 ? b->idx : b->follow)) best = k;
+    }
+    return best < 0 ? rider(s) : best;
+}
+
 /* Near deep water it decides alone: returns 1 and the keys in *in. */
 static int carry_over(bot_t *b, const game_state *s, const player_t *p, input_t *in)
 {
-    const player_t *l = &s->players[carrier(s)], *m = &s->players[rider(s)];
-    int w = deep_water_at(s, p->b.x);
+    const player_t *l = &s->players[carrier(s)], *m;
+    int w = deep_water_at(s, p->b.x), up = player_rider(s, carrier(s)), k;
     fx x0, x1;
     /* up on his shoulders a little before it (a companion Lasse stays behind her): on to it */
-    if (w < 0 && m->riding) w = deep_water_at(s, p->b.x + FX(DEEP_SEE));
+    if (w < 0 && (p->riding || (p == l && up >= 0))) w = deep_water_at(s, p->b.x + FX(DEEP_SEE));
     /* she is near it: he goes and waits by the edge, not behind her (as a companion would) */
-    if (w < 0 && player_can(s, b->idx, CAN_CARRY)) w = deep_water_at(s, m->b.x);
+    for (k = 0; k < s->player_count && w < 0 && player_can(s, b->idx, CAN_CARRY); k++)
+        if (player_can(s, k, CAN_RIDE)) w = deep_water_at(s, s->players[k].b.x);
     if (w < 0 || s->encounter) {
         /* carried somewhere else: down again (every other step, so it is a fresh press) */
-        if (player_can(s, b->idx, CAN_RIDE) && m->riding && !b->jump_hold) {
+        if (player_can(s, b->idx, CAN_RIDE) && p->riding && !b->jump_hold) {
             *in = (s->tick & 1) ? IN_DOWN : 0;
             return 1;
         }
@@ -387,9 +405,10 @@ static int carry_over(bot_t *b, const game_state *s, const player_t *p, input_t 
     }
     x0 = FX(s->waters[w].x0);
     x1 = FX(s->waters[w].x1);
+    m = &s->players[passenger(b, s, x1)];
     if (player_can(s, b->idx, CAN_CARRY)) {
         fx wait = x0 - FX(DEEP_WAIT);
-        if (m->riding || l->wading) *in = IN_RIGHT; /* through, slowly; nothing else */
+        if (up >= 0 || l->wading) *in = IN_RIGHT; /* through, slowly; nothing else */
         else if (p->b.x >= x1) return 0; /* over: as usual */
         else if (m->b.x >= x1 && !m->resting) return 0; /* she is over already (thrown?): he falls in, and on */
         else if (p->b.x < wait - FX(8)) *in = IN_RIGHT;
@@ -398,11 +417,17 @@ static int carry_over(bot_t *b, const game_state *s, const player_t *p, input_t 
         return 1;
     }
     /* Majken */
-    if (m->riding) {
+    if (p->riding) {
         *in = p->b.x >= x1 + FX(30) && (s->tick & 1) ? IN_DOWN : 0; /* off on the far bank */
         return 1;
     }
     if (p->b.x >= x1) return 0;
+    if (s->player_count > 2 && (p != m || (l->b.x >= x1 && !s->split))) {
+        /* the trio: not her turn, or left on the bank: she keeps behind them, until a bubble takes
+           her after them (with a picture each that is far off: then she falls in, and on) */
+        *in = p->b.ground ? walk_to(&p->b, x0 - FX(DEEP_WAIT + DEEP_BEHIND), FX(8)) : 0;
+        return 1;
+    }
     if (!p->b.ground) {
         /* steer onto his shoulders */
         fx dx = l->b.x - p->b.x;
@@ -552,7 +577,7 @@ static input_t rade_decide(bot_t *b, const game_state *s, const player_t *p)
     if (can && side == -r->face && me->dir == to_her && absx(r->x - me->x) < (swings(b, s) ? SWING_AT : FX(200)) &&
         (r->phase == RADE_SING || r->phase == RADE_LISTEN || r->phase == RADE_RISE))
         in |= IN_ATTACK;
-    if (player_can(s, b->idx, CAN_CARRY) && o->riding) in &= (input_t)~IN_ATTACK;
+    if (player_can(s, b->idx, CAN_CARRY) && player_rider(s, b->idx) >= 0) in &= (input_t)~IN_ATTACK;
     return in;
 }
 
@@ -2100,7 +2125,7 @@ static input_t decide_work(bot_t *b, const game_state *s)
         if (b->jump_hold > 0) in |= IN_JUMP;
     }
     if ((in & IN_DOWN) && (in & IN_ATTACK)) in &= (input_t)~IN_DOWN; /* one thing at a time: no slide while blowing */
-    if (player_can(s, b->idx, CAN_CARRY) && o->riding) in &= (input_t)~IN_ATTACK; /* no shoulder throw by mistake */
+    if (player_can(s, b->idx, CAN_CARRY) && player_rider(s, b->idx) >= 0) in &= (input_t)~IN_ATTACK; /* no shoulder throw by mistake */
     if (in_cave(s, me->x) >= 0) {
         /* no belly flop under the old roof, and out when it creaks */
         const cave_t *c = &s->caves[in_cave(s, me->x)];

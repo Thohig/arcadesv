@@ -702,6 +702,147 @@ static void test_net_page(void)
     CHECK(C.page_back == 0);
 }
 
+/* The partner in a network game is gone, and the easy setting turned on: a game over at a lantern
+   lit before that, or waking from a dream begun before it, does not bring the old rules back. */
+static void test_settings_after_restore(void)
+{
+    input_t none[2] = { 0, 0 };
+    int i, k;
+    campaign_new(&C, 13);
+    campaign_set_split(&C, 1);
+    turn_page();
+    turn_page();
+    for (k = 0; k < C.game.player_count; k++) C.game.players[k].b.x = FX(2950 + k * 30);
+    campaign_step(&C, none);
+    CHECK(C.has_check && C.check.split && !C.check.easy);
+    campaign_set_split(&C, 0);
+    campaign_set_easy(&C, 1);
+    C.game.lost = 1;
+    for (i = 0; i < 4 * STEPS_PER_SECOND; i++) campaign_step(&C, none);
+    CHECK(C.mode == CAMP_PLAY && C.game.players[0].b.x >= FX(2900));
+    CHECK(!C.game.split && C.game.easy);
+    /* the dream */
+    campaign_set_split(&C, 1);
+    campaign_set_easy(&C, 0);
+    C.game.mara_rides = 1;
+    campaign_step(&C, none);
+    CHECK(C.dreaming && C.awake.split);
+    campaign_set_split(&C, 0);
+    campaign_set_easy(&C, 1);
+    C.game.dream_end = DREAM_CAUGHT;
+    for (k = 0; k < 3 && C.dreaming; k++) campaign_step(&C, none);
+    CHECK(!C.dreaming && !C.game.split && C.game.easy);
+}
+
+/* He loses the church bell in 5-1; by the split ways after it (0x54) he has only his small bells. */
+static void test_one_church_bell(void)
+{
+    static const int32_t IDS[2] = { 0x51, 0x54 };
+    int l, i, j, k;
+    for (l = 0; l < 2; l++) {
+        int dropped = 0, bell = 0;
+        for (k = 0; k < LEVEL_COUNT && LEVELS[k].id != IDS[l]; k++) ;
+        campaign_new(&C, 5);
+        C.progress.level = C.progress.region_level = k;
+        turn_page();
+        turn_page();
+        CHECK(C.mode == CAMP_PLAY && C.game.level_id == IDS[l]);
+        for (i = 0; i < MAX_CREATURES; i++) C.game.creatures[i].active = 0;
+        C.game.moss.b.x = FX(C.game.catch_x - 20);
+        C.game.players[0].b.x = FX(C.game.catch_x - 300);
+        C.game.players[1].b.x = FX(C.game.catch_x - 340);
+        for (i = 0; i < 20 * STEPS_PER_SECOND && !dropped; i++) {
+            input_t run[2] = { IN_RIGHT, IN_RIGHT };
+            campaign_step(&C, run);
+            for (j = 0; j < MAX_SOUND_ITEMS && C.game.moss.ending == 2; j++)
+                if (C.game.sound_items[j].active) {
+                    dropped = 1;
+                    bell |= C.game.sound_items[j].kind == SOUND_CHURCHBELL;
+                }
+        }
+        CHECK(dropped && bell == (IDS[l] == 0x51));
+    }
+}
+
+/* The other just past a lake's far bank, or out in the middle of it: the bubble lets go over
+   ground, and the one in it loses nothing. */
+static void test_bubble_by_water(void)
+{
+    static const int32_t AT[3] = { 2405, 2425, 2250 };
+    int c, i, bubbled;
+    for (c = 0; c < 3; c++) {
+        player_t *p = &S.players[1];
+        flat_level(&LV);
+        LV.water_count = 1;
+        LV.waters[0].x0 = 1900;
+        LV.waters[0].x1 = 2400;
+        if (c == 2) { /* a log he stands on */
+            LV.platform_count = 1;
+            LV.platforms[0].x = 2200;
+            LV.platforms[0].w = 100;
+            LV.platforms[0].y = 370;
+        }
+        game_init(&S, &LV, 1);
+        S.moss.b.x = FX(3900);
+        S.players[0].b.x = FX(AT[c]);
+        if (c == 2) S.players[0].b.y = FX(370);
+        p->b.x = FX(1300);
+        S.camera_x = FX(1900);
+        for (i = bubbled = 0; i < 8 * STEPS_PER_SECOND; i++) {
+            step_n(&S, 0, 0, 1);
+            if (p->bubble && !bubbled) bubbled = 1;
+            if (!p->bubble && bubbled == 1) {
+                CHECK(over_water(&S, p->b.x) < 0);
+                bubbled = 2;
+            }
+        }
+        CHECK(bubbled == 2 && p->horses == MAX_HORSES);
+        CHECK(p->b.ground && fx_abs(p->b.x - S.players[0].b.x) < FX(300));
+    }
+}
+
+/* Floating back when the other loses the last horse: the two do not chase each other up into the
+   sky. The bubble lets go where it is, on firm ground, and the other wakes there. */
+static void test_bubble_to_resting(void)
+{
+    int c, k, i;
+    for (c = 0; c < 3; c++)
+        for (k = 0; k < 2; k++) {
+            player_t *p = &S.players[k], *o = &S.players[1 - k];
+            fx top = FX(1000);
+            flat_level(&LV);
+            if (c == 1) { /* up out of a pit */
+                LV.pit_count = 1;
+                LV.pit_x0[0] = 640;
+                LV.pit_x1[0] = 720;
+            } else if (c == 2) {
+                LV.water_count = 1;
+                LV.waters[0].x0 = 500;
+                LV.waters[0].x1 = 900;
+            }
+            game_init(&S, &LV, 1);
+            S.moss.b.x = FX(3900);
+            p->b.x = FX(680);
+            p->b.y = FX(c == 1 ? LV.ground_y + PIT_DEEP : 330);
+            p->b.ground = 0;
+            p->bubble = 1;
+            o->b.x = FX(1200);
+            step_n(&S, 0, 0, 3);
+            o->horses = 1;
+            player_hurt(&S, 1 - k, o->b.x + FX(10));
+            CHECK(o->resting && p->bubble);
+            for (i = 0; i < 6 * STEPS_PER_SECOND; i++) {
+                step_n(&S, 0, 0, 1);
+                if (p->b.y < top) top = p->b.y;
+                if (o->b.y < top) top = o->b.y;
+            }
+            CHECK(top > FX(LV.ground_y - BUBBLE_ABOVE - 100));
+            CHECK(!p->bubble && !o->resting && p->b.ground && o->b.ground);
+            CHECK(p->horses == MAX_HORSES && o->horses == MAX_HORSES);
+            CHECK(fx_abs(p->b.x - o->b.x) < FX(80) && fx_abs(p->b.x - FX(680)) < FX(260));
+        }
+}
+
 const test_case CAMPAIGN_TESTS[] = {
     { "a music box's match once a chase, also after a continue", test_campaign_brave_secret_saved },
     { "the brave setting turned off after a game over", test_campaign_brave_off_after_loss },
@@ -710,6 +851,10 @@ const test_case CAMPAIGN_TESTS[] = {
     { "the near-capture ends the level", test_near_capture },
     { "what he drops follows the region, the church bell in Berget", test_dropped_sounds },
     { "the near-capture also comes after a leap past the catch point", test_near_capture_after_a_leap },
+    { "the settings now, not the lantern's or the sleeper's", test_settings_after_restore },
+    { "the church bell is dropped once in Berget", test_one_church_bell },
+    { "the bubble does not let go over water", test_bubble_by_water },
+    { "a bubble and a resting partner stay in the picture", test_bubble_to_resting },
     { "a player left outside floats back in a bubble", test_bubble },
     { "pages, level and the end page", test_campaign_flow },
     { "the level's page again, then the level from its start", test_campaign_reread },

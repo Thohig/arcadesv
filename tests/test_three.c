@@ -921,6 +921,129 @@ static void test_trio_troll(void)
     CHECK(S.troll.vittra2 < 0);
 }
 
+/* One person as Stina (or Majken), the computer the other two: at deep water Lasse takes the person
+   over first, and the one left floats after them in a bubble. Nobody loses a horse. */
+static void test_trio_carry_person(void)
+{
+    int who, i, k;
+    for (who = 1; who < 3; who++) {
+        player_t *p = &S.players[who], *o = &S.players[3 - who], *l = &S.players[0];
+        bot_t b[NUM_PLAYERS];
+        carry_t c;
+        int over = 0;
+        flat_level(&L);
+        L.water_count = 1;
+        L.waters[0].x0 = 900;
+        L.waters[0].x1 = 1200;
+        memset(&c, 0, sizeof c);
+        c.pair = PAIR_ALL;
+        game_init_carry(&S, &L, 1, &c);
+        S.moss.b.x = FX(3900);
+        stand(0, 560);
+        stand(3 - who, 600);
+        stand(who, 640);
+        for (k = 0; k < 3; k++) {
+            bot_init(&b[k], &BOT_COMPANION, k, 1);
+            bot_follow(&b[k], who);
+        }
+        for (i = 0; i < 40 * STEPS_PER_SECOND; i++) {
+            input_t in[NUM_PLAYERS];
+            for (k = 0; k < 3; k++) in[k] = bot_input(&b[k], &S);
+            /* the person: to the edge, up on his shoulders when he stands there, down on the far
+               bank, and on */
+            in[who] = 0;
+            if (p->riding) in[who] = p->b.x > FX(1240) && (i & 1) ? IN_DOWN : 0;
+            else if (p->b.x < FX(822) || (p->b.x > FX(1200) && p->b.x < FX(1900))) in[who] = IN_RIGHT;
+            else if (p->b.x < FX(900) && (!p->b.ground || (i > 5 * STEPS_PER_SECOND && !l->b.vx && fx_abs(l->b.x - p->b.x) < FX(20)))) in[who] = IN_JUMP;
+            game_step(&S, in);
+            if (!over && p->b.x > FX(1210)) {
+                over = i;
+                CHECK(o->b.x < FX(900)); /* the other waited for her turn */
+            }
+        }
+        CHECK(over);
+        for (k = 0; k < 3; k++) CHECK(S.players[k].b.x > FX(1200) && S.players[k].horses == MAX_HORSES);
+    }
+}
+
+/* The one the others stay with is played by a computer that follows nobody (a figure left alone,
+   the tools): it does not wait for the others to go first while they wait for it. */
+static void test_trio_carry_no_deadlock(void)
+{
+    int who, i, k;
+    for (who = 0; who < 3; who++) {
+        bot_t b[NUM_PLAYERS];
+        carry_t c;
+        flat_level(&L);
+        L.water_count = 1;
+        L.waters[0].x0 = 900;
+        L.waters[0].x1 = 1200;
+        memset(&c, 0, sizeof c);
+        c.pair = PAIR_ALL;
+        game_init_carry(&S, &L, 1, &c);
+        S.moss.b.x = FX(3900);
+        for (k = 0; k < 3; k++) {
+            bot_init(&b[k], k == who ? &BOT_EXPERIENCED : &BOT_COMPANION, k, 1);
+            if (k != who) bot_follow(&b[k], who);
+        }
+        for (i = 0; i < 40 * STEPS_PER_SECOND; i++) {
+            input_t in[NUM_PLAYERS];
+            for (k = 0; k < 3; k++) in[k] = bot_input(&b[k], &S);
+            game_step(&S, in);
+        }
+        for (k = 0; k < 3; k++) CHECK(S.players[k].b.x > FX(1200));
+    }
+}
+
+/* The computer's Lasse follows Majken with Stina on his shoulders: at a creature he does not
+   throw Stina, in a level or at Skogsrået. */
+static void test_trio_no_throw_by_mistake(void)
+{
+    int meet, i;
+    for (meet = 0; meet < 2; meet++) {
+        bot_t b;
+        carry_t c;
+        player_t *st = &S.players[2];
+        if (meet) level_pair(0x22, PAIR_ALL);
+        else {
+            flat_level(&L);
+            memset(&c, 0, sizeof c);
+            c.pair = PAIR_ALL;
+            game_init_carry(&S, &L, 1, &c);
+            S.moss.b.x = FX(3900);
+        }
+        bot_init(&b, &BOT_COMPANION, 0, 1);
+        bot_follow(&b, 1);
+        if (meet) {
+            stand(0, 200);
+            stand(1, 500);
+            S.rade.x = FX(350);
+        } else {
+            stand(0, 600);
+            stand(1, 900);
+            add_creature(&S, CREATURE_FROG, 800, 380, -1);
+        }
+        st->b.x = S.players[0].b.x;
+        st->b.y = FX(300);
+        st->b.ground = 0;
+        st->b.vy = 1000;
+        for (i = 0; i < 30 && !st->riding; i++) step3(0, 0, 0, 1);
+        CHECK(st->riding);
+        for (i = 0; i < 6 * STEPS_PER_SECOND; i++) {
+            if (st->riding) st->hurt = S.players[0].hurt = 0;
+            if (meet) { /* her back to him, singing */
+                S.rade.phase = RADE_SING;
+                S.rade.t = 0;
+                S.rade.face = 1;
+                S.rade.victim = -1;
+            }
+            step3(bot_input(&b, &S), 0, 0, 1);
+            CHECK(!st->b.coast); /* thrown */
+            if (!st->riding) break;
+        }
+    }
+}
+
 const test_case THREE_TESTS[] = {
     { "a pair is two in the level", test_pair_has_two },
     { "the other, the nearest, the front and the resting with two", test_helpers_with_two },
@@ -952,6 +1075,9 @@ const test_case THREE_TESTS[] = {
     { "the trio: two whistles in the ring, both in one stop", test_trio_ring },
     { "the trio: five piles on Kullen, and a turn", test_trio_kulle },
     { "the trio: Skogsrået sings for two", test_trio_rade },
+    { "the trio: over deep water the person goes first", test_trio_carry_person },
+    { "the trio: over deep water nobody waits for each other", test_trio_carry_no_deadlock },
+    { "the trio: Lasse does not throw the one he carries by mistake", test_trio_no_throw_by_mistake },
     { "the trio: two vittror after the bell", test_trio_troll },
     { 0, 0 }
 };

@@ -1033,7 +1033,19 @@ static int bubble_step(game_state *s, int i)
     }
     {
         fx tx = o->x - FX(RESPAWN_OFFSET) * o->dir, ty = o->y - FX(BUBBLE_ABOVE);
-        if (pit_at(s, tx) >= 0) tx = o->x; /* not let go over the pit behind (core/hinder.c) */
+        int w;
+        if (s->players[to].resting || s->players[to].bubble) {
+            /* the other is not there but floats along with this one (after each other they would
+               climb for ever): let go right here, by a pit on the edge before it */
+            w = pit_at(s, p->b.x);
+            tx = w >= 0 ? FX(s->pit_x0[w] - PIT_EDGE_BACK) : p->b.x;
+            ty = FX(s->ground_y - BUBBLE_ABOVE);
+        } else if (pit_at(s, tx) >= 0 || over_water(s, tx) >= 0) {
+            tx = o->x; /* not let go over the pit (core/hinder.c) or the water behind */
+        }
+        w = over_water(s, tx);
+        if (w >= 0) /* the nearest bank */
+            tx = tx - FX(s->waters[w].x0) < FX(s->waters[w].x1) - tx ? FX(s->waters[w].x0 - WATER_BANK) : FX(s->waters[w].x1 + WATER_BANK);
         fx dx = tx - p->b.x, dy = ty - p->b.y, d = fx_hypot(dx, dy);
         if (d < FX(BUBBLE_ARRIVE) || d < BUBBLE_SPEED) {
             p->b.x = tx;
@@ -1416,7 +1428,7 @@ static void moss_ending(game_state *s)
                 m->b.ground = 0;
             }
             drop_sound_item(s, m->b.x - FX(30), m->b.y - FX(20));
-            if (s->night_region == 5) { /* Berget: deep in the mountain he loses the church bell */
+            if (s->night_region == 5 && s->level_id != 0x54) { /* Berget: deep in the mountain he loses the church bell (in 5-1; by the split ways it is gone) */
                 int i;
                 for (i = 0; i < MAX_SOUND_ITEMS; i++)
                     if (s->sound_items[i].active && s->sound_items[i].t == 0) s->sound_items[i].kind = SOUND_CHURCHBELL;

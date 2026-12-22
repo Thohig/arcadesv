@@ -298,7 +298,39 @@ static void test_finale(void)
     CHECK(S.players[0].horses == MAX_HORSES && S.players[1].horses == MAX_HORSES);
 }
 
+/* Network play: a picture each, but 6-3, the troll's meeting and the bonus levels keep the one
+   shared picture, which stands still. */
+static void test_one_picture(void)
+{
+    static const int32_t KINDS[3] = { LEVEL_KULLE, LEVEL_TROLL, LEVEL_BONUS };
+    static level_t lv;
+    static game_state g;
+    int k, l, seen[3] = { 0, 0, 0 };
+    for (l = 0; l < LEVEL_COUNT + campaign_bonus_count(); l++) {
+        const level_info *li = l < LEVEL_COUNT ? &LEVELS[l] : &BONUS_LEVELS[campaign_bonus_region(l - LEVEL_COUNT) - 1];
+        input_t in[NUM_PLAYERS] = { 0, 0, 0 };
+        carry_t c;
+        int i;
+        CHECK(level_load(&lv, li->data, *li->size) == 0);
+        for (k = 0; k < 3 && lv.kind != KINDS[k]; k++) ;
+        if (k == 3) continue;
+        seen[k]++;
+        memset(&c, 0, sizeof c);
+        c.split = 1;
+        game_init_carry(&g, &lv, 1, &c);
+        for (i = 0; i < STEPS_PER_SECOND; i++) {
+            g.players[0].b.x = FX(400);
+            g.players[1].b.x = FX(400);
+            game_step(&g, in);
+        }
+        g.players[0].b.x = FX(550);
+        CHECK(g.camera_x == 0 && game_view_target(&g, 0) == 0 && game_view_target(&g, 1) == 0);
+    }
+    CHECK(seen[0] == 1 && seen[1] == 1 && seen[2] == NIGHT_REGIONS);
+}
+
 const test_case KULLEN_TESTS[] = {
+    { "network play: 6-3, the troll and the bonus levels are one picture", test_one_picture },
     { "the finale: the gifts, and the tune", test_finale },
     { "Mot soluppgången 6-3: frightened out, into the arms of the other", test_kulle },
     { "bots of all kinds bring Mosslurven to sit", test_kulle_bots },

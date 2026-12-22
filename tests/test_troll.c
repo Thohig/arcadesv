@@ -96,6 +96,52 @@ static void test_troll_bell_thrown(void)
     CHECK(S.troll.hits == 1);
 }
 
+/* Thrown at the troll from anywhere before it the bell stops at its body and falls down by its
+   feet: roaring, it hears it. Nor does the troll leave one that lies there out of reach behind it. */
+static void test_troll_bell_not_past(void)
+{
+    static const int32_t FROM[4] = { 60, 100, 150, 220 };
+    stone_t *b;
+    int k, n;
+    for (k = 0; k < 4; k++) {
+        meeting(4);
+        b = bell();
+        S.troll.phase = TROLL_ROAR;
+        S.players[0].b.x = S.troll.x - FX(FROM[k]);
+        S.players[0].b.dir = 1;
+        S.players[1].b.x = FX(20);
+        b->holder = PLAYER_LASSE;
+        b->ground = 0;
+        step_n(&S, 0, 0, 1);
+        step_n(&S, IN_RIGHT | IN_ATTACK, 0, 1);
+        CHECK(b->holder < 0);
+        for (n = 0; n < 100 && !b->ground; n++) step_n(&S, 0, 0, 1);
+        CHECK(b->ground && b->x < S.troll.x && S.troll.x - b->x < FX(TROLL_RING_NEAR));
+        CHECK(S.troll.hits == 1);
+    }
+    /* it lies before the troll at home, and the troll comes out as far as it dares */
+    meeting(4);
+    b = bell();
+    b->x = S.troll.x - FX(70);
+    S.players[0].b.x = S.players[1].b.x = FX(30);
+    S.troll.t = -TICKS(20000);
+    for (n = 0; n < TICKS(12000); n++) {
+        S.players[0].horses = S.players[1].horses = MAX_HORSES;
+        step_n(&S, 0, 0, 1);
+    }
+    CHECK(S.troll.x < FX(300) && b->x < S.troll.x + FX(30));
+    /* and Lasse can ring it there with the key */
+    S.players[0].b.x = S.troll.x - FX(TROLL_W / 2 + 8);
+    S.players[0].b.vx = 0;
+    S.players[0].b.dir = 1;
+    S.players[0].hurt = S.players[0].resting = 0;
+    S.troll.phase = TROLL_ROAR;
+    S.troll.t = 0;
+    step_n(&S, IN_ATTACK, 0, 1);
+    step_n(&S, 0, 0, KEY_ATTACK_TICKS);
+    CHECK(S.troll.hits == 1);
+}
+
 /* the boulder: who stands in its way loses a horse; who jumps over it does not */
 static void test_troll_boulder(void)
 {
@@ -222,6 +268,7 @@ const test_case TROLL_TESTS[] = {
     { "steel or a cone rings the bell", test_troll_bell_rings },
     { "angrier: two boulders and a vittra after the bell", test_troll_angrier },
     { "the bell landing hard rings", test_troll_bell_thrown },
+    { "the bell does not get past the troll", test_troll_bell_not_past },
     { "the troll's boulder", test_troll_boulder },
     { "the troll's stamp brings rocks down", test_troll_stomp },
     { "three rings, and it flees with the horn", test_troll_flees },
