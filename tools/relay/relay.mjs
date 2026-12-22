@@ -64,10 +64,16 @@
 // - The screen asks with ?pad=tv and gets "c" and four free digits.
 // - A phone comes with ?pad=1234. It gets "s1" or "s2" (its place: Pappa, Majken), or "x" (no
 //   such screen) or "f" (two phones there already) and is closed. The screen gets "j1"/"j2".
+// - A phone may name itself with &id= (16 to 64 random letters and digits, made by pad.html and
+//   told to nobody). One that comes again with the same id gets the place it had, even if its
+//   old connection has not been noticed gone: that one gets "r" and is closed, the screen gets
+//   "1-l" for each button it held, and no "l1". Without an id: the first free place.
 // - What a phone sends (at most 8 letters, a few dozen a second) goes to the screen with the
 //   phone's place in front: "1+l". "p" is only a ping and goes nowhere.
 // - The screen may send "P1" (the game stands still) or "P0" (it goes on): every phone gets it,
 //   and so does one that comes later, for its Paus/Fortsätt button. Nothing else from the screen.
+// - A phone that nothing comes from for PAD_SILENT has left. The relay pings it (a WebSocket
+//   ping, which the browser itself answers) so that a page whose timers are slowed down stays.
 // - A phone that leaves: the screen gets "l1"/"l2". A screen that leaves: the phones get "e".
 //
 // The Mac version's updates: the relay fetches the newest Mac version from the site (--mac-url,
@@ -173,8 +179,9 @@ function freeCode() {
 }
 
 // ---------- the big screen's phones (?pad=) ----------
-const pads = new Map(); // code -> { tv, phones: [null, null] }
+const pads = new Map(); // code -> { tv, phones: [null, null], ids: whose each place is, or was last }
 const PAD_MAX = 200, PAD_IDLE = 30 * 60e3, PAD_PER_S = 60;
+const PAD_SILENT = 50e3 * T, PAD_PING = 20e3 * T; // the phones
 let padConns = 0;
 function freePadCode() {
   for (let i = 0; i < 200; i++) {
@@ -183,12 +190,12 @@ function freePadCode() {
   }
   return null;
 }
-// c: a connection with send(text), close(); want: 'tv' or a code
-function padArrive(c, want) {
+// c: a connection with send(text), close(); want: 'tv' or a code; id: the phone's own, or null
+function padArrive(c, want, id) {
   if (want === 'tv') {
     const code = freePadCode();
     if (!code) { c.send('x'); c.close(); return; }
-    const room = { tv: c, phones: [null, null] };
+    const room = { tv: c, phones: [null, null], ids: [null, null] };
     pads.set(code, room);
     c.send('c' + code);
     // its pings, and whether the game stands still (P1) or goes on (P0), for the phones' Paus button
@@ -207,12 +214,21 @@ function padArrive(c, want) {
   }
   const room = pads.get(String(want).replace(/\D/g, '').slice(0, 4));
   if (!room) { miss(c.ip); c.send('x'); c.close(); return; }
-  const slot = room.phones.indexOf(null);
+  let slot = id ? room.ids.indexOf(id) : -1; // the place it had, free or held by its old connection
+  if (slot < 0) slot = room.phones.indexOf(null);
   if (slot < 0) { c.send('f'); c.close(); return; }
+  const old = room.phones[slot], held = new Set(); // the buttons down
   room.phones[slot] = c;
+  room.ids[slot] = id;
   c.send('s' + (slot + 1));
   if (room.paused) c.send(room.paused);
-  room.tv.send('j' + (slot + 1));
+  if (old) { // its buttons up, and it says no more
+    old.onText = () => {};
+    old.letGo();
+    old.send('r');
+    old.close();
+  } else room.tv.send('j' + (slot + 1));
+  c.letGo = () => { for (const k of held) room.tv.send((slot + 1) + '-' + k); };
   let budget = PAD_PER_S, at = Date.now();
   c.onText = t => {
     const now = Date.now();
@@ -220,7 +236,10 @@ function padArrive(c, want) {
     at = now;
     if (budget < 1) return; // too many: dropped
     budget--;
-    if (t !== 'p' && /^[+-]?[a-z]{1,7}$/.test(t)) room.tv.send((slot + 1) + t);
+    if (t === 'p' || !/^[+-]?[a-z]{1,7}$/.test(t)) return;
+    if (t[0] === '+') held.add(t[1]);
+    else if (t[0] === '-') held.delete(t[1]);
+    room.tv.send((slot + 1) + t);
   };
   c.onGone = () => {
     if (room.phones[slot] !== c) return;
@@ -229,7 +248,7 @@ function padArrive(c, want) {
   };
 }
 // A WebSocket of text frames for the pads (the players' own above are binary)
-function padSocket(req, sock, key, want, ip) {
+function padSocket(req, sock, key, want, ip, id) {
   if (padConns >= PAD_MAX || !ipTake(ip)) { sock.end('HTTP/1.1 503 Service Unavailable\r\n\r\n'); return; }
   padConns++;
   const accept = crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
@@ -243,8 +262,9 @@ function padSocket(req, sock, key, want, ip) {
     close: () => { frame(8, Buffer.alloc(0)); sock.end(); },
     onText: () => {}, onGone: () => {},
   };
-  const touch = () => { clearTimeout(idle); idle = setTimeout(() => sock.destroy(), PAD_IDLE); };
+  const touch = () => { clearTimeout(idle); idle = setTimeout(() => sock.destroy(), want === 'tv' ? PAD_IDLE : PAD_SILENT); };
   touch();
+  const ping = want === 'tv' ? null : setInterval(() => { if (sock.writable) frame(9, Buffer.alloc(0)); }, PAD_PING);
   let buf = Buffer.alloc(0);
   sock.on('data', d => {
     buf = Buffer.concat([buf, d]);
@@ -263,13 +283,13 @@ function padSocket(req, sock, key, want, ip) {
       else if (op === 9) frame(10, body);
     }
   });
-  const end = () => { if (gone) return; gone = true; padConns--; ipFree(ip); clearTimeout(idle); c.onGone(); };
+  const end = () => { if (gone) return; gone = true; padConns--; ipFree(ip); clearTimeout(idle); clearInterval(ping); c.onGone(); };
   // the HTTP server leaves an upgraded socket half open: a browser gone without a close frame
   // (a crashed tab, or Caddy letting go) would otherwise stay here
   sock.on('end', () => sock.destroy());
   sock.on('close', end);
   sock.on('error', () => {});
-  padArrive(c, want);
+  padArrive(c, want, id);
 }
 
 // A player: send(bytes), close(), and onData/onClose set here.
@@ -695,6 +715,7 @@ const server = http.createServer((req, res) => {
   if (NO_SITE) { res.writeHead(404).end('Reläet för Midsommarnattens tjuv'); return; }
   let name;
   try { name = decodeURIComponent(u.pathname); } catch { res.writeHead(400).end(); return; }
+  if (name.includes('\0')) { res.writeHead(400).end(); return; } // (fs throws on it)
   let f = path.join(SITE, path.normalize(name).replace(/^(\.\.[/\\])+/, ''));
   if (!f.startsWith(SITE)) { res.writeHead(403).end(); return; }
   if (f.endsWith(path.sep) || (fs.existsSync(f) && fs.statSync(f).isDirectory())) f = path.join(f, 'index.html');
@@ -718,7 +739,11 @@ server.on('upgrade', (req, sock) => {
   const pad = u.searchParams.get('pad');
   const guess = pad ? pad !== 'tv' : !u.searchParams.get('token') && (u.searchParams.get('join') === '1' || isCode(roomName(u.searchParams.get('room'))));
   if (guess && !missOk(ip)) { sock.end('HTTP/1.1 503 Service Unavailable\r\n\r\n'); return; }
-  if (pad) { padSocket(req, sock, key, pad, ip); return; }
+  if (pad) {
+    const id = u.searchParams.get('id');
+    padSocket(req, sock, key, pad, ip, /^[\w-]{16,64}$/.test(id || '') ? id : null); // (a short one could be guessed)
+    return;
+  }
   if ((near || list) && !askOk(ip)) { sock.end('HTTP/1.1 503 Service Unavailable\r\n\r\n'); return; }
   const quick = u.searchParams.get('quick') === '1';
   if (quick && !quickOk(ip)) { sock.end('HTTP/1.1 503 Service Unavailable\r\n\r\n'); return; }

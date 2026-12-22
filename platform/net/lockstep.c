@@ -31,7 +31,7 @@ static void send(net_session *n, int type, const uint8_t *payload, int len)
     }
     n->out[n->out_n++] = (uint8_t)(len + 1);
     n->out[n->out_n++] = (uint8_t)type;
-    memcpy(n->out + n->out_n, payload, (size_t)len);
+    if (len) memcpy(n->out + n->out_n, payload, (size_t)len);
     n->out_n += len;
 }
 
@@ -231,7 +231,8 @@ int net_local(net_session *n, input_t keys)
 
 int net_ready(const net_session *n)
 {
-    return n->status == NET_RUNNING && n->local_next > n->sim && n->remote_next > n->sim;
+    /* (the other side said goodbye: the steps whose keys came before it are still to be played) */
+    return (n->status == NET_RUNNING || (n->status == NET_GONE && n->started)) && n->local_next > n->sim && n->remote_next > n->sim;
 }
 
 void net_next(net_session *n, input_t in[2])

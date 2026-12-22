@@ -31,8 +31,9 @@
    3: the trio over the network, its third played by the computer on both machines alike (the
    same day: an older build would take the trio's start for Lasse and Majken). 4: the computer
    players start each level afresh, Stina's strawberries count, and the other fixes of the bug
-   hunt (2026-12-16). */
-#define NET_RULES 4
+   hunt (2026-12-16). 5: the bubble by water, the troll's bell and the other fixes of the second
+   bug hunt (2026-12-22). */
+#define NET_RULES 5
 #define NET_WINDOW 64 /* steps of keys kept; the delay must be well below this */
 #define NET_HASH_EVERY 50
 #define NET_START_BYTES 40 /* the host's progress bytes (campaign.h, PROGRESS_BYTES) */
@@ -52,7 +53,7 @@ typedef enum {
     NET_RUNNING,
     NET_DESYNC,         /* the hashes differed: a bug, the game stops */
     NET_MISMATCH,       /* the other side runs another version of the game */
-    NET_GONE,           /* the other side said goodbye */
+    NET_GONE,           /* the other side said goodbye (net_ready may still be 1) */
     NET_BROKEN          /* bytes that make no sense */
 } net_status;
 
@@ -102,7 +103,9 @@ int net_take(net_session *n, uint8_t *buf, int max); /* bytes to send; returns h
 /* Once per tick of the shell's clock: this machine's keys, for a step `delay` ahead. Returns 1
    if they were used, 0 if this side is already as far ahead as it may be. */
 int net_local(net_session *n, input_t keys);
-/* Both players' keys for the next step known? Then net_next fills them in and counts it. */
+/* Both players' keys for the next step known? Then net_next fills them in and counts it. Also
+   after the other side's goodbye (NET_GONE), for the steps whose keys came before it: the shell
+   plays those first, and acts on NET_GONE only when this is 0. */
 int net_ready(const net_session *n);
 void net_next(net_session *n, input_t in[2]);
 /* After simulating a step: its hash, checked against the other side's every NET_HASH_EVERY. */

@@ -10,7 +10,8 @@
   /* A phone as the game pad for the big screen (the tv mode in index.html), through the relay's
      pad rooms (tools/relay/relay.mjs). It only sends which button is down: "+l" and "-l" (a
      slanted arrow sends two keys), and "paus" for its Paus/Fortsätt button; the screen tells it
-     "P1"/"P0" when the game stands still or goes on. */
+     "P1"/"P0" when the game stands still or goes on. It names itself with a random id, so that
+     it gets its own place back when it connects again (an older relay does not read it). */
   html, body { margin: 0; height: 100%; background: #2a2420; color: #f4eedf; font-family: Georgia, serif;
     -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; overflow: hidden; }
   #top { position: absolute; top: 0; left: 0; right: 0; height: 56px; display: flex; align-items: center; gap: 12px;
@@ -82,6 +83,12 @@ if (EN) {
 // The relay: this page's own host on the home network (served over http by the relay), or
 // the one on the internet that the tv's link names (only an sslip.io name, nothing else).
 const relayHost = location.protocol === 'http:' ? location.host : /^[\w-]+\.sslip\.io$/.test(q.get('r') || '') ? q.get('r') : '';
+// this phone's id: kept for the tab, so that a page loaded again is still the same phone
+const ID = (() => {
+  let id = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+  try { id = sessionStorage.getItem('msnt-pad-id') || id; sessionStorage.setItem('msnt-pad-id', id); } catch (e) { /* no storage */ }
+  return id;
+})();
 let code = (q.get('c') || '').replace(/\D/g, '').slice(0, 4), ws = null, done = false, retry = 0, wake = null;
 // the figures of the pair the tv has chosen (f=lasse-stina in the tv's link); a code typed in by
 // hand does not say, so then only the place
@@ -95,7 +102,7 @@ function connect() {
   if (code.length !== 4) { $('code').style.display = 'flex'; return; }
   $('code').style.display = 'none';
   say(T('ansluter …', 'connecting …'));
-  ws = new WebSocket(`${location.protocol === 'http:' ? 'ws' : 'wss'}://${relayHost}/net?pad=${code}`);
+  ws = new WebSocket(`${location.protocol === 'http:' ? 'ws' : 'wss'}://${relayHost}/net?pad=${code}&id=${ID}`);
   ws.onmessage = e => {
     const t = String(e.data);
     if (t[0] === 's') {
@@ -107,6 +114,7 @@ function connect() {
     } else if (t === 'x') { done = true; say(T('ingen tv med den koden', 'no TV with that code')); code = ''; setTimeout(connect, 1500); }
     else if (t === 'f') { done = true; say(T('två telefoner är redan med', 'two phones are already in')); }
     else if (t === 'e') { done = true; say(T('tv:n slutade spela', 'the TV stopped playing')); }
+    else if (t === 'r') { done = true; say(T('handkontrollen är öppen i en annan flik', 'the game pad is open in another tab')); }
     else if (t === 'P1' || t === 'P0') showPaused(t === 'P1'); // the tv tells whether the game stands still
   };
   ws.onclose = () => {

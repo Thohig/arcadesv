@@ -979,6 +979,8 @@ read:
         }
         net_feed(&N.s, buf + at, n - at);
     }
+    /* the other said goodbye (and the relay closes then): net_frame first plays the steps whose keys came before it */
+    if (N.begun && N.s.status == NET_GONE && net_ready(&N.s)) return;
     if (n == 0 || (n < 0 && errno != EAGAIN && errno != EWOULDBLOCK)) {
         if (N.role && N.s.token[0] && N.s.status < NET_DESYNC) { /* the relay holds the game a while */
             close(N.fd);
@@ -1057,8 +1059,13 @@ static void net_frame(Uint64 elapsed)
         if (in_level()) scene_follow_view(&G.scene, &G.camp.game, N.s.me, !was_playing);
     }
     if (G.camp.mode == CAMP_OVER) {
-        net_bye(&N.s);
-        net_pump();
+        if (N.s.status != NET_GONE) { /* (not net_pump: it could act on the other's goodbye) */
+            uint8_t out[NET_OUT_MAX];
+            int k;
+            net_bye(&N.s);
+            while ((k = net_take(&N.s, out, sizeof out)) > 0)
+                if (write(N.fd, out, (size_t)k) < 0) break;
+        }
         net_end(STR_MENU_NET_TITLE);
     }
 }
@@ -1133,7 +1140,10 @@ static void frame(void)
 
     scene_set_level(&G.scene, shown_level());
     if (scene_palette_serial() != G.palette_serial) set_palette();
-    if (G.overlay == OVERLAY_TITLE) scene_draw_page(&G.scene, &G.surface, -1, G.overlay);
+    if (G.overlay == OVERLAY_TITLE) {
+        scene_draw_page(&G.scene, &G.surface, -1, G.overlay);
+        play_title_sounds();
+    }
     else if (G.camp.mode == CAMP_PAGE) {
         G.scene.page_more = campaign_page_more(&G.camp);
         scene_draw_page(&G.scene, &G.surface, G.camp.page, G.overlay);
@@ -1142,7 +1152,6 @@ static void frame(void)
         scene_set_lanterns(&G.scene, G.camp.level.check_count, G.camp.level.check_x, G.camp.check_next);
         G.scene.matches1 = campaign_matches(&G.camp) + 1; /* the brave setting's box (0: off) */
         scene_draw(&G.scene, &G.camp.game, &G.surface, G.overlay);
-        play_title_sounds();
     }
     present();
 }

@@ -144,6 +144,7 @@ function ws(query, ip) {
         if (op === 2) c.got(body);
         else if (op === 1) { c.texts.push(body.toString('utf8')); c.wake(); }
         else if (op === 8) sock.end();
+        else if (op === 9 && c.pong) c.pong(body); // (a browser answers by itself; a dead phone does not)
       }
     };
     sock.on('data', d => {
@@ -162,6 +163,7 @@ function ws(query, ip) {
           if (!sock.destroyed) sock.write(Buffer.concat([h, mask, b]));
         };
         c.send = d => send(2, d);
+        c.sendPong = d => send(10, d);
         c.sendText = t => send(1, Buffer.from(t, 'utf8'));
         res(c);
       }
@@ -486,6 +488,77 @@ test('phones as game pads: the screen, a phone, its keys and its leaving', async
   assert.equal(await tv.text(), 'l1');
   assert.equal(await (await ws('pad=0000')).text(), 'x');
   await done();
+});
+
+// what pad.html makes up for itself
+const padId = () => crypto.randomBytes(16).toString('hex');
+// a phone that has come to the screen: its place
+const padIn = async (code, id) => { const c = await ws(`pad=${code}${id ? `&id=${id}` : ''}`); return { c, got: await c.text() }; };
+
+test('a phone that lost contact silently gets its own place back, and nobody hears it leave', async () => {
+  const tv = await ws('pad=tv'), code = (await tv.text()).slice(1), idA = padId(), idB = padId();
+  const a = await padIn(code, idA), b = await padIn(code, idB);
+  assert.deepEqual([a.got, b.got, await tv.text(), await tv.text()], ['s1', 's2', 'j1', 'j2']);
+  b.c.sendText('+l');
+  b.c.sendText('+j');
+  b.c.sendText('-j');
+  assert.deepEqual([await tv.text(), await tv.text(), await tv.text()], ['2+l', '2+j', '2-j']);
+  // B's old connection stays open here, as when the phone went from wifi to mobile data
+  const b2 = await padIn(code, idB);
+  assert.equal(b2.got, 's2');
+  assert.equal(await tv.text(), '2-l'); // the button it held is let go
+  assert.equal(await b.c.text(), 'r'); // (another tab with the same id would stop there)
+  await b.c.gone();
+  b2.c.sendText('+a');
+  assert.equal(await tv.text(), '2+a');
+  // and with both places taken a stranger still gets nowhere, with any id, a short one or none
+  for (const id of [padId(), 'x', '', idB.slice(0, 31), `${idB}0`]) assert.equal((await padIn(code, id)).got, 'f');
+  await sleep(100);
+  assert.deepEqual(tv.texts, []);
+  await done();
+});
+
+test('a phone alone that comes back gets the same place, also once its old connection is gone', async () => {
+  const tv = await ws('pad=tv'), code = (await tv.text()).slice(1), idA = padId(), idB = padId();
+  const a = await padIn(code, idA);
+  assert.equal(a.got, 's1');
+  assert.equal((await padIn(code, idA)).got, 's1');
+  const b = await padIn(code, idB);
+  assert.equal(b.got, 's2');
+  for (const c of [...open]) if (c !== tv) c.destroy(); // both leave; the second is back first
+  await sleep(100);
+  assert.deepEqual(tv.texts.sort(), ['j1', 'j2', 'l1', 'l2']);
+  assert.equal((await padIn(code, idB)).got, 's2');
+  assert.equal((await padIn(code)).got, 's1'); // an older pad.html, with no id: the free place
+  assert.equal((await padIn(code, idA)).got, 'f'); // its place went to a new phone
+  await done();
+});
+
+test('ids too short to be safe are not used', async () => {
+  const tv = await ws('pad=tv'), code = (await tv.text()).slice(1);
+  assert.equal((await padIn(code, 'abc')).got, 's1');
+  assert.equal((await padIn(code, 'abc')).got, 's2');
+  await done();
+});
+
+test('a silent phone is let go within a minute and the screen told; one whose browser answers pings stays', async () => {
+  const r = await startRelay([], { MSNT_TIME_SCALE: '0.01' }); // 50 s are 0.5 s
+  use(r);
+  try {
+    const tv = await ws('pad=tv'), code = (await tv.text()).slice(1);
+    const a = await padIn(code), b = await padIn(code); // (no ids: an older pad.html is let go too)
+    // A's page is in the background and sends no 'p', but its browser answers the relay's pings
+    a.c.pong = d => a.c.sendPong(d);
+    assert.deepEqual([await tv.text(), await tv.text()], ['j1', 'j2']);
+    assert.equal(await tv.text(1500), 'l2');
+    await b.c.gone();
+    await sleep(700);
+    assert.equal(a.c.closed, false);
+    assert.deepEqual(tv.texts, []); // (and the screen itself, as quiet, stays)
+    a.c.sendText('+l');
+    assert.equal(await tv.text(), '1+l');
+    await done();
+  } finally { r.kill(); use(relay); }
 });
 
 test('a browser gone without a close frame stops waiting at once', async () => {
@@ -927,4 +1000,16 @@ test('a request target that is not a URL is turned away, and the relay goes on',
     + 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n');
   const h = await (await fetch(`http://127.0.0.1:${httpPort}/health`)).json();
   assert.equal(h.ok, true);
+});
+
+test('a null byte in the path is turned away by a relay that serves the site, and it goes on', async () => {
+  fs.writeFileSync(path.join(dir, 'index.html'), 'hej');
+  // (startRelay gives --no-site: an own start here)
+  const p = await freePort(), t = await freePort();
+  const r = spawn(process.execPath, [RELAY, dir, '--mac-url', 'none', '--port', String(p), '--tcp', String(t)], { stdio: ['ignore', 'pipe', 'ignore'] });
+  try {
+    await new Promise((res, rej) => { let l = ''; r.stdout.on('data', d => { l += d; if (l.includes('Spelet:')) res(); }); r.on('exit', () => rej(new Error('stopped'))); });
+    for (const f of ['/%00', '/a%00b.html']) assert.equal((await fetch(`http://127.0.0.1:${p}${f}`)).status, 400);
+    assert.equal(await (await fetch(`http://127.0.0.1:${p}/`)).text(), 'hej');
+  } finally { r.kill(); }
 });

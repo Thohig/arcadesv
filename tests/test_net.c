@@ -267,6 +267,62 @@ static void test_lockstep_desync_and_versions(void)
     CHECK(NA.status == NET_GONE);
 }
 
+/* A plays the last step first and says goodbye. Its last keys and the goodbye reach B at once: B
+   still plays every step A did, and only then is the other gone (the story's last page). */
+static void test_lockstep_goodbye_after_keys(void)
+{
+    uint8_t buf[NET_OUT_MAX];
+    input_t in[2];
+    int t, k, held = 0;
+    uint8_t late[NET_OUT_MAX];
+    link_up(3, 42, 42);
+    guest_starts();
+    run(2 * STEPS_PER_SECOND, 0, -1);
+    net_feed(&NB, AB.bytes, AB.n);
+    net_feed(&NA, BA.bytes, BA.n);
+    AB.n = BA.n = 0;
+    for (t = 0; t < 3; t++) { /* what A sends is held up on the way; B's keys come */
+        net_local(&NA, IN_RIGHT);
+        net_local(&NB, IN_RIGHT);
+        while (net_ready(&NB)) {
+            net_next(&NB, in);
+            game_step(&B, in);
+            net_after_step(&NB, game_hash(&B));
+        }
+        k = net_take(&NB, buf, sizeof buf);
+        net_feed(&NA, buf, k);
+        while (net_ready(&NA)) {
+            net_next(&NA, in);
+            game_step(&A, in);
+            net_after_step(&NA, game_hash(&A));
+        }
+        held += net_take(&NA, late + held, (int)sizeof late - held);
+    }
+    net_bye(&NA);
+    held += net_take(&NA, late + held, (int)sizeof late - held);
+    CHECK(NA.sim > NB.sim);
+    net_feed(&NB, late, held);
+    CHECK(NB.status == NET_GONE);
+    CHECK(net_ready(&NB));
+    while (net_ready(&NB) && NB.sim < NA.sim) {
+        net_next(&NB, in);
+        game_step(&B, in);
+        net_after_step(&NB, game_hash(&B));
+    }
+    CHECK(NB.sim == NA.sim && game_hash(&A) == game_hash(&B));
+    /* the keys run out: now it is over, and no new ones are taken */
+    for (t = 0; t < NET_WINDOW && net_ready(&NB); t++) net_next(&NB, in);
+    CHECK(t < 8 && !net_ready(&NB) && !net_local(&NB, 0) && NB.status == NET_GONE);
+
+    /* gone before the game began: nothing to play */
+    net_init(&NB, 0, 3, 42);
+    net_init(&NA, 1, 3, 42);
+    net_bye(&NA);
+    k = net_take(&NA, buf, sizeof buf);
+    net_feed(&NB, buf, k);
+    CHECK(NB.status == NET_GONE && !net_ready(&NB));
+}
+
 static void test_fingerprint(void)
 {
     CHECK(net_fingerprint() != 0 && net_fingerprint() == net_fingerprint());
@@ -343,6 +399,7 @@ const test_case NET_TESTS[] = {
     { "lockstep: the trio, Stina the computer's on both", test_lockstep_trio },
     { "lockstep: a dropped connection is picked up again", test_lockstep_reconnect },
     { "lockstep: a desync, another build, goodbye", test_lockstep_desync_and_versions },
+    { "lockstep: the last keys and the goodbye at once", test_lockstep_goodbye_after_keys },
     { "lockstep: the build's fingerprint", test_fingerprint },
     { 0, 0 }
 };
