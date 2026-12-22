@@ -212,6 +212,7 @@ export function start(host) {
     const made = [];
     try { return await buildSet1(bg, levelSig, made); } catch (e) { made.forEach(f => f.dispose()); throw e; }
   }
+  let sliceIndex = null; // bg/skivor.json, asked for once
   async function buildSet1(bg, levelSig, made) {
     const k = bg;
     const out = { bg, levelSig, flats: [], windows: [], ready: false };
@@ -222,7 +223,9 @@ export function start(host) {
     out.sky = makeFlat(upTex(texOf(skyC)), 0, 0, 1, made);
     // l0..l4: the Blender layers (or the vector, where none is made)
     // a layer made in slices (regioner.py --skivor) stands in that many wings, spread in depth round its own
-    const slices = await fetch(`bg/${k}/skivor.json`).then(r => r.ok ? r.json() : {}).catch(() => ({}));
+    // (which layers, and in how many: one file for all the sets, gathered by platform/web/skivor.cmake)
+    sliceIndex = sliceIndex || fetch('bg/skivor.json').then(r => r.ok ? r.json() : {}).catch(() => ({}));
+    const slices = (await sliceIndex)[k] || {};
     out.layers = [];
     await Promise.all([0, 1, 2, 3, 4].map(async i => {
       const n = slices[`l${i}`] | 0;
