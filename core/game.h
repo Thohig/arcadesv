@@ -419,6 +419,7 @@ typedef struct {
     body_t b;
     int32_t horses; /* dalahästar left */
     int32_t hurt; /* steps of knockback and blinking */
+    int32_t grace; /* of hurt, the steps that are only the bubble letting go (BUBBLE_GRACE): safe, but not knocked */
     int32_t cool; /* steps until the next attack */
     int32_t attack; /* steps of throw or shoot pose */
     int32_t blow; /* steps of dandelion pose */

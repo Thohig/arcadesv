@@ -72,11 +72,14 @@ static int drawing(const rade_t *r) { return r->victim >= 0 || r->victim2 >= 0; 
 /* may she draw player k now */
 static int drawable(const game_state *s, int k)
 {
-    int j = player_nearest(s, k);
-    const player_t *p = &s->players[k], *o = &s->players[j];
+    const player_t *p = &s->players[k];
+    int j;
     if (!present(s, k) || p->riding || p->horse || s->rade.free_t[k] || drawn(&s->rade, k)) return 0;
-    /* together they are safe: she takes one who has strayed from the other */
-    return !present(s, j) || fx_abs(o->b.x - p->b.x) >= FX(RADE_ALONE);
+    /* together they are safe: she takes one who has strayed from the others. Only one who is
+       there counts (with three, a resting one's body is kept just behind its helper) */
+    for (j = 0; j < s->player_count; j++)
+        if (j != k && present(s, j) && fx_abs(s->players[j].b.x - p->b.x) < FX(RADE_ALONE)) return 0;
+    return 1;
 }
 
 /* the player nearest her, or -1 */

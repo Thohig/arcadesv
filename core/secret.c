@@ -32,7 +32,8 @@ void secret_step(game_state *s)
     for (k = 0; k < s->player_count; k++) {
         const player_t *p = &s->players[k];
         int32_t h = s->ground_y - FX_INT(p->b.y), dx = FX_INT(p->b.x) - s->secret_x;
-        if (p->resting || dx < -SECRET_DX || dx > SECRET_DX || h < SECRET_FEET_MIN || h > SECRET_Y + 20) continue;
+        /* not one floating by in a bubble, just let go of it (still blinking) or down a burrow */
+        if (p->resting || p->bubble || p->burrow || p->hurt > 0 || dx < -SECRET_DX || dx > SECRET_DX || h < SECRET_FEET_MIN || h > SECRET_Y + 20) continue;
         s->secret_found = 1;
         game_emit(s, EV_TEXT, STR_SECRET_FOUND, 0, FX(s->secret_x), FX(s->ground_y - SECRET_Y - 30));
         game_emit(s, EV_SOUND, SFX_ALL_FLOWERS, 0, FX(s->secret_x), FX(s->ground_y - SECRET_Y));

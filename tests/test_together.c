@@ -350,6 +350,37 @@ static void mount_majken(void)
     for (i = 0; i < 2 * STEPS_PER_SECOND && !majken()->horse; i++) step_n(&S, 0, 0, 1);
 }
 
+/* Let go by the bubble over its back, one lands on it, blinking or not; out of a knock one does not. */
+static void test_horse_from_the_bubble(void)
+{
+    int i;
+    horse_setup();
+    lasse()->b.x = FX(300 + RESPAWN_OFFSET);
+    lasse()->b.dir = 1;
+    majken()->b.x = FX(300);
+    majken()->b.y = lasse()->b.y - FX(BUBBLE_ABOVE);
+    majken()->bubble = 1;
+    step_n(&S, 0, 0, 1);
+    CHECK(!majken()->bubble && majken()->hurt > 0 && majken()->grace == majken()->hurt + 1);
+    for (i = 0; i < 2 * STEPS_PER_SECOND && !majken()->horse; i++) step_n(&S, 0, 0, 1);
+    CHECK(majken()->horse && S.horse.rider == PLAYER_MAJKEN);
+    for (i = 0; i < BUBBLE_GRACE; i++) step_n(&S, 0, 0, 1);
+    CHECK(majken()->hurt == 0 && majken()->grace == 0);
+    /* thrown by a knock, with as much of the blinking left: past it, down on the ground */
+    horse_setup();
+    majken()->b.y = FX(L.ground_y - BUBBLE_ABOVE);
+    majken()->b.ground = 0;
+    majken()->hurt = BUBBLE_GRACE;
+    for (i = 0; i < 2 * STEPS_PER_SECOND && !majken()->b.ground; i++) step_n(&S, 0, 0, 1);
+    CHECK(majken()->b.ground && !majken()->horse && S.horse.rider < 0);
+    /* (and with the blinking over she lands on it from there: the fall itself is one that mounts) */
+    horse_setup();
+    majken()->b.y = FX(L.ground_y - BUBBLE_ABOVE);
+    majken()->b.ground = 0;
+    for (i = 0; i < 2 * STEPS_PER_SECOND && !majken()->horse; i++) step_n(&S, 0, 0, 1);
+    CHECK(majken()->horse);
+}
+
 static void test_horse_ride_into_water(void)
 {
     int i, dove = 0;
@@ -606,6 +637,84 @@ static void test_majken_carries_stina(void)
     CHECK(S.players[0].b.y - S.players[1].b.y == FX(SHOULDER_Y_SMALL));
 }
 
+/* A human-like player's presses come through its own reaction time (bot_t.delay), longer than
+   its persona's shortest. The slow little child still presses ↓ once for a stone, and does not
+   set it down again as soon as it is up, or lift it again as soon as it is down. */
+static void test_slow_hands_press_once(void)
+{
+    int l, seed, lifts = 0, again = 0;
+    for (l = 0; l < LEVEL_COUNT; l++)
+        if (LEVELS[l].id == 0x51) break;
+    CHECK(l < LEVEL_COUNT);
+    for (seed = 1; seed <= 3; seed++) {
+        bot_t b[NUM_PLAYERS];
+        int holder[MAX_STONES], lift_at[MAX_STONES], put_at[MAX_STONES], i, k, step;
+        CHECK(level_load(&L, LEVELS[l].data, *LEVELS[l].size) == 0);
+        game_init(&S, &L, (uint32_t)seed);
+        CHECK(S.stone_count > 0);
+        for (k = 0; k < S.player_count; k++) bot_init(&b[k], &BOT_SMALL_CHILD, k, (uint32_t)seed);
+        for (i = 0; i < MAX_STONES; i++) holder[i] = -1, lift_at[i] = put_at[i] = -1000;
+        for (step = 0; step < S.night_full && !S.cleared && !S.lost; step++) {
+            input_t in[NUM_PLAYERS] = { 0 };
+            for (k = 0; k < S.player_count; k++) in[k] = bot_input(&b[k], &S);
+            game_step(&S, in);
+            for (i = 0; i < S.stone_count; i++) {
+                int h = S.stones[i].holder;
+                if (h >= 0 && holder[i] < 0) {
+                    lifts++;
+                    lift_at[i] = step;
+                    if (step - put_at[i] <= 40) again++;
+                }
+                if (h < 0 && holder[i] >= 0) {
+                    put_at[i] = step;
+                    if (step - lift_at[i] <= 40) again++;
+                }
+                holder[i] = h;
+            }
+        }
+    }
+    printf("    litet barn: %d lifts, %d undone at once\n", lifts, again);
+    CHECK(lifts > 0);
+    CHECK(again * 2 < lifts);
+}
+
+/* And its hop from pad to pad stays decided until the press has come through: it does not plan
+   anew meanwhile and take off backing or from a standstill, down into the water. */
+static void test_slow_hop_keeps_its_run(void)
+{
+    int l, seed, hops = 0, still = 0;
+    for (l = 0; l < LEVEL_COUNT; l++)
+        if (LEVELS[l].id == 0x31) break;
+    CHECK(l < LEVEL_COUNT);
+    for (seed = 1; seed <= 3; seed++) {
+        bot_t b[NUM_PLAYERS];
+        int k, step, w, ground[NUM_PLAYERS] = { 0 };
+        CHECK(level_load(&L, LEVELS[l].data, *LEVELS[l].size) == 0);
+        game_init(&S, &L, (uint32_t)seed);
+        CHECK(S.lily_count > 0);
+        for (k = 0; k < S.player_count; k++) bot_init(&b[k], &BOT_SMALL_CHILD, k, (uint32_t)seed);
+        for (step = 0; step < S.night_full && !S.cleared && !S.lost; step++) {
+            input_t in[NUM_PLAYERS] = { 0 };
+            for (k = 0; k < S.player_count; k++) in[k] = bot_input(&b[k], &S);
+            game_step(&S, in);
+            for (k = 0; k < S.player_count; k++) {
+                const body_t *me = &S.players[k].b;
+                /* a jump of its own, from the bank's edge or from a pad */
+                if (ground[k] && !me->ground && me->vy < 0)
+                    for (w = 0; w < S.water_count; w++)
+                        if (me->x > FX(S.waters[w].x0 - 60) && me->x < FX(S.waters[w].x1)) {
+                            hops++;
+                            if (me->vx <= 0) still++;
+                        }
+                ground[k] = me->ground;
+            }
+        }
+    }
+    printf("    litet barn: %d hops over the water, %d of them without a run\n", hops, still);
+    CHECK(hops > 0);
+    CHECK(still * 5 < hops);
+}
+
 const test_case TOGETHER_TESTS[] = {
     { "out of breath on his shoulders, she is off them", test_rests_off_the_shoulders },
     { "the easy setting: a badger digs at half the pace", test_easy_badger },
@@ -617,6 +726,7 @@ const test_case TOGETHER_TESTS[] = {
     { "the hidden music box is reached only from his shoulders", test_secret_box },
     { "the easy setting gives a lost horse back", test_easy },
     { "on Baeckahaesten into the water", test_horse_ride_into_water },
+    { "let go by the bubble over Baeckahaesten: up on it", test_horse_from_the_bubble },
     { "over the bog the horse bolts, and down on a beat calms it", test_horse_bolt_calm },
     { "off Baeckahaesten in time, far out over the water", test_horse_jump_off },
     { "a flower on the ground is picked from Baeckahaesten's back", test_horse_picks_flowers },
@@ -634,5 +744,7 @@ const test_case TOGETHER_TESTS[] = {
     { "she falls off when he is knocked", test_falls_off_when_he_is_hurt },
     { "he carries her over deep water", test_carry_over_water },
     { "left in the water: he wades out, she falls in", test_left_in_the_water },
+    { "a slow human-like player presses once for the stone", test_slow_hands_press_once },
+    { "a slow human-like player's hop over the pads keeps its run", test_slow_hop_keeps_its_run },
     { 0, 0 }
 };

@@ -28,6 +28,7 @@ Valet gäller hela jakten. Det sparas med framstegen, så den som fortsätter d�
 
 - **Tre stickor** när jakten börjar (`BRAVE_MATCHES 3`), högst fem (`BRAVE_MATCHES_MAX 5`).
 - **En sticka går åt** varje gång båda har tappat alla hästar (`CAMP_LOST`): i en plattformsbana, i en färdbana och i ett möte. Med en tänd lykta börjar man om vid den; annars från sagosidan före banan, precis som i dag. Texten säger vem som tänder och hur många som är kvar: *Pappa tänder en ny sticka. Två kvar.*
+- **R (börja om banan)** räknas som ett nytt försök och kostar också en sticka (`campaign_restart_level`); med tom ask blir det *Asken är tom*, som efter game over. Där man inte kan förlora (nedan) är R gratis, också med tom ask.
 - **Den sista stickan** får en egen text: *Den sista stickan … var rädda om den!*
 - **Gryningen kostar ingen sticka.** Den skickar redan tillbaka till regionens början och är straff nog.
 - **Där man inte kan förlora** går inga stickor åt: toppen av Kullen (6-3), Marans dröm och bonusbanorna.

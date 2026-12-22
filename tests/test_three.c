@@ -1218,6 +1218,58 @@ static void test_trio_no_throw_by_mistake(void)
     }
 }
 
+/* 5-3 with the computer in all three seats: Majken and Stina duck the beams, and Lasse at the
+   lever takes the side tracks with the stolen sounds. */
+static void test_trio_cart_bots(void)
+{
+    int seed, t, k, cleared = 0, sounds = 0, beams = 0;
+    bot_persona sure = BOT_EXPERIENCED;
+    sure.miss_pct = 0; /* (none of them overlooks a beam or misreads a sign) */
+    for (seed = 1; seed <= 3; seed++) {
+        bot_t b[NUM_PLAYERS];
+        int crashed = 0;
+        level_pair(0x53, PAIR_ALL);
+        CHECK(S.ride_cart && S.player_count == 3);
+        for (k = 0; k < 3; k++) bot_init(&b[k], &sure, k, (uint32_t)(seed + 7 * k));
+        for (t = 0; t < TICKS(90000) && !S.cleared; t++) {
+            input_t in[NUM_PLAYERS];
+            for (k = 0; k < 3; k++) in[k] = bot_input(&b[k], &S);
+            game_step(&S, in);
+            if (S.rafts[0].crash > 0 && !crashed && S.rafts[0].crash_type == RIDE_BEAM) beams++;
+            crashed = S.rafts[0].crash > 0;
+        }
+        cleared += S.cleared;
+        sounds += S.sounds_found;
+    }
+    CHECK(cleared == 3);
+    CHECK(beams == 0);
+    CHECK(sounds >= 3 * 4);
+}
+
+/* 5-1: Majken's jump at the tower leaves a mark of its own in bot_t.climb, which is no cliff.
+   Out of breath in that jump she wakes with a hop beside Lasse, far from the tower: the mark is
+   forgotten, and not read as a gate. */
+static void test_tower_mark_is_no_cliff(void)
+{
+    bot_t b;
+    player_t *m;
+    int i;
+    level_pair(0x51, PAIR_LASSE_MAJKEN);
+    m = &S.players[1];
+    for (i = 0; i < 2; i++) {
+        bot_init(&b, &BOT_COMPANION, 1, 1);
+        bot_input(&b, &S); /* (it has seen the level) */
+        stand(0, 300);
+        stand(1, 320);
+        m->b.y -= FX(30);
+        m->b.ground = 0;
+        m->resting = i ? 5 : 0;
+        b.climb = 1000; /* TOWER_CLIMB */
+        bot_input(&b, &S);
+        CHECK(b.climb == 0);
+    }
+}
+
 const test_case THREE_TESTS[] = {
     { "a pair is two in the level", test_pair_has_two },
     { "the other, the nearest, the front and the resting with two", test_helpers_with_two },
@@ -1257,5 +1309,7 @@ const test_case THREE_TESTS[] = {
     { "the trio: figures taken over let the person go first", test_trio_carry_takeover },
     { "the trio: Lasse does not throw the one he carries by mistake", test_trio_no_throw_by_mistake },
     { "the trio: two vittror after the bell", test_trio_troll },
+    { "the trio: three computer players ride the cart", test_trio_cart_bots },
+    { "the tower's mark in a jump is no cliff", test_tower_mark_is_no_cliff },
     { 0, 0 }
 };

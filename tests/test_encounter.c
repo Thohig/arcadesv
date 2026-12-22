@@ -264,8 +264,109 @@ static void test_meeting_bot(void)
     }
 }
 
+/* the tit in a meeting: Mosslurven is parked far off there, so it comes from the picture's edge
+   and is there with the meeting's tip in a few seconds */
+static void test_meeting_helper(void)
+{
+    int n = 0;
+    meeting(5);
+    CHECK(S.moss.b.x > FX(S.level_length + 1000));
+    step_n(&S, 0, 0, 1);
+    S.helper.best = S.players[player_front(&S)].b.x;
+    S.helper.still = HELP_AFTER - 1;
+    while (S.helper.phase != HELP_TIP && n++ < 60 * STEPS_PER_SECOND) {
+        step_n(&S, 0, 0, 1);
+        if (S.helper.phase == HELP_IN && n == 2)
+            CHECK(S.helper.x <= S.camera_x + FX(VIEW_W + HELP_EDGE) && S.helper.x >= S.camera_x - FX(HELP_EDGE));
+    }
+    CHECK(S.helper.phase == HELP_TIP && helper_tip(&S) == STR_NACK_TIP);
+    CHECK(n < 5 * STEPS_PER_SECOND);
+    /* and when they get on it is off the same way, not a long flight after him */
+    S.nack.hits++;
+    step_n(&S, 0, 0, 1);
+    CHECK(S.helper.phase == HELP_OUT);
+    for (n = 0; S.helper.phase == HELP_OUT && n < 10 * STEPS_PER_SECOND; n++) step_n(&S, 0, 0, 1);
+    CHECK(S.helper.phase == HELP_AWAY && n < 4 * STEPS_PER_SECOND);
+    CHECK(S.helper.x == S.camera_x + FX(VIEW_W + HELP_EDGE));
+}
+
+/* a picture each (network play): in sight of the one in front he is in sight, far as the picture
+   between them is from him, and the tit flies from his head */
+static void test_split_helper(void)
+{
+    int n;
+    flat_level(&L);
+    game_init(&S, &L, 5);
+    S.split = 1;
+    S.players[0].b.x = FX(1000);
+    S.players[1].b.x = FX(2000);
+    S.moss.b.x = FX(2300);
+    step_n(&S, 0, 0, 1);
+    CHECK(S.moss.b.x > S.camera_x + FX(VIEW_W + HELP_EDGE)); /* out of the picture between them */
+    CHECK(S.moss.b.x < game_view_target(&S, 1) + FX(VIEW_W)); /* in hers */
+    S.helper.best = S.players[player_front(&S)].b.x;
+    S.helper.still = HELP_AFTER - 1;
+    for (n = 0; n < 5 && S.helper.phase != HELP_IN; n++) step_n(&S, 0, 0, 1);
+    CHECK(S.helper.phase == HELP_IN && S.helper.t <= 1);
+    CHECK(fx_abs(S.helper.x - S.moss.b.x) < FX(20));
+    /* one picture: from its edge, as before */
+    game_init(&S, &L, 5);
+    S.players[0].b.x = FX(1000);
+    S.players[1].b.x = FX(2000);
+    S.moss.b.x = FX(2300);
+    step_n(&S, 0, 0, 1);
+    S.helper.best = S.players[player_front(&S)].b.x;
+    S.helper.still = HELP_AFTER - 1;
+    for (n = 0; n < 5 && S.helper.phase != HELP_IN; n++) step_n(&S, 0, 0, 1);
+    CHECK(S.helper.phase == HELP_IN && S.helper.x <= S.camera_x + FX(VIEW_W + HELP_EDGE) + FX(20) && S.helper.x < S.moss.b.x - FX(50));
+}
+
+/* Skogsrået with three: two who stand together are safe also while the third rests (its body is
+   kept by its helper, and is nobody to stray from) */
+static void test_rade_trio_resting(void)
+{
+    static const input_t none[NUM_PLAYERS] = { 0 };
+    carry_t c;
+    rade_t *r = &S.rade;
+    int k, lv = -1, rest;
+    for (k = 0; k < LEVEL_COUNT; k++)
+        if (LEVELS[k].id == 0x22) lv = k;
+    CHECK(lv >= 0);
+    if (lv < 0) return;
+    for (rest = 1; rest >= 0; rest--) {
+        CHECK(level_load(&L, LEVELS[lv].data, *LEVELS[lv].size) == 0);
+        memset(&c, 0, sizeof c);
+        c.pair = PAIR_ALL;
+        game_init_carry(&S, &L, 3, &c);
+        CHECK(S.player_count == 3 && r->meet);
+        r->phase = RADE_SING;
+        r->t = 0;
+        r->x = FX(330);
+        r->face = 1;
+        r->listen_t = TICKS(60000);
+        S.players[0].b.x = FX(390);
+        S.players[1].b.x = FX(440);
+        S.players[2].b.x = rest ? FX(100) : FX(480); /* resting, or awake and with them */
+        if (rest) {
+            S.players[2].horses = 0;
+            S.players[2].resting = TICKS(2000);
+        }
+        for (k = 0; k < 3; k++) game_step(&S, none);
+        CHECK(r->phase == RADE_SING);
+        CHECK(r->victim < 0 && r->victim2 < 0); /* the two are together: nobody is drawn */
+    }
+    /* one alone with the two others resting is drawn */
+    S.players[1].horses = S.players[2].horses = 0;
+    S.players[1].resting = S.players[2].resting = TICKS(2000);
+    for (k = 0; k < 3 && r->victim < 0; k++) game_step(&S, none);
+    CHECK(r->victim == 0);
+}
+
 const test_case ENCOUNTER_TESTS[] = {
     { "the meeting level loads", test_meeting_level },
+    { "the tit comes with the tip in a meeting too", test_meeting_helper },
+    { "the tit flies from his head when one picture of two has him", test_split_helper },
+    { "Skogsrået with three: together is safe while the third rests", test_rade_trio_resting },
     { "Näcken falls silent and the pads stay up", test_meeting_silence },
     { "the key binds him in the silence, swung from the pad", test_meeting_key },
     { "the frog choir keeps Näcken's time", test_meeting_choir },

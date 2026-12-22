@@ -137,7 +137,7 @@ void creature_stun(game_state *s, creature_t *e, int kind)
     if (CREATURE_LIGHT(e)) {
         if (kind != STUN_SLEEP) return; /* only the seeds reach a light */
         /* lulled, it lets go of what it lured with, as the steel once scared it out */
-        if (e->stun <= 0 && rng_chance(&s->rng, SCARE_FLOWER_CHANCE, 100)) drop_flower(s, e->x);
+        if (!s->bonus.on && e->stun <= 0 && rng_chance(&s->rng, SCARE_FLOWER_CHANCE, 100)) drop_flower(s, e->x); /* (a bonus level has no flowers, as in creature_scare) */
     }
     if (e->type == CREATURE_OWL && e->hop != OWL_PERCHED) e->hop = OWL_RISING; /* knocked out of its dive */
     magpie_drop(s, e);
@@ -679,6 +679,8 @@ void holes_step(game_state *s)
                 p->hole_out = hole_at(s, p->b.x) + 1;
                 p->b.vy = -RESPAWN_HOP; /* a little hop up out of it */
                 p->b.ground = 0;
+                p->b.coyote = 0; /* (and no jump on top of the hop) */
+                p->b.jbuf = 0;
             }
             continue;
         }
@@ -787,9 +789,12 @@ static void knock(game_state *s, int idx, fx from_x, int costs)
     player_t *p = &s->players[idx];
     if (p->hurt > 0 || p->resting || p->bubble || s->lost || p->horse || p->burrow) return;
     p->hurt = HURT_TICKS;
+    p->grace = 0;
     p->b.vx = (p->b.x < from_x ? -1 : 1) * (HURT_PUSH * figure_push(p->b.type) / 100);
     p->b.vy = -HURT_HOP;
     p->b.ground = 0;
+    p->b.coyote = 0; /* thrown back, not a ledge just left: no jump out of it */
+    p->b.jbuf = 0;
     p->pound = 0;
     p->slide = 0;
     if (s->bonus.on) return; /* a bonus level takes no horses (bonus_hurt took the strawberries) */
@@ -969,7 +974,7 @@ static void sling_actions(game_state *s, player_t *p, input_t in)
         p->cool = BLOW_COOLDOWN;
         blow_dandelion(s, index_of(s, p));
     }
-    if (pressed(in, p->prev_input, IN_DOWN) && p->b.ground &&
+    if (pressed(in, p->prev_input, IN_DOWN) && p->b.ground && !p->riding && !p->horse && /* (carried, the ground and speed are the carrier's) */
         fx_abs(p->b.vx) > fx_mul(t->walk_max, SLIDE_MIN_SPEED_MUL) && p->slide <= 0 && p->cool <= 0) {
         p->slide = SLIDE_TICKS;
         p->cool = SLIDE_COOLDOWN;
@@ -1080,6 +1085,10 @@ static int bubble_step(game_state *s, int i)
             p->b.vy = 0;
             p->b.ground = 0;
             p->bubble = 0;
+            if (p->hurt < BUBBLE_GRACE) { /* let go: safe until down (and no find, secret.c) */
+                p->grace = BUBBLE_GRACE - p->hurt; /* (but not knocked: it may land on Bäckahästen, horse.c) */
+                p->hurt = BUBBLE_GRACE;
+            }
             return 1;
         }
         p->b.vx = (fx)(((int64_t)dx * BUBBLE_SPEED) / d);
@@ -1156,7 +1165,7 @@ static void try_mount(game_state *s, player_t *m)
     int up = figure_shoulder(l->b.type);
     fx seat = l->b.y - FX(up);
     if (!player_can(s, index_of(s, l), CAN_CARRY)) return;
-    if (m->riding || m->remount > 0 || m->hurt > 0 || m->b.ground || m->b.vy < 0 || !can_carry(l) || stone_held(s, index_of(s, l))) return;
+    if (m->riding || m->remount > 0 || m->hurt > m->grace || m->b.ground || m->b.vy < 0 || !can_carry(l) || stone_held(s, index_of(s, l))) return;
     if (player_rider(s, index_of(s, l)) >= 0) return; /* one on the shoulders at a time: no tower */
     if (fx_abs(m->b.x - l->b.x) > FX(MOUNT_DX)) return;
     if (m->b.y < l->b.y - FX(MOUNT_TOP - SHOULDER_Y + up) || m->b.y > l->b.y - FX(MOUNT_LOW)) return;
@@ -1181,8 +1190,8 @@ static int shoulder_step(game_state *s, player_t *m, input_t k)
     const player_t *l = carrier_of(s, m);
     int move = ((k & IN_RIGHT) ? 1 : 0) - ((k & IN_LEFT) ? 1 : 0);
     if (!m->riding) return 0;
-    if (!can_carry(l) || m->hurt > 0 || m->resting) {
-        get_off(s, m, m->hurt > 0 ? m->b.vx : l->b.vx, m->hurt > 0 ? m->b.vy : -GET_OFF_HOP);
+    if (!can_carry(l) || m->hurt > m->grace || m->resting) {
+        get_off(s, m, m->hurt > m->grace ? m->b.vx : l->b.vx, m->hurt > m->grace ? m->b.vy : -GET_OFF_HOP);
         return 0;
     }
     m->b.x = l->b.x - FX(SHOULDER_BACK) * l->b.dir;
@@ -1221,6 +1230,8 @@ void players_step(game_state *s, const input_t *in)
         input_t k = in[i];
         int move = ((k & IN_RIGHT) ? 1 : 0) - ((k & IN_LEFT) ? 1 : 0);
         int lure = rade_lure(s, i), resist = 0;
+        int32_t hurt_before = p->hurt;
+        if (p->hurt <= 0) p->grace = 0;
         p->crawl = 0; /* set again below, on her own two feet */
         if (lure) {
             /* Skogsrået draws them to her: they walk, and can only hold back a little */
@@ -1231,14 +1242,16 @@ void players_step(game_state *s, const input_t *in)
         if (p->resting) {
             /* invisible, carried along with the other player until it is back (with three, the
                nearest who is not resting: the others help one up) */
-            const body_t *o = &s->players[player_helper(s, i)].b;
+            const player_t *helper = &s->players[player_helper(s, i)];
+            const body_t *o = &helper->b;
             p->b.x = o->x - FX(RESPAWN_OFFSET) * o->dir;
             if (pit_at(s, p->b.x) >= 0) p->b.x = o->x; /* not back into the pit behind (core/hinder.c) */
-            p->b.y = o->y;
+            p->b.y = helper->burrow ? FX(s->ground_y) : o->y; /* (not down in the burrow with the helper: on the ground over it) */
             p->b.vx = p->b.vy = 0;
-            p->b.ground = o->ground;
+            p->b.ground = helper->burrow ? 1 : o->ground;
+            p->pound = 0;
             p->outside = 0;
-            p->hurt = 0;
+            p->hurt = p->grace = 0;
             if (!s->lost && --p->resting == 0) {
                 p->horses = MAX_HORSES;
                 p->hurt = HURT_TICKS; /* blinks a moment, safe */
@@ -1266,6 +1279,7 @@ void players_step(game_state *s, const input_t *in)
             if (player_can(s, i, KIT_KEY)) key_actions(s, p, k & IN_ATTACK);
             else small_kit(s, p, k & IN_ATTACK);
             if (p->attack > 0) p->attack--;
+            if (p->blow > 0) p->blow--;
             if (p->hurt > 0) p->hurt--;
             no_jump_help(p);
             p->prev_input = k;
@@ -1277,6 +1291,7 @@ void players_step(game_state *s, const input_t *in)
             if (player_can(s, i, KIT_KEY)) key_actions(s, p, hands(s, i, k));
             else small_kit(s, p, hands(s, i, k));
             if (p->attack > 0) p->attack--;
+            if (p->blow > 0) p->blow--;
             if (p->hurt > 0) p->hurt--;
             no_jump_help(p);
             p->prev_input = k;
@@ -1360,7 +1375,9 @@ void players_step(game_state *s, const input_t *in)
         if (s->pit_count) pit_fall(s, i);
 
         if (p->cool > 0) p->cool--;
-        if (player_can(s, i, KIT_KEY)) key_actions(s, p, hands(s, i, k));
+        /* knocked out of the water or the pit in this very step: no belly flop or shot on top of it */
+        if (p->resting || p->bubble || p->hurt > hurt_before) ;
+        else if (player_can(s, i, KIT_KEY)) key_actions(s, p, hands(s, i, k));
         else small_kit(s, p, hands(s, i, under_crack(s, p->b.x) ? (input_t)(k & ~IN_ATTACK) : k)); /* no room to shoot in there */
 
         if (p->attack > 0) p->attack--;
@@ -1415,6 +1432,7 @@ void moss_scare(game_state *s)
         kulle_flush(s, who);
         return;
     }
+    if (m->escaped || m->sink) return; /* down in the moss, or gone: nobody there to scare */
     if (m->scare_cool > 0) return;
     m->scare_cool = MOSS_SCARE_COOLDOWN;
     m->scare = MOSS_SCARE_TICKS;

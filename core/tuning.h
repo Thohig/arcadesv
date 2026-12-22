@@ -379,6 +379,7 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define HELP_FLY VEL(320)
 #define HELP_LOOK 520 /* px ahead (and 120 behind) it looks for what holds them up */
 #define HELP_PIP_EVERY TICKS(1600)
+#define HELP_EDGE 60 /* px outside the picture it comes from, and goes to, when Mosslurven is out of sight */
 #define SIT_AFTER TICKS(8000) /* stood still this long, one sits down */
 #define SIT_BY_POST TICKS(3000) /* ... and by a lit lantern post, this long */
 #define SIT_POST_NEAR 90 /* px from the post */
@@ -634,6 +635,7 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define BUBBLE_SPEED VEL(320)
 #define BUBBLE_ABOVE 90 /* floats to this height above the other player's feet */
 #define BUBBLE_ARRIVE 12
+#define BUBBLE_GRACE TICKS(500) /* let go of the bubble: blinking and safe this long, about until down */
 
 /* ---- stolen sounds (dropped by Mosslurven) ---- */
 #define SOUND_DROP_VX VEL(-60)

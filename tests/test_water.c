@@ -85,6 +85,26 @@ static void test_stand_on_pad(void)
     CHECK(S.players[0].horses == MAX_HORSES - 1);
 }
 
+/* A hop over the water is on its way only while it is: past the far bank, and floating in a
+   bubble, a human-like one has none left to wait for at the next water. */
+static void test_hop_mark_ends(void)
+{
+    bot_t bot;
+    lake();
+    bot_init(&bot, &BOT_HUMAN_CALM, 0, 5);
+    S.players[0].b.x = FX(900);
+    S.players[1].b.x = FX(1000);
+    step_n(&S, 0, 0, 1);
+    bot.hop = 1; /* (its last hop landed out here) */
+    bot_input(&bot, &S);
+    CHECK(bot.hop == 0);
+    S.players[0].b.x = FX(380); /* by the water, but in a bubble */
+    S.players[0].bubble = 1;
+    bot.hop = 1;
+    bot_input(&bot, &S);
+    CHECK(bot.hop == 0);
+}
+
 /* Hopping from pad to pad, landing when the next one has come up, gets across: the computer
    player does it, quick and slow, as Lasse and as Majken. */
 static void test_cross_on_pads(void)
@@ -136,11 +156,67 @@ static void test_moss_wades(void)
     CHECK(S.moss.b.x >= FX(760) && S.moss.b.y == FX(L.ground_y)); /* out on the far bank */
 }
 
+/* Pressing down in the very step he falls in with his last horse: no belly flop kept for when he
+   is back. */
+static void test_fall_in_keeps_no_flop(void)
+{
+    int i, k, wave = 0;
+    lake();
+    S.players[1].b.x = FX(200);
+    S.players[0].horses = 1;
+    S.players[0].b.x = FX(505); /* between two pads */
+    S.players[0].b.y = surface() + FX(WATER_SINK) - FX(2);
+    S.players[0].b.vy = FX(5);
+    S.players[0].b.ground = 0;
+    step_n(&S, IN_DOWN, 0, 1);
+    CHECK(S.players[0].resting > 0);
+    CHECK(S.players[0].pound == 0);
+    for (i = 0; i < REST_TICKS + 60; i++) {
+        step_n(&S, 0, 0, 1);
+        for (k = 0; k < S.event_count; k++)
+            if (S.events[k].type == EV_SHOCKWAVE) wave = 1;
+    }
+    CHECK(!S.players[0].resting && S.players[0].b.ground && !wave);
+    /* with horses left: knocked back to the bank, and no flop there either */
+    lake();
+    S.players[0].b.x = FX(505);
+    S.players[0].b.y = surface() + FX(WATER_SINK) - FX(2);
+    S.players[0].b.vy = FX(5);
+    S.players[0].b.ground = 0;
+    step_n(&S, IN_DOWN, 0, 1);
+    CHECK(S.players[0].hurt > 0 && S.players[0].pound == 0);
+}
+
+/* On a log over the water the steps sound of wood, not of water. */
+static void test_steps_on_a_log_over_water(void)
+{
+    int i, k, wood = 0, water = 0;
+    load_tjarnen(&L);
+    game_init(&S, &L, 1);
+    S.players[1].b.x = FX(3900);
+    S.players[0].b.x = FX(3975); /* the log at 3970..4070, over the water from 3960 */
+    S.players[0].b.y = FX(S.ground_y - 60);
+    S.players[0].b.ground = 0;
+    for (i = 0; i < 45 && FX_INT(S.players[0].b.x) < 4060; i++) {
+        step_n(&S, IN_RIGHT, 0, 1);
+        for (k = 0; k < S.event_count; k++) {
+            if (S.events[k].type != EV_SOUND || S.events[k].arg != 0) continue;
+            if (S.events[k].id == SFX_STEP_WOOD) wood++;
+            if (S.events[k].id == SFX_STEP_WATER) water++;
+        }
+    }
+    CHECK(S.players[0].b.ground && FX_INT(S.players[0].b.y) < S.ground_y - 30);
+    CHECK(wood > 0 && water == 0);
+}
+
 const test_case WATER_TESTS[] = {
+    { "falling in with down pressed keeps no belly flop", test_fall_in_keeps_no_flop },
+    { "steps on a log over the water sound of wood", test_steps_on_a_log_over_water },
     { "lily pads go under on their beat", test_lily_cycle },
     { "falling in the water costs a horse and puts one on the bank", test_fall_in },
     { "a pad carries until it goes under", test_stand_on_pad },
     { "hopping on the pads in time gets across", test_cross_on_pads },
+    { "a hop on its way is forgotten past the water and in a bubble", test_hop_mark_ends },
     { "Mosslurven wades through the water", test_moss_wades },
     { 0, 0 }
 };

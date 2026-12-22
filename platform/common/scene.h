@@ -70,6 +70,7 @@ typedef struct {
     int fps;
     const menu_t *menu; /* drawn when the overlay is not OVERLAY_NONE */
     uint32_t page_shown; /* what scene_draw_page last drew, 0 if something else */
+    uint32_t page_menu_sig; /* and the menu over it then (menu_sig) */
     int level; /* the level shown (scene_set_level): its name in the corner, its pictures; -1: none */
     /* the great tit on Mosslurven's head (only for the picture) */
     int tit_set, tit_x, tit_y, tit_dir, tit_pip_ms, tit_away_ms;
@@ -91,15 +92,20 @@ typedef struct {
     int point_who, point_x;
     /* Maran's dream: when it began and when they woke (the scene's clock), for the veil */
     int dream_was, dream_ms, wake_ms, veil_on;
+    /* the game's clock and dream as last seen: a level that starts is told by them (scene.c) */
+    int32_t seen_tick, seen_dream;
 } scene_t;
 
 typedef enum { OVERLAY_NONE = 0, OVERLAY_TITLE, OVERLAY_PAUSE } scene_overlay;
 
 void scene_init(scene_t *sc);
+/* The play comes on the screen (from a page, the title): the last picture's texts and effects
+   go. What belongs to a level's start (its name, Tomten's tips, the dream) the scene resets
+   by itself, when the game it is shown starts a level. */
 void scene_init_level(scene_t *sc);
 /* Network play: after every step, follow player `me` with a picture of its own (snap: at once,
    as when a level starts). Off when the game has no picture each (game_state.split). */
-void scene_follow_view(scene_t *sc, const game_state *s, int me, int snap); /* forget the last level's texts and effects */
+void scene_follow_view(scene_t *sc, const game_state *s, int me, int snap);
 /* Call after every game_step to pick up its events. */
 void scene_take_events(scene_t *sc, const game_state *s);
 /* Advance presentation timers by real time. */

@@ -1209,6 +1209,10 @@ void hq_render(music_hq *h, float *lr, int32_t n)
         for (c = 0; c < HQ_CHANNELS; c++) {
             hq_channel *ch = &h->ch[c];
             float x;
+            /* a held drone on its way in: its one note was played long ago (or stopped while the
+               channel was out), so it starts here, before the gain leaves zero */
+            if (ch->v.inst < 0 && ch->gain <= 0 && ch->target > 0 && (c == C_DRONE || c == C_DANGER))
+                resume_channel(h, c);
             if (ch->gain != ch->target) {
                 float sp = c == C_DANGER ? fade * 2 : fade;
                 ch->gain += ch->gain < ch->target ? sp : -sp;
@@ -1218,7 +1222,6 @@ void hq_render(music_hq *h, float *lr, int32_t n)
                 ch->v.inst = -1;
                 continue;
             }
-            if (ch->v.inst < 0 && ch->gain <= 0 && (c == C_DRONE || c == C_DANGER)) resume_channel(h, c);
             if (ch->v.inst < 0) continue;
             x = voice_sample(&ch->v, h->rate, bar_pos);
             if (ch->body) x = body_run(ch, x);

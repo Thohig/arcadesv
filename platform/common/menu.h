@@ -121,7 +121,7 @@ typedef struct {
     int music; /* MUSIC_ALWAYS 0, MUSIC_SOMETIMES 1 or MUSIC_OFF 2 (music.h): shown with the sound */
     int help_off; /* 1: the helper (core/helper.c) is not drawn, heard or read here */
     int easy; /* the courage: 0 the usual, 1 the easy setting (campaign_set_easy), 2 the brave setting
-                 (campaign_set_brave, docs/planer/PLAN_MODIGT.md; not on the Mac) */
+                 (campaign_set_brave, docs/planer/PLAN_MODIGT.md) */
     int jul; /* JUL_AUTO or JUL_OFF (strings.h; JUL_ON from older settings is read as JUL_AUTO): the shell asks str_jul_on with the date */
     int jul_season; /* set by the shell: the date is in the Christmas time (str_jul_on(JUL_AUTO, ...)) */
     /* the pause menu's lines about the level (records_lines), set by the shell before menu_open */
@@ -175,7 +175,7 @@ void menu_net_refresh(menu_t *m);
 enum { MENU_UPDATE_NONE = 0, MENU_UPDATE_AVAILABLE, MENU_UPDATE_FETCHING, MENU_UPDATE_DONE, MENU_UPDATE_FAILED };
 /* the title menu again after menu_t.update changed (the item comes or goes) */
 void menu_title_refresh(menu_t *m);
-uint32_t menu_sig(const menu_t *m); /* changes whenever the menu looks different */
+uint32_t menu_sig(const menu_t *m); /* changes whenever the menu looks different; compare all 32 bits */
 /* The key pressed while a key is chosen on the keys screen (m->binding), or -1 for a key that
    may not be a game key. Returns MI_BIND if the key was taken (the shell saves the settings). */
 int menu_bind(menu_t *m, int code);

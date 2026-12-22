@@ -106,6 +106,15 @@ static int32_t miss_now(const bot_t *b, const game_state *s)
     return m;
 }
 
+/* The stones in the picture: it remembers where they lie. */
+static void human_look(bot_t *b, const game_state *s)
+{
+    int i;
+    if (!b->persona->human) return;
+    for (i = 0; i < s->stone_count && i < 32; i++)
+        if (sees(b, s, s->stones[i].x)) b->seen_stones |= 1u << i;
+}
+
 /* Reading Tomtens tips, and now and then a new mood: how far ahead it lets itself get, and how
    far off it stops and jumps. */
 static void human_think(bot_t *b, const game_state *s)
@@ -113,11 +122,6 @@ static void human_think(bot_t *b, const game_state *s)
     const bot_persona *ps = b->persona;
     string_id tip;
     if (!ps->human) return;
-    {
-        int i;
-        for (i = 0; i < s->stone_count && i < 32; i++)
-            if (sees(b, s, s->stones[i].x)) b->seen_stones |= 1u << i;
-    }
     tip = game_hud_message(s);
     if (tip == STR_STONE_TIP || tip == STR_TOWER_TIP) {
         if ((int32_t)tip != b->read_tip) {
@@ -194,17 +198,20 @@ static int carries(const game_state *s, int lily, int32_t from, int32_t to)
     return 1;
 }
 
+static int32_t ride_delay(const bot_t *b);
+
 /* Near water it decides alone: returns 1 and the keys in *in. `move` 0: it would stand. */
 static int cross_water(bot_t *b, const game_state *s, const player_t *p, int move, input_t *in)
 {
     const body_t *me = &p->b;
     int w, i, on = -1, next = -1;
-    int32_t delay = b->persona->reaction;
+    int32_t delay = ride_delay(b); /* a human-like one's own reaction time, as bot_input delays it */
     fx edge, aim;
     for (w = 0; w < s->water_count; w++)
         if (me->x < FX(s->waters[w].x1) && me->x > FX(s->waters[w].x0 - 120)) break;
     if (w >= s->water_count) {
         b->aim_x = 0;
+        b->hop = 0; /* (the last hop ended on the bank: not a hop on its way at the next water) */
         return 0;
     }
     /* the pad it is on (or over), and the end of its footing */
@@ -236,6 +243,15 @@ static int cross_water(bot_t *b, const game_state *s, const player_t *p, int mov
     if (b->hop && b->jump_hold > 0) {
         *in = IN_RIGHT; /* a hop is on its way (the reaction time) */
         return 1;
+    }
+    if (b->hop && b->persona->human) {
+        /* a slow one lets go of jump before the press has come through its reaction time: the
+           hop is still on its way, and planning anew now would have it fly from a standstill */
+        for (i = 1; i <= delay; i++)
+            if (b->queue[(b->head + BOT_MAX_DELAY - i) % BOT_MAX_DELAY] & IN_JUMP) {
+                *in = IN_RIGHT;
+                return 1;
+            }
     }
     b->hop = 0;
     b->jump_hold = 0; /* a jump meant for something else: not here at the water */
@@ -858,8 +874,17 @@ static int split_work(bot_t *b, const game_state *s, const player_t *p, input_t 
    the stone has answered: a second press would lift it again, or set it down the wrong way. */
 static input_t hands_down(bot_t *b)
 {
+    int32_t delay = ride_delay(b), i; /* (a human-like one's own reaction time) */
     if (b->hands_wait > 0) return 0;
-    b->hands_wait = b->persona->reaction + 4;
+    if (b->persona->human) {
+        /* its reaction time may have grown since the press: not while one is still on its way */
+        for (i = 1; i <= delay; i++)
+            if (b->queue[(b->head + BOT_MAX_DELAY - i) % BOT_MAX_DELAY] & IN_DOWN) {
+                b->hands_wait = 4;
+                return 0;
+            }
+    }
+    b->hands_wait = delay + 4;
     return IN_DOWN;
 }
 
@@ -1259,11 +1284,12 @@ static int gate_work(bot_t *b, const game_state *s, const player_t *p, input_t *
     const body_t *me = &p->b;
     int g = gate_ahead(s, me->x, me->y, FX(150)), st;
     fx gx, sx;
-    (void)b;
-    if (!me->ground && b->climb) {
+    int gg = (b->climb > 0 ? b->climb : -b->climb) - 1;
+    /* (the tower's marks, TOWER_CLIMB and TOWER_UP, are not cliffs: a jump the tower no longer
+       answers for, its gate open or she woke far from it, is forgotten here) */
+    if (!me->ground && b->climb && gg < s->gate_count) {
         /* in the air: from the ground straight up, then onto the stone; from the stone straight
            up, then over the top of the cliff */
-        int gg = (b->climb > 0 ? b->climb : -b->climb) - 1;
         st = stone_at_foot(s, gg);
         if (b->climb > 0 && st >= 0)
             *in = me->y < s->stones[st].y - FX(STONE_H + 4) ? walk_to(me, s->stones[st].x, FX(3)) : 0;
@@ -1271,7 +1297,7 @@ static int gate_work(bot_t *b, const game_state *s, const player_t *p, input_t *
             *in = IN_RIGHT; /* pressing on the cliff: over the top at full speed */
         return 1;
     }
-    if (me->ground) b->climb = 0;
+    b->climb = 0;
     if (g < 0) return 0;
     gx = FX(s->gates[g].x);
     if (b->persona->human) {
@@ -1844,7 +1870,14 @@ static input_t decide_work(bot_t *b, const game_state *s)
     int i, danger = -1, move = 1, no_jump = 0, guard = -1;
     fx near = FX(30000);
 
-    if (p->resting || p->bubble || s->cleared) return 0;
+    /* (floating past a stone in a bubble, or carried past it out of breath, it sees it too:
+       or nobody would go back for the stone the cliff ahead needs) */
+    human_look(b, s);
+    if (p->resting || p->bubble || s->cleared) {
+        b->climb = 0; /* it wakes with a hop that is not the jump it was in */
+        b->hop = 0; /* (nor is a hop over the water still on its way) */
+        return 0;
+    }
     if (p->burrow) return 0; /* down a burrow: it comes up by itself */
     if (s->bonus.on) {
         if (s->bonus.over) return 0;
@@ -2318,10 +2351,14 @@ static int32_t cart_lane_at(const game_state *s, int32_t z)
 }
 
 /* The mine cart: Majken picks the track at each switch (a side track with a sound and no fallen
-   stone), Lasse ducks under the beams, both hop over the gaps and throw at a vittra ahead. */
+   stone), Lasse ducks under the beams, both hop over the gaps and throw at a vittra ahead. In
+   the trio the seats change as in ride.c: Lasse is at the lever, and the two others duck. */
 static input_t cart_decide(bot_t *b, const game_state *s)
 {
     const raft_t *r = &s->rafts[b->idx];
+    int trio = ride_seat(s, 2) >= 0;
+    int switcher = trio ? ride_seat(s, 0) : ride_seat(s, 1);
+    int ducks_beam = trio ? b->idx != ride_seat(s, 0) : b->idx == ride_seat(s, 0);
     int32_t delay = ride_delay(b);
     int32_t z = FX_INT(s->ride_z + (s->rafts[0].crash > 0 ? 0 : RIDE_SPEED * delay));
     int32_t i, j, queued = 0, hop_pending = 0;
@@ -2364,7 +2401,7 @@ static input_t cart_decide(bot_t *b, const game_state *s)
             b->hop = 0;
         }
     }
-    if (b->idx != big_one(s) && !s->ride_barrow) {
+    if (b->idx == switcher && !s->ride_barrow) {
         /* the next switch whose sign it can see: which side track is worth it */
         for (i = 0; i < s->obstacle_count; i++) {
             const obstacle_t *o = &s->obstacles[i];
@@ -2416,7 +2453,7 @@ static input_t cart_decide(bot_t *b, const game_state *s)
             in |= IN_JUMP;
             b->jump_hold = 1;
         }
-        if (o->type == RIDE_BEAM && b->idx == big_one(s) && d < RIDE_DUCK_AT) in |= IN_DOWN;
+        if (o->type == RIDE_BEAM && ducks_beam && d < RIDE_DUCK_AT) in |= IN_DOWN;
         if ((o->type == RIDE_VITTRA || o->type == RIDE_HEN || (o->type == RIDE_DROP && player_can(s, b->idx, RANGED))) && b->persona->attack && d > 60 &&
             !(b->persona->human && d > CART_SHOOT * 2 / 3)) {
             if (!b->attack_hold) in |= IN_ATTACK;

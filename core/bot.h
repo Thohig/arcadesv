@@ -67,7 +67,7 @@ typedef struct {
     int32_t last_danger; /* creature index seen last step, or -1 */
     int32_t stuck; /* steps without moving forward */
     fx best_x;
-    int32_t climb; /* a cliff (gate + 1) it is jumping up, or 0 */
+    int32_t climb; /* a cliff (gate + 1) it is jumping up, the tower's mark for her jump there, or 0 */
     int32_t hands_wait; /* steps before it presses ↓ for a stone again */
     /* human-like players */
     int32_t delay; /* its reaction time now, in steps */

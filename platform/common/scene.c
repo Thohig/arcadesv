@@ -222,6 +222,7 @@ void scene_init(scene_t *sc)
     memset(sc, 0, sizeof *sc);
     sc->full = 1;
     sc->level = -1;
+    sc->name_level = -1; /* no name shown yet: level 0's shows too */
     select_level(0);
 }
 
@@ -235,10 +236,36 @@ void scene_init_level(scene_t *sc)
     sc->page_shown = 0;
 }
 
+/*
+ * A level starts, or starts over: its name and Tomten's tips show again, and a dream left
+ * behind in the last try is not woken from in this one. Seen on the game's own clock, so every
+ * way there is found (a page turned, R, the pause menu, back at the lantern after a game over)
+ * and none that only goes on where the play was (a page in the middle of a level): the clock
+ * is new (game_init), or it went back with nobody waking. Maran's dream has a new clock too
+ * and is no start, and waking puts the old one back.
+ */
+static void watch_level_start(scene_t *sc, const game_state *s)
+{
+    int back = s->tick < sc->seen_tick;
+    if (back && !s->dream && (s->tick <= 1 || !sc->seen_dream)) {
+        sc->name_level = -1;
+        sc->tips_level = -1;
+        sc->tips_n = 0;
+        sc->tip_id = -1;
+        sc->dream_was = sc->dream_ms = sc->wake_ms = sc->veil_on = 0;
+    }
+    sc->seen_tick = s->tick;
+    sc->seen_dream = s->dream;
+}
+
 void scene_invalidate(scene_t *sc) { sc->full = 1; sc->page_shown = 0; }
 
 /* how far a text has risen, in world units: the 21 pixels of draw_texts over its 1600 ms */
-static fx text_rise(const scene_text *t) { return FX(21) * (1600 - t->ms) / 1600; }
+static fx text_rise(const scene_text *t)
+{
+    int ms = t->ms < 0 ? 0 : t->ms > 1600 ? 1600 : t->ms;
+    return (fx)((int64_t)FX(21) * (1600 - ms) / 1600); /* (more than 32 bits near the end) */
+}
 
 /*
  * A floating text. The same text again while it still shows only starts it over; another one
@@ -319,6 +346,7 @@ static fx over_heads(const game_state *s, const char *text, fx x, fx y, fx left)
 void scene_take_events(scene_t *sc, const game_state *s)
 {
     int i;
+    watch_level_start(sc, s);
     for (i = 0; i < s->event_count; i++) {
         const game_event *e = &s->events[i];
         switch (e->type) {
@@ -1478,9 +1506,11 @@ static void draw_lanterns(scene_t *sc, surface8 *d, const game_state *s)
 /* The seed over the hands of the one carrying it. */
 static void draw_carried_seed(scene_t *sc, surface8 *d, const player_t *p, int idx)
 {
-    static const int HAND_Y[NUM_PLAYERS] = { 108, 80, 66 }; /* as SEED_HAND_Y in index.html */
+    /* by figure, not by place, so Majken and Stina hold it the same in every pair */
+    static const int HAND_Y[CHAR_COUNT] = { [CHAR_LASSE] = 108, [CHAR_MAJKEN] = 80, [CHAR_MOSS] = 80, [CHAR_STINA] = 66 };
     if (p->seed <= 0 || p->resting) return;
-    sprite(d, ART_BIGSEED0 + (sc->clock_ms / 450 + idx) % 2, sx(p->b.x) + p->b.dir * 2, sy(p->b.y - FX(HAND_Y[idx])), 0);
+    sprite(d, ART_BIGSEED0 + (sc->clock_ms / 450 + idx) % 2, sx(p->b.x) + p->b.dir * 2,
+           sy(p->b.y - FX(HAND_Y[p->b.type >= 0 && p->b.type < CHAR_COUNT ? p->b.type : CHAR_MAJKEN])), 0);
 }
 
 /* Myren: the lantern, in a hand (it swings as one walks) or where it was set down. */
@@ -2353,8 +2383,8 @@ static void draw_ride(scene_t *sc, const game_state *s, surface8 *d)
     if (s->ride_barrow) barrow_hill(d, s);
     else if (s->ride_cart && !s->ride_boat) cart_tunnel(d, s);
     else ride_stream(d, s);
-    /* far to near: the list is sorted by z */
-    for (i = s->obstacle_count; i >= -1; i--) {
+    /* far to near: the list is sorted by z; the turn after the last (i == -1) draws what is left */
+    for (i = s->obstacle_count - 1; i >= -1; i--) {
         const obstacle_t *o = i >= 0 && i < s->obstacle_count ? &s->obstacles[i] : 0;
         int32_t dd = o ? o->z - z : -1000;
         if (!moss_drawn && dd <= moss_d && s->ride_end < 60) {
@@ -2911,10 +2941,11 @@ static void draw_menu(surface8 *d, const menu_t *m)
     s8_text_centered(d, f, SCREEN_W / 2, y, str_get(head), C_RED, C_RED);
     y += 34;
     if (m->screen == MENU_KEYS) {
-        int col, top = y, cw = (w - 64) / 2;
+        /* the pair the texts follow: in a hunt the game's (over the network the host's), not this menu's */
+        int col, top = y, cw = (w - 64) / 2, pair = str_pair() >= 0 && str_pair() <= PAIR_ALL ? str_pair() : m->pair;
         for (col = 0; col < 2; col++) {
             int cx = x + 32 + cw / 2 + col * cw, k;
-            s8_text_centered(d, f, cx, top, str_get(fig_name(pair_figure(m->pair, col))), C_RED, C_RED);
+            s8_text_centered(d, f, cx, top, str_get(fig_name(pair_figure(pair, col))), C_RED, C_RED);
             for (k = 0; k < KA_COUNT; k++) {
                 int item = MI_BIND + col * KA_COUNT + k, at;
                 for (at = 0; at < m->count && m->items[at] != item; at++) {}
@@ -2997,6 +3028,7 @@ void scene_draw(scene_t *sc, const game_state *s, surface8 *d, scene_overlay ove
     int top, band, f0, f1, hud, y, full;
     uint32_t sig;
     pose_flags f;
+    watch_level_start(sc, s);
     sc->drawn_ms = sc->clock_ms;
     select_level(sc->level);
     bg_set(sc->level >= LEVEL_COUNT ? &RG->bonus : &RG->bg); /* a bonus level: the strawberry patch */
@@ -3380,10 +3412,11 @@ void scene_draw_page(scene_t *sc, surface8 *d, int page, scene_overlay overlay)
     const int note_lines = sc->page_note[0] ? s8_text_width(&FONT_SMALL, sc->page_note) / (pw - 80) + 1 : 0;
     const int art_y = py0 + ph - 40 - PAGE_ART_H - note_lines * FONT_SMALL.line_height;
     int text_end;
-    uint32_t shown = (uint32_t)(page + 2) | (uint32_t)overlay << 8 | (sc->menu && overlay ? menu_sig(sc->menu) << 10 : 0) |
-                     (sc->page_note[0] ? 0x80u : 0) | (sc->page_more ? 0x40u : 0);
+    /* the menu's signature whole, beside it: packed into the same word it would lose bits */
+    uint32_t shown = (uint32_t)(page + 2) | (uint32_t)overlay << 8 | (sc->page_note[0] ? 0x80u : 0) | (sc->page_more ? 0x40u : 0);
+    uint32_t sig = sc->menu && overlay ? menu_sig(sc->menu) : 0;
     int playing = page < 0 && overlay && sc->menu && sc->menu->screen == MENU_SPLASH; /* the title's play moves */
-    if (sc->page_shown == shown && !playing) {
+    if (sc->page_shown == shown && sc->page_menu_sig == sig && !playing) {
         memset(sc->changed, 0, sizeof sc->changed);
         return;
     }
@@ -3421,6 +3454,7 @@ done:
     draw_overlay(sc, d, overlay);
     memset(sc->changed, 1, sizeof sc->changed);
     sc->page_shown = shown;
+    sc->page_menu_sig = sig;
     sc->full = 1; /* the next level frame starts from scratch */
 }
 

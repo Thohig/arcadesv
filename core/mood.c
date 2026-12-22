@@ -19,7 +19,7 @@ static int surface(const game_state *s, const player_t *p)
 {
     const body_t *b = &p->b;
     int up = FX_INT(b->y) < s->ground_y - 2, r = s->night_region;
-    if (p->wading || in_water(s, b->x)) return SFX_STEP_WATER;
+    if (p->wading || (!up && in_water(s, b->x))) return SFX_STEP_WATER; /* (not on a log over it; the lily pads lie low) */
     if (r == 5) return SFX_STEP_STONE; /* Berget: rock, and the mine */
     if (up) return SFX_STEP_WOOD; /* the platforms: logs, roofs, planks */
     if (r == 2 || r == 4) return SFX_STEP_MOSS; /* needles in Skogen, moss on Myren */

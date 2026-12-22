@@ -33,8 +33,9 @@
    players start each level afresh, Stina's strawberries count, and the other fixes of the bug
    hunt (2026-12-16). 5: the bubble by water, the troll's bell and the other fixes of the second
    bug hunt (2026-12-22). 6: the bubble fetches who is left before deep water (the same day).
-   7: and Lasse, when the others are over it (the same day). */
-#define NET_RULES 7
+   7: and Lasse, when the others are over it (the same day). 8: the grace when the bubble lets
+   go, no coyote jump out of a knock and the other fixes of the third bug hunt (the same day). */
+#define NET_RULES 8
 #define NET_WINDOW 64 /* steps of keys kept; the delay must be well below this */
 #define NET_HASH_EVERY 50
 #define NET_START_BYTES 40 /* the host's progress bytes (campaign.h, PROGRESS_BYTES) */
@@ -114,7 +115,8 @@ void net_after_step(net_session *n, uint32_t hash);
 void net_bye(net_session *n);
 
 /* After connecting anew with the token: what came half over the old connection is dropped, and
-   the other side is asked for its keys from the step this side has got to. */
+   the other side is asked for its keys from the step this side has got to. peer_lost is cleared:
+   the relay says again (NET_RELAY_LOST, right after) if the other one is still away. */
 void net_reconnected(net_session *n);
 /* The games went apart (NET_DESYNC): tell the relay, with `where` (the level's id, say), so the
    step, both hashes and the build can be looked up there. */

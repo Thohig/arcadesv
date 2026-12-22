@@ -146,6 +146,34 @@ static void test_strings_pair(void)
     CHECK(strcmp(str_get(STR_TOMTE_0), STRINGS_SV[STR_TOMTE_0]) == 0);
 }
 
+/* A tip names the down key as it is chosen ({L3}, {M3}), not as an arrow that is one player's
+   key only; the menus' own help lines are about the arrow keys. And the trio's ride gags blame
+   nobody by name: with three it is another who ducks, and either may shoot. */
+static void test_strings_keys(void)
+{
+    static const char *const NAMES[] = { "Pappa", "Majken", "Stina", "Dad", 0 };
+    static const int RIDE[] = { STR_CART_BEAM, STR_BARROW_LINE, STR_DROP_SHOT };
+    int id, k, j;
+    for (id = 1; id < TABLE_COUNT * STR_COUNT; id++) {
+        const char *t = ALL_TABLES[id / STR_COUNT][id % STR_COUNT];
+        if (!t || id % STR_COUNT == STR_MENU_HELP || id % STR_COUNT == STR_BOOK_HELP) continue;
+        if (strstr(t, "\xE2\x86\x93")) { /* ↓ */
+            printf("  table %d string %d: an arrow for the down key\n", id / STR_COUNT, id % STR_COUNT);
+            CHECK(0);
+        }
+    }
+    for (k = 0; k < 3; k++) {
+        CHECK(STRINGS_SV_TRIO[RIDE[k]] != 0 && STRINGS_EN_TRIO[RIDE[k]] != 0);
+        for (j = 0; NAMES[j]; j++) {
+            CHECK(!STRINGS_SV_TRIO[RIDE[k]] || !strstr(STRINGS_SV_TRIO[RIDE[k]], NAMES[j]));
+            CHECK(!STRINGS_EN_TRIO[RIDE[k]] || !strstr(STRINGS_EN_TRIO[RIDE[k]], NAMES[j]));
+        }
+    }
+    /* Majken's key by her place: second with Pappa, first with Stina */
+    CHECK(strstr(STRINGS_SV[STR_CRACK_TIP], "{M3}") && strstr(STRINGS_SV_MAJKEN_STINA[STR_CRACK_TIP], "{L3}"));
+    CHECK(strstr(STRINGS_SV[STR_HELP_STUCK], "{M3}") && strstr(STRINGS_SV_MAJKEN_STINA[STR_HELP_STUCK], "{L3}"));
+}
+
 /* The sound effects: each fits the web page's buffer (16384 samples), is not silent and never
    clips the 8-bit range all the way, and is rendered the same way twice. */
 static void test_sfx(void)
@@ -225,6 +253,7 @@ const test_case STRING_TESTS[] = {
     { "the Christmas night's texts", test_strings_jul },
     { "the pairs' texts", test_strings_pair },
     { "the English texts", test_strings_english },
+    { "the tips name the chosen keys, and the trio's ride gags nobody", test_strings_keys },
     { "the sound effects are sound and deterministic", test_sfx },
     { 0, 0 }
 };

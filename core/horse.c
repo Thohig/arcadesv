@@ -96,7 +96,8 @@ static void try_mount(game_state *s)
     fx back = h->y - FX(HORSE_BACK);
     for (k = 0; k < s->player_count; k++) {
         player_t *p = &s->players[k];
-        if (p->horse || p->riding || p->hurt > 0 || p->bubble || p->resting || p->b.ground || p->b.vy < 0) continue;
+        /* (knocked, one does not land on it; let go by the bubble over it, one does) */
+        if (p->horse || p->riding || p->hurt > p->grace || p->bubble || p->resting || p->b.ground || p->b.vy < 0) continue;
         if (player_rider(s, k) >= 0) continue; /* not with the other on one's shoulders */
         if (fx_abs(p->b.x - h->x) > FX(HORSE_MOUNT_DX + (h->rider2 >= 0 ? HORSE_SEAT3_BACK : h->rider >= 0 ? HORSE_SEAT2_BACK : 0)) ||
             p->b.y < back || p->b.y > back + FX(24))

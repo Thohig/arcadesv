@@ -140,14 +140,17 @@ int player_back(const game_state *s)
     return back;
 }
 
-/* The easy setting: a player who has lost a horse gets it back after EASY_REGEN unhurt. */
+/* The easy setting: a player who has lost a horse gets it back after EASY_REGEN unhurt. (The
+   count starts over when a horse goes, in knock; blinking only holds it up: out of a bubble one
+   blinks too, and has lost nothing.) */
 static void easy_step(game_state *s)
 {
     int k;
     if (!s->easy || s->bonus.on || s->dream) return;
     for (k = 0; k < s->player_count; k++) {
         player_t *p = &s->players[k];
-        if (p->resting || p->hurt > 0 || p->horses >= MAX_HORSES || p->horses <= 0) { p->regen = 0; continue; }
+        if (p->resting || p->horses >= MAX_HORSES || p->horses <= 0) { p->regen = 0; continue; }
+        if (p->hurt > 0) continue;
         if (++p->regen >= EASY_REGEN) {
             p->regen = 0;
             p->horses++;

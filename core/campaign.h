@@ -117,7 +117,9 @@ void campaign_set_pair(campaign_t *c, int32_t pair);
 int campaign_continue(campaign_t *c, const progress_t *saved, uint32_t seed);
 /* in: one input for each who plays (pair_players) */
 void campaign_step(campaign_t *c, const input_t *in);
-/* Plays the current level again from its start (R in the shells). */
+/* Plays the current level again from its start (R in the shells). In the brave setting it costs
+   a match, as a game over does, and with the box empty it is CAMP_OUT; not where nobody can lose
+   (Maran's dream, the top of Kullen). */
 void campaign_restart_level(campaign_t *c);
 /* Network play, after campaign_new or campaign_continue: a picture each (game_state.split). */
 void campaign_set_split(campaign_t *c, int on);

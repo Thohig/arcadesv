@@ -52,7 +52,12 @@ static void new_round(game_state *s)
     bonus_t *b = &s->bonus;
     int32_t used = 0;
     int i, n = b->spot_count < BONUS_ROUND ? b->spot_count : BONUS_ROUND;
-    for (i = 0; i < MAX_PICKUPS; i++) s->pickups[i].active = 0;
+    for (i = 0; i < MAX_PICKUPS; i++) {
+        pickup_t *f = &s->pickups[i];
+        /* Kullen's rain (bonus_rain) is outside the round: it lies until it is picked */
+        if (i >= BONUS_ROUND && f->active && f->kind == PICKUP_BERRY && f->flower == 1) continue;
+        f->active = 0;
+    }
     for (i = 0; i < n; i++) {
         pickup_t *f = &s->pickups[i];
         int k = rng_range(&s->rng, 0, b->spot_count);

@@ -263,6 +263,7 @@ void net_reconnected(net_session *n)
 {
     n->in_n = 0; /* half a frame from the old connection */
     n->out_n = 0; /* and what did not get out: whatever the other side lacks it asks for again */
+    n->peer_lost = 0; /* (the relay's word that the other is back went to the old connection; if it is still away the relay says so again) */
     ask_again(n);
 }
 

@@ -268,6 +268,7 @@ static void start_bonus(campaign_t *c)
     carry.spare = c->progress.spare;
     carry.split = c->split;
     carry.pair = c->pair;
+    carry.easy = c->easy;
     game_init_carry(&c->game, &c->level, c->seed ^ ((uint32_t)c->bonus * 0x85ebca6bu) ^ ((uint32_t)c->saves << 16), &carry);
     c->has_check = 0;
     c->mode = CAMP_BONUS;
@@ -332,12 +333,16 @@ void campaign_set_pair(campaign_t *c, int32_t pair)
     (void)sizeof(char[STR_PAIRS == PAIR_ALL + 1 ? 1 : -1]);
 }
 
+/* More sounds than a chase has: no save of the game's own holds that many, and the count goes on
+   from it (a broken file, or the other machine's start, must not make it run over). */
+#define PROGRESS_SOUNDS_MAX 9999
+
 int campaign_continue(campaign_t *c, const progress_t *saved, uint32_t seed)
 {
     const progress_t *p = saved;
     if (!p || p->level < 0 || p->level >= LEVEL_COUNT || p->night < 0 || p->sounds < 0 ||
         p->region_level < 0 || p->region_level > p->level || p->region_night < 0 || p->region_night > p->night ||
-        p->region_sounds < 0 || p->region_sounds > p->sounds) {
+        p->region_sounds < 0 || p->region_sounds > p->sounds || p->sounds > PROGRESS_SOUNDS_MAX) {
         campaign_new(c, seed);
         return -1;
     }
@@ -400,12 +405,15 @@ static void back_to_lantern(campaign_t *c)
     g->split = c->split; /* the settings as they are now, not as when it was lit */
     g->easy = c->easy;
     if (night > g->night) g->night = night;
+    /* the music box found after the lantern was lit is found still: once a chase */
+    if (c->secrets_shown & (1 << (LEVELS[c->progress.level].region - 1))) g->secret_x = 0;
     for (k = 0; k < g->player_count; k++) {
         player_t *p = &g->players[k];
         p->horses = MAX_HORSES;
         p->resting = 0;
         p->bubble = 0;
         p->hurt = HURT_TICKS;
+        p->grace = 0;
     }
     g->lost = 0;
     g->event_count = 0;
@@ -581,7 +589,22 @@ int campaign_play_bonus(campaign_t *c, const progress_t *saved, int region, uint
 
 void campaign_restart_level(campaign_t *c)
 {
+    progress_t *p = &c->progress;
     if (c->mode != CAMP_PLAY) return;
+    /* the brave setting: a new try costs a match here as after a game over, or R would give the
+       horses and the night back for nothing; with the box empty it is out. Where nobody can lose
+       it is free, as nothing takes a match there: Maran's dream and the top of Kullen (a bonus
+       level is not CAMP_PLAY) */
+    if (p->brave && !c->dreaming && !c->game.kulle.on) {
+        if (p->matches <= 0) {
+            c->game.lost = 1; /* the picture stands still, as when the last horse went */
+            c->mode = CAMP_OUT;
+            c->t = 0;
+            return;
+        }
+        p->matches--;
+        c->match_told = 1; /* said when the level starts */
+    }
     c->saves++; /* a new seed for the new try */
     start_level(c);
 }
@@ -700,6 +723,10 @@ int progress_unpack(progress_t *p, const uint8_t *in, int32_t len)
     p->spare = (v[8] >> 16) & 0xffff;
     if (p->voices > VOICES_MAX) p->voices = VOICES_MAX;
     if (p->spare > BONUS_SPARE_MAX) p->spare = BONUS_SPARE_MAX;
+    /* an old save's places are looked at before they are moved: the words are whatever the file
+       (or the other machine) held */
+    if (v[6] < 3 && (p->level < 0 || p->level >= OLD_COUNT || p->region_level < 0 || p->region_level >= OLD_COUNT)) return -1;
+    if (p->sounds > PROGRESS_SOUNDS_MAX || p->region_sounds > PROGRESS_SOUNDS_MAX) return -1;
     if (v[6] == 0) {
         /* saved before Trädgården came first: the levels were Tjärnen's, from 0 */
         p->level += 4;

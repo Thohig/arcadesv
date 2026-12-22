@@ -118,7 +118,7 @@ static void chase_nearer(game_state *s, int k)
         }
         s->ride_chase = RIDE_CHASE_FULL / 4;
     } else if (was < RIDE_CHASE_FULL / 2 && s->ride_chase >= RIDE_CHASE_FULL / 2) {
-        game_emit(s, EV_TEXT, s->ride_barrow ? STR_CHASE_NEAR_FOX : s->ride_cart ? STR_CHASE_NEAR_VITTRA : STR_CHASE_NEAR_NACK, k, x, 0);
+        game_emit(s, EV_TEXT, s->ride_barrow ? STR_CHASE_NEAR_FOX : s->ride_cart && !s->ride_boat ? STR_CHASE_NEAR_VITTRA : STR_CHASE_NEAR_NACK, k, x, 0);
     }
 }
 
@@ -160,7 +160,7 @@ static void crash(game_state *s, int k, int type, int quiet)
     if (quiet) return;
     s->night += NIGHT_OF(s, RIDE_CRASH_NIGHT);
     if (s->night > s->night_full) s->night = s->night_full;
-    game_emit(s, EV_TEXT, s->ride_cart && type == RIDE_ROCK ? STR_CART_RAS : CRASH_TEXT[type], k, x, y);
+    game_emit(s, EV_TEXT, s->ride_cart && !s->ride_boat && type == RIDE_ROCK ? STR_CART_RAS : CRASH_TEXT[type], k, x, y);
     game_emit(s, EV_SOUND, type == RIDE_WHIRL ? SFX_SPLASH : SFX_HURT, k, x, y);
     game_emit(s, EV_SHAKE, 4, k, x, y);
     if (!s->ride_cart) { /* (the cart's: cart_crash, by whose task it was) */

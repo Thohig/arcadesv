@@ -675,6 +675,115 @@ static void test_campaign_lantern(void)
     CHECK(C.check_next == 0 && !C.has_check && C.game.players[0].b.x < FX(500));
 }
 
+/* a music box found after the lantern was lit is not there again after a game over at it */
+static void test_campaign_lantern_secret(void)
+{
+    input_t none[2] = { 0, 0 };
+    int k;
+    campaign_new(&C, 13);
+    turn_page();
+    turn_page();
+    CHECK(C.mode == CAMP_PLAY && C.game.secret_x > 0);
+    for (k = 0; k < C.game.player_count; k++) C.game.players[k].b.x = FX(2950 + k * 30);
+    campaign_step(&C, none);
+    CHECK(C.has_check && C.check.secret_x > 0 && !C.check.secret_found);
+    C.game.secret_found = 1;
+    campaign_step(&C, none);
+    CHECK(C.mode == CAMP_PAGE && C.page == PAGE_SECRET1);
+    turn_page();
+    CHECK(C.mode == CAMP_PLAY && C.game.secret_found == 2);
+    lose();
+    CHECK(C.mode == CAMP_PLAY && C.game.players[0].b.x >= FX(2900));
+    CHECK(C.game.secret_x == 0 && !C.game.secret_found); /* gone, as after R */
+}
+
+/* R in the brave setting is a new try as a game over is: a match, and with none left the box is empty */
+static void test_campaign_brave_restart(void)
+{
+    input_t none[2] = { 0, 0 };
+    int k;
+    campaign_new(&C, 19);
+    turn_page();
+    turn_page();
+    campaign_restart_level(&C); /* the usual setting: nothing to pay */
+    CHECK(C.mode == CAMP_PLAY && campaign_matches(&C) == -1 && C.progress.matches == 0);
+    campaign_new(&C, 19);
+    campaign_set_brave(&C, 1);
+    turn_page();
+    turn_page();
+    C.game.players[0].horses = 1;
+    campaign_restart_level(&C);
+    CHECK(C.mode == CAMP_PLAY && C.progress.matches == BRAVE_MATCHES - 1 && C.game.players[0].horses == MAX_HORSES);
+    CHECK(camp_said(STR_MATCH_LEFT2) && !C.match_told);
+    C.progress.matches = 0;
+    campaign_restart_level(&C);
+    CHECK(C.mode == CAMP_OUT && C.progress.matches == 0);
+    CHECK(C.game.lost); /* the picture stands still, as when the last horse went */
+    for (k = 0; k < 3 * STEPS_PER_SECOND; k++) campaign_step(&C, none);
+    CHECK(C.mode == CAMP_PAGE && C.page == PAGE_MATCHES_OUT && C.progress.matches == BRAVE_MATCHES);
+}
+
+/* brave: where nobody can lose, R takes no match, and an empty box is no end */
+static void test_campaign_brave_restart_free(void)
+{
+    progress_t p;
+    int32_t saves;
+    /* in Maran's dream: awake again, in the level from its start */
+    brave_myren(41);
+    C.game.mara_rides = 1;
+    campaign_step(&C, (input_t[2]){ 0, 0 });
+    CHECK(C.dreaming && C.mode == CAMP_PLAY);
+    C.progress.matches = 0;
+    campaign_restart_level(&C);
+    CHECK(C.mode == CAMP_PLAY && !C.dreaming && !C.game.dream && !C.game.lost && C.progress.matches == 0 && !C.match_told);
+    /* awake there it costs one, and the shells see it to save it */
+    C.progress.matches = 2;
+    saves = C.saves;
+    campaign_restart_level(&C);
+    CHECK(C.mode == CAMP_PLAY && C.progress.matches == 1 && C.saves > saves);
+    /* the top of Kullen, with the box empty */
+    memset(&p, 0, sizeof p);
+    p.level = LEVEL_COUNT - 1;
+    p.region_level = first_level_of(6);
+    p.brave = 1;
+    CHECK(campaign_continue(&C, &p, 43) == 0);
+    turn_page();
+    CHECK(C.mode == CAMP_PLAY && C.game.kulle.on && LEVELS[C.progress.level].id == 0x63);
+    campaign_restart_level(&C);
+    CHECK(C.mode == CAMP_PLAY && C.game.kulle.on && !C.game.lost && C.progress.matches == 0 && !C.match_told);
+    C.progress.matches = 2;
+    campaign_restart_level(&C);
+    CHECK(C.mode == CAMP_PLAY && C.progress.matches == 2);
+}
+
+/* a save's words are whatever the file or the other machine held: none of them runs over */
+static void test_progress_broken(void)
+{
+    uint8_t b[PROGRESS_BYTES];
+    progress_t p, q;
+    int v;
+    memset(&p, 0, sizeof p);
+    p.level = p.region_level = 1;
+    p.sounds = 3;
+    for (v = 0; v < 3; v++) { /* an old save with a place far outside the levels */
+        progress_pack(&p, b);
+        b[4] = 0x7f; b[5] = b[6] = b[7] = 0xff;
+        b[4 + 6 * 4 + 3] = (uint8_t)v;
+        CHECK(progress_unpack(&q, b, PROGRESS_BYTES) == -1);
+        progress_pack(&p, b);
+        b[4 + 3 * 4] = 0x7f; b[5 + 3 * 4] = b[6 + 3 * 4] = b[7 + 3 * 4] = 0xff;
+        b[4 + 6 * 4 + 3] = (uint8_t)v;
+        CHECK(progress_unpack(&q, b, PROGRESS_BYTES) == -1);
+    }
+    progress_pack(&p, b); /* more sounds than there are */
+    b[4 + 2 * 4] = 0x7f; b[5 + 2 * 4] = b[6 + 2 * 4] = b[7 + 2 * 4] = 0xff;
+    CHECK(progress_unpack(&q, b, PROGRESS_BYTES) == -1);
+    progress_pack(&p, b);
+    CHECK(progress_unpack(&q, b, PROGRESS_BYTES) == 0 && q.sounds == 3);
+    p.sounds = 0x7fffffff;
+    CHECK(campaign_continue(&C, &p, 9) == -1 && C.mode == CAMP_PAGE && C.page == PAGE_INTRO);
+}
+
 /* the network game breaks in a level: its page, and when turned the level goes on where it was */
 static void test_net_page(void)
 {
@@ -863,6 +972,10 @@ const test_case CAMPAIGN_TESTS[] = {
     { "both out of horses: the level starts over", test_campaign_lost },
     { "a lantern passed: a game over starts again there", test_campaign_lantern },
     { "continue from a saved checkpoint", test_campaign_continue },
+    { "a broken save: no place or count runs over", test_progress_broken },
+    { "a music box found past a lantern stays found after a game over", test_campaign_lantern_secret },
+    { "brave: R costs a match too", test_campaign_brave_restart },
+    { "brave: R is free in the dream and on the top of Kullen", test_campaign_brave_restart_free },
     { "brave: a match a game over, then the region's start", test_campaign_brave },
     { "brave: a lit match is told when the level starts", test_campaign_brave_text },
     { "brave: dawn takes no match, easy turns it off", test_campaign_brave_dawn },

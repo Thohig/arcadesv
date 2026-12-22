@@ -482,7 +482,29 @@ static void test_records(void)
     CHECK(records_unpack(&back, b, RECORDS_BYTES) != 0 && back.count == 0);
 }
 
+/* The signature changes with the last key bound and with every net_rev, and only as a whole:
+   the one who draws by it keeps all 32 bits (scene_draw_page). */
+static void test_menu_sig(void)
+{
+    menu_t m;
+    uint32_t was;
+    int k;
+    memset(&m, 0, sizeof m);
+    was = menu_sig(&m);
+    m.keys[1][KA_COUNT - 1] = 40; /* (Return to Space is 40 to 44: far less than a bit of what was kept before) */
+    CHECK(menu_sig(&m) != was);
+    was = menu_sig(&m);
+    m.keys[1][KA_COUNT - 1] = 44;
+    CHECK(menu_sig(&m) != was);
+    for (k = 0; k < 8; k++) { /* a digit typed, a message, the seconds of a search */
+        was = menu_sig(&m);
+        m.net_rev++;
+        CHECK(menu_sig(&m) != was);
+    }
+}
+
 const test_case MENU_TESTS[] = {
+    { "the menu's signature follows the last key and net_rev", test_menu_sig },
     { "the records: flowers per level, the wreath, the boxes, and the easy setting kept", test_records },
     { "the title screen, Spela, the settings and the end screen", test_menu_title },
     { "the pause menu's Tangentkort", test_menu_keycard },

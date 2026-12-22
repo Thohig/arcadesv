@@ -173,7 +173,7 @@ def parse(path):
         elif name == "traps":
             # Mosslurven's traps: a trip wire ("trad") or where he drops a moss ball ("boll")
             for o in objs:
-                kind = {"trad": 0, "boll": 1}.get(o.get("type"))
+                kind = {"trad": 0, "boll": 1}.get(obj_type(o))
                 if kind is None:
                     fail("a trap is a trad or a boll")
                 level["traps"].append((num(o.get("x")), kind))

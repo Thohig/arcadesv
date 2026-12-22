@@ -3,6 +3,7 @@
 #include <string.h>
 #include "test.h"
 #include "music_hq.h"
+#include "sfx.h"
 
 static music_hq h;
 static float buf[2 * 48000];
@@ -117,6 +118,7 @@ static void test_hq_layers(void)
 {
     static music_t m;
     static campaign_t c;
+    int i;
     memset(&c, 0, sizeof c);
     music_init(&m);
     hq_init(&h, 48000);
@@ -126,11 +128,70 @@ static void test_hq_layers(void)
     music_track(&m, &c, 0, 0);
     hq_track(&h, &m, &c, 1, 0);
     CHECK(h.ch[9].target == 0 && h.ch[10].target == 0 && h.ch[11].target == 0 && h.ch[12].target == 0);
+    for (i = 0; i < 2 * STEPS_PER_SECOND; i++) { /* well into the tune */
+        c.game.tick = i + 1;
+        hq_track(&h, &m, &c, 1, 0);
+        hq_render(&h, buf, 48000 / STEPS_PER_SECOND);
+    }
+    CHECK(h.ch[11].gain == 0 && h.ch[11].v.inst < 0);
     c.game.chase.on = 1;
     hq_mood(&h, HQ_MOOD_FEAR);
     c.game.night = 900;
     hq_track(&h, &m, &c, 1, 0);
     CHECK(h.ch[9].target == 1 && h.ch[10].target == 1 && h.ch[11].target == 1 && h.ch[12].target == 1);
+    /* and the danger drone is heard, not only let in: its one note is at the tune's start */
+    hq_render(&h, buf, 48000 / STEPS_PER_SECOND);
+    CHECK(h.ch[11].gain > 0 && h.ch[11].v.inst >= 0);
+    for (i = 0; i < 3 * STEPS_PER_SECOND; i++) {
+        c.game.tick = 2 * STEPS_PER_SECOND + i + 1;
+        hq_track(&h, &m, &c, 1, 0);
+        hq_render(&h, buf, 48000 / STEPS_PER_SECOND);
+    }
+    CHECK(h.ch[11].gain == 1 && h.ch[11].v.inst >= 0);
+}
+
+/* the long effects end at the page's 48 kHz as they do at 44.1: the bell's first layer is longer
+   than 65535 samples there, and still rings out */
+static int sfx_tail_peak(int id, int32_t rate, int16_t *s)
+{
+    int n = sfx_length_at(id, rate), i, pk = 0;
+    sfx_render16(id, rate, s);
+    for (i = n - rate / 20; i < n; i++) { /* the last 50 ms */
+        int v = s[i] < 0 ? -s[i] : s[i];
+        if (v > pk) pk = v;
+    }
+    return pk;
+}
+
+static void test_sfx_long_layers(void)
+{
+    static int16_t s[96000];
+    int id, longest = 0;
+    for (id = 0; id < SFX_COUNT; id++) {
+        int n = sfx_length_at(id, 48000), a, b;
+        CHECK(n > 0 && n <= (int)(sizeof s / sizeof s[0]));
+        if (n < 65536 || n > (int)(sizeof s / sizeof s[0])) continue;
+        if (n > longest) longest = n;
+        a = sfx_tail_peak(id, 44100, s);
+        b = sfx_tail_peak(id, 48000, s);
+        CHECK(b <= a * 2 + 64);
+    }
+    CHECK(longest > 65535); /* or nothing was tried */
+    CHECK(sfx_tail_peak(SFX_BELL, 48000, s) < 100);
+}
+
+/* only quick repeats come softer: a long walk does not leave the steps at half for minutes */
+static void test_sfx_gate_cools(void)
+{
+    sfx_gate g;
+    int32_t rate, gain;
+    uint32_t now = 1000;
+    int i;
+    sfx_gate_init(&g, 1);
+    for (i = 0; i < 400; i++, now += 300) sfx_gate_play(&g, SFX_STEP_GRASS, now, &rate);
+    now += 10000;
+    gain = sfx_gate_play(&g, SFX_STEP_GRASS, now, &rate);
+    CHECK(gain >= 232 * 224 / 256); /* a start's worth of heat left at the most, and the 1 dB */
 }
 
 /* the page's own sounds are there, sound, and stay within -1..1 */
@@ -158,5 +219,7 @@ const test_case MUSIC_HQ_TESTS[] = {
     { "the web's tune keeps the core's clock", test_hq_follows_the_core },
     { "the web's layers come with the game", test_hq_layers },
     { "the page's own sounds", test_hq_sounds },
+    { "the long effects ring out at 48 kHz", test_sfx_long_layers },
+    { "the effects' heat cools off", test_sfx_gate_cools },
     { 0, 0 }
 };
