@@ -152,7 +152,7 @@ static void start_level(campaign_t *c)
 {
     const progress_t *p = &c->progress;
     carry_t carry;
-    if (c->dreaming) { /* a new try from inside the dream: the level as it is, not mirrored */
+    if (c->dreaming) { /* the level's page read again from inside the dream: the level as it is, not mirrored */
         c->dreaming = 0;
         c->level_loaded = -1;
     }
@@ -188,11 +188,26 @@ static void start_level(campaign_t *c)
     }
 }
 
+/* The dream from its start: the mirrored level (in `level`), with the night, the sounds and the
+   spare horse they fell asleep with (`awake`). */
+static void dream_start(campaign_t *c)
+{
+    carry_t carry;
+    carry.night = c->awake.night;
+    carry.sounds = c->awake.sounds_found;
+    carry.split = c->split;
+    carry.pair = c->pair;
+    carry.spare = c->awake.spare;
+    carry.easy = c->easy;
+    game_init_carry(&c->game, &c->level, c->seed ^ 0x6d617261u ^ ((uint32_t)c->saves << 16), &carry);
+    dream_init(&c->game);
+    c->dreaming = 1;
+}
+
 /* Maran came: the level as it is now is kept, and its mirror image is the dream. */
 static void dream(campaign_t *c)
 {
     progress_t *p = &c->progress;
-    carry_t carry;
     int again = holje_waits(c); /* she comes again until the dream has reached the start */
     c->awake = c->game;
     c->awake.mara_rides = c->awake.mara_t = 0;
@@ -206,15 +221,7 @@ static void dream(campaign_t *c)
         c->mode = CAMP_OVER;
         return;
     }
-    carry.night = c->game.night;
-    carry.sounds = c->game.sounds_found;
-    carry.split = c->split;
-    carry.pair = c->pair;
-    carry.spare = c->game.spare;
-    carry.easy = c->easy;
-    game_init_carry(&c->game, &c->level, c->seed ^ 0x6d617261u ^ ((uint32_t)c->saves << 16), &carry);
-    dream_init(&c->game);
-    c->dreaming = 1;
+    dream_start(c);
 }
 
 /* The dream is over: the level as it was, and a dream voice for who reached its start. */
@@ -587,15 +594,29 @@ int campaign_play_bonus(campaign_t *c, const progress_t *saved, int region, uint
     return 0;
 }
 
+/* Where nobody can lose a new try is free, as nothing takes a match there: Maran's dream (it
+   starts over itself) and the top of Kullen (a bonus level is not CAMP_PLAY). */
+int campaign_restart_costs(const campaign_t *c)
+{
+    return c->mode == CAMP_PLAY && c->progress.brave && !c->dreaming && !c->game.kulle.on;
+}
+
 void campaign_restart_level(campaign_t *c)
 {
     progress_t *p = &c->progress;
     if (c->mode != CAMP_PLAY) return;
-    /* the brave setting: a new try costs a match here as after a game over, or R would give the
-       horses and the night back for nothing; with the box empty it is out. Where nobody can lose
-       it is free, as nothing takes a match there: Maran's dream and the top of Kullen (a bonus
-       level is not CAMP_PLAY) */
-    if (p->brave && !c->dreaming && !c->game.kulle.on) {
+    if (c->dreaming) {
+        /* in Maran's dream it is the dream that starts over, and they sleep on: nothing is won
+           or lost by it (waking into the level's start, R would give the horses and the night
+           back for nothing in the brave setting) */
+        c->saves++; /* a new seed for the new try */
+        dream_start(c);
+        c->t = 0;
+        return;
+    }
+    if (campaign_restart_costs(c)) {
+        /* the brave setting: a new try costs a match as a game over does; with the box empty
+           it is out */
         if (p->matches <= 0) {
             c->game.lost = 1; /* the picture stands still, as when the last horse went */
             c->mode = CAMP_OUT;

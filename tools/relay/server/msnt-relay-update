@@ -2,21 +2,29 @@
 # Hämtar reläet från GitHub. Startar om bara när det har ändrats och ingen spelar (eller
 # reläet inte svarar), eller när den nya versionen har väntat ett dygn: den som håller en
 # anslutning öppen ska inte kunna stoppa en rättelse för alltid.
+# "Ingen spelar" är att /health visar connections 0 och held 0. Ett spel som hålls åt någon som
+# tappat förbindelsen (held) räknas alltså som spel, också när båda har tappat den och ingen
+# anslutning finns kvar: en omstart tar bort spelet för den som är på väg tillbaka. Reläet
+# släpper ett hållet spel efter en minut, så det skjuter upp bytet högst till nästa gång.
+# MSNT_RELAY_DIR, MSNT_RELAY_URL och MSNT_RELAY_HEALTH finns bara för tools/relay/relay_test.mjs.
 set -e
-URL=https://raw.githubusercontent.com/Thohig/arcadesv/main/tools/relay/relay.mjs
-SEDAN=/opt/msnt-relay/ny-sedan
-mkdir -p /opt/msnt-relay
-curl -fsS "$URL" -o /opt/msnt-relay/relay.new.mjs
-node --check /opt/msnt-relay/relay.new.mjs
-if cmp -s /opt/msnt-relay/relay.new.mjs /opt/msnt-relay/relay.mjs; then rm -f /opt/msnt-relay/relay.new.mjs "$SEDAN"; exit 0; fi
+URL=${MSNT_RELAY_URL:-https://raw.githubusercontent.com/Thohig/arcadesv/main/tools/relay/relay.mjs}
+DIR=${MSNT_RELAY_DIR:-/opt/msnt-relay}
+HEALTH=${MSNT_RELAY_HEALTH:-http://127.0.0.1:8660/health}
+SEDAN=$DIR/ny-sedan
+mkdir -p "$DIR"
+curl -fsS "$URL" -o "$DIR/relay.new.mjs"
+node --check "$DIR/relay.new.mjs"
+if cmp -s "$DIR/relay.new.mjs" "$DIR/relay.mjs"; then rm -f "$DIR/relay.new.mjs" "$SEDAN"; exit 0; fi
+# (ett äldre relä utan "held" i svaret bedöms på connections ensamt)
+ledigt() { printf '%s' "$1" | grep -q '"connections":0[,}]' && ! printf '%s' "$1" | grep -q '"held":[1-9]'; }
 # Svarar reläet inte alls (nere, eller hängt) spelar ingen: då byts det på en gång.
-if [ -f /opt/msnt-relay/relay.mjs ] && HALSA=$(curl -fsS --max-time 10 http://127.0.0.1:8660/health) \
-   && ! printf '%s' "$HALSA" | grep -q '"connections":0'; then
+if [ -f "$DIR/relay.mjs" ] && HALSA=$(curl -fsS --max-time 10 "$HEALTH") && ! ledigt "$HALSA"; then
   [ -f "$SEDAN" ] || date +%s > "$SEDAN"
   if [ $(( $(date +%s) - $(cat "$SEDAN") )) -lt 86400 ]; then
-    rm /opt/msnt-relay/relay.new.mjs; exit 0 # någon spelar: nästa gång
+    rm "$DIR/relay.new.mjs"; exit 0 # någon spelar: nästa gång
   fi
 fi
-mv /opt/msnt-relay/relay.new.mjs /opt/msnt-relay/relay.mjs
+mv "$DIR/relay.new.mjs" "$DIR/relay.mjs"
 rm -f "$SEDAN"
 systemctl restart msnt-relay

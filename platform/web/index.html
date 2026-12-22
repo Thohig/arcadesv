@@ -1542,6 +1542,7 @@ function itemLabel(it) {
   if (it === 'helper') return str(helpOn ? STR.MENU_HELPER_ON : STR.MENU_HELPER_OFF);
   if (it === 'aid') return AID_MENU[aidLevel];
   if (it === 'easy') return braveNow() ? brstr('MENU_BRAVE_ON') : str(easyOn ? STR.MENU_EASY_ON : STR.MENU_EASY_OFF);
+  if (it === 'restart' && restartCosts()) return str(STR.MENU_RESTART_MATCH);
   return mstr({ continue: 'CONTINUE', new: 'NEW', resume: 'RESUME', restart: 'RESTART', reread: 'REREAD', fullscreen: 'FULLSCREEN',
     keys: 'KEYS', title: 'TITLE', yes: 'YES', no: 'NO', back: 'BACK' }[it]);
 }
@@ -2630,7 +2631,7 @@ const STR_NAMES = ['ALREADY_HAVE', 'CREATURE_SLEEP', 'CREATURE_FALL', 'CREATURE_
   'MENU_EASY_ON', 'MENU_EASY_OFF', 'REC_SECRETS', 'DREAM_BEGINS', 'DREAM_WOKE', 'MENU_JUL_AUTO', 'MENU_JUL_ON', 'MENU_JUL_OFF',
   'NAME_STINA', 'BOOK_TITLE', 'NET_LIST', 'NET_WAITED', 'NET_MINUTES', 'NET_JUST_NOW', 'NET_TAKEN',
   'NET_QUICK', 'NET_INVITE_CODE', 'NET_INVITE_OPEN', 'NET_SEEN_AS', 'NET_SEEKING', 'NET_QUICK_NO', 'NET_HIDDEN_LEFT', 'NET_QUICK_ASK', 'NET_QUICK_WAIT', 'NET_QUICK_BOT',
-  'BOOK_JUL_PRE', 'BOOK_LANG_PRE', 'BOOK_EASY_BRAVE', 'BOOK_PAIR_ALL', 'TOMTE_0', 'TOMTE_1', 'TOMTE_3', 'BERRY_FULL'];
+  'BOOK_JUL_PRE', 'BOOK_LANG_PRE', 'BOOK_EASY_BRAVE', 'BOOK_PAIR_ALL', 'TOMTE_0', 'TOMTE_1', 'TOMTE_3', 'BERRY_FULL', 'MENU_RESTART_MATCH'];
 // the net strings follow STR_NET_INVITE in the order of core/strings.h
 const NET_STR = ['INVITE', 'JOIN', 'CODE', 'INVITED', 'LINK', 'JOIN_ASK', 'JOIN_GO', 'NO_CODE', 'NO_RELAY',
   'WITH', 'KIND_WEB', 'KIND_MAC', 'KIND_SDL', 'SOMEONE', 'NEAR', 'RECONNECTING', 'PEER_LOST', 'BACK', 'IN',
@@ -4033,6 +4034,9 @@ function setCourage(c) {
 }
 // the brave setting in the chase being played
 const braveNow = () => !atTitle && !netPlay && core._msnt_matches() >= 0;
+// the level from its start takes a match there (campaign_restart_costs in core/campaign.c): not in
+// Maran's dream, which starts over itself, nor at the top of Kullen, where nobody can lose
+const restartCosts = () => braveNow() && mode === MODE.PLAY && !core._msnt_dream() && !core._msnt_kulle(0, 0);
 // the pause menu's row, there only in the brave setting: down from it to the usual; never up
 function pauseCourage() {
   if (!braveNow()) return;

@@ -635,7 +635,7 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define BUBBLE_SPEED VEL(320)
 #define BUBBLE_ABOVE 90 /* floats to this height above the other player's feet */
 #define BUBBLE_ARRIVE 12
-#define BUBBLE_GRACE TICKS(500) /* let go of the bubble: blinking and safe this long, about until down */
+#define BUBBLE_GRACE TICKS(500) /* let go of the bubble: blinking and safe from a knock this long, about until down */
 
 /* ---- stolen sounds (dropped by Mosslurven) ---- */
 #define SOUND_DROP_VX VEL(-60)

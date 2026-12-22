@@ -116,7 +116,8 @@ if(MSNT_TESTS AND NOT EMSCRIPTEN)
     tests/test_cart.c
     tests/test_three.c
     tests/test_trailer.c platform/common/trailer_shots.c platform/common/trailer2_shots.c platform/common/trailer3_shots.c
-    tests/test_strings.c platform/common/font_data.c platform/common/font_small.c platform/common/sfx.c)
+    tests/test_strings.c platform/common/font_data.c platform/common/font_small.c platform/common/sfx.c
+    tests/test_scene.c platform/common/scene.c platform/common/render8.c platform/common/titleshow.c platform/common/art_data.c)
     target_include_directories(core_tests PRIVATE platform/common)
     target_link_libraries(core_tests msnt_core msnt_levels msnt_net m)
     add_test(NAME core_tests COMMAND core_tests)

@@ -267,11 +267,11 @@ const char *const STRINGS_EN[STR_COUNT] = {
         "Seven kinds of flowers lay in Majken's bunch, and then something happened. The maypole in the yard "
         "began to spin all by itself, and the garlands on its arms swung round like a merry-go-round. In "
         "the grass below, Midsummer strawberries glowed, more than anyone could count.\n\n"
-        "\"Just for a little while,\" said Dad. \"Mosslurk can't run far in a minute.\"\n\n"
+        "\"Just for a little while,\" said Dad. \"Mosslurk can't run far in half a minute.\"\n\n"
         "But the Gnome's cat was already sitting there waiting, and it likes strawberries too.",
     [STR_STORY_BONUS_SKOGEN_TITLE] = "In the treetops",
     [STR_STORY_BONUS_SKOGEN] =
-        "Out among the spruces the dandelion seeds stood so thick that it looked like snow. The wind picked up, and the seeds rose toward the treetops, where the strawberries glowed like little lanterns.\n\n\"Just one minute,\" said Dad. \"Then we'll run after Mosslurk again.\"",
+        "Out among the spruces the dandelion seeds stood so thick that it looked like snow. The wind picked up, and the seeds rose toward the treetops, where the strawberries glowed like little lanterns.\n\n\"Just half a minute,\" said Dad. \"Then we'll run after Mosslurk again.\"",
     [STR_STORY_BONUS_TJARNEN_TITLE] = "The lily pad dance",
     [STR_STORY_BONUS_TJARNEN] =
         "The tarn lay smooth as glass, and in the middle of it the lily pads were dancing, up and down, twice as fast as before. On every pad lay a strawberry.\n\n\"They're dancing for us,\" said Majken. \"Come on!\"",
@@ -456,6 +456,7 @@ const char *const STRINGS_EN[STR_COUNT] = {
     [STR_DREAM_BRIDGE] = "The mist from the dream still lies over the bog hole!",
     [STR_STORY_MYREN_BRAVE] = "\"And those who dream on the bog,\" said Grandma, \"go where no one awake can walk.\"",
     [STR_BOOK_PAIR_ALL] = "all three: Dad, Majken and little Stina.",
+    [STR_MENU_RESTART_MATCH] = "Restart the level (costs a match)",
     [STR_REC_FLOWERS] = "Flowers missing here – ",
     [STR_REC_MISSED] = "Flowers you walked past – ",
     [STR_REC_ALL_FOUND] = "You have found all seven kinds in this level.",

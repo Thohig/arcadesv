@@ -9,7 +9,7 @@
 // Caddy), so a WebSocket here can pretend to come from another home network.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import net from 'node:net';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -1211,6 +1211,95 @@ test('/health', async () => {
   assert.equal(h.mac_build, 0);
   assert.ok(h.pairs_since_start > 0);
   await done();
+});
+
+// ---------- the update on the server (tools/relay/server/msnt-relay-update) ----------
+// The script as it is, with its folder, its source and the relay's /health given here, and a
+// systemctl of our own that only notes the restart.
+const UPDATE = new URL('./server/msnt-relay-update', import.meta.url).pathname;
+const hasSh = ['sh', 'curl', 'cmp'].every(c => spawnSync('sh', ['-c', `command -v ${c}`]).status === 0);
+function updater(healthUrl) {
+  const d = fs.mkdtempSync(path.join(dir, 'update-')), bin = path.join(d, 'bin'), at = path.join(d, 'opt');
+  fs.mkdirSync(bin); fs.mkdirSync(at);
+  fs.writeFileSync(path.join(bin, 'systemctl'), `#!/bin/sh\necho "$@" >> "${path.join(d, 'restarts')}"\n`, { mode: 0o755 });
+  fs.writeFileSync(path.join(at, 'relay.mjs'), '// the old one\n');
+  fs.writeFileSync(path.join(d, 'new.mjs'), '// the new one\n');
+  const u = {
+    since: path.join(at, 'ny-sedan'),
+    async run() { // (not spawnSync: the test's own server must be able to answer meanwhile)
+      const r = spawn('sh', [UPDATE], { stdio: ['ignore', 'ignore', 'pipe'], env: { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}`,
+        MSNT_RELAY_DIR: at, MSNT_RELAY_URL: `file://${path.join(d, 'new.mjs')}`, MSNT_RELAY_HEALTH: healthUrl } });
+      let err = '';
+      r.stderr.on('data', x => { err += x; });
+      assert.equal(await new Promise(res => r.on('close', res)), 0, err);
+    },
+    restarts: () => fs.existsSync(path.join(d, 'restarts')) ? fs.readFileSync(path.join(d, 'restarts'), 'utf8').trim().split('\n') : [],
+    current: () => fs.readFileSync(path.join(at, 'relay.mjs'), 'utf8'),
+  };
+  return u;
+}
+
+test('the update waits for a game held for those who dropped, also with no connection left', { skip: !hasSh && 'no sh, curl or cmp here' }, async () => {
+  const r = await startRelay([], { MSNT_TIME_SCALE: '0.03' }); // a minute is 1.8 s
+  use(r);
+  try {
+    const u = updater(`http://127.0.0.1:${r.http}/health`);
+    const { host, guest, hostToken } = await pairV3();
+    host.destroy(); guest.destroy();
+    await sleep(150);
+    const h = await (await fetch(`http://127.0.0.1:${r.http}/health`)).json();
+    assert.equal(h.connections, 0);
+    assert.equal(h.held, 2);
+    await u.run();
+    assert.deepEqual(u.restarts(), []);
+    assert.equal(u.current(), '// the old one\n');
+    assert.ok(fs.existsSync(u.since)); // the day it may wait at most has begun
+    // one is back, the other still away: a connection, and held too
+    const back = await ws(`token=${hostToken}&v=3`);
+    assert.deepEqual(await back.read(1), [3]);
+    await u.run();
+    assert.deepEqual(u.restarts(), []);
+    back.destroy();
+    // nobody came back: the relay lets the game go after its minute, and the next run changes it
+    assert.equal(await settled(r, 0), 0);
+    await u.run();
+    assert.deepEqual(u.restarts(), ['restart msnt-relay']);
+    assert.equal(u.current(), '// the new one\n');
+    assert.ok(!fs.existsSync(u.since));
+    open.clear();
+  } finally { use(relay); r.kill(); }
+});
+
+test('the update: at once when nobody plays or the relay does not answer, after a day all the same', { skip: !hasSh && 'no sh, curl or cmp here' }, async () => {
+  const answers = body => new Promise(res => {
+    const s = http.createServer((req, rs) => rs.end(body)).listen(0, '127.0.0.1', () => res(s));
+  });
+  const verdict = async body => {
+    const s = await answers(body);
+    try { const u = updater(`http://127.0.0.1:${s.address().port}/health`); await u.run(); return u.restarts().length === 1; } finally { s.close(); }
+  };
+  // the relay's own answer with nobody there, and the same from an older relay with no "held"
+  const idle = await (await fetch(`http://127.0.0.1:${httpPort}/health`)).json();
+  assert.equal(await verdict(JSON.stringify({ ...idle, connections: 0, held: 0 })), true);
+  assert.equal(await verdict('{"ok":true,"waiting":0,"playing":0,"connections":0,"pairs_since_start":3}'), true);
+  assert.equal(await verdict('{"ok":true,"connections":0}'), true);
+  assert.equal(await verdict(JSON.stringify({ ...idle, connections: 0, held: 10 })), false);
+  assert.equal(await verdict(JSON.stringify({ ...idle, connections: 3, held: 0 })), false);
+  assert.equal(await verdict('{"ok":true,"waiting":0,"playing":1,"connections":2,"pairs_since_start":3}'), false);
+  // no answer at all: changed at once
+  const u = updater(`http://127.0.0.1:${await freePort()}/health`);
+  await u.run();
+  assert.deepEqual(u.restarts(), ['restart msnt-relay']);
+  // held for more than a day (never so with a relay that lets go after a minute): changed all the same
+  const s = await answers(JSON.stringify({ ...idle, connections: 0, held: 2 }));
+  try {
+    const w = updater(`http://127.0.0.1:${s.address().port}/health`);
+    await w.run();
+    assert.deepEqual(w.restarts(), []);
+    fs.writeFileSync(w.since, String(Math.floor(Date.now() / 1000) - 86401));
+    await w.run();
+    assert.deepEqual(w.restarts(), ['restart msnt-relay']);
+  } finally { s.close(); }
 });
 
 test('a request target that is not a URL is turned away, and the relay goes on', async () => {

@@ -766,6 +766,7 @@ const server = http.createServer((req, res) => {
   const u = parseUrl(req.url);
   if (!u) { res.writeHead(400).end(); return; }
   if (u.pathname === '/health') {
+    // (server/msnt-relay-update reads connections and held here: it starts the relay anew only when both are 0)
     let paired = 0;
     for (const p of players) if (p.mate) paired++;
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' });

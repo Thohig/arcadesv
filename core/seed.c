@@ -63,7 +63,7 @@ void seeds_step(game_state *s)
         }
         for (k = 0; k < s->player_count; k++) {
             player_t *p = &s->players[k];
-            if (p->seed > 0 || p->resting || p->bubble || p->horse || p->riding || p->hurt > 0) continue;
+            if (p->seed > 0 || p->resting || p->bubble || p->horse || p->riding || p->hurt > p->grace) continue;
             if (fx_abs(p->b.x - FX(d->x)) >= FX(SEED_TAKE_DX) || p->b.y > FX(d->y) + FX_ONE || p->b.y < FX(d->y - SEED_TAKE_DY))
                 continue;
             p->seed = SEED_CARRY_TICKS;

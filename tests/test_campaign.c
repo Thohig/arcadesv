@@ -723,24 +723,107 @@ static void test_campaign_brave_restart(void)
     CHECK(C.mode == CAMP_PAGE && C.page == PAGE_MATCHES_OUT && C.progress.matches == BRAVE_MATCHES);
 }
 
-/* brave: where nobody can lose, R takes no match, and an empty box is no end */
+/* R in Maran's dream starts the dream over, as when it began: they sleep on, and wake where
+   they fell asleep with what they had then. Not the waking level from its start, which would
+   give the horses and the night back. */
+static void test_campaign_restart_in_dream(void)
+{
+    input_t none[2] = { 0, 0 }, right[2] = { IN_RIGHT, IN_RIGHT };
+    int bit = 1 << (LEVELS[first_level_of(4)].region - 1), k;
+    fx x0, x1, moss, awake_x;
+    int32_t night, saves;
+    brave_myren(41);
+    C.game.players[0].horses = 1;
+    C.game.night += NIGHT_PERCENT(10);
+    awake_x = C.game.players[0].b.x;
+    C.game.mara_rides = 1;
+    campaign_step(&C, none);
+    CHECK(C.dreaming && C.mode == CAMP_PLAY && C.game.dream && !campaign_restart_costs(&C));
+    night = C.game.night; /* the dream's: as late as when they fell asleep */
+    CHECK(night == C.awake.night && night >= NIGHT_PERCENT(10));
+    x0 = C.game.players[0].b.x;
+    x1 = C.game.players[1].b.x;
+    moss = C.game.moss.b.x;
+    for (k = 0; k < 2 * STEPS_PER_SECOND; k++) campaign_step(&C, right);
+    CHECK(C.dreaming && C.game.players[0].b.x > x0 + FX(50) && C.game.dream_t > 0);
+    C.progress.matches = 0; /* an empty box is no end here */
+    saves = C.saves;
+    campaign_restart_level(&C);
+    CHECK(C.mode == CAMP_PLAY && C.dreaming && C.game.dream && !C.game.lost && !C.game.dream_end);
+    CHECK(C.progress.matches == 0 && !C.match_told && C.saves > saves);
+    CHECK(C.game.tick == 0 && C.game.dream_t == 0 && camp_said(STR_DREAM_BEGINS));
+    CHECK(C.game.players[0].b.x == x0 && C.game.players[1].b.x == x1 && C.game.moss.b.x == moss);
+    CHECK(C.game.night == night && !C.game.mara_ok && C.level.length == C.game.level_length);
+    CHECK(holje_pads(&C.game, LILY_HOLE) == 0 && !C.progress.bridge); /* the dream's level still: its mist */
+    /* caught in the dream begun again: awake where they stood, with the one horse and no bridge */
+    C.game.dream_end = DREAM_CAUGHT;
+    for (k = 0; k < 3 && C.dreaming; k++) campaign_step(&C, none);
+    CHECK(!C.dreaming && !C.game.dream && C.mode == CAMP_PLAY && camp_said(STR_DREAM_WOKE));
+    CHECK(C.game.players[0].horses == 1 && C.game.players[0].b.x == awake_x && C.game.night >= night);
+    CHECK(!C.progress.bridge && !(C.progress.mara & bit) && C.game.mara_ok && holje_pads(&C.game, LILY_HOLE) == 4);
+    /* and a dream begun again can lay the bridge as the first could */
+    C.game.mara_rides = 1;
+    campaign_step(&C, none);
+    CHECK(C.dreaming);
+    campaign_restart_level(&C);
+    C.game.players[1].b.x = FX(C.game.level_length - DREAM_GOAL + 4);
+    for (k = 0; k < 3 && C.dreaming; k++) campaign_step(&C, none);
+    CHECK(!C.dreaming && C.progress.bridge && camp_said(STR_DREAM_BRIDGE) && holje_pads(&C.game, LILY_MIST) == 4);
+    CHECK(C.game.players[0].horses == 1);
+
+    /* the usual setting: the same, and Maran has still been in the region */
+    campaign_new(&C, 43);
+    turn_page();
+    turn_page();
+    CHECK(C.mode == CAMP_PLAY && C.game.mara_ok);
+    C.game.players[1].horses = 2;
+    awake_x = C.game.players[1].b.x;
+    C.game.mara_rides = 1;
+    campaign_step(&C, none);
+    CHECK(C.dreaming && (C.progress.mara & 1));
+    x0 = C.game.players[0].b.x;
+    for (k = 0; k < STEPS_PER_SECOND; k++) campaign_step(&C, right);
+    campaign_restart_level(&C);
+    CHECK(C.mode == CAMP_PLAY && C.dreaming && C.game.dream && C.game.tick == 0 && C.game.players[0].b.x == x0);
+    CHECK(campaign_matches(&C) == -1 && (C.progress.mara & 1));
+    C.game.players[1].b.x = FX(C.game.level_length - DREAM_GOAL + 4);
+    for (k = 0; k < 3 && C.dreaming; k++) campaign_step(&C, none);
+    CHECK(!C.dreaming && C.progress.voices == 1 && camp_said(STR_DREAM_VOICE));
+    CHECK(C.game.players[1].horses == 2 && C.game.players[1].b.x == awake_x && !C.game.mara_ok);
+}
+
+/* brave: where nobody can lose, R takes no match, and an empty box is no end; and the shells'
+   pause menu is told where it takes one */
 static void test_campaign_brave_restart_free(void)
 {
     progress_t p;
     int32_t saves;
-    /* in Maran's dream: awake again, in the level from its start */
+    /* the usual setting, and a page: nothing to pay */
+    campaign_new(&C, 41);
+    CHECK(!campaign_restart_costs(&C));
+    turn_page();
+    turn_page();
+    CHECK(C.mode == CAMP_PLAY && !campaign_restart_costs(&C));
+    /* in Maran's dream: the dream again, for nothing */
     brave_myren(41);
+    CHECK(campaign_restart_costs(&C));
     C.game.mara_rides = 1;
     campaign_step(&C, (input_t[2]){ 0, 0 });
-    CHECK(C.dreaming && C.mode == CAMP_PLAY);
+    CHECK(C.dreaming && C.mode == CAMP_PLAY && !campaign_restart_costs(&C));
     C.progress.matches = 0;
     campaign_restart_level(&C);
-    CHECK(C.mode == CAMP_PLAY && !C.dreaming && !C.game.dream && !C.game.lost && C.progress.matches == 0 && !C.match_told);
-    /* awake there it costs one, and the shells see it to save it */
+    CHECK(C.mode == CAMP_PLAY && C.dreaming && C.game.dream && !C.game.lost && C.progress.matches == 0 && !C.match_told);
+    /* awake again it costs one, and the shells see it to save it */
+    C.game.dream_end = DREAM_CAUGHT;
+    campaign_step(&C, (input_t[2]){ 0, 0 });
+    CHECK(!C.dreaming && campaign_restart_costs(&C));
     C.progress.matches = 2;
     saves = C.saves;
     campaign_restart_level(&C);
     CHECK(C.mode == CAMP_PLAY && C.progress.matches == 1 && C.saves > saves);
+    CHECK(campaign_restart_costs(&C));
+    campaign_set_brave(&C, 0); /* down to the usual setting: free again */
+    CHECK(!campaign_restart_costs(&C));
     /* the top of Kullen, with the box empty */
     memset(&p, 0, sizeof p);
     p.level = LEVEL_COUNT - 1;
@@ -749,6 +832,7 @@ static void test_campaign_brave_restart_free(void)
     CHECK(campaign_continue(&C, &p, 43) == 0);
     turn_page();
     CHECK(C.mode == CAMP_PLAY && C.game.kulle.on && LEVELS[C.progress.level].id == 0x63);
+    CHECK(!campaign_restart_costs(&C));
     campaign_restart_level(&C);
     CHECK(C.mode == CAMP_PLAY && C.game.kulle.on && !C.game.lost && C.progress.matches == 0 && !C.match_told);
     C.progress.matches = 2;
@@ -976,6 +1060,7 @@ const test_case CAMPAIGN_TESTS[] = {
     { "a music box found past a lantern stays found after a game over", test_campaign_lantern_secret },
     { "brave: R costs a match too", test_campaign_brave_restart },
     { "brave: R is free in the dream and on the top of Kullen", test_campaign_brave_restart_free },
+    { "R in the dream starts the dream over, not the level", test_campaign_restart_in_dream },
     { "brave: a match a game over, then the region's start", test_campaign_brave },
     { "brave: a lit match is told when the level starts", test_campaign_brave_text },
     { "brave: dawn takes no match, easy turns it off", test_campaign_brave_dawn },

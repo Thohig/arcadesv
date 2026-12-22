@@ -114,6 +114,7 @@ typedef struct {
     int bonus_open; /* the saved chase's open bonus levels: bit r - 1 for region r */
     int bonus_region; /* the one MI_BONUS plays (the menu keeps it among the open ones) */
     int in_level; /* the pause came during a level (not on a page) */
+    int restart_costs; /* and there the level from its start takes a match (campaign_restart_costs): the row says so */
     int players; /* players_mode: PLAYERS_LASSE is player slot 0, PLAYERS_MAJKEN slot 1, whoever plays there */
     int pair; /* PAIR_* (core/figure.h): the figures who play a new chase */
     int sound; /* 1 on, 0 off, -1 the shell has no sound */

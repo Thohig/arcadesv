@@ -28,7 +28,7 @@ Valet gäller hela jakten. Det sparas med framstegen, så den som fortsätter d�
 
 - **Tre stickor** när jakten börjar (`BRAVE_MATCHES 3`), högst fem (`BRAVE_MATCHES_MAX 5`).
 - **En sticka går åt** varje gång båda har tappat alla hästar (`CAMP_LOST`): i en plattformsbana, i en färdbana och i ett möte. Med en tänd lykta börjar man om vid den; annars från sagosidan före banan, precis som i dag. Texten säger vem som tänder och hur många som är kvar: *Pappa tänder en ny sticka. Två kvar.*
-- **R (börja om banan)** räknas som ett nytt försök och kostar också en sticka (`campaign_restart_level`); med tom ask blir det *Asken är tom*, som efter game over. Där man inte kan förlora (nedan) är R gratis, också med tom ask.
+- **R (börja om banan)** räknas som ett nytt försök och kostar också en sticka (`campaign_restart_level`); med tom ask blir det *Asken är tom*, som efter game over. Där man inte kan förlora (nedan) är R gratis, också med tom ask. (I drömmen börjar R om drömmen, se *Så blev det*.)
 - **Den sista stickan** får en egen text: *Den sista stickan … var rädda om den!*
 - **Gryningen kostar ingen sticka.** Den skickar redan tillbaka till regionens början och är straff nog.
 - **Där man inte kan förlora** går inga stickor åt: toppen av Kullen (6-3), Marans dröm och bonusbanorna.
@@ -125,3 +125,5 @@ Byggt 2026-12-16 med förslagen till svar på frågorna. Det här blev annorlund
 - **Sagobilden** på webben: skogens natt, de två på väg hem med en släckt lykta, en tom ask på marken och Mosslurven långt bort på en sten med några stulna saker.
 - **Provspelningen** säger inget om antalet stickor, eftersom datorspelarna aldrig förlorar alla hästar på en gång under en hel jakt (se [PROVSPELNING.md](../PROVSPELNING.md)). Tre stickor får gälla tills människor har provat.
 - **Kontrollsummorna** i `core_selftest`, trailerproven och nätspelet ändrades inte: stickorna ligger i kampanjen, inte i `game_state`.
+- **R i Marans dröm** (ändrat 2026-12-22) börjar om drömmen från dess början, som när den först började, och kostar ingen sticka. Förut vaknade man i banans början med alla hästar och natten tillbaka, så att den som stod stilla tills Maran kom kunde börja om banan gratis. Nu sover man vidare, och när drömmen är slut vaknar man där man somnade, med de hästar och den natt man hade då. Det gäller i alla lägen, så att R gör samma sak i drömmen vare sig man spelar modigt eller inte (`campaign_restart_level`, `dream_start`).
+- **Pausmenyns rad *Börja om banan*** säger *(kostar en sticka)* där R tar en sticka: i modigt läge, vaken, utom på toppen av Kullen (`campaign_restart_costs`, `STR_MENU_RESTART_MATCH`). I nätspel finns varken raden eller modigt läge.

@@ -398,6 +398,7 @@ static void open_menu(int screen)
     G.menu.bonus_open = G.menu.can_continue ? (int)p.bonus_open : 0; /* the bonus levels played again from here */
     G.menu.saved_region = G.menu.can_continue && p.level >= 0 && p.level < LEVEL_COUNT ? (int)LEVELS[p.level].region : 1;
     G.menu.in_level = G.camp.mode == CAMP_PLAY;
+    G.menu.restart_costs = campaign_restart_costs(&G.camp);
     G.menu.low_detail = G.scene.low_detail;
     G.menu.rec_lines = 0;
     if (screen == MENU_PAUSE) records_to_menu(&G.records, &G.camp, &G.menu);

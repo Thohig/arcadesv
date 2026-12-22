@@ -923,6 +923,52 @@ static void test_bubble_lets_go_safe(void)
     CHECK(S.players[0].horses == horses);
 }
 
+/* Let go by the bubble one blinks and is safe from a knock, and that is all of it: one steers
+   as ever. A real knock still holds one, for as long of the blinking as is its own. */
+static void test_bubble_grace_steers(void)
+{
+    fx x, still;
+    int horses;
+    fresh();
+    S.moss.b.x = FX(3900);
+    S.players[1].b.x = FX(1680);
+    S.players[1].b.dir = 1;
+    S.players[0].b.x = FX(1680 - RESPAWN_OFFSET);
+    S.players[0].b.y = S.players[1].b.y - FX(BUBBLE_ABOVE);
+    S.players[0].bubble = 1;
+    step_n(&S, 0, 0, 1);
+    CHECK(!S.players[0].bubble && S.players[0].hurt == BUBBLE_GRACE - 1 && S.players[0].grace == BUBBLE_GRACE);
+    x = S.players[0].b.x;
+    step_n(&S, IN_RIGHT, 0, 8);
+    CHECK(S.players[0].hurt > 0 && S.players[0].b.vx > 0 && S.players[0].b.x > x + FX(4));
+    /* and nothing takes a horse meanwhile */
+    horses = S.players[0].horses;
+    player_hurt(&S, 0, S.players[0].b.x + FX(10));
+    CHECK(S.players[0].horses == horses && S.players[0].grace > 0);
+    /* knocked: the keys do nothing until the blinking is over */
+    fresh();
+    S.moss.b.x = FX(3900);
+    player_hurt(&S, 0, S.players[0].b.x + FX(10));
+    CHECK(S.players[0].hurt == HURT_TICKS && S.players[0].grace == 0);
+    step_n(&S, 0, 0, 20);
+    still = S.players[0].b.x;
+    fresh();
+    S.moss.b.x = FX(3900);
+    player_hurt(&S, 0, S.players[0].b.x + FX(10));
+    step_n(&S, IN_RIGHT, 0, 20);
+    CHECK(S.players[0].hurt > 0 && S.players[0].b.x == still);
+    /* a knock and then the bubble: the knock's own steps hold, the rest of the blinking does not */
+    fresh();
+    S.moss.b.x = FX(3900);
+    S.players[0].hurt = BUBBLE_GRACE;
+    S.players[0].grace = BUBBLE_GRACE - 10;
+    x = S.players[0].b.x;
+    step_n(&S, IN_RIGHT, 0, 10);
+    CHECK(S.players[0].b.x == x && S.players[0].b.vx == 0 && S.players[0].hurt == S.players[0].grace);
+    step_n(&S, IN_RIGHT, 0, 5);
+    CHECK(S.players[0].hurt > 0 && S.players[0].b.x > x);
+}
+
 /* The easy setting: blinking out of a bubble only holds the count towards a horse up; a knock
    that takes one starts it over. */
 static void test_easy_regen_blinking(void)
@@ -1001,6 +1047,7 @@ const test_case RULE_TESTS[] = {
     { "a knock leaves no jump in the step after", test_knock_leaves_no_jump },
     { "Mosslurven gone in the moss is not scared", test_moss_gone_not_scared },
     { "the hidden music box is not found by a bubble", test_secret_not_by_bubble },
+    { "the bubble's grace keeps a knock away and nothing else: one steers", test_bubble_grace_steers },
     { "a bubble lets go safe", test_bubble_lets_go_safe },
     { "back from resting over the helper's burrow", test_back_over_the_burrow },
     { "a wisp asleep in a bonus level drops no flower", test_bonus_wisp_no_flower },

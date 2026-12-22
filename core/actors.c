@@ -1146,7 +1146,7 @@ static void rubber_band(game_state *s, int i, fx old_x)
 /* ------------------------------------------------------------------ together */
 
 /* Lasse can carry her: not knocked, floating, out of breath or in a belly flop. */
-static int can_carry(const player_t *l) { return !l->resting && !l->bubble && !l->burrow && l->hurt <= 0 && !l->pound; }
+static int can_carry(const player_t *l) { return !l->resting && !l->bubble && !l->burrow && l->hurt <= l->grace && !l->pound; }
 
 /* Off his shoulders: a little hop to the side, and a moment before she can sit down again. */
 static void get_off(game_state *s, player_t *m, fx vx, fx vy)
@@ -1305,7 +1305,7 @@ void players_step(game_state *s, const input_t *in)
             continue;
         }
         if (s->burrow_count && player_can(s, i, CAN_CRAWL) && p->b.ground && fx_abs(p->b.y - FX(s->ground_y)) < FX_ONE &&
-            pressed(k, p->prev_input, IN_DOWN) && p->hurt <= 0 && p->slide <= 0 && p->stuck <= 0 && !lure &&
+            pressed(k, p->prev_input, IN_DOWN) && p->hurt <= p->grace && p->slide <= 0 && p->stuck <= 0 && !lure &&
             !lantern_held(s, i) && p->seed <= 0 && !stone_held(s, i) && !rider_of(s, p) &&
             burrow_mouth(s, p->b.x) >= 0) {
             burrow_enter(s, i, burrow_mouth(s, p->b.x)); /* down the burrow (core/hinder.c) */
@@ -1318,7 +1318,7 @@ void players_step(game_state *s, const input_t *in)
             p->b.jbuf = 0;
         }
         if (p->slide > 0) move = p->b.dir;
-        if (p->hurt > 0) move = 0;
+        if (p->hurt > p->grace) move = 0; /* (knocked; let go by the bubble one steers as ever) */
         if (player_can(s, i, CAN_CARRY)) carry_wading(s, p);
         /* down on all fours: holding ↓ on the ground, and always under a heap */
         if (player_can(s, i, CAN_CRAWL) && p->b.ground && p->slide <= 0 && !lure &&

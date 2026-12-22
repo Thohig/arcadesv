@@ -259,7 +259,7 @@ Varje steg går att prova för sig. Inget steg ändrar något för Macen eller f
      - Frågan kom efter 3:06, och Spela med datorn började jakten och tömde kön.
      - Inga fel i konsolen.
 7. **Dokumentation och utläggning.** NATVERK.md (Så spelar man, Hur det fungerar, gränserna), README, och överst i `relay.mjs`. Ordningen vid utläggning:
-   1. Reläet först: pusha steg 2–4 och vänta tills `/health` visar `open` och `quick`, eller starta om `msnt-relay` när `connections` är 0.
+   1. Reläet först: pusha steg 2–4 och vänta tills `/health` visar `open` och `quick`, eller starta om `msnt-relay` när `connections` och `held` är 0.
    2. Sedan webben (steg 5–6).
 
    Kommer webben ut först fungerar den ändå, eftersom den känner av ett gammalt relä. Men listan syns inte förrän reläet har bytts.

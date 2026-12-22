@@ -59,6 +59,24 @@ static void test_berget_level(void)
     CHECK(S.stone_count == 0 && S.gate_count == 0 && S.cave_count == 0);
 }
 
+/* blinking after the bubble let go he lifts a stone as ever; knocked, he does not */
+static void test_stone_in_bubble_grace(void)
+{
+    stone_t *st;
+    berget(1);
+    st = &S.stones[0];
+    st->x = FX(5560);
+    place(st->x - FX(20));
+    run(0, 3);
+    S.players[PLAYER_LASSE].hurt = HURT_TICKS;
+    run(IN_DOWN, 1);
+    CHECK(st->holder < 0);
+    run(0, 1);
+    S.players[PLAYER_LASSE].hurt = S.players[PLAYER_LASSE].grace = BUBBLE_GRACE;
+    run(IN_DOWN, 1);
+    CHECK(S.players[PLAYER_LASSE].hurt > 0 && st->holder == PLAYER_LASSE && stone_held(&S, PLAYER_LASSE));
+}
+
 /* ↓ beside a stone lifts it; it goes where he goes; ↓ sets it down in front of him; attack
    throws it */
 static void test_stone_lift_carry_throw(void)
@@ -742,6 +760,7 @@ const test_case BERGET_TESTS[] = {
     { "two bots take a way each and open for each other", test_split_bots },
     { "Berget 5-1: stones, cliffs, a gate and two caves", test_berget_level },
     { "a stone: lifted, carried, set down, thrown, dropped", test_stone_lift_carry_throw },
+    { "a stone: lifted while blinking out of a bubble", test_stone_in_bubble_grace },
     { "a stone is a step, and stones stand on stones", test_stone_step },
     { "a gate stops; its plate opens it", test_gate_plate },
     { "a cliff is climbed from a stone at its foot", test_cliff },

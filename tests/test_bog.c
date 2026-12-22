@@ -103,6 +103,21 @@ static void test_moss_mat_crossing(void)
     CHECK(S.players[0].horses == MAX_HORSES && S.players[1].horses == MAX_HORSES);
 }
 
+/* blinking after the bubble let go one takes the lantern as ever; knocked, one does not */
+static void test_lantern_in_bubble_grace(void)
+{
+    bog(5);
+    S.tomte.count = 0;
+    S.players[0].b.x = FX(250);
+    S.players[1].b.x = FX(80);
+    S.players[0].hurt = HURT_TICKS;
+    step_n(&S, IN_RIGHT, 0, 1);
+    CHECK(S.lantern_holder == -1);
+    S.players[0].hurt = S.players[0].grace = BUBBLE_GRACE;
+    step_n(&S, IN_RIGHT, 0, 1);
+    CHECK(S.players[0].hurt > 0 && S.lantern_holder == PLAYER_LASSE);
+}
+
 /* the lantern: taken with empty hands, carried, set down with attack, dropped by a knock */
 static void test_lantern(void)
 {
@@ -514,6 +529,7 @@ const test_case BOG_TESTS[] = {
     { "a moss mat sinks under a foot and gives way", test_moss_mat },
     { "a moss mat holds long enough to hop across", test_moss_mat_crossing },
     { "the lantern: taken, carried, set down, dropped", test_lantern },
+    { "the lantern: taken while blinking out of a bubble", test_lantern_in_bubble_grace },
     { "the will-o'-wisp hovers in a figure eight", test_wisp },
     { "steel goes through a will-o'-wisp, the seeds lull it", test_wisp_only_seeds },
     { 0, 0 }

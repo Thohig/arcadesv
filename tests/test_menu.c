@@ -332,6 +332,24 @@ static void test_menu_title(void)
         CHECK(m.count == 8);
         for (i = 0; i < 8 && i < m.count; i++) CHECK(m.items[i] == want[i]);
     }
+    /* the level from its start: the row says when it takes a match, in both languages, and is
+       no longer than the row under it */
+    CHECK(strcmp(menu_label(&m, MI_RESTART), str_get(STR_MENU_RESTART)) == 0);
+    {
+        uint32_t sig = menu_sig(&m);
+        int lang;
+        m.restart_costs = 1;
+        CHECK(menu_sig(&m) != sig);
+        for (lang = 0; lang < LANG_COUNT; lang++) {
+            str_set_language((language)lang);
+            CHECK(strcmp(menu_label(&m, MI_RESTART), str_get(STR_MENU_RESTART_MATCH)) == 0);
+            CHECK(strcmp(str_get(STR_MENU_RESTART_MATCH), str_get(STR_MENU_RESTART)) != 0);
+            CHECK(strstr(str_get(STR_MENU_RESTART_MATCH), lang == LANG_SV ? "sticka" : "match") != NULL);
+            CHECK(strlen(str_get(STR_MENU_RESTART_MATCH)) <= strlen(str_get(STR_MENU_REREAD)));
+        }
+        str_set_language(LANG_SV);
+        m.restart_costs = 0;
+    }
     while (m.items[m.sel] != MI_HELPER) menu_key(&m, MK_DOWN);
     CHECK(menu_key(&m, MK_OK) == MI_HELPER && m.help_off == 1 && strcmp(menu_label(&m, MI_HELPER), str_get(STR_MENU_HELPER_OFF)) == 0);
 

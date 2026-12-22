@@ -34,8 +34,10 @@
    hunt (2026-12-16). 5: the bubble by water, the troll's bell and the other fixes of the second
    bug hunt (2026-12-22). 6: the bubble fetches who is left before deep water (the same day).
    7: and Lasse, when the others are over it (the same day). 8: the grace when the bubble lets
-   go, no coyote jump out of a knock and the other fixes of the third bug hunt (the same day). */
-#define NET_RULES 8
+   go, no coyote jump out of a knock and the other fixes of the third bug hunt (the same day).
+   9: that grace only keeps a knock away: one steers, lifts and picks up as ever during it (the
+   same day). */
+#define NET_RULES 9
 #define NET_WINDOW 64 /* steps of keys kept; the delay must be well below this */
 #define NET_HASH_EVERY 50
 #define NET_START_BYTES 40 /* the host's progress bytes (campaign.h, PROGRESS_BYTES) */

@@ -141,6 +141,10 @@ Byggt 2026-12-16, i planens ordning. Förslagen i frågorna gällde: bron står 
 - `msnt_campaign <frö> <par> 1` med frö 1–5 och par 0–2: alla 15 når THE END i modigt läge, och bron lades i alla (tabellen i [PROVSPELNING.md](../PROVSPELNING.md#drömbron-2026-12-16)).
 - Provspelningen, buggjakten och kampanjen i det vanliga läget ger samma utdata som före ändringen.
 
+### Ändrat 2026-12-22
+
+- **R i drömmen börjar om drömmen**, inte banan: de sover vidare, och höljets dimblad ligger kvar i den. Blir de tagna vaknar de där de somnade, och når de banans början läggs bron som vanligt. Se [PLAN_MODIGT.md](PLAN_MODIGT.md), *Så blev det*.
+
 ### Kvar att pröva
 
 - Hur länge barn står kvar vid höljet innan de förstår ledtråden. Talgoxen kommer efter `HELP_AFTER` (40 sekunder utan framsteg), och Maran efter 20 sekunders stillhet. Står de inte stilla av sig själva kommer talgoxen först.

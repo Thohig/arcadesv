@@ -692,6 +692,7 @@ static void open_menu(int screen)
     /* the book's ways to find the friend: a code given or got, or a Mac near */
     G.menu.book_friends = 1 << BOOK_FRIEND_INVITE | 1 << BOOK_FRIEND_CODE | 1 << BOOK_FRIEND_NEAR;
     G.menu.in_level = G.camp.mode == CAMP_PLAY;
+    G.menu.restart_costs = campaign_restart_costs(&G.camp);
     G.menu.low_detail = G.scene.low_detail;
     G.menu.rec_lines = 0;
     if (screen == MENU_PAUSE) records_to_menu(&G.records, &G.camp, &G.menu);

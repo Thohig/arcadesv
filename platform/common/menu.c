@@ -423,7 +423,7 @@ const char *menu_label(const menu_t *m, int item)
     case MI_NEW: id = STR_MENU_NEW; break;
     case MI_PLAY: id = STR_MENU_PLAY; break;
     case MI_RESUME: id = STR_MENU_RESUME; break;
-    case MI_RESTART: id = STR_MENU_RESTART; break;
+    case MI_RESTART: id = m->restart_costs ? STR_MENU_RESTART_MATCH : STR_MENU_RESTART; break;
     case MI_REREAD: id = STR_MENU_REREAD; break;
     case MI_PLAYERS:
         id = players[m->players >= 0 && m->players < PLAYERS_COUNT ? m->players : 0];
@@ -614,7 +614,7 @@ uint32_t menu_sig(const menu_t *m)
                  (uint32_t)m->bonus_region * 40503u + (uint32_t)m->pair * 7919u + (uint32_t)m->book_how * 104729u +
                  (uint32_t)m->book_me * 15485863u + (uint32_t)m->book_friend * 3571u + (uint32_t)m->book_start * 524287u +
                  (uint32_t)m->book_asked * 2147483647u + (uint32_t)m->book_known * 86028121u +
-                 (uint32_t)m->jul * 433494437u;
+                 (uint32_t)m->jul * 433494437u + (uint32_t)m->restart_costs * 2750159u;
     int i;
     for (i = 0; i < 2 * KA_COUNT; i++) k = k * 2654435761u + (uint32_t)m->keys[i / KA_COUNT][i % KA_COUNT];
     return ((uint32_t)m->screen | (uint32_t)m->sel << 4 | (uint32_t)m->count << 9 | (uint32_t)m->players << 14 |

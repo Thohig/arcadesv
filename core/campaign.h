@@ -119,8 +119,11 @@ int campaign_continue(campaign_t *c, const progress_t *saved, uint32_t seed);
 void campaign_step(campaign_t *c, const input_t *in);
 /* Plays the current level again from its start (R in the shells). In the brave setting it costs
    a match, as a game over does, and with the box empty it is CAMP_OUT; not where nobody can lose
-   (Maran's dream, the top of Kullen). */
+   (the top of Kullen). In Maran's dream, in every setting, it is the dream that starts over, as
+   when it began: they sleep on, and it costs nothing. */
 void campaign_restart_level(campaign_t *c);
+/* 1 when campaign_restart_level would take a match now (the pause menu says so). */
+int campaign_restart_costs(const campaign_t *c);
 /* Network play, after campaign_new or campaign_continue: a picture each (game_state.split). */
 void campaign_set_split(campaign_t *c, int on);
 /* Shows the current level's page again; the level starts over when it is turned. */

@@ -87,10 +87,10 @@ const char *const STRINGS_EN_JUL[STR_COUNT] = {
         "Seven kinds of Christmas flowers lay in Majken's bunch, and then something happened. The Christmas tree in the yard "
         "began to spin all by itself, and the garlands swung round like a merry-go-round. In "
         "the snow below glowed saffron buns, more than anyone could count.\n\n"
-        "\"Just for a little while,\" said Dad. \"Mosslurk can't run far in a minute.\"\n\n"
+        "\"Just for a little while,\" said Dad. \"Mosslurk can't run far in half a minute.\"\n\n"
         "But the Gnome's cat was already sitting there waiting, and it likes saffron buns too.",
     [STR_STORY_BONUS_SKOGEN] =
-        "Out among the spruces the snow fell so thick that it looked like dandelion fluff. The wind picked up, and the flakes rose toward the treetops, where the saffron buns glowed like little lanterns.\n\n\"Just one minute,\" said Dad. \"Then we run after Mosslurk again.\"",
+        "Out among the spruces the snow fell so thick that it looked like dandelion fluff. The wind picked up, and the flakes rose toward the treetops, where the saffron buns glowed like little lanterns.\n\n\"Just half a minute,\" said Dad. \"Then we run after Mosslurk again.\"",
     [STR_STORY_BONUS_TJARNEN] =
         "The tarn lay smooth under the ice, but in the middle of it the lily pads danced, up and down, twice as fast as before. On every pad lay a saffron bun.\n\n\"They're dancing for us,\" said Majken. \"Come on!\"",
     [STR_STORY_BONUS_MYREN_TITLE] = "The Lucia Lads' Saffron Buns",

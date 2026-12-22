@@ -442,6 +442,9 @@ typedef enum {
     STR_HOLJE_TIP, STR_DREAM_BRIDGE, STR_STORY_MYREN_BRAVE,
     /* the trio (docs/planer/PLAN_TRE.md): the book's fourth answer to who plays, after STR_BOOK_PAIR2 */
     STR_BOOK_PAIR_ALL,
+    /* the pause menu's row for the level from its start, where it takes a match in the brave
+       setting (campaign_restart_costs) */
+    STR_MENU_RESTART_MATCH,
     STR_COUNT
 } string_id;
 
