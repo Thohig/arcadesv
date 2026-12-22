@@ -708,6 +708,45 @@ static int queued_down(const bot_t *b)
 #define FENCE_SLIDE_AT 50 /* ↓ this far before it */
 #define STUCK_RUN 140 /* the run at a wedged stone */
 
+/* A short run from the side she is on, and a slide tackle into a wedged stone (Majken) */
+static input_t slide_into_stone(bot_t *b, const game_state *s, const player_t *p, const stone_t *st)
+{
+    const body_t *me = &p->b;
+    int side = me->x > st->x ? 1 : -1;
+    fx from = st->x + side * FX(STONE_W / 2 + BODY_HALF_W + 6), d = (me->x - from) * side; /* d: how far out */
+    input_t out = side > 0 ? IN_RIGHT : IN_LEFT, at = side > 0 ? IN_LEFT : IN_RIGHT;
+    (void)s;
+    if (b->retreat) {
+        if (d > FX(STUCK_RUN)) b->retreat = 0;
+        return out;
+    }
+    if (d <= FX(2)) {
+        b->retreat = 1;
+        return out;
+    }
+    if (p->slide > 0 || queued_down(b)) return at; /* into it, or the ↓ is on its way */
+    if (d - fx_abs(me->vx) * (b->persona->human && b->delay ? b->delay : b->persona->reaction) < FX(FENCE_SLIDE_AT) &&
+        fx_abs(me->vx) > fx_mul(body_tuning(me)->walk_max, SLIDE_MIN_SPEED_MUL) && p->cool <= 0)
+        return at | IN_DOWN; /* (where she will be when the ↓ arrives after her reaction time) */
+    return at;
+}
+
+/* With the key there too: a wedged stone someone has been by STONE_HELP_TICKS, and still wedged
+   (a small child as Lasse): Majken slides it loose (core/stone.c) */
+static int unstick_work(bot_t *b, const game_state *s, const player_t *p, input_t *in)
+{
+    int i;
+    if (!player_can(s, b->idx, KIT_SLING) || player_can(s, b->idx, KIT_KEY) || p->riding || (!p->b.ground && p->slide <= 0)) return 0;
+    for (i = 0; i < s->stone_count; i++) {
+        const stone_t *st = &s->stones[i];
+        if (!st->stuck || st->holder >= 0 || st->stuck_t < STONE_HELP_TICKS || fx_abs(st->x - p->b.x) > FX(600)) continue;
+        if (fx_abs(st->y - p->b.y) > FX(STONE_H + STONE_LOOSEN_DY)) continue; /* not on her level */
+        *in = slide_into_stone(b, s, p, st);
+        return 1;
+    }
+    return 0;
+}
+
 /* Lasse fetches the stones the map wants somewhere, carries them there and sets them down. */
 static int stone_work(bot_t *b, const game_state *s, const player_t *p, input_t *in)
 {
@@ -745,25 +784,8 @@ static int stone_work(bot_t *b, const game_state *s, const player_t *p, input_t 
     {
         const stone_t *st = &s->stones[best];
         if (st->stuck && !player_can(s, b->idx, KIT_KEY)) {
-            /* wedged, and no key in the pair: a short run from the side she is on, and a slide
-               tackle into it (Majken) */
-            int side = me->x > st->x ? 1 : -1;
-            fx from = st->x + side * FX(STONE_W / 2 + BODY_HALF_W + 6), d = (me->x - from) * side; /* d: how far out */
-            input_t out = side > 0 ? IN_RIGHT : IN_LEFT, at = side > 0 ? IN_LEFT : IN_RIGHT;
-            if (b->retreat) {
-                *in = out;
-                if (d > FX(STUCK_RUN)) b->retreat = 0;
-            } else if (d <= FX(2)) {
-                b->retreat = 1;
-                *in = out;
-            } else if (p->slide > 0 || queued_down(b)) {
-                *in = at; /* into it, or the ↓ is on its way */
-            } else if (d - fx_abs(me->vx) * (b->persona->human && b->delay ? b->delay : b->persona->reaction) < FX(FENCE_SLIDE_AT) &&
-                       fx_abs(me->vx) > fx_mul(body_tuning(me)->walk_max, SLIDE_MIN_SPEED_MUL) && p->cool <= 0) {
-                *in = at | IN_DOWN; /* (where she will be when the ↓ arrives after her reaction time) */
-            } else {
-                *in = at;
-            }
+            /* wedged, and no key in the pair: a slide tackle into it (Majken) */
+            *in = slide_into_stone(b, s, p, st);
             return 1;
         }
         if (st->stuck) {
@@ -1684,6 +1706,7 @@ static input_t decide_work(bot_t *b, const game_state *s)
         if (fence_work(b, s, p, &m)) return m;
         if (chime_work(b, s, p, &m)) return m;
         if (player_can(s, b->idx, CAN_LIFT) && stone_work(b, s, p, &m)) return m;
+        if (unstick_work(b, s, p, &m)) return m;
         if (gate_work(b, s, p, &m)) return m;
     }
 
@@ -1959,10 +1982,17 @@ static int drop_to_shoot(const bot_t *b, const game_state *s, int32_t z)
     return 0;
 }
 
+/* the steps until what it decides now is pressed (bot_input): a person's reaction time varies */
+static int32_t ride_delay(const bot_t *b)
+{
+    int32_t d = b->persona->human && b->delay ? b->delay : b->persona->reaction;
+    return d < 1 ? 1 : d > BOT_MAX_DELAY ? BOT_MAX_DELAY : d;
+}
+
 static input_t ride_decide(bot_t *b, const game_state *s)
 {
     const raft_t *r = &s->rafts[b->idx];
-    int32_t delay = b->persona->reaction < 1 ? 1 : b->persona->reaction;
+    int32_t delay = ride_delay(b);
     /* it acts `delay` steps from now: plan for where the stream will be then */
     int32_t z = FX_INT(s->ride_z + RIDE_SPEED * delay);
     int32_t best = r->lane, best_cost = 0, i, lane, planned = r->lane, hop_pending = 0;
@@ -2032,7 +2062,7 @@ static input_t ride_decide(bot_t *b, const game_state *s)
 static input_t boat_decide(bot_t *b, const game_state *s)
 {
     const raft_t *r = &s->rafts[b->idx];
-    int32_t delay = b->persona->reaction < 1 ? 1 : b->persona->reaction;
+    int32_t delay = ride_delay(b);
     int32_t z = FX_INT(s->ride_z + s->boat_v * delay), i, lane, best = r->lane, best_cost = 0;
     fx want, ahead;
     input_t in = 0;
@@ -2098,7 +2128,7 @@ static int32_t cart_lane_at(const game_state *s, int32_t z)
 static input_t cart_decide(bot_t *b, const game_state *s)
 {
     const raft_t *r = &s->rafts[b->idx];
-    int32_t delay = b->persona->reaction < 1 ? 1 : b->persona->reaction;
+    int32_t delay = ride_delay(b);
     int32_t z = FX_INT(s->ride_z + (s->rafts[0].crash > 0 ? 0 : RIDE_SPEED * delay));
     int32_t i, j, queued = 0, hop_pending = 0;
     input_t in = 0;
@@ -2219,8 +2249,10 @@ input_t bot_input(bot_t *b, const game_state *s)
            (so no press is lost or made twice), slower late in the night */
         const bot_persona *ps = b->persona;
         int i, waiting = 0;
+        /* (on a ride every key is a reaction, the lane presses too) */
+        input_t react = (input_t)(IN_JUMP | IN_ATTACK | IN_DOWN | (s->ride ? IN_LEFT | IN_RIGHT : 0));
         for (i = 0; i < BOT_MAX_DELAY; i++)
-            if (b->queue[i] & (IN_JUMP | IN_ATTACK | IN_DOWN)) waiting = 1;
+            if (b->queue[i] & react) waiting = 1;
         if (!b->delay || (!waiting && rng_chance(&b->rng, 1, 8))) {
             int32_t hi = ps->reaction_hi + (ps->reaction_hi - ps->reaction) * game_region_night_percent(s) / 200;
             b->delay = rng_range(&b->rng, ps->reaction, hi + 1);

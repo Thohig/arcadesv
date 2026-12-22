@@ -1035,7 +1035,23 @@ static void test_bonus_wisp_no_flower(void)
     CHECK(n > 0); /* (in a level it does) */
 }
 
+/* A dandelion pose carried up onto his shoulders ends there as on the ground (here one cannot
+   start one up there: it takes ground under the feet). */
+static void test_blow_ends_on_shoulders(void)
+{
+    fresh();
+    S.players[1].b.x = S.players[0].b.x;
+    S.players[1].b.y = S.players[0].b.y - FX(SHOULDER_Y);
+    S.players[1].riding = 1;
+    step_n(&S, 0, 0, 2);
+    CHECK(S.players[1].riding);
+    S.players[1].blow = BLOW_TICKS;
+    step_n(&S, 0, 0, BLOW_TICKS + 2);
+    CHECK(S.players[1].riding && S.players[1].blow == 0);
+}
+
 const test_case RULE_TESTS[] = {
+    { "a dandelion pose ends on his shoulders too", test_blow_ends_on_shoulders },
     { "a knock leaves no jump in the step after", test_knock_leaves_no_jump },
     { "Mosslurven gone in the moss is not scared", test_moss_gone_not_scared },
     { "the hidden music box is not found by a bubble", test_secret_not_by_bubble },

@@ -129,26 +129,32 @@ static void start_level(campaign_t *c)
     c->t = 0;
 }
 
+/* The dream from its start, in the mirrored level, with what they had when they fell asleep. */
+static void dream_start(campaign_t *c)
+{
+    carry_t carry;
+    carry.night = c->awake.night;
+    carry.sounds = c->awake.sounds_found;
+    carry.split = c->split;
+    carry.pair = c->pair;
+    carry.spare = c->awake.spare;
+    carry.easy = c->easy;
+    game_init_carry(&c->game, &c->level, c->seed ^ 0x6d617261u ^ ((uint32_t)c->saves << 16), &carry);
+    dream_init(&c->game);
+    c->dreaming = 1;
+}
+
 /* Maran came: the level as it is now is kept, and its mirror image is the dream. */
 static void dream(campaign_t *c)
 {
     progress_t *p = &c->progress;
-    carry_t carry;
     c->awake = c->game;
     c->awake.mara_rides = c->awake.mara_t = c->awake.mara_ok = 0;
     c->check.mara_ok = 0; /* nor again after a game over */
     p->mara |= 1 << (LEVELS[p->level].region - 1);
     c->saves++;
     level_mirror(&c->level);
-    carry.night = c->game.night;
-    carry.sounds = c->game.sounds_found;
-    carry.split = c->split;
-    carry.pair = c->pair;
-    carry.spare = c->game.spare;
-    carry.easy = c->easy;
-    game_init_carry(&c->game, &c->level, c->seed ^ 0x6d617261u ^ ((uint32_t)c->saves << 16), &carry);
-    dream_init(&c->game);
-    c->dreaming = 1;
+    dream_start(c);
 }
 
 /* The dream is over: the level as it was, and a dream voice for who reached its start. */
@@ -477,6 +483,15 @@ int campaign_play_bonus(campaign_t *c, const progress_t *saved, int region, uint
 void campaign_restart_level(campaign_t *c)
 {
     if (c->mode != CAMP_PLAY) return;
+    if (c->dreaming) {
+        /* in Maran's dream it is the dream that starts over, and they sleep on: they wake where
+           they fell asleep, with what they had then (not in the level's start, with the horses
+           and the night back) */
+        c->saves++; /* a new seed for the new try */
+        dream_start(c);
+        c->t = 0;
+        return;
+    }
     c->saves++; /* a new seed for the new try */
     start_level(c);
 }

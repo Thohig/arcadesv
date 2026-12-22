@@ -179,6 +179,7 @@ typedef struct {
     int32_t laugh_cool;
     int32_t dir; /* the ring's way round, 1 or -1: from the first hit it turns back now and then */
     int32_t turned; /* steps since it last turned back (for the picture and the text) */
+    fx row; /* 0 in the ring, FX_ONE spread out in a row while they hover to be picked */
 } ring_t;
 
 typedef enum { RADE_AWAY = 0, RADE_RISE, RADE_SING, RADE_TURN, RADE_LISTEN, RADE_FLEE, RADE_HURT, RADE_GIVEN, RADE_GONE } rade_phase;
@@ -226,6 +227,7 @@ typedef struct {
     int32_t bell; /* the church bell (troll.c): carried like a stone, and it rings */
     int32_t stuck; /* wedged in the rock: nobody lifts or pushes it until a belly flop beside it */
     int32_t stuck_said; /* steps until "it is stuck" may be said again */
+    int32_t stuck_t; /* steps someone has been by it while wedged (STONE_HELP_TICKS) */
     fx home_x, home_y; /* where the map laid it: Berget's bonus level lays it there again each round */
 } stone_t;
 typedef struct {
@@ -954,7 +956,7 @@ fx game_wrap(const game_state *s, fx x); /* in a bonus level x is taken round th
 fx game_dx(const game_state *s, fx a, fx b); /* a - b, the short way round in a bonus level */
 int stone_held(const game_state *s, int idx);
 int on_held_stone(const game_state *s, int idx); /* standing on a stone the other holds up */
-void stones_slide_into(game_state *s, fx x, fx y); /* a slide tackle into a wedged stone (no key in the pair) */
+void stones_slide_into(game_state *s, fx x, fx y, int no_key); /* a slide tackle into a wedged stone (no key among them, or STONE_HELP_TICKS) */
 void stone_drop(game_state *s, int idx);
 input_t stone_hands(game_state *s, int idx, input_t k, int32_t prev);
 fx stone_landing(const game_state *s, const stone_t *self, const body_t *who, fx x, fx old_y, fx y); /* a stone top landed on, or 0 */

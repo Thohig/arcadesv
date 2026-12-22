@@ -29,8 +29,9 @@
    see, so that old and new builds never meet and part mid-hunt. 1: the texts with arg 0 (2026-12-13).
    101: this frozen line's own count, from 101 so that it never meets a number of main's: the
    fixes of main's three bug hunts that the code here has (the bubble by water and its grace, the
-   troll's bell, Kullen's bonus round, and the others; 2026-12-22). */
-#define NET_RULES 101
+   troll's bell, Kullen's bonus round, and the others; 2026-12-22). 102: the wisps hover in a row
+   and the nearest takes the hit, and Majken's slide looses a stone wedged for long (2026-12-22). */
+#define NET_RULES 102
 #define NET_WINDOW 64 /* steps of keys kept; the delay must be well below this */
 #define NET_HASH_EVERY 50
 #define NET_START_BYTES 40 /* the host's progress bytes (campaign.h, PROGRESS_BYTES) */

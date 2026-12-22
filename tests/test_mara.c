@@ -157,7 +157,43 @@ static void test_mirror(void)
     }
 }
 
+/* R in the dream starts the dream over, as when it began: they sleep on, and wake where they
+   fell asleep with what they had then, not in the level's start with the horses back. */
+static void test_mara_restart(void)
+{
+    static game_state before;
+    static const input_t RIGHT[NUM_PLAYERS] = { IN_RIGHT, IN_RIGHT };
+    fx x0, x1, moss;
+    int32_t night, saves, k;
+    into_level(6);
+    C.game.players[0].horses = 1;
+    still(MARA_TICKS + 2);
+    CHECK(C.dreaming);
+    before = C.awake;
+    night = C.game.night;
+    x0 = C.game.players[0].b.x;
+    x1 = C.game.players[1].b.x;
+    moss = C.game.moss.b.x;
+    for (k = 0; k < 2 * STEPS_PER_SECOND; k++) campaign_step(&C, RIGHT);
+    CHECK(C.dreaming && C.game.players[0].b.x != x0 && C.game.dream_t > 0);
+    saves = C.saves;
+    campaign_restart_level(&C);
+    CHECK(C.mode == CAMP_PLAY && C.dreaming && C.game.dream && !C.game.lost && !C.game.dream_end);
+    CHECK(C.saves > saves && C.game.tick == 0 && C.game.dream_t == 0);
+    CHECK(C.game.players[0].b.x == x0 && C.game.players[1].b.x == x1 && C.game.moss.b.x == moss);
+    CHECK(C.game.night == night && C.level.length == C.game.level_length);
+    /* caught in the dream begun again: awake where they stood, with the one horse */
+    C.game.dream_end = DREAM_CAUGHT;
+    for (k = 0; k < 3 && C.dreaming; k++) campaign_step(&C, NONE);
+    CHECK(!C.dreaming && C.game.players[0].horses == 1 && !C.game.mara_ok);
+    CHECK(memcmp(&C.game, &before, offsetof(game_state, event_count)) == 0);
+    /* awake, R is the level from its start as ever */
+    campaign_restart_level(&C);
+    CHECK(!C.dreaming && C.game.tick == 0 && C.game.players[0].horses == MAX_HORSES);
+}
+
 const test_case MARA_TESTS[] = {
+    { "R in the dream starts the dream over, not the level", test_mara_restart },
     { "Maran comes when both stand still", test_mara_comes },
     { "her shadow once, long before she comes", test_mara_glimpse },
     { "the dream: the night stands still, a knock wakes", test_mara_wake },

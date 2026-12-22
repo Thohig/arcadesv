@@ -543,6 +543,8 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define RING_SWAP_TICKS { TICKS(800), TICKS(650), TICKS(500) }
 #define RING_SWAP_LIFT 34 /* one goes over the other */
 #define RING_STOP_TICKS TICKS(8000) /* they hover still, to be picked */
+#define RING_ROW_GAP 80 /* hovering still, they spread out in a row this far apart, so none stands in the way of another */
+#define RING_ROW_TICKS TICKS(600) /* gliding from the ring to the row, and back */
 #define RING_PICK_TICKS TICKS(1600) /* after a pick, before they show again */
 #define RING_GIVE_TICKS TICKS(4000)
 #define RING_HIT_RADIUS 28
@@ -557,6 +559,10 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 /* a wedged stone ("stuck" in the map): a belly flop landing this close knocks it loose; trying it
    says "it is stuck" at most once in this long */
 #define STONE_LOOSEN_DX 90
+/* Someone has been by a wedged stone this long, and still no belly flop has loosened it: now
+   Majken's slide tackle loosens it too, also with Lasse there (a small child as Lasse, 2026-12-16) */
+#define STONE_HELP_TICKS TICKS(20000)
+#define STONE_HELP_NEAR 260
 #define STONE_LOOSEN_DY 40
 #define STONE_STUCK_SAY TICKS(4000)
 #define STONE_CARRY_Y 104 /* its feet over his, carried over his head */
@@ -591,7 +597,7 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define BOT_THROW_FAR 170 /* a bot throws at a creature from between these */
 #define BOT_THROW_NEAR 70
 #define RING_BOT_LOOK TICKS(1400) /* a bot with the lantern stays this long under each */
-#define RING_BOT_THROW 110 /* a bot throws from this far off */
+#define RING_BOT_THROW 40 /* a bot throws from this far off: in the gap next to it, with no other in the way */
 
 /* ---- Bergtrollet, the meeting in Berget 5-2 (troll.c) ---- */
 #define TROLL_HITS 3

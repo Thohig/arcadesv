@@ -395,12 +395,14 @@ void stones_pound(game_state *s, fx x, fx y)
     }
 }
 
-/* Without the key (Majken and Stina): a slide tackle into a wedged stone knocks it loose */
-void stones_slide_into(game_state *s, fx x, fx y)
+/* Without the key (Majken and Stina), or once someone has been by it STONE_HELP_TICKS: a slide
+   tackle into a wedged stone knocks it loose */
+void stones_slide_into(game_state *s, fx x, fx y, int no_key)
 {
     int i;
     for (i = 0; i < s->stone_count; i++) {
         const stone_t *st = &s->stones[i];
+        if (!no_key && st->stuck_t < STONE_HELP_TICKS) continue;
         if (st->stuck && st->holder < 0 && fx_abs(st->x - x) <= FX(STONE_W / 2 + BODY_HALF_W + 4) && fx_abs(st->y - y) <= FX(STONE_H + STONE_LOOSEN_DY))
             stones_pound(s, st->x, st->y);
     }
@@ -664,8 +666,17 @@ void stones_step(game_state *s)
 {
     int i;
     if (!s->stone_count && !s->gate_count && !s->cave_count) return;
-    for (i = 0; i < s->stone_count; i++)
-        if (s->stones[i].stuck_said > 0) s->stones[i].stuck_said--;
+    for (i = 0; i < s->stone_count; i++) {
+        stone_t *st = &s->stones[i];
+        int k;
+        if (st->stuck_said > 0) st->stuck_said--;
+        if (!st->stuck || st->stuck_t >= STONE_HELP_TICKS) continue;
+        for (k = 0; k < NUM_PLAYERS; k++)
+            if (!s->players[k].resting && !s->players[k].bubble && fx_abs(s->players[k].b.x - st->x) < FX(STONE_HELP_NEAR)) {
+                st->stuck_t++;
+                break;
+            }
+    }
     stones_move(s);
     plates_gates_step(s);
     caves_step(s);

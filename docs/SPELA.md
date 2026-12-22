@@ -62,7 +62,7 @@ Standardtangenterna gäller platserna: den första i paret har den vänstra upps
 | Piltangenterna, W / S | väljer i menyerna |
 | Mellanslag, Enter, E | bekräftar; på sagosidorna vänder hopp eller attack bladet |
 | Esc | går tillbaka, och öppnar pausmenyn i en bana |
-| R | börjar om banan |
+| R | börjar om banan (i Marans dröm börjar drömmen om) |
 | M | ljudet av eller på, också i menyerna |
 | F (på webben också dubbelklick) | helskärm på webben och i SDL; SDL minns det |
 | F1 | felsökningsinformation och bildfrekvens |

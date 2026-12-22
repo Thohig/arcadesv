@@ -5,7 +5,10 @@
  * before each dance it rings and glows (RING_SHOW), so the players can see which it is. Then
  * the ring turns and now and then two of them change places through the middle (RING_DANCE),
  * and the players must keep their eyes on the right one. When the dance stops they hover still
- * (RING_STOP), and the players hit the one they believe in with steel or a cone.
+ * (RING_STOP), and the players hit the one they believe in with steel or a cone. To hover they
+ * glide out of the ring into a row, in the order they stood from left to right, with room
+ * between them: in the flat ring a cone thrown from the side met the false ones in front first.
+ * A blow that reaches two counts for the nearer.
  *
  * The lantern helps: in its light a lantern man shows his face, and the false ones grin. But
  * the one carrying it has only one hand free and cannot throw, so one lights the way and the
@@ -57,10 +60,29 @@ static void slot_pos(const ring_t *r, int32_t slot, fx *x, fx *y)
     *y = FX(RING_CY) + fx_mul(RING_RY, fx_sin(a + FX(64))); /* the front of the ring is lower */
 }
 
+/* its place in the row they hover in: the order they stand in the ring, from the left */
+static fx row_x(const ring_t *r, int i)
+{
+    fx x, y, xj;
+    int j, rank = 0;
+    slot_pos(r, r->slot[i], &x, &y);
+    for (j = 0; j < RING_LIGHTS; j++) {
+        if (j == i) continue;
+        slot_pos(r, r->slot[j], &xj, &y);
+        if (xj < x || (xj == x && j < i)) rank++;
+    }
+    return FX(RING_CX + (rank - RING_LIGHTS / 2) * RING_ROW_GAP);
+}
+
 void ring_light(const game_state *s, int i, fx *x, fx *y)
 {
     const ring_t *r = &s->ring;
     slot_pos(r, r->slot[i], x, y);
+    if (r->row > 0) {
+        /* out of the ring into the row, eased at both ends */
+        fx k = fx_mul(fx_mul(r->row, r->row), FX(3) - 2 * r->row);
+        *x += fx_mul(row_x(r, i) - *x, k);
+    }
     if (r->swap_a >= 0 && (i == r->swap_a || i == r->swap_b)) {
         /* changing places through the middle: from the other one's slot to its own, one high
            over, the other a little under */
@@ -88,6 +110,14 @@ void ring_step(game_state *s)
     if (!r->meet) return;
     if (r->laugh_cool > 0) r->laugh_cool--;
     r->t++;
+    /* hovering to be picked they stand in a row; to show and dance, in the ring */
+    if (r->phase == RING_STOP || r->phase == RING_RIGHT || r->phase == RING_WRONG || r->phase == RING_GIVEN) {
+        r->row += FX_ONE / RING_ROW_TICKS;
+        if (r->row > FX_ONE) r->row = FX_ONE;
+    } else if (r->row > 0) {
+        r->row -= FX_ONE / RING_ROW_TICKS;
+        if (r->row < 0) r->row = 0;
+    }
     h = r->hits < RING_HITS ? r->hits : RING_HITS - 1;
     switch (r->phase) {
     case RING_SHOW:
@@ -164,12 +194,17 @@ int ring_hit(game_state *s, fx x, fx y, int owner)
 {
     ring_t *r = &s->ring;
     int i, hit = -1;
+    int64_t best = 0;
     (void)owner;
     if (!r->meet || r->phase == RING_GIVEN) return 0;
-    for (i = 0; i < RING_LIGHTS && hit < 0; i++) {
+    for (i = 0; i < RING_LIGHTS; i++) {
+        /* the nearest of those it reaches, not the first in the list */
         fx lx, ly;
+        int64_t d;
         ring_light(s, i, &lx, &ly);
-        if (fx_within(lx - x, ly - y, FX(RING_HIT_RADIUS))) hit = i;
+        if (!fx_within(lx - x, ly - y, FX(RING_HIT_RADIUS))) continue;
+        d = (int64_t)(lx - x) * (lx - x) + (int64_t)(ly - y) * (ly - y);
+        if (hit < 0 || d < best) { hit = i; best = d; }
     }
     if (hit < 0) return 0;
     if (r->phase != RING_STOP) {

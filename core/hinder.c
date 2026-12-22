@@ -388,7 +388,6 @@ void creature_stomp(game_state *s, int k, creature_t *e)
     p->b.coast = 0;
     p->b.coyote = 0;
     p->b.jbuf = 0;
-    p->pound = 0; /* a belly flop onto a väsen is a stomp: the bounce is no flop, and no shockwave where it lands */
     p->slide = 0;
     p->stomps++;
     if (!(s->hinder_tips & HTIP_STOMP)) {

@@ -28,9 +28,10 @@ static uint32_t play_version(int version)
 
 /* taken from main at c5bdaff, before the trailer's shots had a pair, keys or flags; and taken
    again when the fixes of main's bug hunts came here (2026-12-22): the bubble's grace is a word
-   more a player in the hash (player_t.grace), and the rules they change play the shots anew */
-#define OLD_LONG 0x3c474801u
-#define OLD_SHORT 0x22982454u
+   more a player in the hash (player_t.grace), and the rules they change play the shots anew; and
+   when the wisps' row and the wedged stone's count came (ring_t.row, stone_t.stuck_t): two words more */
+#define OLD_LONG 0x95284391u
+#define OLD_SHORT 0x0f85bf04u
 
 static void old_trailer_unchanged(void)
 {
