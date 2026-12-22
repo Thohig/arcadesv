@@ -158,13 +158,13 @@ fx game_seen_left(const game_state *s) { return game_seen_left_of(s->camera_x); 
 /*
  * Network play: each machine follows its own figure, drawn a little towards the other one (the
  * soft rubber band between them is in actors.c). The shell eases its picture there by
- * CAMERA_FOLLOW a step; it is only a picture, so the machines need not agree on it. Meetings
- * and rides keep the one shared picture.
+ * CAMERA_FOLLOW a step; it is only a picture, so the machines need not agree on it. Meetings,
+ * bonus levels and rides keep the one shared picture.
  */
 fx game_view_target(const game_state *s, int me)
 {
     fx own, pull, target;
-    if (!s->split || s->encounter || s->rade.meet || s->ring.meet || s->ride || me < 0 || me >= NUM_PLAYERS) return s->camera_x;
+    if (!s->split || s->encounter || s->rade.meet || s->ring.meet || s->troll.on || s->kulle.on || s->bonus.on || s->ride || me < 0 || me >= NUM_PLAYERS) return s->camera_x;
     own = s->players[me].b.x;
     pull = fx_clamp((s->players[1 - me].b.x - own) / 5, -FX(SPLIT_VIEW_PULL), FX(SPLIT_VIEW_PULL));
     target = own + pull + FX(CAMERA_LEAD) - FX(VIEW_W / 2);

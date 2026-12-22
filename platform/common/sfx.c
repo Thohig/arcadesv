@@ -352,9 +352,16 @@ typedef struct {
 /* One sample of layer `l` at sample j of its length n (0 <= j < n), 32767 at full volume. */
 static int32_t layer_sample(const render_ctx *r, const layer *l, voice *v, int32_t j, int32_t n)
 {
-    int32_t t = (int32_t)(((uint32_t)j << 16) / (uint32_t)n), c, f, w, e, a, rel;
+    int32_t t, c, f, w, e, a, rel;
     int count = ARPS[l->arp][0], note = 0;
-    uint32_t dt;
+    uint32_t dt, tj = (uint32_t)j, tn = (uint32_t)n;
+    /* how far into the layer, 1/65536: a layer of 65536 samples or more (the bell at 48 kHz)
+       is halved first, so that j << 16 stays within 32 bits */
+    while (tn > 65535) {
+        tj >>= 1;
+        tn >>= 1;
+    }
+    t = (int32_t)((tj << 16) / tn);
     /* pitch: the sweep, the arpeggio note and the vibrato */
     switch (l->curve) {
     case C_OUT: c = 65536 - (int32_t)((uint32_t)(65536 - t) * (uint32_t)(65536 - t) >> 16); break;
@@ -575,7 +582,8 @@ int32_t sfx_gate_play(sfx_gate *g, int id, uint32_t now_ms, int32_t *rate)
     gain = gain * (232 + (int32_t)(r % 25)) >> 8; /* and up to 1 dB lower, at random */
     spread = POLICY[id].spread;
     if (spread) *rate = 65536 + ((int32_t)(r >> 8 & 0xFFFF) % (2 * spread + 1) - spread) * 64;
-    g->heat[id] = heat + 256;
+    /* the heat stops where the gain does, or a long walk would take minutes to cool off */
+    g->heat[id] = (heat > HEAT_MAX ? HEAT_MAX : heat) + 256;
     g->last[id] = now_ms;
     g->started[id] = 1;
     return gain < 1 ? 1 : gain;

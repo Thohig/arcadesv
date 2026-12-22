@@ -95,7 +95,9 @@ int net_take(net_session *n, uint8_t *buf, int max); /* bytes to send; returns h
 /* Once per tick of the shell's clock: this machine's keys, for a step `delay` ahead. Returns 1
    if they were used, 0 if this side is already as far ahead as it may be. */
 int net_local(net_session *n, input_t keys);
-/* Both players' keys for the next step known? Then net_next fills them in and counts it. */
+/* Both players' keys for the next step known? Then net_next fills them in and counts it. Also
+   after the other side's goodbye (NET_GONE), for the steps whose keys came before it: the shell
+   plays those first, and acts on NET_GONE only when this is 0. */
 int net_ready(const net_session *n);
 void net_next(net_session *n, input_t in[2]);
 /* After simulating a step: its hash, checked against the other side's every NET_HASH_EVERY. */

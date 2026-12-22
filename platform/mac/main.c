@@ -1375,6 +1375,9 @@ static void net_pump(void)
         peers_to_menu();
     }
     st = link_poll();
+    /* the other has said goodbye: the steps whose keys came before it are played first (the
+       main loop), and only then is it gone (lockstep.h, net_ready) */
+    if (N.begun && N.s.status == NET_GONE && net_ready(&N.s)) { net_line(); return; }
     if (net_retry(st) && st != LINK_OPEN) { net_line(); return; }
     if (st == LINK_FAILED) {
         if (N.role_known && link_is_tcp() && N.s.token[0] && N.s.status < NET_DESYNC) {
@@ -1424,6 +1427,7 @@ static void net_pump(void)
         net_report(&N.s, (uint32_t)(G.camp.progress.level >= 0 && G.camp.progress.level < LEVEL_COUNT ? LEVELS[G.camp.progress.level].id : 0));
         net_flush();
     }
+    if (N.begun && N.s.status == NET_GONE && net_ready(&N.s)) { net_line(); return; } /* (as above) */
     if (N.s.status >= NET_DESYNC) {
         net_fail(N.s.status == NET_DESYNC ? STR_MENU_NET_DESYNC : N.s.status == NET_MISMATCH ? STR_MENU_NET_OTHER : STR_MENU_NET_GONE);
         return;

@@ -87,6 +87,9 @@ typedef struct {
     int32_t point_x;
     fx other_best; /* the companion: how far the other one has come, */
     int32_t other_stuck; /* and for how many steps it has come no further */
+    /* the level it plays: when the tick goes back or the level changes, a new level (or the same
+       one again) has started, and bot_input forgets what it knew of the last one */
+    int32_t seen_tick, seen_level;
 } bot_t;
 
 void bot_init(bot_t *b, const bot_persona *persona, int idx, uint32_t seed);

@@ -250,12 +250,16 @@ void campaign_set_pair(campaign_t *c, int32_t pair)
     (void)sizeof(char[STR_PAIRS == PAIR_COUNT ? 1 : -1]);
 }
 
+/* More sounds than a chase has: no save of the game's own holds that many, and the count goes on
+   from it (a broken file, or the other machine's start, must not make it run over). */
+#define PROGRESS_SOUNDS_MAX 9999
+
 int campaign_continue(campaign_t *c, const progress_t *saved, uint32_t seed)
 {
     const progress_t *p = saved;
     if (!p || p->level < 0 || p->level >= LEVEL_COUNT || p->night < 0 || p->sounds < 0 ||
         p->region_level < 0 || p->region_level > p->level || p->region_night < 0 || p->region_night > p->night ||
-        p->region_sounds < 0 || p->region_sounds > p->sounds) {
+        p->region_sounds < 0 || p->region_sounds > p->sounds || p->sounds > PROGRESS_SOUNDS_MAX) {
         campaign_new(c, seed);
         return -1;
     }
@@ -539,6 +543,10 @@ int progress_unpack(progress_t *p, const uint8_t *in, int32_t len)
     p->level = v[0]; p->night = v[1]; p->sounds = v[2];
     p->region_level = v[3]; p->region_night = v[4]; p->region_sounds = v[5];
     if (v[6] < 3) v[7] = v[8] = 0; /* from before the bonus levels */
+    /* an old save's places are looked at before they are moved: the words are whatever the file
+       (or the other machine) held */
+    if (v[6] < 3 && (p->level < 0 || p->level >= OLD_COUNT || p->region_level < 0 || p->region_level >= OLD_COUNT)) return -1;
+    if (p->sounds > PROGRESS_SOUNDS_MAX || p->region_sounds > PROGRESS_SOUNDS_MAX) return -1;
     if (v[6] >= 3) { /* the levels by their ids */
         p->level = level_of_id(v[0]);
         p->region_level = level_of_id(v[3]);

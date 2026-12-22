@@ -28,15 +28,29 @@ const bot_persona BOT_HUMAN_EAGER = { "ivrig människa", 7, 16, 2, 1, 2, 0, 0, 1
 #define PICKUP_RANGE 220
 #define HORSE_OFF_BEFORE 70 /* jumps off Bäckahästen this far before the water */
 
+/* everything it knows of a level, as at its start */
+static void bot_clear(bot_t *b)
+{
+    const bot_persona *persona = b->persona;
+    int32_t idx = b->idx, knows = b->knows;
+    rng_t rng = b->rng;
+    memset(b, 0, sizeof *b);
+    b->persona = persona;
+    b->idx = idx;
+    b->rng = rng;
+    b->knows = knows; /* what it has understood of the puzzles it keeps */
+    b->last_danger = -1;
+    b->cart_seen = b->cart_skip = -1;
+    b->target = -1;
+    b->ignore_x = -100000;
+}
+
 void bot_init(bot_t *b, const bot_persona *persona, int idx, uint32_t seed)
 {
     memset(b, 0, sizeof *b);
     b->persona = persona;
     b->idx = idx;
-    b->last_danger = -1;
-    b->cart_seen = b->cart_skip = -1;
-    b->target = -1;
-    b->ignore_x = -100000;
+    bot_clear(b);
     {
         /* mixed well, so that two players with seeds next to each other do not think alike */
         uint32_t h = seed * 2654435761u + (uint32_t)idx * 0x9e3779b9u + 1u;
@@ -1050,11 +1064,12 @@ static int gate_work(bot_t *b, const game_state *s, const player_t *p, input_t *
     const body_t *me = &p->b;
     int g = gate_ahead(s, me->x, me->y, FX(150)), st;
     fx gx, sx;
-    (void)b;
-    if (!me->ground && b->climb) {
+    int gg = (b->climb > 0 ? b->climb : -b->climb) - 1;
+    /* (the tower's marks, TOWER_CLIMB and TOWER_UP, are not cliffs: a jump the tower no longer
+       answers for, its gate open or she woke far from it, is forgotten here) */
+    if (!me->ground && b->climb && gg < s->gate_count) {
         /* in the air: from the ground straight up, then onto the stone; from the stone straight
            up, then over the top of the cliff */
-        int gg = (b->climb > 0 ? b->climb : -b->climb) - 1;
         st = stone_at_foot(s, gg);
         if (b->climb > 0 && st >= 0)
             *in = me->y < s->stones[st].y - FX(STONE_H + 4) ? walk_to(me, s->stones[st].x, FX(3)) : 0;
@@ -1062,7 +1077,7 @@ static int gate_work(bot_t *b, const game_state *s, const player_t *p, input_t *
             *in = IN_RIGHT; /* pressing on the cliff: over the top at full speed */
         return 1;
     }
-    if (me->ground) b->climb = 0;
+    b->climb = 0;
     if (g < 0) return 0;
     gx = FX(s->gates[g].x);
     if (b->persona->human) {
@@ -1396,7 +1411,9 @@ static input_t throw_at(bot_t *b, const game_state *s, const player_t *p, fx x)
  */
 #define TROLL_BOT_RISE TICKS(130)
 #define TROLL_BOT_RUN_AT 90 /* px before that: run at it */
-#define TROLL_BOT_QUICK TICKS(200) /* who reacts quicker than this takes the run */
+/* who reacts quicker than this takes the run: the companion (120 ms) mistimed it at the second
+   and third boulder every time, and with a child as Majken lost half the meetings */
+#define TROLL_BOT_QUICK TICKS(100)
 static input_t boulder_jump(const bot_t *b, const game_state *s, const body_t *me, int32_t on, fx bx, fx speed)
 {
     fx rel, lead;
@@ -1605,7 +1622,11 @@ static input_t decide_work(bot_t *b, const game_state *s)
     int i, danger = -1, move = 1, no_jump = 0, guard = -1;
     fx near = FX(30000);
 
-    if (p->resting || p->bubble || s->cleared) return 0;
+    if (p->resting || p->bubble || s->cleared) {
+        b->climb = 0; /* it wakes with a hop that is not the jump it was in */
+        b->hop = 0; /* (nor is a hop over the water still on its way) */
+        return 0;
+    }
     if (p->burrow) return 0; /* down a burrow: it comes up by itself */
     if (s->bonus.on) {
         if (s->bonus.over) return 0;
@@ -2186,6 +2207,11 @@ input_t bot_input(bot_t *b, const game_state *s)
 {
     int delay = b->persona->reaction;
     input_t now, out;
+    /* a new level, or the same one started over: what it knew of the last one is of no use
+       (where the other one got to, where it got stuck, what it gave up on) */
+    if (s->tick < b->seen_tick || s->level_id != b->seen_level) bot_clear(b);
+    b->seen_tick = s->tick;
+    b->seen_level = s->level_id;
     if (b->hands_wait > 0) b->hands_wait--;
     now = s->ride_boat ? boat_decide(b, s) : s->ride_cart ? cart_decide(b, s) : s->ride ? ride_decide(b, s) : decide(b, s);
     if (b->persona->human) {

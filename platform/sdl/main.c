@@ -942,6 +942,8 @@ read:
         }
         net_feed(&N.s, buf + at, n - at);
     }
+    /* the other said goodbye (and the relay closes then): net_frame first plays the steps whose keys came before it */
+    if (N.begun && N.s.status == NET_GONE && net_ready(&N.s)) return;
     if (n == 0 || (n < 0 && errno != EAGAIN && errno != EWOULDBLOCK)) {
         if (N.role && N.s.token[0] && N.s.status < NET_DESYNC) { /* the relay holds the game a while */
             close(N.fd);

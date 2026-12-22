@@ -3075,6 +3075,7 @@ function netOpen(href) {
   };
   ws.onclose = () => {
     if (!netPlay || netPlay.ws !== ws) return;
+    if (netPlay.begun && core._msnt_net_status() === NET.GONE) return; // after the goodbye: netTick plays what is left
     if (netPlay.begun && core._msnt_net_peer_lost()) return netAlone(); // the relay let go: the other did not come back
     if (netPlay.role && netToken()) return netRetry(); // the relay holds the game a while
     netFail(netPlay.role ? 'NET_GONE' : netPlay.quick && !netPlay.code ? 's:NET_QUICK_NO' : 'NET_NONE');
@@ -3098,13 +3099,14 @@ function netFlush() {
   const n = core._msnt_net_take();
   if (n && netPlay.ws && netPlay.ws.readyState === 1) { const b = core._msnt_net_buf(); netPlay.ws.send(core.HEAPU8.slice(b, b + n)); }
 }
-function netPump() {
+function netPump(dry = false) { // dry: no step's keys are here (netTick)
   if (!netPlay || !netPlay.role) return;
   netBar();
   if (netPlay.retry) return; // (what would go out now goes after the connection is back)
   const st = core._msnt_net_status();
   if (st === NET.DESYNC) { core._msnt_net_report(); netFlush(); }
-  if (st === NET.GONE && netPlay.begun) return netAlone(); // the other left the chase
+  // the other left the chase: first the steps whose keys came before the goodbye
+  if (st === NET.GONE && netPlay.begun) return dry ? netAlone() : undefined;
   if (st >= NET.DESYNC) return netFail(['NET_DESYNC', 'NET_OTHER', 'NET_GONE', 'NET_GONE'][st - NET.DESYNC]);
   // nothing from the relay for a while, and it has not said the other is away: this machine's
   // connection is gone without the browser noticing yet
@@ -6002,7 +6004,8 @@ function netTick(real) {
     accumulator -= STEP_MS; ticks++;
   }
   if (ticks === 5) accumulator = 0;
-  for (let n = 0; n < 8 && netPlay && core._msnt_net_step(); n++) {
+  let dry = false;
+  for (let n = 0; n < 8 && netPlay && !(dry = !core._msnt_net_step()); n++) {
     const was = inLevel(mode), before = prevTick;
     s = snapshot();
     snapStepped(s); polish.netStepAt = performance.now();
@@ -6010,7 +6013,7 @@ function netTick(real) {
     afterSteps(s);
     netFollowView(!was || s[SNAP.H.TICK] < before); // a level (or a try) starts: at once
   }
-  netPump();
+  netPump(dry);
   return s;
 }
 // A hidden tab gets no animation frames, and its timers run once a second or less; a worker's
