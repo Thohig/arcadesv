@@ -348,15 +348,34 @@ int at_join(int peer)
     return 0;
 }
 
-static int at_poll(void)
+/* the other end has closed the connection, or it is torn down */
+static int at_closed(void)
 {
     const ccb_head *c = (const ccb_head *)L.ccb;
+    return c->state == S_CLOSING || c->state == S_CLOSED || (c->userFlags & (E_CLOSED | E_TEARDOWN)) != 0;
+}
+
+/* bytes in ADSP's queues: 0 those received and not yet read, 1 those not yet sent and
+   acknowledged; -1 when ADSP cannot say */
+static int at_pending(int sent)
+{
+    dsp_pb pb;
+    memset(&pb, 0, sizeof pb);
+    pb.ioCRefNum = L.dsp_ref;
+    pb.ccbRefNum = L.ccb_ref;
+    pb.csCode = DSP_STATUS;
+    if (PBControlSync((ParmBlkPtr)&pb) != noErr) return -1;
+    return sent ? pb.u.status.sendQPending : pb.u.status.recvQPending;
+}
+
+static int at_poll(void)
+{
     if (L.state == LINK_WAITING) {
         if (L.open_pb.ioResult > 0) return LINK_WAITING;
         L.state = L.open_pb.ioResult == noErr ? LINK_OPEN : LINK_FAILED;
     }
-    if (L.state == LINK_OPEN && (c->state == S_CLOSING || c->state == S_CLOSED || (c->userFlags & (E_CLOSED | E_TEARDOWN))))
-        L.state = LINK_FAILED;
+    /* the other end may have closed with bytes still to read (its last keys and its goodbye) */
+    if (L.state == LINK_OPEN && at_closed() && at_pending(0) <= 0) L.state = LINK_FAILED;
     return L.state;
 }
 
@@ -385,12 +404,14 @@ static int at_read(uint8_t *buf, int max)
         L.state = LINK_FAILED;
         return 0;
     }
+    if (!pb.u.io.actCount && at_closed()) L.state = LINK_FAILED; /* (closed, and nothing more to be had) */
     return pb.u.io.actCount;
 }
 
 static int at_write(const uint8_t *buf, int n)
 {
     dsp_pb pb;
+    if (at_closed()) return 0; /* nobody to write to; at_poll ends the link once the rest is read */
     memset(&pb, 0, sizeof pb);
     pb.ioCRefNum = L.dsp_ref;
     pb.ccbRefNum = L.ccb_ref;
@@ -661,6 +682,11 @@ void link_close(void)
         /* give the last bytes (a goodbye) a moment to go */
         unsigned long until = TickCount() + 30;
         while (L.state == LINK_OPEN && (L.out_n || L.send_pb.ioResult > 0) && TickCount() < until) tcp_flush();
+    } else if (L.kind == 1 && L.state == LINK_OPEN && L.dsp_inited) {
+        /* the same over AppleTalk: removing the connection end throws away what is not sent yet */
+        unsigned long until = TickCount() + 30;
+        while (!at_closed() && at_pending(1) > 0 && TickCount() < until) {
+        }
     }
     at_close();
     tcp_close();

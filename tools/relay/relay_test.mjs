@@ -145,6 +145,7 @@ function ws(query, ip) {
         else if (op === 1) { c.texts.push(body.toString('utf8')); c.wake(); }
         else if (op === 8) sock.end();
         else if (op === 9 && c.pong) c.pong(body); // (a browser answers by itself; a dead phone does not)
+        else if (op === 10) { c.pongs.push(Buffer.from(body)); c.wake(); }
       }
     };
     sock.on('data', d => {
@@ -164,6 +165,8 @@ function ws(query, ip) {
         };
         c.send = d => send(2, d);
         c.sendPong = d => send(10, d);
+        c.sendPing = d => send(9, d);
+        c.pongs = []; // the relay's answers to sendPing
         c.sendText = t => send(1, Buffer.from(t, 'utf8'));
         res(c);
       }
@@ -385,6 +388,39 @@ test('a token not known gets 0', async () => {
   await done();
 });
 
+test('both dropped at once: held all the same, and both come back with their tokens', async () => {
+  const heldNow = async () => (await (await fetch(`http://127.0.0.1:${httpPort}/health`)).json()).held;
+  const { host, guest, hostToken, guestToken } = await pairV3();
+  const had = await heldNow(); // (games the tests above left are held for their minute too)
+  host.destroy(); guest.destroy(); // as when Caddy is loaded again
+  await sleep(150);
+  assert.equal(await heldNow(), had + 2);
+  const h = await ws(`token=${hostToken}&v=3`);
+  assert.deepEqual(await h.read(1), [3]);
+  assert.deepEqual(await h.frame(), [1, F_LOST]); // the other is still away
+  const g = await ws(`token=${guestToken}&v=3`);
+  assert.deepEqual(await g.read(1), [3]);
+  assert.deepEqual(await h.frame(), [1, F_BACK]);
+  h.send([2, 1, 42]);
+  assert.deepEqual(await g.frame(), [2, 1, 42]);
+  g.send([1, 6]);
+  assert.deepEqual(await h.frame(), [1, 6]);
+  assert.equal(await heldNow(), had);
+  await done();
+});
+
+test('both dropped and nobody back: let go after a minute', async () => {
+  use(fast);
+  try {
+    const { host, guest, hostToken, guestToken } = await pairV3();
+    host.destroy(); guest.destroy();
+    await sleep(600); // 0.12 s, and the sweep
+    assert.equal((await (await fetch(`http://127.0.0.1:${httpPort}/health`)).json()).held, 0);
+    for (const t of [hostToken, guestToken]) assert.deepEqual(await (await ws(`token=${t}&v=3`)).read(1), [0]);
+    await done();
+  } finally { use(relay); }
+});
+
 test("the game's goodbye ends the game for both", async () => {
   const { host, guest, guestToken } = await pairV3();
   guest.send([1, F_BYE]);
@@ -413,6 +449,164 @@ test('a report is not passed on but written to the file', async () => {
   assert.equal(r.host, true);
   assert.deepEqual(r.kinds, ['web', 'web']);
   assert.ok(!line.includes('127.0.0.1') && !line.includes('Ekorren'), 'no addresses, no names');
+  await done();
+});
+
+test('at most two reports from each player of a game are written', async () => {
+  const lines = () => fs.existsSync(reports) ? fs.readFileSync(reports, 'utf8').split('\n').filter(Boolean).length : 0;
+  const { host, guest } = await pairV3();
+  const had = lines(), one = [25, F_REPORT, ...Buffer.alloc(24, 1)];
+  for (let i = 0; i < 40; i++) host.send(one);
+  guest.send(one);
+  host.send([1, 9]); // the game goes on as before
+  assert.deepEqual(await guest.frame(), [1, 9]);
+  await sleep(300);
+  assert.equal(lines() - had, 3);
+  await done();
+});
+
+test('reports from many games: at most 60 a minute are written', async () => {
+  const file = path.join(dir, 'many.jsonl');
+  const r = await startRelay(['--reports', file]);
+  use(r);
+  try {
+    const one = [25, F_REPORT, ...Buffer.alloc(24, 1)];
+    for (let n = 0; n < 17; n++) { // 4 from each game: 68
+      const { host, guest } = await pairV3({ hostIp: `10.8.${n}.1`, joinIp: `10.8.${n}.2` });
+      for (let i = 0; i < 2; i++) { host.send(one); guest.send(one); }
+      host.send([1, 9]);
+      assert.deepEqual(await guest.frame(), [1, 9]);
+      guest.send([1, 9]);
+      assert.deepEqual(await host.frame(), [1, 9]);
+    }
+    await sleep(300);
+    assert.equal(fs.readFileSync(file, 'utf8').split('\n').filter(Boolean).length, 60);
+    assert.equal(r.log.split('\n').filter(l => l.includes('report: {')).length, 60); // the log no more than the file
+    await done();
+  } finally { use(relay); r.kill(); }
+});
+
+test('a reports file that has grown to its limit gets nothing more', async () => {
+  const file = path.join(dir, 'full.jsonl'), LIMIT = 4 << 20;
+  fs.writeFileSync(file, '');
+  fs.truncateSync(file, LIMIT - 100); // room for a part of one line: that one is the last
+  const r = await startRelay(['--reports', file]);
+  use(r);
+  try {
+    const { host, guest } = await pairV3();
+    const one = [25, F_REPORT, ...Buffer.alloc(24, 1)];
+    for (let i = 0; i < 2; i++) { host.send(one); guest.send(one); }
+    host.send([1, 9]);
+    assert.deepEqual(await guest.frame(), [1, 9]);
+    guest.send([1, 9]);
+    assert.deepEqual(await host.frame(), [1, 9]);
+    await sleep(300);
+    const size = fs.statSync(file).size;
+    assert.ok(size >= LIMIT && size < LIMIT + 400, `one line past the limit, not four (${size})`);
+    assert.equal(r.log.split('\n').filter(l => l.includes('report: {')).length, 4); // the log has them all
+    await done();
+  } finally { use(relay); r.kill(); }
+});
+
+// n games that both players have dropped from, a few at a time; gives their tokens
+async function dropBoth(n, net) {
+  const out = [];
+  for (let at = 0; at < n; at += 16) {
+    const some = await Promise.all(Array.from({ length: Math.min(16, n - at) }, (_, k) =>
+      pairV3({ hostIp: `10.${net}.${(at + k) >> 4}.${1 + 2 * ((at + k) & 15)}`, joinIp: `10.${net}.${(at + k) >> 4}.${2 + 2 * ((at + k) & 15)}` })));
+    for (const g of some) { g.host.destroy(); g.guest.destroy(); open.delete(g.host); open.delete(g.guest); out.push(g); }
+  }
+  return out;
+}
+const heldAt = async r => (await (await fetch(`http://127.0.0.1:${r.http}/health`)).json()).held;
+const settled = async (r, want) => { for (let i = 0; i < 40 && await heldAt(r) !== want; i++) await sleep(50); return heldAt(r); };
+
+test('games both dropped from: at most 256 are held, the rest end at once', async () => {
+  const r = await startRelay([]);
+  use(r);
+  try {
+    const first = await dropBoth(256, 20);
+    assert.equal(await settled(r, 512), 512);
+    const more = await dropBoth(8, 21);
+    assert.equal(await settled(r, 512), 512);
+    for (const g of more) for (const t of [g.hostToken, g.guestToken]) assert.deepEqual(await (await ws(`token=${t}&v=3`)).read(1), [0]);
+    await done();
+    // one comes back to a held game: a place for one more, and none for its own when it drops again
+    const h = await ws(`token=${first[0].hostToken}&v=3`);
+    assert.deepEqual(await h.read(1), [3]);
+    assert.deepEqual(await h.frame(), [1, F_LOST]);
+    assert.equal(await heldAt(r), 511);
+    const [one] = await dropBoth(1, 22);
+    assert.equal(await settled(r, 513), 513);
+    h.destroy();
+    assert.equal(await settled(r, 512), 512);
+    assert.deepEqual(await (await ws(`token=${first[0].guestToken}&v=3`)).read(1), [0]);
+    // the held ones are there still, for both
+    const a = await ws(`token=${one.hostToken}&v=3`), b = await ws(`token=${first[255].guestToken}&v=3`);
+    assert.deepEqual(await a.read(1), [3]);
+    assert.deepEqual(await b.read(1), [3]);
+    const h2 = await (await fetch(`http://127.0.0.1:${r.http}/health`)).json();
+    assert.equal(h2.held, 510);
+    assert.equal(h2.connections, 2);
+    await done();
+  } finally { use(relay); r.kill(); }
+});
+
+test('games both dropped from and let go after their minute leave their places to new ones', async () => {
+  const r = await startRelay([], { MSNT_TIME_SCALE: '0.1' }); // a minute is 6 s
+  use(r);
+  try {
+    await dropBoth(200, 23);
+    assert.equal(await settled(r, 400), 400);
+    await sleep(6000);
+    assert.equal(await settled(r, 0), 0);
+    await dropBoth(260, 24);
+    assert.equal(await settled(r, 512), 512);
+    await done();
+  } finally { use(relay); r.kill(); }
+});
+
+test('pings count against the bytes a second, and a long one is not taken', async () => {
+  const a = await ws('room=*&v=3', '10.6.6.1');
+  await a.read(5);
+  a.sendPing([1, 2, 3]);
+  await a.until(() => a.pongs.length, 2000, 'a pong');
+  assert.deepEqual([...a.pongs[0]], [1, 2, 3]);
+  for (let i = 0; i < 700; i++) a.sendPing(Buffer.alloc(125)); // 90 KB: more than the 64 KB at once
+  await a.gone();
+  assert.ok(a.pongs.length < 600, `answered ${a.pongs.length} pings`);
+  const b = await ws('room=*&v=3', '10.6.6.2');
+  await b.read(5);
+  b.sendPing(Buffer.alloc(126));
+  await b.gone();
+  assert.equal(b.pongs.length, 0);
+  // a screen's and a phone's pings too
+  const tv = await ws('pad=tv', '10.6.6.3');
+  await tv.text();
+  for (let i = 0; i < 700; i++) tv.sendPing(Buffer.alloc(125));
+  await tv.gone();
+  await done();
+});
+
+test('a socket turned away or answered at once is let go, also when its other end stays open', async () => {
+  const ip = '10.6.7.1', socks = [];
+  let closed = 0, got503 = 0;
+  for (let i = 0; i < 10; i++) { // the nearby list: six answered, then 503
+    const s = net.connect({ port: httpPort, host: '127.0.0.1', allowHalfOpen: true }, () => s.write('GET /net?near=1&v=3 HTTP/1.1\r\nHost: x\r\n'
+      + `Upgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: ${crypto.randomBytes(16).toString('base64')}\r\n`
+      + `Sec-WebSocket-Version: 13\r\nX-Forwarded-For: ${ip}\r\n\r\n`));
+    s.once('data', d => { if (String(d).startsWith('HTTP/1.1 503')) got503++; });
+    s.on('error', () => {});
+    s.on('close', () => closed++); // (never ends its own half: only the relay can close it)
+    socks.push(s);
+  }
+  try {
+    await sleep(2500);
+    // to a socket the relay has let go a reset comes back, seen at the next write
+    for (let i = 0; i < 40 && closed < socks.length; i++) { for (const s of socks) if (!s.destroyed) s.write('x'); await sleep(50); }
+    assert.ok(got503 >= 3, `${got503} turned away`);
+    assert.equal(closed, socks.length);
+  } finally { for (const s of socks) s.destroy(); }
   await done();
 });
 
@@ -973,6 +1167,39 @@ test("the Mac version's file: at most 6 times an hour from one address, over htt
     r.kill();
     site.close();
     use(relay);
+  }
+});
+
+test("the Mac version's .hqx that did not come is asked for again", async () => {
+  const bin = crypto.randomBytes(300), hqx = Buffer.from('(This file must be converted with BinHex 4.0)\n');
+  let crc = 0xFFFFFFFF, there = false, asked = 0;
+  for (const b of bin) { crc ^= b; for (let k = 0; k < 8; k++) crc = crc & 1 ? 0xEDB88320 ^ (crc >>> 1) : crc >>> 1; }
+  crc = (crc ^ 0xFFFFFFFF) >>> 0;
+  const site = http.createServer((q, s) => {
+    if (q.url === '/version.txt') s.end(`7 ${bin.length} ${crc.toString(16)} midsommarnattens-tjuv.bin\n`);
+    else if (q.url === '/midsommarnattens-tjuv.bin') { asked++; s.end(bin); }
+    else if (q.url === '/midsommarnattens-tjuv.hqx' && there) s.end(hqx);
+    else s.writeHead(503).end(); // (as in the middle of a deploy)
+  });
+  const port = await new Promise(res => site.listen(0, '127.0.0.1', () => res(site.address().port)));
+  // the half hour between two looks is 3.6 s here
+  const r = await startRelay(['--mac-url', `http://127.0.0.1:${port}/`], { MSNT_TIME_SCALE: '0.002' });
+  try {
+    const health = async () => (await fetch(`http://127.0.0.1:${r.http}/health`)).json();
+    const get = () => fetch(`http://127.0.0.1:${r.http}/mac/midsommarnattens-tjuv.hqx`);
+    for (let i = 0; i < 50 && (await health()).mac_build !== 7; i++) await sleep(50);
+    assert.equal((await health()).mac_build, 7);
+    assert.equal((await get()).status, 404);
+    assert.match(await (await fetch(`http://127.0.0.1:${r.http}/mac`)).text(), /finns inte h&auml;r just nu/);
+    there = true;
+    let status = 404;
+    for (let i = 0; i < 100 && status !== 200; i++) { await sleep(100); status = (await get()).status; }
+    assert.equal(status, 200);
+    assert.match(await (await fetch(`http://127.0.0.1:${r.http}/mac`)).text(), /H&auml;mta spelet/);
+    assert.equal(asked, 1); // (the game itself was not fetched again)
+  } finally {
+    r.kill();
+    site.close();
   }
 });
 

@@ -33,10 +33,12 @@
 //   token in a frame of its own (0x43). When one's connection breaks without the game's
 //   goodbye (type 5), the other gets the frame 0x41 and the game is held for HOLD_MAX; the one
 //   who dropped connects again with ?token=… (or "MSNT - v3 token=…"), gets 3, and the other
-//   gets 0x42. A token not known (any more) gets 0.
+//   gets 0x42. A token not known (any more) gets 0. A game both have dropped from is held too, but
+//   at most HELD_EMPTY_MAX such games at a time: past that it ends when the second one drops.
 // - reports: a frame of type 0x50 (lockstep.c, net_report) is not passed on but written to the
 //   log, and to the file given with --reports: when and where the games went apart, their
-//   hashes and the build. No addresses or names.
+//   hashes and the build. No addresses or names. At most two from each player of a game and
+//   REPORTS_PER_MIN a minute in all, and nothing more to a file that has grown to REPORTS_FILE_MAX.
 //
 // Waiting open to all (docs/planer/PLAN_MEDSPELARE.md), with v=3. Nothing here reaches a client that
 // does not ask for it. On the TCP line (the Mac) the same words come without "=1":
@@ -86,7 +88,7 @@
 // with the BinHex file (/mac/midsommarnattens-tjuv.hqx) to fetch, also on a relay with --no-site.
 //
 // A few limits keep a relay open to the internet in check (below): connections per address (IPv6
-// per /64, the phones' too), bytes a second, what is kept before the pairing (EARLY_MAX) and what
+// per /64, the phones' too), bytes a second (pings too), what is kept before the pairing (EARLY_MAX) and what
 // may wait to go out to one who does not read (SENDQ_MAX). Nothing else is stored.
 // Node only: no packages.
 import http from 'node:http';
@@ -116,7 +118,13 @@ const BYTES_PER_S = +process.env.MSNT_BYTES_PER_S || 16384, BYTES_BURST = Math.m
 // at most this much kept from one who has no partner yet, and waiting to go out to one who does
 // not read: past it the connection is closed, so that nobody can fill the relay's memory
 const EARLY_MAX = 65536, SENDQ_MAX = 256 * 1024;
+const SHUT_AFTER = 2000; // a socket the relay has closed its half of: let go after this, whatever the other end does
 const HOLD_MAX = 60e3 * T, NEAR_MAX = 8;
+// held games nobody is in any more: no connection stands for them, so MAX_CONNS does not bound them
+const HELD_EMPTY_MAX = 256;
+// reports (0x50) written: from each player of a game, a minute from all games together, and the
+// size past which nothing more goes to the --reports file (the log gets them still)
+const REPORTS_PER_SEAT = 2, REPORTS_PER_MIN = 60, REPORTS_FILE_MAX = 4 << 20;
 // waiting open to all (docs/planer/PLAN_MEDSPELARE.md): at most 2 a public address, 10 minutes, 8 in
 // the list; the list and the nearby list asked for at most 3 times a second (6 at once)
 const OPEN_PER_IP = 2, OPEN_WAIT_MAX = 10 * 60e3 * T, LIST_MAX = 8, LIST_MARK = 0xA1;
@@ -154,6 +162,16 @@ function sendOrDrop(sock, d) {
   if (sock.writableLength > SENDQ_MAX) { log('a connection does not read: closed'); sock.destroy(); return; }
   sock.write(d);
 }
+// The last words to a WebSocket, and then it is closed. The HTTP server leaves an upgraded socket
+// half open, and one whose other end never closes its half would stay here for ever, counted
+// nowhere: so it is let go after a moment, when the words have had time to go out.
+function shut(sock, last) {
+  if (sock.destroyed || sock.shutting) return;
+  sock.shutting = true;
+  if (last) sock.end(last); else sock.end();
+  sock.on('end', () => sock.destroy());
+  setTimeout(() => sock.destroy(), SHUT_AFTER).unref();
+}
 const roomName = s => (s || 'msnt').replace(/[^\w*-]/g, '').slice(0, 24) || 'msnt';
 // everyone's name is made up, like "Glada Ekorren"; nobody picks one. 25 words and 30 beings of the
 // meadow and the forest: 750 names, none longer than 20 letters (24 bytes in the frames), only
@@ -169,6 +187,7 @@ const nameBytes = p => Buffer.from(p.pname || (p.pname = madeUp()), 'utf8');
 const unlike = (p, o) => { nameBytes(o); for (let i = 0; i < 20 && nameBytes(p) && p.pname === o.pname; i++) p.pname = madeUp(); };
 const games = new Map(); // token -> the game a held or playing v3 pair is in
 let held = 0;
+const emptyGames = new Set(); // the held games both have dropped from, at most HELD_EMPTY_MAX
 
 function freeCode() {
   for (let i = 0; i < 200; i++) {
@@ -249,7 +268,7 @@ function padArrive(c, want, id) {
 }
 // A WebSocket of text frames for the pads (the players' own above are binary)
 function padSocket(req, sock, key, want, ip, id) {
-  if (padConns >= PAD_MAX || !ipTake(ip)) { sock.end('HTTP/1.1 503 Service Unavailable\r\n\r\n'); return; }
+  if (padConns >= PAD_MAX || !ipTake(ip)) { shut(sock, 'HTTP/1.1 503 Service Unavailable\r\n\r\n'); return; }
   padConns++;
   const accept = crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
   sock.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`);
@@ -259,13 +278,13 @@ function padSocket(req, sock, key, want, ip, id) {
   const c = {
     ip,
     send: t => frame(1, Buffer.from(t, 'utf8')),
-    close: () => { frame(8, Buffer.alloc(0)); sock.end(); },
+    close: () => { frame(8, Buffer.alloc(0)); shut(sock); },
     onText: () => {}, onGone: () => {},
   };
   const touch = () => { clearTimeout(idle); idle = setTimeout(() => sock.destroy(), want === 'tv' ? PAD_IDLE : PAD_SILENT); };
   touch();
   const ping = want === 'tv' ? null : setInterval(() => { if (sock.writable) frame(9, Buffer.alloc(0)); }, PAD_PING);
-  let buf = Buffer.alloc(0);
+  let buf = Buffer.alloc(0), tokens = BYTES_BURST, filled = Date.now();
   sock.on('data', d => {
     buf = Buffer.concat([buf, d]);
     for (;;) {
@@ -274,12 +293,17 @@ function padSocket(req, sock, key, want, ip, id) {
       if (n > 125) { sock.destroy(); return; } // a pad's words are short
       const at = masked ? 6 : 2;
       if (buf.length < at + n) return;
+      // the same bytes a second as a player, counted on whole frames (the pings too)
+      const now = Date.now();
+      tokens = Math.min(BYTES_BURST, tokens + (now - filled) * BYTES_PER_S / 1000) - at - n;
+      filled = now;
+      if (tokens < 0) { sock.destroy(); return; }
       const body = Buffer.from(buf.subarray(at, at + n));
       if (masked) for (let i = 0; i < n; i++) body[i] ^= buf[2 + (i & 3)];
       buf = buf.subarray(at + n);
       touch();
       if (op === 1) c.onText(body.toString('utf8'));
-      else if (op === 8) { sock.end(); return; }
+      else if (op === 8) { shut(sock); return; }
       else if (op === 9) frame(10, body);
     }
   });
@@ -347,7 +371,7 @@ function arrive(room, p, join) {
 const frameOf = (type, body = Buffer.alloc(0)) => Buffer.concat([Buffer.from([body.length + 1, type]), body]);
 
 function startGame(room, a, b) {
-  const g = { room, seat: [a, b], token: [], since: [0, 0] };
+  const g = { room, seat: [a, b], token: [], since: [0, 0], reports: [0, 0] };
   for (let i = 0; i < 2; i++) {
     const t = crypto.randomBytes(12).toString('base64url').slice(0, 16);
     g.token[i] = t;
@@ -387,12 +411,15 @@ function seat(g, i, p) {
     if (g.seat[i] !== p) return; // (taken over by a new connection)
     const o = g.seat[1 - i];
     if (p.bye || p.replaced) { endGame(g, `${p.name} left "${g.room}"`); return; }
+    // both gone: held all the same, until the sweep below lets it go; but not more such games than
+    // HELD_EMPTY_MAX, since nothing else bounds how many a client could leave behind
+    if (!o && emptyGames.size >= HELD_EMPTY_MAX) { endGame(g, `both dropped in "${g.room}"`); return; }
     g.seat[i] = null;
     g.since[i] = Date.now();
     held++;
     log(`${p.name} dropped in "${g.room}": held`);
-    if (o && !o.closed) o.send(frameOf(F_LOST));
-    else if (!o) endGame(g, `both dropped in "${g.room}"`); // (both gone before either came back)
+    if (!o) emptyGames.add(g);
+    else if (!o.closed) o.send(frameOf(F_LOST));
   };
   const early = p.early;
   p.early = null;
@@ -404,6 +431,7 @@ function endGame(g, why) {
   g.over = true;
   log(why);
   for (const t of g.token) games.delete(t);
+  emptyGames.delete(g);
   for (let i = 0; i < 2; i++) {
     if (g.since[i]) held--;
     g.since[i] = 0;
@@ -420,6 +448,7 @@ function comeBack(token, p) {
   const i = g.token.indexOf(token), old = g.seat[i];
   if (old && !old.closed) { old.replaced = true; old.onClose = null; old.close(); } // (the old one had not been noticed gone)
   if (g.since[i]) held--;
+  emptyGames.delete(g);
   p.send(Buffer.from([3]));
   seat(g, i, p);
   log(`${p.name} came back to "${g.room}"`);
@@ -428,14 +457,31 @@ function comeBack(token, p) {
   else p.send(frameOf(F_LOST)); // the other is away too
 }
 
+let reportsAt = 0, reportsNow = 0; // the minute being counted, and the reports written in it
+let reportsBytes = 0; // the size of the --reports file, with what has been added to it
+if (REPORTS) try { reportsBytes = fs.statSync(REPORTS).size; } catch { /* not there yet */ }
 function report(g, p, b) {
   if (b.length < 24) return;
+  // a game goes apart once, and each side says so once: more than that is not written anywhere
+  if (g.reports[p.seatNo] >= REPORTS_PER_SEAT) return;
+  g.reports[p.seatNo]++;
+  // and a new game costs only two connections: so not more a minute from all of them either
+  const now = Date.now();
+  if (now - reportsAt > 60e3 * T) { reportsAt = now; reportsNow = 0; }
+  if (++reportsNow > REPORTS_PER_MIN) {
+    if (reportsNow === REPORTS_PER_MIN + 1) log(`more than ${REPORTS_PER_MIN} reports a minute: the rest are not written`);
+    return;
+  }
   const u = k => b.readUInt32BE(k);
   const kinds = g.seat.map(q => q ? q.kind : '?');
   const r = { time: new Date().toISOString(), step: u(0), hash: u(4).toString(16), other_hash: u(8).toString(16),
     build: u(12).toString(16), level: '0x' + u(16).toString(16), host: u(20) === 1, kinds };
   log(`report: ${JSON.stringify(r)}`);
-  if (REPORTS) fs.appendFile(REPORTS, JSON.stringify(r) + '\n', () => {});
+  if (!REPORTS || reportsBytes >= REPORTS_FILE_MAX) return;
+  const line = JSON.stringify(r) + '\n';
+  reportsBytes += Buffer.byteLength(line);
+  if (reportsBytes >= REPORTS_FILE_MAX) log(`${REPORTS} is full (${REPORTS_FILE_MAX} bytes): reports go only to the log from now on`);
+  fs.appendFile(REPORTS, line, () => {});
 }
 
 // those who wait with a code from the same address, for the nearby list
@@ -529,11 +575,19 @@ function player(name, ip, kind) {
   const p = { name, ip, kind, v: 1, pname: '', room: null, mate: null, closed: false, early: [], onData: null, onClose: null,
     since: now, last: now, tokens: BYTES_BURST, filled: now };
   players.add(p);
-  p.data = d => {
+  // n bytes came from it: false, and closed, when that is more than it may send
+  p.spend = n => {
     const t = Date.now();
     p.tokens = Math.min(BYTES_BURST, p.tokens + (t - p.filled) * BYTES_PER_S / 1000);
-    p.filled = p.last = t;
-    if ((p.tokens -= d.length) < 0) { log(`${p.name} sends too much`); p.close(); return; }
+    p.filled = t;
+    if ((p.tokens -= n) >= 0) return true;
+    log(`${p.name} sends too much`);
+    p.close();
+    return false;
+  };
+  p.data = d => {
+    if (!p.spend(d.length)) return;
+    p.last = p.filled;
     if (p.onData) p.onData(d);
     else if (p.early) {
       if ((p.earlyBytes = (p.earlyBytes || 0) + d.length) > EARLY_MAX) { log(`${p.name} sends too much before the pairing`); p.close(); return; }
@@ -565,8 +619,8 @@ setInterval(() => {
       p.close();
     }
   }
-  for (const g of new Set(games.values())) // a game where both dropped
-    if (!g.seat[0] && !g.seat[1] && now - Math.max(g.since[0], g.since[1]) > HOLD_MAX) endGame(g, `"${g.room}" let go (nobody came back)`);
+  for (const g of emptyGames) // a game where both dropped
+    if (now - Math.max(g.since[0], g.since[1]) > HOLD_MAX) endGame(g, `"${g.room}" let go (nobody came back)`);
   for (const [ip, a] of asks) if (now - a.at > ASK_BURST / ASK_PER_S * 1000) asks.delete(ip); // (full again)
   for (const map of [quicks, macGets]) for (const [ip, t] of map) if (!t.length || now - t[t.length - 1] > HOUR) map.delete(ip);
   for (const [ip, m] of misses) if (now - m.at > 60e3 * T) misses.delete(ip); // (full again)
@@ -591,19 +645,26 @@ async function macCheck() {
     if (!v.ok) return;
     const [build, size, crc, file] = (await v.text()).trim().split(/\s+/);
     const b = +build, s = +size, c = parseInt(crc, 16) >>> 0;
-    if (!(b > 0) || !(s > 128) || !/^[\w.-]+$/.test(file || '') || (macRelease && macRelease.build >= b)) return;
+    if (!(b > 0) || !(s > 128) || !/^[\w.-]+$/.test(file || '') || (macRelease && macRelease.build > b)) return;
+    const hqxUrl = base + file.replace(/\.bin$/, '.hqx');
+    if (macRelease && macRelease.build === b) { // the same build: only its .hqx again, if that did not come last time
+      if (macRelease.hqx) return;
+      const h = await fetch(hqxUrl, { cache: 'no-store' });
+      if (h.ok) { macRelease.hqx = Buffer.from(await h.arrayBuffer()); log(`Mac version ${b}: the .hqx for /mac came now`); }
+      return;
+    }
     const f = await fetch(base + file, { cache: 'no-store' });
     if (!f.ok) return;
     const data = Buffer.from(await f.arrayBuffer());
     if (data.length !== s || crc32(data) !== c) { log(`Mac version ${b}: the file does not match version.txt`); return; }
-    const h = await fetch(base + file.replace(/\.bin$/, '.hqx'), { cache: 'no-store' });
+    const h = await fetch(hqxUrl, { cache: 'no-store' });
     const hqx = h.ok ? Buffer.from(await h.arrayBuffer()) : null;
     macRelease = { build: b, size: s, crc: c, data, hqx };
-    log(`Mac version ${b} (${s} bytes) ready to hand out`);
+    log(`Mac version ${b} (${s} bytes) ready to hand out${hqx ? '' : ', but not its .hqx for /mac: asked for again next time'}`);
   } catch (e) { log(`Mac version: ${e.message}`); }
 }
 macCheck();
-setInterval(macCheck, 30 * 60e3).unref();
+setInterval(macCheck, 30 * 60e3 * T).unref();
 // the page for an old Mac's browser: HTML 3.2, the letters as entities, nothing it cannot show
 const MAC_PAGE = `<html><head><title>Midsommarnattens tjuv</title></head>
 <body bgcolor="#f4eedf" text="#2a2420" link="#a8322a" vlink="#a8322a">
@@ -732,23 +793,23 @@ server.on('upgrade', (req, sock) => {
   if (!u || u.pathname !== '/net' || !key) { sock.destroy(); return; }
   const near = u.searchParams.get('near') === '1', list = u.searchParams.get('list') === '1';
   if (ORIGINS.length && origin && !ORIGINS.includes(origin)) {
-    sock.end('HTTP/1.1 403 Forbidden\r\n\r\n');
+    shut(sock, 'HTTP/1.1 403 Forbidden\r\n\r\n');
     return;
   }
   const ip = netKey(clientIp(req));
   const pad = u.searchParams.get('pad');
   const guess = pad ? pad !== 'tv' : !u.searchParams.get('token') && (u.searchParams.get('join') === '1' || isCode(roomName(u.searchParams.get('room'))));
-  if (guess && !missOk(ip)) { sock.end('HTTP/1.1 503 Service Unavailable\r\n\r\n'); return; }
+  if (guess && !missOk(ip)) { shut(sock, 'HTTP/1.1 503 Service Unavailable\r\n\r\n'); return; }
   if (pad) {
     const id = u.searchParams.get('id');
     padSocket(req, sock, key, pad, ip, /^[\w-]{16,64}$/.test(id || '') ? id : null); // (a short one could be guessed)
     return;
   }
-  if ((near || list) && !askOk(ip)) { sock.end('HTTP/1.1 503 Service Unavailable\r\n\r\n'); return; }
+  if ((near || list) && !askOk(ip)) { shut(sock, 'HTTP/1.1 503 Service Unavailable\r\n\r\n'); return; }
   const quick = u.searchParams.get('quick') === '1';
-  if (quick && !quickOk(ip)) { sock.end('HTTP/1.1 503 Service Unavailable\r\n\r\n'); return; }
+  if (quick && !quickOk(ip)) { shut(sock, 'HTTP/1.1 503 Service Unavailable\r\n\r\n'); return; }
   const p = near || list ? { closed: false } : player(`web ${ip}`, ip, 'web');
-  if (!p) { sock.end('HTTP/1.1 503 Service Unavailable\r\n\r\n'); return; }
+  if (!p) { shut(sock, 'HTTP/1.1 503 Service Unavailable\r\n\r\n'); return; }
   const accept = crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
   sock.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`);
   sock.setNoDelay(true);
@@ -762,7 +823,7 @@ server.on('upgrade', (req, sock) => {
     sendOrDrop(sock, Buffer.concat([h, d]));
   };
   p.send = d => frame(2, d);
-  p.close = () => { frame(8, Buffer.alloc(0)); sock.end(); };
+  p.close = () => { frame(8, Buffer.alloc(0)); shut(sock); };
   if (near) { p.send(nearby(ip)); p.close(); return; }
   if (list) { p.send(listing(p.build)); p.close(); return; }
   let buf = Buffer.alloc(0);
@@ -774,7 +835,7 @@ server.on('upgrade', (req, sock) => {
       let n = buf[1] & 127, at = 2;
       if (n === 126) { if (buf.length < 4) return; n = buf.readUInt16BE(2); at = 4; }
       else if (n === 127) { if (buf.length < 10) return; n = Number(buf.readBigUInt64BE(2)); at = 10; }
-      if (n > 1 << 16) { sock.destroy(); return; }
+      if (n > 1 << 16 || (op >= 8 && n > 125)) { sock.destroy(); return; } // (a ping or a close is short: RFC 6455)
       const mask = masked ? buf.subarray(at, at + 4) : null;
       if (masked) at += 4;
       if (buf.length < at + n) return;
@@ -782,7 +843,9 @@ server.on('upgrade', (req, sock) => {
       buf = buf.subarray(at + n);
       if (mask) for (let i = 0; i < n; i++) body[i] ^= mask[i & 3];
       if (op === 2 || op === 0) p.data(body);
-      else if (op === 8) { sock.end(); return; }
+      else if (op === 8) { shut(sock); return; }
+      // pings, and frames that are not the game's, count whole against the bytes a second too
+      else if (!p.spend(at + n)) { sock.destroy(); return; }
       else if (op === 9) frame(10, body);
     }
   });

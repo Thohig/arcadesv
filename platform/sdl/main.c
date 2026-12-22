@@ -481,6 +481,15 @@ static void start_bonus(void)
     close_menu();
 }
 
+/* The level from its start (R, the pause menu). A new try is only a new seed, nothing to save;
+   in the brave setting it cost a match, and that is saved as a match after a game over is. */
+static void restart_level(void)
+{
+    int brave = G.camp.progress.brave;
+    campaign_restart_level(&G.camp);
+    if (!brave) G.saves = G.camp.saves;
+}
+
 static void choose(int item)
 {
     switch (item) {
@@ -489,8 +498,7 @@ static void choose(int item)
     case MI_BONUS: start_bonus(); break;
     case MI_RESUME: close_menu(); break;
     case MI_RESTART:
-        campaign_restart_level(&G.camp);
-        G.saves = G.camp.saves;
+        restart_level();
         close_menu();
         break;
     case MI_REREAD:
@@ -549,18 +557,26 @@ static void local_line(void)
                  str_get(STR_BOT_TAKES_KEY));
 }
 
-/* This frame's input for both figures: with one person, both key sets steer theirs. */
-static void read_input(input_t in[NUM_PLAYERS])
+/* This frame's keys for both figures. */
+static void read_keys(input_t keys[NUM_PLAYERS])
 {
     const Uint8 *ks = SDL_GetKeyboardState(NULL);
     int k;
-    in[0] = read_player(ks, 0);
-    in[1] = read_player(ks, 1);
-    for (k = 2; k < NUM_PLAYERS; k++) in[k] = 0; /* the trio's third is the computer's (below) */
+    keys[0] = read_player(ks, 0);
+    keys[1] = read_player(ks, 1);
+    for (k = 2; k < NUM_PLAYERS; k++) keys[k] = 0; /* the trio's third is the computer's (step_input) */
     for (k = 0; k < NUM_PLAYERS; k++) {
-        G.held[k] &= in[k];
-        in[k] &= (input_t)~G.held[k];
+        G.held[k] &= keys[k];
+        keys[k] &= (input_t)~G.held[k];
     }
+}
+
+/* One step's input from the frame's keys: with one person, both key sets steer theirs. The
+   computer's figures and the takeover count game steps, so this runs once for every step played
+   and never for a frame without one. */
+static void step_input(input_t in[NUM_PLAYERS], const input_t keys[NUM_PLAYERS])
+{
+    memcpy(in, keys, NUM_PLAYERS * sizeof in[0]);
     if (G.alone || G.menu.players != PLAYERS_TWO) {
         int me = G.alone ? G.alone_me : G.menu.players == PLAYERS_LASSE ? PLAYER_LASSE : PLAYER_MAJKEN;
         in[me] |= in[1 - me];
@@ -577,7 +593,6 @@ static void read_input(input_t in[NUM_PLAYERS])
         in[2] = in_level() ? bot_input(&G.bot3, &G.camp.game) : 0;
         if (!G.scene.point_x) { G.scene.point_who = 2; G.scene.point_x = G.bot3.point_x; }
     }
-    local_line();
 }
 
 /* The colours of the region shown (they change behind a story page). */
@@ -623,8 +638,7 @@ static void handle_events(void)
             } else if (k == SDL_SCANCODE_ESCAPE) {
                 open_menu(MENU_PAUSE);
             } else if (k == SDL_SCANCODE_R) {
-                campaign_restart_level(&G.camp);
-                G.saves = G.camp.saves;
+                restart_level();
             }
             if (k == SDL_SCANCODE_F1) G.scene.debug = !G.scene.debug;
             if (k == SDL_SCANCODE_F2) {
@@ -1039,7 +1053,7 @@ static void net_frame(Uint64 elapsed)
     const Uint8 *ks = SDL_GetKeyboardState(NULL);
     input_t keys = (input_t)(read_player(ks, 0) | read_player(ks, 1));
     int ticks = 0, n;
-    input_t in[NUM_PLAYERS];
+    input_t in[NUM_PLAYERS] = { 0 }; /* (net_next fills two: the third is read on the pages before the first level too) */
     G.accumulator += elapsed;
     while (G.accumulator >= G.step_ticks && ticks < 5) {
         if (!net_local(&N.s, keys)) { /* the other machine lags behind */
@@ -1070,6 +1084,29 @@ static void net_frame(Uint64 elapsed)
         net_end(STR_MENU_NET_TITLE);
     }
 }
+
+/* The window is closed in the middle of a chase: say goodbye, or the relay holds the game a
+   minute for a connection it takes for broken. */
+static void net_quit(void)
+{
+    uint8_t buf[NET_OUT_MAX];
+    int k, i;
+    if (!N.begun || N.fd < 0) return;
+    if (N.s.status < NET_DESYNC) {
+        net_bye(&N.s);
+        while ((k = net_take(&N.s, buf, sizeof buf)) > 0)
+            if (write(N.fd, buf, (size_t)k) < 0) break;
+        /* (closing with bytes unread would reset the connection and could lose the goodbye) */
+        shutdown(N.fd, SHUT_WR);
+        for (i = 0; i < 20; i++) {
+            k = (int)read(N.fd, buf, sizeof buf);
+            if (k == 0 || (k < 0 && errno != EAGAIN && errno != EWOULDBLOCK)) break;
+            if (k < 0) SDL_Delay(10);
+        }
+    }
+    close(N.fd);
+    N.fd = -1;
+}
 #else
 static void net_pump(void) {}
 static void net_frame(Uint64 elapsed) { (void)elapsed; }
@@ -1091,13 +1128,13 @@ static void frame(void)
         net_frame(elapsed);
         scene_update(&G.scene, ms);
     } else if (G.overlay == OVERLAY_NONE) {
-        input_t in[NUM_PLAYERS];
-        read_input(in);
+        input_t keys[NUM_PLAYERS], in[NUM_PLAYERS];
+        read_keys(keys);
         G.accumulator += elapsed;
         /* Fixed steps: 50 per second, at most 5 per frame so a slow frame does not snowball. */
         while (G.accumulator >= G.step_ticks && steps < 5 && G.camp.mode != CAMP_OVER && G.camp.mode != CAMP_TITLE) {
             int was_playing = in_level();
-            if (steps > 0 && (G.menu.players != PLAYERS_TWO || G.camp.game.player_count > 2)) read_input(in); /* the bot decides every step */
+            step_input(in, keys); /* the bot decides every step */
             if (G.camp.easy != (G.menu.easy == 1)) campaign_set_easy(&G.camp, G.menu.easy == 1); /* (never over the network) */
             campaign_step(&G.camp, in);
             after_step(was_playing);
@@ -1105,6 +1142,7 @@ static void frame(void)
             steps++;
         }
         if (G.accumulator > G.step_ticks * 5) G.accumulator = 0;
+        local_line();
         if (G.camp.saves != G.saves) {
             G.saves = G.camp.saves;
             if (!G.alone) save_progress(); /* (a chase from the network: this computer's own stays) */
@@ -1239,6 +1277,7 @@ int main(int argc, char **argv)
     emscripten_set_main_loop(web_frame, 0, 1);
 #else
     while (G.running) frame();
+    net_quit();
     SDL_Quit();
 #endif
     return 0;

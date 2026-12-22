@@ -170,6 +170,8 @@ static struct {
     scene_overlay overlay;
     menu_t menu;
     bot_t bot; /* the other player when one person plays */
+    bot_t bot3; /* the trio's Stina (place 2): always the computer here; over the network asked
+                   once a step on both machines (lockstep.h, net_start.pair) */
     takeover_t takeover; /* two at one keyboard: the computer plays a figure left alone */
     int alone; /* over the network the other is gone for good: this one plays on with the computer */
     int alone_me; /* (the figure this one plays then) */
@@ -184,7 +186,7 @@ static struct {
     unsigned long trial_frames, trial_us, trial_fps10;
     uint32_t seed;
     /* timing, written to "MSNT timing" on quit */
-    unsigned long frames, steps, draw_us, blit_us, total_us;
+    unsigned long frames, steps, draw_us, blit_us, total_ms;
     /* memory, also written there: free in the heap at the start and at its lowest, and the
        largest block that could still be had then (docs/planer/PLAN_SPELET.md, "Minne på Mac") */
     long mem_start, mem_low, block_low;
@@ -409,7 +411,10 @@ static void check_direct(void)
     PixMapHandle pm = (**G.device).gdPMap;
     CTabHandle dev = (**pm).pmTable;
     const rgb8 *pal = scene_palette();
+    Rect b = (**pm).bounds;
     int i, ok = (**pm).pixelSize == 8 && (**dev).ctSize == 255;
+    /* a screen smaller than the game: the blitter would write outside it; CopyBits clips */
+    if (G.game_rect.left < b.left || G.game_rect.top < b.top || G.game_rect.right > b.right || G.game_rect.bottom > b.bottom) ok = 0;
     for (i = 0; ok && i < 256; i++) {
         const RGBColor *c = &(**dev).ctTable[i].rgb;
         if ((c->red >> 8) != pal[i].r || (c->green >> 8) != pal[i].g || (c->blue >> 8) != pal[i].b) ok = 0;
@@ -676,7 +681,7 @@ static void forget_progress(void)
     if (save_spec(&spec) == 0) FSpDelete(&spec);
 }
 
-static int in_level(void) { return G.camp.mode == CAMP_PLAY || G.camp.mode == CAMP_DAWN || G.camp.mode == CAMP_LOST || G.camp.mode == CAMP_BONUS; }
+static int in_level(void) { return G.camp.mode == CAMP_PLAY || G.camp.mode == CAMP_DAWN || G.camp.mode == CAMP_LOST || G.camp.mode == CAMP_OUT || G.camp.mode == CAMP_BONUS; }
 
 static void open_menu(int screen)
 {
@@ -732,6 +737,8 @@ static void start_bot(void)
 {
     if (G.menu.players != PLAYERS_TWO)
         bot_init(&G.bot, &BOT_COMPANION, G.menu.players == PLAYERS_LASSE ? PLAYER_MAJKEN : PLAYER_LASSE, G.seed ^ 0x5eedu);
+    bot_init(&G.bot3, &BOT_COMPANION, 2, G.seed ^ 0x5eedu);
+    bot_follow(&G.bot3, G.menu.players == PLAYERS_MAJKEN ? PLAYER_MAJKEN : PLAYER_LASSE);
 }
 
 static void start(int cont)
@@ -742,7 +749,10 @@ static void start(int cont)
     G.seed = (uint32_t)TickCount() * 2654435761u + now_us() + 1u;
     if (!cont || load_progress(&p) != 0 || campaign_continue(&G.camp, &p, G.seed) != 0) campaign_new(&G.camp, G.seed);
     campaign_set_pair(&G.camp, G.menu.pair); /* the book's pair */
-    campaign_set_easy(&G.camp, G.menu.easy);
+    campaign_set_easy(&G.camp, G.menu.easy == 1);
+    /* the brave setting: only as a new chase begins; a saved one keeps its own, or goes down from it */
+    if (!cont && G.menu.easy == 2) campaign_set_brave(&G.camp, 1);
+    else if (cont && G.menu.easy != 2) campaign_set_brave(&G.camp, 0);
     G.saves = G.camp.saves;
     if (!cont) save_progress();
     save_settings(); /* the book's answers, for next time */
@@ -759,7 +769,7 @@ static void start_bonus(void)
     G.seed = (uint32_t)TickCount() * 2654435761u + now_us() + 1u;
     if (load_progress(&p) != 0 || campaign_play_bonus(&G.camp, &p, G.menu.bonus_region, G.seed) != 0) return;
     campaign_set_pair(&G.camp, G.menu.pair);
-    campaign_set_easy(&G.camp, G.menu.easy);
+    campaign_set_easy(&G.camp, G.menu.easy == 1);
     G.saves = G.camp.saves;
     save_settings();
     start_bot();
@@ -837,6 +847,18 @@ static void net_flush(void)
     while ((n = net_take(&N.s, buf, sizeof buf)) > 0) link_write(buf, n);
 }
 
+/* Nobody is waited for any more, in no way: what the net screen's rows say of it. A new way of
+   finding the other one drops the link of the old one, so this comes first then. */
+static void net_wait_clear(void)
+{
+    N.from_list = N.quick = 0;
+    N.seek_since = 0;
+    if (G.menu.net_seeking || G.menu.net_seen[0] || G.menu.net_invite[0]) G.menu.net_rev++;
+    G.menu.net_seeking = 0;
+    G.menu.net_seen[0] = 0;
+    G.menu.net_invite[0] = 0;
+}
+
 static void net_leave(void)
 {
     if (N.begun) {
@@ -850,14 +872,11 @@ static void net_leave(void)
     N.retry_until = 0;
     N.s.token[0] = 0;
     N.near_n = N.at_peers = N.list_n = 0;
-    N.from_list = N.quick = 0;
-    N.seek_since = 0;
-    G.menu.net_seeking = 0;
-    G.menu.net_seen[0] = 0;
+    net_wait_clear();
+    N.other[0] = 0; /* (the next one may come over AppleTalk, with no name from the relay) */
     if (G.scene.net_line[0]) scene_invalidate(&G.scene);
     G.scene.net_line[0] = 0;
     G.menu.net_on = 0;
-    G.menu.net_invite[0] = 0;
     G.scene.view_on = 0;
     G.menu.net_peers = 0;
 }
@@ -894,6 +913,35 @@ static void net_fail(int msg)
     net_message(msg);
 }
 
+/* A name from AppleTalk, in Mac Roman (my_name in macnet.c), as the UTF-8 the menu is drawn
+   from: the letters the made-up names have, and '?' for any other above ASCII. */
+static void roman_to_utf8(char *out, int max, const char *in)
+{
+    static const struct { uint8_t mac; const char *utf8; } ROMAN[] = {
+        { 0x80, "Ä" }, { 0x81, "Å" }, { 0x83, "É" }, { 0x85, "Ö" }, { 0x86, "Ü" }, { 0x8A, "ä" },
+        { 0x8C, "å" }, { 0x8E, "é" }, { 0x9A, "ö" }, { 0x9F, "ü" },
+    };
+    int n = 0;
+    for (; *in; in++) {
+        uint8_t ch = (uint8_t)*in;
+        const char *u = "?";
+        unsigned i;
+        int len;
+        if (ch < 0x80) {
+            if (n + 1 >= max) break;
+            out[n++] = (char)ch;
+            continue;
+        }
+        for (i = 0; i < sizeof ROMAN / sizeof ROMAN[0]; i++)
+            if (ROMAN[i].mac == ch) u = ROMAN[i].utf8;
+        len = (int)strlen(u);
+        if (n + len >= max) break;
+        memcpy(out + n, u, (size_t)len);
+        n += len;
+    }
+    out[n] = 0;
+}
+
 /* The menu's list: the Macs found over AppleTalk, then those who wait with a code at the relay
    on this Mac's network. */
 static void peers_to_menu(void)
@@ -904,11 +952,14 @@ static void peers_to_menu(void)
     if (n > MENU_NET_PEERS) n = MENU_NET_PEERS;
     N.at_peers = n;
     changed = 0;
-    for (i = 0; i < n; i++)
-        if (strcmp(names[i], G.menu.net_peer[i]) != 0) {
-            snprintf(G.menu.net_peer[i], MENU_NAME_MAX, "%s", names[i]);
+    for (i = 0; i < n; i++) {
+        char name[MENU_NAME_MAX];
+        roman_to_utf8(name, (int)sizeof name, names[i]);
+        if (strcmp(name, G.menu.net_peer[i]) != 0) {
+            memcpy(G.menu.net_peer[i], name, MENU_NAME_MAX);
             changed = 1;
         }
+    }
     for (i = 0; i < N.near_n && n < MENU_NET_PEERS; i++, n++)
         if (strcmp(N.near_name[i], G.menu.net_peer[n]) != 0) {
             memcpy(G.menu.net_peer[n], N.near_name[i], MENU_NAME_MAX);
@@ -1024,8 +1075,9 @@ static void poll_near(void)
 /* At the title the Mac asks the relay for the newest Mac version (tools/relay/relay.mjs). The
    relay has fetched it from the site and checked it. If it is newer than this build, the title
    menu offers it; the file comes over the same TCP link and is written as a new program next to
-   this one ("Midsommarnattens tjuv (ny)"), its two forks from the MacBinary file, and kept only
-   if its CRC-32 is the one announced. A program cannot replace itself while it runs. */
+   this one ("Midsommarnattens tjuv (ny)", or "(ny 2)" when this one has that name), its two
+   forks from the MacBinary file, and kept only if its CRC-32 is the one announced. A program
+   cannot replace itself while it runs. */
 enum { UP_IDLE = 0, UP_ASKING, UP_ASKED, UP_FETCHING };
 static struct {
     int state;
@@ -1075,19 +1127,28 @@ static void update_close(int keep)
     U.created = 0;
 }
 
-/* the new program's file, in this one's folder, from the MacBinary header */
+/* the new program's file, in this one's folder, from the MacBinary header. This program may
+   itself be the "(ny)" of the last time: a file that runs can be neither deleted nor written
+   over, so then the new one gets the second name. */
 static int update_create(const uint8_t *h)
 {
     FCBPBRec pb;
     Str255 name;
     FInfo fi;
+    ConstStr255Param names[2];
     OSType type = be32(h + 65), creator = be32(h + 69);
+    int k;
+    names[0] = "\pMidsommarnattens tjuv (ny)";
+    names[1] = "\pMidsommarnattens tjuv (ny 2)";
     memset(&pb, 0, sizeof pb);
     pb.ioNamePtr = name;
     pb.ioRefNum = LMGetCurApRefNum();
     if (PBGetFCBInfoSync(&pb) != noErr) return -1;
-    if (FSMakeFSSpec(pb.ioFCBVRefNum, pb.ioFCBParID, "\pMidsommarnattens tjuv (ny)", &U.spec) == noErr) FSpDelete(&U.spec);
-    if (FSpCreate(&U.spec, creator, type, smSystemScript) != noErr) return -1;
+    for (k = 0; k < 2; k++) {
+        if (FSMakeFSSpec(pb.ioFCBVRefNum, pb.ioFCBParID, names[k], &U.spec) == noErr) FSpDelete(&U.spec);
+        if (FSpCreate(&U.spec, creator, type, smSystemScript) == noErr) break;
+    }
+    if (k == 2) return -1;
     U.created = 1;
     if (FSpGetFInfo(&U.spec, &fi) == noErr) {
         fi.fdFlags = (uint16_t)(h[73] << 8 | h[101]) & ~0x0100; /* (not "inited": the Finder reads the icons again) */
@@ -1321,6 +1382,9 @@ static void net_pump(void)
         peers_to_menu();
     }
     st = link_poll();
+    /* the other has said goodbye: the steps whose keys came before it are played first (the
+       main loop), and only then is it gone (lockstep.h, net_ready) */
+    if (N.begun && N.s.status == NET_GONE && net_ready(&N.s)) { net_line(); return; }
     if (net_retry(st) && st != LINK_OPEN) { net_line(); return; }
     if (st == LINK_FAILED) {
         if (N.role_known && link_is_tcp() && N.s.token[0] && N.s.status < NET_DESYNC) {
@@ -1340,6 +1404,7 @@ static void net_pump(void)
         net_init(&N.s, link_is_host(), 3, N.fingerprint);
         N.role_known = 1;
         N.head_n = -1;
+        N.other[0] = 0; /* (no name from a relay) */
     }
     while ((n = link_read(buf, sizeof buf)) > 0) {
         int at = 0;
@@ -1369,6 +1434,7 @@ static void net_pump(void)
         net_report(&N.s, (uint32_t)(G.camp.progress.level >= 0 && G.camp.progress.level < LEVEL_COUNT ? LEVELS[G.camp.progress.level].id : 0));
         net_flush();
     }
+    if (N.begun && N.s.status == NET_GONE && net_ready(&N.s)) { net_line(); return; } /* (as above) */
     if (N.s.status >= NET_DESYNC) {
         net_fail(N.s.status == NET_DESYNC ? STR_MENU_NET_DESYNC : N.s.status == NET_MISMATCH ? STR_MENU_NET_OTHER : STR_MENU_NET_GONE);
         return;
@@ -1386,6 +1452,8 @@ static void net_pump(void)
         N.begun = 1;
         N.with_until = TickCount() + 300;
         N.last_rx = TickCount();
+        bot_init(&G.bot3, &BOT_COMPANION, 2, N.s.start.seed ^ 0x7e1a7u); /* as msnt_net_begin in web_api.c */
+        bot_follow(&G.bot3, PLAYER_LASSE);
         if (N.s.start.cont && progress_unpack(&p, N.s.start.progress, NET_START_BYTES) == 0) campaign_continue(&G.camp, &p, N.s.start.seed);
         else campaign_new(&G.camp, N.s.start.seed);
         campaign_set_pair(&G.camp, N.s.start.pair); /* the host's choice */
@@ -1412,6 +1480,15 @@ static input_t net_keys(void)
     return (input_t)((a & ~G.held[0]) | (b & ~G.held[1]));
 }
 
+/* The level from its start (R, the pause menu). A new try is only a new seed, nothing to save;
+   in the brave setting it cost a match, and that is saved as a match after a game over is. */
+static void restart_level(void)
+{
+    int brave = G.camp.progress.brave;
+    campaign_restart_level(&G.camp);
+    if (!brave) G.saves = G.camp.saves;
+}
+
 static void choose(int item)
 {
     int r;
@@ -1425,7 +1502,7 @@ static void choose(int item)
         N.connecting = 1;
         N.role_known = N.begun = 0;
         N.head_n = 0;
-        N.quick = N.from_list = 0;
+        net_wait_clear();
         if (i < N.at_peers) { N.room[0] = 0; r = at_join(i); }
         else if (i - N.at_peers < N.near_n) {
             memcpy(N.room, N.near_code[i - N.at_peers], 5);
@@ -1455,6 +1532,7 @@ static void choose(int item)
         N.polling = 0;
         N.connecting = 1;
         N.head_n = -1;
+        net_wait_clear();
         r = at_host();
         if (r) N.connecting = 0;
         net_message(r ? r : STR_MENU_NET_HOSTING);
@@ -1467,8 +1545,7 @@ static void choose(int item)
         N.polling = 0;
         N.connecting = 1;
         N.head_n = 0;
-        G.menu.net_invite[0] = 0;
-        N.quick = N.from_list = 0;
+        net_wait_clear();
         if (item == MI_NET_CODE) memcpy(N.room, G.menu.net_code, 5);
         else N.room[0] = 0; /* the relay picks the code */
         r = tcp_join(relay_address(), item == MI_NET_INVITE ? "*" : G.menu.net_code, item == MI_NET_CODE);
@@ -1484,10 +1561,8 @@ static void choose(int item)
         N.connecting = 1;
         N.head_n = 0;
         N.room[0] = 0;
+        net_wait_clear();
         N.quick = item == MI_NET_QUICK;
-        N.from_list = 0;
-        G.menu.net_invite[0] = 0;
-        G.menu.net_seen[0] = 0;
         snprintf(line, sizeof line, N.quick ? "MSNT - quick v3 kind=mac build=%lx" : "MSNT * open v3 kind=mac build=%lx",
                  (unsigned long)net_fingerprint());
         r = tcp_line(relay_address(), line);
@@ -1505,8 +1580,7 @@ static void choose(int item)
     case MI_BONUS: start_bonus(); break;
     case MI_RESUME: close_menu(); break;
     case MI_RESTART:
-        campaign_restart_level(&G.camp);
-        G.saves = G.camp.saves;
+        restart_level();
         close_menu();
         break;
     case MI_REREAD:
@@ -1580,6 +1654,7 @@ static void read_input(input_t in[NUM_PLAYERS])
     GetKeys((void *)km);
     in[0] = read_player(km, G.menu.keys[0]);
     in[1] = read_player(km, G.menu.keys[1]);
+    for (k = 2; k < NUM_PLAYERS; k++) in[k] = 0; /* the trio's third is the computer's (below) */
     for (k = 0; k < NUM_PLAYERS; k++) {
         G.held[k] &= in[k];
         in[k] &= (input_t)~G.held[k];
@@ -1593,7 +1668,12 @@ static void read_input(input_t in[NUM_PLAYERS])
         takeover_reset(&G.takeover);
     } else {
         takeover_step(&G.takeover, &G.camp.game, in_level(), in, G.seed ^ (uint32_t)G.camp.game.tick);
+        bot_follow(&G.bot3, takeover_lead(&G.takeover, 3, G.bot3.follow)); /* Stina stays with one who plays */
         G.scene.point_x = 0;
+    }
+    if (G.camp.game.player_count > 2) { /* the trio: the computer plays Stina */
+        in[2] = in_level() ? bot_input(&G.bot3, &G.camp.game) : 0;
+        if (!G.scene.point_x) { G.scene.point_who = 2; G.scene.point_x = G.bot3.point_x; }
     }
     local_line();
 }
@@ -1635,8 +1715,7 @@ static void handle_key(int code, int modifiers)
     } else if (code == K_ESCAPE) {
         open_menu(MENU_PAUSE);
     } else if (code == K_R && !N.begun) {
-        campaign_restart_level(&G.camp);
-        G.saves = G.camp.saves;
+        restart_level();
     }
     if (code == K_F1) G.scene.debug = !G.scene.debug;
     if (code == K_F2) {
@@ -1691,15 +1770,24 @@ static void handle_events(void)
     }
 }
 
+/* Frames a second in tenths, from a time in ms. Kept within 32 bits: frames * 10^7 over
+   microseconds wraps from 430 frames on. */
+static unsigned long fps10_of(unsigned long frames, unsigned long ms)
+{
+    if (!ms) ms = 1;
+    if (frames < 400000UL) return frames * 10000UL / ms;
+    return frames / (ms / 10000UL ? ms / 10000UL : 1);
+}
+
 static void write_timing(void)
 {
+    unsigned long fps10 = fps10_of(G.frames, G.total_ms);
     FILE *f;
     if (!G.frames) return;
     f = fopen("MSNT timing", "w");
     if (!f) return;
-    fprintf(f, "frames %lu, steps %lu, seconds %lu\n", G.frames, G.steps, G.total_us / 1000000UL);
-    fprintf(f, "fps %lu.%lu\n", G.frames * 1000000UL / (G.total_us ? G.total_us : 1),
-            G.frames * 10000000UL / (G.total_us ? G.total_us : 1) % 10);
+    fprintf(f, "frames %lu, steps %lu, seconds %lu\n", G.frames, G.steps, G.total_ms / 1000UL);
+    fprintf(f, "fps %lu.%lu\n", fps10 / 10, fps10 % 10);
     fprintf(f, "draw %lu us/frame, blit %lu us/frame (%s)\n", G.draw_us / G.frames, G.blit_us / G.frames,
             G.direct ? "custom blitter" : "CopyBits");
     fprintf(f, "memory: partition %ld KB, free before the pictures %ld KB, at least %ld KB (largest block then %ld KB, level %d)\n",
@@ -1715,7 +1803,7 @@ static void write_timing(void)
 
 int main(void)
 {
-    unsigned long last, acc = 0, fps_us = 0;
+    unsigned long last, acc = 0, fps_us = 0, ms_us = 0;
     int fps_frames = 0;
 
     InitGraf(&qd.thePort);
@@ -1761,7 +1849,9 @@ int main(void)
         int ms, steps = 0;
         last = t0;
         if (elapsed > 250000UL) elapsed = 250000UL;
-        ms = (int)(elapsed / 1000);
+        ms_us += elapsed; /* whole ms, the rest kept: a fast Mac's frames are shorter than one */
+        ms = (int)(ms_us / 1000);
+        ms_us -= (unsigned long)ms * 1000;
 
         handle_events();
         net_pump();
@@ -1771,7 +1861,8 @@ int main(void)
             /* over the network: one step of this Mac's keys per 20 ms, and every step both
                machines' keys are here for (a menu does not stop the chase) */
             input_t keys = net_keys(), in[NUM_PLAYERS];
-            int ticks = 0;
+            int ticks = 0, k;
+            for (k = 0; k < NUM_PLAYERS; k++) in[k] = 0; /* (net_next fills two) */
             acc += elapsed;
             while (acc >= 1000000UL / STEPS_PER_SECOND && ticks < 5) {
                 if (!net_local(&N.s, keys)) { /* the other machine lags behind */
@@ -1785,6 +1876,7 @@ int main(void)
             while (steps < 8 && net_ready(&N.s)) {
                 int was_playing = in_level();
                 net_next(&N.s, in);
+                if (G.camp.game.player_count > 2) in[2] = in_level() ? bot_input(&G.bot3, &G.camp.game) : 0; /* the trio's third */
                 campaign_step(&G.camp, in);
                 net_after_step(&N.s, game_hash(&G.camp.game));
                 if (records_after_step(&G.records, &G.camp, &G.scene)) save_records();
@@ -1809,8 +1901,8 @@ int main(void)
             /* fixed steps: 50 per second, at most 5 per frame so a slow frame does not snowball */
             while (acc >= 1000000UL / STEPS_PER_SECOND && steps < 5 && G.camp.mode != CAMP_OVER && G.camp.mode != CAMP_TITLE) {
                 int was_playing = in_level();
-                if (steps > 0 && G.menu.players != PLAYERS_TWO) read_input(in); /* the bot decides every step */
-                if (G.camp.easy != G.menu.easy) campaign_set_easy(&G.camp, G.menu.easy); /* (never over the network) */
+                if (steps > 0 && (G.menu.players != PLAYERS_TWO || G.camp.game.player_count > 2)) read_input(in); /* the bot decides every step */
+                if (G.camp.easy != (G.menu.easy == 1)) campaign_set_easy(&G.camp, G.menu.easy == 1); /* (never over the network) */
                 campaign_step(&G.camp, in);
                 if (records_after_step(&G.records, &G.camp, &G.scene)) save_records();
                 if (in_level()) {
@@ -1844,9 +1936,10 @@ int main(void)
             G.trial_frames++;
             G.trial_us += elapsed;
             if (G.trial_us >= 3000000UL) {
-                G.trial_fps10 = G.trial_frames * 10000000UL / G.trial_us;
-                if (G.trial_fps10 < 240) G.scene.low_detail = 1;
+                G.trial_fps10 = fps10_of(G.trial_frames, G.trial_us / 1000);
+                if (G.trial_fps10 < 240) G.scene.low_detail = G.menu.low_detail = 1;
                 G.detail_decided = 1;
+                save_settings(); /* (with the menu's copy: a later save must not undo the choice) */
             }
         }
         if (fps_us >= 1000000UL) {
@@ -1858,12 +1951,16 @@ int main(void)
         t1 = now_us();
         scene_set_level(&G.scene, shown_level());
         if (scene_palette_serial() != G.palette_serial) palette_apply();
-        if (G.overlay == OVERLAY_TITLE) scene_draw_page(&G.scene, &G.surface, -1, G.overlay);
-        else if (G.camp.mode == CAMP_PAGE) scene_draw_page(&G.scene, &G.surface, G.camp.page, G.overlay);
-        else {
+        if (G.overlay == OVERLAY_TITLE) {
+            scene_draw_page(&G.scene, &G.surface, -1, G.overlay);
+            play_title_sounds(); /* (only the title's page finds any due) */
+        } else if (G.camp.mode == CAMP_PAGE) {
+            G.scene.page_more = campaign_page_more(&G.camp);
+            scene_draw_page(&G.scene, &G.surface, G.camp.page, G.overlay);
+        } else {
             scene_set_lanterns(&G.scene, G.camp.level.check_count, G.camp.level.check_x, G.camp.check_next);
+            G.scene.matches1 = campaign_matches(&G.camp) + 1; /* the brave setting's box (0: off) */
             scene_draw(&G.scene, &G.camp.game, &G.surface, G.overlay);
-            play_title_sounds();
         }
         t2 = now_us();
         if (G.in_front) blit();
@@ -1873,7 +1970,7 @@ int main(void)
         G.steps += steps;
         G.draw_us += t2 - t1;
         G.blit_us += now_us() - t2;
-        G.total_us += elapsed;
+        G.total_ms += (unsigned long)ms;
     }
 
     if (N.active) net_leave();

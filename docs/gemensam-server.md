@@ -14,7 +14,7 @@ Midsommarnattens tjuv äger bara sin tjänst, sitt utläggningsskript och sin ko
   stoppa just det spelet om servern skickar för mycket.
 - **Caddy rörs aldrig härifrån.** Behövs en ny väg eller en ny port ändras det i serverrepot, och
   Caddy laddas om därifrån när ingen spelar.
-- **Utläggningen** fungerar som förut: en timer på servern hämtar en ny `relay.mjs` från GitHub varje timme och byter när ingen spelar, eller när den nya versionen har väntat ett dygn.
+- **Utläggningen** fungerar som förut: en timer på servern hämtar en ny `relay.mjs` från GitHub varje timme och byter när ingen spelar, eller när den nya versionen har väntat ett dygn. Svarar reläet inte på `/health` (nere eller hängt) byts det på en gång.
 - **Byggs servern om** sätts grunden upp från serverrepot först, och spelet installeras sedan med
   `sh tools/relay/server/installera.sh` som root.
 
