@@ -168,6 +168,17 @@ static void test_lockstep_reconnect(void)
     net_report(&NA, 0x31);
     k = net_take(&NA, buf, sizeof buf);
     CHECK(k == 26 && buf[0] == 25 && buf[1] == NET_REPORT && buf[21] == 0x31 && buf[25] == 1);
+    /* B's own connection died while A was away: the relay's word that A is back went to the dead
+       one, and after B connects anew the relay only says so if A is still away */
+    net_feed(&NB, lost, (int)sizeof lost);
+    CHECK(NB.peer_lost);
+    net_reconnected(&NB);
+    CHECK(!NB.peer_lost);
+    net_feed(&NB, lost, (int)sizeof lost); /* (still away: said again after the 3) */
+    CHECK(NB.peer_lost);
+    before = (int)NB.sim;
+    run(2 * STEPS_PER_SECOND, 2, -1);
+    CHECK(NA.status == NET_RUNNING && NB.status == NET_RUNNING && (int)NB.sim > before);
 }
 
 static void test_lockstep_desync_and_versions(void)

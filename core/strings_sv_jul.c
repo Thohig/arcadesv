@@ -88,10 +88,10 @@ const char *const STRINGS_SV_JUL[STR_COUNT] = {
         "Sju sorters julblommor låg i Majkens bukett, och då hände något. Julgranen på gården "
         "började snurra av sig själv, och girlangerna svängde runt som en karusell. I "
         "snön under lyste lussekatter, fler än någon kunde räkna.\n\n"
-        "– Bara en liten stund, sa pappa. Mosslurven springer inte långt på en minut.\n\n"
+        "– Bara en liten stund, sa pappa. Mosslurven springer inte långt på en halv minut.\n\n"
         "Men Tomtens katt satt redan och väntade, och den tycker också om lussekatter.",
     [STR_STORY_BONUS_SKOGEN] =
-        "Ute bland granarna föll snön så tätt att det såg ut som maskrosfrön. Vinden tog i, och flingorna lyfte mot trädtopparna, där lussekatterna lyste som små lyktor.\n\n– Bara en minut, sa pappa. Sedan springer vi efter Mosslurven igen.",
+        "Ute bland granarna föll snön så tätt att det såg ut som maskrosfrön. Vinden tog i, och flingorna lyfte mot trädtopparna, där lussekatterna lyste som små lyktor.\n\n– Bara en halv minut, sa pappa. Sedan springer vi efter Mosslurven igen.",
     [STR_STORY_BONUS_TJARNEN] =
         "Tjärnen låg blank under isen, men mitt i den dansade näckrosbladen, upp och ner, dubbelt så fort som förut. På varje blad låg en lussekatt.\n\n– De dansar för oss, sa Majken. Kom!",
     [STR_STORY_BONUS_MYREN_TITLE] = "Lussegubbarnas lussekatter",

@@ -26,8 +26,11 @@
 
 #define NET_PROTOCOL 3 /* 2: the progress grew with the bonus levels; 3: picking up a dropped connection */
 /* Raised when the core computes differently in a way the fingerprint's short self-test does not
-   see, so that old and new builds never meet and part mid-hunt. 1: the texts with arg 0 (2026-12-13). */
-#define NET_RULES 1
+   see, so that old and new builds never meet and part mid-hunt. 1: the texts with arg 0 (2026-12-13).
+   101: this frozen line's own count, from 101 so that it never meets a number of main's: the
+   fixes of main's three bug hunts that the code here has (the bubble by water and its grace, the
+   troll's bell, Kullen's bonus round, and the others; 2026-12-22). */
+#define NET_RULES 101
 #define NET_WINDOW 64 /* steps of keys kept; the delay must be well below this */
 #define NET_HASH_EVERY 50
 #define NET_START_BYTES 40 /* the host's progress bytes (campaign.h, PROGRESS_BYTES) */

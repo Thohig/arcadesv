@@ -103,6 +103,21 @@ static void test_moss_mat_crossing(void)
     CHECK(S.players[0].horses == MAX_HORSES && S.players[1].horses == MAX_HORSES);
 }
 
+/* blinking after the bubble let go one takes the lantern as ever; knocked, one does not */
+static void test_lantern_in_bubble_grace(void)
+{
+    bog(5);
+    S.tomte.count = 0;
+    S.players[0].b.x = FX(250);
+    S.players[1].b.x = FX(80);
+    S.players[0].hurt = HURT_TICKS;
+    step_n(&S, IN_RIGHT, 0, 1);
+    CHECK(S.lantern_holder == -1);
+    S.players[0].hurt = S.players[0].grace = BUBBLE_GRACE;
+    step_n(&S, IN_RIGHT, 0, 1);
+    CHECK(S.players[0].hurt > 0 && S.lantern_holder == PLAYER_LASSE);
+}
+
 /* the lantern: taken with empty hands, carried, set down with attack, dropped by a knock */
 static void test_lantern(void)
 {
@@ -324,6 +339,7 @@ static void test_ring_turns(void)
 }
 
 const test_case BOG_TESTS[] = {
+    { "let go by the bubble one takes the lantern as ever", test_lantern_in_bubble_grace },
     { "the ring dance turns back from the first hit", test_ring_turns },
     { "Myren 4-2: the ring dance stays in the picture", test_ring_level },
     { "the ring dance: picks count only when they stop", test_ring_picks },

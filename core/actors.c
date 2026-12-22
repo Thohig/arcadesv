@@ -129,7 +129,7 @@ void creature_stun(game_state *s, creature_t *e, int kind)
     if (CREATURE_LIGHT(e)) {
         if (kind != STUN_SLEEP) return; /* only the seeds reach a light */
         /* lulled, it lets go of what it lured with, as the steel once scared it out */
-        if (e->stun <= 0 && rng_chance(&s->rng, SCARE_FLOWER_CHANCE, 100)) drop_flower(s, e->x);
+        if (!s->bonus.on && e->stun <= 0 && rng_chance(&s->rng, SCARE_FLOWER_CHANCE, 100)) drop_flower(s, e->x); /* (a bonus level has no flowers, as in creature_scare) */
     }
     if (e->type == CREATURE_OWL && e->hop != OWL_PERCHED) e->hop = OWL_RISING; /* knocked out of its dive */
     magpie_drop(s, e);
@@ -671,6 +671,8 @@ void holes_step(game_state *s)
                 p->hole_out = hole_at(s, p->b.x) + 1;
                 p->b.vy = -RESPAWN_HOP; /* a little hop up out of it */
                 p->b.ground = 0;
+                p->b.coyote = 0; /* (and no jump on top of the hop) */
+                p->b.jbuf = 0;
             }
             continue;
         }
@@ -716,7 +718,9 @@ void creatures_step(game_state *s)
             if (e->stun > 1 || !creature_touches_player(s, e))
                 if (--e->stun == 0) e->stun_kind = STUN_NONE;
         } else if (s->easy && (s->tick & 1)) {
-            /* the easy setting: the väsen move at half the speed */
+            /* the easy setting: the väsen move at half the speed (their clock too: a badger's dig
+               and a wisp's circle run on e->t) */
+            e->t--;
         } else {
             switch (CREATURE_DEFS[e->type].move) {
             case MOVE_PATROL: move_patrol(s, e); break;
@@ -778,9 +782,12 @@ void player_hurt(game_state *s, int idx, fx from_x)
     player_t *p = &s->players[idx];
     if (p->hurt > 0 || p->resting || p->bubble || s->lost || p->horse || p->burrow) return;
     p->hurt = HURT_TICKS;
+    p->grace = 0;
     p->b.vx = (p->b.x < from_x ? -1 : 1) * (HURT_PUSH * figure_push(p->b.type) / 100);
     p->b.vy = -HURT_HOP;
     p->b.ground = 0;
+    p->b.coyote = 0; /* thrown back, not a ledge just left: no jump out of it */
+    p->b.jbuf = 0;
     p->pound = 0;
     p->slide = 0;
     if (s->bonus.on) return; /* a bonus level takes no horses (bonus_hurt took the strawberries) */
@@ -825,6 +832,10 @@ void player_hurt(game_state *s, int idx, fx from_x)
         }
         p->resting = REST_TICKS;
         p->attack = p->blow = 0;
+        if (p->riding) { /* out of breath on his shoulders: she is off them, not resting up there */
+            p->riding = 0;
+            p->remount = REMOUNT_TICKS;
+        }
         if (s->flowers) {
             int have[FLOWER_KINDS], n = 0, f;
             for (f = 0; f < FLOWER_KINDS; f++)
@@ -948,7 +959,7 @@ static void sling_actions(game_state *s, player_t *p, input_t in)
         p->cool = CONE_COOLDOWN;
         shoot_cone(s, index_of(s, p));
     }
-    if (pressed(in, p->prev_input, IN_DOWN) && p->b.ground &&
+    if (pressed(in, p->prev_input, IN_DOWN) && p->b.ground && !p->riding && !p->horse && /* (carried, the ground and speed are the carrier's) */
         fx_abs(p->b.vx) > fx_mul(t->walk_max, SLIDE_MIN_SPEED_MUL) && p->slide <= 0 && p->cool <= 0) {
         p->slide = SLIDE_TICKS;
         p->cool = SLIDE_COOLDOWN;
@@ -999,6 +1010,27 @@ static void small_kit(game_state *s, player_t *p, input_t in)
     else sling_actions(s, p, in);
 }
 
+/* Left before (or fallen back out of) deep water, with no pads in it, that the other one is over
+   already: he who carries wades only with somebody on his shoulders, so he does not come back
+   for her, and with her over it already he does not get over himself. (Not over the water: that
+   one may be on the way on a moving platform. One out of breath or in a bubble is nowhere yet:
+   wait and see where she ends up.) */
+static int left_by_deep(const game_state *s, int i)
+{
+    const player_t *q = &s->players[1 - i];
+    fx x = s->players[i].b.x;
+    int w, k;
+    if (who_can(s, CAN_CARRY) < 0 || s->encounter || q->resting || q->bubble) return 0;
+    for (w = 0; w < s->water_count; w++) {
+        const water_t *wa = &s->waters[w];
+        if (x < FX(wa->x0 - BUBBLE_DEEP) || x >= FX(wa->x0) || q->b.x < FX(wa->x1)) continue;
+        for (k = 0; k < s->lily_count; k++)
+            if (s->lilies[k].x >= wa->x0 && s->lilies[k].x < wa->x1) break;
+        if (k == s->lily_count) return 1;
+    }
+    return 0;
+}
+
 /*
  * A player left outside the picture for a while floats back to the other one in a bubble
  * (designdokumentet). While floating there is no gravity, no input and no harm.
@@ -1007,13 +1039,14 @@ static int bubble_step(game_state *s, int i)
 {
     player_t *p = &s->players[i];
     const body_t *o = &s->players[1 - i].b;
+    int deep = left_by_deep(s, i);
     /* outside the narrowest picture (the Mac's); over the network, too far behind the other,
        who is then the one going on */
     fx left = game_seen_left(s) - FX(BUBBLE_MARGIN);
     fx right = game_seen_left(s) + FX(VIEW_SEEN_W + BUBBLE_MARGIN);
     if (!p->bubble) {
         int out = s->split ? o->x - p->b.x > FX(SPLIT_BUBBLE) : (p->b.x < left || p->b.x > right);
-        p->outside = out ? p->outside + 1 : 0;
+        p->outside = out || deep ? p->outside + 1 : 0;
         if (p->outside < BUBBLE_DELAY || s->players[1 - i].bubble || s->players[1 - i].burrow) return 0;
         if (crack_between(s, p->b.x, o->x)) return 0; /* not past a heap: it waits there for her */
         if (s->shelf_count && ((p->b.x > FX(s->shelves[0].x) && p->b.x < FX(s->shelves[0].x + s->shelves[0].w)) ||
@@ -1025,7 +1058,19 @@ static int bubble_step(game_state *s, int i)
     }
     {
         fx tx = o->x - FX(RESPAWN_OFFSET) * o->dir, ty = o->y - FX(BUBBLE_ABOVE);
-        if (pit_at(s, tx) >= 0) tx = o->x; /* not let go over the pit behind (core/hinder.c) */
+        int w;
+        if (s->players[1 - i].resting) {
+            /* the other is not there but out of breath: let go right here, by a pit on the edge
+               before it */
+            w = pit_at(s, p->b.x);
+            tx = w >= 0 ? FX(s->pit_x0[w] - PIT_EDGE_BACK) : p->b.x;
+            ty = FX(s->ground_y - BUBBLE_ABOVE);
+        } else if (pit_at(s, tx) >= 0 || over_water(s, tx) >= 0) {
+            tx = o->x; /* not let go over the pit (core/hinder.c) or the water behind */
+        }
+        w = over_water(s, tx);
+        if (w >= 0) /* the nearest bank */
+            tx = tx - FX(s->waters[w].x0) < FX(s->waters[w].x1) - tx ? FX(s->waters[w].x0 - WATER_BANK) : FX(s->waters[w].x1 + WATER_BANK);
         fx dx = tx - p->b.x, dy = ty - p->b.y, d = fx_hypot(dx, dy);
         if (d < FX(BUBBLE_ARRIVE) || d < BUBBLE_SPEED) {
             p->b.x = tx;
@@ -1034,6 +1079,10 @@ static int bubble_step(game_state *s, int i)
             p->b.vy = 0;
             p->b.ground = 0;
             p->bubble = 0;
+            if (p->hurt < BUBBLE_GRACE) { /* let go: safe until down (and no find, secret.c) */
+                p->grace = BUBBLE_GRACE - p->hurt; /* (but not knocked: it may land on Bäckahästen, horse.c) */
+                p->hurt = BUBBLE_GRACE;
+            }
             return 1;
         }
         p->b.vx = (fx)(((int64_t)dx * BUBBLE_SPEED) / d);
@@ -1090,7 +1139,7 @@ static void rubber_band(game_state *s, int i, fx old_x)
 /* ------------------------------------------------------------------ together */
 
 /* Lasse can carry her: not knocked, floating, out of breath or in a belly flop. */
-static int can_carry(const player_t *l) { return !l->resting && !l->bubble && !l->burrow && l->hurt <= 0 && !l->pound; }
+static int can_carry(const player_t *l) { return !l->resting && !l->bubble && !l->burrow && l->hurt <= l->grace && !l->pound; }
 
 /* Off his shoulders: a little hop to the side, and a moment before she can sit down again. */
 static void get_off(game_state *s, player_t *m, fx vx, fx vy)
@@ -1109,7 +1158,7 @@ static void try_mount(game_state *s, player_t *m)
     int up = figure_shoulder(l->b.type);
     fx seat = l->b.y - FX(up);
     if (!player_can(s, index_of(s, l), CAN_CARRY)) return;
-    if (m->riding || m->remount > 0 || m->hurt > 0 || m->b.ground || m->b.vy < 0 || !can_carry(l) || stone_held(s, index_of(s, l))) return;
+    if (m->riding || m->remount > 0 || m->hurt > m->grace || m->b.ground || m->b.vy < 0 || !can_carry(l) || stone_held(s, index_of(s, l))) return;
     if (fx_abs(m->b.x - l->b.x) > FX(MOUNT_DX)) return;
     if (m->b.y < l->b.y - FX(MOUNT_TOP - SHOULDER_Y + up) || m->b.y > l->b.y - FX(MOUNT_LOW)) return;
     m->riding = 1;
@@ -1133,8 +1182,8 @@ static int shoulder_step(game_state *s, player_t *m, input_t k)
     const player_t *l = other_of(s, m);
     int move = ((k & IN_RIGHT) ? 1 : 0) - ((k & IN_LEFT) ? 1 : 0);
     if (!m->riding) return 0;
-    if (!can_carry(l) || m->hurt > 0 || m->resting) {
-        get_off(s, m, m->hurt > 0 ? m->b.vx : l->b.vx, m->hurt > 0 ? m->b.vy : -GET_OFF_HOP);
+    if (!can_carry(l) || m->hurt > m->grace || m->resting) {
+        get_off(s, m, m->hurt > m->grace ? m->b.vx : l->b.vx, m->hurt > m->grace ? m->b.vy : -GET_OFF_HOP);
         return 0;
     }
     m->b.x = l->b.x - FX(SHOULDER_BACK) * l->b.dir;
@@ -1173,6 +1222,8 @@ void players_step(game_state *s, const input_t in[NUM_PLAYERS])
         input_t k = in[i];
         int move = ((k & IN_RIGHT) ? 1 : 0) - ((k & IN_LEFT) ? 1 : 0);
         int lure = rade_lure(s, i), resist = 0;
+        int32_t hurt_before = p->hurt;
+        if (p->hurt <= 0) p->grace = 0;
         p->crawl = 0; /* set again below, on her own two feet */
         if (lure) {
             /* Skogsrået draws them to her: they walk, and can only hold back a little */
@@ -1182,14 +1233,16 @@ void players_step(game_state *s, const input_t in[NUM_PLAYERS])
         }
         if (p->resting) {
             /* invisible, carried along with the other player until it is back */
-            const body_t *o = &s->players[1 - i].b;
+            const player_t *helper = &s->players[1 - i];
+            const body_t *o = &helper->b;
             p->b.x = o->x - FX(RESPAWN_OFFSET) * o->dir;
             if (pit_at(s, p->b.x) >= 0) p->b.x = o->x; /* not back into the pit behind (core/hinder.c) */
-            p->b.y = o->y;
+            p->b.y = helper->burrow ? FX(s->ground_y) : o->y; /* (not down in the burrow with the helper: on the ground over it) */
             p->b.vx = p->b.vy = 0;
-            p->b.ground = o->ground;
+            p->b.ground = helper->burrow ? 1 : o->ground;
+            p->pound = 0;
             p->outside = 0;
-            p->hurt = 0;
+            p->hurt = p->grace = 0;
             if (!s->lost && --p->resting == 0) {
                 p->horses = MAX_HORSES;
                 p->hurt = HURT_TICKS; /* blinks a moment, safe */
@@ -1217,6 +1270,7 @@ void players_step(game_state *s, const input_t in[NUM_PLAYERS])
             if (player_can(s, i, KIT_KEY)) key_actions(s, p, k & IN_ATTACK);
             else small_kit(s, p, k & IN_ATTACK);
             if (p->attack > 0) p->attack--;
+            if (p->blow > 0) p->blow--;
             if (p->hurt > 0) p->hurt--;
             no_jump_help(p);
             p->prev_input = k;
@@ -1228,6 +1282,7 @@ void players_step(game_state *s, const input_t in[NUM_PLAYERS])
             if (player_can(s, i, KIT_KEY)) key_actions(s, p, hands(s, i, k));
             else small_kit(s, p, hands(s, i, k));
             if (p->attack > 0) p->attack--;
+            if (p->blow > 0) p->blow--;
             if (p->hurt > 0) p->hurt--;
             no_jump_help(p);
             p->prev_input = k;
@@ -1241,7 +1296,7 @@ void players_step(game_state *s, const input_t in[NUM_PLAYERS])
             continue;
         }
         if (s->burrow_count && player_can(s, i, CAN_CRAWL) && p->b.ground && fx_abs(p->b.y - FX(s->ground_y)) < FX_ONE &&
-            pressed(k, p->prev_input, IN_DOWN) && p->hurt <= 0 && p->slide <= 0 && p->stuck <= 0 && !lure &&
+            pressed(k, p->prev_input, IN_DOWN) && p->hurt <= p->grace && p->slide <= 0 && p->stuck <= 0 && !lure &&
             !lantern_held(s, i) && p->seed <= 0 && !stone_held(s, i) && !other_of(s, p)->riding &&
             burrow_mouth(s, p->b.x) >= 0) {
             burrow_enter(s, i, burrow_mouth(s, p->b.x)); /* down the burrow (core/hinder.c) */
@@ -1254,7 +1309,7 @@ void players_step(game_state *s, const input_t in[NUM_PLAYERS])
             p->b.jbuf = 0;
         }
         if (p->slide > 0) move = p->b.dir;
-        if (p->hurt > 0) move = 0;
+        if (p->hurt > p->grace) move = 0; /* (knocked; let go by the bubble one steers as ever) */
         if (player_can(s, i, CAN_CARRY)) carry_wading(s, p);
         /* down on all fours: holding ↓ on the ground, and always under a heap */
         if (player_can(s, i, CAN_CRAWL) && p->b.ground && p->slide <= 0 && !lure &&
@@ -1311,7 +1366,9 @@ void players_step(game_state *s, const input_t in[NUM_PLAYERS])
         if (s->pit_count) pit_fall(s, i);
 
         if (p->cool > 0) p->cool--;
-        if (player_can(s, i, KIT_KEY)) key_actions(s, p, hands(s, i, k));
+        /* knocked out of the water or the pit in this very step: no belly flop or shot on top of it */
+        if (p->resting || p->bubble || p->hurt > hurt_before) ;
+        else if (player_can(s, i, KIT_KEY)) key_actions(s, p, hands(s, i, k));
         else small_kit(s, p, hands(s, i, under_crack(s, p->b.x) ? (input_t)(k & ~IN_ATTACK) : k)); /* no room to shoot in there */
 
         if (p->attack > 0) p->attack--;
@@ -1384,6 +1441,7 @@ void moss_scare(game_state *s)
         kulle_flush(s, who);
         return;
     }
+    if (m->escaped || m->sink) return; /* down in the moss, or gone: nobody there to scare */
     if (m->scare_cool > 0) return;
     m->scare_cool = MOSS_SCARE_COOLDOWN;
     m->scare = MOSS_SCARE_TICKS;
@@ -1423,7 +1481,7 @@ static void moss_ending(game_state *s)
                 m->b.ground = 0;
             }
             drop_sound_item(s, m->b.x - FX(30), m->b.y - FX(20));
-            if (s->night_region == 5) { /* Berget: deep in the mountain he loses the church bell */
+            if (s->night_region == 5 && s->level_id != 0x54) { /* Berget: deep in the mountain he loses the church bell (in 5-1; by the split ways it is gone) */
                 int i;
                 for (i = 0; i < MAX_SOUND_ITEMS; i++)
                     if (s->sound_items[i].active && s->sound_items[i].t == 0) s->sound_items[i].kind = SOUND_CHURCHBELL;

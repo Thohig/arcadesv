@@ -73,7 +73,7 @@ const char *const STRINGS_SV[STR_COUNT] = {
         "i skogen hade varit för stor för honom.\n\n"
         "Den kvällen dansade han runt midsommarstången med Lasse och Majken, och alla ljuden han "
         "hade tagit spelade med.",
-    [STR_RIDE_ROCK] = "Pang! Flotten snurrar som en snurra",
+    [STR_RIDE_ROCK] = "Pang! Rakt på stenen – allt snurrar som en snurra",
     [STR_RIDE_BRANCH] = "Rakt i en mossig gren … pfft!",
     [STR_RIDE_WHIRL] = "Runt, runt, runt …",
     [STR_RIDE_LOG] = "Bom! Över stocken – fast baklänges",
@@ -267,11 +267,11 @@ const char *const STRINGS_SV[STR_COUNT] = {
         "Sju sorters blommor låg i Majkens bukett, och då hände något. Midsommarstången på gården "
         "började snurra av sig själv, och kransarna på armarna svängde runt som en karusell. I "
         "gräset under lyste midsommarsmultron, fler än någon kunde räkna.\n\n"
-        "– Bara en liten stund, sa pappa. Mosslurven springer inte långt på en minut.\n\n"
+        "– Bara en liten stund, sa pappa. Mosslurven springer inte långt på en halv minut.\n\n"
         "Men Tomtens katt satt redan och väntade, och den tycker också om smultron.",
     [STR_STORY_BONUS_SKOGEN_TITLE] = "I grantopparna",
     [STR_STORY_BONUS_SKOGEN] =
-        "Ute bland granarna stod maskrosfröna så tätt att det såg ut som snö. Vinden tog i, och fröna lyfte mot trädtopparna, där smultronen lyste som små lyktor.\n\n– Bara en minut, sa pappa. Sedan springer vi efter Mosslurven igen.",
+        "Ute bland granarna stod maskrosfröna så tätt att det såg ut som snö. Vinden tog i, och fröna lyfte mot trädtopparna, där smultronen lyste som små lyktor.\n\n– Bara en halv minut, sa pappa. Sedan springer vi efter Mosslurven igen.",
     [STR_STORY_BONUS_TJARNEN_TITLE] = "Näckrosdansen",
     [STR_STORY_BONUS_TJARNEN] =
         "Tjärnen låg blank, och mitt i den dansade näckrosbladen, upp och ner, dubbelt så fort som förut. På varje blad låg ett smultron.\n\n– De dansar för oss, sa Majken. Kom!",

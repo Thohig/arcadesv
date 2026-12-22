@@ -164,6 +164,8 @@ static void wake(campaign_t *c)
     }
     c->level_loaded = p->level;
     *g = c->awake;
+    g->split = c->split; /* the settings as they are now, not as they were then */
+    g->easy = c->easy;
     g->event_count = 0;
     if (reached && p->voices < VOICES_MAX) {
         p->voices++;
@@ -187,6 +189,7 @@ static void start_bonus(campaign_t *c)
     carry.spare = c->progress.spare;
     carry.split = c->split;
     carry.pair = c->pair;
+    carry.easy = c->easy;
     game_init_carry(&c->game, &c->level, c->seed ^ ((uint32_t)c->bonus * 0x85ebca6bu) ^ ((uint32_t)c->saves << 16), &carry);
     c->has_check = 0;
     c->mode = CAMP_BONUS;
@@ -311,13 +314,18 @@ static void back_to_lantern(campaign_t *c)
     int32_t night = g->night;
     int k;
     memcpy(g, &c->check, sizeof *g);
+    g->split = c->split; /* the settings as they are now, not as when it was lit */
+    g->easy = c->easy;
     if (night > g->night) g->night = night;
+    /* the music box found after the lantern was lit is found still: once a chase */
+    if (c->secrets_shown & (1 << (LEVELS[c->progress.level].region - 1))) g->secret_x = 0;
     for (k = 0; k < NUM_PLAYERS; k++) {
         player_t *p = &g->players[k];
         p->horses = MAX_HORSES;
         p->resting = 0;
         p->bubble = 0;
         p->hurt = HURT_TICKS;
+        p->grace = 0;
     }
     g->lost = 0;
     g->event_count = 0;

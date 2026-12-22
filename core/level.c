@@ -357,7 +357,8 @@ int level_load(level_t *out, const uint8_t *data, size_t size)
 
 /* Maran's dream (mara.c): the level the other way round. x becomes length - x, so the players
    run back towards the level's start; only the ground, the water, the pads, the platforms and
-   the seeds and updrafts stay, and only the water that has pads. Who and what lived there is gone, and so are the gates. */
+   the seeds and updrafts stay, and only the water that has pads. Who and what lived there is gone, and so are the gates
+   and the shelf of the split ways (with no plates or gates it would only be a roof over the way). */
 void level_mirror(level_t *lv)
 {
     int32_t L = lv->length, i, t;
@@ -399,6 +400,7 @@ void level_mirror(level_t *lv)
     lv->creature_count = lv->pickup_count = lv->obstacle_count = 0;
     lv->tomte_count = lv->rade_count = lv->wrong_count = lv->check_count = 0;
     lv->stone_count = lv->plate_count = lv->gate_count = lv->cave_count = lv->bush_count = lv->fog_count = lv->quag_count = lv->trap_count = 0;
+    lv->shelf_count = 0;
     /* the platform game's obstacles: the logs lie still where the map put them, and the rest is gone */
     lv->mush_count = lv->pit_count = lv->mover_count = lv->seesaw_count = lv->nest_count = 0;
     lv->roller_count = lv->pine_count = lv->burrow_count = 0;

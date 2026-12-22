@@ -53,7 +53,7 @@ void lantern_step(game_state *s)
     for (k = 0; k < NUM_PLAYERS; k++) {
         player_t *p = &s->players[k];
         if (k == s->lantern_left_by) continue;
-        if (p->seed > 0 || p->resting || p->bubble || p->horse || p->riding || p->hurt > 0) continue;
+        if (p->seed > 0 || p->resting || p->bubble || p->horse || p->riding || p->hurt > p->grace) continue;
         if (fx_abs(p->b.x - s->lantern_x) >= FX(LANTERN_TAKE_DX) || p->b.y > s->lantern_y + FX_ONE ||
             p->b.y < s->lantern_y - FX(LANTERN_TAKE_DY))
             continue;

@@ -290,6 +290,26 @@ static void test_boat_crash(void)
     CHECK(S.sounds_found == 1 && S.obstacles[0].gone);
 }
 
+/* the boat's own gags: a rock on the tjärn is no cave-in, and the one behind is the näck */
+static void test_boat_texts(void)
+{
+    int i, rock = 0, ras = 0, nack = 0, vittra = 0, n = 0;
+    tjarn(RIDE_ROCK, 1);
+    while (S.rafts[0].crash == 0 && S.ride_z < FX(1600) && n++ < 4000) {
+        S.ride_chase = RIDE_CHASE_FULL / 2 - 1; /* this crash brings it near */
+        step_n(&S, n % (BOAT_STROKE_GAP + 1) == 0 ? IN_JUMP : 0, n % (BOAT_STROKE_GAP + 1) == 0 ? IN_JUMP : 0, 1);
+        for (i = 0; i < S.event_count; i++) {
+            if (S.events[i].type != EV_TEXT) continue;
+            rock |= S.events[i].id == STR_RIDE_ROCK;
+            ras |= S.events[i].id == STR_CART_RAS;
+            nack |= S.events[i].id == STR_CHASE_NEAR_NACK;
+            vittra |= S.events[i].id == STR_CHASE_NEAR_VITTRA;
+        }
+    }
+    CHECK(S.rafts[0].crashes == 1);
+    CHECK(rock && !ras && nack && !vittra);
+}
+
 static void test_boat_bot(void)
 {
     static const bot_persona *const P[] = { &BOT_EXPERIENCED, &BOT_BEGINNER, &BOT_CHILD };
@@ -317,6 +337,7 @@ static void test_boat_bot(void)
 const test_case RIDE_TESTS[] = {
     { "the boat: each oar turns it, both in time go straight", test_boat_oars },
     { "the boat: rocks, branches and bells", test_boat_crash },
+    { "the boat: its own texts, not the mine cart's", test_boat_texts },
     { "the computer rows over the tjärn", test_boat_bot },
     { "the ride level loads", test_ride_level },
     { "rafts change lane", test_ride_steer },

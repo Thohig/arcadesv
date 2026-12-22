@@ -830,7 +830,219 @@ static void test_badger_holes(void)
     CHECK(!S.hole_age[h] && (S.hole_tips & 2) && S.players[0].stuck == 0);
 }
 
+/* ---------------------------------------------------------------- carried, knocked, floated */
+
+/* A knock throws one back: the step after there is no jump on top of it, however fresh the ground. */
+static void test_knock_leaves_no_jump(void)
+{
+    fresh();
+    step_n(&S, 0, 0, 5);
+    CHECK(S.players[1].b.ground && S.players[1].b.coyote > 0);
+    player_hurt(&S, 1, S.players[1].b.x + FX(10));
+    CHECK(S.players[1].hurt > 0 && S.players[1].b.coyote == 0);
+    step_n(&S, 0, IN_JUMP, 1);
+    CHECK(S.players[1].b.vy >= -HURT_HOP);
+    CHECK(!had_event(EV_SOUND, SFX_JUMP));
+}
+
+/* Down in the moss or gone, Mosslurven is not there to be scared: no stolen sound from nowhere. */
+static void test_moss_gone_not_scared(void)
+{
+    int32_t dropped;
+    fresh();
+    dropped = S.sounds_dropped;
+    S.moss.escaped = 1;
+    moss_scare(&S);
+    CHECK(S.sounds_dropped == dropped && S.moss.scare == 0);
+    S.moss.escaped = 0;
+    S.moss.sink = 1;
+    moss_scare(&S);
+    CHECK(S.sounds_dropped == dropped && S.moss.scare == 0);
+    S.moss.sink = 0;
+    moss_scare(&S);
+    CHECK(S.sounds_dropped == dropped + 1 && S.moss.scare > 0);
+}
+
+/* The hidden music box is not found from a bubble, nor by the one a bubble lets go over a hop. */
+static void test_secret_not_by_bubble(void)
+{
+    int i;
+    fresh();
+    S.secret_x = 1650;
+    S.moss.b.x = FX(3900);
+    /* floating through its place */
+    S.players[1].b.x = FX(2600);
+    S.players[0].b.x = FX(1650);
+    S.players[0].b.y = FX(S.ground_y - 170);
+    S.players[0].bubble = 1;
+    secret_step(&S);
+    CHECK(!S.secret_found);
+    /* let go BUBBLE_ABOVE over the other, who is in the middle of a hop by the box */
+    S.players[1].b.x = FX(1680);
+    S.players[1].b.y = FX(S.ground_y - 56);
+    S.players[1].b.ground = 0;
+    S.players[1].b.vy = 0;
+    S.players[1].b.dir = 1;
+    S.players[0].b.x = FX(1680 - RESPAWN_OFFSET);
+    S.players[0].b.y = S.players[1].b.y - FX(BUBBLE_ABOVE);
+    step_n(&S, 0, 0, 1);
+    CHECK(!S.players[0].bubble && S.players[0].hurt > 0); /* out of it, and safe a moment */
+    CHECK(!S.secret_found);
+    for (i = 0; i < 100; i++) step_n(&S, 0, 0, 1);
+    CHECK(!S.secret_found && S.players[0].b.ground);
+    /* from his shoulders (or thrown) it still is */
+    S.players[1].b.x = FX(1650);
+    S.players[1].b.y = FX(S.ground_y - 150);
+    S.players[1].hurt = 0;
+    secret_step(&S);
+    CHECK(S.secret_found);
+}
+
+/* Let go of the bubble right by a väsen in the air: it costs no horse. */
+static void test_bubble_lets_go_safe(void)
+{
+    int32_t horses;
+    fresh();
+    S.moss.b.x = FX(3900);
+    S.players[1].b.x = FX(1680);
+    S.players[1].b.dir = 1;
+    S.players[0].b.x = FX(1680 - RESPAWN_OFFSET);
+    S.players[0].b.y = S.players[1].b.y - FX(BUBBLE_ABOVE);
+    S.players[0].bubble = 1;
+    horses = S.players[0].horses;
+    add_creature(&S, CREATURE_CROW, 1680 - RESPAWN_OFFSET, S.ground_y - BUBBLE_ABOVE - 18, 0);
+    step_n(&S, 0, 0, 3);
+    CHECK(!S.players[0].bubble);
+    CHECK(S.players[0].horses == horses);
+}
+
+/* Let go by the bubble one blinks and is safe from a knock, and that is all of it: one steers
+   as ever. A real knock still holds one, for as long of the blinking as is its own. */
+static void test_bubble_grace_steers(void)
+{
+    fx x, still;
+    int horses;
+    fresh();
+    S.moss.b.x = FX(3900);
+    S.players[1].b.x = FX(1680);
+    S.players[1].b.dir = 1;
+    S.players[0].b.x = FX(1680 - RESPAWN_OFFSET);
+    S.players[0].b.y = S.players[1].b.y - FX(BUBBLE_ABOVE);
+    S.players[0].bubble = 1;
+    step_n(&S, 0, 0, 1);
+    CHECK(!S.players[0].bubble && S.players[0].hurt == BUBBLE_GRACE - 1 && S.players[0].grace == BUBBLE_GRACE);
+    x = S.players[0].b.x;
+    step_n(&S, IN_RIGHT, 0, 8);
+    CHECK(S.players[0].hurt > 0 && S.players[0].b.vx > 0 && S.players[0].b.x > x + FX(4));
+    /* and nothing takes a horse meanwhile */
+    horses = S.players[0].horses;
+    player_hurt(&S, 0, S.players[0].b.x + FX(10));
+    CHECK(S.players[0].horses == horses && S.players[0].grace > 0);
+    /* knocked: the keys do nothing until the blinking is over */
+    fresh();
+    S.moss.b.x = FX(3900);
+    player_hurt(&S, 0, S.players[0].b.x + FX(10));
+    CHECK(S.players[0].hurt == HURT_TICKS && S.players[0].grace == 0);
+    step_n(&S, 0, 0, 20);
+    still = S.players[0].b.x;
+    fresh();
+    S.moss.b.x = FX(3900);
+    player_hurt(&S, 0, S.players[0].b.x + FX(10));
+    step_n(&S, IN_RIGHT, 0, 20);
+    CHECK(S.players[0].hurt > 0 && S.players[0].b.x == still);
+    /* a knock and then the bubble: the knock's own steps hold, the rest of the blinking does not */
+    fresh();
+    S.moss.b.x = FX(3900);
+    S.players[0].hurt = BUBBLE_GRACE;
+    S.players[0].grace = BUBBLE_GRACE - 10;
+    x = S.players[0].b.x;
+    step_n(&S, IN_RIGHT, 0, 10);
+    CHECK(S.players[0].b.x == x && S.players[0].b.vx == 0 && S.players[0].hurt == S.players[0].grace);
+    step_n(&S, IN_RIGHT, 0, 5);
+    CHECK(S.players[0].hurt > 0 && S.players[0].b.x > x);
+}
+
+/* The easy setting: blinking out of a bubble only holds the count towards a horse up; a knock
+   that takes one starts it over. */
+static void test_easy_regen_blinking(void)
+{
+    fresh();
+    S.easy = 1;
+    S.moss.b.x = FX(3900);
+    S.players[1].b.x = FX(1680);
+    S.players[1].b.dir = 1;
+    S.players[0].b.x = FX(1680 - RESPAWN_OFFSET);
+    S.players[0].b.y = S.players[1].b.y - FX(BUBBLE_ABOVE);
+    S.players[0].bubble = 1;
+    S.players[0].horses = MAX_HORSES - 1;
+    S.players[0].regen = EASY_REGEN - 20;
+    step_n(&S, 0, 0, 1);
+    CHECK(!S.players[0].bubble && S.players[0].hurt > 0);
+    CHECK(S.players[0].regen >= EASY_REGEN - 20);
+    step_n(&S, 0, 0, BUBBLE_GRACE + 30);
+    CHECK(S.players[0].horses == MAX_HORSES); /* it came back, the blinking only a wait */
+    S.players[0].horses = MAX_HORSES - 1;
+    S.players[0].regen = EASY_REGEN - 5;
+    player_hurt(&S, 0, S.players[0].b.x + FX(10));
+    CHECK(S.players[0].horses == MAX_HORSES - 2 && S.players[0].regen == 0);
+    step_n(&S, 0, 0, 10);
+    CHECK(S.players[0].horses == MAX_HORSES - 2 && S.players[0].regen == 0); /* blinking: held */
+}
+
+/* Back from catching one's breath while the helper is down a burrow: up on the ground, not under it. */
+static void test_back_over_the_burrow(void)
+{
+    int i;
+    fresh();
+    S.moss.b.x = FX(3900);
+    S.burrow_count = 1;
+    S.burrow_x0[0] = 1000;
+    S.burrow_x1[0] = 1600;
+    S.players[1].b.x = FX(1000);
+    S.players[1].burrow = 1;
+    S.players[1].burrow_t = 0;
+    S.players[0].resting = 3;
+    S.players[0].horses = 0;
+    for (i = 0; i < 20; i++) {
+        step_n(&S, 0, 0, 1);
+        CHECK(S.players[0].b.y <= FX(S.ground_y));
+    }
+    CHECK(!S.players[0].resting && S.players[1].burrow);
+}
+
+/* A bonus level has no flowers: a wisp put to sleep there drops none. */
+static void test_bonus_wisp_no_flower(void)
+{
+    creature_t *e;
+    int i, n = 0;
+    fresh();
+    e = add_creature(&S, CREATURE_WISP, 600, 300, 0);
+    S.bonus.on = 1;
+    for (i = 0; i < 40; i++) {
+        e->stun = 0;
+        creature_stun(&S, e, STUN_SLEEP);
+    }
+    for (i = 0; i < MAX_PICKUPS; i++)
+        if (S.pickups[i].active && S.pickups[i].kind == PICKUP_FLOWER) n++;
+    CHECK(n == 0 && e->stun > 0);
+    S.bonus.on = 0;
+    for (i = 0; i < 40; i++) {
+        e->stun = 0;
+        creature_stun(&S, e, STUN_SLEEP);
+    }
+    for (i = 0; i < MAX_PICKUPS; i++)
+        if (S.pickups[i].active && S.pickups[i].kind == PICKUP_FLOWER) n++;
+    CHECK(n > 0); /* (in a level it does) */
+}
+
 const test_case RULE_TESTS[] = {
+    { "a knock leaves no jump in the step after", test_knock_leaves_no_jump },
+    { "Mosslurven gone in the moss is not scared", test_moss_gone_not_scared },
+    { "the hidden music box is not found by a bubble", test_secret_not_by_bubble },
+    { "the bubble's grace keeps a knock away and nothing else: one steers", test_bubble_grace_steers },
+    { "a bubble lets go safe", test_bubble_lets_go_safe },
+    { "back from resting over the helper's burrow", test_back_over_the_burrow },
+    { "a wisp asleep in a bonus level drops no flower", test_bonus_wisp_no_flower },
     { "the badger digs holes, and a belly flop fills them", test_badger_holes },
     { "the owl dives at whoever stands still in the open", test_owl },
     { "a chase's bush: Lasse pushes through, Majken creeps", test_bush },
@@ -848,6 +1060,7 @@ const test_case RULE_TESTS[] = {
     { "dandelion puts creatures to sleep", test_dandelion_sleep },
     { "slide tackle while running", test_slide_tackle },
     { "touching a creature costs a dala horse", test_touch_costs_a_horse },
+    { "easy: blinking holds the horse's return up, it does not start it over", test_easy_regen_blinking },
     { "out of horses: back next to the other player", test_out_of_horses },
     { "both out of horses: the level is lost", test_both_out_of_horses },
     { "stunned creatures are harmless", test_frozen_or_stunned_creatures_are_harmless },

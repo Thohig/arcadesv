@@ -353,7 +353,7 @@ input_t stone_hands(game_state *s, int idx, input_t k, int32_t prev)
         }
         return (input_t)(k & ~(IN_ATTACK | IN_DOWN));
     }
-    if (!down || !p->b.ground || p->resting || p->bubble || p->horse || p->hurt > 0 || p->seed > 0 ||
+    if (!down || !p->b.ground || p->resting || p->bubble || p->horse || p->hurt > p->grace || p->seed > 0 ||
         lantern_held(s, idx) || s->players[1 - idx].riding)
         return k;
     for (i = 0; i < s->stone_count; i++) {
@@ -450,7 +450,7 @@ void stone_push(game_state *s, int idx, int move, fx old_x)
         side = old_x < st->x ? -1 : 1; /* the side she is on */
         b->x = st->x + reach * side;
         if (b->vx * side < 0) b->vx = 0;
-        if (move != -side || !b->ground || p->seed > 0 || lantern_held(s, idx) || p->hurt > 0) continue;
+        if (move != -side || !b->ground || p->seed > 0 || lantern_held(s, idx) || p->hurt > p->grace) continue;
         leaning = 1;
         if (st->stuck) {
             if (++p->push >= STONE_PUSH_DELAY) stone_stuck_say(s, st, idx);

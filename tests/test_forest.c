@@ -297,6 +297,19 @@ static fx fall_after_jump(int hold, int steps, int *air)
     return most;
 }
 
+/* blinking after the bubble let go one takes a seed as ever; knocked, one does not */
+static void test_seed_in_bubble_grace(void)
+{
+    seed_ground();
+    S.seeds[0].x = px(S.players[0].b.x);
+    S.players[0].hurt = HURT_TICKS;
+    step_n(&S, 0, 0, 3);
+    CHECK(S.players[0].seed == 0 && S.seeds[0].regrow == 0);
+    S.players[0].hurt = S.players[0].grace = BUBBLE_GRACE;
+    step_n(&S, 0, 0, 1);
+    CHECK(S.players[0].hurt > 0 && S.players[0].seed > 0 && S.seeds[0].regrow > 0);
+}
+
 static void test_seed_take_and_glide(void)
 {
     int air_glide, air_plain;
@@ -440,6 +453,7 @@ const test_case FOREST_TESTS[] = {
     { "an old save goes on where it was", test_old_save },
     { "the computer gets through Skogen", test_forest_bots },
     { "a giant dandelion seed: taking it and gliding", test_seed_take_and_glide },
+    { "a giant dandelion seed: taken while blinking out of a bubble", test_seed_in_bubble_grace },
     { "an updraft lifts the one gliding", test_seed_wind },
     { "a downdraft presses the one gliding down", test_seed_downdraft },
     { "2-1: up to the treetop under the seed", test_seed_treetop },

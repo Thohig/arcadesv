@@ -1,8 +1,8 @@
 /*
  * The helper: Mosslurven's tit takes pity on the players. When they have not got on for
  * HELP_AFTER (the lead has not passed its furthest point by HELP_GOT_ON, and in a meeting nobody
- * has hit), it flies from his head, sits on what holds them up (a gate, a stone, or above the
- * lead) and the HUD shows its tip. After HELP_SHOW_AFTER it flies to the spot that solves it (the
+ * has hit), it flies from his head (from the picture's edge when he is out of sight), sits on
+ * what holds them up (a gate, a stone, or above the lead) and the HUD shows its tip. After HELP_SHOW_AFTER it flies to the spot that solves it (the
  * plate that opens the gate, the crack's foot, the stone) and chirps there. As soon as they get
  * on it flies back to him.
  *
@@ -94,6 +94,20 @@ static void pick(game_state *s)
     h->tip = STR_HELP_STUCK;
 }
 
+/* Where it comes from and goes back to: his head while he is in the picture, else the picture's
+   edge on his side (in a meeting he is parked far off, and far ahead he is out of sight). */
+static fx home_x(const game_state *s)
+{
+    fx lo = s->camera_x, hi = s->camera_x;
+    int k;
+    for (k = 0; k < NUM_PLAYERS; k++) { /* a picture each (split): out of sight in all of them */
+        fx v = game_view_target(s, k);
+        if (v < lo) lo = v;
+        if (v > hi) hi = v;
+    }
+    return fx_clamp(s->moss.b.x, lo - FX(HELP_EDGE), hi + FX(VIEW_W + HELP_EDGE));
+}
+
 static int fly_to(helper_t *h, fx tx, fx ty)
 {
     fx dx = tx - h->x, dy = ty - h->y;
@@ -134,7 +148,7 @@ void helper_step(game_state *s)
     case HELP_AWAY:
         if (h->still >= (s->easy ? EASY_HELP_AFTER : HELP_AFTER)) {
             pick(s);
-            h->x = s->moss.b.x;
+            h->x = home_x(s);
             h->y = s->moss.b.y - FX(115);
             h->dir = h->perch_x < h->x ? -1 : 1;
             set_phase(h, HELP_IN);
@@ -157,7 +171,7 @@ void helper_step(game_state *s)
             game_emit(s, EV_SOUND, SFX_PIP, HELP_PIP, h->x, h->y);
         break;
     case HELP_OUT:
-        if (fly_to(h, s->moss.b.x, s->moss.b.y - FX(115)) || h->t > TICKS(4000)) set_phase(h, HELP_AWAY);
+        if (fly_to(h, home_x(s), s->moss.b.y - FX(115)) || h->t > TICKS(4000)) set_phase(h, HELP_AWAY);
         break;
     }
     if ((h->phase == HELP_IN || h->phase == HELP_TIP || h->phase == HELP_SHOW) && h->still == 0) {

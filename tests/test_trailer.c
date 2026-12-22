@@ -26,9 +26,11 @@ static uint32_t play_version(int version)
     return h;
 }
 
-/* taken from main at c5bdaff, before the trailer's shots had a pair, keys or flags */
-#define OLD_LONG 0x944e9de1u
-#define OLD_SHORT 0xca69e734u
+/* taken from main at c5bdaff, before the trailer's shots had a pair, keys or flags; and taken
+   again when the fixes of main's bug hunts came here (2026-12-22): the bubble's grace is a word
+   more a player in the hash (player_t.grace), and the rules they change play the shots anew */
+#define OLD_LONG 0x3c474801u
+#define OLD_SHORT 0x22982454u
 
 static void old_trailer_unchanged(void)
 {

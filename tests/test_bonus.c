@@ -423,6 +423,34 @@ static void test_bonus_rain(void)
             break;
         }
     CHECK(S.bonus.left == left && S.bonus.berries[0] == had + 1);
+    /* the next round comes: the rain lies where it fell, and the round is laid out anew */
+    S.bonus.next = 1;
+    game_step(&S, (input_t[2]){ 0, 0 });
+    rain = 0;
+    for (i = 0; i < MAX_PICKUPS; i++)
+        if (S.pickups[i].active && S.pickups[i].flower == 1) rain++;
+    /* (one of the new round may have been laid in a hand) */
+    CHECK(rain == BONUS_RAIN - 1 && S.bonus.left >= BONUS_ROUND - 1 && lying() == S.bonus.left + BONUS_RAIN - 1);
+    /* when the time is up it is gone with the rest */
+    S.bonus.t = 1;
+    game_step(&S, (input_t[2]){ 0, 0 });
+    CHECK(S.bonus.over && lying() == 0);
+}
+
+/* the easy setting holds in a bonus level too */
+static void test_bonus_easy(void)
+{
+    progress_t p;
+    memset(&p, 0, sizeof p);
+    p.level = p.region_level = 3;
+    p.bonus_open = 1;
+    CHECK(campaign_play_bonus(&C, &p, 1, 5) == 0);
+    campaign_set_easy(&C, 1);
+    turn();
+    CHECK(C.mode == CAMP_BONUS && C.easy && C.game.easy == 1);
+    CHECK(campaign_play_bonus(&C, &p, 1, 5) == 0);
+    turn();
+    CHECK(C.mode == CAMP_BONUS && !C.game.easy);
 }
 
 /* Myren's: half the wisps hang over strawberries on firm ground, the others over the pool */
@@ -451,8 +479,30 @@ static void test_bonus_wisps(void)
     CHECK(j == 3 && over_berry == 2 && over_pool == 1);
 }
 
+/* Kullen's: the cat takes the last strawberry of a round, and the next round still comes */
+static void test_bonus_cat_takes_last(void)
+{
+    int i, f = -1, rounds;
+    CHECK(level_load(&L, BONUS_LEVELS[5].data, *BONUS_LEVELS[5].size) == 0);
+    game_init(&S, &L, 3);
+    no_creatures();
+    for (i = 0; i < MAX_PICKUPS; i++)
+        if (S.pickups[i].active && S.pickups[i].flower != 1) {
+            if (f < 0) f = i;
+            else S.pickups[i].active = 0; /* the players picked the others */
+        }
+    CHECK(f >= 0);
+    S.bonus.left = 1;
+    rounds = S.bonus.rounds;
+    bonus_stolen(&S, &S.pickups[f]);
+    step_n(&S, 0, 0, 2);
+    CHECK(S.bonus.left > 0 && lying() > 0 && S.bonus.rounds == rounds); /* a new round, and no voice */
+}
+
 const test_case BONUS_TESTS[] = {
+    { "Kullen's bonus: the cat takes a round's last strawberry, and the next round comes", test_bonus_cat_takes_last },
     { "Kullen's bonus: a shelf rains strawberries and wakes a vittra", test_bonus_rain },
+    { "the easy setting in a bonus level", test_bonus_easy },
     { "Skogen bonus: strawberries on the beat", test_bonus_beat },
     { "Kullen bonus: the cat steals strawberries", test_bonus_cat_steals },
     { "Berget bonus: stones laid back each round", test_bonus_stones_back },

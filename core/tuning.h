@@ -393,6 +393,7 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 #define HELP_FLY VEL(320)
 #define HELP_LOOK 520 /* px ahead (and 120 behind) it looks for what holds them up */
 #define HELP_PIP_EVERY TICKS(1600)
+#define HELP_EDGE 60 /* px outside the picture it comes from, and goes to, when Mosslurven is out of sight */
 #define SIT_AFTER TICKS(8000) /* stood still this long, one sits down */
 #define SIT_BY_POST TICKS(3000) /* ... and by a lit lantern post, this long */
 #define SIT_POST_NEAR 90 /* px from the post */
@@ -633,10 +634,13 @@ extern const char_tuning CHAR_TUNING[CHAR_COUNT];
 
 /* ---- the bubble that brings back a player left outside the picture ---- */
 #define BUBBLE_DELAY TICKS(2000)
+#define BUBBLE_DEEP 260 /* left behind this near deep water that the other is over: also fetched, in the picture
+                           (Stina, fallen in, is knocked back some 205 from it) */
 #define BUBBLE_MARGIN 40 /* this far outside the view counts as outside */
 #define BUBBLE_SPEED VEL(320)
 #define BUBBLE_ABOVE 90 /* floats to this height above the other player's feet */
 #define BUBBLE_ARRIVE 12
+#define BUBBLE_GRACE TICKS(500) /* let go of the bubble: blinking and safe from a knock this long, about until down */
 
 /* ---- stolen sounds (dropped by Mosslurven) ---- */
 #define SOUND_DROP_VX VEL(-60)

@@ -19,14 +19,17 @@ void game_emit(game_state *s, int32_t type, int32_t id, int32_t arg, fx x, fx y)
 
 void game_init(game_state *s, const level_t *lv, uint32_t seed) { game_init_carry(s, lv, seed, 0); }
 
-/* The easy setting: a player who has lost a horse gets it back after EASY_REGEN unhurt. */
+/* The easy setting: a player who has lost a horse gets it back after EASY_REGEN unhurt. (The
+   count starts over when a horse goes; blinking only holds it up: out of a bubble one blinks
+   too, and has lost nothing.) */
 static void easy_step(game_state *s)
 {
     int k;
     if (!s->easy || s->bonus.on || s->dream) return;
     for (k = 0; k < NUM_PLAYERS; k++) {
         player_t *p = &s->players[k];
-        if (p->resting || p->hurt > 0 || p->horses >= MAX_HORSES || p->horses <= 0) { p->regen = 0; continue; }
+        if (p->resting || p->horses >= MAX_HORSES || p->horses <= 0) { p->regen = 0; continue; }
+        if (p->hurt > 0) continue;
         if (++p->regen >= EASY_REGEN) {
             p->regen = 0;
             p->horses++;
@@ -284,7 +287,7 @@ void game_step(game_state *s, const input_t in[NUM_PLAYERS])
     projectiles_step(s);
     pickups_step(s);
     sound_items_step(s);
-    if (!s->encounter && !s->rade.meet && !s->ring.meet && !s->bonus.on && !s->kulle.on) camera_step(s); /* a meeting is one picture */
+    if (!s->encounter && !s->rade.meet && !s->ring.meet && !s->troll.on && !s->bonus.on && !s->kulle.on) camera_step(s); /* a meeting is one picture */
     if (s->scroll) chase_dawn(s);
 }
 

@@ -245,6 +245,22 @@ static void vittra_step(game_state *s)
     }
 }
 
+/* The loose bell does not get past the troll, where nobody could fetch or ring it: thrown at the
+   troll it hits the body and falls down before its feet (landing, it rings). One that lies there
+   the troll may step over, but drags along by its feet: always within a swing of the key. */
+static void stop_bell(game_state *s)
+{
+    int i = troll_bell(s);
+    stone_t *b;
+    fx most;
+    if (i < 0) return;
+    b = &s->stones[i];
+    most = s->troll.x + (b->ground ? FX(KEY_REACH - TROLL_W / 2 - 16) : -FX(TROLL_W / 2 + STONE_W / 2));
+    if (b->holder >= 0 || b->x <= most) return;
+    b->x = most;
+    b->vx = 0;
+}
+
 /* whoever touches the troll is knocked back from it */
 static void touch(game_state *s)
 {
@@ -346,4 +362,5 @@ void troll_step(game_state *s)
     boulder_step(s);
     vittra_step(s);
     touch(s);
+    stop_bell(s);
 }

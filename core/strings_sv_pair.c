@@ -74,7 +74,7 @@ const char *const STRINGS_SV_LASSE_STINA[STR_COUNT] = {
         "Sju sorters blommor låg i Stinas bukett, och då hände något. Midsommarstången på gården började snurra av "
         "sig själv, och kransarna på armarna svängde runt som en karusell. I gräset under lyste midsommarsmultron, "
         "fler än någon kunde räkna.\n\n"
-        "– Bara en liten stund, sa pappa. Mosslurven springer inte långt på en minut.\n\n"
+        "– Bara en liten stund, sa pappa. Mosslurven springer inte långt på en halv minut.\n\n"
         "Men Tomtens katt satt redan och väntade, och den tycker också om smultron.",
     [STR_STORY_BONUS_TJARNEN] =
         "Tjärnen låg blank, och mitt i den dansade näckrosbladen, upp och ner, dubbelt så fort som förut. På varje "
@@ -252,12 +252,12 @@ const char *const STRINGS_SV_MAJKEN_STINA[STR_COUNT] = {
         "Sju sorters blommor låg i Stinas bukett, och då hände något. Midsommarstången på gården började snurra av "
         "sig själv, och kransarna på armarna svängde runt som en karusell. I gräset under lyste midsommarsmultron, "
         "fler än någon kunde räkna.\n\n"
-        "– Bara en liten stund, sa Majken. Mosslurven springer inte långt på en minut.\n\n"
+        "– Bara en liten stund, sa Majken. Mosslurven springer inte långt på en halv minut.\n\n"
         "Men Tomtens katt satt redan och väntade, och den tycker också om smultron.",
     [STR_STORY_BONUS_SKOGEN] =
         "Ute bland granarna stod maskrosfröna så tätt att det såg ut som snö. Vinden tog i, och fröna lyfte mot "
         "trädtopparna, där smultronen lyste som små lyktor.\n\n"
-        "– Bara en minut, sa Majken. Sedan springer vi efter Mosslurven igen.",
+        "– Bara en halv minut, sa Majken. Sedan springer vi efter Mosslurven igen.",
     [STR_STORY_BONUS_TJARNEN] =
         "Tjärnen låg blank, och mitt i den dansade näckrosbladen, upp och ner, dubbelt så fort som förut. På varje "
         "blad låg ett smultron.\n\n"
@@ -372,7 +372,7 @@ const char *const STRINGS_SV_JUL_LASSE_STINA[STR_COUNT] = {
         "Sju sorters julblommor låg i Stinas bukett, och då hände något. Julgranen på gården började snurra av sig "
         "själv, och girlangerna svängde runt som en karusell. I snön under lyste lussekatter, fler än någon kunde "
         "räkna.\n\n"
-        "– Bara en liten stund, sa pappa. Mosslurven springer inte långt på en minut.\n\n"
+        "– Bara en liten stund, sa pappa. Mosslurven springer inte långt på en halv minut.\n\n"
         "Men Tomtens katt satt redan och väntade, och den tycker också om lussekatter.",
     [STR_STORY_BONUS_TJARNEN] =
         "Tjärnen låg blank under isen, men mitt i den dansade näckrosbladen, upp och ner, dubbelt så fort som förut. "
@@ -440,12 +440,12 @@ const char *const STRINGS_SV_JUL_MAJKEN_STINA[STR_COUNT] = {
         "Sju sorters julblommor låg i Stinas bukett, och då hände något. Julgranen på gården började snurra av sig "
         "själv, och girlangerna svängde runt som en karusell. I snön under lyste lussekatter, fler än någon kunde "
         "räkna.\n\n"
-        "– Bara en liten stund, sa Majken. Mosslurven springer inte långt på en minut.\n\n"
+        "– Bara en liten stund, sa Majken. Mosslurven springer inte långt på en halv minut.\n\n"
         "Men Tomtens katt satt redan och väntade, och den tycker också om lussekatter.",
     [STR_STORY_BONUS_SKOGEN] =
         "Ute bland granarna föll snön så tätt att det såg ut som maskrosfrön. Vinden tog i, och flingorna lyfte mot "
         "trädtopparna, där lussekatterna lyste som små lyktor.\n\n"
-        "– Bara en minut, sa Majken. Sedan springer vi efter Mosslurven igen.",
+        "– Bara en halv minut, sa Majken. Sedan springer vi efter Mosslurven igen.",
     [STR_STORY_BONUS_TJARNEN] =
         "Tjärnen låg blank under isen, men mitt i den dansade näckrosbladen, upp och ner, dubbelt så fort som förut. "
         "På varje blad låg en lussekatt.\n\n"
