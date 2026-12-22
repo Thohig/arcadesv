@@ -1196,7 +1196,8 @@ function pause() {
 const menu = { screen: null, from: 'title', keysFrom: 'pause', sel: 0, items: [], binding: null, keyMsg: null };
 const MOBILE = matchMedia('(pointer: coarse)').matches; // a phone or a tablet: the game is not made for it, the title says so
 // 0 two (places 0 and 1), 1 one in place 0, 2 one in place 1, 3 one in place 2 (the trio's third)
-let players = localStorage.getItem('msnt-players') !== null ? +localStorage.getItem('msnt-players') % 4 : 0;
+const savedPlayers = () => localStorage.getItem('msnt-players') !== null ? +localStorage.getItem('msnt-players') % 4 : 0;
+let players = savedPlayers();
 const PLAYER_LABELS = ['PLAYERS_TWO', 'PLAYERS_LASSE', 'PLAYERS_MAJKEN'];
 // The figures who play, PAIR_* in core/figure.h. All three always play (2026-12-16): PAIR_ALL, the
 // trio (docs/planer/PLAN_TRE.md), the computer playing those nobody has keys for (one or two),
@@ -1223,9 +1224,9 @@ function menuItems(screen) {
   if (screen === 'macreal') return ['maclink2', 'back'];
   if (screen === 'macfiles') return ['maclink4', 'maclink5', 'maclink6', 'maclink7', 'back'];
   // over the network nothing may change the chase on one machine only
-  if (screen === 'pause' && netPlay) return ['resume', 'sound', 'music', 'helper', 'aid', 'keys', 'title'];
+  if (screen === 'pause' && netPlay) return ['resume', ...(tvPad.lost ? ['tvagain'] : []), 'sound', 'music', 'helper', 'aid', 'keys', 'title'];
   // (in the brave setting a row to go down from it to the usual: docs/planer/PLAN_MODIGT.md)
-  if (screen === 'pause') return ['resume', ...(mode === MODE.PLAY ? ['restart', 'reread'] : []), 'keys', 'sound', 'music', 'helper', 'aid',
+  if (screen === 'pause') return ['resume', ...(tvPad.lost ? ['tvagain'] : []), ...(mode === MODE.PLAY ? ['restart', 'reread'] : []), 'keys', 'sound', 'music', 'helper', 'aid',
     ...(braveNow() ? ['easy'] : []), 'title'];
   // (quick play and inviting open to all only with a relay that knows them: netRelayNew)
   if (screen === 'net') return netPlay ? (netPlay.asked === true ? ['quickwait', 'quickbot', 'title'] : ['title'])
@@ -1289,7 +1290,9 @@ const bookHows = () => [BOOK_HOW.TWO, BOOK_HOW.ONE, ...(netRelayUrl() ? [BOOK_HO
 // who you are: over the network one of the two places the machines play (the trio's third is the
 // computer's on both, PLAN_TRE.md phase 10); else any of the figures
 const bookMes = () => book.how === BOOK_HOW.NET ? 2 : PAIR_FIGS[pair].length;
-const bookFriends = () => [BOOK_FRIEND.INVITE, BOOK_FRIEND.CODE, ...(netRelayNew ? [BOOK_FRIEND.QUICK] : []), BOOK_FRIEND.LIST];
+// (quick play with a relay that knows it; until the relay has answered, a kept answer stays)
+const bookFriends = () => [BOOK_FRIEND.INVITE, BOOK_FRIEND.CODE,
+  ...(netRelayNew || (netRelayNew === null && book.friend === BOOK_FRIEND.QUICK) ? [BOOK_FRIEND.QUICK] : []), BOOK_FRIEND.LIST];
 // the saved chase: go on (0), start over (1), or first a bonus level that is open (1 + its region)
 function bookStarts() { const open = bonusOpen(), st = [0, 1]; for (let r = 1; r <= 6; r++) if ((open >> (r - 1)) & 1) st.push(1 + r); return st; }
 function bookFit() {
@@ -1342,7 +1345,7 @@ const bookAsk = it => it === 'aid' ? aidAsk() : bstr({ bsaved: 'ASK_SAVED', pair
 function bookChange(it, d) {
   book.asked.add(it);
   if (it === 'bsaved') book.start = cycle(bookStarts(), book.start, d);
-  else if (it === 'bhow') { book.how = cycle(bookHows(), book.how, d); menu.items = menuItems('book'); menu.sel = menu.items.indexOf('bhow'); }
+  else if (it === 'bhow') { book.how = cycle(bookHows(), book.how, d); menu.items = menuItems('book'); menu.sel = menu.items.indexOf('bhow'); netListPoll(); }
   else if (it === 'bme') book.me = (book.me + d + bookMes()) % bookMes();
   else if (it === 'bfriend') book.friend = cycle(bookFriends(), book.friend, d);
   else if (it === 'easy') setCourage(cycle([COURAGE.EASY, COURAGE.USUAL, COURAGE.BRAVE], courage, d));
@@ -1352,7 +1355,7 @@ function bookChange(it, d) {
   else if (it === 'blang') { // the page's own words follow as it loads: it loads again, with the book open
     localStorage.setItem('msnt-lang', EN ? 'sv' : 'en');
     if (JUL_Q.has('lang')) { JUL_Q.delete('lang'); history.replaceState(null, '', location.pathname + (JUL_Q.size ? '?' + JUL_Q : '') + location.hash); }
-    if (atTitle && !netPlay && !(typeof tvPad !== 'undefined' && tvPad.ws)) {
+    if (atTitle && !netPlay) { // (phones from a chase before this drop off: their page has the old language)
       sessionStorage.setItem('msnt-reopen-book', JSON.stringify({ asked: [...book.asked], row: 'blang' }));
       location.reload();
     }
@@ -1517,6 +1520,7 @@ function itemLabel(it) {
   if (it === 'net') return mstr('NET');
   if (it === 'tv') return T('Spela på tv med telefoner', 'Play on a TV with phones');
   if (it === 'tvplay') return str(STR.MENU_PLAY);
+  if (it === 'tvagain') return T('Anslut telefonerna igen', 'Connect the phones again');
   if (it === 'netinvite') return netRelayNew ? str(STR.NET_INVITE_CODE) : nstr('INVITE');
   if (it === 'netopen') return str(STR.NET_INVITE_OPEN);
   if (it === 'quick') return str(STR.NET_QUICK);
@@ -1548,6 +1552,7 @@ function openMenu(screen, selItem) {
   if (screen === 'book' && selItem === 'bturn') menu.sel = menu.items.length - 1;
   drawMenu();
   $('start').style.display = '';
+  if (screen === 'book') netListPoll(); // does the relay know quick play?
 }
 // ---------- the title screen's play: Mosslurven teases the camera (platform/common/titleshow.c) ----------
 // The same play as on the Mac, from the same C code. The camera and he are in world units; at
@@ -1678,7 +1683,7 @@ const SVG_ICONS = {
 const MENU_ICON = { play: 'book', continue: 'lantern', new: 'moss', resume: 'lantern', restart: 'moss', reread: 'book',
   keys: 'key', sound: 'musicbox', music: 'fiddle', helper: 'tit', easy: 'feather', title: 'cottage', back: 'back', aid: 'hands',
   mac: 'computer', net: 'houses', netinvite: 'letter', netopen: 'gate', netjoin: 'door', netgo: 'door', quick: 'star', quickwait: 'hourglass',
-  quickbot: 'computer', tv: 'tv', tvplay: 'book', yes: 'horse', no: 'cone', bturn: 'book' };
+  quickbot: 'computer', tv: 'tv', tvagain: 'tv', tvplay: 'book', yes: 'horse', no: 'cone', bturn: 'book' };
 // in the Christmas time the lantern is a candle and the music box a sleigh bell, as the figures' things are;
 // in the brave setting the courage row has the box of matches
 const iconFor = it => { const n = MENU_ICON[it]; return it === 'easy' && braveNow() ? 'matches' : JUL && n === 'lantern' ? 'candle' : JUL && n === 'musicbox' ? 'bell' : n; };
@@ -1717,8 +1722,7 @@ function drawMenu() {
   if (menu.screen === 'net') {
     if (netPlay && netPlay.code) { // invited: the code, and a link that opens the join screen with it
       if (netPlay.quick) { // quick play, waiting: how long so far
-        const s = Math.floor((performance.now() - netPlay.since) / 1000);
-        add('p', `${str(STR.NET_SEEKING)}(${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')})`, 'ask');
+        add('p', netSeeking(), 'ask seeking');
       }
       if (netPlay.myName) add('p', str(STR.NET_SEEN_AS) + netPlay.myName + '.', 'ask');
       if (netPlay.asked === true) add('p', str(STR.NET_QUICK_ASK), 'ask');
@@ -1733,6 +1737,10 @@ function drawMenu() {
   }
   if (menu.screen === 'tv') drawTvScreen(el, add);
   if (menu.screen === 'pause' && tvPad.code && !atTitle) drawTvPause(el, add);
+  else if (menu.screen === 'pause' && tvPad.lost)
+    add('p', T('Kontakten med reläet bröts, så telefonerna styr inte längre. Anslut dem igen med en ny kod, eller spela vidare med tangenterna.',
+      'The connection to the relay was lost, so the phones no longer steer. Connect them again with a new code, or play on with the keys.'), 'ask');
+  else if (menu.screen === 'pause' && tvPad.ws) add('p', T('Hämtar en kod …', 'Fetching a code …'), 'ask');
   if (menu.screen === 'netjoin') {
     add('p', nstr('JOIN_ASK'), 'ask');
     const inp = add('input', '', 'code');
@@ -1823,7 +1831,11 @@ function stepKeys() {
 }
 function menuKey(k) {
   if (menu.screen === 'splash') return openMenu('title'); // any key
-  if (menu.screen === 'end') return openMenu('splash');
+  if (menu.screen === 'end') {
+    // after a bonus level the title plays before an ordinary one, as when the page opens
+    if (LEVEL_KIND === BONUS_KIND) { core._msnt_show_level(0); const s = snapshot(); prevTick = 0; loadLevelGeometry(s); buildViews(s); }
+    return showTitle('splash');
+  }
   const it = menu.items[menu.sel];
   if (k === 'up' || k === 'down' || k === 'left' || k === 'right') playWsfx(WSFX.MENU_MOVE, undefined, 0.7);
   else if (k === 'ok' && it !== 'bturn') playWsfx(WSFX.MENU_PICK, undefined, 0.6);
@@ -1866,6 +1878,7 @@ function menuKey(k) {
       case 'netopen': return netConnect('*', false, { open: true });
       case 'quick': return netConnect('*', false, { quick: true });
       case 'quickwait': netPlay.asked = 'done'; menu.items = menuItems('net'); menu.sel = 0; break;
+      case 'tvagain': tvOpen(); menu.items = menuItems('pause'); menu.sel = 0; break;
       case 'quickbot': netStop(); return startGame(!!savedProgress());
       case 'netjoin': menu.joinFrom = 'net'; return openMenu('netjoin');
       case 'netgo': return netJoin();
@@ -2820,6 +2833,7 @@ function startBonus(r) {
 function showTitle(screen = 'splash', sel) {
   setTimeout(julMaybeReload, 0); // a Jul setting changed in a level takes effect here
   netStop();
+  if (netAloneGame) players = savedPlayers(); // (the place held in the net game was only for that chase)
   netAloneGame = false;
   netAloneUntil = 0;
   atTitle = true;
@@ -2888,6 +2902,7 @@ function startGame(cont) {
 }
 function begun() {
   atTitle = false; mode = -1; shownPage = -1;
+  tvPad.lost = false; // a new chase: a relay lost before it is no news
   levelShown = -1; namedLevel = -1; // the first steps set the level up again, with its own background, and name it
   resume();
   afterSteps(snapshot());
@@ -2906,12 +2921,15 @@ function netRelayUrl() {
 // The tv shows a code; each phone that comes is a player (1 Pappa, 2 Majken), and what it
 // presses becomes that player's own keys here, as if pressed on this keyboard: menus, pages
 // and the chase all work as they do. Nothing goes over the network but the presses.
-const tvPad = { ws: null, code: '', phones: [false, false], held: [new Set(), new Set()], ping: 0, watch: 0, told: '', lost: false, gone: -1 };
+const tvPad = { ws: null, code: '', phones: [false, false], held: [new Map(), new Map()], ping: 0, watch: 0, told: '', lost: false, gone: -1 };
 const PAD_ACTIONS = { l: 'l', r: 'r', j: 'j', d: 'd', a: 'a' };
+// (the menus have keys of their own, whatever the players chose; what is let go is the key that
+// was pressed, also when a menu came or went in between)
 function tvKey(p, k, down) {
-  const key = k === 'm' ? 'escape' : PAD_ACTIONS[k] ? playerKeys[p][PAD_ACTIONS[k]] : null;
+  const own = overlayShown() && menu.binding === null ? DEFAULT_KEYS[p] : playerKeys[p];
+  const key = !down && tvPad.held[p].get(k) || (k === 'm' ? 'escape' : PAD_ACTIONS[k] ? own[PAD_ACTIONS[k]] : null);
   if (!key) return;
-  if (down) tvPad.held[p].add(key); else tvPad.held[p].delete(key);
+  if (down) tvPad.held[p].set(k, key); else tvPad.held[p].delete(k);
   window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { key }));
 }
 // a phone's Paus button: the pause menu in a game, and away again (Fortsätt). The phones are
@@ -2941,10 +2959,13 @@ function tvGone(p) {
   tvPlayers();
   if (!overlayShown()) pause();
 }
-function tvRelease(p) { for (const key of [...tvPad.held[p]]) { tvPad.held[p].delete(key); window.dispatchEvent(new KeyboardEvent('keyup', { key })); } }
+function tvRelease(p) { for (const [k, key] of [...tvPad.held[p]]) { tvPad.held[p].delete(k); window.dispatchEvent(new KeyboardEvent('keyup', { key })); } }
 function tvRedraw() {
   if (overlayShown() && menu.screen === 'tv') { menu.items = menuItems('tv'); menu.sel = Math.min(menu.sel, menu.items.length - 1); drawMenu(); }
-  else if (overlayShown() && menu.screen === 'pause' && tvPad.code) drawMenu();
+  else if (overlayShown() && menu.screen === 'pause' && (tvPad.ws || tvPad.lost)) {
+    const was = menu.items[menu.sel];
+    menu.items = menuItems('pause'); menu.sel = Math.max(0, menu.items.indexOf(was)); drawMenu();
+  }
 }
 function tvOpen() {
   if (tvPad.ws) return;
@@ -2962,10 +2983,12 @@ function tvOpen() {
   };
   ws.onclose = () => {
     if (tvPad.ws !== ws) return;
-    tvPad.ws = null; tvPad.code = ''; tvPad.lost = true;
+    const steering = tvPad.phones.some(Boolean);
+    tvPad.ws = null; tvPad.code = ''; tvPad.lost = true; tvPad.gone = -1;
     [0, 1].forEach(p => { tvPad.phones[p] = false; tvRelease(p); });
     clearInterval(tvPad.ping); clearInterval(tvPad.watch);
-    tvRedraw();
+    if (steering && !atTitle && !overlayShown()) pause(); // nobody steers: the pause says why
+    else tvRedraw();
   };
   clearInterval(tvPad.ping);
   tvPad.ping = setInterval(() => { if (ws.readyState === 1) ws.send('p'); }, 20000);
@@ -3201,6 +3224,7 @@ const netListShown = () => netList.filter(e => netKindOk(e.kind) && !netNear.som
 // ", väntat 3 min" or ", väntat nyss"
 const netWaited = s => s < 60 ? str(STR.NET_JUST_NOW) : str(STR.NET_WAITED) + Math.floor(s / 60) + str(STR.NET_MINUTES);
 function netListSet(out, force) { // force: the relay turned out new or older, so the choices change too
+  if (force && menu.screen === 'book' && overlayShown()) { menu.items = menuItems('book'); drawMenu(); }
   if ((!force && JSON.stringify(out) === JSON.stringify(netList)) || menu.screen !== 'net' || netPlay) { netList = out; return; }
   const was = menu.items[menu.sel];
   netList = out;
@@ -3209,12 +3233,14 @@ function netListSet(out, force) { // force: the relay turned out new or older, s
   if (!document.activeElement || !document.activeElement.matches('input')) drawMenu();
 }
 function netListPoll() {
-  if (menu.screen !== 'net' || netPlay || !overlayShown() || document.hidden || !netRelayUrl()
+  // (the book asks only whether the relay knows quick play)
+  if (!(menu.screen === 'net' || (menu.screen === 'book' && book.how === BOOK_HOW.NET && !netRelayNew)) || netPlay || !overlayShown() || document.hidden || !netRelayUrl()
     || (netRelayNew === false && performance.now() < netRelayAgain)) { if (netList.length && !netPlay) netListSet([]); return; }
   const ws = new WebSocket(`${netRelayUrl()}?list=1&v=3&build=${netBuild()}`);
   ws.binaryType = 'arraybuffer';
   const older = () => { const was = netRelayNew; netRelayNew = false; netRelayAgain = performance.now() + 300e3; netListSet([], was !== false); };
-  const silent = setTimeout(() => { ws.close(); older(); }, 1500); // an older relay: waiting in "msnt"
+  let silent = 0; // an older relay: waiting in "msnt" (from when it is open: a slow connection or a busy page is no older relay)
+  ws.onopen = () => { silent = setTimeout(() => { ws.close(); older(); }, 1500); };
   ws.onmessage = e => {
     clearTimeout(silent);
     const d = new Uint8Array(e.data), out = [];
@@ -3232,12 +3258,18 @@ function netListPoll() {
   ws.onerror = () => clearTimeout(silent);
 }
 setInterval(netListPoll, 3000);
+// quick play, waiting: how long so far
+function netSeeking() {
+  const s = Math.floor((performance.now() - netPlay.since) / 1000);
+  return `${str(STR.NET_SEEKING)}(${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')})`;
+}
 // Waiting open to all, or in quick play: the time goes on in the menu, and after 3 minutes of
 // quick play with nobody the menu asks whether to wait on or play with the computer
 setInterval(() => {
   if (!netPlay || netPlay.role || !netPlay.open || menu.screen !== 'net' || !overlayShown()) return;
-  if (netPlay.quick && !netPlay.asked && performance.now() - netPlay.since > 180e3) { netPlay.asked = true; menu.items = menuItems('net'); menu.sel = 0; }
-  drawMenu();
+  if (netPlay.quick && !netPlay.asked && performance.now() - netPlay.since > 180e3) { netPlay.asked = true; menu.items = menuItems('net'); menu.sel = 0; return drawMenu(); }
+  const el = $('start').querySelector('.seeking'); // (only the line: drawing the menu anew would lose a link being copied)
+  if (el) el.textContent = netSeeking();
 }, 1000);
 // A window hidden for 30 seconds leaves the list: a forgotten tab must not be paired with a
 // stranger, who would then play against the computer here. Waiting with only the code stays.
@@ -3275,7 +3307,10 @@ function netAlone() {
   netPlay = null;
   netView = null;
   if (ws && ws.readyState < 2) ws.close();
-  core._msnt_net_alone(me === 0 ? 1 : 2, (crypto.getRandomValues(new Uint32Array(1))[0] >>> 0) || 1);
+  seed = (crypto.getRandomValues(new Uint32Array(1))[0] >>> 0) || 1;
+  players = me === 0 ? 1 : 2; // the place held here, whatever the book said (not saved)
+  core._msnt_net_alone(players, seed);
+  humansSet(); // (with a game pad, the trio's third too)
   netAloneText = nstr('ALONE') + liveName(me === 0 ? 1 : 0);
   netAloneUntil = performance.now() + 6000;
   netAloneGame = true;
@@ -3359,6 +3394,7 @@ function netOpen(href) {
   };
   ws.onclose = () => {
     if (!netPlay || netPlay.ws !== ws) return;
+    if (netPlay.begun && core._msnt_net_status() === NET.GONE) return; // after the goodbye: netTick plays what is left
     if (netPlay.begun && core._msnt_net_peer_lost()) return netAlone(); // the relay let go: the other did not come back
     if (netPlay.role && netToken()) return netRetry(); // the relay holds the game a while
     netFail(netPlay.role ? 'NET_GONE' : netPlay.quick && !netPlay.code ? 's:NET_QUICK_NO' : 'NET_NONE');
@@ -3382,13 +3418,14 @@ function netFlush() {
   const n = core._msnt_net_take();
   if (n && netPlay.ws && netPlay.ws.readyState === 1) { const b = core._msnt_net_buf(); netPlay.ws.send(core.HEAPU8.slice(b, b + n)); }
 }
-function netPump() {
+function netPump(dry = false) { // dry: no step's keys are here (netTick)
   if (!netPlay || !netPlay.role) return;
   netBar();
   if (netPlay.retry) return; // (what would go out now goes after the connection is back)
   const st = core._msnt_net_status();
   if (st === NET.DESYNC) { core._msnt_net_report(); netFlush(); }
-  if (st === NET.GONE && netPlay.begun) return netAlone(); // the other left the chase
+  // the other left the chase: first the steps whose keys came before the goodbye (perhaps the story's last)
+  if (st === NET.GONE && netPlay.begun) return dry ? netAlone() : undefined;
   if (st >= NET.DESYNC) return netFail(['NET_DESYNC', 'NET_OTHER', 'NET_GONE', 'NET_GONE'][st - NET.DESYNC]);
   // nothing from the relay for a while, and it has not said the other is away: this machine's
   // connection is gone without the browser noticing yet
@@ -3407,6 +3444,7 @@ function netPump() {
   if (core._msnt_net_started() && !netPlay.begun) {
     netPlay.begun = true;
     netPlay.withUntil = performance.now() + 5000;
+    netAway = false; core._msnt_net_bot(0); // (the net game before may have ended with the window hidden)
     core._msnt_net_begin();
     savesSeen = core._msnt_saves();
     begun();
@@ -3584,51 +3622,65 @@ function bgSwapStep() {
   setTimeout(() => { if (!bgSwap || bgSwap.to !== to || !bgSwap.done) return; setBg(to); bgLayers().forEach(el => { el.style.opacity = '1'; }); }, 850);
 }
 // Skogen: a gust now and then sends leaves through; Berget: a thin rain; Trädgården: moths in the dusk
-let weather = { kind: 0, parts: [], gust: 0 };
+let weather = { kind: 0, parts: [], gust: 0, n: 0, w: 900 };
 function weatherInit(r) {
   const kind = JUL ? 4 : r === 2 ? 1 : r === 5 ? 2 : r === 1 ? 3 : 0; // the Christmas night: snow everywhere
   const g = $('weather');
   g.innerHTML = '';
-  weather = { kind, parts: [], gust: 6 };
   const n = kind === 4 ? 70 : kind === 2 ? 60 : kind === 1 ? 14 : kind === 3 ? 8 : 0;
-  for (let i = 0; i < n; i++) {
+  weather = { kind, parts: [], gust: 6, n, w: 900 }; // n: for a view 900 wide
+  weatherAdd(n);
+}
+// up to n particles in all
+function weatherAdd(n) {
+  const { kind, parts, w } = weather;
+  for (let i = parts.length; i < n; i++) {
     const el = document.createElementNS(NS, kind === 2 ? 'line' : 'path');
     if (kind === 2) { el.setAttribute('stroke', '#c8d0dc'); el.setAttribute('stroke-width', '1.2'); el.setAttribute('opacity', '0.45'); }
     else if (kind === 1) { el.setAttribute('d', 'M0 0 q5 -6 10 0 q-5 6 -10 0 Z'); el.setAttribute('fill', i % 2 ? '#c89a3a' : '#8a6a2a'); el.setAttribute('stroke', INK); el.setAttribute('stroke-width', '0.6'); }
     else if (kind === 4) { el.setAttribute('d', `M0 0 m-${1.2 + i % 3} 0 a${1.2 + i % 3} ${1.2 + i % 3} 0 1 0 ${2.4 + 2 * (i % 3)} 0 a${1.2 + i % 3} ${1.2 + i % 3} 0 1 0 -${2.4 + 2 * (i % 3)} 0`); el.setAttribute('fill', '#fbfcff'); el.setAttribute('opacity', (0.55 + (i % 4) * 0.12).toFixed(2)); }
     else { el.setAttribute('d', 'M-3 0 q3 -4 6 0 q-3 3 -6 0 Z'); el.setAttribute('fill', '#f4eedf'); el.setAttribute('opacity', '0.8'); }
-    g.appendChild(el);
-    weather.parts.push({ el, x: Math.random() * 900, y: Math.random() * 460, v: 0.5 + Math.random(), t: Math.random() * 6 });
+    $('weather').appendChild(el);
+    parts.push({ el, x: Math.random() * w, y: Math.random() * 460, v: 0.5 + Math.random(), t: Math.random() * 6 });
   }
 }
+// a window wider than the play: spread over all of it, and more of them (at most 2.5 times)
+function weatherFit(W) {
+  const w = weather, n = Math.round(w.n * Math.min(2.5, W / 900));
+  for (const p of w.parts) p.x *= W / w.w;
+  w.w = W;
+  while (w.parts.length > n) w.parts.pop().el.remove();
+  weatherAdd(n);
+}
 function weatherStep(dt) {
-  const w = weather;
+  const w = weather, W = Math.max(900, viewW);
   if (!w.kind) return;
+  if (W !== w.w) weatherFit(W);
   $('weather').style.display = atTitle || (carting && !barrowing) ? 'none' : ''; // no rain in the mine
   if (w.kind === 1) { w.gust -= dt; if (w.gust < -2.5) w.gust = 8 + Math.random() * 8; }
   for (const p of w.parts) {
     p.t += dt;
     if (w.kind === 2) { // rain, slanting a little
       p.y += 520 * p.v * dt; p.x -= 80 * dt;
-      if (p.y > 460) { p.y -= 480; p.x = Math.random() * 960; }
-      p.el.setAttribute('x1', p.x.toFixed(1)); p.el.setAttribute('y1', p.y.toFixed(1));
-      p.el.setAttribute('x2', (p.x - 3).toFixed(1)); p.el.setAttribute('y2', (p.y + 14).toFixed(1));
+      if (p.y > 460) { p.y -= 480; p.x = Math.random() * (W + 60); }
+      p.el.setAttribute('x1', (viewX + p.x).toFixed(1)); p.el.setAttribute('y1', p.y.toFixed(1));
+      p.el.setAttribute('x2', (viewX + p.x - 3).toFixed(1)); p.el.setAttribute('y2', (p.y + 14).toFixed(1));
       continue;
     }
     if (w.kind === 4) { // snow: falling slowly, swaying, the far flakes slower (calm motion: still)
       if (!calmMotion) { p.y += (26 + 30 * p.v) * dt; p.x += Math.sin(p.t * (0.8 + p.v)) * 14 * dt; }
-      if (p.y > 470) { p.y = -10; p.x = Math.random() * 900; }
+      if (p.y > 470) { p.y = -10; p.x = Math.random() * W; }
       p.el.setAttribute('transform', `translate(${(viewX + p.x).toFixed(1)},${p.y.toFixed(1)})`);
       continue;
     }
     if (w.kind === 1) { // leaves: only while the gust blows, from the left
       if (w.gust > 0) { p.el.style.display = 'none'; p.x = -20 - Math.random() * 300; p.y = 60 + Math.random() * 260; continue; }
       p.el.style.display = '';
-      p.x += 320 * p.v * dt; p.y += Math.sin(p.t * 3) * 40 * dt + 25 * dt;
+      p.x += 320 * p.v * W / 900 * dt; p.y += Math.sin(p.t * 3) * 40 * dt + 25 * dt;
     } else { // moths, wandering
       p.x += Math.cos(p.t * 1.3 + p.v * 4) * 30 * dt; p.y += Math.sin(p.t * 2.1 + p.v) * 25 * dt;
       if (p.y < 120) p.y = 120; if (p.y > 360) p.y = 360;
-      if (p.x < 0) p.x += 900; if (p.x > 900) p.x -= 900;
+      if (p.x < 0) p.x += W; if (p.x > W) p.x -= W;
     }
     p.el.setAttribute('transform', `translate(${(viewX + p.x).toFixed(1)},${p.y.toFixed(1)}) rotate(${(p.t * 120 % 360).toFixed(0)})`);
   }
@@ -3757,6 +3809,7 @@ function clearViews() {
 }
 
 function buildViews(s) {
+  for (const c of chars) { if (c.seedEl) c.seedEl.remove(); if (c.bubbleEl) c.bubbleEl.remove(); } // (these lie outside #chars)
   $('chars').innerHTML = ''; chars.length = 0; clearViews();
   msgs.forEach(m => m.t.remove()); msgs = []; dawnT = 0;
   moss = makeChar('moss', fx(s[SNAP.OFF_MOSS]), 'core');
@@ -3976,12 +4029,12 @@ function pauseCourage() {
 function setJul(v) {
   julSetting = ((v % 3) + 3) % 3;
   localStorage.setItem('msnt-jul', String(julSetting));
-  return julMaybeReload();
+  return julMaybeReload(true);
 }
-// true if the page loads again
-function julMaybeReload() {
+// true if the page loads again; asked: the player changed it now, so phones from a chase before may drop off
+function julMaybeReload(asked = false) {
   if (JUL_Q.has('jul') || JUL_Q.has('capture') || JUL_Q.has('trailer') || JUL_Q.has('film')) return false;
-  if (julByDate(julSetting) === JUL || !atTitle || netPlay || (typeof tvPad !== 'undefined' && tvPad.ws)) return false;
+  if (julByDate(julSetting) === JUL || !atTitle || netPlay || (!asked && typeof tvPad !== 'undefined' && tvPad.ws)) return false;
   location.reload();
   return true;
 }
@@ -6513,7 +6566,8 @@ function netTick(real) {
     accumulator -= STEP_MS; ticks++;
   }
   if (ticks === 5) accumulator = 0;
-  for (let n = 0; n < 8 && netPlay && core._msnt_net_step(); n++) {
+  let dry = false;
+  for (let n = 0; n < 8 && netPlay && !(dry = !core._msnt_net_step()); n++) {
     const was = inLevel(mode), before = prevTick;
     s = snapshot();
     snapStepped(s); polish.netStepAt = performance.now();
@@ -6521,7 +6575,7 @@ function netTick(real) {
     afterSteps(s);
     netFollowView(!was || s[SNAP.H.TICK] < before); // a level (or a try) starts: at once
   }
-  netPump();
+  netPump(dry);
   return s;
 }
 // A hidden tab gets no animation frames, and its timers run once a second or less; a worker's
@@ -6636,7 +6690,7 @@ function drawFrame(s, dt, now) {
 // to see the same: the web fills the whole window with the level. Only the picture differs;
 // the rules are the same either way. The GUI lies over the play area.
 const VIEW_W = 900, SEEN_W = 613, SEEN_INSET = (VIEW_W - SEEN_W) / 2;
-let viewSig = '', viewX = 0, viewL = 0, viewR = VIEW_W; // viewL..viewR: what is seen of the play, in the svg's units
+let viewSig = '', viewX = 0, viewL = 0, viewR = VIEW_W, viewW = VIEW_W; // viewX, viewW: the whole window; viewL..viewR: what is seen of the play, in the svg's units
 function frameView() {
   // a ride is drawn in the narrow picture's own units, its middle at RIDE.CX: the view centres there
   const left = riding ? 0 : Math.min(camX, SEEN_INSET);
@@ -6656,7 +6710,7 @@ function frameView() {
     x = Math.min(x, VIEW_W - w);
     x = Math.max(x, -camX);
   }
-  viewX = x;
+  viewX = x; viewW = w;
   viewL = loop ? -camX : wide ? x : left; viewR = loop ? -camX + LEVEL : wide ? x + w : left + SEEN_W;
   const sig = `${x.toFixed(1)} 0 ${w.toFixed(1)} 460 ${wide} ${loop} ${riding} ${atTitle}`;
   if (sig === viewSig) return;
@@ -6664,6 +6718,7 @@ function frameView() {
   $('svg').setAttribute('viewBox', `${x.toFixed(1)} 0 ${w.toFixed(1)} 460`);
   $('tint').setAttribute('x', x.toFixed(1)); $('tint').setAttribute('width', w.toFixed(1));
   $('maraVeilRect').setAttribute('x', (x - 10).toFixed(1)); $('maraVeilRect').setAttribute('width', (w + 20).toFixed(1)); // dark to both edges
+  { const x0 = Math.min(0, x); $('maraShade').setAttribute('x', x0.toFixed(1)); $('maraShade').setAttribute('width', (Math.max(VIEW_W, x + w) - x0).toFixed(1)); }
   for (const id of ['padSky', 'padEarth']) { $(id).setAttribute('x', x.toFixed(1)); $(id).setAttribute('width', w.toFixed(1)); }
   // the sky stands still: stretched over the whole view
   $('skyimg').setAttribute('x', x.toFixed(1)); $('skyimg').setAttribute('width', Math.max(1800, w).toFixed(1));
