@@ -2,16 +2,17 @@
 
 `core/bot.c` är en datorspelare som läser spelets läge och trycker på knappar, precis som en människa vid tangentbordet. Den ändrar inga regler. Samma läge, spelartyp och frö ger alltid samma knapptryckningar, så varje körning går att upprepa exakt. Samma styrning är också medspelare åt den som spelar ensam (typen "medspelare", se nedan).
 
-`tools/prov/playtest.c` låter två datorspelare spela varje bana i `assets/levels/levels.c` med många frön och skriver en rapport i Markdown:
+`tools/prov/playtest.c` låter datorspelare (två, eller tre med trion) spela varje bana i `assets/levels/levels.c` med många frön och skriver en rapport i Markdown:
 
 ```
 cmake --build build && ./build/msnt_playtest 200 rapport.md
 PLAYTEST_TRACE=1 ./build/msnt_playtest 20 /dev/null   # varje förlorad dalahäst, med väsendet som tog den
 PLAYTEST_PHONE=1 ./build/msnt_playtest 60 telefon.md   # personerna spelar med telefonen som handkontroll
-PLAYTEST_PAIR=1 ./build/msnt_playtest 60 stina.md       # paret: 0 Lasse + Majken, 1 Lasse + Stina, 2 Majken + Stina
+PLAYTEST_PAIR=1 ./build/msnt_playtest 60 stina.md       # paret: 0 Lasse + Majken, 1 Lasse + Stina, 2 Majken + Stina, 3 alla tre
+PLAYTEST_LEVEL=7 ./build/msnt_playtest 60 bana.md       # bara en bana (1 är den första)
 ```
 
-Med `PLAYTEST_PAIR` spelar datorspelarna ett annat par. Rapporten namnger då figurerna efter paret, till exempel "barn som Majken, medspelare som Stina".
+Med `PLAYTEST_PAIR` spelar datorspelarna ett annat par, eller med `3` trion, som är det webben spelar. Rapporten namnger då figurerna efter paret, till exempel "barn som Majken, medspelare som Stina".
 
 Med `PLAYTEST_PHONE=1` spelar varje person som med telefonsidan (`platform/web/pad.html`). Datorn som medspelare spelar som vanligt. Telefonen begränsar så här:
 

@@ -10,7 +10,7 @@ Hur bakgrunderna och färdbanorna är gjorda, och varför webben och Macen visar
 
 Beslutet togs 2026-12-13: Blender används bara för webben, och bara för kulisser. Figurer och väsen är SVG. Inga spriteark och ingen 3D-motor i spelet.
 
-Undantaget är 2,5D på adressen `?3d` (2026-12-15, [PLAN_25D.md](planer/PLAN_25D.md)): där ritar three.js samma Blender-lager som skivor i djup, och figurerna visas som pappersdockor gjorda av sin SVG-ritning. Alla regioner, färdbanorna, bonusbanorna, titeln och slutet finns i 2,5D, midsommar och jul. Utan adressen gäller allt i det här dokumentet som förut.
+Det ändrades 2026-12-15, när webben började rita i 2,5D som standard ([PLAN_25D.md](planer/PLAN_25D.md)): three.js (`platform/web/tredee/tredee.js`) ställer samma Blender-lager som skivor i djup, och figurerna visas som pappersdockor gjorda av sin SVG-ritning. Alla regioner, färdbanorna, bonusbanorna, titeln och slutet finns i 2,5D, midsommar och jul. Med `?3d=0` i adressen, och i den klassiska versionen under `klassisk/`, ritas lagren platt med SVG som förut. Det mesta i det här dokumentet gäller båda sätten; det som bara gäller 2,5D står under [Lagren i skivor](#lagren-i-skivor-25d).
 
 ### Så väljer sidan
 
@@ -28,10 +28,10 @@ Undantaget är 2,5D på adressen `?3d` (2026-12-15, [PLAN_25D.md](planer/PLAN_25
 | Trädgården, Skogen, Tjärnen, Myren, Kullen | l0–l4 | `regioner.py` |
 | De sex bonusbanorna (`<region>_bonus`) | l0–l4 | `regioner.py` |
 | Titeln och slutet (`titel`, `slut`) | l0–l4 | `regioner.py` |
-| Gruvgången, 5-3 (`gruvan`) | gången, rälsen, stolpen | `tools/bilder/bg_blender/gruvan.py` |
+| Gruvgången, 5-4 (`gruvan`) | gången, rälsen, stolpen | `tools/bilder/bg_blender/gruvan.py` |
 | Bäcken 3-2, Båten 3-3, Skottkärran 1-2 (`fard_backen`, `fard_tjarnen`, `fard_karran`) | marken och sakerna som glider förbi | `tools/bilder/bg_blender/farder.py` |
 
-Allt finns i midsommar och jul. Sammanlagt är det 176 bilder och 7,4 MB, men en bana hämtar bara sina egna, ungefär 300–400 kB.
+Allt finns i midsommar och jul. Sammanlagt är det 338 bilder och 11,5 MB: 176 hela lager och bilder, och 162 skivor för 2,5D. En bana hämtar bara sina egna, ungefär 300–400 kB hela lager eller, i 2,5D, skivorna i stället (Trädgårdens är 450 kB).
 
 ## regioner.py: SVG till relief
 
@@ -52,6 +52,21 @@ Körs med:
 Första argumentet är bakgrunder eller grupper (`regioner`, `bonus`, `titel`, `alla`, eller namn som `skogen,kullen_bonus`). Det andra är `midsommar`, `jul` eller `båda`. Allt tar ungefär en halv minut. Bergets l0–l2 hoppas över, för dem gör `berget.py`.
 
 Byts en SVG-fil, eller körs `bg_jul.py` om, ska `regioner.py` köras för samma bakgrund. Annars visar webben den gamla formen.
+
+## Lagren i skivor (2,5D)
+
+I 2,5D står varje lager på sitt eget djup. För att ett lager inte ska se ut som en enda platt skiva görs regionernas lager också i tre skivor var:
+
+```bash
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P tools/bilder/bg_blender/regioner.py -- skogen båda --lager l0,l1,l2,l3,l4 --skivor 3
+```
+
+- `--skivor 3` delar formerna i ett lager i ritordning i tre lika stora delar och renderar varje del för sig med sitt eget bläck: `l0_s0.webp` … `l4_s2.webp`. Antalet per lager skrivs i mappens `skivor.json`. Det hela lagret (`l0.webp`) rörs inte; det är det som `?3d=0` visar.
+- De sex regionerna har skivor, midsommar och jul. I Berget gäller det bara l3–l4, eftersom l0–l2 är handbyggda i `berget.py` och står som hela lager. Bonusbanorna, titeln, slutet och färdbanorna har inga skivor.
+- Bygget samlar mapparnas `skivor.json` i en fil, `bg/skivor.json` (`platform/web/skivor.cmake`), som `tredee.js` läser en gång. Då behöver sidan inte fråga varje mapp och få 404 från dem som saknar skivor.
+- Ritaren ställer skivorna i ett lager på djup runt lagrets eget: den mittersta på lagrets avstånd, den bakersta en bit mot lagret bakom och den främsta en bit mot lagret framför ([PLAN_25D.md](planer/PLAN_25D.md)).
+
+Byts en SVG-fil ska alltså både det hela lagret och skivorna renderas om.
 
 ## Färdbanorna bakifrån
 

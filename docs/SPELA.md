@@ -88,6 +88,7 @@ Titelskärmen visar Mosslurven som retas med kameran och knackar på glaset. Tit
 - Hur modiga man känner sig: lite pirriga (lätt läge), modiga som bergtroll (som vanligt) eller modigast i hela socknen (modigt läge med tändstickor).
 - Om talgoxen ska viska ett råd när man kör fast (hjälpen).
 - På webben: hur mycket datorn hjälper till när den spelar någon av dem, se nedan.
+- På webben: språket, *Sagan berättas på* **svenska** eller **English**. Första gången ger en svensk webbläsare svenska och alla andra engelska; sedan minns spelet valet, och `?lang=sv` eller `?lang=en` i adressen går före. Macen och den klassiska versionen är bara på svenska ([planer/PLAN_ENGELSKA.md](planer/PLAN_ENGELSKA.md)).
 
 ← → byter ordet, och **Vänd blad** börjar. Bredvid finns **Tangentkort**, där man ser och byter tangenterna (på pekskärm **Knappkort**). Första gången är raderna tomma tills man svarat; sedan minns spelet svaren, så det räcker att trycka Enter. Bilden bredvid visar dem vid grinden. Längst ner på sidan står vilka av tangenterna F och M som finns (inte på pekskärm).
 

@@ -1,7 +1,7 @@
 # three.js, låst version
 
-three.js **0.187.0** (MIT, se `LICENSE`), bara för 2,5D-ritaren (`platform/web/tredee/`, adressen `?3d`).
-Den vanliga sidan laddar den aldrig. Filerna ligger här i stället för att hämtas från ett CDN, så att
+three.js **0.187.0** (MIT, se `LICENSE`), bara för 2,5D-ritaren (`platform/web/tredee/`), som är webbens
+standard sedan 2026-12-15. Med `?3d=0`, SVG-ritningen, laddas den aldrig. Filerna ligger här i stället för att hämtas från ett CDN, så att
 spelet fungerar utan andra servrar och alltid får exakt samma version.
 
 | Fil | SHA-256 |

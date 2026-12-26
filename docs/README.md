@@ -12,7 +12,7 @@ Mappen har tre delar:
 
 | Dokument | Handlar om |
 | --- | --- |
-| [SPELA.md](SPELA.md) | Figurerna, banorna, tangenterna, sagoboken, menyerna, webben och telefonen |
+| [SPELA.md](SPELA.md) | Figurerna, banorna, tangenterna, sagoboken, menyerna, språket, webben och telefonen |
 | [FIGURER.md](FIGURER.md) | Vad varje figur kan, förmågorna i kärnan och hur paren fungerar |
 | [JUL.md](JUL.md) | Julnatten 1 november–6 januari: vad som ändras och hur det är byggt |
 | [LEVEL_FORMAT.md](LEVEL_FORMAT.md) | Banorna i Tiled och det binära banformatet |
@@ -20,7 +20,7 @@ Mappen har tre delar:
 | [MUSIK.md](MUSIK.md) | Trackern, låten och hur man ändrar den |
 | [PRESTANDA.md](PRESTANDA.md) | Vad en bildruta kostar på Macen och vad som återstår för en 601 |
 | [PROVSPELNING.md](PROVSPELNING.md) | Datorspelarna, `msnt_playtest` och vad provspelningen har hittat |
-| [BAKGRUNDER.md](BAKGRUNDER.md) | Bakgrunderna och färdbanorna: SVG som original, Blender på webben, Macens fångade bilder |
+| [BAKGRUNDER.md](BAKGRUNDER.md) | Bakgrunderna och färdbanorna: SVG som original, Blender på webben, lagren i skivor för 2,5D, Macens fångade bilder |
 | [FILMER.md](FILMER.md) | Trailrarna och filmerna, också de av hela spelet |
 | [gemensam-server.md](gemensam-server.md) | Servern hos Hetzner som tre spel delar: en hänvisning till serverns eget repo, `thohig-server-hetzner`, som beskriver den |
 
@@ -41,10 +41,11 @@ Mappen har tre delar:
 | [PLAN_TRAILER3.md](planer/PLAN_TRAILER3.md) | Byggd 2026-12-15: trailern "Papperteatern", 66 s i julnatten, bara Blender: dockorna berättar om 2,5D i pratbubblor |
 | [PLAN_25D.md](planer/PLAN_25D.md) | Byggd och standard 2026-12-15: hela spelet i 2,5D, SVG med `?3d=0` och på `klassisk/`. Filmen av hela spelet i 2,5D är genomgången |
 | [PLAN_MODIGT.md](planer/PLAN_MODIGT.md) | Byggd 2026-12-16: modigt läge med tändstickor och game over. Nuläget står i [SPELA.md](SPELA.md) |
-| [PLAN_TRE.md](planer/PLAN_TRE.md) | Plan 2026-12-16, inte byggd: tre jämlika spelare, Lasse, Majken och Stina tillsammans |
-| [PLAN_DROMBRON.md](planer/PLAN_DROMBRON.md) | Plan 2026-12-16, inte byggd: i modigt läge måste man drömma för att komma över höljet i Myren 4-1 |
+| [PLAN_TRE.md](planer/PLAN_TRE.md) | Byggd 2026-12-16: tre jämlika spelare, Lasse, Majken och Stina tillsammans. Nuläget står i [FIGURER.md](FIGURER.md) |
+| [PLAN_DROMBRON.md](planer/PLAN_DROMBRON.md) | Byggd 2026-12-16: i modigt läge måste man drömma för att komma över höljet i Myren 4-1. Nuläget står i [SPELA.md](SPELA.md) |
 | [UTGAVELINJE.md](planer/UTGAVELINJE.md) | **Byggd 2026-12-15.** Macen och den klassiska webben (`klassisk/`) byggs från grenen `mac-1` |
-| [PLAN_ENGELSKA.md](planer/PLAN_ENGELSKA.md) | Byggd 2026-12-15: spelet på engelska på webben, svenska standard och engelska ett val (webbläsarens språk första gången, en rad i sagoboken, `?lang=en`) |
+| [PLAN_ENGELSKA.md](planer/PLAN_ENGELSKA.md) | Byggd 2026-12-15: spelet på engelska på webben. Sedan 2026-12-19 ger en svensk webbläsare svenska och alla andra engelska första gången; sedan gäller raden i sagoboken, och `?lang=en` eller `?lang=sv` |
+| [PLAN_LJUD.md](planer/PLAN_LJUD.md) | Byggd 2026-12-15 på webben: musiken i `music_hq.c`, en låt per region på folkinstrument. Nuläget står i [MUSIK.md](MUSIK.md) |
 
 ## Ursprung
 

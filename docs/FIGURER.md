@@ -69,6 +69,6 @@ Sagobilderna ritar paret som spelar: `pageArt(n, pair)` på webben, och på Mace
 
 ## Datorspelaren och provspelningen
 
-`core/bot.c` kan alla tre: krypa under gärdesgården som Stina, glidtackla en fastkilad sten och vissla. Både maskrosen och pipan räknas som vapen på håll (`RANGED`). `msnt_playtest` provar paren med `PLAYTEST_PAIR=1` (Lasse + Stina) och `2` (Majken + Stina), och `core_selftest` spelar varje bana med de tre paren och trion i tur och ordning. Se [PROVSPELNING.md](PROVSPELNING.md).
+`core/bot.c` kan alla tre: krypa under gärdesgården som Stina, glidtackla en fastkilad sten och vissla. Både maskrosen och pipan räknas som vapen på håll (`RANGED`). `msnt_playtest` provar paren med `PLAYTEST_PAIR=1` (Lasse + Stina) och `2` (Majken + Stina) och trion med `3`, och `core_selftest` spelar varje bana med de tre paren och trion i tur och ordning. Se [PROVSPELNING.md](PROVSPELNING.md).
 
 I nätspel skickas paret i startramen (`net_start.pair`). På webben är det alltid trion, och datorn spelar Stina på båda datorerna. På Macen (`mac-1`) väljer den som bjuder in paret.

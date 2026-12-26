@@ -2,6 +2,8 @@
 
 Målet är 25 bildrutor per sekund på en PowerPC 601 på 60 MHz, i 640×480 med 256 färger. Spelreglerna körs med 50 steg per sekund oavsett bildfrekvens, så en långsam Mac visar färre bildrutor men spelar samma spel.
 
+Macen byggs från grenen `mac-1` ([UTGAVELINJE.md](planer/UTGAVELINJE.md)), så det här gäller den grenen och SDL-skalet. Webbens ritning i 2,5D mäts för sig, se [PLAN_25D.md](planer/PLAN_25D.md).
+
 Dokumentet beskriver vad en bildruta kostar, vad som har gjorts för att minska kostnaden, vad det borde ge på en 601 och hur det mäts på riktigt. **Ingen mätning på en riktig 601 är gjord ännu.** Infinite Mac kör en emulerad PowerPC i webbläsaren och säger därför inget säkert om farten på en riktig maskin.
 
 ## Vad en bildruta kostar
@@ -34,7 +36,7 @@ Med `ride` mäts färdbanan Bäcken 3-2 i stället, där båda styr från sida t
 ./build/platform/sdl/msnt_bench 3000 full ride
 ```
 
-Med `cart` mäts gruvvagnen Berget 5-3: samma perspektiv, men en mörk gång med räls i stället för bäcken och stränderna.
+Med `cart` mäts gruvvagnen Berget 5-4: samma perspektiv, men en mörk gång med räls i stället för bäcken och stränderna.
 
 Programmet jämför också varje bildruta med en fullständig omritning och slutar med en kontrollsumma över alla bildrutor. Med 1000 steg är kontrollsummorna:
 
@@ -42,7 +44,7 @@ Programmet jämför också varje bildruta med en fullständig omritning och slut
 | --- | --- | --- |
 | Tjärnen 3-1 | `6e795bd6` | `ce1cdba3` |
 | Bäcken 3-2 | `903c5a06` | `20415329` |
-| Gruvvagnen 5-3 | `96720189` | `96720189` |
+| Gruvvagnen 5-4 | `96720189` | `96720189` |
 
 De ändrades senast med sagoboksidornas bilder och festens midsommarstång (2026-12-11): de nya bilderna ändrade både den gemensamma paletten och varje regions egen. Regionernas egna block växte då med 50–150 kB var (region 1 är nu 1,28 MB), och det är inte provat på en riktig Mac om de ryms. Före det ändrades de med finalen: gåvorna och Mosslurvens nya bilder (sorgsen, räcker fram speldosan, dansar) ändrade den gemensamma paletten. Marans drömbana ändrade dem inte. Före det ändrades de med de fem bonusbanorna: deras bilder ändrade den gemensamma paletten. Ritten på bäckahästen 4-2 ändrade dem inte: de uppmätta banorna ligger före Myren i listan. De ändrades senast med Glidflykten 2-2 (2026-12-11): banorna efter den flyttade ett steg, så bilderna fångades om. Före det ändrades de med Skottkärran 1-2: banorna efter den flyttade ett steg i listan, och bilderna för varje bana samlas efter plats, så alla bilder fångades om. Fartmätningen väljer nu banorna efter deras fasta id. Före det ändrades de med Mot soluppgången 6-3: högarna runt Mosslurvens bo och hans bild när han sitter är nya delade bilder. Före det ändrades de med Gryningsjakten 6-2: kullens hyllor med stulna saker och sakerna som rasar är nya delade bilder. Före det ändrades de med Kullen 6-1: ställningarna, stolgrinden och högen av saker är nya delade bilder, så den delade paletten blev en annan. Krypandet ändrade dem på samma sätt strax innan. Innan dess ändrades de med Bergtrollet 5-2, eftersom skylten med de stulna ljuden fick en plats till för näverluren. Gruvvagnen ritar ingen himmel, så de båda nivåerna blir likadana. Ändras de, så har bilden ändrats.
 
@@ -97,7 +99,7 @@ Enligt modellen klarar en 601 alltså ungefär 25 bilder per sekund med full det
 
 ## Så mäts det på en riktig Mac
 
-- **MSNTBench** (diskavbilden `mac/msnt-bench.dsk` på Pages, länken "fartmätning" på spelsidan) ritar 500 bildrutor vardera av Tjärnen 3-1, färdbanan Bäcken 3-2 och gruvvagnen Berget 5-3, med full och med låg detalj, och skriver ut tiden per bildruta och tabellen ovan. Ritningen är samma kod som i spelet, men utan kopieringen till skärmen.
+- **MSNTBench** (diskavbilden `mac/msnt-bench.dsk` på Pages, länken "fartmätning" på spelsidan) ritar 500 bildrutor vardera av Tjärnen 3-1, färdbanan Bäcken 3-2 och gruvvagnen Berget 5-4, med full och med låg detalj, och skriver ut tiden per bildruta och tabellen ovan. Ritningen är samma kod som i spelet, men utan kopieringen till skärmen.
 - **MSNT timing:** när spelet avslutas med Kommando-Q skrivs filen `MSNT timing` bredvid programmet. Den innehåller:
   - bildfrekvensen;
   - tiden för ritning och för kopiering till skärmen;
